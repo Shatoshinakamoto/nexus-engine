@@ -1980,6 +1980,7 @@ dependencies = [
  "nexus-detect",
  "nexus-ollama",
  "nexus-p2p-profile",
+ "nexus-swarm",
  "nexus-ternary-kernels",
  "pollster",
  "regex",
@@ -2005,6 +2006,19 @@ dependencies = [
  "serde_json",
  "sha2",
  "thiserror 1.0.69",
+]
+
+[[package]]
+name = "nexus-swarm"
+version = "0.1.0"
+dependencies = [
+ "hex",
+ "ring",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror 1.0.69",
+ "tokio",
 ]
 
 [[package]]

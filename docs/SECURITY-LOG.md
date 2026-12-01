@@ -2,6 +2,56 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Swarm opt-in consent, peer scope and kill switch (SWM-5)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-306, CWE-915, CWE-20, CWE-1188, CWE-200
+- **Severity:** not applicable (new feature, deny by default)
+- **Affected:** `crates/nexus-swarm/src/settings.rs`, `crates/nexus-runtime/src/swarm_api.rs`, `server.rs` (routes, management prefix), `main.rs` (`swarm` command)
+- **What changed:** every swarm switch is off until the user accepts the current consent version; a strict `swarm.json` (size cap, regular file, unknown keys and malformed host:port / node ids refused; a broken file means off); token-guarded POST routes that may change only listed switches (trusted peers, STUN list and limits are file/CLI only); an `all peers` scope for shared inference and training that the owner asked for, off by default, with a warning and an audit event; a kill switch that stops in-process activity before saving `enabled: false`; consent, switch, trust and kill changes recorded as security events.
+- **Why it is secure now:** deny by default and explicit consent (CISA Secure by Design; NIST CM-7, AC-8), management authentication (NIST AC-3, CWE-306), mass-assignment prevention (CWE-915), fail-secure stop (NIST SC-24), audit (NIST AU-2, AU-3; `SWM-SR-10`). Accepted risk: with `all` scope any authenticated NEXUS peer can see the prompts or training data it computes on (owner decision, `SWM-D7`).
+- **Verification:** `cargo test -p nexus-swarm`, `cargo test -p nexus-runtime --test swarm_routes` and the route predicate test: 47 of 47 passed; [`2026-12-01_075715Z_swarm_b3b8878`](../HistoryTest/runs/2026-12-01_075715Z_swarm_b3b8878/RUN.md).
+
+## 2026-12-01 — Content-addressed swarm slices and a strict manifest decoder (SWM-4)
+- **Type:** hardening (new untrusted-input parser designed fail-closed)
+- **CVE / CWE / advisory:** none; CWE-345, CWE-494, CWE-20, CWE-190, CWE-400, CWE-789
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-swarm/src/manifest.rs` (new), `crates/nexus-runtime/src/swarm_manifest.rs` (new), `fuzz/fuzz_targets/fuzz_swarm_manifest.rs`
+- **What changed:** every model slice is addressed by SHA-256 computed from the user's own files; the swarm id binds the model identity and the manifest digest with a NEXUS-only domain prefix; a peer's manifest is decoded with count caps checked against the bytes left before allocating, checked arithmetic, bounds checks and an exact-tiling rule (no gap, no overlap, one encoding).
+- **Why it is secure now:** peers are never trusted for content (CWE-345, CWE-494; NIST SI-7); bounded parsing (CWE-400, CWE-789, CWE-190; NIST SC-5).
+- **Verification:** [`2026-12-01_072635Z_swarm_d009259`](../HistoryTest/runs/2026-12-01_072635Z_swarm_d009259/RUN.md) 39 of 39; [`2026-12-01_073523Z_swarm_d009259`](../HistoryTest/runs/2026-12-01_073523Z_swarm_d009259/RUN.md) 19.1 million fuzz inputs clean.
+
+## 2026-12-01 — Strict P2P-AI `role`, `open_slots` and `offers.sandbox_os` advert fields (P2P-AI ADR-039 M0)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-345, CWE-400
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-p2p-profile/src/node_core.rs` (`verify_p2p_advert`, `p2p_role`), its vector test
+- **What changed:** the strict P2P-AI advert parser accepts the three new optional fields only in their exact shapes:
+  closed value sets, integer slot counts within their caps (floats refused), swarm places never above their Nexus pool,
+  `open_slots` only with role `dev-orchestrator`, and such a record must not offer federation or client access.
+  Records are still refused before signature checks on any other shape.
+- **Why it is secure now:** input validation against a closed schema (NIST SI-10, CWE-20), bounded values (CWE-400),
+  all fields inside the Ed25519-signed body (CWE-345); a private hub cannot pose as a public gateway (NIST AC-6).
+- **Verification:** `cargo test -p nexus-p2p-profile` (advert vectors 7/7, node core 3/3, unit 10/10), clippy clean;
+  HistoryTest run linked in the PR.
+## 2026-12-01 — Swarm identity, signed adverts and capability switches (SWM-3, SWM-15)
+- **Type:** hardening (new trust boundary designed fail-closed)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-294, CWE-347, CWE-400, CWE-436, CWE-532, CWE-732
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-swarm/src/{identity,envelope,advert,capability}.rs` (new); `fuzz/fuzz_targets/fuzz_swarm_advert.rs`
+- **What changed:** a dedicated swarm key (never the `.nxu`, media or any P2P-AI key); every swarm message signed over `NEXUS-SWARM-V1` + type + node id + canonical JSON; adverts with exact schema, closed capability names, ≤ 600 s validity and increasing counters; capability switches deny by default and are re-checked on every request; inference and training peer scope `Trusted` (default) or `All` (owner decision 2026-12-01).
+- **Accepted risk:** scope `All` lets any authenticated peer see prompts or training data it computes on and return wrong results (owner accepted 2026-12-01; spot checks planned in `SWM-11`). Windows key protection relies on the profile folder ACL.
+- **Why it is secure now:** domain separation and canonical signing (CWE-347, NIST SC-13), replay protection (CWE-294), key protection (NIST SC-12, CWE-732), least privilege by default (NIST AC-3, AC-6).
+- **Verification:** [`2026-12-01_070406Z_swarm_b25a362`](../HistoryTest/runs/2026-12-01_070406Z_swarm_b25a362/RUN.md) 33 of 33; [`2026-12-01_071242Z_swarm_b25a362`](../HistoryTest/runs/2026-12-01_071242Z_swarm_b25a362/RUN.md) 3.47 million fuzz inputs clean.
+
+## 2026-12-01 — NEXUS-owned STUN client and responder (SWM-1)
+- **Type:** hardening (new network-facing parser designed fail-closed)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-125, CWE-130, CWE-290, CWE-330, CWE-354, CWE-400, CWE-406, CWE-770, CWE-918
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-swarm` (new: `stun.rs`, `client.rs`, `responder.rs`, `addr.rs`, `servers.rs`); `fuzz/fuzz_targets/fuzz_stun.rs`
+- **What changed:** NEXUS gets its own STUN stack, separate from the P2P-AI network. The parser enforces exact lengths, a 1280-byte cap and 32 attributes; the responder answers only Binding requests, never more than the request plus 24 bytes, never with an error, rate-limited per /24 or /48 with a capped table, and in public mode ignores reserved sources; the client uses CSPRNG transaction ids, accepts answers only from the asked server and refuses private servers (after DNS) and private reported addresses outside lab mode. Nothing is wired into a running service yet.
+- **Why it is secure now:** input validation and bounded work (NIST SI-10, SC-5), anti-reflection limits (CWE-406), SSRF guard (NIST SC-7, CWE-918), unpredictable ids (SC-13 CSPRNG via `ring`). No new dependency.
+- **Verification:** `cargo test -p nexus-swarm` 20 of 20 in [`2026-12-01_063747Z_swarm_b6f3af3`](../HistoryTest/runs/2026-12-01_063747Z_swarm_b6f3af3/RUN.md); owner's PC run [`2026-12-01_064334Z_swarm_3cf2674`](../HistoryTest/runs/2026-12-01_064334Z_swarm_3cf2674/RUN.md) (20 of 20, real STUN 3 of 3); `fuzz_stun` 300 s, 42.2 million inputs, clean [`2026-12-01_065210Z_swarm_3cf2674`](../HistoryTest/runs/2026-12-01_065210Z_swarm_3cf2674/RUN.md). The PC run found the probe printing the public /24; fixed to keep only the port (CWE-532).
+
 ## 2026-12-01 — Expert-mass setting validated and off by default (NNS-3)
 - **Type:** hardening (new setting designed fail-safe)
 - **CVE / CWE / advisory:** none; CWE-20

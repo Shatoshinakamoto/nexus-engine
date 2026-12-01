@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "df71668c47b50c838a4a59b11671074850f2f8f68be0be67e1ef4876a39bd7b8",
+   "size": 1604
+  },
+  "command.txt": {
+   "sha256": "49fe67ee173e50ac6009af5d6179fce77eaf8c40d747d711168bfe2c49120c84",
+   "size": 112
+  },
+  "environment.md": {
+   "sha256": "2c84ac010f3219460a6b1477f7a5dffc0e1d2a5527bb8fe670af6705157e8569",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "46e765eec8c45023b47842915f62376f087291c6dca9734ab4eb7d3b681d7327",
+   "size": 428
+  },
+  "results/summary.txt": {
+   "sha256": "fe76f5fea6f4646eade1696fbed6ed573b448ad789bd00c099bc5c360b46a49b",
+   "size": 286
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6bfe01e1d03e3e0053e8d170814a3456464225d8ee974e35bae68ec18c5580a3",
+  "run_id": "2026-12-01_063747Z_swarm_b6f3af3"
+ },
+ "run": {
+  "area": "swarm",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "b6f3af3a03406fda25a8942d910cad71cc30e42f",
+  "count_unit": "",
+  "date_utc": "2026-12-01T06:37:55Z",
+  "dirty": false,
+  "duration_s": 22.8,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_063755Z_swarm_b6f3af3",
+  "kind": "manual",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SWM-1 real public STUN probe from the cloud container",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

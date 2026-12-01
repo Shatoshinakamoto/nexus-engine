@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cd fuzz && cargo +nightly fuzz run fuzz_stun /tmp/claude-0/stun_corpus_seed -- -max_total_time=300 -max_len=1400 2>&1 | grep -E "^#[0-9]+ +(INITED|DONE)|Done|ERROR|panicked|SUMMARY|crash"

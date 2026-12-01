@@ -10,6 +10,68 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - Qwen3-Coder-30B-A3B: `NEXUS_NNS_EXPERTS=mass=0.8` 40 % faster (747 against 1247 ms/token) at 12.95 against 13.33 perplexity; `mass=0.7` 53 % faster for +8.6 % [`2026-12-01_065300Z_runtime-nns-moe-pc_be95632`](../HistoryTest/runs/2026-12-01_065300Z_runtime-nns-moe-pc_be95632/RUN.md). gpt-oss-20b: small effect [`2026-12-01_074500Z_runtime-nns-moe-pc_be95632`](../HistoryTest/runs/2026-12-01_074500Z_runtime-nns-moe-pc_be95632/RUN.md). Plan section 7.9.
+## 2026-12-01 - Swarm settings, consent, kill switch, routes and CLI (SWM-5)
+
+### Added
+- `nexus_swarm::settings`: `swarm.json` (everything off until the current consent version is accepted; inference and
+  training sharing each with peer scope `trusted` or `all`; STUN list, rendezvous list, trusted peers, port, disk and
+  upload caps) and a process-wide kill switch. Docs: [`configuration/swarm-json.md`](configuration/swarm-json.md).
+- Routes `GET /v1/nexus/swarm/status`, `GET/POST /v1/nexus/swarm/settings`, `POST /v1/nexus/swarm/kill` (POSTs need
+  the management token) in `nexus_runtime::swarm_api`.
+- `nexus-runtime swarm status | consent | enable --accept | disable | kill | set | trust | stun | identity`. Docs:
+  [`commands/swarm.md`](commands/swarm.md). Environment variable `NEXUS_SWARM_SETTINGS`.
+
+### Evidence
+- [`2026-12-01_075715Z_swarm_b3b8878`](../HistoryTest/runs/2026-12-01_075715Z_swarm_b3b8878/RUN.md): 47 of 47 tests, including the real server and CLI end to end.
+
+## 2026-12-01 - Swarm slice manifests and swarm ids (SWM-4)
+
+### Added
+- `nexus_swarm::manifest`: slice manifests (byte ranges + SHA-256 per slice; `meta` slices cover headers and padding so slices tile every byte), canonical binary encoding with a strict decoder, swarm id = SHA-256(`NEXUS-SWARM-V1\nswarm\n` + model id + manifest digest), `HaveMap` bitmaps, `rarest_first`.
+- `nexus_runtime::swarm_manifest::gguf_manifest`: manifest of a GGUF model from the `big_model` slice plan.
+- Fuzz target `fuzz_swarm_manifest` (7 seeds from `examples/manifest_seeds.rs`).
+
+### Evidence
+- [`2026-12-01_072635Z_swarm_d009259`](../HistoryTest/runs/2026-12-01_072635Z_swarm_d009259/RUN.md): 39 of 39 tests (copied model = same swarm id, one flipped byte = different id).
+- [`2026-12-01_073523Z_swarm_d009259`](../HistoryTest/runs/2026-12-01_073523Z_swarm_d009259/RUN.md): 19.1 million fuzz inputs, clean.
+
+## 2026-12-01 - P2P-AI advert fields `role`, `open_slots`, `offers.sandbox_os` (P2P-AI ADR-039 M0)
+
+### Changed
+- `nexus-p2p-profile` `verify_p2p_advert` accepts P2P-AI's new optional signed advert fields with the reference's strict
+  rules: `offers.sandbox_os` (1-4 of linux, windows, mac, universal, only with `sandbox` true), `role`
+  (`gateway` | `dev-orchestrator`) and `open_slots` (13 capped integer slot counts, only for a dev-orchestrator, which
+  may not offer federation or client access). `VerifiedP2pAdvert` gains `sandbox_os` and `dev_orchestrator`; callers
+  that join gateways must skip `dev_orchestrator` records unless their owner opted in.
+- `tests/vectors/p2p-ai-advert-fields.json` refreshed with P2P-AI's ADR-039 vectors (21 new cases).
+## 2026-12-01 - Swarm node identity, signed adverts and capabilities (SWM-3, SWM-15)
+
+### Added
+- `nexus-swarm`: `identity` (separate Ed25519 swarm key, 0600, never replaced), `envelope` (canonical JSON, `NEXUS-SWARM-V1` domain-separated signatures), `advert` (signed adverts, ≤ 600 s, replay-protected `AdvertBook`), `capability` (closed capability set for every runtime: slices, `.nxn`, `.nxu`, native engines, direct loading, Rubik's Cube stages, NNSR stages, OGEC per modality, sliced LoRA training, aggregation; deny-by-default switches with `Trusted` / `All` peer scope).
+- Fuzz target `fuzz_swarm_advert` (7 seeds from `examples/advert_seeds.rs`).
+
+### Evidence
+- [`2026-12-01_070406Z_swarm_b25a362`](../HistoryTest/runs/2026-12-01_070406Z_swarm_b25a362/RUN.md): 33 of 33 tests, clippy clean.
+- [`2026-12-01_071242Z_swarm_b25a362`](../HistoryTest/runs/2026-12-01_071242Z_swarm_b25a362/RUN.md): 3.47 million fuzz inputs, clean.
+
+## 2026-12-01 - NEXUS STUN stack for peer swarms (SWM-1)
+
+### Added
+- New crate `crates/nexus-swarm` (peer swarm plan `SWM-1`): RFC 8489 Binding codec (`stun`), STUN client with NAT mapping classification (`client`), rate-limited, anti-amplification STUN responder (`responder`), public-address rules (`addr`) and the default NEXUS STUN list (`servers`). No P2P-AI code or data is used.
+- Example `stun_probe`; fuzz target `fuzz_stun` with 11 seeds in `fuzz/gen_corpus.py`.
+- Docs: `docs/features/peer-swarm.md`, `docs/files/nexus-stun-servers.md`.
+
+### Changed
+- `docs/roadmap/PEER-SWARM-PLAN.md`: owner requests of 2026-12-01: every peer message compressed then encrypted (`SWM-D11`); distributed inference peer scope `trusted` or `all` (trust every authenticated peer, `SWM-D7`); section 6.1 covers every runtime (native engines, direct loading, Rubik's Cube across peers, NNSR and `.nxn`, OGEC, `.nxu` and swarmed sliced training) with tasks `SWM-15`..`SWM-19`.
+
+### Evidence
+- [`2026-12-01_063747Z_swarm_b6f3af3`](../HistoryTest/runs/2026-12-01_063747Z_swarm_b6f3af3/RUN.md): 20 of 20 tests pass.
+- [`2026-12-01_063755Z_swarm_b6f3af3`](../HistoryTest/runs/2026-12-01_063755Z_swarm_b6f3af3/RUN.md): real public STUN from the cloud fails because the container blocks UDP.
+- [`2026-12-01_064334Z_swarm_3cf2674`](../HistoryTest/runs/2026-12-01_064334Z_swarm_3cf2674/RUN.md): owner's PC: 20 of 20 tests, 3 of 3 public STUN servers answered, NAT mapping endpoint-independent.
+- [`2026-12-01_065210Z_swarm_3cf2674`](../HistoryTest/runs/2026-12-01_065210Z_swarm_3cf2674/RUN.md): `fuzz_stun` 300 s, 42.2 million inputs, clean.
+
+### Fixed
+- `stun_probe` printed the public /24 of the tester's address; it now keeps only the port (`addr::redact_for_log`, CWE-532).
 
 ## 2026-12-01 - Adaptive expert count for MoE models (NNS-3)
 

@@ -1,0 +1,475 @@
+//! File: crates/nexus-swarm/src/settings.rs
+//!
+//! Purpose: the swarm settings file (`swarm.json`), the one-time consent, and the process-wide kill switch (task
+//! `SWM-5`, decision `SWM-D3`). Everything starts off except passive LAN listening; turning the swarm on needs the
+//! current consent version, after which joining the swarms of eligible models is automatic.
+//!
+//! Inputs/outputs: the settings file (local, written by the user through the CLI, the desktop or the management
+//! route; still parsed as untrusted bytes); returns [`SwarmSettings`] and the [`CapabilitySwitches`] derived from it.
+//! The kill switch is in-process state every swarm task checks.
+//!
+//! Security controls:
+//! - NIST AC-3 / CISA Secure by Design (`SWM-SR-7`): deny by default; a missing file means "off"; a file that fails
+//!   validation is an error and the caller treats the swarm as off (fail closed).
+//! - Consent: `enabled = true` is only valid with `consent_version` equal to [`CONSENT_VERSION`]; when the consent
+//!   text changes the version goes up and every node is off until the user accepts again.
+//! - CWE-20 / CWE-400: `deny_unknown_fields`, list and value caps, `host:port` and hex allow-lists; file size cap;
+//!   regular files only (CWE-59); atomic writes (temporary file, fsync, rename).
+//! - Kill switch: [`kill::engage`] flips an atomic flag and wakes every watcher at once; the route and CLI also save
+//!   `enabled = false`, so a restart stays off.
+//!
+//! Dependencies: serde, serde_json, tokio (watch channel for the kill switch).
+
+use std::collections::HashSet;
+use std::path::Path;
+
+use serde::{Deserialize, Serialize};
+
+use crate::capability::{CapabilitySwitches, PeerScope};
+use crate::servers::DEFAULT_STUN_SERVERS;
+
+/// Current consent text version. Raise it whenever [`CONSENT_TEXT`] changes in a way users must re-read.
+pub const CONSENT_VERSION: u32 = 1;
+
+/// What the user agrees to when turning the swarm on (shown by the CLI and the desktop).
+pub const CONSENT_TEXT: &str = "Turning on the NEXUS swarm lets this computer find and talk to other NEXUS \
+computers on the internet. The STUN servers in your list and every peer you connect to will see your public IP \
+address. Your node will join the swarm of each model you allow and, if seeding is on, upload verified pieces of \
+those model files to other peers, within your disk and upload limits. Sharing inference or training is off until \
+you turn it on separately; when it is on, the peers that compute for you (or that you compute for) can see the \
+prompts or data involved, and with 'all peers' that can be anyone running NEXUS. You can turn everything off at \
+any time with the kill switch.";
+
+/// Largest settings file accepted.
+pub const MAX_FILE_BYTES: u64 = 64 * 1024;
+/// Most STUN servers or rendezvous entries.
+pub const MAX_SERVERS: usize = 16;
+/// Most trusted peers.
+pub const MAX_TRUSTED: usize = 256;
+
+/// Peer scope as written in the file.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum Scope {
+    #[default]
+    Trusted,
+    All,
+}
+
+/// Distributed inference or training settings.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(deny_unknown_fields)]
+pub struct ComputeSharing {
+    pub enabled: bool,
+    pub peers: Scope,
+}
+
+/// The settings file. `Default` is the safe state.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, default)]
+pub struct SwarmSettings {
+    /// File format version.
+    pub version: u32,
+    /// The consent switch (`swarm.enabled`).
+    pub enabled: bool,
+    /// The consent version the user accepted (0 = never).
+    pub consent_version: u32,
+    /// Listen for NEXUS adverts on the local network (receive only; announcing needs `enabled`).
+    pub lan_listen: bool,
+    /// Upload verified slices of joined models (only while `enabled`).
+    pub seed: bool,
+    /// Serve `.nxn` profiles.
+    pub share_nxn: bool,
+    /// Serve `.nxu` updates.
+    pub share_nxu: bool,
+    /// Distributed inference.
+    pub inference: ComputeSharing,
+    /// Swarmed training.
+    pub training: ComputeSharing,
+    /// STUN servers, `host:port`.
+    pub stun_servers: Vec<String>,
+    /// NEXUS rendezvous servers, `host:port` (none by default until NEXUS servers exist, `SWM-7`).
+    pub rendezvous: Vec<String>,
+    /// Trusted peer node ids (64 lowercase hex).
+    pub trusted_peers: Vec<String>,
+    /// UDP port for the swarm socket; 0 = any free port.
+    pub port: u16,
+    /// Disk the swarm may use for slices of models the user did not load (MiB).
+    pub max_disk_mb: u64,
+    /// Upload cap (kbit/s).
+    pub max_upload_kbps: u32,
+}
+
+impl Default for SwarmSettings {
+    fn default() -> Self {
+        Self {
+            version: 1,
+            enabled: false,
+            consent_version: 0,
+            lan_listen: true,
+            seed: true,
+            share_nxn: false,
+            share_nxu: false,
+            inference: ComputeSharing::default(),
+            training: ComputeSharing::default(),
+            stun_servers: DEFAULT_STUN_SERVERS.iter().map(|s| s.to_string()).collect(),
+            rendezvous: Vec::new(),
+            trusted_peers: Vec::new(),
+            port: 0,
+            max_disk_mb: 50 * 1024,
+            max_upload_kbps: 20_000,
+        }
+    }
+}
+
+/// `host:port` with a DNS name, IPv4 address or bracketed IPv6 address and a port 1..=65535.
+fn valid_host_port(s: &str) -> bool {
+    if s.len() > 255 {
+        return false;
+    }
+    let Some((host, port)) = s.rsplit_once(':') else {
+        return false;
+    };
+    let port_ok = port.parse::<u16>().map(|p| p > 0).unwrap_or(false);
+    let host_ok = if let Some(inner) = host.strip_prefix('[').and_then(|h| h.strip_suffix(']')) {
+        inner.parse::<std::net::Ipv6Addr>().is_ok()
+    } else {
+        !host.is_empty()
+            && host.split('.').all(|l| {
+                !l.is_empty()
+                    && l.len() <= 63
+                    && !l.starts_with('-')
+                    && !l.ends_with('-')
+                    && l.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+            })
+    };
+    port_ok && host_ok
+}
+
+/// 64 lowercase hex characters.
+fn valid_node_id(s: &str) -> bool {
+    s.len() == 64
+        && s.bytes()
+            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+impl SwarmSettings {
+    /// Check every rule; see the module header.
+    pub fn validate(&self) -> Result<(), String> {
+        if self.version != 1 {
+            return Err("swarm settings: unsupported version".into());
+        }
+        if self.enabled && self.consent_version != CONSENT_VERSION {
+            return Err("swarm settings: turning the swarm on needs the current consent (run `nexus-runtime swarm enable`)".into());
+        }
+        if self.stun_servers.len() > MAX_SERVERS || self.rendezvous.len() > MAX_SERVERS {
+            return Err(format!("swarm settings: at most {MAX_SERVERS} STUN servers and {MAX_SERVERS} rendezvous servers"));
+        }
+        if let Some(bad) = self
+            .stun_servers
+            .iter()
+            .chain(&self.rendezvous)
+            .find(|s| !valid_host_port(s))
+        {
+            let _ = bad; // SECURITY: the bad value is not echoed (CWE-117).
+            return Err("swarm settings: a server entry is not host:port".into());
+        }
+        if self.trusted_peers.len() > MAX_TRUSTED {
+            return Err(format!(
+                "swarm settings: at most {MAX_TRUSTED} trusted peers"
+            ));
+        }
+        if !self.trusted_peers.iter().all(|p| valid_node_id(p)) {
+            return Err(
+                "swarm settings: a trusted peer is not a 64-character lowercase hex node id".into(),
+            );
+        }
+        if self.max_disk_mb > 100 * 1024 * 1024 {
+            return Err("swarm settings: max_disk_mb is above 100 TiB".into());
+        }
+        if self.max_upload_kbps == 0 {
+            return Err("swarm settings: max_upload_kbps must be at least 1".into());
+        }
+        Ok(())
+    }
+
+    /// The capability switches these settings grant (`ogec_gate_ready` comes from the runtime).
+    ///
+    /// # Security
+    /// Everything is off unless `enabled` and valid consent (deny by default); the kill switch overrides all.
+    pub fn switches(&self, ogec_gate_ready: bool) -> CapabilitySwitches {
+        let on = self.enabled && self.consent_version == CONSENT_VERSION && !kill::is_engaged();
+        let scope = |c: &ComputeSharing| {
+            c.enabled.then_some(match c.peers {
+                Scope::Trusted => PeerScope::Trusted,
+                Scope::All => PeerScope::All,
+            })
+        };
+        CapabilitySwitches {
+            enabled: on,
+            seed: on && self.seed,
+            share_nxn: on && self.share_nxn,
+            share_nxu: on && self.share_nxu,
+            inference: if on { scope(&self.inference) } else { None },
+            training: if on { scope(&self.training) } else { None },
+            ogec_gate_ready,
+        }
+    }
+
+    /// Trusted peers as keys.
+    pub fn trusted_set(&self) -> HashSet<[u8; 32]> {
+        self.trusted_peers
+            .iter()
+            .filter_map(|h| hex::decode(h).ok()?.try_into().ok())
+            .collect()
+    }
+}
+
+/// Read the settings. A missing file gives the defaults (off); anything invalid is an error (fail closed).
+pub fn load(path: &Path) -> Result<SwarmSettings, String> {
+    let meta = match std::fs::symlink_metadata(path) {
+        Ok(m) => m,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(SwarmSettings::default()),
+        Err(_) => return Err("swarm settings: the file could not be read".into()),
+    };
+    // SECURITY: regular file only (CWE-59), size cap (CWE-400).
+    if !meta.file_type().is_file() {
+        return Err("swarm settings: the path is not a regular file".into());
+    }
+    if meta.len() > MAX_FILE_BYTES {
+        return Err("swarm settings: the file is larger than 64 KiB".into());
+    }
+    let text = std::fs::read_to_string(path)
+        .map_err(|_| "swarm settings: the file could not be read".to_string())?;
+    let s: SwarmSettings = serde_json::from_str(&text)
+        .map_err(|e| format!("swarm settings: not valid ({})", e.classify_name()))?;
+    s.validate()?;
+    Ok(s)
+}
+
+/// Short name of a serde_json error class (no input text, CWE-209).
+trait ClassifyName {
+    fn classify_name(&self) -> &'static str;
+}
+
+impl ClassifyName for serde_json::Error {
+    fn classify_name(&self) -> &'static str {
+        match self.classify() {
+            serde_json::error::Category::Io => "io",
+            serde_json::error::Category::Syntax => "syntax",
+            serde_json::error::Category::Data => "unknown key or wrong type",
+            serde_json::error::Category::Eof => "truncated",
+        }
+    }
+}
+
+/// Validate and write the settings atomically.
+pub fn save(path: &Path, s: &SwarmSettings) -> Result<(), String> {
+    use std::io::Write;
+    s.validate()?;
+    let body = serde_json::to_string_pretty(s)
+        .map_err(|_| "swarm settings: internal encode error".to_string())?
+        + "\n";
+    if let Ok(m) = std::fs::symlink_metadata(path) {
+        if !m.file_type().is_file() {
+            return Err("swarm settings: the path is not a regular file".into());
+        }
+    }
+    let parent = path
+        .parent()
+        .ok_or("swarm settings: the path has no folder")?;
+    std::fs::create_dir_all(parent)
+        .map_err(|_| "swarm settings: the folder could not be created".to_string())?;
+    let tmp = path.with_extension(format!("tmp-{}", std::process::id()));
+    let res = (|| -> std::io::Result<()> {
+        let mut f = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&tmp)?;
+        f.write_all(body.as_bytes())?;
+        f.sync_all()?;
+        drop(f);
+        std::fs::rename(&tmp, path)
+    })();
+    if res.is_err() {
+        let _ = std::fs::remove_file(&tmp);
+        return Err("swarm settings: the file could not be written".into());
+    }
+    Ok(())
+}
+
+/// The process-wide kill switch.
+pub mod kill {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::OnceLock;
+
+    use tokio::sync::watch;
+
+    static ENGAGED: AtomicBool = AtomicBool::new(false);
+
+    fn channel() -> &'static watch::Sender<bool> {
+        static TX: OnceLock<watch::Sender<bool>> = OnceLock::new();
+        TX.get_or_init(|| watch::channel(false).0)
+    }
+
+    /// Stop every swarm activity now. Swarm tasks watch [`subscribe`] and close their sockets.
+    pub fn engage() {
+        ENGAGED.store(true, Ordering::SeqCst);
+        let _ = channel().send(true);
+    }
+
+    /// Allow swarm activity again (after the user turns the swarm back on with consent).
+    pub fn release() {
+        ENGAGED.store(false, Ordering::SeqCst);
+        let _ = channel().send(false);
+    }
+
+    /// Whether the kill switch is engaged.
+    pub fn is_engaged() -> bool {
+        ENGAGED.load(Ordering::SeqCst)
+    }
+
+    /// A receiver that changes when the switch is engaged or released.
+    pub fn subscribe() -> watch::Receiver<bool> {
+        channel().subscribe()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::capability::Capability;
+
+    /// Tests that read `switches()` or touch the global kill switch run one at a time.
+    static KILL_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+    fn tmpfile(tag: &str) -> std::path::PathBuf {
+        let d =
+            std::env::temp_dir().join(format!("nexus-swarm-settings-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        d.join("swarm.json")
+    }
+
+    #[test]
+    fn defaults_are_off_and_missing_file_is_default() {
+        let _g = KILL_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let s = load(&tmpfile("missing")).unwrap();
+        assert_eq!(s, SwarmSettings::default());
+        let sw = s.switches(true);
+        assert!(!sw.enabled && !sw.seed && sw.inference.is_none() && sw.training.is_none());
+        assert!(!sw.advertisable(&Capability::ShareSlices));
+        assert!(s.lan_listen);
+    }
+
+    #[test]
+    fn enabling_needs_current_consent() {
+        let _g = KILL_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let mut s = SwarmSettings {
+            enabled: true,
+            ..Default::default()
+        };
+        assert!(s.validate().is_err());
+        s.consent_version = CONSENT_VERSION;
+        assert!(s.validate().is_ok());
+        let sw = s.switches(false);
+        assert!(sw.enabled && sw.seed && sw.inference.is_none());
+        s.inference = ComputeSharing {
+            enabled: true,
+            peers: Scope::All,
+        };
+        assert_eq!(s.switches(false).inference, Some(PeerScope::All));
+    }
+
+    #[test]
+    fn validation_rules() {
+        let ok = SwarmSettings::default();
+        assert!(ok.validate().is_ok());
+        for bad_server in [
+            "nohostport",
+            "host:0",
+            "host:99999",
+            "-bad.example:3478",
+            "a b:1",
+            "[::1:1",
+            ":3478",
+        ] {
+            let s = SwarmSettings {
+                stun_servers: vec![bad_server.into()],
+                ..Default::default()
+            };
+            assert!(s.validate().is_err(), "{bad_server}");
+        }
+        let s = SwarmSettings {
+            rendezvous: vec!["[2001:db8::1]:443".into(), "rv.example.org:443".into()],
+            ..Default::default()
+        };
+        assert!(s.validate().is_ok());
+        let s = SwarmSettings {
+            trusted_peers: vec!["AB".repeat(32)],
+            ..Default::default()
+        };
+        assert!(s.validate().is_err());
+        let s = SwarmSettings {
+            trusted_peers: vec!["ab".repeat(32)],
+            ..Default::default()
+        };
+        assert_eq!(s.trusted_set().len(), 1);
+        let s = SwarmSettings {
+            stun_servers: vec!["a.example:1".into(); MAX_SERVERS + 1],
+            ..Default::default()
+        };
+        assert!(s.validate().is_err());
+        let s = SwarmSettings {
+            max_upload_kbps: 0,
+            ..Default::default()
+        };
+        assert!(s.validate().is_err());
+    }
+
+    #[test]
+    fn save_load_round_trip_and_fail_closed() {
+        let p = tmpfile("rt");
+        let s = SwarmSettings {
+            enabled: true,
+            consent_version: CONSENT_VERSION,
+            seed: false,
+            ..Default::default()
+        };
+        save(&p, &s).unwrap();
+        assert_eq!(load(&p).unwrap(), s);
+        std::fs::write(&p, r#"{"enabled": true, "surprise": 1}"#).unwrap();
+        assert!(load(&p).is_err());
+        std::fs::write(&p, r#"{"enabled": true}"#).unwrap();
+        assert!(load(&p).is_err(), "enabled without consent is refused");
+        std::fs::write(&p, vec![b' '; MAX_FILE_BYTES as usize + 1]).unwrap();
+        assert!(load(&p).is_err());
+        // Invalid settings are never written.
+        assert!(save(
+            &p,
+            &SwarmSettings {
+                enabled: true,
+                ..Default::default()
+            }
+        )
+        .is_err());
+        let _ = std::fs::remove_dir_all(p.parent().unwrap());
+    }
+
+    #[test]
+    fn kill_switch_overrides_everything() {
+        let _g = KILL_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let s = SwarmSettings {
+            enabled: true,
+            consent_version: CONSENT_VERSION,
+            ..Default::default()
+        };
+        let mut rx = kill::subscribe();
+        kill::engage();
+        assert!(kill::is_engaged());
+        assert!(rx.has_changed().unwrap());
+        assert!(*rx.borrow_and_update());
+        assert!(!s.switches(true).enabled);
+        kill::release();
+        assert!(s.switches(true).enabled);
+    }
+}

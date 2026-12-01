@@ -32,6 +32,8 @@ path = "src/bin/nexus_s2_converter.rs"
 
 [dependencies]
 nexus-p2p-profile.workspace = true
+# NEXUS peer swarm layer (docs/roadmap/PEER-SWARM-PLAN.md): slice manifests and swarm ids (SWM-4).
+nexus-swarm.workspace = true
 # Track 2 crates ONLY — strict decoupling from Track 1 middleware crates
 nexus-ollama.workspace = true
 nexus-ternary-kernels.workspace = true

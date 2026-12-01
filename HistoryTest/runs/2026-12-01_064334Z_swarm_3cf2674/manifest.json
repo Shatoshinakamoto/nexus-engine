@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "50a841adb6e53287e587fd78855e4cd4429eff448a237425010171af8618c39c",
+   "size": 2002
+  },
+  "command.txt": {
+   "sha256": "97f6ba0ec4b725d42b1aaa005b184f12a75e8f537ea0f4ab7d9e1bf4c51fd4ee",
+   "size": 94
+  },
+  "environment.md": {
+   "sha256": "a85b35434224b777e1410eb2e0585881d69f3781698289bc7dcad16a06007130",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "464e7625b397802857d717e93a7511d51e2563fa5e5a1c9a247c5aa207777bf9",
+   "size": 766
+  },
+  "results/summary.txt": {
+   "sha256": "39f8bce8406ae7d0f035273b323c95fd30b8279001547f14758579d38c559dae",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6581101ae82d0e8b93a389ff1d88c4086e9c702e5be70b8e8ab6029202575775",
+  "run_id": "2026-12-01_063755Z_swarm_b6f3af3"
+ },
+ "run": {
+  "area": "swarm",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "3cf2674189056f18f3557ab43f82f1c4f982fa3a",
+  "count_unit": "",
+  "date_utc": "2026-12-01T06:43:34Z",
+  "dirty": false,
+  "duration_s": 0.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_064334Z_swarm_3cf2674",
+  "kind": "manual",
+  "machine": "pc",
+  "passed": 20,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SWM-1 on the owner's PC: nexus-swarm tests and real public STUN probe",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

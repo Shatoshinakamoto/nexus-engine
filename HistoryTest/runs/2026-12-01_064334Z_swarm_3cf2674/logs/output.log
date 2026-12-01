@@ -1,0 +1,12 @@
+# Owner's PC (Windows 11 Pro 10.0.26300, rustc 1.99.1), commit 3cf2674189056f18f3557ab43f82f1c4f982fa3a,
+# worktree A:\nexus-tests\swarm\wt, CARGO_TARGET_DIR A:\nexus-tests\swarm\target. Public address fully redacted here.
+cargo test -p nexus-swarm: unit 14 passed, integration 6 passed, doc 0; total 20 passed, 0 failed (exit 0)
+cargo run -p nexus-swarm --example stun_probe (exit 0):
+server stun.cloudflare.com:3478 -> 162.159.207.0:3478
+server stun.l.google.com:19302 -> 74.125.250.129:19302
+server stun1.l.google.com:19302 -> 74.125.250.129:19302
+answer from 162.159.207.0:3478: reflexive x.x.x.x:2544
+answer from 74.125.250.129:19302: reflexive x.x.x.x:2544
+answer from 74.125.250.129:19302: reflexive x.x.x.x:2544
+mapping: EndpointIndependent
+answered: 3 of 3
