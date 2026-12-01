@@ -47,6 +47,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 - `speech_asr_candle` test `only_quiet_windows_without_speech_count_as_silent` overflowed `i32` in debug builds (`i * 7919` for `i` up to 480000); it now multiplies in `u64`. Test-only change.
 
+## 2026-12-01 - Rubik's Cube runtime: batched MoE and model variants (RCR-3 part 1)
+
+### Added
+- Expert-major batched MoE block: the batched pass (serving, chunked prefill, cube tiles) groups items by routed expert and reads each chosen expert once for its group. Granite 3 MoE 1B, 16 sessions: 21.98 tok/s vs 7.33 serial (3.0x), before this MoE models ran item by item.
+- `nexus_ollama::build_synthetic_variant_gguf` (`gemma2`, `granite`, `granitemoe` fixtures).
+
+### Changed
+- `batched_forward_supported` is true for Gemma 2/3/4, Phi, Granite and biased-MLP models: the batched layers run sandwich norms, GeGLU, soft-caps, sliding windows, embedding / residual / logit scales and the Gemma 4 layer scale exactly as the token path. MLA, SSM and GPU-offload models still run item by item.
+
+### Fixed
+- With the Neuro-Synaptic activation gate on, batched prefill of dense models ignored the gate (logits differed from token-by-token decoding by up to 0.63 on the synthetic model); gated FFNs now run per item, equal to the token path.
+- Evidence: real models bit-identical (Granite 3 MoE, Gemma 2 2B, Qwen 2.5 0.5B) and MoE tokens/s, [`2026-12-01_101200Z_runtime-cube_de9d944`](../HistoryTest/runs/2026-12-01_101200Z_runtime-cube_de9d944/RUN.md); full suite [`2026-12-01_101714Z_runtime-cube_de9d944`](../HistoryTest/runs/2026-12-01_101714Z_runtime-cube_de9d944/RUN.md) (1017 passed, 0 failed). See [Rubik's Cube runtime](features/rubiks-cube-runtime.md).
+
 ## 2026-12-01 - Mid-prompt injection on tool-enabled chats (MPI-4)
 
 ### Changed
