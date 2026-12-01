@@ -171,3 +171,6 @@ status: no new dependency to check.
 - [`2026-12-01_112130Z_runtime_ad9b3cb`](../../HistoryTest/runs/2026-12-01_112130Z_runtime_ad9b3cb/RUN.md): all
   `nexus-runtime` lib and bin tests, the adapter, desktop-route, generations and network training integration tests,
   and all `nexus-swarm` tests. 986 passed, 6 ignored.
+- [`2026-12-01_145202Z_network-training_7857456`](../../HistoryTest/runs/2026-12-01_145202Z_network-training_7857456/RUN.md):
+  re-run after publishing moved off the async threads and after merging main; includes the two-node lab,
+  generations and desktop-route tests.
