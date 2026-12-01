@@ -1453,8 +1453,10 @@ mod tests {
                 "dp run {i}: kept={} decision={} loss {:.3} -> {:.3}",
                 r.kept, r.decision, r.val_loss_before, r.val_loss_after
             );
+            // Noise is random, so which run is kept first varies; remember
+            // the epsilon signed into that generation.
             if r.kept && kept.is_none() {
-                kept = r.generation.clone();
+                kept = r.generation.clone().map(|g| (g, eps));
             }
         }
         // 320 training rows, batch 16 -> q = 0.05; 4 epochs x 20 steps per run.
@@ -1474,20 +1476,20 @@ mod tests {
         }
         assert!((eps_seen[0] - want).abs() < 1e-9);
         assert!(eps_seen.windows(2).all(|w| w[1] > w[0]));
-        let g = kept.expect("a DP generation is kept");
+        let (g, signed) = kept.expect("a DP generation is kept");
         {
             let bytes = std::fs::read(state.join("toy").join(&g.file)).unwrap();
             let view = nxu::SafetensorsBase::open(&base, None, Some("mlp".into())).unwrap();
             let mut vp = nxu::VerifyPolicy::at(NOW);
             vp.max_rel_norm = 1.0;
-            vp.max_dp_epsilon = Some(want + 0.01);
+            vp.max_dp_epsilon = Some(signed + 0.01);
             let v = nxu::verify(&bytes, &view, &vp).unwrap();
             assert_eq!(
                 v.manifest.stats.dp_epsilon_milli,
-                Some((want * 1000.0).ceil() as u64)
+                Some((signed * 1000.0).ceil() as u64)
             );
             assert_eq!(v.manifest.stats.clip_norm_milli, 1000);
-            vp.max_dp_epsilon = Some(want / 2.0);
+            vp.max_dp_epsilon = Some(signed / 2.0);
             assert_eq!(
                 nxu::verify(&bytes, &view, &vp).unwrap_err(),
                 nxu::Refusal::DpRequired
