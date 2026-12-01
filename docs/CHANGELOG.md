@@ -15,6 +15,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   may not offer federation or client access). `VerifiedP2pAdvert` gains `sandbox_os` and `dev_orchestrator`; callers
   that join gateways must skip `dev_orchestrator` records unless their owner opted in.
 - `tests/vectors/p2p-ai-advert-fields.json` refreshed with P2P-AI's ADR-039 vectors (21 new cases).
+## 2026-12-01 - Swarm node identity, signed adverts and capabilities (SWM-3, SWM-15)
+
+### Added
+- `nexus-swarm`: `identity` (separate Ed25519 swarm key, 0600, never replaced), `envelope` (canonical JSON, `NEXUS-SWARM-V1` domain-separated signatures), `advert` (signed adverts, ≤ 600 s, replay-protected `AdvertBook`), `capability` (closed capability set for every runtime: slices, `.nxn`, `.nxu`, native engines, direct loading, Rubik's Cube stages, NNSR stages, OGEC per modality, sliced LoRA training, aggregation; deny-by-default switches with `Trusted` / `All` peer scope).
+- Fuzz target `fuzz_swarm_advert` (7 seeds from `examples/advert_seeds.rs`).
+
+### Evidence
+- [`2026-12-01_070406Z_swarm_b25a362`](../HistoryTest/runs/2026-12-01_070406Z_swarm_b25a362/RUN.md): 33 of 33 tests, clippy clean.
+- [`2026-12-01_071242Z_swarm_b25a362`](../HistoryTest/runs/2026-12-01_071242Z_swarm_b25a362/RUN.md): 3.47 million fuzz inputs, clean.
+
 ## 2026-12-01 - NEXUS STUN stack for peer swarms (SWM-1)
 
 ### Added

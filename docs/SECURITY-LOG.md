@@ -15,6 +15,16 @@ This log records every security control, hardening change, vulnerability check, 
   all fields inside the Ed25519-signed body (CWE-345); a private hub cannot pose as a public gateway (NIST AC-6).
 - **Verification:** `cargo test -p nexus-p2p-profile` (advert vectors 7/7, node core 3/3, unit 10/10), clippy clean;
   HistoryTest run linked in the PR.
+## 2026-12-01 — Swarm identity, signed adverts and capability switches (SWM-3, SWM-15)
+- **Type:** hardening (new trust boundary designed fail-closed)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-294, CWE-347, CWE-400, CWE-436, CWE-532, CWE-732
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-swarm/src/{identity,envelope,advert,capability}.rs` (new); `fuzz/fuzz_targets/fuzz_swarm_advert.rs`
+- **What changed:** a dedicated swarm key (never the `.nxu`, media or any P2P-AI key); every swarm message signed over `NEXUS-SWARM-V1` + type + node id + canonical JSON; adverts with exact schema, closed capability names, ≤ 600 s validity and increasing counters; capability switches deny by default and are re-checked on every request; inference and training peer scope `Trusted` (default) or `All` (owner decision 2026-12-01).
+- **Accepted risk:** scope `All` lets any authenticated peer see prompts or training data it computes on and return wrong results (owner accepted 2026-12-01; spot checks planned in `SWM-11`). Windows key protection relies on the profile folder ACL.
+- **Why it is secure now:** domain separation and canonical signing (CWE-347, NIST SC-13), replay protection (CWE-294), key protection (NIST SC-12, CWE-732), least privilege by default (NIST AC-3, AC-6).
+- **Verification:** [`2026-12-01_070406Z_swarm_b25a362`](../HistoryTest/runs/2026-12-01_070406Z_swarm_b25a362/RUN.md) 33 of 33; [`2026-12-01_071242Z_swarm_b25a362`](../HistoryTest/runs/2026-12-01_071242Z_swarm_b25a362/RUN.md) 3.47 million fuzz inputs clean.
+
 ## 2026-12-01 — NEXUS-owned STUN client and responder (SWM-1)
 - **Type:** hardening (new network-facing parser designed fail-closed)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-125, CWE-130, CWE-290, CWE-330, CWE-354, CWE-400, CWE-406, CWE-770, CWE-918

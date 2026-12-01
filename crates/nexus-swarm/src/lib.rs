@@ -1,13 +1,20 @@
 //! File: crates/nexus-swarm/src/lib.rs
 //!
 //! Purpose: the NEXUS-owned peering layer for automatic peering and model slice swarms
-//! (`docs/roadmap/PEER-SWARM-PLAN.md`). This first part (`SWM-1`) holds NEXUS's own STUN stack:
+//! (`docs/roadmap/PEER-SWARM-PLAN.md`). `SWM-1` holds NEXUS's own STUN stack:
 //! - [`stun`]: the RFC 8489 Binding message codec (parse and build), with FINGERPRINT (CRC-32) support;
 //! - [`client`]: a STUN client that learns this node's public address (and whether its NAT mapping is the same for
 //!   every server, which decides whether hole punching can work);
 //! - [`responder`]: a STUN responder that a NEXUS node or a public NEXUS STUN server (`SWM-2`) runs;
 //! - [`addr`]: address classification (public vs. private, loopback, reserved) used by both sides;
 //! - [`servers`]: the default NEXUS STUN list (documented in `docs/files/nexus-stun-servers.md`).
+//!
+//! `SWM-3` / `SWM-15` add the node identity and signed adverts:
+//! - [`identity`]: the node's Ed25519 swarm key (separate from every other NEXUS or P2P-AI key);
+//! - [`envelope`]: canonical JSON and the domain-separated signed envelope (`NEXUS-SWARM-V1`);
+//! - [`advert`]: signed, short-lived, replay-protected adverts listing addresses and per-model capabilities;
+//! - [`capability`]: the closed capability set for every runtime and the deny-by-default switches with the
+//!   `Trusted` / `All` peer scope.
 //!
 //! Separation from P2P-AI (decision `SWM-D1`, `SWM-D2`): this crate contains no P2P-AI code and reads no P2P-AI
 //! file, key, list or directory. Every request it sends carries `SOFTWARE: nexus-swarm/1`.
@@ -24,7 +31,11 @@
 //! Dependencies: tokio (sockets, timers) and ring (CSPRNG), both already pinned in the workspace.
 
 pub mod addr;
+pub mod advert;
+pub mod capability;
 pub mod client;
+pub mod envelope;
+pub mod identity;
 pub mod responder;
 pub mod servers;
 pub mod stun;
