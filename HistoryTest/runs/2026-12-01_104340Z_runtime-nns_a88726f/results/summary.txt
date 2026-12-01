@@ -1,0 +1,11 @@
+id: 2026-12-01_104340Z_runtime-nns_a88726f
+verdict: pass
+verdict_reason: not recorded
+passed: 907
+failed: 0
+skipped: 6
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: a88726f550c0b10d8edb17f0e253c133aaea94a8
+machine: cloud

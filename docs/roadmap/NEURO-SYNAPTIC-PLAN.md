@@ -470,8 +470,21 @@ On the longer text the cost of `mass=0.8` drops from +5.8 % to +2.6 % on Granite
 the owner's PC measured only the baseline (perplexity 6.893, 1,257 ms/token) before Windows ran out of commit memory
 (a background process held about 81 GB), run
 [`2026-12-01_101500Z_runtime-nns-moe-pc_babcc61`](../../HistoryTest/runs/2026-12-01_101500Z_runtime-nns-moe-pc_babcc61/RUN.md)
-(partial). `mass=0.8` stays off by default until the Qwen3-30B rows are measured; the desktop Speed tab (7.10) names it
-as the measured choice.
+(partial). The re-run with memory free completed, run
+[`2026-12-01_112700Z_runtime-nns-moe-pc_babcc61`](../../HistoryTest/runs/2026-12-01_112700Z_runtime-nns-moe-pc_babcc61/RUN.md):
+
+| Qwen3-Coder-30B-A3B, 1,024 tokens | Perplexity | ms / token | Experts run |
+|---|---|---|---|
+| off | 6.893 | 1441 | 6.25 % |
+| mass 0.95 | 6.872 | 1321 | 6.1 % |
+| mass 0.9 | 6.870 | 1037 | 5.4 % |
+| mass 0.8 | 6.877 | 1219 | 4.5 % |
+| mass 0.7 | 6.911 (+0.3 %) | 610 | 3.6 % |
+
+On the longer text no expert mass down to 0.7 moves perplexity by more than 0.3 %, while 0.7 runs 42 % fewer experts
+and was 2.4x faster. The timings are noisy (another build was running on the PC; 0.8 timed slower than 0.9), so the
+speed column is indicative only; the expert counts are exact. Recommendation for large expert-heavy MoE models:
+`mass=0.8` as the safe choice and `mass=0.7` when speed matters, both still opt-in (`NNS-SR-1`).
 
 ### 7.10 `NNS-13` desktop settings (2026-12-01)
 

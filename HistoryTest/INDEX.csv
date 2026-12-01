@@ -900,6 +900,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_103228Z_claude-ui-mpi-click_417301d,2026-12-01T10:32:28Z,claude-ui-mpi-click,417301d,claude/project-thread-i2euww,cloud container,pass,,,,"Desktop click-through of mid-prompt injection (MPI-12), cloud"
 2026-12-01_103622Z_runtime-nns_c8c910d,2026-12-01T10:36:22Z,runtime-nns,c8c910d,414,cloud container,pass,838,0,3,NNS-5 tests on main with NT-06 (merge time)
 2026-12-01_104002Z_runtime-cube_480e787,2026-12-01T10:40:02Z,runtime-cube,480e787,claude/project-thread-60hfpv,cloud container,pass,1035,0,6,"RCR-5 part 3: nexus_adapter on Ollama routes, MLA merge cache, full runtime suite"
+2026-12-01_104340Z_runtime-nns_a88726f,2026-12-01T10:43:40Z,runtime-nns,a88726f,414,cloud container,pass,907,0,6,NNS-5 tests on the merged head of PR #414
 2026-12-01_104427Z_generations_e620ac2,2026-12-01T10:44:27Z,generations,e620ac2,claude/project-thread-ys5ujq,cloud container,pass,5,0,0,"NT-05 adapter generations: store, auto-apply at load, routes, CLI"
 2026-12-01_104701Z_runtime_e620ac2,2026-12-01T10:47:01Z,runtime,e620ac2,claude/project-thread-ys5ujq,cloud container,pass,891,0,6,"Full nexus-runtime lib/bin tests and adapter, desktop-route, cube adapter integration tests with NT-05"
 2026-12-01_105000Z_runtime-cube_95c6738,2026-12-01T10:50:00Z,runtime-cube,95c6738,claude/project-thread-60hfpv,cloud container,pass,3,0,,RCR-6 real models: rollback over an injection is exact
@@ -913,3 +914,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_111113Z_runtime-lib_062489a,2026-12-01T11:11:13Z,runtime-lib,062489a,claude/project-thread-i2euww,cloud container,pass,822,0,3,nexus-runtime library tests after DeepSeek-V2 chat format and picture mailbox
 2026-12-01_111133Z_runtime-mpi-regress_062489a,2026-12-01T11:11:33Z,runtime-mpi-regress,062489a,claude/project-thread-i2euww,cloud container,pass,17,0,0,Injection regression tests after the picture mailbox change
 2026-12-01_112040Z_desktop-mpi-window_4488bba,2026-12-01T11:20:40Z,desktop-mpi-window,4488bba,,user PC (Windows),fail,2,1,0,MPI-12 Add to answer in the real NEXUS Desktop window on Windows (--mpi-only)
+2026-12-01_112700Z_runtime-nns-moe-pc_babcc61,2026-12-01T11:27:00Z,runtime-nns-moe-pc,babcc61,claude/project-thread-d4u7oq,user PC (Windows),pass,1,0,,"Qwen3-Coder-30B-A3B expert mass over 1,024 WikiText-2 tokens (PC, re-run)"

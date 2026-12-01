@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Expert mass holds on a longer text for Qwen3-30B (NNS-3)
+
+### Evidence
+- Qwen3-Coder-30B-A3B over 1,024 WikiText-2 tokens: perplexity 6.893 off; `mass=0.8` 6.877; `mass=0.7` 6.911 (+0.3 %)
+  with 42 % fewer experts and about 2.4x faster (timings noisy)
+  [`2026-12-01_112700Z_runtime-nns-moe-pc_babcc61`](../HistoryTest/runs/2026-12-01_112700Z_runtime-nns-moe-pc_babcc61/RUN.md).
+  Plan section 7.9.
+- NNS-5 post-merge tests, 907 passed: [`2026-12-01_104340Z_runtime-nns_a88726f`](../HistoryTest/runs/2026-12-01_104340Z_runtime-nns_a88726f/RUN.md).
+
 ## 2026-12-01 - Add to answer click-through hardened after the first Windows run (MPI-12)
 
 ### Fixed

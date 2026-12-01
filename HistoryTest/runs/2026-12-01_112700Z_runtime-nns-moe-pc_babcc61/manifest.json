@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c81ce1ee52d4c9f5dc5ba962fe51c684122acf3698f458ef135dba4ac5f93895",
+   "size": 2378
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "1a876ac0499c6fc2e73b114151fc5e1ca64bb77d14285e1010d696a616ea5371",
+   "size": 139
+  },
+  "logs/pc-mass-1024-b.log": {
+   "sha256": "3778beaa836c1d99ad7da370f04a41da07de42a7a317cd6a1fea776cad122086",
+   "size": 1051
+  },
+  "results/summary.txt": {
+   "sha256": "ae38d46a717faca3e5945644609ee3550f1223093cadaca8e426b6c7d3fdc05b",
+   "size": 264
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bc9d34e89d19f75742d63e25fa3c07272275bf9b4d01cfa223e51bd6abea8cf9",
+  "run_id": "2026-12-01_112040Z_desktop-mpi-window_4488bba"
+ },
+ "run": {
+  "area": "runtime-nns-moe-pc",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "collected_utc": "2026-12-01T14:50:36Z",
+  "commit": "babcc61d406d68321015351a203a6a175188145b",
+  "count_unit": "",
+  "date_utc": "2026-12-01T11:27:00Z",
+  "dirty": false,
+  "duration_s": 6180.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_112700Z_runtime-nns-moe-pc_babcc61",
+  "kind": "eval",
+  "machine": "pc",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NNS-3 longer-text expert mass",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Qwen3-Coder-30B-A3B expert mass over 1,024 WikiText-2 tokens (PC, re-run)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
