@@ -211,7 +211,7 @@ native run. "Depends" lists other tasks, `RCR-*` (Rubik's Cube plan) and `NRT-*`
 | `NNS-1d` | Sparsity-aware recovery: a short LoRA fine-tune (native trainer, `NRT-9`) with the gate on, so the model learns to work with sparse activations; published work recovers most of the loss this way. Then re-measure `sdown` / `sffn`. | `lora_train.rs` with the gate active, `neuro_gate.rs` | `NNS-1b`, `NRT-9` | Perplexity within 2 % of the base at 50 % with the measured speed gain, archived. | todo (research; after `NNS-4`) |
 | `NNS-2` | Same gate inside MoE experts and the shared expert. | `run_sparse_moe_block` | `NNS-1` | Table on Qwen3-MoE / DeepSeek-V2-Lite. | todo |
 | `NNS-3` | Adaptive top-k experts (drop weak experts below a router-weight threshold). | `route_experts` | `NNS-2` | Expert reads per token and quality, archived. | todo |
-| `NNS-4` | Exact reuse caches: image embeddings by SHA-256, document embeddings by content hash, Whisper skipping non-voiced windows. | `vision_gemma3.rs`, `embed_rerank.rs`, `speech_asr_candle.rs`, `speech_vad.rs` | none | Hit rate and saved time; outputs bit-identical on a hit. | todo |
+| `NNS-4` | Exact reuse caches: image embeddings by SHA-256, document embeddings by content hash, Whisper skipping non-voiced windows. | `vision_gemma3.rs`, `embed_rerank.rs`, `speech_asr_candle.rs`, `speech_vad.rs` | none | Hit rate and saved time; outputs bit-identical on a hit. | done (2026-12-01, section 7.4) |
 | `NNS-5` | Predictor-based neuron skipping for `gate/up_proj` rows (Deja Vu style), predictor trained from `NNS-0` profiles. | `engine.rs`, new `neuro_predictor.rs` | `NNS-1`, `NNS-6` | Better speed than `NNS-1` at equal perplexity, archived. | todo |
 | `NNS-6` | `.nxn` v1 profile container: writer, fuzzed reader, signature, base-digest check, `nexus-runtime nxn profile` command that measures and writes safe thresholds. | new `crates/nexus-runtime/src/nxn.rs`, `fuzz/` | `NNS-1` | Round trip + fuzz + tampered-file refusal tests; a real profile for Qwen2.5 0.5B. | todo |
 | `NNS-7` | Diffusion step cache (DeepCache-style) for the candle U-Net: cache block features between steps, inside the U-Net forward only (region-only recompute moved to `OGEC` per-patch freezing). | `image_diffusion_candle.rs` | `NRT-7` (multi-step schedulers) | Fixed-seed pictures: time saved and a similarity score versus no cache, safety gate on. | todo |
@@ -317,6 +317,21 @@ training the model to tolerate sparsity (`NNS-1d`) or accepting the trade-off. G
 - `NNS-SR-5` Plasticity overlays are signed `.nxu` files and pass the same verifier as any update before they load.
 
 ---
+
+### 7.4 `NNS-4` exact reuse caches
+
+Run [`2026-12-01_014714Z_runtime_70135ed`](../../HistoryTest/runs/2026-12-01_014714Z_runtime_70135ed/RUN.md), cloud CPU.
+Every hit was bit-identical to the fresh result.
+
+| Input | First run | Repeat | Notes |
+|---|---|---|---|
+| Gemma 3 4B picture (640x480, 256 soft tokens) | 59.5 s | 1.3 ms | One changed pixel: 55.6 s (a different picture, no false hit). |
+| Qwen3-Embedding 0.6B, 8 passages | 2374 ms | 0.011 ms | Text cache cleared on gate / adapter change (tested). |
+| Whisper tiny, 4 windows (speech, silence, speech, faint noise), `NEXUS_ASR_SKIP_SILENT=1` | 4.3 s | 3.1 s | 2 windows skipped; speech text unchanged; the stray "you" Whisper wrote for each silent window is gone. |
+
+Unlike the gate, this has no quality cost, so the caches are on by default (`NEXUS_NNS_REUSE=off` turns them off);
+skipping silent windows changes the text, so it is opt-in. Feature page:
+[`neuro-synaptic-reuse-cache.md`](../features/neuro-synaptic-reuse-cache.md).
 
 ## 8. Coordination
 

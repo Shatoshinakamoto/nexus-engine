@@ -797,3 +797,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_004341Z_runtime_9248539,2026-12-01T00:43:41Z,runtime,9248539,claude/project-thread-hn5ooy,cloud container,pass,3,0,0,Re-run of the one failing test after freeing disk space
 2026-12-01_004410Z_runtime_e4a68cf,2026-12-01T00:44:10Z,runtime,e4a68cf,claude/project-thread-d4u7oq,cloud container,pass,23,0,0,NNS-1c unit and synthetic tests on merge head
 2026-12-01_005033Z_runtime_1534f71,2026-12-01T00:50:33Z,runtime,1534f71,PR #377,cloud container,pass,23,0,0,NNS-1c unit and synthetic tests after second main merge
+2026-12-01_014714Z_runtime_70135ed,2026-12-01T01:47:14Z,runtime,70135ed,claude/project-thread-d4u7oq,cloud container,pass,3,0,0,NNS-4 exact reuse caches on real models
+2026-12-01_015131Z_runtime_70135ed,2026-12-01T01:51:31Z,runtime,70135ed,claude/project-thread-d4u7oq,cloud container,pass,31,0,0,NNS-4 unit and synthetic tests

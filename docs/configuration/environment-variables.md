@@ -102,3 +102,12 @@ variables in this version.
 | `NEXUS_DIRECT_LOAD` | nexus-runtime (`run`, `serve`) | on | `0` / `off` / `false` / `no` turn it off | Off limits the runtime to `.nexus` / `.nxm` files. A saved [`direct-load.json`](direct-load-json.md) wins over it in `serve`. |
 | `NEXUS_DIRECT_TRANSCODE` | same | `q8_0` | `q8_0`, `q4_0`, `f16` | Memory versus accuracy for tensors re-encoded at load. |
 | `NEXUS_DIRECT_MAX_RAM_MB` | same | unset (no cap) | positive MiB | Bounds memory used by re-encoded tensors (CWE-400). |
+
+## Added 2026-12-01 (Neuro-Synaptic runtime, `NNS-1` and `NNS-4`)
+
+| Variable | Read by | Default | Values | Security note |
+|---|---|---|---|---|
+| `NEXUS_NNS_GATE` | nexus-runtime, when a model loads | `off` | `off`, `keep=<f>`, `tau=<f>`, `ekeep=<f>`, `sdown=<f>`, `sffn=<f>` ([gate page](../features/neuro-synaptic-gate.md)) | Lowers answer quality for speed; invalid values leave it off with one warning (fail safe). |
+| `NEXUS_NNS_PROFILE` | same | unset | `1` | Records activation-energy counts only (no prompts or values). |
+| `NEXUS_NNS_REUSE` | same | on | `on`, `off`, `1`, `0` ([reuse page](../features/neuro-synaptic-reuse-cache.md)) | Exact caches of image and text embeddings, capped at 160 MiB. Set `off` on a server shared between users: a cache hit is faster, which can reveal that the same input was sent recently (CWE-208). |
+| `NEXUS_ASR_SKIP_SILENT` | nexus-runtime, when a Whisper model loads | unset | `1` | Skips 30-second windows with no speech; can drop very quiet speech, so opt-in. |

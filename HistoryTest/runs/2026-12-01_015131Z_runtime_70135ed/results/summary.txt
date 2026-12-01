@@ -1,0 +1,11 @@
+id: 2026-12-01_015131Z_runtime_70135ed
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 31
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 2.8
+commit: 70135ed7c1925390a83e936526359afcfd6b87d4
+machine: cloud

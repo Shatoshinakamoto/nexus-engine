@@ -1,0 +1,125 @@
+# Neuro-Synaptic exact reuse caches (`NNS-4`)
+
+## 1. Overview
+
+The second piece of the Nexus Neuro-Synaptic Runtime plan ([`roadmap/NEURO-SYNAPTIC-PLAN.md`](../roadmap/NEURO-SYNAPTIC-PLAN.md)),
+and the lossless form of the "predictive coding" idea in the design document: do not compute again what has not
+changed.
+
+- **Image soft tokens.** When the same picture (same size, same pixels) is sent again, for example in every turn of a
+  chat about one photo, the vision encoder is not run again. On Gemma 3 4B on the cloud CPU that saves about 56 s per
+  repeated picture; the stored result comes back in about 1 ms.
+- **Text embeddings.** When the same text is embedded again (re-indexing a document, repeated queries), the
+  embedding model is not run again. On Qwen3-Embedding 0.6B: 2.3 s for 8 passages, then 0.01 ms.
+- **Silent audio windows (opt-in).** Whisper reads audio in 30-second windows. With `NEXUS_ASR_SKIP_SILENT=1`, a
+  window with no speech at all is skipped. It saves time and removes the words Whisper sometimes writes for pure
+  silence (on the test recording, a stray "you" after each silent window).
+
+The two caches are **exact**: a hit returns the stored result, bit for bit what a fresh run gives (tested). They are
+on by default. Silent-window skipping can change the text, so it is off by default.
+
+## 2. How it works
+
+```mermaid
+flowchart LR
+  A[picture / text] --> K[SHA-256 of every input byte + domain tag]
+  K --> C{in cache?}
+  C -- yes --> R[stored result, last-used updated]
+  C -- no --> E[run encoder] --> S[store if it fits the caps, evict least recently used] --> R
+  G[set_adapter / set_activation_gate / set_gate_profile] --> X[clear text cache]
+```
+
+- `crates/nexus-runtime/src/reuse_cache.rs`: `ExactCache<V>` (bounded least-recently-used map from a 32-byte key to a
+  value), `key(domain, parts)` (SHA-256 over a domain tag and length-prefixed parts), `CacheStats` (hits, misses,
+  evictions, entries, bytes, saved compute time) and `enabled_from_env`.
+- `crates/nexus-runtime/src/engine.rs`:
+  - `encode_image` looks up the key of (width, height, pixels) before running the Gemma 3 vision encoder.
+  - `embed_text` looks up the key of the prompt text before the embedding forward pass. The server's `/v1/embeddings`,
+    `/api/embed` and rerank routes go through it.
+  - `set_adapter`, `set_activation_gate` and `set_gate_profile` clear the text cache, because those change what the
+    embedding model computes. The vision encoder does not use adapters or the gate, so its cache stays.
+  - `reuse_cache_stats()` returns `(images, texts)` counters.
+- `crates/nexus-runtime/src/speech_asr_candle.rs`: `WhisperAsr::skip_silent_windows` and `window_is_silent`. A window is
+  skipped only when both hold: its loudest 30 ms frame is below -40 dBFS, and the voice-activity detector
+  (`speech_vad.rs`, start threshold 0.2, no minimum length) finds no segment. Loud audio is always transcribed.
+  Language detection runs on the first window that is not skipped. `Transcription::windows_skipped` reports the count.
+
+Caps: images 128 MiB (about 12 Gemma 3 pictures of 2.6 MB each), texts 32 MiB, at most 65,536 entries each. A value
+larger than the whole cap is returned but not stored.
+
+## 3. How it is secure
+
+| Threat | Control | Reference |
+|---|---|---|
+| RAM exhaustion by many distinct inputs | Byte cap and entry cap per cache; least recently used entries are evicted; an oversized value is never stored. | CWE-400, NIST SC-5 |
+| Two different inputs sharing an entry | SHA-256 over every byte, with a domain tag and length prefixes (`["ab","c"]` and `["a","bc"]` differ; image and text keys never meet). | CWE-328, NIST SC-13 |
+| Stale result after the model changes | The text cache is cleared on every adapter, gate or gate-profile change; keys carry a version tag (`/v1`). | CWE-672 |
+| Cached value supplied by a client | Values are only ever the engine's own output; clients cannot write to a cache. | CWE-345 |
+| Races | One mutex guards the map and counters; the encoder runs outside the lock; a double miss just computes twice and stores the same value. | CWE-362 |
+| Information exposure | Nothing is written to disk or logged; counters hold counts and times only. | CWE-200, CWE-532 |
+| Timing side channel on a shared server | A hit is much faster than a miss, so a client could learn whether the same picture or text was sent recently by anyone. Accepted risk for a single-user desktop runtime (SECURITY-LOG 2026-12-01); `NEXUS_NNS_REUSE=off` turns the caches off for shared deployments. | CWE-208 |
+| Speech dropped by skipping | Opt-in only; two conditions (absolute loudness and the detector) must both say silent; non-finite samples or a detector error keep the window. | CWE-754, fail safe |
+
+## 4. How to use it
+
+Nothing to do for the caches: they are on. To turn them off (for example on a server shared between users):
+
+```bash
+NEXUS_NNS_REUSE=off nexus-runtime serve --models-dir ~/models
+```
+
+To skip silent windows in transcription:
+
+```bash
+NEXUS_ASR_SKIP_SILENT=1 nexus-runtime serve --models-dir ~/models
+```
+
+From Rust: `engine.reuse_cache_stats()`; `asr.skip_silent_windows = true` on a `WhisperAsr`.
+
+Measure on real models (each test prints one `NNS_REUSE_RESULT` JSON line):
+
+```bash
+NEXUS_NNS_EMBED_MODEL=~/models/qwen3-embedding.nexus \
+NEXUS_NNS_VISION_MODEL=~/models/gemma3-4b-q8.nexus \
+NEXUS_NNS_WHISPER_DIR=~/.cache/nexus-real-models/whisper-tiny \
+NEXUS_NNS_SPEECH_WAV=jfk.wav \
+cargo test --release -p nexus-runtime --test nns_reuse -- --nocapture --test-threads 1
+```
+
+| Variable | Values | Default | Effect |
+|---|---|---|---|
+| `NEXUS_NNS_REUSE` | `on`, `off`, `1`, `0` | on | Turns both exact caches on or off; other values keep them on with one warning. Read when a model loads. |
+| `NEXUS_ASR_SKIP_SILENT` | `1` | unset | Skip silent 30-second windows in Whisper. Only `1` turns it on. Read when a Whisper model loads. |
+
+## 5. Dependencies
+
+No new third-party dependencies. `sha2` was already a workspace dependency of `nexus-runtime`. CVE check: nothing new
+to check (2026-12-01).
+
+## 6. Limitations and known risks
+
+- Only exact repeats hit. A picture re-encoded as JPEG, resized or with one changed pixel is a different input (tested:
+  one changed pixel costs a full encode). Near-duplicate reuse with a tolerance is `NNS-11`.
+- The caches live in RAM for the life of the loaded model and are not shared between processes or kept across
+  restarts.
+- Chat models used for embeddings (mean of token embedding rows) are not cached; that path is already cheap.
+- Timing side channel on shared servers (section 3); turn the caches off there.
+- Silent-window skipping uses the signal-processing detector, not a trained model. A whispered word in a very quiet
+  recording (below -40 dBFS peak) could be skipped; that is why it is opt-in.
+
+## 7. Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `NEXUS_NNS_REUSE: expected on or off; caches stay on` on stderr | Unknown value. | Use `on` or `off`. |
+| No hits for a picture sent twice | The client re-encoded or resized it, so the pixels differ. | Send the same file bytes; check `reuse_cache_stats()`. |
+| Whisper misses quiet speech | `NEXUS_ASR_SKIP_SILENT=1` skipped a very quiet window. | Unset it, or normalise the recording's volume. |
+| RAM higher than expected | Up to 160 MiB for the two caches. | `NEXUS_NNS_REUSE=off`. |
+
+## 8. Test evidence
+
+- Real models, all exact: [`2026-12-01_014714Z_runtime_70135ed`](../../HistoryTest/runs/2026-12-01_014714Z_runtime_70135ed/RUN.md).
+  Gemma 3 4B picture: 59.5 s encode, 1.3 ms hit, one changed pixel 55.6 s. Qwen3-Embedding 0.6B: 2374 ms for 8
+  passages, 0.011 ms on repeat. Whisper tiny on 4 windows (speech, silence, speech, faint noise): 4.3 s to 3.1 s,
+  2 windows skipped, the stray "you" after each silent window removed, speech text unchanged.
+- Unit and synthetic tests, 31 passed (the three real-model tests skip without their variables): [`2026-12-01_015131Z_runtime_70135ed`](../../HistoryTest/runs/2026-12-01_015131Z_runtime_70135ed/RUN.md).
