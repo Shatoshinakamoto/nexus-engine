@@ -213,6 +213,8 @@ pub struct RuntimeAppState {
     pub dialect_adapters: RwLock<std::collections::BTreeSet<String>>,
     /// Streamed chats open for mid-generation injection (RCR-4 part 3); bounded, in memory only.
     pub inject_sessions: crate::inject_routes::InjectRegistry,
+    /// MPI-8 / MPI-9: music and speech streams open for edits (`POST /v1/nexus/media/{id}/inject`).
+    pub media_inject: crate::media_inject::MediaInjectRegistry,
     /// Published speech measurement reports (`UNX-QA-04`); bounded, in
     /// memory only, validated to carry hardware and settings.
     pub speech_reports: RwLock<crate::speech_measure::ReportStore>,
@@ -426,6 +428,7 @@ impl RuntimeAppState {
             documents: RwLock::new(crate::documents::DocumentIndex::default()),
             dialect_adapters: RwLock::new(std::collections::BTreeSet::new()),
             inject_sessions: crate::inject_routes::InjectRegistry::default(),
+            media_inject: crate::media_inject::MediaInjectRegistry::default(),
             speech_reports: RwLock::new(crate::speech_measure::ReportStore::default()),
             media_safety: RwLock::new(crate::media_safeguards::MediaSafetyState::new()),
             production_consent: RwLock::new(
@@ -794,6 +797,8 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/jobs",
     "/v1/nexus/supervisor",
     "/v1/nexus/adapters",
+    // RCR-5 part 2: the adapter library listing reveals which updates are installed.
+    "/v1/nexus/adapters/library",
     // SECURITY: the listing scans the Ollama and LM Studio folders of this machine (CWE-200).
     "/v1/nexus/direct-load/models",
 ];
@@ -1170,6 +1175,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/sessions/:id/inject",
             post(crate::inject_routes::handle_session_inject),
+        )
+        // MPI-8 / MPI-9: edit a running music or speech stream (capability id from the stream's start line).
+        .route(
+            "/v1/nexus/media/:id/inject",
+            post(crate::media_inject::handle_media_inject),
         )
         .route("/api/show", post(crate::unx_routes::handle_api_show))
         .route("/api/chat", post(handle_api_chat))
@@ -1587,6 +1597,16 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/adapters",
             get(desktop_routes::handle_adapters_get).post(desktop_routes::handle_adapters_post),
+        )
+        // RCR-5 part 2: per-request adapters (verified updates a chat request can name with `nexus_adapter`).
+        .route(
+            "/v1/nexus/adapters/library",
+            get(desktop_routes::handle_adapter_library_get)
+                .post(desktop_routes::handle_adapter_library_post),
+        )
+        .route(
+            "/v1/nexus/adapters/library/remove",
+            post(desktop_routes::handle_adapter_library_remove),
         )
         .route("/v1/nexus/updates/inspect", post(desktop_routes::handle_updates_inspect_post))
         .route("/v1/nexus/grow/scan", post(desktop_routes::handle_grow_scan_post))
@@ -2190,6 +2210,9 @@ pub(crate) struct OpenAiChatRequest {
     /// RCR-4 part 3: open this streamed chat for injection; the first chunk carries `nexus_session`.
     #[serde(default)]
     nexus_inject: bool,
+    /// RCR-5 part 2: run this request with a library adapter of the model (its update digest).
+    #[serde(default)]
+    nexus_adapter: Option<String>,
     /// Unknown fields beyond the stated subset, captured by `serde(flatten)`
     /// and validated against the neutral schema's named reasons (`UNX-API-13`).
     #[serde(flatten)]
@@ -2266,6 +2289,16 @@ pub(crate) async fn handle_v1_chat_completions(
         gate_chat_text(&state, &m.content, crate::media_content_gate::Stage::Prompt).await?;
     }
     let engine = state.get_or_load_engine(&clean_model).await?;
+    // RCR-5 part 2: `nexus_adapter` names a verified adapter in this model's library; the request runs with it as
+    // its own session adapter (other requests are unaffected). Unknown ids are refused, never ignored (CWE-20).
+    let request_adapter = match req.nexus_adapter.as_deref() {
+        None => None,
+        Some(id) => Some(engine.library_adapter(id.trim()).ok_or_else(|| {
+            ApiError(RuntimeError::InvalidInput(
+                "nexus_adapter is not in this model's adapter library (POST /v1/nexus/adapters/library)".into(),
+            ))
+        })?),
+    };
     // NRT-1: a model with a native vision encoder SEES the pictures. Remote URLs are never fetched (CWE-918), so a
     // vision request must carry its pictures inline. Models without an encoder keep the received-not-grounded report.
     let pictures = if engine.supports_vision() && vision.image_parts > 0 {
@@ -2367,6 +2400,8 @@ pub(crate) async fn handle_v1_chat_completions(
         let mut sg = crate::media_stream_gate::StreamGate::new(&state, "chat-stream").await;
 
         tokio::task::spawn_blocking(move || {
+            // Scoped to this worker thread for this request only; restored when the closure ends.
+            let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
             if !tools.is_empty() && tool_choice != crate::tool_calls::NormalizedToolChoice::None {
                 // When tools are active, buffer the assistant turn so `<tool_call>` JSON blocks
                 // are emitted as clean OpenAI `delta.tool_calls` SSE chunks (`NX-P8`).
@@ -2580,7 +2615,10 @@ pub(crate) async fn handle_v1_chat_completions(
     }
 
     let res =
-        tokio::task::spawn_blocking(move || engine.generate_chat_images(&messages, &pictures, &params, |_, _| true))
+        tokio::task::spawn_blocking(move || {
+            let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
+            engine.generate_chat_images(&messages, &pictures, &params, |_, _| true)
+        })
             .await
             .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;
     // W5-F6: the output passes the content gate before it is returned.
@@ -6547,6 +6585,9 @@ async fn handle_openai_image_generations(
 #[derive(Debug, Deserialize)]
 struct MediaGenerationRequest {
     task: Option<String>,
+    /// MPI-8: a streamed music request may ask to be open for prompt edits (`/v1/nexus/media/{id}/inject`).
+    #[serde(default)]
+    nexus_inject: bool,
     prompt: Option<String>,
     #[serde(default)]
     negative_prompt: Option<String>,
@@ -6665,7 +6706,14 @@ async fn handle_audio_generate_post(
         temperature: req.temperature.unwrap_or(1.0) as f32,
         top_k: req.top_k.unwrap_or(250) as usize,
         consent_id: req.consent_id.clone(),
+        nexus_inject: false,
     };
+    // MPI-8: edits need the streamed route; the flag is refused here instead of being ignored (CWE-20).
+    if req.nexus_inject {
+        return Err(ApiError(RuntimeError::InvalidInput(
+            "nexus_inject needs /v1/nexus/audio/generate/stream".into(),
+        )));
+    }
     media_generation_refusal_response(req)?;
     if real {
         if let Some(done) = crate::audio_produce::produce_audio(&state, areq).await {
@@ -6714,6 +6762,7 @@ async fn handle_audio_generate_stream_post(
         temperature: req.temperature.unwrap_or(1.0) as f32,
         top_k: req.top_k.unwrap_or(250) as usize,
         consent_id: req.consent_id.clone(),
+        nexus_inject: req.nexus_inject,
     };
     media_generation_refusal_response(req)?;
     if real {

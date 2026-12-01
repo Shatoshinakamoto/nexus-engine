@@ -378,6 +378,34 @@ impl MusicGen {
         plan: StreamPlan,
         on_chunk: &mut dyn FnMut(AudioChunk) -> bool,
     ) -> Result<StreamReport, String> {
+        self.generate_streaming_with_edits(prompt, seconds, seed, temperature, top_k, plan, on_chunk, &mut |_| None)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    /// MPI-8: [`MusicGen::generate_streaming`] whose text conditioning can be switched while it runs.
+    ///
+    /// Before every decoder step, `next_prompt(complete_frames)` is asked for a new prompt; `complete_frames` is the
+    /// number of frames already fully generated (the clip clock in 20 ms frames). When it returns `Some(text)`, the
+    /// cross-attention keys and values are recomputed from `text` and every later step is conditioned on it. Frames
+    /// already generated, the self-attention cache and the random sequence are kept, so with the same seed a clip
+    /// with a switch equals the clip without one up to the switch point and continues from it.
+    ///
+    /// Security: the new prompt is tokenized and truncated exactly like the first one (`MAX_PROMPT_TOKENS`,
+    /// CWE-400); an empty prompt is refused (`prompt-empty`). Callers gate its content before handing it in.
+    ///
+    /// # Errors
+    /// As [`MusicGen::generate_streaming`].
+    pub fn generate_streaming_with_edits(
+        &mut self,
+        prompt: &str,
+        seconds: f64,
+        seed: u64,
+        temperature: f32,
+        top_k: usize,
+        plan: StreamPlan,
+        on_chunk: &mut dyn FnMut(AudioChunk) -> bool,
+        next_prompt: &mut dyn FnMut(usize) -> Option<String>,
+    ) -> Result<StreamReport, String> {
         let t_start = std::time::Instant::now();
         // SECURITY: CWE-20 / CWE-400, ranges before any tensor is built.
         if !(MIN_SECONDS..=MAX_SECONDS).contains(&seconds)
@@ -390,33 +418,7 @@ impl MusicGen {
         plan.validate()?;
         let frames = (seconds * FRAME_RATE as f64).round() as usize;
         let total = frames + CODEBOOKS; // positions 0..total; codebook k holds frames at k+1..=k+frames
-        let enc = self
-            .tokenizer
-            .encode(prompt, true)
-            .map_err(|_| "tokenize-failed".to_string())?;
-        let mut ids: Vec<u32> = enc.get_ids().to_vec();
-        ids.truncate(MAX_PROMPT_TOKENS);
-        if ids.is_empty() {
-            return Err("prompt-empty".into());
-        }
-        let t = Tensor::new(ids.as_slice(), &self.device)
-            .and_then(|t| t.unsqueeze(0))
-            .map_err(e2s)?;
-        let h = self.text.forward(&t).map_err(e2s)?;
-        let h = self.proj.forward(&h).map_err(e2s)?;
-        let both = Tensor::cat(&[&h, &h.zeros_like().map_err(e2s)?], 0).map_err(e2s)?;
-        let cross = self
-            .dec
-            .layers
-            .iter()
-            .map(|l| {
-                Ok((
-                    Attention::split(&l.ca.k.forward(&both)?)?,
-                    Attention::split(&l.ca.v.forward(&both)?)?,
-                ))
-            })
-            .collect::<candle_core::Result<Vec<_>>>()
-            .map_err(e2s)?;
+        let cross = self.cross_for(prompt)?;
         let mut run = Run {
             past: (0..LAYERS).map(|_| None).collect(),
             cross,
@@ -428,6 +430,10 @@ impl MusicGen {
         let mut report = StreamReport::default();
         let chunk = if plan.chunk_frames == 0 { frames } else { plan.chunk_frames };
         for pos in 0..total - 1 {
+            // MPI-8: a prompt switch takes effect from this step on (frames already complete are kept).
+            if let Some(p) = next_prompt((pos + 1).saturating_sub(CODEBOOKS).min(frames)) {
+                run.cross = self.cross_for(&p)?;
+            }
             let cur = [
                 tokens[0][pos],
                 tokens[1][pos],
@@ -474,6 +480,39 @@ impl MusicGen {
         }
         report.total_ms = t_start.elapsed().as_secs_f64() * 1000.0;
         Ok(report)
+    }
+
+    /// Cross-attention keys and values for `prompt` (conditioned row, then the unconditioned zero row), one pair per
+    /// decoder layer.
+    ///
+    /// Security: the prompt is truncated to `MAX_PROMPT_TOKENS` (CWE-400); an empty prompt is refused.
+    fn cross_for(&mut self, prompt: &str) -> Result<Vec<(Tensor, Tensor)>, String> {
+        let enc = self
+            .tokenizer
+            .encode(prompt, true)
+            .map_err(|_| "tokenize-failed".to_string())?;
+        let mut ids: Vec<u32> = enc.get_ids().to_vec();
+        ids.truncate(MAX_PROMPT_TOKENS);
+        if ids.is_empty() {
+            return Err("prompt-empty".into());
+        }
+        let t = Tensor::new(ids.as_slice(), &self.device)
+            .and_then(|t| t.unsqueeze(0))
+            .map_err(e2s)?;
+        let h = self.text.forward(&t).map_err(e2s)?;
+        let h = self.proj.forward(&h).map_err(e2s)?;
+        let both = Tensor::cat(&[&h, &h.zeros_like().map_err(e2s)?], 0).map_err(e2s)?;
+        self.dec
+            .layers
+            .iter()
+            .map(|l| {
+                Ok((
+                    Attention::split(&l.ca.k.forward(&both)?)?,
+                    Attention::split(&l.ca.v.forward(&both)?)?,
+                ))
+            })
+            .collect::<candle_core::Result<Vec<_>>>()
+            .map_err(e2s)
     }
 
     /// Decodes frames `start..end` (emitting only their samples) with up to

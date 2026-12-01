@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ce9fd103c664575dcf9f0d7da65b476acdfa57bcc6bc158033e4afae6dfa470f",
+   "size": 1502
+  },
+  "command.txt": {
+   "sha256": "f137f97febc47cd508f52c58395482bb3204e488b48a2065dd7693493241d3e9",
+   "size": 101
+  },
+  "environment.md": {
+   "sha256": "bdbf928d2a43c79d59e22a7dba61c3382f6b73d5d52e3ff9abbf7e10eb15ef51",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "81f1cb628612ec2c9f51b823c1eb0c9de14f719432217f80b664dcad2f462fb7",
+   "size": 85790
+  },
+  "results/summary.txt": {
+   "sha256": "af0e754861e42360a8a9c3b5115e923d1375394afda96a277b044624830e21af",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "29afd6454553cc6c70ac5841443b1fa77401a08c4f00119557f08e1b76010033",
+  "run_id": "2026-12-01_101500Z_runtime-nns-moe-pc_babcc61"
+ },
+ "run": {
+  "area": "runtime-cube",
+  "branch_or_pr": "claude/project-thread-60hfpv",
+  "collected_utc": "",
+  "commit": "8cbbcb21511dba8e79541952c5b2560de0ed6fee",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T09:53:57Z",
+  "dirty": false,
+  "duration_s": 369.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_095357Z_runtime-cube_8cbbcb2",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1011,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 33
+   }
+  },
+  "requested_by": "Claude (project thread)",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RCR-5 part 2 + RCR-15 after rebase on main (MPI-4 merged)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

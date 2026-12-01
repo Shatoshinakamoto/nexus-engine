@@ -525,6 +525,8 @@ pub struct NexusEngine {
     /// Continuous-batching front end, when enabled (`serving.rs`).
     pub(crate) batcher: std::sync::OnceLock<crate::serving::BatchHandle>,
     prefix_cache: std::sync::Mutex<PrefixCache>,
+    /// RCR-5 part 2: verified adapters a request can name (`nexus_adapter`); bounded.
+    pub(crate) adapter_library: std::sync::Mutex<crate::adapter_library::AdapterLibrary>,
     /// Native vision encoder (Gemma 3 SigLIP + projector), built on the first image a request carries; `Err` keeps
     /// the load failure so it is reported once per request instead of retried (NRT-1).
     vision: std::sync::OnceLock<std::result::Result<crate::vision_gemma3::Gemma3Vision, String>>,
@@ -922,6 +924,7 @@ impl NexusEngine {
             gpu_q8: None,
             batcher: std::sync::OnceLock::new(),
             prefix_cache: std::sync::Mutex::new(PrefixCache::from_env()),
+            adapter_library: std::sync::Mutex::new(Default::default()),
             vision: std::sync::OnceLock::new(),
             adapter: std::sync::RwLock::new(None),
             mla_kv_b: std::sync::Mutex::new((0, HashMap::new())),
@@ -3365,6 +3368,10 @@ impl NexusEngine {
         use_prefix_cache: bool,
     ) -> Result<GenSession<'e>> {
         params.validate()?;
+        // RCR-5 part 2: an adapter scoped to this request (`RequestAdapterGuard`) becomes the session's own adapter;
+        // its KV is then never shared through the prefix cache.
+        let request_adapter = crate::adapter_library::request_adapter();
+        let use_prefix_cache = use_prefix_cache && request_adapter.is_none();
         // SECURITY: an embedding model has no trained language-model head; generating from it gives garbage, so it
         // is refused by name (CWE-754).
         if self.embedding_spec().is_some() {
@@ -3385,6 +3392,7 @@ impl NexusEngine {
             )));
         }
         let mut state = self.new_state()?;
+        state.adapter = request_adapter;
         // Prefix sharing: reuse whole KV pages of an earlier prompt that starts the same way (attention-only models;
         // an SSM state cannot be shared page-wise).
         let mut prefill_start = 0usize;

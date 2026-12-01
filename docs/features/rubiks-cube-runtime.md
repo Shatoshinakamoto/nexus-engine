@@ -143,12 +143,35 @@ state.set_adapter(Some(other));                                            // ra
 - Sessions with an adapter neither read from nor write to the prompt prefix cache.
 - The batching scheduler re-attaches the adapter when a preempted request is recomputed.
 
+**Per request over HTTP (RCR-5 part 2).** Each loaded model keeps a small library of verified updates (at most 16
+adapters, 2 GiB of factors), keyed by the update digest (SHA-256 of the `.nxu`). A chat request names one:
+
+```sh
+curl -H "x-nexus-management-token: $TOKEN" http://127.0.0.1:11434/v1/nexus/adapters/library \
+  -d '{"model": "qwen2.5-0.5b", "path": "/abs/path/update.nxu"}'      # or "job_id" of a finished lora-train job
+# {"ok": true, "update_id": "<64 hex>", "projections": 72, "bytes": 1769472}
+curl http://127.0.0.1:11434/v1/chat/completions -d '{"model": "qwen2.5-0.5b", "nexus_adapter": "<64 hex>",
+  "messages": [{"role": "user", "content": "hi"}]}'
+```
+
+- `GET /v1/nexus/adapters/library` lists each loaded model's adapters with their sizes; `POST
+  /v1/nexus/adapters/library/remove` `{model, update_id}` removes one (running requests finish with it). These three
+  are management routes (token, same-origin).
+- An unknown `nexus_adapter` is refused with 400, never ignored. Other requests on the model are unaffected; the
+  engine-wide adapter (`POST /v1/nexus/adapters`) still works as before.
+- Inside the runtime the choice travels as a scoped request adapter (`adapter_library::RequestAdapterGuard`) that
+  every session constructor and the batching submit path read, so streaming, pictures and injection all honour it.
+
 ### Measured on a real model (2026-11-30)
 
 `examples/cube_bench.rs` decodes N sessions in three forms (each alone, one batched pass, sliced pipeline with one
 worker thread per slice) and prints tokens/s and a SHA-256 of the generated ids. On Qwen 2.5 0.5B q8_0 (4 vCPU)
 all forms gave the same ids; the batched pass was fastest (37.4 tok/s at 16 sessions, pipeline best 34.5, serial
 14.1). Full table: [`roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md`](../roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md) section 3a.
+
+Re-measured on the owner's 12-core PC (2026-12-01, Llama 3.2 1B q8_0): the batched pass stayed fastest at every
+session count (52.5 tok/s at 32 sessions against 35.0 for the best pipeline and 9.8 serial), with identical ids.
+Run: [`2026-12-01_093359Z_runtime-cube_cb207cb`](../../HistoryTest/runs/2026-12-01_093359Z_runtime-cube_cb207cb/RUN.md).
 
 ```sh
 cargo build --release -p nexus-runtime --example cube_bench
@@ -179,6 +202,9 @@ default 4). `NEXUS_MATVEC_THREADS` sets row-sharding threads per matvec.
 | Flooding the inject route | At most 256 injectable streams, 32 KiB per injection, 16 queued per request, 4096 tokens per injection | CWE-400 |
 | One session's adapter changes another session's output | The adapter lives on that session's `InferenceState` (shared read-only `Arc`); batched passes apply corrections per item; adapter sessions skip the shared prefix cache | Isolation, CWE-668 |
 | Malformed adapter corrupts memory | Overlays are built only through `from_nxu` / `from_tensors` (shape-checked against the base, size-capped); lengths are checked again before the MLA merge; one adapter slot per batch item is checked | CWE-787, CWE-129, CWE-400 |
+| Choosing an unverified or foreign adapter per request | Only updates verified against this exact base (signature, base digest, norm cap) can join the library, through management routes; requests can only name ids already in it; ids are format-checked | CWE-345, CWE-20, NIST AC-3 |
+| A request's adapter leaking into a later request | The request scope is a guard restored on drop; adapter sessions skip the prefix cache; tested by a plain request after an adapter request | CWE-668 |
+| Library exhausting memory | At most 16 adapters and 2 GiB of factors per model | CWE-400 |
 | Harmful injected text | The same content gate as prompts (W5-F6) runs before tokenizing | OWASP LLM01 |
 | Tampered weights | Unchanged: the payload SHA-256 is verified at load before any slice runs | CWE-345, NIST SI-7 |
 
@@ -212,7 +238,8 @@ unchanged by this feature.
 - No speed gain by itself (see the plan's honest notes); the scheduler and slice-swept serving bring the gains.
 - A DeepSeek MLA session with its own adapter re-reads and merges `kv_b_proj` on every token (no cache yet), so
   it is slower than the engine-wide adapter on those models (RCR-5 part 2 adds a per-adapter cache).
-- Adapters are not yet chosen per HTTP request; the API is Rust-only for now.
+- `nexus_adapter` is on `/v1/chat/completions`; the Ollama-shaped `/api/chat` does not take it yet.
+- The library lives in memory and is emptied when the model unloads or the runtime restarts.
 - The session id is a bearer capability: anyone who reads the stream can inject. The server's normal access rules
   (loopback by default, the P2P profile's allow-list, which does not include this route) still apply.
 - Batched injection lands at the request's next step boundary as seen by the scheduler, which runs ahead of the
@@ -240,6 +267,8 @@ unchanged by this feature.
   `embeddings_native`, `vision_native` suites pass with the refactored `forward_token` / `forward_batch`.
 - `cube_sched.rs` unit tests (8) and `cube_scheduler_drives_sessions_to_the_same_greedy_output_as_serial_runs`: [`2026-11-30_224037Z_runtime-cube_e76d6c6`](../../HistoryTest/runs/2026-11-30_224037Z_runtime-cube_e76d6c6/RUN.md) (14 passed, 0 failed).
 - Benchmark: [`2026-11-30_225412Z_runtime-cube_f12f56c`](../../HistoryTest/runs/2026-11-30_225412Z_runtime-cube_f12f56c/RUN.md) (real model, identical outputs in every mode).
+- Adapter library and `nexus_adapter` (`chat_requests_choose_a_library_adapter`), full runtime suite:
+  [`2026-12-01_094858Z_runtime-cube_bb23805`](../../HistoryTest/runs/2026-12-01_094858Z_runtime-cube_bb23805/RUN.md) (1010 passed, 0 failed); after rebase [`2026-12-01_095357Z_runtime-cube_8cbbcb2`](../../HistoryTest/runs/2026-12-01_095357Z_runtime-cube_8cbbcb2/RUN.md) (1011 passed, 0 failed); PC benchmark [`2026-12-01_093359Z_runtime-cube_cb207cb`](../../HistoryTest/runs/2026-12-01_093359Z_runtime-cube_cb207cb/RUN.md).
 - Cancel (`batched_request_cancels_from_another_thread`) with lib, injection, adapter and serving tests:
   [`2026-12-01_020223Z_runtime-cube_89b4a7b`](../../HistoryTest/runs/2026-12-01_020223Z_runtime-cube_89b4a7b/RUN.md) (831 passed, 0 failed).
 - Per-session adapters (`tests/cube_adapters.rs`: session vs engine-wide on dense and DeepSeek MLA, mixed batched pass,

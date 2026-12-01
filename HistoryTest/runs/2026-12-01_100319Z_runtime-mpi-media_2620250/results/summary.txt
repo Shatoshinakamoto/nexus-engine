@@ -1,0 +1,11 @@
+id: 2026-12-01_100319Z_runtime-mpi-media_2620250
+verdict: pass
+verdict_reason: not recorded
+passed: 4
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 559.0
+commit: 2620250c4f8220968eb784ffaaad773f24826693
+machine: cloud

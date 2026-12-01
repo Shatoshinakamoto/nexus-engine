@@ -11,6 +11,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** bounded resources (NIST SC-5, CWE-400, CWE-190), bounds checks (CWE-125), off by default (`NNS-SR-1`), strict setting grammar (`NNS-SR-2`, CWE-20).
 - **Verification:** `neuro_predictor` unit tests and `tests/nns_gate.rs` (`pred=1` stays close to dense, off restores dense bit for bit, bad values refused); see the PR's test archive.
 
+## 2026-12-01 — Gated edits for running media streams (MPI-7, MPI-8, MPI-9)
+- **Type:** hardening (new input path with the existing media controls)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-330, CWE-639, CWE-204, CWE-613, CWE-400, CWE-532
+- **Severity:** not applicable (new feature)
+- **Affected:** `crates/nexus-runtime/src/media_inject.rs` (new), `audio_produce.rs`, `ogec_speech.rs`, `audio_musicgen_candle.rs`, `image_diffusion_candle.rs`, `server.rs`
+- **What changed:** a streamed music or speech request can be edited while it runs through `POST /v1/nexus/media/{id}/inject`. The id is 128 bits from the OS CSPRNG, sent only on that stream's start line, checked against a strict format, answered with one 404 for unknown or ended ids and removed when the stream ends. Edit kinds are allow-listed per stream; text is bounded (1000 characters, speech 600 / 300); at most 4 edits wait, 8 are accepted per stream and 64 streams are open. Every edit passes the media content gate with the locked child-safety rule before it is queued, so no ungated text reaches a generator. Edit text is never logged.
+- **Why it is secure now:** capability ids (CWE-330, CWE-639, CWE-204, CWE-613, NIST SC-23); allow-lists and limits (CWE-20, CWE-400, NIST SC-5); same content gate as prompts (OGEC-SR-1, UNX-SEC-15, fail closed); no logging of user text (CWE-532, NIST AU-9).
+- **Verification:** `cargo test -p nexus-runtime --lib media_inject` (3 passed) and `--test mpi_media_real` on real weights (4 passed); [`2026-12-01_100319Z_runtime-mpi-media_2620250`](../HistoryTest/runs/2026-12-01_100319Z_runtime-mpi-media_2620250/RUN.md).
+
 ## 2026-12-01 — Mid-prompt injection allowed on tool-enabled streams (MPI-4)
 - **Type:** hardening (a refusal replaced by the same controls as text streams)
 - **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-639, CWE-613, CWE-74
@@ -28,6 +37,14 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** training updates move between peers on a topic per base model. Publishing, subscribing and answering need `share_nxu` (off by default), consent and a released kill switch, checked per request. A blob is handed on only after its whole SHA-256 matches; chunk sizes must be exact; a mismatch strikes the peer (refused at three). Requests are fixed length; have-lists, blob sizes, held bytes and the seen-set are capped; uploads share the slice upload cap.
 - **Why it is secure now:** content addressing (CWE-345, CWE-494); deny by default (NIST AC-3, SWM-D3); resource limits (CWE-400, CWE-770); input bounds (CWE-20, CWE-190). Accepted risk: the swarm does not check signatures or the base model; the training side must (it does, with the `.nxu` verifier) before using a blob.
 - **Verification:** `cargo test -p nexus-swarm`: 79 of 79 passed; clippy clean; [`2026-12-01_093818Z_swarm_062173e`](../HistoryTest/runs/2026-12-01_093818Z_swarm_062173e/RUN.md).
+## 2026-12-01 — Adapter per request (Rubik's Cube RCR-5 part 2)
+- **Type:** hardening (new way for a request to change which weights answer it)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-345, CWE-400, CWE-668
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/adapter_library.rs` (new), `server/desktop_routes.rs` (library routes), `server.rs` (`nexus_adapter`, management read path), `engine.rs`, `serving.rs`
+- **What changed:** only `.nxu` updates verified against this exact base (signature, base digest, 5 % norm cap) can join a model's library, through management routes (token, same-origin); the library is capped at 16 adapters and 2 GiB. A chat request can only name an id already in the library (64-hex format checked; unknown ids refused with 400). The choice is scoped to the request by a guard restored on drop; adapter sessions skip the shared prefix cache.
+- **Why it is secure now:** NIST AC-3 (only management installs, requests select), SI-7 (verified updates only), SC-4 (no cross-request state), SC-5 (bounded memory).
+- **Verification:** `tests/cube_adapters.rs` `chat_requests_choose_a_library_adapter` (unknown and removed ids refused, no leak into a later request), `adapter_library` unit tests; run [`2026-12-01_094858Z_runtime-cube_bb23805`](../HistoryTest/runs/2026-12-01_094858Z_runtime-cube_bb23805/RUN.md) (1010 passed, 0 failed).
 
 ## 2026-12-01 — Swarm manager: consent-gated service, pinned rendezvous, cumulative caps (SWM-9)
 - **Type:** hardening
