@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4cf3138d0c8a3fc63c633f2b365543848b86f1b250aa3fdea5e93684a4f67f19",
+   "size": 1449
+  },
+  "command.txt": {
+   "sha256": "29608f05eb69d28a2311891741ec03d0a330c33a8e721913e3a1ff72031e1892",
+   "size": 526
+  },
+  "environment.md": {
+   "sha256": "b7642d9bdb1d8d8cf1633fb1d03e8c5475b4a609bbbd928eea346d56ccd9a446",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "30c5e044cf7ce6d0bdd0d49d2b0f763a7a747feb9b423c31da3cdf75187d5a31",
+   "size": 7335
+  },
+  "results/summary.txt": {
+   "sha256": "de5d24abf24106cfa6812238bed18a22ec91ef21e7ead141facd87ee810a097a",
+   "size": 295
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a1ac5b1184aadfed58cd4bb34b50ad96e1ba2ffd5c49df74a95b249fe8756ff7",
+  "run_id": "2026-12-01_192501Z_runtime_a38e666"
+ },
+ "run": {
+  "area": "runtime-ogec",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "125c73198a2b7f45737a3135424852266b6e0f34",
+  "count_unit": "",
+  "date_utc": "2026-12-01T20:38:17Z",
+  "dirty": false,
+  "duration_s": 2937.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_203817Z_runtime-ogec_125c731",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "OGEC-1b: shared GroupNorm statistics for tiled SD VAE decoding at 768 px (full, plain tiles, downscaled estimate, synced",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

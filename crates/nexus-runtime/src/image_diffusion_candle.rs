@@ -22,6 +22,10 @@
 //   - CWE-338 note: the seed only decides the picture; it is not a secret. An
 //     unspecified seed comes from the operating system's random source.
 //   - Offline; no telemetry; the prompt is never logged (CWE-532).
+//   - CWE-400 (OGEC-1b): pixels are decoded by NEXUS's banded VAE decoder
+//     (`ogec_vae.rs`; same pixels as candle's, tested, about half the decode
+//     memory); candle's full autoencoder is loaded only when a starting
+//     picture must be encoded (image-to-image) or when `NEXUS_SD_DECODE=full`.
 // Licence note: SD-Turbo is under the Stability AI Community Licence (free for
 //   research and for organisations under its revenue threshold), so it is
 //   installed by the person (`fetch_models.py fetch sd-turbo --accept-licence
@@ -87,7 +91,12 @@ pub struct SdTurbo {
     pad: u32,
     text_model: clip::ClipTextTransformer,
     unet: unet_2d::UNet2DConditionModel,
-    vae: vae::AutoEncoderKL,
+    /// candle's autoencoder: built at load for `VaeDecode::Full`, otherwise
+    /// on first need (image-to-image encodes a starting picture).
+    vae: std::sync::OnceLock<vae::AutoEncoderKL>,
+    /// OGEC-1b: NEXUS's banded decoder (`VaeDecode::Banded`, the default).
+    banded: Option<crate::ogec_vae::VaeDecoder>,
+    vae_dir: PathBuf,
     device: Device,
     /// `sqrt((1 - a) / a)` for each training timestep.
     sigmas: Vec<f64>,
@@ -297,18 +306,15 @@ impl SdTurbo {
                     e.to_string().chars().take(60).collect::<String>()
                 )
             })?;
-        let vae_bytes = read_capped(
-            &dir.join("vae/diffusion_pytorch_model.safetensors"),
-            MAX_VAE_BYTES,
-        )?;
-        let vb = VarBuilder::from_buffered_safetensors(vae_bytes, DType::F32, &device)
-            .map_err(|_| "vae-weights-invalid".to_string())?;
-        let vae = vae::AutoEncoderKL::new(vb, 3, 3, vae_config()).map_err(|e| {
-            format!(
-                "vae-load-failed:{}",
-                e.to_string().chars().take(60).collect::<String>()
-            )
-        })?;
+        let vae_dir = dir.join("vae");
+        let vae = std::sync::OnceLock::new();
+        let banded = match VaeDecode::from_env() {
+            VaeDecode::Banded => Some(crate::ogec_vae::VaeDecoder::load(&vae_dir)?),
+            VaeDecode::Full => {
+                let _ = vae.set(load_full_vae(&vae_dir, &device)?);
+                None
+            }
+        };
         Ok(Self {
             tokenizer,
             bos,
@@ -317,10 +323,33 @@ impl SdTurbo {
             text_model,
             unet,
             vae,
+            banded,
+            vae_dir,
             device,
             sigmas: train_sigmas(),
             model_sha256,
         })
+    }
+
+    /// candle's full autoencoder, loaded on first use when it was not
+    /// needed at load time (banded decoding).
+    fn full_vae(&self) -> Result<&vae::AutoEncoderKL, String> {
+        if let Some(v) = self.vae.get() {
+            return Ok(v);
+        }
+        let v = load_full_vae(&self.vae_dir, &self.device)?;
+        // A racing caller cannot exist (the engine mutex), but `get_or_init`
+        // keeps it correct either way.
+        Ok(self.vae.get_or_init(|| v))
+    }
+
+    /// Which decoder this engine uses for pixels.
+    pub fn decode_mode(&self) -> VaeDecode {
+        if self.banded.is_some() {
+            VaeDecode::Banded
+        } else {
+            VaeDecode::Full
+        }
     }
 
     /// CLIP tokens: BOS, the prompt (cut to fit), EOS, then padding to 77.
@@ -394,7 +423,16 @@ impl SdTurbo {
         {
             return Err("img2img-input-invalid".into());
         }
-        self.generate_from(prompt, width, height, steps, seed, Some((init, strength)), None, None)
+        self.generate_from(
+            prompt,
+            width,
+            height,
+            steps,
+            seed,
+            Some((init, strength)),
+            None,
+            None,
+        )
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -423,7 +461,16 @@ impl SdTurbo {
             }
             p
         };
-        let px = self.generate_from(prompt, width, height, steps, seed, None, None, Some(&mut edit))?;
+        let px = self.generate_from(
+            prompt,
+            width,
+            height,
+            steps,
+            seed,
+            None,
+            None,
+            Some(&mut edit),
+        )?;
         Ok((px, applied))
     }
 
@@ -436,7 +483,9 @@ impl SdTurbo {
         steps: u32,
         seed: u64,
         init_image: Option<(&[u8], f64)>,
-        mut step_hook: Option<&mut dyn FnMut(usize, &Tensor, &Tensor) -> Result<Option<Tensor>, String>>,
+        mut step_hook: Option<
+            &mut dyn FnMut(usize, &Tensor, &Tensor) -> Result<Option<Tensor>, String>,
+        >,
         mut prompt_edit: Option<&mut dyn FnMut(usize) -> Option<String>>,
     ) -> Result<Vec<u8>, String> {
         // SECURITY: CWE-20 / CWE-400 range checks before any tensor is built.
@@ -472,7 +521,12 @@ impl SdTurbo {
                 .and_then(|t| t.contiguous())
                 .map_err(e2s)?;
                 x0 = Some(
-                    (self.vae.encode(&t).and_then(|d| d.sample()).map_err(e2s)? * VAE_SCALE)
+                    (self
+                        .full_vae()?
+                        .encode(&t)
+                        .and_then(|d| d.sample())
+                        .map_err(e2s)?
+                        * VAE_SCALE)
                         .map_err(e2s)?,
                 );
                 let start = strength * TRAIN_STEPS as f64;
@@ -524,13 +578,24 @@ impl SdTurbo {
             // Euler step for epsilon prediction: x' = x + eps * (sigma_next - sigma).
             x = (&x + (eps * (s_next - s)).map_err(e2s)?).map_err(e2s)?;
         }
-        let img = self
-            .vae
-            .decode(&(x / VAE_SCALE).map_err(e2s)?)
-            .map_err(e2s)?;
-        let img = ((img / 2.0).map_err(e2s)? + 0.5)
-            .and_then(|i| i.clamp(0f32, 1f32))
-            .and_then(|i| i * 255.0)
+        // OGEC-1b: banded decode (same pixels, less memory) unless `full`.
+        let unit = match &self.banded {
+            Some(d) => {
+                let (_, _, lh, lw) = x.dims4().map_err(e2s)?;
+                let v = d.decode_full(&x)?;
+                Tensor::from_vec(v, (1, 3, lh * 8, lw * 8), &self.device).map_err(e2s)?
+            }
+            None => {
+                let img = self
+                    .full_vae()?
+                    .decode(&(x / VAE_SCALE).map_err(e2s)?)
+                    .map_err(e2s)?;
+                ((img / 2.0).map_err(e2s)? + 0.5)
+                    .and_then(|i| i.clamp(0f32, 1f32))
+                    .map_err(e2s)?
+            }
+        };
+        let img = (unit * 255.0)
             .and_then(|i| i.to_dtype(DType::U8))
             .map_err(e2s)?;
         // (1, 3, H, W) -> H, W, 3
@@ -545,6 +610,44 @@ impl SdTurbo {
         }
         Ok(px)
     }
+}
+
+/// How SD-Turbo turns latents into pixels (OGEC-1b).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum VaeDecode {
+    /// candle's autoencoder (the whole picture at once).
+    Full,
+    /// NEXUS's banded decoder: the same pixels with about half the decode
+    /// memory, slightly slower. The default.
+    Banded,
+}
+
+impl VaeDecode {
+    /// `NEXUS_SD_DECODE=full` selects `Full`; anything else (or unset) is
+    /// `Banded`. Read once when the engine loads.
+    pub fn from_env() -> Self {
+        match std::env::var("NEXUS_SD_DECODE").as_deref().map(str::trim) {
+            Ok("full") => VaeDecode::Full,
+            _ => VaeDecode::Banded,
+        }
+    }
+}
+
+/// Reads `<vae_dir>/diffusion_pytorch_model.safetensors` (size-capped) into
+/// candle's autoencoder.
+fn load_full_vae(vae_dir: &Path, device: &Device) -> Result<vae::AutoEncoderKL, String> {
+    let vae_bytes = read_capped(
+        &vae_dir.join("diffusion_pytorch_model.safetensors"),
+        MAX_VAE_BYTES,
+    )?;
+    let vb = VarBuilder::from_buffered_safetensors(vae_bytes, DType::F32, device)
+        .map_err(|_| "vae-weights-invalid".to_string())?;
+    vae::AutoEncoderKL::new(vb, 3, 3, vae_config()).map_err(|e| {
+        format!(
+            "vae-load-failed:{}",
+            e.to_string().chars().take(60).collect::<String>()
+        )
+    })
 }
 
 /// The folder to use: `<models>/sd-turbo` or any `<models>/sd-turbo*`/`sdturbo*`

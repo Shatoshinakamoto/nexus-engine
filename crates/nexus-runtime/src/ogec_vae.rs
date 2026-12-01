@@ -222,13 +222,42 @@ impl GroupNorm {
 
     /// Group normalisation of `x` (1, C, H, W) with statistics chosen by `ctx`.
     fn forward(&self, x: &Tensor, ctx: &mut NormCtx) -> candle_core::Result<Tensor> {
+        let (mean, var) = self.stats(x, ctx)?;
+        self.apply(x, &mean, &var)
+    }
+
+    /// Normalises any row band of the layer (statistics per group, affine
+    /// per channel, so a band of rows normalises exactly like the whole).
+    fn apply(&self, x: &Tensor, mean: &Tensor, var: &Tensor) -> candle_core::Result<Tensor> {
+        let (b, c, h, w) = x.dims4()?;
+        let y = x
+            .reshape((b, GROUPS, c / GROUPS * h * w))?
+            .broadcast_sub(mean)?
+            .broadcast_div(&(var + EPS)?.sqrt()?)?
+            .reshape((b, c, h, w))?;
+        y.broadcast_mul(&self.weight.reshape((1, c, 1, 1))?)?
+            .broadcast_add(&self.bias.reshape((1, c, 1, 1))?)
+    }
+
+    /// The (mean, variance) per group, each `(1, GROUPS, 1)`, chosen by `ctx`.
+    fn stats(&self, x: &Tensor, ctx: &mut NormCtx) -> candle_core::Result<(Tensor, Tensor)> {
         let (b, c, h, w) = x.dims4()?;
         let n = c / GROUPS * h * w;
         let xg = x.reshape((b, GROUPS, n))?;
+        // Local statistics; the variance goes 4 groups at a time so the
+        // centred temporary is an eighth of the layer, not a full copy.
         let local = |xg: &Tensor| -> candle_core::Result<(Tensor, Tensor)> {
             let mean = xg.mean_keepdim(2)?;
-            let var = xg.broadcast_sub(&mean)?.sqr()?.mean_keepdim(2)?;
-            Ok((mean, var))
+            let mut parts = Vec::with_capacity(GROUPS / 4);
+            for g in (0..GROUPS).step_by(4) {
+                parts.push(
+                    xg.narrow(1, g, 4)?
+                        .broadcast_sub(&mean.narrow(1, g, 4)?)?
+                        .sqr()?
+                        .mean_keepdim(2)?,
+                );
+            }
+            Ok((mean, Tensor::cat(&parts, 1)?))
         };
         let shared = |s: &GroupSums| -> candle_core::Result<(Tensor, Tensor)> {
             let mean: Vec<f32> = s.mean.iter().map(|v| *v as f32).collect();
@@ -297,17 +326,156 @@ impl GroupNorm {
                 shared(&st)?
             }
         };
-        let y = xg
-            .broadcast_sub(&mean)?
-            .broadcast_div(&(var + EPS)?.sqrt()?)?
-            .reshape((b, c, h, w))?;
-        y.broadcast_mul(&self.weight.reshape((1, c, 1, 1))?)?
-            .broadcast_add(&self.bias.reshape((1, c, 1, 1))?)
+        Ok((mean, var))
     }
 }
 
-fn conv3(cin: usize, cout: usize, vb: VarBuilder) -> candle_core::Result<Conv2d> {
-    conv2d(
+/// A 3x3 convolution (padding 1) computed in horizontal bands when its
+/// unfolded input would be large. candle's CPU convolution unfolds the whole
+/// input (9 x C x H x W values); at 768 px with 128 channels that is about
+/// 2.7 GB and it is most of a full VAE decode's peak memory. Each band takes
+/// one halo row above and below (real neighbours, or zeros at the picture
+/// edge), is convolved, and loses its two halo output rows, so the result is
+/// the same as the unbanded convolution (tested).
+///
+/// Security: CWE-400 - the unfolded buffer per band is bounded by
+/// `BAND_BYTES` instead of growing with the picture.
+struct Conv3(Conv2d);
+
+impl Conv3 {
+    /// `conv(pre(x))`, or `conv(upsample2x(pre(x)))` when `up`, computed in
+    /// bands of `band` output rows so neither `pre(x)`, the upsampled
+    /// picture nor the unfolded convolution input ever exists at full size.
+    /// `pre` must work row-wise (norm + SiLU, or identity). The zero padding
+    /// of the convolution is added after `pre`, as in the unbanded layer.
+    fn forward_banded(
+        &self,
+        x: &Tensor,
+        band: usize,
+        up: bool,
+        pre: &dyn Fn(&Tensor) -> candle_core::Result<Tensor>,
+    ) -> candle_core::Result<Tensor> {
+        self.forward_banded_res(x, band, up, pre, None)
+    }
+
+    /// As `forward_banded`, plus `residual(y0, y1)` (output rows y0..y1)
+    /// added to each band before it is stored, so a resnet's skip branch
+    /// and the sum never exist at full size.
+    #[allow(clippy::type_complexity)]
+    fn forward_banded_res(
+        &self,
+        x: &Tensor,
+        band: usize,
+        up: bool,
+        pre: &dyn Fn(&Tensor) -> candle_core::Result<Tensor>,
+        residual: Option<&dyn Fn(usize, usize) -> candle_core::Result<Tensor>>,
+    ) -> candle_core::Result<Tensor> {
+        let (_, _, h, w) = x.dims4()?;
+        let f = if up { 2 } else { 1 };
+        let ho = h * f;
+        let band = band.max(1);
+        let mut out = BandWriter::default();
+        let mut y0 = 0;
+        while y0 < ho {
+            let y1 = (y0 + band).min(ho);
+            // Conv input rows a..b (output coordinates), one halo row each side.
+            let a = y0.saturating_sub(1);
+            let b = (y1 + 1).min(ho);
+            // Source rows that produce them, then the layer before the conv.
+            let (sa, sb) = (a / f, (b - 1) / f + 1);
+            let mut part = pre(&x.narrow(2, sa, sb - sa)?.contiguous()?)?;
+            if up {
+                part =
+                    part.upsample_nearest2d(2 * (sb - sa), 2 * w)?
+                        .narrow(2, a - 2 * sa, b - a)?;
+            }
+            let (top, bottom) = (usize::from(y0 == 0), usize::from(y1 == ho));
+            if top + bottom > 0 {
+                part = part.pad_with_zeros(2, top, bottom)?;
+            }
+            // Rows y0-1 .. y1+1 in, padding 1 gives y1-y0+2 rows whose first
+            // and last only saw padding: drop them.
+            let mut o = self.0.forward(&part.contiguous()?)?.narrow(2, 1, y1 - y0)?;
+            if let Some(r) = residual {
+                o = (o + r(y0, y1)?)?;
+            }
+            out.put(&o, y0, ho)?;
+            y0 = y1;
+        }
+        out.finish(x.device())
+    }
+
+    /// Output rows per band for an input of `c` channels and output width `w`.
+    fn band_for(c: usize, w: usize) -> usize {
+        // SECURITY: CWE-400 - the per-band working set (unfolded input plus
+        // the pre-processed band) stays near `BAND_BYTES`.
+        (BAND_BYTES / (10 * c * w * 4).max(1)).max(8)
+    }
+
+    /// `conv(pre(x))` (or with a 2x nearest upsample first) in bands.
+    fn forward_pre(
+        &self,
+        x: &Tensor,
+        up: bool,
+        pre: &dyn Fn(&Tensor) -> candle_core::Result<Tensor>,
+    ) -> candle_core::Result<Tensor> {
+        let (_, c, _, w) = x.dims4()?;
+        let wo = if up { 2 * w } else { w };
+        self.forward_banded(x, Self::band_for(c, wo), up, pre)
+    }
+}
+
+impl Module for Conv3 {
+    fn forward(&self, x: &Tensor) -> candle_core::Result<Tensor> {
+        self.forward_pre(x, false, &|t| Ok(t.clone()))
+    }
+}
+
+/// Collects row bands `(1, C, rows, W)` straight into one channel-major
+/// buffer, so joining the bands never needs a second full-size copy (a
+/// `Tensor::cat` would hold the parts and the result at once).
+#[derive(Default)]
+struct BandWriter {
+    buf: Vec<f32>,
+    dims: (usize, usize, usize),
+}
+
+impl BandWriter {
+    /// Writes `band` as rows `y0..` of an output `h` rows high.
+    fn put(&mut self, band: &Tensor, y0: usize, h: usize) -> candle_core::Result<()> {
+        let (_, c, rows, w) = band.dims4()?;
+        if self.buf.is_empty() {
+            // SECURITY: CWE-190 - checked size of the output buffer.
+            let n = c
+                .checked_mul(h)
+                .and_then(|v| v.checked_mul(w))
+                .ok_or_else(|| candle_core::Error::Msg("size-overflow".into()))?;
+            self.buf = vec![0f32; n];
+            self.dims = (c, h, w);
+        }
+        if (c, w) != (self.dims.0, self.dims.2) || y0 + rows > h {
+            candle_core::bail!("band-shape");
+        }
+        let v: Vec<f32> = band.flatten_all()?.to_vec1()?;
+        for ch in 0..c {
+            let src = &v[ch * rows * w..(ch + 1) * rows * w];
+            let dst = ch * h * w + y0 * w;
+            self.buf[dst..dst + rows * w].copy_from_slice(src);
+        }
+        Ok(())
+    }
+
+    fn finish(self, dev: &Device) -> candle_core::Result<Tensor> {
+        let (c, h, w) = self.dims;
+        Tensor::from_vec(self.buf, (1, c, h, w), dev)
+    }
+}
+
+/// Bytes of unfolded input one convolution band may use.
+const BAND_BYTES: usize = 64 * 1024 * 1024;
+
+fn conv3(cin: usize, cout: usize, vb: VarBuilder) -> candle_core::Result<Conv3> {
+    Ok(Conv3(conv2d(
         cin,
         cout,
         3,
@@ -316,7 +484,7 @@ fn conv3(cin: usize, cout: usize, vb: VarBuilder) -> candle_core::Result<Conv2d>
             ..Default::default()
         },
         vb,
-    )
+    )?))
 }
 
 fn conv1(cin: usize, cout: usize, vb: VarBuilder) -> candle_core::Result<Conv2d> {
@@ -325,9 +493,9 @@ fn conv1(cin: usize, cout: usize, vb: VarBuilder) -> candle_core::Result<Conv2d>
 
 struct Resnet {
     norm1: GroupNorm,
-    conv1: Conv2d,
+    conv1: Conv3,
     norm2: GroupNorm,
-    conv2: Conv2d,
+    conv2: Conv3,
     shortcut: Option<Conv2d>,
 }
 
@@ -347,17 +515,30 @@ impl Resnet {
     }
 
     fn forward(&self, x: &Tensor, ctx: &mut NormCtx) -> candle_core::Result<Tensor> {
-        let skip = match &self.shortcut {
-            Some(s) => s.forward(x)?,
-            None => x.clone(),
+        // Norm + SiLU are fused into each convolution band (OGEC-1b memory):
+        // only the statistics are taken from the whole layer.
+        let (m1, v1) = self.norm1.stats(x, ctx)?;
+        let h = self.conv1.forward_pre(x, false, &|t| {
+            candle_nn::ops::silu(&self.norm1.apply(t, &m1, &v1)?)
+        })?;
+        let (m2, v2) = self.norm2.stats(&h, ctx)?;
+        // The residual (x, or its 1x1 shortcut when channels change) is added
+        // band by band inside the last convolution.
+        let skip = |y0: usize, y1: usize| -> candle_core::Result<Tensor> {
+            let xb = x.narrow(2, y0, y1 - y0)?.contiguous()?;
+            match &self.shortcut {
+                Some(s) => s.forward(&xb),
+                None => Ok(xb),
+            }
         };
-        let h = self
-            .conv1
-            .forward(&candle_nn::ops::silu(&self.norm1.forward(x, ctx)?)?)?;
-        let h = self
-            .conv2
-            .forward(&candle_nn::ops::silu(&self.norm2.forward(&h, ctx)?)?)?;
-        skip + h
+        let (_, c2, _, w2) = h.dims4()?;
+        self.conv2.forward_banded_res(
+            &h,
+            Conv3::band_for(c2, w2),
+            false,
+            &|t| candle_nn::ops::silu(&self.norm2.apply(t, &m2, &v2)?),
+            Some(&skip),
+        )
     }
 }
 
@@ -430,20 +611,20 @@ impl Attention {
 
 struct UpBlock {
     resnets: Vec<Resnet>,
-    upsample: Option<Conv2d>,
+    upsample: Option<Conv3>,
 }
 
 /// NEXUS's copy of the SD KL-VAE decoder (block channels 128, 256, 512, 512;
 /// two layers per block; 32 groups), with shareable GroupNorm statistics.
 pub struct VaeDecoder {
     post_quant_conv: Conv2d,
-    conv_in: Conv2d,
+    conv_in: Conv3,
     mid_res0: Resnet,
     mid_attn: Attention,
     mid_res1: Resnet,
     up: Vec<UpBlock>,
     norm_out: GroupNorm,
-    conv_out: Conv2d,
+    conv_out: Conv3,
     device: Device,
 }
 
@@ -548,16 +729,20 @@ impl VaeDecoder {
                 x = r.forward(&x, ctx)?;
             }
             if let Some(u) = &b.upsample {
-                let (_, _, h, w) = x.dims4()?;
-                x = u.forward(&x.upsample_nearest2d(2 * h, 2 * w)?)?;
+                // Upsample fused into the convolution bands.
+                x = u.forward_pre(&x, true, &|t| Ok(t.clone()))?;
             }
         }
-        let x = candle_nn::ops::silu(&self.norm_out.forward(&x, ctx)?)?;
+        let (mo, vo) = self.norm_out.stats(&x, ctx)?;
         if !head {
+            // Statistics passes stop here (the head is not needed).
             return Ok(x);
         }
+        let px = self.conv_out.forward_pre(&x, false, &|t| {
+            candle_nn::ops::silu(&self.norm_out.apply(t, &mo, &vo)?)
+        })?;
         // Pixels: decoder output is in [-1, 1].
-        ((self.conv_out.forward(&x)? * 0.5)? + 0.5)?.clamp(0.0, 1.0)
+        ((px * 0.5)? + 0.5)?.clamp(0.0, 1.0)
     }
 
     /// Untiled decode: scaled latents `(1, 4, h, w)` to channel-major pixels
@@ -873,6 +1058,43 @@ mod tests {
             "{} {v}",
             g.m2[0] / g.count
         );
+    }
+
+    #[test]
+    fn banded_convolution_equals_the_whole_convolution() {
+        let dev = Device::Cpu;
+        let vm = candle_nn::VarMap::new();
+        let vb = VarBuilder::from_varmap(&vm, DType::F32, &dev);
+        let c = conv3(8, 5, vb.pp("c")).unwrap();
+        let x = Tensor::randn(0f32, 1.0, (1, 8, 37, 40), &dev).unwrap();
+        let whole = c.0.forward(&x).unwrap();
+        // The banded path with small bands (including a last short band).
+        let id = |t: &Tensor| Ok(t.clone());
+        let banded = c.forward_banded(&x, 8, false, &id).unwrap();
+        // Upsample fused into the bands equals upsample then convolution.
+        let up_whole = c.0.forward(&x.upsample_nearest2d(74, 80).unwrap()).unwrap();
+        let up_banded = c.forward_banded(&x, 7, true, &id).unwrap();
+        let du = (up_banded - &up_whole)
+            .unwrap()
+            .abs()
+            .unwrap()
+            .max_all()
+            .unwrap()
+            .to_scalar::<f32>()
+            .unwrap();
+        assert!(du < 1e-5, "upsampled {du}");
+        let d = (banded - &whole)
+            .unwrap()
+            .abs()
+            .unwrap()
+            .max_all()
+            .unwrap()
+            .to_scalar::<f32>()
+            .unwrap();
+        assert!(d < 1e-5, "{d}");
+        // The module path (no banding at this size) equals the plain conv too.
+        let m = c.forward(&x).unwrap();
+        assert_eq!(m.dims(), whole.dims());
     }
 
     #[test]
