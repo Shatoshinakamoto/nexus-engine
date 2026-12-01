@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Edits to running media generators (MPI-7, MPI-8, MPI-9)
+
+### Added
+- `crates/nexus-runtime/src/media_inject.rs`: bounded edit mailbox per streamed music or speech request and `POST /v1/nexus/media/{id}/inject` (`prompt`, `append`, `describe`); `"nexus_inject": true` on `/v1/nexus/audio/generate/stream` and `/v1/nexus/speech/generate/stream` puts the id on the start line; the done line lists `nexus_edits_applied`.
+- `MusicGen::generate_streaming_with_edits` (prompt switch between decoder steps) and `SdTurbo::generate_with_prompt_edits` (prompt switch between sampler steps).
+- Speech streams speak appended sentences in the same stream and can change the voice description between sentences.
+- `tests/mpi_media_real.rs` ([run](../HistoryTest/runs/2026-12-01_100319Z_runtime-mpi-media_2620250/RUN.md)).
+
+### Changed
+- `/v1/nexus/audio/generate` refuses `nexus_inject` (edits need the streamed route).
+
+### Fixed
+- `speech_asr_candle` test `only_quiet_windows_without_speech_count_as_silent` overflowed `i32` in debug builds (`i * 7919` for `i` up to 480000); it now multiplies in `u64`. Test-only change.
+
 ## 2026-12-01 - Mid-prompt injection on tool-enabled chats (MPI-4)
 
 ### Changed

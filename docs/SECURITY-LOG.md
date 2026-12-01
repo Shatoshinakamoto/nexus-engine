@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Gated edits for running media streams (MPI-7, MPI-8, MPI-9)
+- **Type:** hardening (new input path with the existing media controls)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-330, CWE-639, CWE-204, CWE-613, CWE-400, CWE-532
+- **Severity:** not applicable (new feature)
+- **Affected:** `crates/nexus-runtime/src/media_inject.rs` (new), `audio_produce.rs`, `ogec_speech.rs`, `audio_musicgen_candle.rs`, `image_diffusion_candle.rs`, `server.rs`
+- **What changed:** a streamed music or speech request can be edited while it runs through `POST /v1/nexus/media/{id}/inject`. The id is 128 bits from the OS CSPRNG, sent only on that stream's start line, checked against a strict format, answered with one 404 for unknown or ended ids and removed when the stream ends. Edit kinds are allow-listed per stream; text is bounded (1000 characters, speech 600 / 300); at most 4 edits wait, 8 are accepted per stream and 64 streams are open. Every edit passes the media content gate with the locked child-safety rule before it is queued, so no ungated text reaches a generator. Edit text is never logged.
+- **Why it is secure now:** capability ids (CWE-330, CWE-639, CWE-204, CWE-613, NIST SC-23); allow-lists and limits (CWE-20, CWE-400, NIST SC-5); same content gate as prompts (OGEC-SR-1, UNX-SEC-15, fail closed); no logging of user text (CWE-532, NIST AU-9).
+- **Verification:** `cargo test -p nexus-runtime --lib media_inject` (3 passed) and `--test mpi_media_real` on real weights (4 passed); [`2026-12-01_100319Z_runtime-mpi-media_2620250`](../HistoryTest/runs/2026-12-01_100319Z_runtime-mpi-media_2620250/RUN.md).
+
 ## 2026-12-01 — Mid-prompt injection allowed on tool-enabled streams (MPI-4)
 - **Type:** hardening (a refusal replaced by the same controls as text streams)
 - **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-639, CWE-613, CWE-74

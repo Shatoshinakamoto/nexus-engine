@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fb300e011962c89fc24235f166230c99be3dd782981738bf48918949b4c79beb",
+   "size": 2454
+  },
+  "artifacts/sd_first.png": {
+   "sha256": "6e4952d17207350559b5304fabf4d9dc3f0a41951e3617002a7f3fb394793bad",
+   "size": 787072
+  },
+  "artifacts/sd_second.png": {
+   "sha256": "aedd1c8c17f990e9ee0aecade288ed48bfc7bd8082bd6ffef11c4adf40ea1151",
+   "size": 787072
+  },
+  "artifacts/sd_switch_at_2.png": {
+   "sha256": "72418397e5e8a1f22e16af7cf2e06de3014ba8ef76ccd7ca3bd828a99809270a",
+   "size": 787072
+  },
+  "command.txt": {
+   "sha256": "1e986ea2a835a540f88506ee589f490cc7571fb7be52e131f9ccbb3de56014c2",
+   "size": 149
+  },
+  "environment.md": {
+   "sha256": "ea5287a834274bb82b3423f649121f4ae8531d9c763aee2ddc5b58d1e45aa03e",
+   "size": 136
+  },
+  "logs/media_real.log": {
+   "sha256": "358aab3e5113d9ca0a2d45d99f2f26620975e55363101b7255e6498bf9601928",
+   "size": 677
+  },
+  "results/summary.txt": {
+   "sha256": "80df54151f2d3b1fbeccf67939573e612acf81048f160c74494fe446a5fd4808",
+   "size": 265
+  }
+ },
+ "previous": {
+  "manifest_sha256": "29afd6454553cc6c70ac5841443b1fa77401a08c4f00119557f08e1b76010033",
+  "run_id": "2026-12-01_101500Z_runtime-nns-moe-pc_babcc61"
+ },
+ "run": {
+  "area": "runtime-mpi-media",
+  "branch_or_pr": "claude/project-thread-i2euww",
+  "collected_utc": "2026-12-01T10:03:19Z",
+  "commit": "2620250c4f8220968eb784ffaaad773f24826693",
+  "count_unit": "",
+  "date_utc": "2026-12-01T10:03:19Z",
+  "dirty": true,
+  "duration_s": 559.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_100319Z_runtime-mpi-media_2620250",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "MPI-7/MPI-8/MPI-9",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Media edits on real SD-Turbo, MusicGen small and Parler-TTS tiny",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
