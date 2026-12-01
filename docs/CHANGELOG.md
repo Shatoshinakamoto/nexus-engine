@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - P2P-AI advert fields `role`, `open_slots`, `offers.sandbox_os` (P2P-AI ADR-039 M0)
+
+### Changed
+- `nexus-p2p-profile` `verify_p2p_advert` accepts P2P-AI's new optional signed advert fields with the reference's strict
+  rules: `offers.sandbox_os` (1-4 of linux, windows, mac, universal, only with `sandbox` true), `role`
+  (`gateway` | `dev-orchestrator`) and `open_slots` (13 capped integer slot counts, only for a dev-orchestrator, which
+  may not offer federation or client access). `VerifiedP2pAdvert` gains `sandbox_os` and `dev_orchestrator`; callers
+  that join gateways must skip `dev_orchestrator` records unless their owner opted in.
+- `tests/vectors/p2p-ai-advert-fields.json` refreshed with P2P-AI's ADR-039 vectors (21 new cases).
+
 ## 2026-12-01 - Neuro-Synaptic gate in MoE experts, `.nxn` auto-loading, recovery at scale (NNS-2, NNS-6, NNS-1e)
 
 ### Added

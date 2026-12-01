@@ -4,14 +4,17 @@
 // Purpose: Replays P2P-AI's shared discovery vectors for the optional signed
 //          advert fields added by P2P-AI ADR-037 on 2026-12-01:
 //          `offers` (exactly {"sandbox": bool}) and `tls_pin_sha256` (exactly
-//          64 lowercase hex). Accepted vectors must verify and expose the
+//          64 lowercase hex), and by ADR-039 M0: `offers.sandbox_os`, `role`
+//          and `open_slots`. Accepted vectors must verify and expose the
 //          field; every refused vector must fail with `bad_shape`.
 // Inputs: `tests/vectors/p2p-ai-advert-fields.json`, a verbatim subset of
 //         P2P-AI `decentralized/protocol/vectors/vectors.json` (keys `now`,
 //         `advert_offers`, `advert_offers_refused`, `advert_tls_pin`,
-//         `advert_tls_pin_refused`; source file SHA-256
-//         9225f63e7d994c3d8d0b981ad8959c5cdec2ab11bed6fa372e8af6187e9c36fc at
-//         P2P-AI main e655253f). Refresh it by copying those keys again.
+//         `advert_tls_pin_refused`, and since ADR-039 M0 `advert_sandbox_os`,
+//         `advert_sandbox_os_refused`, `advert_dev_orchestrator`,
+//         `advert_gateway_role`, `advert_role_refused`; source file SHA-256
+//         e9181b5df0e7669fabddb24d5aba5eca1ac2139f35d840043707d57d3cb2805a at
+//         P2P-AI commit ba4a8ccd, ADR-039 M0). Refresh it by copying those keys again.
 // Dependencies: serde_json (workspace, already used by these tests).
 // =============================================================================
 
@@ -91,4 +94,39 @@ fn tampering_with_the_new_fields_breaks_the_signature() {
         verify_p2p_advert(&flipped, now, false).map(|_| ()),
         Err("bad_signature")
     );
+}
+
+// ---- P2P-AI ADR-039 M0 (2026-12-01): offers.sandbox_os, role and open_slots ----
+
+#[test]
+fn accepts_sandbox_os_and_roles() {
+    let v = vectors();
+    let now = v["now"].as_i64().unwrap();
+    let os = verify_p2p_advert(v["advert_sandbox_os"].as_str().unwrap(), now, false)
+        .expect("advert_sandbox_os must verify");
+    assert!(os.offers_sandbox);
+    assert_eq!(
+        os.sandbox_os,
+        vec!["linux".to_string(), "universal".to_string()]
+    );
+    assert!(!os.dev_orchestrator);
+    let gw = verify_p2p_advert(v["advert_gateway_role"].as_str().unwrap(), now, false)
+        .expect("advert_gateway_role must verify");
+    assert!(!gw.dev_orchestrator);
+    let orch = verify_p2p_advert(v["advert_dev_orchestrator"].as_str().unwrap(), now, false)
+        .expect("advert_dev_orchestrator must verify");
+    assert!(
+        orch.dev_orchestrator,
+        "callers that join gateways must be able to skip it"
+    );
+}
+
+#[test]
+fn refuses_malformed_sandbox_os_and_roles() {
+    let v = vectors();
+    let now = v["now"].as_i64().unwrap();
+    assert_eq!(v["advert_sandbox_os_refused"].as_array().unwrap().len(), 6);
+    assert_eq!(v["advert_role_refused"].as_array().unwrap().len(), 13);
+    assert_all_refused(&v, "advert_sandbox_os_refused", now);
+    assert_all_refused(&v, "advert_role_refused", now);
 }
