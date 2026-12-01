@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Peer swarm plan: mid-answer injection on swarm stages (SWM-11, SWM-18)
+
+### Changed
+- `SWM-11` now states how mid-answer injection works across peers (delta prefill through the same stages, injector
+  and injection id stay on the requesting node) and adds a same-tokens-as-local test for an injection; `SWM-18` keeps
+  media edits on the requesting node. Agreed with the mid-prompt injection thread.
+
 ## 2026-12-01 - Mid-prompt injection on tool-enabled chats (MPI-4)
 
 ### Changed
