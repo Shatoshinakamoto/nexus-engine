@@ -909,3 +909,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_104026Z_desktop-e2e_18b4a02,2026-12-01T10:40:26Z,desktop-e2e,18b4a02,#417,cloud container,pass,14,0,0,Real-window desktop click-through after merging main (PR #417)
 2026-12-01_104124Z_claude-ui_d18a227,2026-12-01T10:41:24Z,claude-ui,d18a227,#417,cloud container,pass,217,0,0,"After merging main again: claude-ui tests and build, shell core tests, runtime build"
 2026-12-01_105316Z_gpu-safety_9fd5094,2026-12-01T10:53:16Z,gpu-safety,9fd5094,#417,cloud container,fail,112,0,4,"GPU safety: kernels crate, runtime GPU and desktop task routes, shell core, after the display-stall fix"
+2026-12-01_105825Z_gpu-safety_586aa5d,2026-12-01T10:58:25Z,gpu-safety,586aa5d,#417,cloud container,pass,185,0,0,GPU safety: shell core re-run after fixing the action table sizes

@@ -6,6 +6,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - GPU safety: NEXUS never stalls the GPU that draws the screen
+
+### Fixed
+- The desktop GPU check stalled the Windows display on the owner's PC. All GPU code now uses
+  `nexus_ternary_kernels::gpu_safety`: Vulkan/DX12/Metal only (no OpenGL), one GPU job at a time, a 256 Mi
+  multiply-add cap per GPU job, a 1.5 s bounded wait instead of an endless one, downlevel device limits, hardware
+  adapters only.
+
+### Added
+- `GET /v1/nexus/gpu/adapters` and the desktop action `gpuAdapters` (**List GPUs**): adapter names without creating a
+  device or running anything.
+- [`features/gpu-safety.md`](./features/gpu-safety.md) and the standing rules
+  [`security/gpu-safety-rules.md`](./security/gpu-safety-rules.md); a "GPU work" block in `CLAUDE.md` section 3.
+
+### Changed
+- **Test GPUs** (`gpuCheckStart`) is now a sensitive action with a native confirmation; the runtime refuses the GPU test
+  and the GPU benchmark without `confirmed: true` (428). Both confirmations warn that the GPU may draw the screen.
+- `run_gpu_diagnostic(run_kernels)`; adapters that were only listed report `listed_not_tested`.
+
+### Evidence
+- [`2026-12-01_105316Z_gpu-safety_9fd5094`](../HistoryTest/runs/2026-12-01_105316Z_gpu-safety_9fd5094/RUN.md) (kernels, runtime GPU and task routes pass; shell failed to compile) and [`2026-12-01_105825Z_gpu-safety_586aa5d`](../HistoryTest/runs/2026-12-01_105825Z_gpu-safety_586aa5d/RUN.md) (shell 172 + 13 pass).
+
 ## 2026-12-01 - Desktop parity part 2: command-line-only tools in NEXUS Desktop
 
 ### Added
@@ -19,9 +41,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   **Model Workshop › Big models** (slice plan, load every slice, merge two big GGUF models), **Runtime › GPU** (adapter
   parity check, one-matrix offload benchmark), **Updates (.nxu) › Sign and send updates** (sign, pack, unpack) and a
   new **Studio** page (music and speech played while they stream).
-- 19 shell actions (`swarm*`, `slicesPlan`, `sliceRunStart`, `sliceFuseStart`, `gpuCheckStart`, `gpuTensors`,
+- 20 shell actions (`swarm*`, `slicesPlan`, `sliceRunStart`, `sliceFuseStart`, `gpuAdapters`, `gpuCheckStart`, `gpuTensors`,
   `gpuBenchStart`, `nxuSignStart`, `nxuPack`, `nxuUnpack`, `musicStart`, `speechStart`, `tasksList`, `taskGet`,
-  `taskCancel`), 6 of them sensitive (native confirmation and audit).
+  `taskCancel`), 7 of them sensitive (native confirmation and audit).
 - The real-window click-through (`claude-rust/tests/e2e/tauri-native-clickthrough.mjs`) covers the new screens
   (`--lora`, `--lora-base`, `--audio-models`).
 - Docs: [`features/desktop-command-line-tools.md`](./features/desktop-command-line-tools.md).

@@ -57,8 +57,8 @@ sequenceDiagram
   `POST /v1/nexus/tasks/{slice-run, slice-fuse, gpu-check, gpu-bench, nxu-sign, music, speech}`,
   `POST /v1/nexus/gpu/tensors`, `POST /v1/nexus/updates/{pack, unpack}`, `GET /v1/nexus/tasks`,
   `GET /v1/nexus/tasks/{id}?from=N`, `POST /v1/nexus/tasks/{id}/cancel`.
-- **Shell actions** (19 new): `swarmStatus`, `swarmSettingsGet`, `swarmSettingsSet`, `swarmKill`, `swarmFetch`,
-  `slicesPlan`, `sliceRunStart`, `sliceFuseStart`, `gpuCheckStart`, `gpuTensors`, `gpuBenchStart`, `nxuSignStart`,
+- **Shell actions** (20 new): `swarmStatus`, `swarmSettingsGet`, `swarmSettingsSet`, `swarmKill`, `swarmFetch`,
+  `slicesPlan`, `sliceRunStart`, `sliceFuseStart`, `gpuAdapters`, `gpuCheckStart`, `gpuTensors`, `gpuBenchStart`, `nxuSignStart`,
   `nxuPack`, `nxuUnpack`, `musicStart`, `speechStart`, `tasksList`, `taskGet`, `taskCancel`.
 - **Studio playback**: each streamed 16-bit PCM chunk is turned into a Web Audio buffer and scheduled at its clip time
   (`t_ms`); Play replays the whole clip. No `blob:` or `media-src` is needed, so the page's Content-Security-Policy is
@@ -69,7 +69,7 @@ sequenceDiagram
 | Threat | Control | Standard |
 |---|---|---|
 | A page or another local program starts heavy or risky work | Every route needs the management token; the shell forwards only allow-listed actions and keys | NIST AC-3, CWE-306, CWE-915 |
-| Work that writes files, uses the network or signs runs without the person knowing | `swarmSettingsSet`, `swarmFetch`, `sliceRunStart`, `sliceFuseStart`, `gpuBenchStart`, `nxuSignStart` are sensitive actions: a native confirmation describes them and the decision is audited | NIST AC-3, AU-2 |
+| Work that writes files, uses the network or signs runs without the person knowing | `swarmSettingsSet`, `swarmFetch`, `sliceRunStart`, `sliceFuseStart`, `gpuCheckStart`, `gpuBenchStart`, `nxuSignStart` are sensitive actions (GPU ones warn that the GPU may draw the screen, see [GPU safety](./gpu-safety.md)): a native confirmation describes them and the decision is audited | NIST AC-3, AU-2 |
 | Paths that escape or follow links | Absolute paths only, no `..`, final symlinks refused, the updates folder must be a plain folder; outputs are plain names written as new files (409 when the output exists) | CWE-22, CWE-59, CWE-73 |
 | Resource exhaustion | Task count and per-kind limits, chunk and poll caps, slice/GPU/budget ranges checked in the page and again in the runtime, `.nxz` declared size capped before decoding | CWE-400, CWE-409, CWE-770 |
 | Tampered updates | Packing refuses an update whose signature fails; unpacking checks the exact length, SHA-256, structure and signature before writing | CWE-345, NIST SI-7 |
