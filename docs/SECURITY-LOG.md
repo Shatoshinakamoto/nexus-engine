@@ -19,6 +19,14 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** training updates move between peers on a topic per base model. Publishing, subscribing and answering need `share_nxu` (off by default), consent and a released kill switch, checked per request. A blob is handed on only after its whole SHA-256 matches; chunk sizes must be exact; a mismatch strikes the peer (refused at three). Requests are fixed length; have-lists, blob sizes, held bytes and the seen-set are capped; uploads share the slice upload cap.
 - **Why it is secure now:** content addressing (CWE-345, CWE-494); deny by default (NIST AC-3, SWM-D3); resource limits (CWE-400, CWE-770); input bounds (CWE-20, CWE-190). Accepted risk: the swarm does not check signatures or the base model; the training side must (it does, with the `.nxu` verifier) before using a blob.
 - **Verification:** `cargo test -p nexus-swarm`: 79 of 79 passed; clippy clean; [`2026-12-01_093818Z_swarm_062173e`](../HistoryTest/runs/2026-12-01_093818Z_swarm_062173e/RUN.md).
+## 2026-12-01 — Adapter per request (Rubik's Cube RCR-5 part 2)
+- **Type:** hardening (new way for a request to change which weights answer it)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-345, CWE-400, CWE-668
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/adapter_library.rs` (new), `server/desktop_routes.rs` (library routes), `server.rs` (`nexus_adapter`, management read path), `engine.rs`, `serving.rs`
+- **What changed:** only `.nxu` updates verified against this exact base (signature, base digest, 5 % norm cap) can join a model's library, through management routes (token, same-origin); the library is capped at 16 adapters and 2 GiB. A chat request can only name an id already in the library (64-hex format checked; unknown ids refused with 400). The choice is scoped to the request by a guard restored on drop; adapter sessions skip the shared prefix cache.
+- **Why it is secure now:** NIST AC-3 (only management installs, requests select), SI-7 (verified updates only), SC-4 (no cross-request state), SC-5 (bounded memory).
+- **Verification:** `tests/cube_adapters.rs` `chat_requests_choose_a_library_adapter` (unknown and removed ids refused, no leak into a later request), `adapter_library` unit tests; run [`2026-12-01_094858Z_runtime-cube_bb23805`](../HistoryTest/runs/2026-12-01_094858Z_runtime-cube_bb23805/RUN.md) (1010 passed, 0 failed).
 
 ## 2026-12-01 — Swarm manager: consent-gated service, pinned rendezvous, cumulative caps (SWM-9)
 - **Type:** hardening

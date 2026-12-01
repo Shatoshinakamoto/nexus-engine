@@ -23,6 +23,7 @@
 //! paired with a Hardware-Adaptive `TierPlanner` and OpenAI/Ollama HTTP/SSE API.
 
 pub mod adapter_lifecycle;
+pub mod adapter_library;
 pub mod adapters;
 pub mod api_surface;
 pub mod audio_musicgen_candle;
