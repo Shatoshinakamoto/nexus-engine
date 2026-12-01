@@ -112,6 +112,7 @@ pub mod nxu_wire;
 pub mod ogec_decode;
 pub mod ogec_output;
 pub mod ogec_sampler;
+pub mod ogec_speech;
 pub mod ogec_tts;
 pub mod paged_attention;
 pub mod paged_attention_kernel;

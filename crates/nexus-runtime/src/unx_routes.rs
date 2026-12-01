@@ -1948,6 +1948,12 @@ pub async fn handle_v1_audio_speech(
             {
                 return resp;
             }
+            // OGEC-6: the native in-process engine when no Piper worker is installed.
+            if let Some(resp) =
+                crate::ogec_speech::synthesize_native(&state, &input, &voice, speed, &wants).await
+            {
+                return resp;
+            }
             (
             StatusCode::SERVICE_UNAVAILABLE,
             Json(serde_json::json!({

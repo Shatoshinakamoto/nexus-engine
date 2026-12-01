@@ -233,6 +233,9 @@ pub struct RuntimeAppState {
     pub image_engine: std::sync::Mutex<Option<crate::image_diffusion_candle::SdTurbo>>,
     /// The MusicGen engine; loaded on first audio request, one run at a time.
     pub audio_engine: std::sync::Mutex<Option<crate::audio_musicgen_candle::MusicGen>>,
+    /// OGEC-6: the native text-to-speech engine (Parler-TTS tiny), loaded on
+    /// first use; one synthesis at a time (CWE-400).
+    pub speech_engine: std::sync::Mutex<Option<crate::ogec_tts::ParlerTts>>,
     /// The recorded review of each production tool (`UNX-SEC-19`); a tool
     /// is offered only after one review exists.
     pub tool_reviews: RwLock<crate::tool_review::ToolReviewRegistry>,
@@ -432,6 +435,7 @@ impl RuntimeAppState {
             asr_engines: RwLock::new(HashMap::new()),
             image_engine: std::sync::Mutex::new(None),
             audio_engine: std::sync::Mutex::new(None),
+            speech_engine: std::sync::Mutex::new(None),
             tool_reviews: RwLock::new(crate::tool_review::ToolReviewRegistry::default()),
             modification_records: RwLock::new(
                 crate::modification_record::ModificationRecordStore::default(),
@@ -1528,6 +1532,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/audio/generate/stream",
             post(handle_audio_generate_stream_post),
+        )
+        // OGEC-6: native speech, answered as NDJSON chunks while generating.
+        .route(
+            "/v1/nexus/speech/generate/stream",
+            post(handle_speech_generate_stream_post),
         )
         // Realtime voice transport (`UNX-RUN-11`; the channel refuses
         // honestly until a speech backend serves it, `UNX-D6`).
@@ -6680,6 +6689,40 @@ async fn handle_audio_generate_stream_post(
     Err(ApiError(RuntimeError::InvalidInput(
         crate::video_audio_backend::render_refusal().to_string(),
     )))
+}
+
+/// `POST /v1/nexus/speech/generate/stream` (`OGEC-6`): native text-to-speech
+/// (Parler-TTS tiny) as NDJSON, the same envelope as the music stream. Body:
+/// `{"input": "...", "description"?: "...", "seed"?: n, "temperature"?: x,
+/// "max_seconds"?: s}`. Limits and the content gate (text and description)
+/// run before any audio; refusals are plain JSON. Closing the connection
+/// stops generation; nothing is stored then. 503 when the model is not
+/// installed.
+async fn handle_speech_generate_stream_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<crate::ogec_speech::SpeechRequest>,
+) -> std::result::Result<Response, ApiError> {
+    match crate::ogec_speech::speech_stream(&state, req).await {
+        Some(Ok(rx)) => {
+            let body = stream::unfold(rx, |mut rx| async move { rx.recv().await.map(|line| (line, rx)) });
+            Ok(Response::builder()
+                .status(StatusCode::OK)
+                .header(header::CONTENT_TYPE, "application/x-ndjson")
+                .body(Body::from_stream(body))
+                .map_err(|e| RuntimeError::InvalidInput(format!("stream response error: {e}")))?)
+        }
+        Some(Err((status, reason))) => {
+            Ok((status, Json(serde_json::json!({ "ok": false, "refused": reason }))).into_response())
+        }
+        None => Ok((
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(serde_json::json!({
+                "ok": false,
+                "refused": "backend-unavailable:install parler-tts-tiny with scripts/real/fetch_models.py",
+            })),
+        )
+            .into_response()),
+    }
 }
 
 /// `GET /v1/nexus/realtime/contract` (`UNX-RUN-11`): the realtime voice

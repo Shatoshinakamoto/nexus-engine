@@ -6,7 +6,7 @@
 //          audio, total time, real-time factor, chunk count, SNR of the joined
 //          stream against the whole clip, and intelligibility: Whisper tiny
 //          (native, `speech_asr_candle.rs`) transcribes each clip and the word
-//          error rate against the input text is computed. Also a cancel run.
+//          error rate against the input text is computed with `speech::score_pair`. Also a cancel run.
 // Synopsis: ogec_tts_stream <parler-dir> <whisper-dir> <out-dir> <seed> <plan,...> -- <sentence>...
 //          plan = chunk:context:lookahead in DAC frames (about 11.6 ms each).
 // Inputs:  model folders installed by the person; sentences on the command line.
@@ -71,35 +71,6 @@ fn to_16k(x: &[i16]) -> Vec<f32> {
             acc as f32
         })
         .collect()
-}
-
-fn words(s: &str) -> Vec<String> {
-    s.to_lowercase()
-        .split(|c: char| !c.is_alphanumeric() && c != '\'')
-        .filter(|w| !w.is_empty())
-        .map(|w| w.to_string())
-        .collect()
-}
-
-/// Word error rate (Levenshtein over words / reference length).
-fn wer(reference: &str, hyp: &str) -> f64 {
-    let r = words(reference);
-    let h = words(hyp);
-    let mut d: Vec<usize> = (0..=h.len()).collect();
-    for i in 1..=r.len() {
-        let mut prev = d[0];
-        d[0] = i;
-        for j in 1..=h.len() {
-            let tmp = d[j];
-            d[j] = if r[i - 1] == h[j - 1] {
-                prev
-            } else {
-                1 + prev.min(d[j]).min(d[j - 1])
-            };
-            prev = tmp;
-        }
-    }
-    d[h.len()] as f64 / r.len().max(1) as f64
 }
 
 fn main() {
@@ -191,7 +162,10 @@ fn main() {
                 let h = asr
                     .transcribe(&to_16k(&got), Some("en"))
                     .unwrap_or_else(|e| die(&e));
-                let w = wer(text, &h);
+                // The crate's own scorer (speech.rs): Levenshtein over normalised words.
+                let w = nexus_runtime::speech::score_pair(text, &h)
+                    .map(|p| p.wer)
+                    .unwrap_or(1.0);
                 (Some(h), Some(w))
             };
             println!(
