@@ -64,7 +64,15 @@ flowchart LR
   always held back for the final chunk that carries `last: true`.
 - `ogec_speech.rs` runs the limits and the content gate on the text and on the description, then either returns a
   marked WAV (`/v1/audio/speech`, voice `default`, speed 1.0, `wav` only) or streams NDJSON with `STREAM_PLAN`
-  43 / 86 / 3 frames (0.5 s chunks, 1 s of left context).
+  20 / 10 / 3 frames (0.23 s chunks).
+- `OGEC-6b` speed-up: NEXUS runs its own copy of the Parler decoder (`FastDecoder`) that projects the voice
+  description to attention keys and values once per request instead of at every step (output bit-identical to
+  candle's `generate`), and can hold the decoder's linear layers as 8-bit Q8_0 blocks (`Precision::Q8`; the 9
+  output heads stay f32 because quantising them broke the end-of-speech decision). The HTTP routes use Q8.
+- `OGEC-3` text part: with `"nexus_timestamps": true` on `/v1/chat/completions`, `/v1/completions`, `/api/chat` or
+  `/api/generate` (streamed), every chunk carries `nexus_clock` = `{seq, tokens, t_ms}`. `tokens` is the number of
+  generated tokens at that moment, the same unit as `nexus_injections_applied`, so injections line up with text.
+  Without the flag the shapes are unchanged.
 
 ## 3. How it is secure
 
@@ -109,7 +117,10 @@ curl -N -X POST http://127.0.0.1:11436/v1/nexus/speech/generate/stream -H 'conte
 curl -X POST http://127.0.0.1:11436/v1/audio/speech -H 'content-type: application/json' \
   -d '{"model":"tts-1","input":"Good morning.","voice":"default","response_format":"wav"}' -o speech.wav
 cargo build --release -p nexus-runtime --example ogec_tts_stream
-target/release/examples/ogec_tts_stream ~/models/parler-tts-tiny ~/models/whisper-tiny /tmp/ogec6 42 20:40:3,43:86:3 -- "Hello there."
+OGEC_TTS_PRECISION=q8 target/release/examples/ogec_tts_stream ~/models/parler-tts-tiny ~/models/whisper-tiny /tmp/ogec6 42 20:10:3,43:20:3 -- "Hello there."
+
+# OGEC-3 text clock on any streamed text route
+curl -N http://127.0.0.1:11436/api/generate -d '{"model":"<model>","prompt":"Hello","stream":true,"nexus_timestamps":true}'
 
 # OGEC-4: needs MusicGen small (licence opt-in)
 python3 scripts/real/fetch_models.py fetch musicgen-small --accept-licence musicgen-small --dest ~/models
@@ -134,11 +145,14 @@ are unchanged (candle 0.11.1 status in `docs/SECURITY-LOG.md`).
 - The tiny decoder is lower quality than the full VAE; it is meant for previews and streaming.
 - MusicGen streaming is approximate: chunked decoding differs slightly from decoding the whole clip (measured), and
   on CPU generation is slower than real time, so playback pauses between chunks.
-- Native speech is slow on CPU: real-time factor about 11-12 (a 3 s sentence takes 30-48 s), so a streamed sentence
-  pauses between chunks; first audio arrives after about 3.5-7 s. Whisper tiny word error rate on three test
+- Native speech is still slower than real time on CPU: real-time factor about 5 with Q8 (11-12 at first), so a
+  streamed sentence pauses between chunks; first audio arrives after about 1.2 s (plus about 4 s to load the model on
+  the first request). Q8 changes the sampled tokens, so the voice is a different rendition than f32, equally
+  intelligible in the measurement (Whisper tiny WER mean 0.17 vs 0.19). Whisper tiny word error rate on three test
   sentences was 0.33, 0.25 and 0.0. The model has no speed control and one voice family; `/v1/audio/speech` on it
-  accepts only `voice: default`, `speed: 1.0` and `wav`. Next steps: a faster decoder step (cache handling,
-  quantised weights) and a measured comparison with Piper on the owner's PC.
+  accepts only `voice: default`, `speed: 1.0` and `wav`. On the owner's PC (Ryzen 9 5900X) Piper synthesises
+  80-150 times faster than NEXUS Q8 with comparable intelligibility (plan section 9.8), so Piper stays the preferred
+  engine when installed and Parler is the no-install fallback; a native fast voice is planned as `OGEC-6c`.
 - Freezing patches saves compute only in token-skipping models (diffusion transformers); SD-Turbo's U-Net still
   computes every position. The profiler measures the opportunity, not a speed-up.
 
@@ -171,4 +185,11 @@ are unchanged (candle 0.11.1 status in `docs/SECURITY-LOG.md`).
 - `OGEC-6` native speech: measurement [`2026-12-01_035954Z_runtime-ogec_b7a33ae`](../../HistoryTest/runs/2026-12-01_035954Z_runtime-ogec_b7a33ae/RUN.md) (first audio 3.3-3.7 s with
   20-frame chunks vs 31-48 s whole clip; real-time factor 11-12; streams 32-56 dB from the whole clip; Whisper tiny WER
   mean 0.19), live HTTP [`2026-12-01_041128Z_runtime-ogec_90cd6b9`](../../HistoryTest/runs/2026-12-01_041128Z_runtime-ogec_90cd6b9/RUN.md) (19 of 19 checks).
-- Unit tests: `ogec_tts::tests`, `ogec_speech::tests`, `ogec_output::tests` (4), `ogec_decode::tests` (6), `ogec_sampler::tests` (5), `audio_musicgen_candle::tests::stream_plan_is_validated`, run in the suite archived with the PR.
+- `OGEC-6b` speed-up: cached description attention [`2026-12-01_094709Z_runtime-ogec_eae11a7`](../../HistoryTest/runs/2026-12-01_094709Z_runtime-ogec_eae11a7/RUN.md) (same WAVs, 1.1-1.2x),
+  all-Q8 failure [`2026-12-01_100038Z_runtime-ogec_e0162b9`](../../HistoryTest/runs/2026-12-01_100038Z_runtime-ogec_e0162b9/RUN.md) (speech did not stop), Q8 with f32 heads
+  [`2026-12-01_103738Z_runtime-ogec_6496fdb`](../../HistoryTest/runs/2026-12-01_103738Z_runtime-ogec_6496fdb/RUN.md) (real-time factor 5.0, WER mean 0.17, first audio 1.2 s), live HTTP
+  rerun [`2026-12-01_104409Z_runtime-ogec_aa4ae27`](../../HistoryTest/runs/2026-12-01_104409Z_runtime-ogec_aa4ae27/RUN.md) (19 of 19).
+- Native speech vs Piper on the owner's PC: [`2026-12-01_150926Z_ogec-tts-pc_0224562`](../../HistoryTest/runs/2026-12-01_150926Z_ogec-tts-pc_0224562/RUN.md)
+  (Q8 real-time factor 2.5-4.3, first audio about 1 s; Piper in process 67-142 ms per 3 s sentence; WER comparable).
+- `OGEC-3` text clock: [`2026-12-01_104408Z_runtime-ogec_aa4ae27`](../../HistoryTest/runs/2026-12-01_104408Z_runtime-ogec_aa4ae27/RUN.md) (`tests/ogec_text_clock_http.rs`, four routes).
+- Unit tests: `ogec_tts::tests` (includes `live_fast_decoder_matches_candle_generate`), `ogec_speech::tests`, `ogec_output::tests::text_clock_counts_tokens_and_chunks`, `ogec_output::tests` (4), `ogec_decode::tests` (6), `ogec_sampler::tests` (5), `audio_musicgen_candle::tests::stream_plan_is_validated`, run in the suite archived with the PR.

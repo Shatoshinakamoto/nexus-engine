@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d219d2e8727dc439918a483da66c115285ea1dabdf1b973023f047f7eda3532a",
+   "size": 1641
+  },
+  "command.txt": {
+   "sha256": "e709ccafabf1c505b66cf2f41d0a81be46dfc0391c39c555f02ed4c34d141f0c",
+   "size": 152
+  },
+  "environment.md": {
+   "sha256": "cb9c4a7e146e24394adebf215fc003e6a8d93a16d8365da25e220a92711af326",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "541592e400455e76955f1c1a5b6875214e2fb721c9aa6e5863c87cbea24fd01b",
+   "size": 1802
+  },
+  "results/summary.txt": {
+   "sha256": "3ac2b5d6b8bb2ce9eed447df00ec3728e7dc22227a816930660d3607f94a648f",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f48608c1cc672a01ebf258b65d15a473b90d133a37ad63e9e59c0361d47bf8e6",
+  "run_id": "2026-12-01_104408Z_runtime-ogec_aa4ae27"
+ },
+ "run": {
+  "area": "runtime-ogec",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "aa4ae279034441094a7afeb2393880a44f064993",
+  "count_unit": "",
+  "date_utc": "2026-12-01T10:44:09Z",
+  "dirty": false,
+  "duration_s": 45.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_104409Z_runtime-ogec_aa4ae27",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "OGEC-6b native speech over HTTP with Q8 decoder and 20:10:3 plan (rerun of the OGEC-6 live checks)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

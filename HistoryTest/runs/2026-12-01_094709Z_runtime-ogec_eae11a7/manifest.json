@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d1798e5d9cc96ae812a006ce6e40a805a84ceffd01a3dd84d8e9d52da803c757",
+   "size": 1807
+  },
+  "command.txt": {
+   "sha256": "0413d1e6c413eaa69f7ac24ef3fa786462cc6436c99fba9ef847c56acf1509cd",
+   "size": 421
+  },
+  "environment.md": {
+   "sha256": "1fe208f18fe0aeeb66174143afc13f67ead461863705015ae4295b93e2944c14",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "0c646ba05012f73e47f17160c166f26196af816026513188cea64dd143c27691",
+   "size": 7481
+  },
+  "logs/stdout.jsonl": {
+   "sha256": "035c9b3dd3914d951ab4ea6cdf8a0a2dbcd6677416b7ae36b2646893a757f065",
+   "size": 7456
+  },
+  "results/stdout.jsonl": {
+   "sha256": "035c9b3dd3914d951ab4ea6cdf8a0a2dbcd6677416b7ae36b2646893a757f065",
+   "size": 7456
+  },
+  "results/summary.txt": {
+   "sha256": "b78ad7057a1e0d4de00cd170ed812e03767074d959d53f7115f7a2649ab79da7",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "29afd6454553cc6c70ac5841443b1fa77401a08c4f00119557f08e1b76010033",
+  "run_id": "2026-12-01_101500Z_runtime-nns-moe-pc_babcc61"
+ },
+ "run": {
+  "area": "runtime-ogec",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "eae11a749efde25b85b095242ba37b117df42268",
+  "count_unit": "",
+  "date_utc": "2026-12-01T09:47:09Z",
+  "dirty": true,
+  "duration_s": 547.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_094709Z_runtime-ogec_eae11a7",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "OGEC-6b native TTS speed-up: same measurement as OGEC-6 with cross-attention K/V cached once per request",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

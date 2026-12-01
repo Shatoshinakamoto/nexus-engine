@@ -1,0 +1,6 @@
+{"engine":"piper-1.8.0-ljspeech-medium","sentence":1,"text":"The quick brown fox jumps over the lazy dog.","pass":"cold","total_ms":2767.9,"first_audio_ms":2767.9,"audio_s":2.856,"rtf":0.9692,"sample_rate":22050}
+{"engine":"piper-1.8.0-ljspeech-medium","sentence":1,"text":"The quick brown fox jumps over the lazy dog.","pass":"warm","total_ms":1849.6,"first_audio_ms":1849.6,"audio_s":3.042,"rtf":0.608,"sample_rate":22050}
+{"engine":"piper-1.8.0-ljspeech-medium","sentence":2,"text":"Please turn off the kitchen lights before you go to bed.","pass":"cold","total_ms":2635.4,"first_audio_ms":2635.4,"audio_s":2.879,"rtf":0.9154,"sample_rate":22050}
+{"engine":"piper-1.8.0-ljspeech-medium","sentence":2,"text":"Please turn off the kitchen lights before you go to bed.","pass":"warm","total_ms":1607.9,"first_audio_ms":1607.9,"audio_s":3.146,"rtf":0.5111,"sample_rate":22050}
+{"engine":"piper-1.8.0-ljspeech-medium","sentence":3,"text":"Our meeting starts at nine thirty tomorrow morning.","pass":"cold","total_ms":1168.6,"first_audio_ms":1168.6,"audio_s":3.17,"rtf":0.3686,"sample_rate":22050}
+{"engine":"piper-1.8.0-ljspeech-medium","sentence":3,"text":"Our meeting starts at nine thirty tomorrow morning.","pass":"warm","total_ms":1715.6,"first_audio_ms":1715.6,"audio_s":3.239,"rtf":0.5297,"sample_rate":22050}

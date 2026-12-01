@@ -168,10 +168,12 @@ Numbers only, validated like `GateProfile` (version, ranges, unknown keys refuse
 | `OGEC-1` | Tiled decoding with feathered overlap (any latent decoder) and the TAESD tiny decoder on candle; measurement harness. | `ogec_decode.rs` (`decode_tiled`, `TinyDecoder`), `examples/ogec_decode_bench.rs`, `tests/real/runtime/ogec_decode_measure.py` | none | Time, peak RSS and PSNR for full / tiled / tiny on real photos and MIT weights, archived. | **done** 2026-12-01 (section 9.1) |
 | `OGEC-1b` | Make tiling closer to lossless: global group-norm statistics shared by all tiles (two passes), larger overlap where it pays; then wire a decode choice into SD-Turbo (`full` / `tiled` / `tiny-preview`) as a small hook. | `ogec_decode.rs`, small hook in `image_diffusion_candle.rs` (agreed with `NRT`) | `OGEC-1` | Tiled PSNR vs full above 35 dB at lower peak memory than full, archived. | todo |
 | `OGEC-2` | Per-patch convergence profiler for SD-Turbo: per-step, per-patch update norms; fraction under `τ_vis`; picture change if frozen. | sampler-loop hook in `image_diffusion_candle.rs`, `ogec_sampler.rs` | none (SD-Turbo fetched by opt-in) | Table on a fixed prompt set, archived; decides whether `OGEC-M4` is worth building for U-Nets. | **done, mostly negative** 2026-12-01 (section 9.2): no early convergence; not worth building for U-Nets; re-test on DiTs in `OGEC-8` |
-| `OGEC-3` | Output chunk envelope: one session clock, timestamps on text tokens (from `applied_at()`), audio sample offsets and picture / frame ids; JSON stream fields. | `stream.rs`, new `ogec_output.rs` | `RCR-4` (merged) | Streamed responses carry monotonic timestamps; test checks ordering and offsets. | **partial** 2026-12-01: audio done (`ogec_output.rs`, `POST /v1/nexus/audio/generate/stream`, section 9.4); text-token timestamps from `applied_at()` still todo |
+| `OGEC-3` | Output chunk envelope: one session clock, timestamps on text tokens (from `applied_at()`), audio sample offsets and picture / frame ids; JSON stream fields. | `stream.rs`, new `ogec_output.rs` | `RCR-4` (merged) | Streamed responses carry monotonic timestamps; test checks ordering and offsets. | done (2026-12-01): audio (#388) and text (`nexus_timestamps`, `nexus_clock` {seq, tokens, t_ms}); picture / frame ids follow with `OGEC-9` |
 | `OGEC-4` | MusicGen streaming decode: decode EnCodec frames in groups while the LM generates; stream PCM chunks; cancel between groups. | `audio_musicgen_candle.rs` (generate loop), `audio_produce.rs` | `OGEC-3` | First-audio latency vs whole-clip latency and the difference of the joined stream vs one-shot decode, archived. | **done** 2026-12-01 (section 9.3); HTTP streaming route still to add with `OGEC-3` |
 | `OGEC-5` | Barge-in end to end: VAD speech start cancels the running response and drops queued audio chunks. | `realtime.rs`, `serving.rs` (`RunningRequest::cancel`, offered by `RCR`) | `OGEC-3`, `OGEC-4` or `OGEC-6` | Speech-start to silence time over 20 trials, archived. | todo |
 | `OGEC-6` | Native streaming TTS (Parler-TTS tiny v1, Apache-2.0) on candle, chunked like the music stream, through the text gate (text and voice description) and provenance mark; `/v1/audio/speech` uses it when no Piper worker is installed. | `ogec_tts.rs`, `ogec_speech.rs`, `server.rs` / `unx_routes.rs` routes | `OGEC-3` | Word error rate with Whisper tiny, first-audio latency, real-time factor, archived (section 9.5); comparison with Piper on the owner's PC still to do. | done (2026-12-01) |
+| `OGEC-6b` | Speed up native speech: description attention computed once per request; optional Q8_0 decoder layers (output heads f32); smaller codec context for streaming. | `ogec_tts.rs` (`FastDecoder`, `Precision`), `ogec_speech.rs` | `OGEC-6` | Real-time factor, first audio and Whisper WER before/after, archived (section 9.6). | done (2026-12-01); Piper comparison on the owner's PC done (section 9.8) |
+| `OGEC-6c` | Native fast voice: a non-autoregressive VITS / Piper-class model on candle inside NEXUS, so speech is faster than real time on CPU without an external process. | new `ogec_vits.rs` | `OGEC-6` | Real-time factor below 1 on 4 vCPU and Whisper WER no worse than Parler on the 9.5 sentences, archived. | todo |
 | `OGEC-7` | Lazy generator components: load on first request, release under `memory_arbiter.rs` pressure or idle timeout; text sessions never wait. | `image_produce.rs`, `audio_produce.rs`, `memory_arbiter.rs` | none | Idle RSS, first vs second request time, archived (claim `OGEC-C1`). | todo |
 | `OGEC-8` | Flow-matching samplers and DiT token skipping (`OGEC-M4` for transformers) on FLUX.1-schnell / SD3-class models. | `ogec_sampler.rs` | `NRT-7` (DiT engine) | Fixed-seed quality vs speed table, archived. | todo (blocked on `NRT-7`) |
 | `OGEC-9` | Video frame loop: keyframe + warped image-to-image frames with masked refinement at low resolution; temporal consistency and fps measured. | new `ogec_video.rs` | `OGEC-2`, SD-Turbo img2img (exists) | fps, refined-patch fraction (claim `OGEC-C7`), frame-to-frame consistency on fixed clips; PC run on A: as well. | todo |
@@ -315,7 +317,7 @@ Measurement: [`2026-12-01_035954Z_runtime-ogec_b7a33ae`](../../HistoryTest/runs/
 |---|---|---|---|---|
 | whole clip | 31-48 s | 31-48 s (real-time factor 11.2-12.0) | - | 0.333, 0.25, 0.0 |
 | 20:40:3 | 3.4-3.7 s | +39-42 % | 31.8-36.5 dB | 0.5, 0.25, 0.0 |
-| 43:86:3 (HTTP default) | 6.0-6.8 s | +28-40 % | 36.7-40.5 dB | 0.833, 0.25, 0.0 |
+| 43:86:3 (HTTP default until OGEC-6b) | 6.0-6.8 s | +28-40 % | 36.7-40.5 dB | 0.833, 0.25, 0.0 |
 | 86:86:5 | 11.1-12.6 s | +10-21 % | 49.4-56.4 dB | 0.333, 0.25, 0.0 |
 
 - Streaming brings first audio from 31-48 s down to about 3.5 s, but generation runs about 12x slower than playback
@@ -326,6 +328,58 @@ Measurement: [`2026-12-01_035954Z_runtime-ogec_b7a33ae`](../../HistoryTest/runs/
 - Cancel stops after the first chunk (32 decoder steps); over HTTP a disconnect freed the engine and stored nothing.
 - Next: speed up the decoder step (cache handling, quantised weights), compare WER and speed with Piper on the owner's
   PC, then barge-in (`OGEC-5`).
+
+### 9.6 `OGEC-6b`: faster native speech
+
+Same seed and sentences as 9.5. Runs: [`2026-12-01_094709Z_runtime-ogec_eae11a7`](../../HistoryTest/runs/2026-12-01_094709Z_runtime-ogec_eae11a7/RUN.md),
+[`2026-12-01_100038Z_runtime-ogec_e0162b9`](../../HistoryTest/runs/2026-12-01_100038Z_runtime-ogec_e0162b9/RUN.md), [`2026-12-01_103738Z_runtime-ogec_6496fdb`](../../HistoryTest/runs/2026-12-01_103738Z_runtime-ogec_6496fdb/RUN.md); live HTTP
+[`2026-12-01_104409Z_runtime-ogec_aa4ae27`](../../HistoryTest/runs/2026-12-01_104409Z_runtime-ogec_aa4ae27/RUN.md) (19 of 19).
+
+| Engine | Whole-clip real-time factor | First audio (20-frame chunks) | Whisper tiny WER |
+|---|---|---|---|
+| candle decoder, f32 (OGEC-6) | 11.2-12.0 | 3.3-3.7 s | 0.333, 0.25, 0.0 |
+| `FastDecoder`, f32 (description attention once) | 9.8-10.2 | 2.8-3.0 s | same speech, byte-identical WAVs |
+| `FastDecoder`, Q8_0 everywhere | step about 3x faster, but speech did not stop (ran to the 30 s cap) | 1.0 s | 1.17, 1.0, 0.33 (unusable) |
+| `FastDecoder`, Q8_0 layers + f32 output heads (HTTP default) | 4.99-5.08 | 1.14-1.21 s | 0.0, 0.5, 0.0 |
+
+- The decoder step is limited by reading weights from memory (about 450 MB of f32 per step), not by arithmetic:
+  removing 1.3 G multiply-adds of repeated description attention per step gave only 1.1-1.2x, while 8-bit weights
+  gave about 2x more.
+- The output heads decide when speech ends; quantising them made one codebook end early and the others never end.
+- Streaming context: 43:86:3 cost +77-87 % total time for the same SNR as 43:20:3 (+12-19 %, 40.8-48.5 dB): the
+  codec's left receptive field is shorter than 20 frames. The HTTP plan is now 20:10:3 (first audio about 1.2 s,
+  +17-22 %, 30.8-34.0 dB, the same range as the music stream's default).
+- Still slower than real time on 4 vCPU; the Piper comparison on the owner's PC is section 9.8.
+
+### 9.7 `OGEC-3` (text): token clock on streamed text
+
+Run [`2026-12-01_104408Z_runtime-ogec_aa4ae27`](../../HistoryTest/runs/2026-12-01_104408Z_runtime-ogec_aa4ae27/RUN.md): on `/v1/chat/completions`, `/v1/completions`, `/api/chat` and
+`/api/generate`, `"nexus_timestamps": true` stamps every streamed chunk with `nexus_clock` {seq, tokens, t_ms}; no
+field without the flag; `seq` has no gaps, `tokens` and `t_ms` never go back, and the final token count equals
+`eval_count`. Tokens are the step clock (`applied_at()` uses the same unit), so injections and text share one clock.
+
+### 9.8 `OGEC-6`: native speech vs Piper on the owner's PC
+
+Run [`2026-12-01_150926Z_ogec-tts-pc_0224562`](../../HistoryTest/runs/2026-12-01_150926Z_ogec-tts-pc_0224562/RUN.md)
+(AMD Ryzen 9 5900X, 12 cores, Windows 11, CPU only, everything on A:). Same three sentences and seed as 9.5; Piper
+1.8.0 with `ljspeech-medium` (MIT); every WAV scored by the same native Whisper tiny (`examples/ogec_wer.rs`).
+
+| Engine | Model load | Synthesis, 3 s sentence | Real-time factor | First audio | Whisper tiny WER (3 sentences) |
+|---|---|---|---|---|---|
+| NEXUS Parler tiny, f32 | 1.8 s | 12-17 s whole clip | 4.1-5.8 | 1.5-1.9 s (20:10:3) | 0, 0, 0.375 |
+| NEXUS Parler tiny, Q8 (HTTP default) | 2.8 s | 6.5-11.7 s whole clip | 2.5-4.3 | 0.9-1.0 s (20:10:3) | 0, 0.09, 0.25 |
+| Piper CLI (process start + load + synthesis) | included | 1.2-2.8 s | 0.37-0.97 | = total (file written at the end) | 0, 0, 0.25 |
+| Piper in process (loaded once) | 0.68 s | 67-142 ms | 0.021-0.044 | = total | same voice |
+
+- Piper synthesises about 80-150 times faster than NEXUS Q8 once both are loaded. It is a non-autoregressive VITS
+  model (one pass per sentence), while Parler samples 9 codebooks one 11.6 ms frame at a time.
+- Intelligibility is comparable. Most of sentence 3's WER on every engine is the scorer counting "9.30" against
+  "nine thirty"; NEXUS f32 also heard "Our" as "or".
+- One Q8 streamed run (sentence 1, 20:10:3) took 21.7 s against 9.6-11.4 s for the others; single run, cause not
+  investigated.
+- Decision (auto-decided, recommended option): keep Piper as the preferred speech engine when it is installed (the
+  routes already do this) and keep native Parler as the no-install fallback that runs inside NEXUS. A native
+  non-autoregressive voice (a VITS / Piper-class model on candle) is the way to real time on CPU: `OGEC-6c`.
 
 ---
 

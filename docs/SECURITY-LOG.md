@@ -2,6 +2,14 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Text stream clock and quantised speech decoder (OGEC-3 text, OGEC-6b)
+- **Type:** hardening (review of new fields)
+- **CVE / CWE / advisory:** none; CWE-532, CWE-20, CWE-400
+- **Severity:** not scored; KEV no
+- **Affected:** `ogec_output.rs` (`TextClock`), `server.rs` (four streamed text routes, `nexus_timestamps`), `ogec_tts.rs` (`FastDecoder`, `Precision`), `ogec_speech.rs`
+- **What changed:** the text clock is opt-in and carries only counts and times (no text, no prompt: CWE-532); it is stamped on chunks that already passed the stream content gate, so it reveals nothing the gate held back. The quantised decoder is built in memory from the same size-capped safetensors (no new file format read, CWE-502 unchanged); the faster engine keeps every limit (text, description, 30 s cap, one synthesis at a time).
+- **Why it is secure now:** no new input surface beyond one boolean per request (ignored on non-streamed requests); the speech route's gate, mark and registry are unchanged (OGEC-SR-1, OGEC-SR-4, OGEC-SR-5).
+- **Verification:** [`2026-12-01_104408Z_runtime-ogec_aa4ae27`](../HistoryTest/runs/2026-12-01_104408Z_runtime-ogec_aa4ae27/RUN.md) (no field without the flag; monotonic stamps), [`2026-12-01_104409Z_runtime-ogec_aa4ae27`](../HistoryTest/runs/2026-12-01_104409Z_runtime-ogec_aa4ae27/RUN.md) (19 of 19 speech checks with the Q8 engine).
 ## 2026-12-01 — Public website: real-stack examples, recorded transcripts, publication rules
 - **Type:** hardening (new public content and example code)
 - **CVE / CWE / advisory:** none found. CWE-79, CWE-918, CWE-400, CWE-200, CWE-532, CWE-22, CWE-150
@@ -276,6 +284,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** only `.nxu` updates verified against this exact base (signature, base digest, 5 % norm cap) can join a model's library, through management routes (token, same-origin); the library is capped at 16 adapters and 2 GiB. A chat request can only name an id already in the library (64-hex format checked; unknown ids refused with 400). The choice is scoped to the request by a guard restored on drop; adapter sessions skip the shared prefix cache.
 - **Why it is secure now:** NIST AC-3 (only management installs, requests select), SI-7 (verified updates only), SC-4 (no cross-request state), SC-5 (bounded memory).
 - **Verification:** `tests/cube_adapters.rs` `chat_requests_choose_a_library_adapter` (unknown and removed ids refused, no leak into a later request), `adapter_library` unit tests; run [`2026-12-01_094858Z_runtime-cube_bb23805`](../HistoryTest/runs/2026-12-01_094858Z_runtime-cube_bb23805/RUN.md) (1010 passed, 0 failed).
+
 
 ## 2026-12-01 — Swarm manager: consent-gated service, pinned rendezvous, cumulative caps (SWM-9)
 - **Type:** hardening

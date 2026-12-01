@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Faster native speech (OGEC-6b) and a token clock on streamed text (OGEC-3 text part)
+
+### Added
+- `ogec_tts::Precision` (`F32`, `Q8`) and `ParlerTts::load_with`; `FastDecoder` (description attention keys and values computed once per request; bit-identical to candle's `generate`, tested).
+- `"nexus_timestamps": true` on streamed `/v1/chat/completions`, `/v1/completions`, `/api/chat`, `/api/generate`: every chunk carries `nexus_clock` {seq, tokens, t_ms}. `ogec_output::TextClock`, `stamp_into`, `check_text_stamps`. Test `tests/ogec_text_clock_http.rs`.
+- Example `ogec_tts_stream` reads `OGEC_TTS_PRECISION=f32|q8`.
+
+### Changed
+- Native speech over HTTP uses Q8_0 decoder layers with f32 output heads (backend recorded as `candle-parler-tts-q8`) and the stream plan 20 / 10 / 3 frames: real-time factor about 5 instead of 11-12, first audio about 1.2 s.
+
+### Evidence
+- [`2026-12-01_094709Z_runtime-ogec_eae11a7`](../HistoryTest/runs/2026-12-01_094709Z_runtime-ogec_eae11a7/RUN.md), [`2026-12-01_100038Z_runtime-ogec_e0162b9`](../HistoryTest/runs/2026-12-01_100038Z_runtime-ogec_e0162b9/RUN.md) (failed all-Q8 attempt), [`2026-12-01_103738Z_runtime-ogec_6496fdb`](../HistoryTest/runs/2026-12-01_103738Z_runtime-ogec_6496fdb/RUN.md), [`2026-12-01_104409Z_runtime-ogec_aa4ae27`](../HistoryTest/runs/2026-12-01_104409Z_runtime-ogec_aa4ae27/RUN.md) (19 of 19 live), [`2026-12-01_104408Z_runtime-ogec_aa4ae27`](../HistoryTest/runs/2026-12-01_104408Z_runtime-ogec_aa4ae27/RUN.md).
+- Native speech vs Piper 1.8.0 on the owner's PC (Ryzen 9 5900X, CPU): [`2026-12-01_150926Z_ogec-tts-pc_0224562`](../HistoryTest/runs/2026-12-01_150926Z_ogec-tts-pc_0224562/RUN.md). Piper is 80-150x faster once loaded with comparable Whisper WER; Piper stays preferred when installed, native Parler is the fallback, `OGEC-6c` (native fast voice) added to the plan.
 ## 2026-12-01 - Public website rebuilt with real-stack examples, tutorials and guides
 
 ### Added
@@ -349,6 +362,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Test that GGUF and safetensors models loaded directly (no compile) slice bit-identically through the cube entry points.
 - RCR-10: slice pipeline re-measured on the owner's 12-core PC; the batched pass stays fastest (52.5 vs 35.0 tok/s at 32 sessions), [`2026-12-01_093359Z_runtime-cube_cb207cb`](../HistoryTest/runs/2026-12-01_093359Z_runtime-cube_cb207cb/RUN.md).
 - Evidence: [`2026-12-01_094858Z_runtime-cube_bb23805`](../HistoryTest/runs/2026-12-01_094858Z_runtime-cube_bb23805/RUN.md) (1010 passed, 0 failed); after rebase [`2026-12-01_095357Z_runtime-cube_8cbbcb2`](../HistoryTest/runs/2026-12-01_095357Z_runtime-cube_8cbbcb2/RUN.md) (1011 passed, 0 failed). See [Rubik's Cube runtime](features/rubiks-cube-runtime.md).
+
 
 ## 2026-12-01 - Swarm manager runs inside `serve` (SWM-9)
 
