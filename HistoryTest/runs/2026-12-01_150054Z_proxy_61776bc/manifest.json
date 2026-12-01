@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d2d5263b0fa9a806409e42286dc5ffe031bf666e1ed2fce4e35589827269bb91",
+   "size": 1341
+  },
+  "command.txt": {
+   "sha256": "a0472cc183f37b228ecdeb8382aeaa861b577d7cd1241ae5c4054458f8829b92",
+   "size": 99
+  },
+  "environment.md": {
+   "sha256": "57d1bf8debe807fcd3ac2778a2103fad604f20f3e5cb9ce26d4ecf587e324c98",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "cfbf1e897fb4beb4dfd3bf12bc4e3619ad75990ca57dc61016cfaba2aefb716b",
+   "size": 8865
+  },
+  "results/summary.txt": {
+   "sha256": "6db5b30c9f39141e2931fa5e3953765da174881caef9c5d032a184cebcf6aded",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9282339a66e76a79d7cb5944e0df5c5f4e5894a177aaadf94bf2bcdc7d9daf74",
+  "run_id": "2026-12-01_145726Z_proxy-mpi-stream-real_353a60d"
+ },
+ "run": {
+  "area": "proxy",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "61776bc7d295c1b23636911fc01121043eecdb82",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T15:00:54Z",
+  "dirty": false,
+  "duration_s": 224.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_150054Z_proxy_61776bc",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 67,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "OGEC-6b merge head: nexus-proxy tests after MPI-12 merge",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
