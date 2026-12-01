@@ -2011,17 +2011,19 @@ impl NexusEngine {
         Ok(h)
     }
 
-    /// True when [`Self::forward_batch`] can run this model: every layer is a dense attention layer and no GPU
-    /// tensor is selected. Other models (MoE, SSM, GPU offload) fall back to one `forward_token` per item.
+    /// True when [`Self::forward_batch`] can run this model: every layer is an attention layer with a dense MLP or a
+    /// sparse MoE block, and no GPU tensor is selected. Other models (SSM, GPU offload, variants) fall back to one
+    /// `forward_token` per item.
     pub fn batched_forward_supported(&self) -> bool {
-        // Models with Phi-3/Gemma semantics (MA-22, MA-23) run token by token through `forward_token`, which holds the
-        // only implementation of them; results are identical, only prefill is slower.
+        // RCR-3: the batched layers run every per-family step of the token path (biases, sandwich norms, GeGLU,
+        // residual / embedding / logit scales, soft-caps, sliding windows, Gemma 4 layer scale, model-specific
+        // expert routing and activation). Only MLA attention (its own block) still runs token by token.
+        let arch = &self.file.manifest().architecture;
         self.gpu_q8.is_none()
-            && self.file.manifest().architecture.variant.is_plain()
+            && arch.variant.mla.is_none()
             && self.file.manifest().layers.iter().all(|l| {
-                l.kind == LayerKind::AttentionMlp
-                    && !l.tensors.contains_key("post_attn_norm")
-                    && !l.tensors.contains_key("post_ffn_norm")
+                // RCR-3: sparse MoE layers batch too (expert-major, `batch_moe_block`).
+                matches!(l.kind, LayerKind::AttentionMlp | LayerKind::AttentionMoe)
             })
     }
 
@@ -2118,12 +2120,10 @@ impl NexusEngine {
             return Ok(out);
         }
         let n = items.len();
-        let hs = arch.hidden_size;
         let mut hidden: Vec<Vec<f32>> = Vec::with_capacity(n);
         for it in items {
-            let mut h = vec![0.0f32; hs];
-            embed_lookup(&self.file, it.token, &mut h)?;
-            hidden.push(h);
+            // Same scaled embedding as `forward_token` (Gemma / Granite `embed_scale`).
+            hidden.push(self.token_embedding(it.token)?);
         }
         self.forward_batch_layers(states, items, &mut hidden, 0..manifest.layers.len())?;
         self.forward_batch_head(states, items, &hidden)
@@ -2172,6 +2172,13 @@ impl NexusEngine {
             let head_ads: Vec<_> = want.iter().map(|&i| states[items[i].state].adapter.clone()).collect();
             let logits = self.linear_batch(lm_head_name, &nrefs, &head_ads)?;
             for (&i, mut l) in want.iter().zip(logits) {
+                // Granite logit scale and Gemma 2 final soft-cap, in the order of `logits_from_hidden`.
+                if let Some(div) = arch.variant.logit_scale {
+                    l.iter_mut().for_each(|x| *x /= div);
+                }
+                if let Some(cap) = arch.variant.final_softcap {
+                    l.iter_mut().for_each(|x| *x = cap * (*x / cap).tanh());
+                }
                 pad_unproducible_logits(&mut l, arch.vocab_size);
                 states[items[i].state].cpu_matvecs =
                     states[items[i].state].cpu_matvecs.saturating_add(1);
@@ -2245,8 +2252,21 @@ impl NexusEngine {
             let nrefs: Vec<&[f32]> = norms.iter().map(|v| v.as_slice()).collect();
             let qs = self.linear_batch(require_role(layer, "q_proj")?, &nrefs, &ads)?;
             let ks = self.linear_batch(require_role(layer, "k_proj")?, &nrefs, &ads)?;
-            let vs = self.linear_batch(require_role(layer, "v_proj")?, &nrefs, &ads)?;
-            count_matvecs(states, 3);
+            let vs = match layer.tensors.get("v_proj") {
+                Some(name) => {
+                    count_matvecs(states, 1);
+                    self.linear_batch(name, &nrefs, &ads)?
+                }
+                // Gemma 4 global layers have no V projection: V is the raw K projection (as in the token path).
+                None if arch.family == "gemma4" => ks.clone(),
+                None => {
+                    return Err(RuntimeError::Format(format!(
+                        "layer {} missing required tensor role 'v_proj'",
+                        layer.index
+                    )))
+                }
+            };
+            count_matvecs(states, 2);
             let mut attn_outs: Vec<Vec<f32>> = Vec::with_capacity(n);
             for (((it, q), k), v) in items.iter().zip(qs).zip(ks).zip(vs) {
                 // Items of one sequence run here in order: append, then attend over the prefix.
@@ -2263,12 +2283,35 @@ impl NexusEngine {
             let arefs: Vec<&[f32]> = attn_outs.iter().map(|v| v.as_slice()).collect();
             let proj = self.linear_batch(require_role(layer, "o_proj")?, &arefs, &ads)?;
             count_matvecs(states, 1);
-            for (h, p) in hidden.iter_mut().zip(&proj) {
-                for (a, b) in h.iter_mut().zip(p) {
-                    *a += *b;
+            let rs = arch.variant.residual_scale.unwrap_or(1.0);
+            let mut scratch = vec![0.0f32; hs];
+            for (h, mut p) in hidden.iter_mut().zip(proj) {
+                // Output bias, Gemma sandwich norm and Granite residual scale, exactly as `run_attention_block`.
+                self.add_bias(layer, "o_bias", &mut p)?;
+                self.apply_post_norm(layer, "post_attn_norm", &mut p, &mut scratch)?;
+                for (a, b) in h.iter_mut().zip(&p) {
+                    *a += rs * *b;
                 }
             }
-            // --- dense MLP block ---
+            // --- feed-forward block: sparse MoE (RCR-3) or dense MLP ---
+            if layer.kind == LayerKind::AttentionMoe {
+                self.batch_moe_block(layer, states, items, hidden, &ads)?;
+                self.apply_out_scale(layer, hidden)?;
+                continue;
+            }
+            // With the activation gate on (NNS-1), each token chooses its own kept inputs / blocks, so the shared
+            // dense matvec below would ignore the gate and differ from `forward_token`. Run the token-by-token MLP
+            // block per item instead: identical results, gate applied on prefill as on decode.
+            let nns = self.activation_gate();
+            if nns.is_on() || nns.profile {
+                let mut norm_buf = vec![0.0f32; hs];
+                let mut proj_buf = vec![0.0f32; hs];
+                for (it, h) in items.iter().zip(hidden.iter_mut()) {
+                    self.run_dense_mlp_block(layer, h, &mut norm_buf, &mut proj_buf, states[it.state])?;
+                }
+                self.apply_out_scale(layer, hidden)?;
+                continue;
+            }
             let ffn_norm = self.get_norm(require_role(layer, "ffn_norm")?)?;
             let mut norms: Vec<Vec<f32>> = Vec::with_capacity(n);
             for h in hidden.iter() {
@@ -2277,21 +2320,201 @@ impl NexusEngine {
                 norms.push(nb);
             }
             let nrefs: Vec<&[f32]> = norms.iter().map(|v| v.as_slice()).collect();
-            let gates = self.linear_batch(require_role(layer, "gate_proj")?, &nrefs, &ads)?;
-            let ups = self.linear_batch(require_role(layer, "up_proj")?, &nrefs, &ads)?;
+            let mut gates = self.linear_batch(require_role(layer, "gate_proj")?, &nrefs, &ads)?;
+            let mut ups = self.linear_batch(require_role(layer, "up_proj")?, &nrefs, &ads)?;
+            let gelu = arch.variant.ffn_activation.as_deref() == Some("gelu_tanh");
             let mut acts: Vec<Vec<f32>> = Vec::with_capacity(n);
-            for (g, u) in gates.iter().zip(&ups) {
+            for (g, u) in gates.iter_mut().zip(ups.iter_mut()) {
+                // Biased MLPs (Granite Code) add each bias before the activation; Gemma uses GeGLU.
+                self.add_bias(layer, "gate_bias", g)?;
+                self.add_bias(layer, "up_bias", u)?;
                 let mut a = vec![0.0f32; g.len()];
-                swiglu_elementwise(g, u, &mut a)?;
+                if gelu {
+                    geglu_elementwise(g, u, &mut a)?;
+                } else {
+                    swiglu_elementwise(g, u, &mut a)?;
+                }
                 acts.push(a);
             }
             let arefs: Vec<&[f32]> = acts.iter().map(|v| v.as_slice()).collect();
             let downs = self.linear_batch(require_role(layer, "down_proj")?, &arefs, &ads)?;
             count_matvecs(states, 3);
-            for (h, p) in hidden.iter_mut().zip(&downs) {
-                for (a, b) in h.iter_mut().zip(p) {
-                    *a += *b;
+            for (h, mut p) in hidden.iter_mut().zip(downs) {
+                self.add_bias(layer, "down_bias", &mut p)?;
+                self.apply_post_norm(layer, "post_ffn_norm", &mut p, &mut scratch)?;
+                for (a, b) in h.iter_mut().zip(&p) {
+                    *a += rs * *b;
                 }
+            }
+            self.apply_out_scale(layer, hidden)?;
+        }
+        Ok(())
+    }
+
+    /// Sparse MoE block of the batched pass (RCR-3), expert-major: items are grouped by the experts their router
+    /// chose, and each selected expert's gate / up / down weights are read once for all items routed to it. Each
+    /// item's expert outputs are then summed in that item's own routing order, so the result is bit-identical to
+    /// [`Self::run_sparse_moe_block`] on each item (same kernels, same additions in the same order), and the
+    /// per-state counters (`cpu_matvecs`, `experts_evaluated`, `experts_skipped`) advance exactly as there.
+    ///
+    /// When the activation gate (NNS-1/2) or the adaptive expert count (NNS-3) is on, every item runs through
+    /// `run_sparse_moe_block` instead, so gating behaves exactly as on the token-by-token path.
+    ///
+    /// # Security
+    /// `hidden` and `ads` must hold one entry per item (checked, `CWE-125`); expert indices come from the router
+    /// and each expert's tensors are looked up by role with `require_role`, failing closed on a missing one
+    /// (`CWE-20`); per-expert batches are bounded by the batch size (`CWE-400`).
+    fn batch_moe_block(
+        &self,
+        layer: &LayerDescriptor,
+        states: &mut [&mut InferenceState],
+        items: &[BatchToken],
+        hidden: &mut [Vec<f32>],
+        ads: &[Option<std::sync::Arc<crate::lora_overlay::LoraOverlay>>],
+    ) -> Result<()> {
+        let arch = &self.file.manifest().architecture;
+        let hs = arch.hidden_size;
+        let n = items.len();
+        // SECURITY: one residual and one adapter slot per item before any indexing (CWE-125).
+        if hidden.len() != n || ads.len() != n {
+            return Err(RuntimeError::InvalidInput(
+                "MoE batch does not match its items".into(),
+            ));
+        }
+        let nns = self.activation_gate();
+        if nns.is_on() || nns.profile || self.expert_mass().is_some() {
+            // Gated MoE has per-token sparsity decisions; run the token-by-token block for identical results.
+            let mut norm_buf = vec![0.0f32; hs];
+            let mut proj_buf = vec![0.0f32; hs];
+            for (it, h) in items.iter().zip(hidden.iter_mut()) {
+                self.run_sparse_moe_block(layer, h, &mut norm_buf, &mut proj_buf, states[it.state])?;
+            }
+            return Ok(());
+        }
+        let ffn_norm = self.get_norm(require_role(layer, "ffn_norm")?)?;
+        let mut norms: Vec<Vec<f32>> = Vec::with_capacity(n);
+        for h in hidden.iter() {
+            let mut nb = vec![0.0f32; hs];
+            rmsnorm(h, ffn_norm, arch.rms_norm_eps, &mut nb)?;
+            norms.push(nb);
+        }
+        let router_name = require_role(layer, "router")?;
+        let num_experts = self.tensor_out_rows(router_name)?;
+        let top_k = layer
+            .top_k
+            .or(arch.num_experts_per_tok)
+            .unwrap_or(2)
+            .min(num_experts)
+            .max(1);
+        let nrefs: Vec<&[f32]> = norms.iter().map(|v| v.as_slice()).collect();
+        let mut logits = self.linear_batch(router_name, &nrefs, ads)?;
+        // Routing per item, exactly as the token-by-token block does it.
+        let mut selected: Vec<Vec<(usize, f32)>> = Vec::with_capacity(n);
+        for (it, lg) in items.iter().zip(logits.iter_mut()) {
+            self.add_bias(layer, "router_bias", lg)?;
+            let sel = self.route_experts(layer, lg, top_k)?;
+            let st = &mut *states[it.state];
+            st.cpu_matvecs = st.cpu_matvecs.saturating_add(1);
+            st.experts_evaluated = st.experts_evaluated.saturating_add(sel.len() as u64);
+            st.experts_skipped = st
+                .experts_skipped
+                .saturating_add(num_experts.saturating_sub(sel.len()) as u64);
+            selected.push(sel);
+        }
+        // Group items by expert (ascending expert index; items in batch order inside each group).
+        let mut groups: std::collections::BTreeMap<usize, Vec<usize>> = std::collections::BTreeMap::new();
+        for (i, sel) in selected.iter().enumerate() {
+            for &(e, _) in sel {
+                // SECURITY: the router chose `e` from its own `num_experts` rows; refuse anything else (CWE-129).
+                if e >= num_experts {
+                    return Err(RuntimeError::Format(format!(
+                        "router chose expert {e} outside 0..{num_experts} in layer {}",
+                        layer.index
+                    )));
+                }
+                groups.entry(e).or_default().push(i);
+            }
+        }
+        // outputs[i] holds (expert, down output) for item i, filled expert by expert.
+        let mut outputs: Vec<Vec<(usize, Vec<f32>)>> = (0..n).map(|_| Vec::new()).collect();
+        for (&e, members) in &groups {
+            let gate_name = require_role(layer, &format!("expert.{e}.gate_proj"))?;
+            let up_name = require_role(layer, &format!("expert.{e}.up_proj"))?;
+            let down_name = require_role(layer, &format!("expert.{e}.down_proj"))?;
+            let xs: Vec<&[f32]> = members.iter().map(|&i| norms[i].as_slice()).collect();
+            let mads: Vec<_> = members.iter().map(|&i| ads[i].clone()).collect();
+            // One read of this expert's weights for every item routed to it.
+            let mut gates = self.linear_batch(gate_name, &xs, &mads)?;
+            let mut ups = self.linear_batch(up_name, &xs, &mads)?;
+            let mut acts: Vec<Vec<f32>> = Vec::with_capacity(members.len());
+            for (g, u) in gates.iter_mut().zip(ups.iter_mut()) {
+                self.add_bias(layer, &format!("expert.{e}.gate_bias"), g)?;
+                self.add_bias(layer, &format!("expert.{e}.up_bias"), u)?;
+                let mut a = vec![0.0f32; g.len()];
+                match (arch.variant.expert_activation.as_deref(), arch.variant.expert_activation_params) {
+                    (Some("swiglu_oai"), Some((alpha, limit))) => {
+                        for ((o, &gv), &uv) in a.iter_mut().zip(g.iter()).zip(u.iter()) {
+                            let gv = gv.min(limit);
+                            let uv = uv.clamp(-limit, limit);
+                            *o = gv / (1.0 + (-alpha * gv).exp()) * (uv + 1.0);
+                        }
+                    }
+                    _ => swiglu_elementwise(g, u, &mut a)?,
+                }
+                acts.push(a);
+            }
+            let arefs: Vec<&[f32]> = acts.iter().map(|v| v.as_slice()).collect();
+            let downs = self.linear_batch(down_name, &arefs, &mads)?;
+            for (&i, mut d) in members.iter().zip(downs) {
+                self.add_bias(layer, &format!("expert.{e}.down_bias"), &mut d)?;
+                let st = &mut *states[items[i].state];
+                st.cpu_matvecs = st.cpu_matvecs.saturating_add(3);
+                outputs[i].push((e, d));
+            }
+        }
+        // Shared expert (Granite 4 hybrid MoE): one dense SwiGLU over every item, added unweighted.
+        let shared = match layer.tensors.get("shared.gate_proj") {
+            Some(gate_name) => {
+                let up_name = require_role(layer, "shared.up_proj")?;
+                let down_name = require_role(layer, "shared.down_proj")?;
+                let gates = self.linear_batch(gate_name, &nrefs, ads)?;
+                let ups = self.linear_batch(up_name, &nrefs, ads)?;
+                let mut acts: Vec<Vec<f32>> = Vec::with_capacity(n);
+                for (g, u) in gates.iter().zip(&ups) {
+                    let mut a = vec![0.0f32; g.len()];
+                    swiglu_elementwise(g, u, &mut a)?;
+                    acts.push(a);
+                }
+                let arefs: Vec<&[f32]> = acts.iter().map(|v| v.as_slice()).collect();
+                for it in items {
+                    let st = &mut *states[it.state];
+                    st.cpu_matvecs = st.cpu_matvecs.saturating_add(3);
+                }
+                Some(self.linear_batch(down_name, &arefs, ads)?)
+            }
+            None => None,
+        };
+        let rs = arch.variant.residual_scale.unwrap_or(1.0);
+        for i in 0..n {
+            // Same accumulation order as the token-by-token block: routed experts in routing order, then shared.
+            let mut acc = vec![0.0f32; hs];
+            for &(e, w) in &selected[i] {
+                let d = outputs[i]
+                    .iter()
+                    .find(|(x, _)| *x == e)
+                    .map(|(_, d)| d)
+                    .ok_or_else(|| RuntimeError::Format("routed expert output missing".into()))?;
+                for (a, &v) in acc.iter_mut().zip(d.iter()) {
+                    *a += w * v;
+                }
+            }
+            if let Some(sh) = &shared {
+                for (a, &v) in acc.iter_mut().zip(sh[i].iter()) {
+                    *a += v;
+                }
+            }
+            for (h, &m) in hidden[i].iter_mut().zip(acc.iter()) {
+                *h += rs * m;
             }
         }
         Ok(())
@@ -3579,6 +3802,22 @@ impl NexusEngine {
     }
 
     /// Gemma 2/3 sandwich norm: when the layer has `role`, `out = rmsnorm(out)` before the residual add (MA-23).
+    /// Gemma 4 layer output scale for a batch of residual streams: one scalar times each whole stream, exactly as
+    /// the end of a layer in `forward_token_layers`. A malformed scale tensor fails closed (`CWE-20`).
+    fn apply_out_scale(&self, layer: &LayerDescriptor, hidden: &mut [Vec<f32>]) -> Result<()> {
+        if let Some(name) = layer.tensors.get("out_scale") {
+            let scale = self.get_norm(name)?;
+            if scale.len() != 1 || !scale[0].is_finite() {
+                return Err(RuntimeError::Format(format!(
+                    "invalid layer output scale in layer {}",
+                    layer.index
+                )));
+            }
+            hidden.iter_mut().flatten().for_each(|h| *h *= scale[0]);
+        }
+        Ok(())
+    }
+
     fn apply_post_norm(
         &self,
         layer: &LayerDescriptor,

@@ -160,11 +160,13 @@ runs.
 | 2026-12-01 10:27:22 | runtime-nns | `ffbafc3` | pass | [NNS-5 runtime tests after merging main again (merge time)](runs/2026-12-01_102722Z_runtime-nns_ffbafc3/RUN.md) |
 | 2026-12-01 10:22:31 | runtime-nns | `c199842` | pass | [NNS-5 runtime tests after merging main](runs/2026-12-01_102231Z_runtime-nns_c199842/RUN.md) |
 | 2026-12-01 10:17:59 | runtime-nns | `c494395` | pass | [NNS-5 predicted-neuron modes: runtime lib, NNS, integration and claude-ui tests](runs/2026-12-01_101759Z_runtime-nns_c494395/RUN.md) |
+| 2026-12-01 10:17:14 | runtime-cube | `de9d944` | pass | [RCR-3 part 1: batched MoE and model variants, full runtime suite](runs/2026-12-01_101714Z_runtime-cube_de9d944/RUN.md) |
 | 2026-12-01 10:15:45 | runtime-mpi-image | `74f67ae` | pass | [Picture injected mid-answer: synthetic equality and real Gemma 3 4B](runs/2026-12-01_101545Z_runtime-mpi-image_74f67ae/RUN.md) |
 | 2026-12-01 10:15:00 | runtime-nns-moe-pc | `babcc61` | partial | [Qwen3-Coder-30B-A3B expert mass over 1,024 WikiText-2 tokens (PC)](runs/2026-12-01_101500Z_runtime-nns-moe-pc_babcc61/RUN.md) |
 | 2026-12-01 10:14:12 | runtime-nns-pred-real | `c494395` | pass | [NNS-5 gate-guided neurons (pred) on Phi-4-mini](runs/2026-12-01_101412Z_runtime-nns-pred-real_c494395-2/RUN.md) |
 | 2026-12-01 10:14:12 | runtime-nns-pred-real | `c494395` | pass | [NNS-5 gate-guided neurons (pred) on Qwen2.5 0.5B](runs/2026-12-01_101412Z_runtime-nns-pred-real_c494395/RUN.md) |
 | 2026-12-01 10:14:11 | runtime-nns-pred-real | `c494395` | pass | [NNS-5 low-rank neuron predictor on Qwen2.5 0.5B (negative)](runs/2026-12-01_101411Z_runtime-nns-pred-real_c494395/RUN.md) |
+| 2026-12-01 10:12:00 | runtime-cube | `de9d944` | pass | [RCR-3 real models: batched pass bit-identical, MoE tokens/s](runs/2026-12-01_101200Z_runtime-cube_de9d944/RUN.md) |
 | 2026-12-01 10:07:44 | swarm | `b4a28eb` | pass | [SWM-2 nexus-stuns static build runs unprivileged (UID 10001, no capabilities)](runs/2026-12-01_100744Z_swarm_b4a28eb/RUN.md) |
 | 2026-12-01 10:07:10 | swarm | `b4a28eb` | pass | [SWM-2 nexus-stuns: binary abuse tests, rendezvous mode, signed list, full nexus-swarm suite, clippy](runs/2026-12-01_100710Z_swarm_b4a28eb/RUN.md) |
 | 2026-12-01 10:03:19 | runtime-mpi-media | `2620250` | pass | [Media edits on real SD-Turbo, MusicGen small and Parler-TTS tiny](runs/2026-12-01_100319Z_runtime-mpi-media_2620250/RUN.md) |
