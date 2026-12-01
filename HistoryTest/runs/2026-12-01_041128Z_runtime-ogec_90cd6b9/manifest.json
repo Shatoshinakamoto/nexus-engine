@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c5ec4437134ec39ad89e367d007ab82f5939e243383460bee6877bf79b006c42",
+   "size": 1772
+  },
+  "command.txt": {
+   "sha256": "e709ccafabf1c505b66cf2f41d0a81be46dfc0391c39c555f02ed4c34d141f0c",
+   "size": 152
+  },
+  "environment.md": {
+   "sha256": "8720d9d755e70671d4bdd2c4fa741d527e4c9d45146119cfa9d4cdd7cafb6c3f",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "e8632f96b24129f557d43bd730fc26d932c92ed92a71a1c7a05eb3001d2654a9",
+   "size": 1804
+  },
+  "results/summary.txt": {
+   "sha256": "0706ee7fcaa1a68fc6ff017551c6aed61c4faeea7a1a70034de9b3e873eb304f",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c2e222f4e32f16af3cdc050103dc056aeae95c1ca79fa66fac89ab619203e8d4",
+  "run_id": "2026-12-01_035954Z_runtime-ogec_b7a33ae"
+ },
+ "run": {
+  "area": "runtime-ogec",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "90cd6b92a22bd836f65a7432ca419dd58b55d857",
+  "count_unit": "",
+  "date_utc": "2026-12-01T04:11:28Z",
+  "dirty": true,
+  "duration_s": 91.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_041128Z_runtime-ogec_90cd6b9",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "OGEC-6 native speech over HTTP: stream contract, gate on text and description, /v1/audio/speech in process, disconnect",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

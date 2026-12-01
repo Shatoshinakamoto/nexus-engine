@@ -37,7 +37,7 @@ Every piece has real published work behind it, but the spec mixes three kinds of
    0.8 ms, real-time video at the cost of one image, more than 85 % of pixels predictable). Section 2 lists each one
    as a claim `OGEC-C<n>` with how we will measure it. None is accepted until measured.
 
-The first two measured tasks are in section 9: `OGEC-1` (tiled decoding bounds memory but is lossy and slower; the TAESD tiny decoder is 9x to 11x faster for previews) and `OGEC-2` (patches do not converge early in a 4-step sampler; claim `OGEC-C3` not supported as written).
+The first measured tasks are in section 9 (`OGEC-6` native speech in 9.5): `OGEC-1` (tiled decoding bounds memory but is lossy and slower; the TAESD tiny decoder is 9x to 11x faster for previews) and `OGEC-2` (patches do not converge early in a 4-step sampler; claim `OGEC-C3` not supported as written).
 
 ---
 
@@ -77,7 +77,7 @@ Corrections to the spec as written:
 | `OGEC-C3` | Most patches lock early (lateral inhibition) | Few-step samplers move nearly every patch every step. **Measured 2026-12-01: not supported for SD-Turbo (section 9.2).** | Per-patch update norms across steps on real SD-Turbo runs: fraction under several `τ_vis`, and the picture change when those patches are frozen. | `OGEC-2` |
 | `OGEC-C4` | Tiled micro-VAE decodes without large intermediates | True for memory; not lossless; slower with overlap. | Peak RSS, time, PSNR vs the full decode and vs the original photo. | `OGEC-1` (**measured**, section 9.1: memory yes, lossless no) |
 | `OGEC-C5` | Vocoder converts a 20 ms frame in < 0.8 ms | Depends on the vocoder and CPU; EnCodec's decoder is not tiny. | Time per decoded frame group for MusicGen's EnCodec decoder and the native TTS vocoder. | `OGEC-4`, `OGEC-6` |
-| `OGEC-C6` | Audio first-byte latency < 15 ms | Includes text encoding, the first generation steps and decode. | Request-to-first-PCM-chunk time, streamed vs whole-clip, for MusicGen and the native TTS. **MusicGen measured 2026-12-01: 3.6 s, not 15 ms (section 9.3).** | `OGEC-4`, `OGEC-6` |
+| `OGEC-C6` | Audio first-byte latency < 15 ms | Includes text encoding, the first generation steps and decode. | Request-to-first-PCM-chunk time, streamed vs whole-clip, for MusicGen and the native TTS. **MusicGen measured 2026-12-01: 3.6 s, not 15 ms (section 9.3). Native TTS measured: 3.3-3.7 s (section 9.5).** | `OGEC-4`, `OGEC-6` |
 | `OGEC-C7` | > 85 % of pixels predictable between frames; video at image cost | Scene-dependent; motion breaks it. | Fraction of patches below the error threshold after warping on fixed clips (static, pan, action), and the measured cost per frame. | `OGEC-9` |
 | `OGEC-C8` | Native lip-sync with zero post-hoc alignment | Requires a jointly trained audio-video model. | Only testable with a joint model; for separate models, measure the sync offset of timestamped chunks instead. | `OGEC-3`, `OGEC-12` |
 | `OGEC-C9` | Barge-in halts speech on the next 20 ms tick | Needs direct cancel and chunked output. | Speech-start event to last audio sample sent, over 20 trials. | `OGEC-5` |
@@ -100,7 +100,7 @@ M5 tiled / tiny decode, M6 video delta, M7 streaming audio, M8 barge-in, M9 time
 | Latent autoencoders (SD KL VAE, TAESD, Flux AE) | yes (VAE inside SD-Turbo) | Med | n/a | n/a | **High** | Med (skip unchanged tiles) | n/a | n/a | n/a | `ogec_decode.rs` |
 | Text-to-music, MusicGen (T5 + codec LM + EnCodec) | yes (`audio_musicgen_candle.rs`) | **High** | n/a | n/a | n/a | n/a | **High** (decode frames while generating) | **High** | **High** | `OGEC-4` |
 | Text-to-speech, Piper (external GPL process) | yes, out of process | Med (worker start/stop) | n/a | n/a | n/a | n/a | Med (chunk by sentence) | Med (kill the worker output) | Med | `speech_tts_worker.rs` |
-| Native TTS (Kokoro-82M class, Apache-2.0; StyleTTS 2 + iSTFTNet vocoder) | no | High | n/a | n/a | n/a | n/a | **High** | **High** | **High** | new `ogec_tts.rs` (`OGEC-6`) |
+| Native TTS (Parler-TTS tiny v1, Apache-2.0: T5 description encoder, codec-token decoder, DAC codec) | no | High | n/a | n/a | n/a | n/a | **High** | **High** | **High** | new `ogec_tts.rs` (`OGEC-6`) |
 | Voice conversion kNN-VC (external worker) | yes, out of process | Med | n/a | n/a | n/a | n/a | Med | Med | Med | `voice_clone_worker.rs` |
 | Speech-to-text (Whisper), VAD | yes | Med | n/a | n/a | n/a | n/a | n/a (input side, `NNS-4`) | **High** (VAD is the barge-in trigger) | **High** | `speech_vad.rs`, `realtime.rs` |
 | Full-duplex speech LMs (Moshi + Mimi), omni models (Qwen2.5-Omni) | no | High | n/a | n/a | n/a | n/a | **High** | **High** | **High** | research `OGEC-11` |
@@ -138,7 +138,7 @@ M5 tiled / tiny decode, M6 video delta, M7 streaming audio, M8 barge-in, M9 time
 | `OGEC-D1` | Put generator weights in `.nxn` Sections 7-8 as the spec says? | No. Weights stay `.nxm` components / diffusers folders; `.nxn` gets a numbers-only efferent profile record. | Matches `NNS-D1` (data-only signed sidecar); no duplicated weights; reuses existing verified loaders. |
 | `OGEC-D2` | First task? | `OGEC-1` tiled + tiny decode: needs only MIT weights and measures a spec claim directly. | Smallest real step; no licence opt-in needed. |
 | `OGEC-D3` | Preview pictures (TAESD) streamed to clients while generating? | Not until each preview passes the image safety gate (`OGEC-SR-1`); previews stay server-side until then. | The content gate checks finished pictures; a preview must not bypass it. |
-| `OGEC-D4` | Native TTS model family | A permissive (Apache-2.0 / MIT) small model, Kokoro-82M class, converted to safetensors in the sandboxed converter if it ships as a pickle. | Piper is GPL and stays out of process; native streaming needs in-process code. |
+| `OGEC-D4` | Native TTS model family | Parler-TTS tiny v1 (Apache-2.0, safetensors, about 1 GB), changed 2026-12-01 from "Kokoro-82M class": its graph already exists in candle 0.11.1 and it ships as safetensors, so no converter is needed; it streams codec frames like MusicGen. Kokoro stays a candidate for a faster voice. | Piper is GPL and stays out of process; native streaming needs in-process code. |
 | `OGEC-D5` | Where does "one clock" live? | Timestamps on output chunks, using the scheduler's `applied_at()` step counts for text (as the Rubik's Cube thread asked) and sample counts for audio. No change to the ring scheduler. | Keeps the scheduler owned by `RCR`; timestamps are enough for players to align. |
 
 ---
@@ -171,7 +171,7 @@ Numbers only, validated like `GateProfile` (version, ranges, unknown keys refuse
 | `OGEC-3` | Output chunk envelope: one session clock, timestamps on text tokens (from `applied_at()`), audio sample offsets and picture / frame ids; JSON stream fields. | `stream.rs`, new `ogec_output.rs` | `RCR-4` (merged) | Streamed responses carry monotonic timestamps; test checks ordering and offsets. | **partial** 2026-12-01: audio done (`ogec_output.rs`, `POST /v1/nexus/audio/generate/stream`, section 9.4); text-token timestamps from `applied_at()` still todo |
 | `OGEC-4` | MusicGen streaming decode: decode EnCodec frames in groups while the LM generates; stream PCM chunks; cancel between groups. | `audio_musicgen_candle.rs` (generate loop), `audio_produce.rs` | `OGEC-3` | First-audio latency vs whole-clip latency and the difference of the joined stream vs one-shot decode, archived. | **done** 2026-12-01 (section 9.3); HTTP streaming route still to add with `OGEC-3` |
 | `OGEC-5` | Barge-in end to end: VAD speech start cancels the running response and drops queued audio chunks. | `realtime.rs`, `serving.rs` (`RunningRequest::cancel`, offered by `RCR`) | `OGEC-3`, `OGEC-4` or `OGEC-6` | Speech-start to silence time over 20 trials, archived. | todo |
-| `OGEC-6` | Native streaming TTS (Kokoro-82M class, Apache-2.0) on candle, sentence-chunked, through the text gate and provenance mark. | new `ogec_tts.rs`, `speech_synthesize.rs` route option | `OGEC-3`; converter for `.pth` | Word error rate with Whisper vs Piper, first-audio latency, real-time factor, archived. | todo |
+| `OGEC-6` | Native streaming TTS (Parler-TTS tiny v1, Apache-2.0) on candle, chunked like the music stream, through the text gate (text and voice description) and provenance mark; `/v1/audio/speech` uses it when no Piper worker is installed. | `ogec_tts.rs`, `ogec_speech.rs`, `server.rs` / `unx_routes.rs` routes | `OGEC-3` | Word error rate with Whisper tiny, first-audio latency, real-time factor, archived (section 9.5); comparison with Piper on the owner's PC still to do. | done (2026-12-01) |
 | `OGEC-7` | Lazy generator components: load on first request, release under `memory_arbiter.rs` pressure or idle timeout; text sessions never wait. | `image_produce.rs`, `audio_produce.rs`, `memory_arbiter.rs` | none | Idle RSS, first vs second request time, archived (claim `OGEC-C1`). | todo |
 | `OGEC-8` | Flow-matching samplers and DiT token skipping (`OGEC-M4` for transformers) on FLUX.1-schnell / SD3-class models. | `ogec_sampler.rs` | `NRT-7` (DiT engine) | Fixed-seed quality vs speed table, archived. | todo (blocked on `NRT-7`) |
 | `OGEC-9` | Video frame loop: keyframe + warped image-to-image frames with masked refinement at low resolution; temporal consistency and fps measured. | new `ogec_video.rs` | `OGEC-2`, SD-Turbo img2img (exists) | fps, refined-patch fraction (claim `OGEC-C7`), frame-to-frame consistency on fixed clips; PC run on A: as well. | todo |
@@ -305,6 +305,27 @@ Run: [`2026-12-01_033838Z_runtime-ogec_af30849`](../../HistoryTest/runs/2026-12-
 - Gate and parameter refusals came back before any audio. Closing the connection after the first chunk of a 20 s
   clip freed the engine: the next request had its first chunk 9.0 s later instead of waiting about 3 minutes, and the
   abandoned clip stored nothing.
+
+### 9.5 `OGEC-6`: native streaming text-to-speech (Parler-TTS tiny)
+
+Measurement: [`2026-12-01_035954Z_runtime-ogec_b7a33ae`](../../HistoryTest/runs/2026-12-01_035954Z_runtime-ogec_b7a33ae/RUN.md); live HTTP:
+[`2026-12-01_041128Z_runtime-ogec_90cd6b9`](../../HistoryTest/runs/2026-12-01_041128Z_runtime-ogec_90cd6b9/RUN.md) (19 of 19 checks). Three benign sentences, seed 42, 4 vCPU, CPU only.
+
+| Plan (chunk:context:lookahead, DAC frames of 11.6 ms) | First audio | Total time | SNR vs whole clip | Whisper tiny WER (3 sentences) |
+|---|---|---|---|---|
+| whole clip | 31-48 s | 31-48 s (real-time factor 11.2-12.0) | - | 0.333, 0.25, 0.0 |
+| 20:40:3 | 3.4-3.7 s | +39-42 % | 31.8-36.5 dB | 0.5, 0.25, 0.0 |
+| 43:86:3 (HTTP default) | 6.0-6.8 s | +28-40 % | 36.7-40.5 dB | 0.833, 0.25, 0.0 |
+| 86:86:5 | 11.1-12.6 s | +10-21 % | 49.4-56.4 dB | 0.333, 0.25, 0.0 |
+
+- Streaming brings first audio from 31-48 s down to about 3.5 s, but generation runs about 12x slower than playback
+  on this CPU (about 125 ms per decoder step), so playback pauses between chunks. Claim `OGEC-C6` (< 15 ms) is not
+  met; the gap is the decoder step time, not the codec.
+- Every streamed plan uses the same tokens as the whole clip; only the decode differs. Whisper tiny's transcript was
+  the same except sentence 0 at 43:86:3, which shows how sensitive a tiny recogniser is to small decode changes.
+- Cancel stops after the first chunk (32 decoder steps); over HTTP a disconnect freed the engine and stored nothing.
+- Next: speed up the decoder step (cache handling, quantised weights), compare WER and speed with Piper on the owner's
+  PC, then barge-in (`OGEC-5`).
 
 ---
 

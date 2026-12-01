@@ -1,4 +1,4 @@
-# Omnimodal generative cortex: tiled and tiny decoding, patch-convergence profiler, streaming music (OGEC-1 to OGEC-4)
+# Omnimodal generative cortex: tiled and tiny decoding, patch-convergence profiler, streaming music and speech (OGEC-1 to OGEC-4, OGEC-6)
 
 *Added 2026-12-01. Plan: [`docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md`](../roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md).
 Spec: [`omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md`](../architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md).*
@@ -20,6 +20,9 @@ This page covers the first two measured pieces:
 - **`OGEC-3`**: every streamed chunk travels in an envelope with a timestamp on the clip clock (`ogec_output.rs`),
   and `POST /v1/nexus/audio/generate/stream` serves music as NDJSON while it is generated, through the same
   consent check, prompt gate, provenance mark and output registry as the whole-clip route.
+- **`OGEC-6`**: a native text-to-speech engine that runs inside NEXUS (`ogec_tts.rs`, Parler-TTS tiny v1,
+  Apache-2.0), streamed on `POST /v1/nexus/speech/generate/stream` and used by `POST /v1/audio/speech` when no Piper
+  worker is installed, so speech no longer needs an external process.
 
 ## 2. How it works
 
@@ -53,6 +56,16 @@ flowchart LR
   generation stops at the next chunk and nothing is stored. A finished stream is stored and signed, then announced
   in the `done` line.
 
+- `ParlerTts::generate_streaming(text, description, seed, temperature, max_seconds, plan, on_chunk)` follows candle's
+  Parler-TTS loop step for step: a flan-t5-small encoder reads the voice description, the decoder reads the text as a
+  prompt and samples 9 DAC codebooks, codebook k one step behind codebook k-1. Frame f is complete when every codebook
+  holds f+1 tokens. Chunks are decoded by the DAC codec (512 samples per frame at 44.1 kHz) with left context and
+  lookahead, like the music stream; the end is known only when every codebook emits its end token, so one frame is
+  always held back for the final chunk that carries `last: true`.
+- `ogec_speech.rs` runs the limits and the content gate on the text and on the description, then either returns a
+  marked WAV (`/v1/audio/speech`, voice `default`, speed 1.0, `wav` only) or streams NDJSON with `STREAM_PLAN`
+  43 / 86 / 3 frames (0.5 s chunks, 1 s of left context).
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
@@ -63,6 +76,8 @@ flowchart LR
 | Bypassing the content gate with previews | rule `OGEC-SR-1`: no preview or partial output leaves the server before the gate passes it; the step hook and tiny decoder are not exposed over HTTP | plan section 8 |
 | Unbounded streaming state | `StreamPlan::validate`: chunk 0 or 5..=500 frames, context and lookahead at most 250 frames; clip 1..=30 s as before | CWE-400, CWE-20 |
 | Streamed audio bypassing the gate or the mark | prompt gate, consent and limits run before the first byte; the `start` line labels the stream `ai_generated`; the finished clip is stored, signed and announced; a cancelled stream stores nothing. Raw PCM chunks carry no embedded mark (accepted risk, SECURITY-LOG) | OGEC-SR-1, OGEC-SR-5, EU AI Act Art. 50 |
+| Speech that bypasses the gate | the text and the voice description each pass the content gate (locked child-safety rule) before the engine starts; limits first (text 1..=600 chars, description <=300, temperature 0..=2, 1..=30 s), token counts capped again | OGEC-SR-1, UNX-SEC-15, CWE-20, CWE-400 |
+| Voice cloning without consent | the native engine takes no reference audio, only a text description of a voice; cloning keeps its consent rules | UNX-SEC-18 |
 | Client disconnect leaving work running | the failed send cancels generation at the next chunk; engine freed (measured) | OGEC-SR-4, CWE-400 |
 | Leaking prompts | nothing in these modules logs prompts or pixels | CWE-532 |
 | Licence misuse | SD-Turbo and MusicGen fetched only with `--accept-licence` (owner OK 2026-12-01 for cloud tests), never bundled; SD VAE and TAESD are MIT | UNX-LEG |
@@ -87,6 +102,15 @@ target/release/examples/ogec_patch_profile ~/models/sd-turbo /tmp/ogec2 4 2 512 
 curl -N -X POST http://127.0.0.1:11436/v1/nexus/audio/generate/stream -H 'content-type: application/json' \
   -d '{"task":"text-to-audio","prompt":"calm piano melody","duration_secs":8,"seed":42}'
 
+# OGEC-6: native speech (Apache-2.0, no opt-in), streamed and whole-clip
+python3 scripts/real/fetch_models.py fetch parler-tts-tiny --dest ~/models   # place it in <models-dir>/parler-tts-tiny
+curl -N -X POST http://127.0.0.1:11436/v1/nexus/speech/generate/stream -H 'content-type: application/json' \
+  -d '{"input":"The weather is sunny and warm this afternoon.","description":"A calm male speaker with a low pitch.","seed":7}'
+curl -X POST http://127.0.0.1:11436/v1/audio/speech -H 'content-type: application/json' \
+  -d '{"model":"tts-1","input":"Good morning.","voice":"default","response_format":"wav"}' -o speech.wav
+cargo build --release -p nexus-runtime --example ogec_tts_stream
+target/release/examples/ogec_tts_stream ~/models/parler-tts-tiny ~/models/whisper-tiny /tmp/ogec6 42 20:40:3,43:86:3 -- "Hello there."
+
 # OGEC-4: needs MusicGen small (licence opt-in)
 python3 scripts/real/fetch_models.py fetch musicgen-small --accept-licence musicgen-small --dest ~/models
 cargo build --release -p nexus-runtime --example ogec_music_stream
@@ -98,7 +122,9 @@ In code: `decode_tiled(&latents, TileSpec { tile: 32, overlap: 8 }, |t| vae_deco
 ## 5. Dependencies
 
 No new crates. `candle-core`, `candle-nn`, `candle-transformers` 0.11.1 (already pinned; see `docs/SECURITY-LOG.md`).
-Model files: `stabilityai/sd-vae-ft-mse` (MIT), `madebyollin/taesd` (MIT), pinned by commit and SHA-256 on 2026-12-01.
+Model files: `stabilityai/sd-vae-ft-mse` (MIT), `madebyollin/taesd` (MIT), `parler-tts/parler-tts-tiny-v1`
+(Apache-2.0), pinned by commit and SHA-256 on 2026-12-01. No live CVE lookup applies to model weights; the Rust crates
+are unchanged (candle 0.11.1 status in `docs/SECURITY-LOG.md`).
 
 ## 6. Limitations and known risks
 
@@ -108,6 +134,11 @@ Model files: `stabilityai/sd-vae-ft-mse` (MIT), `madebyollin/taesd` (MIT), pinne
 - The tiny decoder is lower quality than the full VAE; it is meant for previews and streaming.
 - MusicGen streaming is approximate: chunked decoding differs slightly from decoding the whole clip (measured), and
   on CPU generation is slower than real time, so playback pauses between chunks.
+- Native speech is slow on CPU: real-time factor about 11-12 (a 3 s sentence takes 30-48 s), so a streamed sentence
+  pauses between chunks; first audio arrives after about 3.5-7 s. Whisper tiny word error rate on three test
+  sentences was 0.33, 0.25 and 0.0. The model has no speed control and one voice family; `/v1/audio/speech` on it
+  accepts only `voice: default`, `speed: 1.0` and `wav`. Next steps: a faster decoder step (cache handling,
+  quantised weights) and a measured comparison with Piper on the owner's PC.
 - Freezing patches saves compute only in token-skipping models (diffusion transformers); SD-Turbo's U-Net still
   computes every position. The profiler measures the opportunity, not a speed-up.
 
@@ -119,6 +150,9 @@ Model files: `stabilityai/sd-vae-ft-mse` (MIT), `madebyollin/taesd` (MIT), pinne
 | `tiny-decoder-load-failed:...` | The file is not the TAESD decoder layout (wrong tensor names or shapes). |
 | `tile-spec-invalid` | Tile outside 8..=256 or overlap not below half the tile. |
 | `latents-shape` | Latents not `(1, 4, h, w)` or a side above 512 cells. |
+| `not-a-parler-folder` / `backend-unavailable` (speech stream 503) | `parler-tts-tiny` is not installed under the models folder. |
+| `input-too-long` / `description-too-long` | The native voice speaks at most 600 characters per request; split longer text. |
+| `speed-unsupported` / `voice-unknown` on `/v1/audio/speech` | The native engine serves voice `default` at speed 1.0 only. |
 | `step-hook-shape` / `profiler-shape` | A hook returned a tensor of another shape, or the size changed between steps. |
 
 ## 8. Test evidence
@@ -134,4 +168,7 @@ Model files: `stabilityai/sd-vae-ft-mse` (MIT), `madebyollin/taesd` (MIT), pinne
   of the one-shot decode. Unchanged `generate()`: [`2026-12-01_031242Z_runtime-ogec_c843874`](../../HistoryTest/runs/2026-12-01_031242Z_runtime-ogec_c843874/RUN.md).
 - `OGEC-3` HTTP stream: [`2026-12-01_033838Z_runtime-ogec_af30849`](../../HistoryTest/runs/2026-12-01_033838Z_runtime-ogec_af30849/RUN.md),
   15 of 15 checks (contract, gate, signed output, disconnect).
-- Unit tests: `ogec_output::tests` (4), `ogec_decode::tests` (6), `ogec_sampler::tests` (5), `audio_musicgen_candle::tests::stream_plan_is_validated`, run in the suite archived with the PR.
+- `OGEC-6` native speech: measurement [`2026-12-01_035954Z_runtime-ogec_b7a33ae`](../../HistoryTest/runs/2026-12-01_035954Z_runtime-ogec_b7a33ae/RUN.md) (first audio 3.3-3.7 s with
+  20-frame chunks vs 31-48 s whole clip; real-time factor 11-12; streams 32-56 dB from the whole clip; Whisper tiny WER
+  mean 0.19), live HTTP [`2026-12-01_041128Z_runtime-ogec_90cd6b9`](../../HistoryTest/runs/2026-12-01_041128Z_runtime-ogec_90cd6b9/RUN.md) (19 of 19 checks).
+- Unit tests: `ogec_tts::tests`, `ogec_speech::tests`, `ogec_output::tests` (4), `ogec_decode::tests` (6), `ogec_sampler::tests` (5), `audio_musicgen_candle::tests::stream_plan_is_validated`, run in the suite archived with the PR.
