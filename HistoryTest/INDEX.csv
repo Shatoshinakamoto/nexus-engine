@@ -824,5 +824,12 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_031242Z_runtime-ogec_c843874,2026-12-01T03:12:42Z,runtime-ogec,c843874,,cloud container,pass,2,0,,MusicGen generate() output unchanged by the streaming refactor (byte-identical WAV)
 2026-12-01_031251Z_runtime-ogec_c843874,2026-12-01T03:12:51Z,runtime-ogec,c843874,,cloud container,pass,,,,"OGEC-4 MusicGen streaming: first-audio latency and stream fidelity, real musicgen-small, CPU"
 2026-12-01_032648Z_runtime_e247d4f,2026-12-01T03:26:48Z,runtime,e247d4f,,cloud container,pass,972,0,6,nexus-runtime full test suite on the OGEC-4 branch
+2026-12-01_033751Z_runtime-nns-recover_80ca98d,2026-12-01T03:37:51Z,runtime-nns-recover,80ca98d,,cloud container,pass,1,0,0,NNS-1d unit tests: trainer sparsity matches the engine gate; lora_train unit tests
 2026-12-01_033838Z_runtime-ogec_af30849,2026-12-01T03:38:38Z,runtime-ogec,af30849,,cloud container,pass,,,,"OGEC-3 streamed text-to-music over HTTP: chunk contract, gate, provenance, disconnect, real MusicGen"
+2026-12-01_034018Z_runtime-nns-recover_ad68407,2026-12-01T03:40:18Z,runtime-nns-recover,ad68407,,cloud container,pass,15,0,0,NNS-1d synthetic tests plus the existing LoRA trainer suites
+2026-12-01_034049Z_runtime-nns-recover-real_80ca98d,2026-12-01T03:40:49Z,runtime-nns-recover-real,80ca98d,,cloud container,fail,,,,"NNS-1d run 1: cross-entropy on self-written text, 300 steps, lr 2e-4 (overfits)"
+2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-2,2026-12-01T03:40:49Z,runtime-nns-recover-real,80ca98d,,cloud container,partial,,,,"NNS-1d run 2: top-64 distillation from the dense model, 64 steps, lr 1e-4"
+2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-3,2026-12-01T03:40:49Z,runtime-nns-recover-real,80ca98d,,cloud container,partial,,,,"NNS-1d run 3: top-64 distillation, 192 steps, lr 2e-4"
 2026-12-01_034050Z_runtime_b37e691,2026-12-01T03:40:50Z,runtime,b37e691,,cloud container,pass,976,0,6,nexus-runtime full test suite on the OGEC-3 branch
+2026-12-01_034353Z_runtime-nns-recover_02c9b39,2026-12-01T03:43:53Z,runtime-nns-recover,02c9b39,,cloud container,pass,5,0,0,NNS-1d and NNS-6 synthetic tests on the merge head
+2026-12-01_040218Z_runtime-nns-recover_02e902f,2026-12-01T04:02:18Z,runtime-nns-recover,02e902f,,cloud container,pass,5,0,0,NNS-1d and NNS-6 synthetic tests on the second merge head

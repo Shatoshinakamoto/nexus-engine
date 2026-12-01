@@ -1,0 +1,18 @@
+    Finished `release` profile [optimized] target(s) in 0.20s
+     Running tests/nns_nxn.rs (target/release/deps/nns_nxn-e88098776ec3580a)
+
+running 2 tests
+test profile_model_restores_the_gate_and_suggests_a_valid_level ... ok
+test signed_profile_round_trips_binds_to_its_model_and_leaves_the_gate_off ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/nns_recover.rs (target/release/deps/nns_recover-96e8353edfb277cc)
+
+running 3 tests
+test real_model_sparsity_aware_recovery ... ok
+test trainer_ffn_sparsity_matches_the_engine_gate_on_a_synthetic_model ... ok
+test distillation_step_validates_teacher_rows_and_learns ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+

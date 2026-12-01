@@ -1,0 +1,45 @@
+    Finished `release` profile [optimized] target(s) in 0.24s
+     Running tests/nns_recover.rs (target/release/deps/nns_recover-96e8353edfb277cc)
+
+running 1 test
+                 dense: ppl 19.650 / 28.903  agree None
+              sffn=0.5: ppl 29.497 / 39.475  agree Some(0.6964769647696477)
+test real_model_sparsity_aware_recovery has been running for over 60 seconds
+step    0  loss 2.4353  4.2s
+step   10  loss 2.1084  33.3s
+step   20  loss 1.6126  61.2s
+step   30  loss 0.9230  87.9s
+step   40  loss 1.1167  114.1s
+step   50  loss 0.8009  141.6s
+step   60  loss 1.4099  168.3s
+step   70  loss 0.8378  194.6s
+step   80  loss 0.9927  221.9s
+step   90  loss 1.3156  250.4s
+step  100  loss 0.7866  279.9s
+step  110  loss 1.0315  308.5s
+step  120  loss 0.5293  337.1s
+step  130  loss 0.7644  365.4s
+step  140  loss 0.5028  393.4s
+step  150  loss 0.3041  421.7s
+step  160  loss 0.4944  449.5s
+step  170  loss 0.3541  477.1s
+step  180  loss 0.3719  504.6s
+step  190  loss 0.1610  531.0s
+step  200  loss 0.2799  559.9s
+step  210  loss 0.2720  587.7s
+step  220  loss 0.3058  616.0s
+step  230  loss 0.1873  644.5s
+step  240  loss 0.1353  672.0s
+step  250  loss 0.1236  700.0s
+step  260  loss 0.0461  728.4s
+step  270  loss 0.1477  756.3s
+step  280  loss 0.0731  785.7s
+step  290  loss 0.1427  813.4s
+    sffn=0.5 + adapter: ppl 125.628 / 203.415  agree Some(0.5691056910569106)
+       dense + adapter: ppl 93.129 / 170.962  agree Some(0.6124661246612466)
+dense (adapter removed): ppl 19.650 / 28.903  agree None
+NNS_RECOVER {"agree_gated":0.6964769647696477,"agree_gated_adapter":0.5691056910569106,"generate_seconds":250.764980663,"keep":0.5,"loss_first10":2.046966886520386,"loss_last10":0.1070769477635622,"lr":0.0002,"ppl_dense":[19.649710658260403,28.903246273649675],"ppl_dense_adapter":[93.12943169679944,170.9624157730958],"ppl_gated":[29.497089889541257,39.4751589073717],"ppl_gated_adapter":[125.62798063475154,203.41518476371186],"rank":8,"steps":300,"train_examples":32,"train_seconds":839.662998744,"train_tokens":3260}
+test real_model_sparsity_aware_recovery ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 1233.35s
+
