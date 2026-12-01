@@ -158,6 +158,7 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-01 10:15:00 | runtime-nns-moe-pc | `babcc61` | partial | [Qwen3-Coder-30B-A3B expert mass over 1,024 WikiText-2 tokens (PC)](runs/2026-12-01_101500Z_runtime-nns-moe-pc_babcc61/RUN.md) |
+| 2026-12-01 09:15:24 | runtime-nns | `c66c146` | pass | [NNS-13 route tests after merging main](runs/2026-12-01_091524Z_runtime-nns_c66c146/RUN.md) |
 | 2026-12-01 09:09:35 | runtime-nns | `babcc61` | pass | [NNS-13 runtime routes: lib, NNS, server integration and P2P profile tests](runs/2026-12-01_090935Z_runtime-nns_babcc61/RUN.md) |
 | 2026-12-01 09:09:35 | claude-ui | `babcc61` | pass | [NNS-13 desktop Speed tab: claude-ui tests, type-check, parity fixtures and claude-rust core](runs/2026-12-01_090935Z_claude-ui_babcc61/RUN.md) |
 | 2026-12-01 08:51:53 | runtime-nns-moe-real | `babcc61` | pass | [NNS-3: expert mass over 1,024 tokens of WikiText-2 test, Granite 4.0 H Tiny (Q8_0)](runs/2026-12-01_085153Z_runtime-nns-moe-real_babcc61/RUN.md) |

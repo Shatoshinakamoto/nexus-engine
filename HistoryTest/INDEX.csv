@@ -867,4 +867,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_085153Z_runtime-nns-moe-real_babcc61,2026-12-01T08:51:53Z,runtime-nns-moe-real,babcc61,,cloud container,pass,,,,"NNS-3: expert mass over 1,024 tokens of WikiText-2 test, Granite 4.0 H Tiny (Q8_0)"
 2026-12-01_090935Z_claude-ui_babcc61,2026-12-01T09:09:35Z,claude-ui,babcc61,claude/project-thread-d4u7oq,cloud container,pass,393,0,1,"NNS-13 desktop Speed tab: claude-ui tests, type-check, parity fixtures and claude-rust core"
 2026-12-01_090935Z_runtime-nns_babcc61,2026-12-01T09:09:35Z,runtime-nns,babcc61,claude/project-thread-d4u7oq,cloud container,pass,878,0,6,"NNS-13 runtime routes: lib, NNS, server integration and P2P profile tests"
+2026-12-01_091524Z_runtime-nns_c66c146,2026-12-01T09:15:24Z,runtime-nns,c66c146,claude/project-thread-d4u7oq,cloud container,pass,7,0,,NNS-13 route tests after merging main
 2026-12-01_101500Z_runtime-nns-moe-pc_babcc61,2026-12-01T10:15:00Z,runtime-nns-moe-pc,babcc61,claude/project-thread-d4u7oq,user PC (Windows),partial,0,1,,"Qwen3-Coder-30B-A3B expert mass over 1,024 WikiText-2 tokens (PC)"

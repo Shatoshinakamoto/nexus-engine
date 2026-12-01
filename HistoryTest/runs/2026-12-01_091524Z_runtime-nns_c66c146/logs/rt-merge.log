@@ -1,0 +1,59 @@
+   Compiling rand_core v0.10.1
+   Compiling getrandom v0.4.3
+   Compiling slab v0.4.12
+   Compiling cfg_aliases v0.2.2
+   Compiling cpufeatures v0.3.1
+   Compiling chacha20 v0.10.2
+   Compiling quinn-udp v0.5.16
+   Compiling futures-util v0.3.34
+   Compiling tempfile v3.27.0
+   Compiling ahash v0.8.15
+   Compiling zip v9.9.0
+   Compiling tokenizers v0.23.2
+   Compiling safetensors v0.8.0
+   Compiling hyper-util v0.1.21
+   Compiling tower v0.5.3
+   Compiling rand v0.10.4
+   Compiling rand_pcg v0.10.3
+   Compiling quinn v0.11.12
+   Compiling lru-slab v0.1.3
+   Compiling rustc-hash v2.1.3
+   Compiling tinyvec v1.13.3
+   Compiling axum-core v0.4.5
+   Compiling quinn-proto v0.11.19
+   Compiling candle-core v0.11.1
+   Compiling axum v0.7.9
+   Compiling candle-nn v0.11.1
+   Compiling hyper-rustls v0.27.10
+   Compiling tower-http v0.6.11
+   Compiling reqwest v0.12.28
+   Compiling candle-transformers v0.11.1
+   Compiling nexus-swarm v0.1.0 (/home/user/nexus-engine/crates/nexus-swarm)
+   Compiling nexus-p2p-profile v0.1.0 (/home/user/nexus-engine/crates/nexus-p2p-profile)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 3m 15s
+     Running tests/nns_moe.rs (target/release/deps/nns_moe-2eda45a23398ea20)
+
+running 4 tests
+test real_moe_model_gate_table ... ok
+test expert_mass_runs_fewer_experts_and_full_mass_changes_nothing ... ok
+test sffn_and_sdown_gate_moe_experts_with_separate_expert_tensors ... ok
+test sffn_and_sdown_gate_packed_moe_experts ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/nns_server.rs (target/release/deps/nns_server-e25732016b25f920)
+
+running 2 tests
+test neuro_set_needs_the_management_token ... ok
+test neuro_settings_read_change_and_refuse_bad_values ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/p2p_profile.rs (target/release/deps/p2p_profile-a3923d12332236d8)
+
+running 1 test
+test p2p_profile_conformance ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+

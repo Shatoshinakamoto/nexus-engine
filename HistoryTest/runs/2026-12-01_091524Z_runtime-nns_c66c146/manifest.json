@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cb508700866633518f52549b4f94558de9e5aaa39b2922421336b09de1d193fe",
+   "size": 1571
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "7872b5cb44bae7d119f74fecd89b2e0ba585822471f12d7be9a0bf85722d8e06",
+   "size": 130
+  },
+  "logs/rt-merge.log": {
+   "sha256": "ffd148f5147789d1b31a599c61bc92310b9e9aac2c2715e7fabd9c1c6a23215e",
+   "size": 2187
+  },
+  "results/summary.txt": {
+   "sha256": "317599f207981598ae0a36635a1cb139ebb14b5e4c2b6875bf093e66c12e373c",
+   "size": 266
+  }
+ },
+ "previous": {
+  "manifest_sha256": "29afd6454553cc6c70ac5841443b1fa77401a08c4f00119557f08e1b76010033",
+  "run_id": "2026-12-01_101500Z_runtime-nns-moe-pc_babcc61"
+ },
+ "run": {
+  "area": "runtime-nns",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "collected_utc": "2026-12-01T09:15:24Z",
+  "commit": "c66c14649a848807677cc702fc2e3e721f76b603",
+  "count_unit": "",
+  "date_utc": "2026-12-01T09:15:24Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_091524Z_runtime-nns_c66c146",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 7,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NNS-13 desktop settings",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-13 route tests after merging main",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
