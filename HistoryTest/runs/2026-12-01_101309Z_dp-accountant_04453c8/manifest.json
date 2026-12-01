@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "137fbcf30114899149a3892699b6f8589118971776e06727d6a6c095a3700b01",
+   "size": 1561
+  },
+  "command.txt": {
+   "sha256": "a170b606a5d98efc988b900078d5fab6e9aeb0e234bf312dd2f41694ec40c476",
+   "size": 239
+  },
+  "environment.md": {
+   "sha256": "c89f98f39788ab948ebc799c78fb418d42552c6a66441b1249f7e292f1b2bf1d",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "44848041a71ba8bdc26f04dc78cadc04c10ece9d6d105e79b1a94b02bdf53d3b",
+   "size": 264
+  },
+  "results/summary.txt": {
+   "sha256": "d9999c714685f94b664cbad6ccc5b07ba0c9d62cf8b10b20271ec9995c876a34",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "29afd6454553cc6c70ac5841443b1fa77401a08c4f00119557f08e1b76010033",
+  "run_id": "2026-12-01_101500Z_runtime-nns-moe-pc_babcc61"
+ },
+ "run": {
+  "area": "dp-accountant",
+  "branch_or_pr": "claude/project-thread-ys5ujq",
+  "collected_utc": "",
+  "commit": "04453c88",
+  "count_unit": "",
+  "date_utc": "2026-12-01T10:13:09Z",
+  "dirty": false,
+  "duration_s": 1.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_101309Z_dp-accountant_04453c8",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NT-06 RDP accountant vs Google dp-accounting 0.4.4 reference",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

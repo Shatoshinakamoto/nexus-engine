@@ -97,6 +97,7 @@ workspace. CVE status: no new dependency, so nothing new to check; see `docs/SEC
 | `norm_too_large` | The change is larger than the cap allows | Train with a smaller learning rate or alpha, or raise `--max-rel-norm` only for your own files. Measured: DeepSeek-Coder-V2-Lite at lr 1e-3 crossed the 5 % cap after 16 steps; use lr at or below 5e-4 for DeepSeek rounds |
 | `not_canonical` | The header or manifest is not in canonical form | Re-create the file with `update sign`; do not edit it with other tools |
 | `expired` | Older than its validity window | Re-sign a fresh copy |
+| `dp_required` | The verify policy requires differential privacy and the update has no claim, or a claim above the limit | Train with DP ([differential-privacy.md](differential-privacy.md)) |
 | `an adapter targets a tensor that updates may not change` | Adapter includes embeddings, norms or the output head | Train only attention / MLP projections |
 | `the output already exists` | Signing never overwrites | Choose a new `--out` |
 

@@ -165,6 +165,39 @@ pub struct PassiveModel {
     /// still apply. Off by default.
     #[serde(default)]
     pub auto_tune: bool,
+    /// Differentially private training (DP-SGD, NT-06). Off when absent.
+    /// Kept generations then carry the accountant's epsilon and the clip
+    /// norm in their signed manifest, which peers can require.
+    #[serde(default)]
+    pub dp: Option<PassiveDp>,
+}
+
+/// DP-SGD settings of a passive model (`models[].dp`).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PassiveDp {
+    /// Noise standard deviation / clip norm (0.3-20; 1.0 is a common start).
+    pub noise_multiplier: f64,
+    /// Per-example L2 clip norm (above 0, at most 100).
+    #[serde(default = "d_dp_clip")]
+    pub clip_norm: f64,
+    /// Target delta (above 0, at most 0.001; keep it below 1 / rows).
+    #[serde(default = "d_dp_delta")]
+    pub delta: f64,
+    /// Total privacy budget for this model's dataset: runs stop once the
+    /// composed epsilon of all DP runs would pass it (0.1-100).
+    #[serde(default = "d_dp_budget")]
+    pub max_epsilon: f64,
+}
+
+fn d_dp_clip() -> f64 {
+    1.0
+}
+fn d_dp_delta() -> f64 {
+    1e-5
+}
+fn d_dp_budget() -> f64 {
+    10.0
 }
 
 fn is_id(s: &str) -> bool {
@@ -209,6 +242,11 @@ impl PassivePolicy {
                 return Err("rank must be within 1..=64".into());
             }
             m.params().validate().map_err(str::to_string)?;
+            if let Some(d) = &m.dp {
+                if !(d.max_epsilon >= 0.1 && d.max_epsilon <= 100.0) {
+                    return Err("dp.max_epsilon must be within 0.1..=100".into());
+                }
+            }
         }
         Ok(())
     }
@@ -229,6 +267,11 @@ impl PassiveModel {
             lr: self.lr,
             batch: self.batch,
             seed: 0,
+            dp: self.dp.map(|d| crate::dp::DpParams {
+                noise_multiplier: d.noise_multiplier,
+                clip_norm: d.clip_norm,
+                delta: d.delta,
+            }),
         }
     }
 }
@@ -450,6 +493,11 @@ pub struct ModelState {
     /// Minutes used per UTC day number (unix days); only the last 7 are kept.
     pub minutes_by_day: std::collections::BTreeMap<i64, u32>,
     pub generations: Vec<Generation>,
+    /// Every DP run on this model's data (NT-06), for the privacy budget.
+    /// At most 4096 are kept; older ones are never dropped silently: the
+    /// budget check refuses instead.
+    #[serde(default)]
+    pub dp_runs: Vec<crate::dp::DpRun>,
 }
 
 fn day_of(now: i64) -> i64 {
@@ -606,6 +654,8 @@ pub struct PassiveReport {
     pub backend: &'static str,
     /// The setting the tuner chose, when `auto_tune` is on.
     pub tune: Option<auto_tune::Choice>,
+    /// With DP-SGD: the privacy spent by this run (epsilon at the model's delta).
+    pub dp_epsilon: Option<f64>,
 }
 
 /// Keep-or-drop rule (design section 4.4): the candidate must not lose
@@ -703,6 +753,22 @@ pub fn run_once_with_stop(
     if state.generations.len() as u32 >= policy.max_generations {
         return Err("the generation limit is reached; delete old generations first".into());
     }
+    // SECURITY: the privacy budget is checked before any data is read (NT-06).
+    if let Some(d) = &m.dp {
+        if state.dp_runs.len() >= 4096 {
+            return Err(
+                "the DP run history is full; the privacy budget is treated as spent".into(),
+            );
+        }
+        if !state.dp_runs.is_empty() {
+            let (spent, _) = crate::dp::epsilon_composed(&state.dp_runs, d.delta)?;
+            if spent >= d.max_epsilon {
+                return Err(
+                    "the privacy budget (max_epsilon) for this model's data is spent".into(),
+                );
+            }
+        }
+    }
 
     // Size the job from the base shapes (native MLP: fc1 [h,d], fc2 [c,h]).
     let src = StSource::open(&base)?;
@@ -780,6 +846,19 @@ pub fn run_once_with_stop(
     let cutoff = today - 7;
     state.minutes_by_day.retain(|d, _| *d > cutoff);
 
+    // NT-06: record the privacy spent (even if nothing is kept) and compose
+    // it with earlier runs on the same data.
+    let mut dp_total: Option<f64> = None;
+    if let (Some(d), Ok(rep)) = (&m.dp, result.as_ref()) {
+        if let Some((_, _, steps)) = rep.dp {
+            state.dp_runs.push(crate::dp::DpRun {
+                q: (m.batch as f64 / rep.rows_train.max(1) as f64).min(1.0),
+                sigma: d.noise_multiplier,
+                steps,
+            });
+            dp_total = Some(crate::dp::epsilon_composed(&state.dp_runs, d.delta)?.0);
+        }
+    }
     // Feed the tuner: every finished run is a trial, whatever is kept.
     if let (Some((mut prof, ch)), Ok(rep)) = (tune.clone(), result.as_ref()) {
         let steps = (rep.epochs as u64)
@@ -806,13 +885,20 @@ pub fn run_once_with_stop(
     let outcome = (|| -> Result<PassiveReport, String> {
         let rep = result?;
         let best_before = state.best().map(|g| g.val_loss);
-        let (keep, decision) = keep_decision(
+        let (mut keep, mut decision) = keep_decision(
             rep.val_loss_before,
             rep.val_acc_before,
             rep.val_loss_after,
             rep.val_acc_after,
             state.best(),
         );
+        // SECURITY: never keep (and so never offer to share) a result past the budget.
+        if let (Some(total), Some(d)) = (dp_total, &m.dp) {
+            if keep && total > d.max_epsilon {
+                keep = false;
+                decision = "dp_budget_spent";
+            }
+        }
         let mut report = PassiveReport {
             model: id.to_string(),
             kept: false,
@@ -826,6 +912,7 @@ pub fn run_once_with_stop(
             minutes_used_today: state.minutes_used_on(today),
             backend: "native-cpu-mlp-lora",
             tune: tune.as_ref().map(|(_, c)| c.clone()),
+            dp_epsilon: dp_total,
         };
         if !keep {
             return Ok(report);
@@ -844,8 +931,10 @@ pub fn run_once_with_stop(
                 rows: rep.rows_train as u64,
                 steps: (rep.epochs as u64)
                     .saturating_mul((rep.rows_train as u64).div_ceil(m.batch as u64)),
-                dp_epsilon_milli: None,
-                clip_norm_milli: 0,
+                // NT-06: the accountant's epsilon and the clip norm, signed.
+                // The composed epsilon of every DP run on this data so far.
+                dp_epsilon_milli: dp_total.map(|eps| (eps * 1000.0).ceil() as u64),
+                clip_norm_milli: m.dp.map_or(0, |d| (d.clip_norm * 1000.0).round() as u64),
             },
             issued_at: now,
             lifetime_s: nxu::MAX_LIFETIME_S,
@@ -978,6 +1067,7 @@ mod tests {
                 lr: 0.001,
                 batch: 16,
                 auto_tune: false,
+                dp: None,
             }],
             ..PassivePolicy::default()
         }
@@ -1026,6 +1116,7 @@ mod tests {
             lr: 0.1,
             batch: 1,
             auto_tune: false,
+            dp: None,
         });
         assert!(bad.validate().is_err(), "path-like ids refused");
         bad.models[0].id = "ok".into();
@@ -1328,6 +1419,107 @@ mod tests {
         assert!(reset_profile(&state, "toy").unwrap());
         let r = run_once(&policy, &no_floor(), &state, &k, "toy", NOW + 21).unwrap();
         assert_eq!(r.tune.unwrap().phase, "probe");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn dp_runs_report_the_accountant_epsilon_and_sign_it_into_kept_generations() {
+        let d = tmp("dp");
+        let (base, ds) = fixture(&d);
+        let mut policy = policy_for(&base, &ds);
+        policy.max_generations = 64;
+        // This toy model moves a lot per step; allow it locally (the network
+        // cap is separate) so the signed-claim path is exercised.
+        policy.local_max_rel_norm_milli = 1000;
+        let m = &mut policy.models[0];
+        m.dp = Some(PassiveDp {
+            noise_multiplier: 1.0,
+            clip_norm: 1.0,
+            delta: 1e-5,
+            max_epsilon: 8.0,
+        });
+        m.epochs = 4;
+        m.lr = 0.02;
+        policy.validate().unwrap();
+        let state = d.join("state");
+        let k = key(&d);
+        let mut kept = None;
+        let mut eps_seen = Vec::new();
+        for i in 0..3 {
+            let r = run_once(&policy, &no_floor(), &state, &k, "toy", NOW + i).unwrap();
+            let eps = r.dp_epsilon.expect("DP runs report epsilon");
+            eps_seen.push(eps);
+            eprintln!(
+                "dp run {i}: kept={} decision={} loss {:.3} -> {:.3}",
+                r.kept, r.decision, r.val_loss_before, r.val_loss_after
+            );
+            // Noise is random, so which run is kept first varies; remember
+            // the epsilon signed into that generation.
+            if r.kept && kept.is_none() {
+                kept = r.generation.clone().map(|g| (g, eps));
+            }
+        }
+        // 320 training rows, batch 16 -> q = 0.05; 4 epochs x 20 steps per run.
+        // Each report gives the composed epsilon of all DP runs so far.
+        let run = crate::dp::DpRun {
+            q: 16.0 / 320.0,
+            sigma: 1.0,
+            steps: 80,
+        };
+        let want = crate::dp::epsilon(16.0 / 320.0, 1.0, 80, 1e-5).unwrap().0;
+        eprintln!("dp epsilon after each run {eps_seen:?}");
+        for (n, e) in eps_seen.iter().enumerate() {
+            let c = crate::dp::epsilon_composed(&vec![run; n + 1], 1e-5)
+                .unwrap()
+                .0;
+            assert!((e - c).abs() < 1e-9, "run {n}: {e} vs {c}");
+        }
+        assert!((eps_seen[0] - want).abs() < 1e-9);
+        assert!(eps_seen.windows(2).all(|w| w[1] > w[0]));
+        let (g, signed) = kept.expect("a DP generation is kept");
+        {
+            let bytes = std::fs::read(state.join("toy").join(&g.file)).unwrap();
+            let view = nxu::SafetensorsBase::open(&base, None, Some("mlp".into())).unwrap();
+            let mut vp = nxu::VerifyPolicy::at(NOW);
+            vp.max_rel_norm = 1.0;
+            vp.max_dp_epsilon = Some(signed + 0.01);
+            let v = nxu::verify(&bytes, &view, &vp).unwrap();
+            assert_eq!(
+                v.manifest.stats.dp_epsilon_milli,
+                Some((signed * 1000.0).ceil() as u64)
+            );
+            assert_eq!(v.manifest.stats.clip_norm_milli, 1000);
+            vp.max_dp_epsilon = Some(signed / 2.0);
+            assert_eq!(
+                nxu::verify(&bytes, &view, &vp).unwrap_err(),
+                nxu::Refusal::DpRequired
+            );
+        }
+        // The budget (max_epsilon 8): runs stop being kept, then are refused.
+        let mut refused = false;
+        for i in 3..12 {
+            match run_once(&policy, &no_floor(), &state, &k, "toy", NOW + i) {
+                Ok(r) => {
+                    if r.dp_epsilon.unwrap() > 8.0 {
+                        assert!(!r.kept);
+                    }
+                }
+                Err(e) => {
+                    assert!(e.contains("privacy budget"), "{e}");
+                    refused = true;
+                    break;
+                }
+            }
+        }
+        assert!(refused, "the budget must stop training");
+        // Bad DP settings are refused by the policy check.
+        policy.models[0].dp = Some(PassiveDp {
+            noise_multiplier: 0.01,
+            clip_norm: 1.0,
+            delta: 1e-5,
+            max_epsilon: 8.0,
+        });
+        assert!(policy.validate().is_err());
         let _ = std::fs::remove_dir_all(&d);
     }
 

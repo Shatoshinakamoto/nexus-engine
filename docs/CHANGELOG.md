@@ -15,6 +15,38 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 - The desktop shell never confirmed a live (native) injection: it waited for a `nexus_injected` line that only the proxy's restart mode sends. It now announces injections listed in the last line's `nexus_injections_applied`, once each, at most 64 per stream ([shell tests](../HistoryTest/runs/2026-12-01_103101Z_claude-rust_417301d/RUN.md)).
 
+## 2026-12-01 - Differential privacy for training (NT-06)
+
+### Added
+- `crates/nexus-runtime/src/dp.rs`: RDP accountant for the Poisson-sampled Gaussian mechanism (orders 2 to 256, Balle et al. 2020 conversion), equal to Google `dp-accounting` 0.4.4 on fixed inputs; composition across runs; CSPRNG Gaussian noise and Poisson sampling; per-example clipping.
+- DP-SGD in the native trainer (`TrainParams.dp`, `fit_dp`); `TrainReport.dp` gives (ε, δ, steps).
+- Passive training: per-model `dp` setting (`noise_multiplier`, `clip_norm`, `delta`, `max_epsilon`), CLI `passive enable --dp-noise / --dp-clip / --dp-delta / --dp-max-epsilon`, privacy budget across runs (decision `dp_budget_spent`, then refusal), ε reported per run and signed into kept generations (`stats.dp_epsilon_milli`, `clip_norm_milli`).
+- `.nxu` verifier: `VerifyPolicy.max_dp_epsilon` and refusal code `dp_required`.
+- Docs: [`features/differential-privacy.md`](features/differential-privacy.md) ([runs](../HistoryTest/runs/2026-12-01_101919Z_dp_ab7940a/RUN.md), [reference](../HistoryTest/runs/2026-12-01_101309Z_dp-accountant_04453c8/RUN.md)).
+
+### Changed
+- Roadmap: NT-01, NT-03, NT-06 and NT-07 status brought up to date.
+## 2026-12-01 - `nexus-stuns`: NEXUS STUN server, rendezvous directory, signed server list (SWM-2)
+
+### Added
+- `nexus-stuns` binary (crate `nexus-swarm`): `serve` (public STUN with rate limits; `--rendezvous-listen` for the
+  rendezvous directory), `identity`, `list sign`, `list verify`. Command page
+  [`commands/nexus-stuns.md`](commands/nexus-stuns.md).
+- `nexus_swarm::servers::{sign_list, verify_list, ServerList}` and the `server-list` envelope type.
+- `deploy/nexus-stuns/Containerfile`: UBI 9 micro (digest-pinned), static musl build, UID 10001, UDP 3478.
+- `docs/files/nexus-stun-servers.md`: the signed list format and rules.
+
+### Evidence
+- [`2026-12-01_100710Z_swarm_b4a28eb`](../HistoryTest/runs/2026-12-01_100710Z_swarm_b4a28eb/RUN.md): 86 of 86 tests, clippy clean.
+- [`2026-12-01_100744Z_swarm_b4a28eb`](../HistoryTest/runs/2026-12-01_100744Z_swarm_b4a28eb/RUN.md): static build runs unprivileged with no capabilities.
+
+## 2026-12-01 - Peer swarm plan: mid-answer injection on swarm stages (SWM-11, SWM-18)
+
+### Changed
+- `SWM-11` now states how mid-answer injection works across peers (delta prefill through the same stages, injector
+  and injection id stay on the requesting node) and adds a same-tokens-as-local test for an injection; `SWM-18` keeps
+  media edits on the requesting node. Agreed with the mid-prompt injection thread.
+
 ## 2026-12-01 - Pictures injected mid-answer (MPI-3)
 
 ### Added
@@ -34,6 +66,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 - `speech_asr_candle` test `only_quiet_windows_without_speech_count_as_silent` overflowed `i32` in debug builds (`i * 7919` for `i` up to 480000); it now multiplies in `u64`. Test-only change.
+
+## 2026-12-01 - Rubik's Cube runtime: batched MoE and model variants (RCR-3 part 1)
+
+### Added
+- Expert-major batched MoE block: the batched pass (serving, chunked prefill, cube tiles) groups items by routed expert and reads each chosen expert once for its group. Granite 3 MoE 1B, 16 sessions: 21.98 tok/s vs 7.33 serial (3.0x), before this MoE models ran item by item.
+- `nexus_ollama::build_synthetic_variant_gguf` (`gemma2`, `granite`, `granitemoe` fixtures).
+
+### Changed
+- `batched_forward_supported` is true for Gemma 2/3/4, Phi, Granite and biased-MLP models: the batched layers run sandwich norms, GeGLU, soft-caps, sliding windows, embedding / residual / logit scales and the Gemma 4 layer scale exactly as the token path. MLA, SSM and GPU-offload models still run item by item.
+
+### Fixed
+- With the Neuro-Synaptic activation gate on, batched prefill of dense models ignored the gate (logits differed from token-by-token decoding by up to 0.63 on the synthetic model); gated FFNs now run per item, equal to the token path.
+- Evidence: real models bit-identical (Granite 3 MoE, Gemma 2 2B, Qwen 2.5 0.5B) and MoE tokens/s, [`2026-12-01_101200Z_runtime-cube_de9d944`](../HistoryTest/runs/2026-12-01_101200Z_runtime-cube_de9d944/RUN.md); full suite [`2026-12-01_101714Z_runtime-cube_de9d944`](../HistoryTest/runs/2026-12-01_101714Z_runtime-cube_de9d944/RUN.md) (1017 passed, 0 failed). See [Rubik's Cube runtime](features/rubiks-cube-runtime.md).
 
 ## 2026-12-01 - Mid-prompt injection on tool-enabled chats (MPI-4)
 

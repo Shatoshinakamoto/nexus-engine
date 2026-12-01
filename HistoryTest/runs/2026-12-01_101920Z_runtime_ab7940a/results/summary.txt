@@ -1,0 +1,11 @@
+id: 2026-12-01_101920Z_runtime_ab7940a
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 819
+failed: 0
+skipped: 3
+count_unit: tests
+exit_code: 0
+duration_s: 140.8
+commit: ab7940a5
+machine: cloud

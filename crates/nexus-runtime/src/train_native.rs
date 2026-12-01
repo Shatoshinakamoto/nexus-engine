@@ -150,6 +150,10 @@ pub struct TrainParams {
     pub lr: f32,
     pub batch: usize,
     pub seed: u64,
+    /// Differentially private training (DP-SGD, roadmap NT-06): per-example
+    /// clipping, Poisson sampling and Gaussian noise from the OS CSPRNG.
+    /// `None` = ordinary training.
+    pub dp: Option<crate::dp::DpParams>,
 }
 
 impl TrainParams {
@@ -173,6 +177,9 @@ impl TrainParams {
         if !(1..=4096).contains(&self.batch) {
             return Err("batch size must be within 1..=4096");
         }
+        if let Some(dp) = &self.dp {
+            dp.validate()?;
+        }
         Ok(())
     }
 }
@@ -192,6 +199,8 @@ pub struct TrainReport {
     /// Accuracy of always predicting the most common training label.
     pub baseline_acc: f64,
     pub output_sha256: String,
+    /// With DP-SGD: `(epsilon, delta, optimiser steps)` from the RDP accountant.
+    pub dp: Option<(f64, f64, u64)>,
 }
 
 // Parameter groups: 0 w1[h*d] 1 b1[h] 2 w2[c*h] 3 b2[c] 4 a1[r*d] 5 bl1[h*r] 6 a2[r*h] 7 bl2[c*r]
@@ -477,7 +486,10 @@ fn fit(
     params: &TrainParams,
     mask: &[bool; 8],
     stop: &dyn Fn() -> Option<&'static str>,
-) -> NResult<()> {
+) -> NResult<u64> {
+    if let Some(dp) = params.dp {
+        return fit_dp(net, ds, train, params, &dp, mask, stop);
+    }
     let mut rng = Rng(params.seed ^ 0xD1B5_4A32_D192_ED03);
     let mut vel: [Vec<f32>; 8] = std::array::from_fn(|k| vec![0.0; net.p[k].len()]);
     let mut g: [Vec<f32>; 8] = std::array::from_fn(|k| vec![0.0; net.p[k].len()]);
@@ -531,7 +543,94 @@ fn fit(
             }
         }
     }
-    Ok(())
+    Ok(batches as u64)
+}
+
+/// DP-SGD (Abadi et al. 2016) over the groups in `mask`: each step samples
+/// every training row independently with probability `q = batch / rows`
+/// (Poisson sampling, which the accountant assumes), clips each example's
+/// gradient to `clip_norm`, sums, adds N(0, (sigma x clip)^2) to every
+/// trained coordinate and divides by the expected batch size. Returns the
+/// number of steps taken, for the accountant.
+///
+/// Security: sampling and noise come from the OS CSPRNG (`dp::DpRng`), so an
+/// observer cannot reproduce and subtract the noise; the per-example clip
+/// bounds any one row's influence (the sensitivity the guarantee needs).
+fn fit_dp(
+    net: &mut Net,
+    ds: &Dataset,
+    train: &[usize],
+    params: &TrainParams,
+    dp: &crate::dp::DpParams,
+    mask: &[bool; 8],
+    stop: &dyn Fn() -> Option<&'static str>,
+) -> NResult<u64> {
+    let rng = crate::dp::DpRng::default();
+    let n = train.len().max(1);
+    let q = (params.batch as f64 / n as f64).min(1.0);
+    let expected = (q * n as f64).max(1.0);
+    let steps_per_epoch = n.div_ceil(params.batch).max(1);
+    let mut vel: [Vec<f32>; 8] = std::array::from_fn(|k| vec![0.0; net.p[k].len()]);
+    let mut g: [Vec<f64>; 8] = std::array::from_fn(|k| vec![0.0; net.p[k].len()]);
+    let mut pe: [Vec<f32>; 8] = std::array::from_fn(|k| vec![0.0; net.p[k].len()]);
+    let mut noise: Vec<f64> = Vec::new();
+    let mut s = Scratch::new(net);
+    let mut steps = 0u64;
+    for _ in 0..params.epochs {
+        for _ in 0..steps_per_epoch {
+            steps += 1;
+            if steps.is_multiple_of(16) {
+                if let Some(cause) = stop() {
+                    return Err(cause.to_string());
+                }
+            }
+            for k in 0..8 {
+                if mask[k] {
+                    g[k].iter_mut().for_each(|v| *v = 0.0);
+                }
+            }
+            for &i in train {
+                if !rng.bernoulli(q)? {
+                    continue;
+                }
+                for k in 0..8 {
+                    if mask[k] {
+                        pe[k].iter_mut().for_each(|v| *v = 0.0);
+                    }
+                }
+                net.backward(ds.row(i), ds.y[i] as usize, &mut s, &mut pe, mask);
+                let mut sq = 0f64;
+                for k in 0..8 {
+                    if mask[k] {
+                        sq += pe[k].iter().map(|v| (*v as f64).powi(2)).sum::<f64>();
+                    }
+                }
+                // SECURITY: per-example clip bounds one row's influence (DP sensitivity).
+                let f = crate::dp::clip_factor(sq.sqrt(), dp.clip_norm);
+                for k in 0..8 {
+                    if mask[k] {
+                        for (a, b) in g[k].iter_mut().zip(&pe[k]) {
+                            *a += *b as f64 * f;
+                        }
+                    }
+                }
+            }
+            for k in 0..8 {
+                if !mask[k] {
+                    continue;
+                }
+                noise.resize(g[k].len(), 0.0);
+                // SECURITY: Gaussian noise scaled to the clip norm, from the OS CSPRNG.
+                rng.gaussian(&mut noise, dp.noise_multiplier * dp.clip_norm)?;
+                for j in 0..net.p[k].len() {
+                    let gj = ((g[k][j] + noise[j]) / expected) as f32;
+                    vel[k][j] = 0.9 * vel[k][j] + gj;
+                    net.p[k][j] -= params.lr * vel[k][j];
+                }
+            }
+        }
+    }
+    Ok(steps)
 }
 
 fn budget(rows: usize, d: usize, h: usize, c: usize, r: usize, epochs: usize) -> f64 {
@@ -589,7 +688,16 @@ pub fn run_train(
     };
     let (loss0, acc0) = evaluate(&net, &ds, &va);
     let mask = [true, true, true, true, false, false, false, false];
-    fit(&mut net, &ds, &tr, params, &mask, stop)?;
+    let steps = fit(&mut net, &ds, &tr, params, &mask, stop)?;
+    let dp = match &params.dp {
+        Some(p) => {
+            let q = (params.batch as f64 / tr.len().max(1) as f64).min(1.0);
+            let (eps, _) = crate::dp::epsilon(q, p.noise_multiplier, steps, p.delta)
+                .map_err(|e| e.to_string())?;
+            Some((eps, p.delta, steps))
+        }
+        None => None,
+    };
     if !finite_all(&net) {
         return Err("training diverged (non-finite weights)".into());
     }
@@ -639,6 +747,7 @@ pub fn run_train(
         val_acc_after: acc1,
         baseline_acc: baseline_accuracy(&ds, &tr, &va),
         output_sha256: sha,
+        dp,
     })
 }
 
@@ -702,7 +811,17 @@ pub fn run_finetune(
     // "Before" is the frozen base alone: B = 0, so the adapter contributes 0.
     let (loss0, acc0) = evaluate(&net, &ds, &va);
     let mask = [false, false, false, false, true, true, true, true];
-    fit(&mut net, &ds, &tr, params, &mask, stop)?;
+    let steps = fit(&mut net, &ds, &tr, params, &mask, stop)?;
+    // The privacy spent, from the RDP accountant (NT-06).
+    let dp = match &params.dp {
+        Some(p) => {
+            let q = (params.batch as f64 / tr.len().max(1) as f64).min(1.0);
+            let (eps, _) = crate::dp::epsilon(q, p.noise_multiplier, steps, p.delta)
+                .map_err(|e| e.to_string())?;
+            Some((eps, p.delta, steps))
+        }
+        None => None,
+    };
     if !finite_all(&net) {
         return Err("fine-tuning diverged (non-finite weights)".into());
     }
@@ -755,6 +874,7 @@ pub fn run_finetune(
         val_acc_after: acc1,
         baseline_acc: baseline_accuracy(&ds, &tr, &va),
         output_sha256: sha,
+        dp,
     })
 }
 
@@ -816,10 +936,96 @@ mod tests {
             lr: 0.1,
             batch: 4,
             seed: 0,
+            dp: None,
         };
         assert!(ok.validate().is_ok());
         assert!(TrainParams { lr: f32::NAN, ..ok }.validate().is_err());
         assert!(TrainParams { epochs: 0, ..ok }.validate().is_err());
         assert!(TrainParams { hidden: 5000, ..ok }.validate().is_err());
+    }
+
+    #[test]
+    fn dp_sgd_still_learns_and_reports_the_accountant_epsilon() {
+        use crate::native_io::{write_streaming, PlannedTensor};
+        use std::io::Write;
+        let d = std::env::temp_dir().join(format!("nexus_dpsgd_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        // A weak base and a learnable rule (label = x0 > x1).
+        let (h, dim, c) = (8usize, 4usize, 2usize);
+        let base = d.join("base.safetensors");
+        let w1: Vec<f32> = (0..h * dim)
+            .map(|i| ((i * 7 % 11) as f32 - 5.0) * 0.4)
+            .collect();
+        let w2: Vec<f32> = (0..c * h)
+            .map(|i| ((i * 3 % 5) as f32 - 2.0) * 0.6)
+            .collect();
+        let t = [
+            ("fc1.weight", vec![h, dim], w1),
+            ("fc1.bias", vec![h], vec![0.0; h]),
+            ("fc2.weight", vec![c, h], w2),
+            ("fc2.bias", vec![c], vec![0.0; c]),
+        ];
+        let plan: Vec<PlannedTensor> = t
+            .iter()
+            .map(|(n, s, _)| PlannedTensor {
+                name: n.to_string(),
+                dtype: Dt::F32,
+                shape: s.clone(),
+            })
+            .collect();
+        write_streaming(&base, &[], &plan, 1 << 20, |i, _| {
+            Ok(encode(Dt::F32, &t[i].2))
+        })
+        .unwrap();
+        let ds = d.join("data.jsonl");
+        let mut f = std::fs::File::create(&ds).unwrap();
+        let mut rng = Rng(99);
+        for _ in 0..2000 {
+            let row: Vec<f32> = (0..4).map(|_| rng.unit()).collect();
+            writeln!(
+                f,
+                "{}",
+                serde_json::json!({"x": row, "y": usize::from(row[0] > row[1])})
+            )
+            .unwrap();
+        }
+        let params = TrainParams {
+            hidden: 1,
+            rank: 4,
+            alpha: 8.0,
+            epochs: 5,
+            lr: 0.05,
+            batch: 64,
+            seed: 1,
+            dp: Some(crate::dp::DpParams {
+                noise_multiplier: 1.0,
+                clip_norm: 1.0,
+                delta: 1e-5,
+            }),
+        };
+        let rep = run_finetune(
+            &base,
+            &ds,
+            &params,
+            &d.join("a.safetensors"),
+            1 << 20,
+            &|| None,
+        )
+        .unwrap();
+        let (eps, delta, steps) = rep.dp.unwrap();
+        // 1600 training rows, batch 64 -> q = 0.04, 25 steps per epoch.
+        assert_eq!(steps, 125);
+        assert!((eps - crate::dp::epsilon(0.04, 1.0, 125, 1e-5).unwrap().0).abs() < 1e-12);
+        assert_eq!(delta, 1e-5);
+        eprintln!(
+            "DP-SGD: held-out loss {:.4} -> {:.4}, accuracy {:.3} -> {:.3}, epsilon {eps:.3}",
+            rep.val_loss_before, rep.val_loss_after, rep.val_acc_before, rep.val_acc_after
+        );
+        assert!(
+            rep.val_loss_after < rep.val_loss_before,
+            "DP-SGD should still learn this rule"
+        );
+        let _ = std::fs::remove_dir_all(&d);
     }
 }

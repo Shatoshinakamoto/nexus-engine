@@ -11,6 +11,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** bounded event fan-out from untrusted upstream data (CWE-400); the capability id stays in the shell (CWE-639). Accepted risk: the harness has no caller authentication (CWE-306), so it is an example, never shipped, loopback only and documented as INSECURE — DEV ONLY for throwaway data folders.
 - **Verification:** `cargo test -p claude-rust-core --lib` (172 passed) [`2026-12-01_103101Z_claude-rust_417301d`](../HistoryTest/runs/2026-12-01_103101Z_claude-rust_417301d/RUN.md); click-through 12/12 [`2026-12-01_103228Z_claude-ui-mpi-click_417301d`](../HistoryTest/runs/2026-12-01_103228Z_claude-ui-mpi-click_417301d/RUN.md).
 
+## 2026-12-01 — Differential privacy for training and DP-required update checks (NT-06)
+- **Type:** hardening (privacy control)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-359, CWE-330, CWE-338, CWE-636, CWE-20
+- **Severity:** not applicable (new control)
+- **Affected:** `crates/nexus-runtime/src/dp.rs` (new), `train_native.rs`, `passive_train.rs`, `nxu.rs`, `main.rs`
+- **What changed:** training can use DP-SGD (per-row clipping, Gaussian noise, Poisson sampling) with noise and sampling from the OS CSPRNG (`ring` `SystemRandom`). An RDP accountant reports ε; it matches Google `dp-accounting` 0.4.4 exactly on fixed inputs. Passive training adds ε across all runs on a model and stops at `max_epsilon`; kept generations sign ε (rounded up) and the clip norm into the manifest. The `.nxu` verifier can require a DP claim at or below a limit (`dp_required`). All DP inputs are range-checked and any accountant error stops the run.
+- **Why it is secure now:** bounded per-row influence with a measured, budgeted ε (NIST SP 800-53 PT-2, SI-12; NIST SP 800-226); unpredictable noise (CWE-330, CWE-338, NIST SC-13); fail closed on bad settings (CWE-636, CWE-20, ASVS V5.1); deny-by-default check for shared updates (NIST AC-3).
+- **Accepted risk:** the budget lives in local state and resets if the state folder is deleted; a peer's ε is a signed claim the verifier cannot prove. `TODO(security)`: sign the run history; discrete Gaussian sampler.
+- **Verification:** live OSV.dev query 2026-12-01 for `ring` 0.17.14 (no known vulnerabilities). `cargo test --release -p nexus-runtime --lib -- dp passive_train nxu::tests train_native` 34 passed ([`2026-12-01_101919Z_dp_ab7940a`](../HistoryTest/runs/2026-12-01_101919Z_dp_ab7940a/RUN.md)); full lib and bins 818 passed ([`2026-12-01_101920Z_runtime_ab7940a`](../HistoryTest/runs/2026-12-01_101920Z_runtime_ab7940a/RUN.md)); reference values [`2026-12-01_101309Z_dp-accountant_04453c8`](../HistoryTest/runs/2026-12-01_101309Z_dp-accountant_04453c8/RUN.md); an earlier failing run (test assumption) is kept in [`2026-12-01_101327Z_dp_04453c8`](../HistoryTest/runs/2026-12-01_101327Z_dp_04453c8/RUN.md).
 ## 2026-12-01 — Bounds-checked picture injection (MPI-3)
 - **Type:** hardening (new engine input path)
 - **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-200, CWE-400
@@ -29,6 +38,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** capability ids (CWE-330, CWE-639, CWE-204, CWE-613, NIST SC-23); allow-lists and limits (CWE-20, CWE-400, NIST SC-5); same content gate as prompts (OGEC-SR-1, UNX-SEC-15, fail closed); no logging of user text (CWE-532, NIST AU-9).
 - **Verification:** `cargo test -p nexus-runtime --lib media_inject` (3 passed) and `--test mpi_media_real` on real weights (4 passed); [`2026-12-01_100319Z_runtime-mpi-media_2620250`](../HistoryTest/runs/2026-12-01_100319Z_runtime-mpi-media_2620250/RUN.md).
 
+## 2026-12-01 — Batched pass honours the activation gate; batched MoE bounds checks (RCR-3 part 1)
+- **Type:** patch (consistency) + hardening
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-693, CWE-129, CWE-125, CWE-20
+- **Severity:** not scored; the gate is a speed/quality setting, not an access control, but a setting that silently does not apply is a protection-mechanism failure (CWE-693)
+- **Affected:** `crates/nexus-runtime/src/engine.rs` (`forward_batch_layers`, new `batch_moe_block`, `batched_forward_supported`, `forward_batch_head`)
+- **What changed:** with the NNS gate or adaptive expert count on, each item's FFN runs the token block, so batched prefill applies the gate like decoding (before it ran the dense matvec). The new batched MoE block checks one residual and adapter slot per item, refuses a routed expert outside the router's rows, looks up each expert's tensors by role and fails closed when one is missing.
+- **Why it is secure now:** results no longer depend on whether a token arrived in a batch (tested bit-identical, gated and ungated); index checks before every per-item and per-expert access (CWE-129, CWE-125); batch size stays bounded by `MAX_BATCH_ITEMS` (CWE-400).
+- **Verification:** `cargo test -p nexus-runtime --test cube_moe_batch` (gated dense and MoE, variants, misuse); real models [`2026-12-01_101200Z_runtime-cube_de9d944`](../HistoryTest/runs/2026-12-01_101200Z_runtime-cube_de9d944/RUN.md).
+
 ## 2026-12-01 — Mid-prompt injection allowed on tool-enabled streams (MPI-4)
 - **Type:** hardening (a refusal replaced by the same controls as text streams)
 - **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-639, CWE-613, CWE-74
@@ -37,6 +55,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** a streamed tool request with `nexus_inject` now gets an injection session instead of a 400. The id goes only to the requesting client in the first chunk and is removed when the turn ends; injected content passes the same range, size and content-gate checks as on text streams; tool calls are still parsed only from the model's output and checked against the declared tools.
 - **Why it is secure now:** same capability-id controls as RCR-4 (CWE-639, CWE-613, NIST SC-23); injected text is encoded as text and cannot forge tool-call or template markers (CWE-74, OWASP LLM01); a request without streaming is still refused (CWE-20).
 - **Verification:** `cargo test -p nexus-runtime --test mpi_inject_http --test cube_inject_http`: 5 passed; [`2026-12-01_093858Z_runtime-mpi-tools_6e833a9`](../HistoryTest/runs/2026-12-01_093858Z_runtime-mpi-tools_6e833a9/RUN.md).
+
+## 2026-12-01 — Hardened public STUN / rendezvous server and signed server list (SWM-2)
+- **Type:** hardening
+- **CVE / CWE / advisory:** no new crates. Base images pinned by digest: `ubi9/ubi-micro` 9.9 (build 9.9-1794478307, Red Hat freshness grade A on 2026-12-01) and `rust:1.90-bookworm` (build stage only; nothing but the static binary is copied out). No image scan run (no container engine in the cloud); run `trivy image nexus-stuns:dev` after the first build. CWE-406, CWE-770, CWE-20, CWE-117, CWE-347, CWE-295, CWE-294, CWE-250
+- **Severity:** not applicable (new feature)
+- **Affected:** `crates/nexus-swarm/src/bin/nexus-stuns.rs` (new), `servers.rs`, `envelope.rs`, `settings.rs` (`valid_host_port` public); `deploy/nexus-stuns/Containerfile` (new)
+- **What changed:** a public server binary that drops reserved sources, rate-limits per prefix and globally, never answers larger than request + 24 bytes, logs counters only and refuses unknown flags; `--lab` is the only way to answer private sources and is marked dev-only. Rendezvous mode serves only the directory (own-advert registration, capped lookups) and prunes expired adverts. The server list is signed with a domain-separated envelope, verified against a pinned key with exact body keys, a 90-day maximum window and entry checks. The image runs as UID 10001 without capabilities on a read-only root, from digest-pinned bases.
+- **Why it is secure now:** anti-reflection and rate limits (CWE-406, CWE-770; SWM-SR-2); least privilege (CWE-250, NIST AC-6; CIS Docker 4.1, 5.3, 5.12; OpenShift restricted-v2); supply chain pinning (SLSA, NIST SP 800-161); signed configuration with a pinned signer (CWE-347, CWE-295) and rollback protection by `seq` (CWE-294).
+- **Verification:** `cargo test -p nexus-swarm`: 86 of 86; clippy clean; [`2026-12-01_100710Z_swarm_b4a28eb`](../HistoryTest/runs/2026-12-01_100710Z_swarm_b4a28eb/RUN.md). Static binary as UID 10001, CapEff 0, no-new-privs, STUN answered, clean stop: [`2026-12-01_100744Z_swarm_b4a28eb`](../HistoryTest/runs/2026-12-01_100744Z_swarm_b4a28eb/RUN.md).
 
 ## 2026-12-01 — Hash-checked blob topics for training updates (SWM-14 transport)
 - **Type:** hardening
