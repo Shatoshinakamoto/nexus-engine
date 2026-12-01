@@ -46,6 +46,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
+use crate::auto_tune::{self, ModelKind, Outcome, Profile, Trial};
 use crate::growth_limits::{free_disk_bytes, DiskWatch, GrowthLimits};
 use crate::media_signing::SigningKey;
 use crate::native_io::{sha256_file, validate_input_file, StSource};
@@ -158,6 +159,12 @@ pub struct PassiveModel {
     pub lr: f32,
     #[serde(default = "d_batch")]
     pub batch: usize,
+    /// Let the runtime choose the learning rate, rank and alpha for this
+    /// model and keep improving them run after run (`auto_tune.rs`). When
+    /// on, `lr`, `rank` and `alpha` above are ignored; `epochs` and `batch`
+    /// still apply. Off by default.
+    #[serde(default)]
+    pub auto_tune: bool,
 }
 
 fn is_id(s: &str) -> bool {
@@ -488,6 +495,96 @@ fn save_state(state_root: &Path, id: &str, s: &ModelState) -> Result<(), String>
     write_atomic(&p, &(body + "\n"), "passive state")
 }
 
+/// Reads a model's tuning profile (`tune.json`); a missing file or one
+/// learned on another base starts a new profile.
+///
+/// # Security
+/// Parsed by `Profile::from_json`, which refuses unknown fields and clamps
+/// everything to the prior (CWE-20).
+pub fn load_profile(state_root: &Path, id: &str, base_sha: &str) -> Result<Profile, String> {
+    let p = model_dir(state_root, id)?.join("tune.json");
+    let fresh = || Profile::new(ModelKind::MlpLora, 0.0, base_sha);
+    match read_small(&p, "tuning profile")? {
+        None => Ok(fresh()),
+        Some(t) => {
+            let prof = Profile::from_json(&t, 0.0)?;
+            Ok(
+                if prof.base_sha256 == base_sha && prof.kind == ModelKind::MlpLora {
+                    prof
+                } else {
+                    fresh()
+                },
+            )
+        }
+    }
+}
+
+fn save_profile(state_root: &Path, id: &str, p: &Profile) -> Result<(), String> {
+    let path = model_dir(state_root, id)?.join("tune.json");
+    let body = serde_json::to_string_pretty(p).map_err(|_| "internal: encode".to_string())?;
+    write_atomic(&path, &(body + "\n"), "tuning profile")
+}
+
+/// Deletes a model's tuning profile (the next auto-tuned run starts over).
+pub fn reset_profile(state_root: &Path, id: &str) -> Result<bool, String> {
+    let path = model_dir(state_root, id)?.join("tune.json");
+    match std::fs::remove_file(&path) {
+        Ok(()) => Ok(true),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(_) => Err("the tuning profile could not be removed".into()),
+    }
+}
+
+/// Largest `||(alpha/r)·B·A|| / ||W||` of a trained adapter against its base.
+fn adapter_max_rel_norm(
+    adapter: &Path,
+    base: &Path,
+    rank: usize,
+    alpha: f32,
+) -> Result<f64, String> {
+    use crate::native_io::decode;
+    use nxu::BaseView;
+    let tensors = nxu::read_adapter(adapter)?;
+    let view = nxu::SafetensorsBase::open(base, None, None).map_err(|e| e.to_string())?;
+    let scale = alpha as f64 / rank.max(1) as f64;
+    let mut worst = 0f64;
+    for a in tensors
+        .iter()
+        .filter(|t| t.name.ends_with(".lora_A.weight"))
+    {
+        let stem = a.name.trim_end_matches(".lora_A.weight");
+        let Some(b) = tensors
+            .iter()
+            .find(|t| t.name == format!("{stem}.lora_B.weight"))
+        else {
+            continue;
+        };
+        if a.shape.len() != 2 || b.shape.len() != 2 {
+            continue;
+        }
+        let (r, inp, out) = (a.shape[0], a.shape[1], b.shape[0]);
+        let d = nxu::lora_delta_frobenius(
+            &decode(a.dtype, &a.data),
+            &decode(b.dtype, &b.data),
+            r,
+            inp,
+            out,
+        ) * scale;
+        let w = view
+            .frobenius(&format!("{}.weight", nxu::normalise_adapter_name(stem)))
+            .unwrap_or(0.0);
+        let rel = if w > 0.0 {
+            d / w
+        } else if d > 0.0 {
+            f64::INFINITY
+        } else {
+            0.0
+        };
+        worst = worst.max(rel);
+    }
+    Ok(worst)
+}
+
 // -----------------------------------------------------------------------------
 // One run
 // -----------------------------------------------------------------------------
@@ -507,6 +604,8 @@ pub struct PassiveReport {
     pub generation: Option<Generation>,
     pub minutes_used_today: u32,
     pub backend: &'static str,
+    /// The setting the tuner chose, when `auto_tune` is on.
+    pub tune: Option<auto_tune::Choice>,
 }
 
 /// Keep-or-drop rule (design section 4.4): the candidate must not lose
@@ -616,7 +715,19 @@ pub fn run_once_with_stop(
     if s1.len() != 2 || s2.len() != 2 {
         return Err("the base is not a native MLP checkpoint".into());
     }
-    let (h, d, c, r) = (s1[0] as u64, s1[1] as u64, s2[0] as u64, m.rank as u64);
+    // Per-model automatic settings: the tuner picks rate, rank and alpha.
+    let local_cap = policy.local_max_rel_norm_milli as f64 / 1000.0;
+    let tune: Option<(Profile, auto_tune::Choice)> = if m.auto_tune {
+        let base_sha = sha256_file(&base)?;
+        let prof = load_profile(state_root, id, &base_sha)?;
+        let steps = prof.trials.last().map(|t| t.steps);
+        let choice = prof.next(steps, local_cap);
+        Some((prof, choice))
+    } else {
+        None
+    };
+    let rank = tune.as_ref().map_or(m.rank, |(_, c)| c.rank);
+    let (h, d, c, r) = (s1[0] as u64, s1[1] as u64, s2[0] as u64, rank as u64);
     let added = r * d + h * r + r * h + c * r;
     let mut base_params: u64 = 0;
     for n in src.names() {
@@ -637,6 +748,12 @@ pub fn run_once_with_stop(
     let seed = state.runs.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ 0x5eed;
     let mut params = m.params();
     params.seed = seed;
+    if let Some((_, ch)) = &tune {
+        params.lr = ch.lr as f32;
+        params.rank = ch.rank;
+        params.alpha = ch.alpha as f32;
+    }
+    let alpha = params.alpha;
     let work = dir.join(format!(".work-{}-{}", std::process::id(), state.runs));
     let _ = std::fs::remove_dir_all(&work);
     std::fs::create_dir_all(&work)
@@ -663,6 +780,29 @@ pub fn run_once_with_stop(
     let cutoff = today - 7;
     state.minutes_by_day.retain(|d, _| *d > cutoff);
 
+    // Feed the tuner: every finished run is a trial, whatever is kept.
+    if let (Some((mut prof, ch)), Ok(rep)) = (tune.clone(), result.as_ref()) {
+        let steps = (rep.epochs as u64)
+            .saturating_mul((rep.rows_train as u64).div_ceil(m.batch.max(1) as u64));
+        let norm = adapter_max_rel_norm(&adapter, &base, rank, alpha).unwrap_or(f64::NAN);
+        let outcome = Trial::classify(rep.val_loss_before, rep.val_loss_after, norm, local_cap);
+        prof.record(Trial {
+            lr: ch.lr,
+            rank: ch.rank,
+            alpha: ch.alpha,
+            steps,
+            loss_before: rep.val_loss_before,
+            loss_after: rep.val_loss_after,
+            max_rel_norm: if norm.is_finite() { norm } else { 0.0 },
+            outcome: if norm.is_finite() {
+                outcome
+            } else {
+                Outcome::Diverged
+            },
+            at: now,
+        });
+        save_profile(state_root, id, &prof)?;
+    }
     let outcome = (|| -> Result<PassiveReport, String> {
         let rep = result?;
         let best_before = state.best().map(|g| g.val_loss);
@@ -685,6 +825,7 @@ pub fn run_once_with_stop(
             generation: None,
             minutes_used_today: state.minutes_used_on(today),
             backend: "native-cpu-mlp-lora",
+            tune: tune.as_ref().map(|(_, c)| c.clone()),
         };
         if !keep {
             return Ok(report);
@@ -697,7 +838,7 @@ pub fn run_once_with_stop(
                 arch: "mlp".into(),
                 params: base_params,
             },
-            alpha_milli: (m.alpha as f64 * 1000.0).round() as u64,
+            alpha_milli: (alpha as f64 * 1000.0).round() as u64,
             parent: state.best().map(|g| g.update_id.clone()),
             stats: nxu::Stats {
                 rows: rep.rows_train as u64,
@@ -836,6 +977,7 @@ mod tests {
                 epochs: 2,
                 lr: 0.001,
                 batch: 16,
+                auto_tune: false,
             }],
             ..PassivePolicy::default()
         }
@@ -883,6 +1025,7 @@ mod tests {
             epochs: 1,
             lr: 0.1,
             batch: 1,
+            auto_tune: false,
         });
         assert!(bad.validate().is_err(), "path-like ids refused");
         bad.models[0].id = "ok".into();
@@ -1116,6 +1259,75 @@ mod tests {
         let rep2 = run_once(&p, &no_floor(), &root, &k, "toy", NOW + 60).unwrap();
         assert_eq!(rep2.best_val_loss_before_run, Some(g.val_loss));
         assert_eq!(load_state(&root, "toy").unwrap().runs, 2);
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn auto_tune_sweeps_rates_records_every_run_and_keeps_improving() {
+        let d = tmp("autotune");
+        let (base, ds) = fixture(&d);
+        let mut policy = policy_for(&base, &ds);
+        policy.models[0].auto_tune = true;
+        policy.max_generations = 64;
+        let state = d.join("state");
+        let k = key(&d);
+        let mut reports = Vec::new();
+        for i in 0..10 {
+            let r = run_once(&policy, &no_floor(), &state, &k, "toy", NOW + i).unwrap();
+            reports.push(r);
+        }
+        let sha = sha256_file(&base).unwrap();
+        let prof = load_profile(&state, "toy", &sha).unwrap();
+        for (t, r) in prof.trials.iter().zip(&reports) {
+            eprintln!(
+                "trial phase={} lr={} rank={} steps={} heldout {:.3} -> {:.3} max_rel_norm={:.3} outcome={:?} kept={}",
+                r.tune.as_ref().unwrap().phase, t.lr, t.rank, t.steps, t.loss_before, t.loss_after, t.max_rel_norm, t.outcome, r.kept
+            );
+        }
+        // Every finished run is one trial, with a measured weight change.
+        assert_eq!(prof.trials.len(), 10);
+        assert!(prof.trials.iter().all(|t| t.steps > 0));
+        assert!(prof.trials.iter().any(|t| t.max_rel_norm > 0.0));
+        // It starts with the sweep, low to high, and ignores the fixed lr.
+        let phases: Vec<&str> = reports
+            .iter()
+            .map(|r| r.tune.as_ref().unwrap().phase.as_str())
+            .collect();
+        assert_eq!(phases[0], "probe", "{phases:?}");
+        let lrs: Vec<f64> = reports
+            .iter()
+            .map(|r| r.tune.as_ref().unwrap().lr)
+            .collect();
+        assert!(lrs[1] > lrs[0], "{lrs:?}");
+        assert!(lrs
+            .iter()
+            .all(|l| (*l - 0.001).abs() > 1e-9 || lrs[0] == 0.001));
+        // A rate that broke the local norm cap is never exceeded afterwards.
+        if let Some(i) = prof
+            .trials
+            .iter()
+            .position(|t| t.outcome == Outcome::NormTooLarge)
+        {
+            let c = prof.lr_ceiling.unwrap();
+            assert!(
+                prof.trials[i + 1..].iter().all(|t| t.lr <= c * 1.001),
+                "{:?}",
+                prof.trials
+            );
+        }
+        // The tuner found something that helps, and the keep rule still decides.
+        assert!(prof.best(1.0).is_some(), "{:?}", prof.trials);
+        assert!(reports.iter().any(|r| r.kept), "{reports:?}");
+        // A tampered profile fails closed; reset starts over.
+        std::fs::write(
+            state.join("toy").join("tune.json"),
+            "{\"v\":1,\"evil\":true}",
+        )
+        .unwrap();
+        assert!(run_once(&policy, &no_floor(), &state, &k, "toy", NOW + 20).is_err());
+        assert!(reset_profile(&state, "toy").unwrap());
+        let r = run_once(&policy, &no_floor(), &state, &k, "toy", NOW + 21).unwrap();
+        assert_eq!(r.tune.unwrap().phase, "probe");
         let _ = std::fs::remove_dir_all(&d);
     }
 
