@@ -480,6 +480,10 @@ pub fn build_router(state: AppState) -> Router {
             post(crate::routes::inject::inject_handler)
                 .layer(DefaultBodyLimit::max(crate::routes::inject::INJECT_MAX_BODY_BYTES + 64 * 1024)),
         )
+        // RCR-6 follow-up: take back the last added message of a native stream (same capability id as inject;
+        // no body, so the default body limit applies).
+        .route("/api/nexus/sessions/:id/undo", post(crate::routes::inject::undo_handler))
+        .route("/v1/nexus/sessions/:id/undo", post(crate::routes::inject::undo_handler))
         .route("/api/generate", post(api_generate_handler))
         .route(
             "/v1/chat/completions",

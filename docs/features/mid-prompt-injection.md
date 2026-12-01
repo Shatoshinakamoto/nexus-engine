@@ -78,6 +78,16 @@ announces each one not yet announced there (at most 64 per stream); restart mode
 `claude-ui`: `lib/chat.ts` `injectMessage` closes the current reply, records your message as a user turn and streams
 the rest into a new assistant turn; `views/Chat.tsx` shows the mode badge and **Add to answer**.
 
+**Undo of an added message (RCR-6 follow-up, desktop + proxy).** The runtime's undo (`POST
+/v1/nexus/sessions/{id}/undo`, checkpoints and `nexus_rollback` lines; see `rubiks-cube-runtime.md`) is relayed by the
+proxy at `POST /api/nexus/sessions/{id}/undo` (alias `/v1/...`) with the proxy's own id, for native streams only;
+the proxy's first line carries `nexus_undo_url` for them, and the runtime's own undo URL is removed from relayed
+lines. The app core adds `chat.undo` (stream id only) and turns a `nexus_rollback` line into a `rollback` event
+(`keepChars`, capped at 1,000,000). `lib/chat.ts` keeps the parts of a streamed reply (one per added message, with
+the character offset where each began): **Undo added message** removes the added user turn and continues the reply
+in the turn before it, and a `rollback` cuts the reply to `keepChars` Unicode code points (parts after that point
+are removed with their user turns). The message's text goes back into an empty composer.
+
 **Media edits (`MPI-7..9`).** `media_inject.rs` holds one bounded mailbox per running media stream and the route
 `POST /v1/nexus/media/{id}/inject` with a body `{"kind": ..., "content": ...}`. A streamed music or speech request with
 `"nexus_inject": true` gets `nexus_session`, `nexus_inject_url` and `nexus_inject_kinds` on its start line, and the
@@ -141,6 +151,8 @@ curl http://127.0.0.1:11435/api/nexus/sessions/<proxy id>/inject -d '{"content":
 
 Desktop: send a message, and while the reply is still streaming type another message and press **Add to answer**
 (or Enter). The badge says **Adds live** (native) or **Adds by restarting the reply** (restart).
+After adding a message to a native reply, **Undo added message** takes it back: the model returns to where it was
+before reading it and continues; the text comes back to the message box. Restart-mode replies (Ollama) cannot undo.
 
 Cloud click-through (test only, no Tauri window): start `nexus-runtime serve` (11436) and `nexus-proxy --runtime-url
 http://127.0.0.1:11436` (11435), then
@@ -209,6 +221,7 @@ No other new dependency.
 | `409 not_ready` (proxy, native) | The runtime did not open its side within 60 s (the proxy waits that long since 2026-12-01); check that the model loads. |
 | `404 session_not_found` | The stream already ended, or the id is wrong. |
 | `this model's chat format has no user-turn injection` | Free-text template; use `"as": "text"`. |
+| `400 unsupported_in_restart_mode` on undo / no **Undo added message** | The reply is served by Ollama (restart mode); undo needs the native runtime's checkpoints. |
 | Desktop shows no **Add to answer** | Demo replies, or the proxy/upstream did not open the stream for injection. |
 | Desktop reply stops after about 30 s with "upstream stream failed" | Proxy before 2026-12-01: its whole-request upstream timeout (`NEXUS_UPSTREAM_TIMEOUT_SECS`, default 30 s) cut injectable streams. Fixed; injectable streams now run up to 4 h and end only after 300 s without a chunk. |
 | Click-through harness: replies stop after about 32 tokens | The runtime's `default_max_tokens`; raise it with `POST /v1/nexus/runtime/config {"default_max_tokens":400}` so there is time to click. |
@@ -223,6 +236,7 @@ No other new dependency.
 - Real models with the gate off and on (`MPI-2`, `MPI-6`): [gate off](../../HistoryTest/runs/2026-12-01_023321Z_runtime-mpi-real-gate_505e0da/RUN.md), [`sffn=0.6`](../../HistoryTest/runs/2026-12-01_023342Z_runtime-mpi-real-gate_505e0da/RUN.md): Qwen 2.5 0.5B, Granite 4.0 H 350M, Gemma 3 270M answer DONE and equal the longer prompt (pass). Set `NEXUS_REAL_INJECT_GATE` to a gate setting to repeat it.
 - After NNS-2 / NNS-3 (gate in MoE experts, adaptive expert count): [`2026-12-01_093636Z_runtime-mpi-families_d168672`](../../HistoryTest/runs/2026-12-01_093636Z_runtime-mpi-families_d168672/RUN.md) (40 comparisons equal, pass).
 - Tools (`MPI-4`): [`2026-12-01_093858Z_runtime-mpi-tools_6e833a9`](../../HistoryTest/runs/2026-12-01_093858Z_runtime-mpi-tools_6e833a9/RUN.md) (5 passed).
+- Desktop **Undo added message** (cloud, real app core + proxy + native runtime): [`2026-12-01_153643Z_claude-ui-mpi-undo_6b36d53`](../../HistoryTest/runs/2026-12-01_153643Z_claude-ui-mpi-undo_6b36d53/RUN.md): 18 of 18 checks; Add to answer gets BANANA, then a second added message is undone (a real rollback kept 52 characters), its turn goes, its text returns to the composer and the model does not follow it (pass).
 - Desktop click-through (`MPI-12`), cloud: [`2026-12-01_103228Z_claude-ui-mpi-click_417301d`](../../HistoryTest/runs/2026-12-01_103228Z_claude-ui-mpi-click_417301d/RUN.md): the real UI, app core, proxy and native runtime with Qwen 2.5 0.5B; 12 of 12 checks, the model answers BANANA after **Add to answer** (pass). Shell after the announcement fix: [`2026-12-01_103101Z_claude-rust_417301d`](../../HistoryTest/runs/2026-12-01_103101Z_claude-rust_417301d/RUN.md) (172 passed).
 - Desktop click-through (`MPI-12`), real window on Windows: [first run](../../HistoryTest/runs/2026-12-01_112040Z_desktop-mpi-window_4488bba/RUN.md) and [re-run](../../HistoryTest/runs/2026-12-01_144751Z_desktop-mpi-window_a1e7081/RUN.md) failed (2 of 3): the proxy's 30 s whole-request timeout cut the reply with "upstream stream failed". Fixed in the proxy. [Run 3](../../HistoryTest/runs/2026-12-01_150102Z_desktop-mpi-window_cf02f87/RUN.md) streamed 9 minutes without error but the click landed before the runtime's session line and got `409 not_ready`; the proxy now waits for it. [Run 4](../../HistoryTest/runs/2026-12-01_151651Z_desktop-mpi-window_ae05175/RUN.md) did not start (another desktop run held the window; invalid). **[Run 4b](../../HistoryTest/runs/2026-12-01_152447Z_desktop-mpi-window_ae05175/RUN.md): pass, 3 of 3** — the added message is its own turn and the native model answers BANANA in the real window.
 - Media edits (`MPI-7..9`) on real SD-Turbo, MusicGen small and Parler-TTS tiny: [`2026-12-01_100319Z_runtime-mpi-media_2620250`](../../HistoryTest/runs/2026-12-01_100319Z_runtime-mpi-media_2620250/RUN.md) (4 passed; the run folder holds the three SD-Turbo pictures).

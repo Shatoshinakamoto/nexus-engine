@@ -2250,6 +2250,84 @@ mod tests {
         rt.abort();
     }
 
+    /// RCR-6 follow-up: undo is relayed to the runtime that serves a native stream; the runtime's own undo URL and
+    /// id stay in the proxy, the rollback line reaches the client unchanged, and restart streams refuse undo.
+    #[tokio::test]
+    async fn undo_is_relayed_for_native_streams_only() {
+        const RSID: &str = "00112233445566778899aabbccddeeff";
+        let calls: Arc<std::sync::Mutex<Vec<String>>> = Arc::default();
+        let rec = Arc::clone(&calls);
+        let runtime = Router::new()
+            .route("/api/tags", axum::routing::get(|| async { Json(json!({"models": [{"name": "native-qwen"}]})) }))
+            .route(
+                "/api/chat",
+                post(|Json(_): Json<Value>| async move {
+                    let mut lines = vec![format!("{}\n", json!({"model": "m", "done": false, "nexus_session": RSID, "nexus_undo_url": format!("/v1/nexus/sessions/{RSID}/undo"), "message": {"role": "assistant", "content": ""}}))];
+                    lines.extend((1..=20).map(|i| piece(&format!("{i}, "))));
+                    lines.push(format!("{}\n", json!({"model": "m", "done": false, "message": {"role": "assistant", "content": ""}, "nexus_rollback": {"tokens": 3, "keep_bytes": 9, "keep_chars": 9}})));
+                    lines.push(piece("4, "));
+                    lines.push(format!("{}\n", json!({"model": "m", "done": true, "nexus_injections_undone": 1, "nexus_undo_refused": 0})));
+                    slow_ndjson(lines)
+                }),
+            )
+            .route(
+                "/v1/nexus/sessions/:id/undo",
+                post(move |axum::extract::Path(id): axum::extract::Path<String>| {
+                    let rec = Arc::clone(&rec);
+                    async move {
+                        rec.lock().unwrap().push(id);
+                        (StatusCode::ACCEPTED, Json(json!({"undo": "scheduled"})))
+                    }
+                }),
+            );
+        let (rt_url, rt) = serve_app(runtime).await;
+        let mut st = test_state(false);
+        st.config.runtime_url = Some(rt_url);
+        let req = json!({"model": "native-qwen", "messages": [{"role": "user", "content": "count"}], "stream": true, "nexus_inject": true});
+        let resp = api_chat_handler(State(st.clone()), Json(req)).await.unwrap();
+        let mut body = resp.into_body().into_data_stream();
+        let (mut buf, mut seen) = (String::new(), Vec::new());
+        read_until(&mut body, &mut buf, &mut seen, |v| v.len() >= 3).await;
+        let sid = seen[0]["nexus_session"].as_str().unwrap().to_string();
+        assert_eq!(seen[0]["nexus_undo_url"], format!("/api/nexus/sessions/{sid}/undo"));
+        let r = crate::routes::inject::undo_handler(State(st.clone()), axum::extract::Path(sid.clone())).await;
+        assert_eq!(r.status(), StatusCode::ACCEPTED);
+        let v: Value = serde_json::from_slice(&axum::body::to_bytes(r.into_body(), 4096).await.unwrap()).unwrap();
+        assert_eq!(v, json!({"undo": "scheduled", "mode": "native"}));
+        read_until(&mut body, &mut buf, &mut seen, |_| false).await;
+        // SECURITY: neither the runtime's id nor its undo URL reaches the client (CWE-639).
+        assert!(!seen.iter().any(|v| v.to_string().contains(RSID)));
+        assert!(seen.iter().any(|v| v["nexus_rollback"]["keep_chars"] == 9));
+        assert_eq!(seen.last().unwrap()["nexus_injections_undone"], 1);
+        assert_eq!(calls.lock().unwrap().clone(), vec![RSID.to_string()]);
+        // The stream ended: the same answer as for an unknown id.
+        let r = crate::routes::inject::undo_handler(State(st.clone()), axum::extract::Path(sid)).await;
+        assert_eq!(r.status(), StatusCode::NOT_FOUND);
+        let r = crate::routes::inject::undo_handler(State(st.clone()), axum::extract::Path("not-an-id".into())).await;
+        assert_eq!(r.status(), StatusCode::NOT_FOUND);
+        rt.abort();
+
+        // Restart mode (Ollama): no checkpoints, so undo is refused and the first line offers none.
+        let ollama = Router::new().route(
+            "/api/chat",
+            post(|Json(_): Json<Value>| async move { slow_ndjson((1..=30).map(|i| piece(&format!("{i} "))).collect()) }),
+        );
+        let (ol_url, ol) = serve_app(ollama).await;
+        let mut st = test_state(false);
+        st.config.ollama_url = ol_url;
+        let req = json!({"model": "llama3.2", "messages": [{"role": "user", "content": "count"}], "stream": true, "nexus_inject": true});
+        let resp = api_chat_handler(State(st.clone()), Json(req)).await.unwrap();
+        let mut body = resp.into_body().into_data_stream();
+        let (mut buf, mut seen) = (String::new(), Vec::new());
+        read_until(&mut body, &mut buf, &mut seen, |v| !v.is_empty()).await;
+        assert!(seen[0].get("nexus_undo_url").is_none());
+        let sid = seen[0]["nexus_session"].as_str().unwrap().to_string();
+        let r = crate::routes::inject::undo_handler(State(st.clone()), axum::extract::Path(sid)).await;
+        assert_eq!(r.status(), StatusCode::BAD_REQUEST);
+        read_until(&mut body, &mut buf, &mut seen, |_| false).await;
+        ol.abort();
+    }
+
     #[tokio::test]
     async fn inject_flag_needs_a_live_stream() {
         for (mock, stream) in [(true, true), (false, false)] {

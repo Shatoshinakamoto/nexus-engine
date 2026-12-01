@@ -172,7 +172,7 @@ pub fn open_stream(
     let st = state.clone();
     tokio::spawn(async move {
         let _guard = guard;
-        let first = json!({
+        let mut first = json!({
             "model": model,
             "message": { "role": "assistant", "content": "" },
             "done": false,
@@ -180,6 +180,10 @@ pub fn open_stream(
             "nexus_inject_url": format!("/api/nexus/sessions/{id}/inject"),
             "nexus_inject_mode": mode.label(),
         });
+        if mode == InjectMode::Native {
+            // Undo (RCR-6 follow-up) needs the runtime's checkpoints, so only native streams offer it.
+            first["nexus_undo_url"] = json!(format!("/api/nexus/sessions/{id}/undo"));
+        }
         if tx.send(Ok(ndjson(&first))).await.is_err() {
             return;
         }
@@ -313,6 +317,8 @@ async fn run_native(
                 }
                 if let Some(o) = v.as_object_mut() {
                     o.remove("nexus_inject_url");
+                    // SECURITY: the runtime's undo URL names its own capability id; the client uses the proxy's.
+                    o.remove("nexus_undo_url");
                 }
                 if tx.send(Ok(ndjson(&v))).await.is_err() {
                     return; // client went away: dropping `lines` closes the upstream stream
@@ -552,5 +558,63 @@ mod tests {
         assert!(valid_id(&a) && valid_id(&b) && a != b);
         assert!(!valid_id("../../x"));
         assert!(!valid_id(&a.to_uppercase()));
+    }
+}
+
+/// `POST /api/nexus/sessions/{id}/undo` (alias `/v1/nexus/sessions/{id}/undo`): take back the last message added to
+/// a running native stream (RCR-6 follow-up, relayed by the proxy for the desktop's **Undo**).
+///
+/// Answers `202 {"undo": "dequeued" | "scheduled", "mode": "native"}` as the runtime does: `dequeued` when the
+/// message had not entered the answer yet, `scheduled` when the runtime rolls back at its next step and then sends a
+/// `nexus_rollback` line (relayed unchanged) telling the client how much of the text to keep.
+///
+/// Security: the same 128-bit capability id and allow-list as inject, the same `404` for unknown or ended ids
+/// (CWE-639, CWE-204); no body is read; the request goes only to the runtime that serves the stream, through the
+/// offline switch (CWE-918). Restart-mode streams (Ollama) have no checkpoints, so undo is refused there.
+pub async fn undo_handler(State(state): State<AppState>, Path(id): Path<String>) -> Response {
+    let not_found = || refuse(StatusCode::NOT_FOUND, "session_not_found", "no injectable stream with this id is running");
+    if !valid_id(&id) {
+        return not_found();
+    }
+    let (mode, native) = {
+        let map = sessions();
+        let Some(e) = map.get(&id) else { return not_found() };
+        (e.mode, Arc::clone(&e.native))
+    };
+    if mode == InjectMode::Restart {
+        return refuse(
+            StatusCode::BAD_REQUEST,
+            "unsupported_in_restart_mode",
+            "this upstream re-prompts instead of continuing, so an added message cannot be taken back",
+        );
+    }
+    let target = native.lock().unwrap_or_else(|p| p.into_inner()).clone();
+    let Some((base, rsid)) = target else {
+        // Nothing can have entered a stream whose runtime side is not open yet.
+        return refuse(StatusCode::CONFLICT, "not_ready", "the stream has not started yet; nothing to undo");
+    };
+    let url = format!("{base}/v1/nexus/sessions/{rsid}/undo");
+    if state.gate_upstream(&url).await.is_err() {
+        return refuse(StatusCode::SERVICE_UNAVAILABLE, "offline", "upstream is blocked by the offline switch");
+    }
+    match state.http_client.post(&url).send().await {
+        Ok(r) => {
+            let status = StatusCode::from_u16(r.status().as_u16()).unwrap_or(StatusCode::BAD_GATEWAY);
+            if status == StatusCode::NOT_FOUND {
+                return not_found();
+            }
+            let mut v: Value = r.json().await.unwrap_or_else(|_| json!({}));
+            if let Some(o) = v.as_object_mut() {
+                // SECURITY: only the allow-listed outcome is passed on (CWE-20).
+                if let Some(u) = o.get("undo").and_then(Value::as_str) {
+                    if u != "dequeued" && u != "scheduled" {
+                        o.remove("undo");
+                    }
+                }
+                o.insert("mode".into(), json!("native"));
+            }
+            (status, Json(v)).into_response()
+        }
+        Err(_) => refuse(StatusCode::BAD_GATEWAY, "upstream_unreachable", "the runtime did not answer"),
     }
 }

@@ -281,7 +281,9 @@ export type ChatEvent =
   /** MPI-12: the reply accepts added messages from now on. */
   | { streamId: string; type: "inject-ready"; mode: InjectMode }
   /** MPI-12: an added message entered the reply (sent by the proxy when it re-prompts). */
-  | { streamId: string; type: "injected"; mode: InjectMode };
+  | { streamId: string; type: "injected"; mode: InjectMode }
+  /** RCR-6 follow-up: the runtime took back an added message; keep only the first `keepChars` characters (code points) of this stream. */
+  | { streamId: string; type: "rollback"; keepChars: number };
 
 export interface ChatStats {
   promptTokens: number | null;
@@ -590,6 +592,8 @@ export interface Bridge {
     cancel(streamId: string): Promise<void>;
     /** Adds a user message to a reply that is still streaming (MPI-12). */
     inject(streamId: string, content: string): Promise<{ ok: true; mode: InjectMode } | { ok: false; error: string }>;
+    /** Takes back the last added message of a reply that is still streaming (native runtime only). */
+    undo(streamId: string): Promise<{ ok: true; undo: "dequeued" | "scheduled" } | { ok: false; error: string }>;
   };
   models: {
     scan(roots?: string[]): Promise<ScanResult>;

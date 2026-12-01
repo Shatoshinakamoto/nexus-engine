@@ -20,8 +20,29 @@ export const MAX_PROMPT_CHARS = 100_000;
 const MAX_CONVERSATIONS = 200;
 /** Conversations already told that old messages are left out of requests (once each, so a long chat is not nagged). */
 const trimNotified = new Set<string>();
-/** streamId → { conversation id, assistant turn id } */
-const live = new Map<string, { conv: string; turn: string }>();
+/**
+ * One part of a streamed reply. A reply starts as one part; each added message (MPI-12) closes the current part and
+ * opens a new assistant turn after the added user turn. `start` is how many characters (Unicode code points, as the
+ * runtime counts them) of the whole stream came before this part, so a rollback can be mapped back onto the turns.
+ */
+interface Part {
+  turn: string;
+  /** The added user turn in front of this part (none for the first part). */
+  user?: string;
+  /** The added message's text, offered back to the composer when it is undone. */
+  text?: string;
+  start: number;
+}
+
+/** streamId → { conversation id, assistant turn receiving text, parts of the reply, characters received } */
+const live = new Map<string, { conv: string; turn: string; parts: Part[]; received: number }>();
+
+/** Length in Unicode code points (the runtime's `keep_chars` unit), not UTF-16 units. */
+const codePoints = (s: string): number => {
+  let n = 0;
+  for (const _ of s) n++;
+  return n;
+};
 
 /**
  * Events that arrived before `chat.start` returned their stream id. Tauri delivers command replies and events on
@@ -140,7 +161,7 @@ export async function sendMessage(
     patchTurn(convId, assistantTurn.id, { streaming: false, error: r.error });
     return null;
   }
-  live.set(r.streamId, { conv: convId, turn: assistantTurn.id });
+  live.set(r.streamId, { conv: convId, turn: assistantTurn.id, parts: [{ turn: assistantTurn.id, start: 0 }], received: 0 });
   const buffered = early.get(r.streamId);
   early.delete(r.streamId);
   for (const event of buffered?.events ?? []) handleChatEvent(bridge, event);
@@ -182,8 +203,77 @@ export async function injectMessage(bridge: Bridge, convId: string, text: string
   const next: ChatTurn = { id: newId("turn"), role: "assistant", content: "", ts: Date.now(), model: conv.model, streaming: true, receipt: null, injectMode: r.mode };
   patchTurn(convId, still.turn, { streaming: false, injectMode: null });
   update(convId, (c) => ({ ...c, updatedAt: Date.now(), turns: [...c.turns, userTurn, next] }));
-  live.set(streamId, { conv: convId, turn: next.id });
+  live.set(streamId, { ...still, turn: next.id, parts: [...still.parts, { turn: next.id, user: userTurn.id, text: content, start: still.received }] });
   return null;
+}
+
+/** True when the reply streaming in `convId` has an added message that can still be taken back (native only). */
+export function canUndo(convId: string): boolean {
+  const streamId = activeStream(convId);
+  const l = streamId ? live.get(streamId) : undefined;
+  return !!l && l.parts.length > 1;
+}
+
+/**
+ * Folds the last added message's part back into the part before it: the user turn goes, and the text that came
+ * after it joins the previous assistant turn, which receives the rest of the stream. Returns the message's text.
+ */
+function foldLastPart(streamId: string): string | null {
+  const l = live.get(streamId);
+  if (!l || l.parts.length < 2) return null;
+  const last = l.parts[l.parts.length - 1];
+  const prev = l.parts[l.parts.length - 2];
+  update(l.conv, (c) => {
+    const tail = c.turns.find((t) => t.id === last.turn);
+    const mode = tail?.injectMode ?? null;
+    return {
+      ...c,
+      updatedAt: Date.now(),
+      turns: c.turns
+        .filter((t) => t.id !== last.turn && t.id !== last.user)
+        .map((t) => (t.id === prev.turn ? { ...t, content: (t.content + (tail?.content ?? "")).slice(0, 1_000_000), streaming: true, injectMode: mode } : t)),
+    };
+  });
+  live.set(streamId, { ...l, turn: prev.turn, parts: l.parts.slice(0, -1) });
+  return last.text ?? null;
+}
+
+/**
+ * Takes back the last message added to the reply streaming in `convId` (RCR-6 follow-up). On success the added user
+ * turn is removed and the reply continues in the turn before it; if the runtime rolls the answer back, a `rollback`
+ * event trims it. Returns `{ok, text}` with the message's text (to offer back in the composer) or `{ok: false, error}`.
+ */
+export async function undoLastMessage(bridge: Bridge, convId: string): Promise<{ ok: true; text: string | null } | { ok: false; error: string }> {
+  const streamId = activeStream(convId);
+  const l = streamId ? live.get(streamId) : undefined;
+  if (!streamId || !l || l.parts.length < 2) return { ok: false, error: "There is no added message to take back." };
+  const target = l.parts[l.parts.length - 1];
+  const r = await bridge.chat.undo(streamId);
+  if (!r.ok) return r;
+  // A rollback may already have removed the part (it can arrive before this answer); fold only if it is still there.
+  const now = live.get(streamId);
+  if (now && now.parts[now.parts.length - 1]?.turn === target.turn) foldLastPart(streamId);
+  return { ok: true, text: target.text ?? null };
+}
+
+/**
+ * Applies a rollback: the stream keeps only its first `keepChars` characters. Parts that start at or after that point
+ * are removed with their added user turns; the last remaining part is cut to fit and receives the rest of the stream.
+ */
+function applyRollback(streamId: string, keepChars: number): void {
+  const l = live.get(streamId);
+  if (!l) return;
+  const keep = Math.max(0, Math.min(keepChars, l.received));
+  let parts = l.parts;
+  while (parts.length > 1 && parts[parts.length - 1].start >= keep) {
+    const gone = parts[parts.length - 1];
+    update(l.conv, (c) => ({ ...c, turns: c.turns.filter((t) => t.id !== gone.turn && t.id !== gone.user) }));
+    parts = parts.slice(0, -1);
+  }
+  const last = parts[parts.length - 1];
+  const room = keep - last.start;
+  patchTurn(l.conv, last.turn, (t) => ({ content: Array.from(t.content).slice(0, room).join(""), streaming: true }));
+  live.set(streamId, { ...l, turn: last.turn, parts, received: keep });
 }
 
 /** Applies one streamed chat event from the shell. */
@@ -202,6 +292,10 @@ export function handleChatEvent(bridge: Bridge, event: ChatEvent): void {
     }
     case "delta":
       patchTurn(target.conv, target.turn, (t) => ({ content: (t.content + event.content).slice(0, 1_000_000) }));
+      target.received += codePoints(event.content);
+      break;
+    case "rollback":
+      applyRollback(event.streamId, event.keepChars);
       break;
     case "inject-ready":
       patchTurn(target.conv, target.turn, { injectMode: event.mode });
