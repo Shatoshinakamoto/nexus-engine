@@ -1,0 +1,13 @@
+FAIL master_roadmap_index_check :: 7 problem(s)
+      FIND: not linked from the roadmap: .pytest_cache/README.md
+      FIND: not linked from the roadmap: CREDITS.md
+      FIND: not linked from the roadmap: docs/architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md
+      FIND: not linked from the roadmap: docs/features/desktop-model-intake.md
+      FIND: not linked from the roadmap: docs/features/desktop-native-runtime.md
+      FIND: not linked from the roadmap: docs/files/credits-and-citations.md
+      FIND: not linked from the roadmap: third_party/README.md
+PASS test_t1_f20_01_docs_core_files_and_specs_mirror
+PASS test_t1_f20_02_docs_features_seven_sections
+PASS test_t1_f20_03_docs_commands_config_and_files
+PASS test_t2_f20_03_static_scan_no_hardcoded_secrets
+PASS test_t2_f20_04_docs_relative_links_and_index_completeness
