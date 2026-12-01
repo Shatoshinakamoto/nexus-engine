@@ -33,14 +33,20 @@ here. No key holds a secret.
 | `training.enabled` | bool | `false` | | no | Swarm training | **Peers see training data** |
 | `training.peers` | string | `"trusted"` | `"trusted"`, `"all"` | no | Who may share training | As above |
 | `stun_servers` | list of `host:port` | the list in [`nexus-stun-servers.md`](../files/nexus-stun-servers.md) | at most 16 | no | NEXUS STUN servers (separate from P2P-AI) | They see your public IP when the swarm is on |
-| `rendezvous` | list of `host:port` | `[]` | at most 16 | no | Rendezvous servers (used from `SWM-7`) | Empty means LAN and STUN only |
+| `rendezvous` | list of `<node id>@host:port` | `[]` | at most 16; node id = 64 lowercase hex | no | Rendezvous servers the manager registers with and asks for peers (`SWM-9`) | The node id pins the rendezvous's key (CWE-295): an entry without it is refused. Empty means LAN only. A rendezvous learns which swarms you are in |
 | `trusted_peers` | list of node ids | `[]` | 64 lowercase hex, at most 256 | no | Peers trusted for shared compute | Add only ids you got from the person directly |
 | `port` | integer | `0` | 0 to 65535 | no | Swarm UDP port (`0` = pick one) | Used from `SWM-6` |
-| `max_disk_mb` | integer | `51200` | 0 to 104857600 | no | Disk the swarm may use for slices | Bounds storage use (CWE-400) |
+| `max_disk_mb` | integer | `51200` | 0 to 104857600 | no | Disk the swarm may fill with downloaded models, counted across every download of a run | Bounds storage use (CWE-400); a model larger than the room left is refused before anything is written |
 | `max_upload_kbps` | integer | `20000` | 1 or more | no | Upload cap | Bounds bandwidth use (CWE-400) |
 
 Even with `enabled: true`, OGEC stages are only advertised when the OGEC gate reports ready, and every capability is
 also checked against the peer scope at request time (`SWM-SR-7`, `SWM-SR-9`). Consent and switch changes are security events (`SWM-SR-10`).
+
+## Reloading
+
+The runtime server reads the file again every minute and right after every `POST /v1/nexus/swarm/settings`; turning
+the swarm on starts the manager, turning it off or the kill switch stops it at once. Changes to the lists, port and
+caps apply when the manager next starts (turn the swarm off and on).
 
 ## Kill switch
 

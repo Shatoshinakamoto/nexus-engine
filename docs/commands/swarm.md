@@ -17,11 +17,12 @@ nexus-runtime swarm [--settings FILE] identity
 ```
 
 **Privileges:** a normal user; never root or administrator. The command only reads and writes the settings file and
-the node key. It sends nothing on the network: peer networking arrives with `SWM-6` / `SWM-7`.
+the node key; it sends nothing on the network itself. The swarm runs inside `nexus-runtime serve` (`SWM-9`).
 
 **Output:** JSON on stdout; exit code 0 on success, 1 with a one-line error on stderr otherwise.
 
-**Environment:** `NEXUS_SWARM_SETTINGS` (settings file). Without it the file is `swarm.json` in the per-user NEXUS
+**Environment:** `NEXUS_SWARM_SETTINGS` (settings file); `NEXUS_SWARM_NETWORK=0` keeps the server's swarm off
+whatever the file says. Without it the file is `swarm.json` in the per-user NEXUS
 folder (the growth-limits folder: `%APPDATA%\nexus\` on Windows, `$XDG_CONFIG_HOME/nexus/` or `~/.config/nexus/`
 elsewhere).
 
@@ -34,7 +35,8 @@ elsewhere).
 ## `status`
 
 Prints the file location, the effective state (`on`, `off` or `killed`), the node id if a key exists, and the
-settings. `networking` reads `not started` until `SWM-6`.
+settings. The CLI only reads the file, so `networking` reads `not started`; the server's status route shows the live
+manager (`running` / `not running`).
 
 ## `consent`
 
@@ -99,12 +101,14 @@ The runtime server offers the same controls. POST routes need the management tok
 
 | Route | Token | Body | Answer |
 |---|---|---|---|
-| `GET /v1/nexus/swarm/status` | no | none | `state`, `kill_engaged`, `node_id`, `networking`, `peers`, `swarms` |
+| `GET /v1/nexus/swarm/status` | no | none | `state`, `kill_engaged`, `node_id`, `networking` (`running` / `not running`), `peers`, `swarms` (ids), `public_address` (port only), `banned_peers`, `downloaded_bytes`, `last_event` |
 | `GET /v1/nexus/swarm/settings` | no | none | settings view (no file paths) and the consent text |
 | `POST /v1/nexus/swarm/settings` | yes | any of `enabled`, `accept_consent`, `lan_listen`, `seed`, `share_nxn`, `share_nxu`, `inference_enabled`, `inference_peers`, `training_enabled`, `training_peers` | 200 with the new view; 422 for missing consent or a bad value; unknown keys refused |
-| `POST /v1/nexus/swarm/kill` | yes | none | `{"ok": true, "state": "killed"}` |
+| `POST /v1/nexus/swarm/kill` | yes | none | `{"ok": true, "state": "killed"}`; the manager stops at once |
+| `POST /v1/nexus/swarm/fetch` | yes | `swarm` (64 lowercase hex), `names` (1 to 16 plain file names, one per file of the model) | 202 and the download runs in the background into the models folder; 409 when the swarm is not running; 422 for a bad id or name; 429 while another fetch runs. The result shows in `last_event` (`swarm-fetch-complete`, `swarm-fetch-failed: swarm-no-peers`, `...exchange-too-large`) |
 
-Trusted peers and the STUN list cannot be changed over HTTP.
+Trusted peers, the STUN and rendezvous lists cannot be changed over HTTP. A fetch never overwrites a file and never
+writes outside the models folder (names are single file names, CWE-22 / CWE-367).
 
 ## Examples
 
@@ -120,6 +124,12 @@ nexus-runtime swarm enable --accept
 nexus-runtime swarm trust add 3f2a...(64 hex)
 nexus-runtime swarm set inference on
 nexus-runtime swarm kill
+
+# Advanced: download a model a peer shares (swarm id from that peer's status), then watch the result.
+curl -s -X POST http://127.0.0.1:8080/v1/nexus/swarm/fetch \
+  -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"swarm": "<64 hex swarm id>", "names": ["model.gguf"]}'
+curl -s http://127.0.0.1:8080/v1/nexus/swarm/status
 
 # Over HTTP (token from your environment, never typed into scripts):
 curl -s -X POST http://127.0.0.1:8080/v1/nexus/swarm/settings \

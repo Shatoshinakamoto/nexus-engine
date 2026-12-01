@@ -864,3 +864,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_082855Z_swarm_0694f1d,2026-12-01T08:28:55Z,swarm,0694f1d,claude/project-thread-u4polm,cloud container,pass,59,0,0,"SWM-8 slice exchange: multi-peer, liar caught, resume, server refusals"
 2026-12-01_083419Z_swarm_8f251da,2026-12-01T08:34:19Z,swarm,8f251da,claude/project-thread-u4polm,cloud container,pass,66,0,0,"SWM-7 discovery: LAN multicast, rendezvous, peer exchange"
 2026-12-01_084304Z_swarm_8f251da,2026-12-01T08:43:04Z,swarm,8f251da,claude/project-thread-u4polm,cloud container,pass,,,,"fuzz_swarm_directory 300 s (SWM-7, SWM-8)"
+2026-12-01_090447Z_swarm_12e230e,2026-12-01T09:04:47Z,swarm,12e230e,,cloud container,pass,81,0,0,"SWM-9 swarm manager: nexus-swarm suite, manager labs, runtime swarm tests, clippy"
+2026-12-01_090814Z_swarm_3a9fd15,2026-12-01T09:08:14Z,swarm,3a9fd15,,cloud container,pass,81,0,0,"SWM-9 swarm manager (final): nexus-swarm suite, manager labs, runtime swarm tests, clippy"

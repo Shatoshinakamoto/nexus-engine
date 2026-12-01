@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6291b5f78afaca4d1cf794f87d05338f6dce463166a126c8330e4f53ded6f0ec",
+   "size": 1739
+  },
+  "command.txt": {
+   "sha256": "b8698dbca51ee974ca0708012c072b9885d4092d08d50cef05bd681d5b442d7c",
+   "size": 282
+  },
+  "environment.md": {
+   "sha256": "c40eb9075db11205ce217e0ee56981ee31a83a145a71c81100d210b7c20df1b1",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "6197670dd1e39ba2381c16ae2eac15c454c7ac657f7a64f06977e43c24471fba",
+   "size": 7647
+  },
+  "results/summary.txt": {
+   "sha256": "9a7133df3cf918aee970d2d3da214cc0941cdb8fc5f6cebaff4bca33481e0b1a",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dd8e9daaae0c57f9beb520258a6760275600a11e54f206ed0668e433153a4005",
+  "run_id": "2026-12-01_084304Z_swarm_8f251da"
+ },
+ "run": {
+  "area": "swarm",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "12e230e1a383fb6af207c2ec063e0f2503f8f162",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T09:04:47Z",
+  "dirty": false,
+  "duration_s": 67.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_090447Z_swarm_12e230e",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 81,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SWM-9 swarm manager: nexus-swarm suite, manager labs, runtime swarm tests, clippy",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -119,4 +119,5 @@ variables in this version.
 
 | Variable | Read by | Default | Meaning | Security note |
 |---|---|---|---|---|
+| `NEXUS_SWARM_NETWORK` | runtime server (`serve`) swarm manager | unset (follow `swarm.json`) | `0` = never start swarm networking | operator override that keeps the machine off the swarm whatever the settings say (NIST CM-7); any other value does nothing |
 | `NEXUS_SWARM_SETTINGS` | `nexus-runtime swarm`, runtime server swarm routes | unset (per-user `swarm.json`) | peer swarm settings ([`swarm-json.md`](swarm-json.md)) | everything off until consent; a broken file means off (fail closed); the node key sits in `swarm/` next to it |

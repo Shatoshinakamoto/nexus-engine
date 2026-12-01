@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Swarm manager: consent-gated service, pinned rendezvous, cumulative caps (SWM-9)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-295, CWE-918, CWE-400, CWE-770, CWE-20, CWE-22, CWE-306, CWE-200
+- **Severity:** not applicable (new feature)
+- **Affected:** `crates/nexus-swarm/src/manager.rs` (new), `transport.rs`, `discovery.rs`, `settings.rs`, `addr.rs`; `crates/nexus-runtime/src/swarm_node.rs` (new), `swarm_api.rs`, `swarm_manifest.rs`, `server.rs`
+- **What changed:** the swarm now runs inside `serve`, but only with consent, a released kill switch and `NEXUS_SWARM_NETWORK` not `0`; the kill route drops the manager at once and a start racing the kill is discarded. Rendezvous entries must pin the server's key. Private addresses are dialed only for peers heard on the LAN. Peers get strikes for bad slices and are refused at three. The disk cap counts every download. The new fetch route needs the management token, accepts only a hex id and 1 to 16 plain file names, runs one fetch at a time and never overwrites. Only GGUF files directly in the models folder are shared, only with `seed` on. Status shows no paths and only the port of the public address.
+- **Why it is secure now:** deny by default and fail secure (`SWM-D3`, NIST CM-7, SC-24); pinned keys (CWE-295, NIST IA-3); SSRF-style dialing limited (CWE-918, `SWM-SR-8`); resource limits (CWE-400, CWE-770); input allow-lists (CWE-20, CWE-22); least exposure (CWE-200, NIST AC-6); audit events (NIST AU-2). Accepted risk: strikes are forgotten on restart, so a liar can waste up to 64 MiB per strike per run.
+- **Verification:** `cargo test -p nexus-swarm`, `cargo test -p nexus-runtime --test swarm_routes`, `cargo test -p nexus-runtime --lib swarm_`: 81 of 81 passed; clippy clean on `nexus-swarm`; [`2026-12-01_090814Z_swarm_3a9fd15`](../HistoryTest/runs/2026-12-01_090814Z_swarm_3a9fd15/RUN.md).
+
 ## 2026-12-01 — Consent-gated discovery with verified adverts (SWM-7)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; socket2 0.6.5 checked on OSV 2026-12-01: no advisories. CWE-290, CWE-294, CWE-345, CWE-400, CWE-770

@@ -6,6 +6,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Swarm manager runs inside `serve` (SWM-9)
+
+### Added
+- `nexus_swarm::manager::SwarmManager`: starts after consent (one UDP socket for STUN and QUIC, LAN listen and
+  announce, rendezvous registration and lookup, slice server and directory), `share` / `leave` / `leave_missing`,
+  `fetch` (rendezvous lookup, up to 8 peers, cumulative disk cap, strikes), `status`, stop on kill.
+- `nexus-runtime serve` runs the manager (`swarm_node.rs`): joins the swarm of every GGUF model in the models folder
+  (manifest cache in `swarm/manifests/`), rescans every minute, reacts to settings changes and the kill switch.
+- `POST /v1/nexus/swarm/fetch` (management token) downloads a model from peers into the models folder.
+- Status route: `networking`, `peers`, `swarms`, `public_address` (port only), `banned_peers`, `downloaded_bytes`,
+  `last_event` from the running manager.
+- `NEXUS_SWARM_NETWORK=0` keeps swarm networking off whatever the settings say.
+- `swarm_manifest::SWARM_SLICE_BYTES` (64 MiB): the swarm-wide slice size for shared GGUF models.
+- `EndpointOptions::allow_lan`, `SwarmEndpoint::punch_connect_lan`, `PeerTable::accept_lan`, `addr::is_lan_ip`.
+
+### Changed
+- `swarm.json` `rendezvous` entries are `<node id>@host:port` (the key is pinned); plain `host:port` is refused.
+- `max_disk_mb` now counts every model the swarm downloads in a run.
+
+### Evidence
+- [`2026-12-01_090814Z_swarm_3a9fd15`](../HistoryTest/runs/2026-12-01_090814Z_swarm_3a9fd15/RUN.md): 81 of 81 tests (manager labs, runtime end to end, all earlier swarm tests), clippy clean.
+
 ## 2026-12-01 - Swarm discovery: LAN multicast, rendezvous and peer exchange (SWM-7)
 
 ### Added
