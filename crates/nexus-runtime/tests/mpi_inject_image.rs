@@ -23,8 +23,9 @@ impl Drop for Scratch {
     }
 }
 
-fn engine() -> (NexusEngine, Scratch) {
-    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mpi_img_{}", std::process::id()));
+/// Builds the synthetic model in a folder of its own (`label` keeps parallel tests apart).
+fn engine(label: &str) -> (NexusEngine, Scratch) {
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mpi_img_{label}_{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let (src, out) = (dir.join("s.gguf"), dir.join("m.nexus"));
     build_synthetic_transformer_gguf(&src).unwrap();
@@ -61,7 +62,7 @@ fn soft(engine: &NexusEngine, a: u32, b: u32) -> Vec<f32> {
 
 #[test]
 fn injected_picture_span_equals_a_longer_prompt_with_the_picture() {
-    let (engine, _s) = engine();
+    let (engine, _s) = engine("equal");
     let prompt: Vec<u32> = vec![4, 9, 3, 7, 5];
     // Template-like delta: a marker, three placeholder ids for the picture, then text.
     let delta: Vec<u32> = vec![6, 1, 1, 1, 2, 8];
@@ -106,7 +107,7 @@ fn injected_picture_span_equals_a_longer_prompt_with_the_picture() {
 
 #[test]
 fn malformed_picture_spans_are_refused_and_nothing_is_queued() {
-    let (engine, _s) = engine();
+    let (engine, _s) = engine("refuse");
     let hs = engine.manifest().architecture.hidden_size;
     let mut s = engine.begin_session(vec![4, 9, 3], &params(8), SpecOptions::off()).unwrap();
     while s.needs_prefill() {
