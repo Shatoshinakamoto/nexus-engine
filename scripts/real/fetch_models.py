@@ -133,6 +133,17 @@ SPEC = {
                             "unet/config.json", "unet/diffusion_pytorch_model.safetensors", "vae/config.json", "vae/diffusion_pytorch_model.safetensors"],
                      role="small one-step text-to-image model (SD-Turbo, 512x512) for the image backend; user-installed, never bundled",
                      licence_override=("stabilityai-community", "Stability AI Community License (LICENSE.md in the repository): research and non-commercial use free, limited commercial use needs registration; user-installed, never bundled (UNX-LEG)")),
+    # NRT-7 (2026-12-01): a multi-step text-to-image model for the native deterministic schedulers (DDIM, UniPC) with
+    # classifier-free guidance. Stable Diffusion 2.1-base (512x512, epsilon prediction) under CreativeML Open RAIL++-M,
+    # which is on the allow-list. Stability AI took its own repository down; this is the community mirror, so the
+    # pinned revision and SHA-256 below are what make it trustworthy (CWE-494). Half-precision files are read as f32.
+    "sd21-base": dict(repo="sd2-community/stable-diffusion-2-1-base",
+                      files=["model_index.json", "scheduler/scheduler_config.json", "text_encoder/config.json",
+                             "text_encoder/model.fp16.safetensors", "tokenizer/merges.txt", "tokenizer/special_tokens_map.json",
+                             "tokenizer/tokenizer_config.json", "tokenizer/vocab.json", "unet/config.json",
+                             "unet/diffusion_pytorch_model.fp16.safetensors", "vae/config.json",
+                             "vae/diffusion_pytorch_model.fp16.safetensors"],
+                      role="multi-step text-to-image model (SD 2.1-base, 512x512) for the native schedulers and the NNS-7 step cache"),
     # OGEC-1 (2026-12-01): MIT-licensed SD-family autoencoders for the tiled / tiny decode measurements. sd-vae-ft-mse is
     # the full KL autoencoder (same layout as the SD-Turbo VAE); taesd is the tiny decoder/encoder pair (about 1 M params each).
     "sd-vae-ft-mse": dict(repo="stabilityai/sd-vae-ft-mse",

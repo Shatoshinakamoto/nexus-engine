@@ -1,0 +1,340 @@
+// =============================================================================
+// File: crates/nexus-runtime/src/image_diffusion_sd.rs
+// Purpose: NRT-7 multi-step text-to-image, native on candle: the Stable
+//          Diffusion 2 family (SD 2.1-base, 512 x 512) with real schedulers
+//          (DDIM, UniPC), classifier-free guidance with a negative prompt, and
+//          a per-step hook. `image_diffusion_candle.rs` runs SD-Turbo (one to
+//          eight steps, no guidance); this file runs the ordinary 20-50 step
+//          models that the NNS-7 step cache and the OGEC samplers build on.
+// Inputs:  a diffusers-layout model folder on the person's disk (text_encoder,
+//          tokenizer, unet, vae, scheduler; full- or half-precision
+//          safetensors), and a request (prompt, negative prompt, size, steps,
+//          guidance, scheduler, seed). The prompt and numbers are untrusted.
+// Outputs: RGB8 pixels (`width * height * 3`).
+// Trust boundary: the request comes from a client; the weights from disk.
+// Security controls:
+//   - CWE-502 / CWE-119: weights are safetensors read into memory with size
+//     caps and loaded with `VarBuilder::from_buffered_safetensors` (no pickle,
+//     no memory-mapped loader, no `unsafe`).
+//   - CWE-400: file-size caps per component, side <= 768, steps <= 100,
+//     guidance <= 20, prompt cut to the 77-token CLIP window.
+//   - CWE-20: every number is range-checked before a tensor is built; the
+//     scheduler and prediction type come from an allow-list (unknown values in
+//     `scheduler_config.json` are refused, fail closed, CWE-754).
+//   - Determinism: the starting noise comes from the seeded generator shared
+//     with the SD-Turbo backend; DDIM runs with eta = 0 and UniPC has no noise,
+//     so the same request gives the same picture (no thread RNG is used).
+//   - The prompt is never logged (CWE-532). Offline; no network.
+// Dependencies: candle-core / candle-nn / candle-transformers 0.11.1 and
+//   tokenizers (already pinned in the workspace; see docs/SECURITY-LOG.md).
+// =============================================================================
+
+use std::path::{Path, PathBuf};
+
+use candle_core::{DType, Device, Module, Tensor};
+use candle_nn::VarBuilder;
+use candle_transformers::models::stable_diffusion::{
+    clip, ddim::DDIMSchedulerConfig, schedulers::PredictionType, schedulers::SchedulerConfig,
+    schedulers::TimestepSpacing, uni_pc::UniPCSchedulerConfig, unet_2d, vae,
+};
+use tokenizers::Tokenizer;
+
+use crate::image_diffusion_candle::{
+    build_tokenizer, e2s, read_capped, unet_config, vae_config, Rng, CLIP_LEN, MAX_SIDE,
+    MAX_TEXT_ENCODER_BYTES, MAX_UNET_BYTES, MAX_VAE_BYTES, MIN_SIDE, VAE_SCALE,
+};
+
+/// Most denoising steps accepted (CWE-400).
+pub const MAX_SD_STEPS: u32 = 100;
+/// Largest classifier-free guidance scale accepted.
+pub const MAX_GUIDANCE: f64 = 20.0;
+
+/// The noise schedulers this backend runs (an allow-list; both are deterministic).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SdScheduler {
+    /// DDIM with eta = 0 (Song et al. 2021), leading spacing as in the model's own config.
+    Ddim,
+    /// UniPC, second order, Karras sigmas (Zhao et al. 2023): good pictures in 15-25 steps.
+    UniPc,
+}
+
+impl SdScheduler {
+    /// Parses `ddim` or `unipc` (anything else is refused, CWE-20).
+    pub fn parse(s: &str) -> Result<Self, String> {
+        match s {
+            "ddim" => Ok(Self::Ddim),
+            "unipc" | "uni_pc" => Ok(Self::UniPc),
+            _ => Err("scheduler-unknown".into()),
+        }
+    }
+}
+
+/// One text-to-image request.
+#[derive(Debug, Clone)]
+pub struct SdRequest<'a> {
+    /// What to draw (untrusted; cut to the CLIP window).
+    pub prompt: &'a str,
+    /// What to steer away from; empty for the unconditional embedding.
+    pub negative: &'a str,
+    /// Picture size, multiples of 64 in 64..=768.
+    pub width: u32,
+    pub height: u32,
+    /// Denoising steps, 1..=100.
+    pub steps: u32,
+    /// Classifier-free guidance scale, 1.0..=20.0 (1.0 runs the U-Net once per step, without guidance).
+    pub guidance: f64,
+    pub scheduler: SdScheduler,
+    /// Seed of the starting noise (not a secret).
+    pub seed: u64,
+}
+
+/// A per-step hook: after the (guided) noise prediction of step `i`, gets `(i, t, latents, eps)` and may return a
+/// replacement `eps` of the same shape. The NNS-7 step cache and the OGEC samplers use it. `None` changes nothing.
+pub type StepHook<'h> = &'h mut dyn FnMut(usize, usize, &Tensor, &Tensor) -> Result<Option<Tensor>, String>;
+
+/// The loaded SD 2 pipeline.
+pub struct SdPipeline {
+    tokenizer: Tokenizer,
+    bos: u32,
+    eos: u32,
+    pad: u32,
+    text_model: clip::ClipTextTransformer,
+    unet: unet_2d::UNet2DConditionModel,
+    vae: vae::AutoEncoderKL,
+    device: Device,
+    prediction: PredictionType,
+    /// `steps_offset` of the model's scheduler config (1 for SD 2.1-base).
+    steps_offset: usize,
+    /// SHA-256 of the U-Net weight file (provenance for generated media).
+    pub model_sha256: String,
+}
+
+/// `name.safetensors`, else `name.fp16.safetensors`, inside `dir/sub`.
+fn weight_file(dir: &Path, sub: &str, name: &str) -> Option<PathBuf> {
+    [format!("{name}.safetensors"), format!("{name}.fp16.safetensors")]
+        .into_iter()
+        .map(|f| dir.join(sub).join(f))
+        .find(|p| p.is_file())
+}
+
+/// Reads a small JSON config (<= 64 KiB).
+fn read_json(path: &Path) -> Result<serde_json::Value, String> {
+    let b = read_capped(path, 64 * 1024)?;
+    serde_json::from_slice(&b).map_err(|_| "config-invalid".to_string())
+}
+
+/// True when `dir` holds an SD 2 family diffusers folder this backend runs: the files are there, the U-Net is the
+/// 1024-wide cross-attention model, and the scheduler is NOT trailing-spaced (that is SD-Turbo, which
+/// `image_diffusion_candle.rs` runs with its own one-to-eight-step sampler).
+pub fn is_sd2_multistep_folder(dir: &Path) -> bool {
+    let files_ok = weight_file(dir, "text_encoder", "model").is_some()
+        && weight_file(dir, "unet", "diffusion_pytorch_model").is_some()
+        && weight_file(dir, "vae", "diffusion_pytorch_model").is_some()
+        && ["tokenizer/vocab.json", "tokenizer/merges.txt", "unet/config.json", "scheduler/scheduler_config.json"]
+            .iter()
+            .all(|f| dir.join(f).is_file());
+    if !files_ok {
+        return false;
+    }
+    let unet_ok = read_json(&dir.join("unet/config.json"))
+        .map(|v| v["cross_attention_dim"].as_u64() == Some(1024))
+        .unwrap_or(false);
+    let sched = read_json(&dir.join("scheduler/scheduler_config.json")).unwrap_or_default();
+    unet_ok && sched["timestep_spacing"].as_str() != Some("trailing")
+}
+
+/// Loads a component's weights, half or full precision, as f32 (CPU arithmetic).
+fn component(path: Option<PathBuf>, cap: u64, device: &Device, what: &str) -> Result<(VarBuilder<'static>, String), String> {
+    let path = path.ok_or_else(|| format!("{what}-weights-missing"))?;
+    let bytes = read_capped(&path, cap)?;
+    let sha = crate::media_provenance::sha256_hex(&bytes);
+    let vb = VarBuilder::from_buffered_safetensors(bytes, DType::F32, device)
+        .map_err(|_| format!("{what}-weights-invalid"))?;
+    Ok((vb, sha))
+}
+
+impl SdPipeline {
+    /// Loads a folder accepted by [`is_sd2_multistep_folder`], one component after the other.
+    ///
+    /// # Errors
+    /// A missing or oversized file, invalid weights, or a scheduler config outside the allow-list (fixed codes, no
+    /// paths echoed).
+    pub fn load(dir: &Path) -> Result<Self, String> {
+        if !is_sd2_multistep_folder(dir) {
+            return Err("not-an-sd2-multistep-folder".into());
+        }
+        let sched = read_json(&dir.join("scheduler/scheduler_config.json"))?;
+        // SECURITY: allow-list of prediction types (CWE-20, fail closed on anything else).
+        let prediction = match sched["prediction_type"].as_str().unwrap_or("epsilon") {
+            "epsilon" => PredictionType::Epsilon,
+            "v_prediction" => PredictionType::VPrediction,
+            _ => return Err("prediction-type-unsupported".into()),
+        };
+        let steps_offset = sched["steps_offset"].as_u64().unwrap_or(1).min(10) as usize;
+        let device = Device::Cpu;
+        let (tokenizer, bos, eos, pad) = build_tokenizer(dir)?;
+        let (vb, _) = component(weight_file(dir, "text_encoder", "model"), MAX_TEXT_ENCODER_BYTES, &device, "text-encoder")?;
+        let text_model = clip::ClipTextTransformer::new(vb, &clip::Config::v2_1()).map_err(e2s)?;
+        let (vb, model_sha256) =
+            component(weight_file(dir, "unet", "diffusion_pytorch_model"), MAX_UNET_BYTES, &device, "unet")?;
+        let unet = unet_2d::UNet2DConditionModel::new(vb, 4, 4, false, unet_config()).map_err(e2s)?;
+        let (vb, _) = component(weight_file(dir, "vae", "diffusion_pytorch_model"), MAX_VAE_BYTES, &device, "vae")?;
+        let vae = vae::AutoEncoderKL::new(vb, 3, 3, vae_config()).map_err(e2s)?;
+        Ok(Self { tokenizer, bos, eos, pad, text_model, unet, vae, device, prediction, steps_offset, model_sha256 })
+    }
+
+    /// CLIP tokens: BOS, the text (cut to fit), EOS, padding to 77.
+    fn tokens(&self, text: &str) -> Result<Vec<u32>, String> {
+        let enc = self.tokenizer.encode(text, false).map_err(|_| "tokenize-failed".to_string())?;
+        let mut ids = vec![self.bos];
+        ids.extend(enc.get_ids().iter().copied().take(CLIP_LEN - 2));
+        ids.push(self.eos);
+        ids.resize(CLIP_LEN, self.pad);
+        Ok(ids)
+    }
+
+    fn embed(&self, text: &str) -> Result<Tensor, String> {
+        let ids = self.tokens(text)?;
+        let t = Tensor::new(ids.as_slice(), &self.device).and_then(|t| t.unsqueeze(0)).map_err(e2s)?;
+        self.text_model.forward(&t).map_err(e2s)
+    }
+
+    /// Text-to-image. Returns RGB8 pixels.
+    pub fn generate(&self, req: &SdRequest<'_>) -> Result<Vec<u8>, String> {
+        self.generate_with_hook(req, None)
+    }
+
+    /// [`Self::generate`] with an optional per-step hook ([`StepHook`]).
+    ///
+    /// # Security
+    /// All numbers are range-checked first (CWE-20, CWE-400); a hook result of the wrong shape is refused before it
+    /// touches the latents (`step-hook-shape`).
+    pub fn generate_with_hook(&self, req: &SdRequest<'_>, mut hook: Option<StepHook<'_>>) -> Result<Vec<u8>, String> {
+        // SECURITY: CWE-20 / CWE-400 range checks before any tensor is built.
+        let (w, h) = (req.width, req.height);
+        if !(MIN_SIDE..=MAX_SIDE).contains(&w) || !(MIN_SIDE..=MAX_SIDE).contains(&h) || w % 64 != 0 || h % 64 != 0 {
+            return Err("size-out-of-range".into());
+        }
+        if req.steps == 0 || req.steps > MAX_SD_STEPS {
+            return Err("steps-out-of-range".into());
+        }
+        if !req.guidance.is_finite() || !(1.0..=MAX_GUIDANCE).contains(&req.guidance) {
+            return Err("guidance-out-of-range".into());
+        }
+        let guided = req.guidance > 1.0;
+        let cond = self.embed(req.prompt)?;
+        // Classifier-free guidance runs the U-Net on [unconditional, conditional] as one batch of two.
+        let text = if guided {
+            let uncond = self.embed(req.negative)?;
+            Tensor::cat(&[&uncond, &cond], 0).map_err(e2s)?
+        } else {
+            cond
+        };
+        let steps = req.steps as usize;
+        let mut sched = match req.scheduler {
+            SdScheduler::Ddim => DDIMSchedulerConfig {
+                prediction_type: self.prediction,
+                steps_offset: self.steps_offset,
+                timestep_spacing: TimestepSpacing::Leading,
+                eta: 0.0,
+                ..Default::default()
+            }
+            .build(steps),
+            SdScheduler::UniPc => UniPCSchedulerConfig { prediction_type: self.prediction, ..Default::default() }.build(steps),
+        }
+        .map_err(e2s)?;
+        let (lw, lh) = ((w / 8) as usize, (h / 8) as usize);
+        let mut rng = Rng(req.seed);
+        let noise: Vec<f32> = (0..4 * lw * lh).map(|_| rng.normal()).collect();
+        let mut x = (Tensor::from_vec(noise, (1, 4, lh, lw), &self.device).map_err(e2s)? * sched.init_noise_sigma())
+            .map_err(e2s)?;
+        let timesteps = sched.timesteps().to_vec();
+        for (i, &t) in timesteps.iter().enumerate() {
+            let input = if guided { Tensor::cat(&[&x, &x], 0).map_err(e2s)? } else { x.clone() };
+            let input = sched.scale_model_input(input, t).map_err(e2s)?;
+            let out = self.unet.forward(&input, t as f64, &text).map_err(e2s)?;
+            let eps = if guided {
+                let parts = out.chunk(2, 0).map_err(e2s)?;
+                let (u, c) = (&parts[0], &parts[1]);
+                (u + ((c - u).map_err(e2s)? * req.guidance).map_err(e2s)?).map_err(e2s)?
+            } else {
+                out
+            };
+            let eps = match hook.as_mut() {
+                Some(hk) => match hk(i, t, &x, &eps)? {
+                    // SECURITY: CWE-20 - the replacement must keep the shape.
+                    Some(r) if r.dims() == eps.dims() => r,
+                    Some(_) => return Err("step-hook-shape".into()),
+                    None => eps,
+                },
+                None => eps,
+            };
+            x = sched.step(&eps, t, &x).map_err(e2s)?;
+        }
+        let img = self.vae.decode(&(x / VAE_SCALE).map_err(e2s)?).map_err(e2s)?;
+        let img = ((img / 2.0).map_err(e2s)? + 0.5)
+            .and_then(|i| i.clamp(0f32, 1f32))
+            .and_then(|i| i * 255.0)
+            .and_then(|i| i.to_dtype(DType::U8))
+            .map_err(e2s)?;
+        let px = img
+            .squeeze(0)
+            .and_then(|i| i.permute((1, 2, 0)))
+            .and_then(|i| i.flatten_all())
+            .and_then(|i| i.to_vec1::<u8>())
+            .map_err(e2s)?;
+        if px.len() != (w * h * 3) as usize {
+            return Err("unexpected-image-shape".into());
+        }
+        Ok(px)
+    }
+}
+
+/// The multi-step folder to use under `models_dir`: the first (sorted) sub-folder whose name starts with `sd21`,
+/// `sd2-`, `stable-diffusion-2` and that [`is_sd2_multistep_folder`] accepts. Names only; nothing is followed outside
+/// `models_dir` (symlinked folders are skipped, CWE-59).
+pub fn find_sd2_multistep_dir(models_dir: &Path) -> Option<PathBuf> {
+    let mut names: Vec<String> = std::fs::read_dir(models_dir)
+        .ok()?
+        .flatten()
+        .filter(|e| e.file_type().map(|t| t.is_dir()).unwrap_or(false))
+        .filter_map(|e| e.file_name().into_string().ok())
+        .filter(|n| n.starts_with("sd21") || n.starts_with("sd2-") || n.starts_with("stable-diffusion-2"))
+        .collect();
+    names.sort();
+    names.into_iter().map(|n| models_dir.join(n)).find(|p| is_sd2_multistep_folder(p))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn scheduler_names_are_allow_listed() {
+        assert_eq!(SdScheduler::parse("ddim").unwrap(), SdScheduler::Ddim);
+        assert_eq!(SdScheduler::parse("unipc").unwrap(), SdScheduler::UniPc);
+        assert!(SdScheduler::parse("euler_a; rm -rf /").is_err());
+        assert!(SdScheduler::parse("").is_err());
+    }
+
+    #[test]
+    fn folder_check_refuses_partial_and_turbo_folders() {
+        let d = std::env::temp_dir().join(format!("nexus-sd2-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        for f in ["text_encoder/model.fp16.safetensors", "unet/diffusion_pytorch_model.fp16.safetensors",
+                  "vae/diffusion_pytorch_model.fp16.safetensors", "tokenizer/vocab.json", "tokenizer/merges.txt"] {
+            std::fs::create_dir_all(d.join(f).parent().unwrap()).unwrap();
+            std::fs::write(d.join(f), b"x").unwrap();
+        }
+        assert!(!is_sd2_multistep_folder(&d), "configs missing");
+        std::fs::write(d.join("unet/config.json"), br#"{"cross_attention_dim":1024}"#).unwrap();
+        std::fs::create_dir_all(d.join("scheduler")).unwrap();
+        std::fs::write(d.join("scheduler/scheduler_config.json"), br#"{"timestep_spacing":"trailing"}"#).unwrap();
+        assert!(!is_sd2_multistep_folder(&d), "trailing spacing is SD-Turbo");
+        std::fs::write(d.join("scheduler/scheduler_config.json"), br#"{"timestep_spacing":"leading"}"#).unwrap();
+        assert!(is_sd2_multistep_folder(&d));
+        std::fs::write(d.join("unet/config.json"), br#"{"cross_attention_dim":768}"#).unwrap();
+        assert!(!is_sd2_multistep_folder(&d), "SD 1.x width is not this backend");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+}

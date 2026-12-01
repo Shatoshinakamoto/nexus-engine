@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Multi-step diffusion backend behind the image gates (NRT-7)
+- **Type:** hardening (new generation path with the existing media controls)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-400, CWE-502, CWE-494, CWE-754, CWE-532
+- **Severity:** not applicable (new feature)
+- **Affected:** `crates/nexus-runtime/src/image_diffusion_sd.rs` (new), `image_produce.rs`, `image_diffusion_candle.rs` (helpers made crate-visible), `server.rs`, `scripts/real/fetch_models.py`, `scripts/real/models.lock.json`
+- **What changed:** SD 2.1-base runs natively with DDIM / UniPC and guidance. Weights are safetensors read with per-component size caps (no pickle, no mmap, no `unsafe`); the scheduler and prediction type come from allow-lists; steps 1..=100, guidance 1.0..=20.0 (NaN refused), sides 64..=768 in multiples of 64, prompt and negative prompt at most 2000 characters, each refusal named. The route sends a request here only for text-to-image and through the same consent check, prompt gate, no-classifier refusal, output gate, provenance mark and consent link as SD-Turbo. The mirror is pinned by revision and SHA-256. The prompt is never logged.
+- **Why it is secure now:** input validation and resource limits (CWE-20, CWE-400, ASVS V5.1, NIST SC-5); safe deserialisation (CWE-502); integrity-pinned download (CWE-494, NIST SI-7); fail closed on unknown configs and without an image classifier (CWE-754, NIST SC-24); no prompt logging (CWE-532, NIST AU-9).
+- **Verification:** `cargo test -p nexus-runtime --lib image_produce` with real SD 2.1-base: 7 passed; [`2026-12-01_105434Z_runtime-diffusion_169dfa6`](../HistoryTest/runs/2026-12-01_105434Z_runtime-diffusion_169dfa6/RUN.md); `tests/sd_multistep_real.rs`: [`2026-12-01_100500Z_runtime-diffusion_ebd4065`](../HistoryTest/runs/2026-12-01_100500Z_runtime-diffusion_ebd4065/RUN.md).
+
 ## 2026-12-01 — Bounds-checked picture injection (MPI-3)
 - **Type:** hardening (new engine input path)
 - **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-200, CWE-400

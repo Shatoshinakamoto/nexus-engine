@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Native multi-step diffusion in the image routes (NRT-7)
+
+### Added
+- `image_diffusion_sd.rs`: SD 2 family (SD 2.1-base) text-to-image on candle with DDIM and UniPC, classifier-free guidance, negative prompt, 1-100 steps and a per-step hook (`StepHook`) for the NNS-7 step cache and OGEC samplers. Feature page [`features/native-multistep-diffusion.md`](features/native-multistep-diffusion.md).
+- `fetch_models.py` lock entry `sd21-base` (SD 2.1-base from the pinned community mirror, CreativeML Open RAIL++-M).
+
+### Changed
+- `POST /v1/nexus/image/generate` picks the multi-step model when a request asks for more than 8 steps, `cfg_scale` above 1, a `negative_prompt` or a `sampler_name` ("DDIM" runs DDIM, other names UniPC), or when it is the only text-to-image model installed; SD-Turbo keeps the rest and all image-to-image. Same consent, prompt and output gates.
+
+### Evidence
+- [`2026-12-01_100500Z_runtime-diffusion_ebd4065`](../HistoryTest/runs/2026-12-01_100500Z_runtime-diffusion_ebd4065/RUN.md): real SD 2.1-base, both schedulers, determinism, step hook, four 512 x 512 pictures.
+- [`2026-12-01_105434Z_runtime-diffusion_169dfa6`](../HistoryTest/runs/2026-12-01_105434Z_runtime-diffusion_169dfa6/RUN.md): 7 of 7, including a real guided 12-step DDIM request through the image pipeline.
+
 ## 2026-12-01 - `nexus-stuns`: NEXUS STUN server, rendezvous directory, signed server list (SWM-2)
 
 ### Added

@@ -1,0 +1,9 @@
+
+running 1 test
+test real_deepseek_prefill_speed has been running for over 60 seconds
+real DeepSeek prefill: 59 tokens, token by token 32.82 s (0.556 s/token), batched 13.52 s (0.229 s/token), speed-up 2.4x
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 401.27s
+
+
+[exited with code 0]

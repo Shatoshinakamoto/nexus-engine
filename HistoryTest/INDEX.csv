@@ -875,6 +875,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_093636Z_runtime-mpi-families_d168672,2026-12-01T09:36:36Z,runtime-mpi-families,d168672,claude/project-thread-i2euww,cloud container,pass,1,0,0,"Injection equals a longer prompt on every family: gate off, sffn, keep, adaptive experts (after NNS-2/NNS-3 merged)"
 2026-12-01_093818Z_swarm_062173e,2026-12-01T09:38:18Z,swarm,062173e,,cloud container,pass,79,0,0,"SWM-14 transport: blob topics, full nexus-swarm suite, clippy"
 2026-12-01_093858Z_runtime-mpi-tools_6e833a9,2026-12-01T09:38:58Z,runtime-mpi-tools,6e833a9,claude/project-thread-i2euww,cloud container,pass,5,0,0,"Injection on tool-enabled streamed chats, plus the existing injection HTTP contracts"
+2026-12-01_094445Z_runtime-deepseek_aff73b8,2026-12-01T09:44:45Z,runtime-deepseek,aff73b8,,cloud container,pass,1,0,,"DeepSeek-Coder-V2-Lite prefill speed, first run (archived late)"
 2026-12-01_094858Z_runtime-cube_bb23805,2026-12-01T09:48:58Z,runtime-cube,bb23805,claude/project-thread-60hfpv,cloud container,pass,1010,0,6,RCR-5 part 2: adapter library and per-request adapters
 2026-12-01_095138Z_runtime_aff73b8,2026-12-01T09:51:38Z,runtime,aff73b8,claude/project-thread-hn5ooy,cloud container,fail,900,4,3,nexus-runtime full suite after batched DeepSeek/MoE prefill
 2026-12-01_095357Z_runtime-cube_8cbbcb2,2026-12-01T09:53:57Z,runtime-cube,8cbbcb2,claude/project-thread-60hfpv,cloud container,pass,1011,0,6,RCR-5 part 2 + RCR-15 after rebase on main (MPI-4 merged)
@@ -886,7 +887,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_100710Z_swarm_b4a28eb,2026-12-01T10:07:10Z,swarm,b4a28eb,,cloud container,pass,86,0,0,"SWM-2 nexus-stuns: binary abuse tests, rendezvous mode, signed list, full nexus-swarm suite, clippy"
 2026-12-01_100744Z_swarm_b4a28eb,2026-12-01T10:07:44Z,swarm,b4a28eb,,cloud container,pass,,,,"SWM-2 nexus-stuns static build runs unprivileged (UID 10001, no capabilities)"
 2026-12-01_101200Z_runtime-cube_de9d944,2026-12-01T10:12:00Z,runtime-cube,de9d944,claude/project-thread-60hfpv,cloud container,pass,7,0,,"RCR-3 real models: batched pass bit-identical, MoE tokens/s"
+2026-12-01_101500Z_runtime-deepseek-671b_ebd4065,2026-12-01T10:15:00Z,runtime-deepseek-671b,ebd4065,,user PC (Windows),partial,3,0,,"671B prefill profile: disk page faults, not compute, limit both paths"
 2026-12-01_101500Z_runtime-nns-moe-pc_babcc61,2026-12-01T10:15:00Z,runtime-nns-moe-pc,babcc61,claude/project-thread-d4u7oq,user PC (Windows),partial,0,1,,"Qwen3-Coder-30B-A3B expert mass over 1,024 WikiText-2 tokens (PC)"
 2026-12-01_101545Z_runtime-mpi-image_74f67ae,2026-12-01T10:15:45Z,runtime-mpi-image,74f67ae,claude/project-thread-i2euww,cloud container,pass,3,0,0,Picture injected mid-answer: synthetic equality and real Gemma 3 4B
 2026-12-01_101714Z_runtime-cube_de9d944,2026-12-01T10:17:14Z,runtime-cube,de9d944,claude/project-thread-60hfpv,cloud container,pass,1017,0,6,"RCR-3 part 1: batched MoE and model variants, full runtime suite"
 2026-12-01_104202Z_runtime-deepseek_abf0abd,2026-12-01T10:42:02Z,runtime-deepseek,abf0abd,claude/project-thread-hn5ooy,cloud container,pass,6,0,0,"Batched MLA on main's batched MoE, with forced weight prefetch: bit-identity and Lite prefill speed"
+2026-12-01_105434Z_runtime-diffusion_169dfa6,2026-12-01T10:54:34Z,runtime-diffusion,169dfa6,,cloud container,pass,7,0,0,NRT-7 multi-step diffusion through the image pipeline (unit + real SD 2.1-base)

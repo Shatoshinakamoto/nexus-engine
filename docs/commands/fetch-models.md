@@ -38,6 +38,9 @@ python3 -I scripts/real/fetch_models.py fetch whisper-tiny piper-ljspeech-medium
 # OGEC-6 (2026-12-01): parler-tts-tiny, the native in-process text-to-speech model (Apache-2.0,
 # parler-tts/parler-tts-tiny-v1, about 1 GB; no licence opt-in needed).
 python3 -I scripts/real/fetch_models.py fetch parler-tts-tiny
+# NRT-7 (2026-12-01): sd21-base, the multi-step text-to-image model (SD 2.1-base, CreativeML Open RAIL++-M, about
+# 2.6 GB, half-precision files from the pinned community mirror sd2-community/stable-diffusion-2-1-base).
+python3 -I scripts/real/fetch_models.py fetch sd21-base
 python3 -I scripts/real/fetch_models.py path smollm2-135m-instruct
 ```
 

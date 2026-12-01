@@ -79,6 +79,7 @@ pub mod hub_lookup;
 pub mod image_backend;
 pub mod image_codec;
 pub mod image_diffusion_candle;
+pub mod image_diffusion_sd;
 pub mod image_produce;
 pub mod image_video_production_backend;
 pub mod inject_routes;
