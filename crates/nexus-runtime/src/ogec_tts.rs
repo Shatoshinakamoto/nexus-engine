@@ -35,10 +35,12 @@
 
 use std::path::Path;
 
-use candle_core::{DType, Device, IndexOp, Tensor};
-use candle_nn::VarBuilder;
+use candle_core::{DType, Device, IndexOp, Module, Tensor};
+use candle_nn::{
+    embedding, layer_norm, linear_b, Activation, Embedding, LayerNorm, Linear, VarBuilder,
+};
 use candle_transformers::generation::{LogitsProcessor, Sampling};
-use candle_transformers::models::parler_tts;
+use candle_transformers::models::{dac, parler_tts, t5};
 use tokenizers::Tokenizer;
 
 use crate::audio_musicgen_candle::{AudioChunk, StreamPlan, StreamReport};
@@ -121,10 +123,225 @@ fn causal_mask(q_len: usize, kv_len: usize, device: &Device) -> candle_core::Res
     Tensor::from_slice(&mask, (q_len, kv_len), device)
 }
 
+/// One decoder attention block's weights (no biases, as in Parler-TTS).
+struct Attn {
+    q: Linear,
+    k: Linear,
+    v: Linear,
+    o: Linear,
+}
+
+impl Attn {
+    fn load(h: usize, vb: VarBuilder) -> candle_core::Result<Self> {
+        Ok(Self {
+            q: linear_b(h, h, false, vb.pp("q_proj"))?,
+            k: linear_b(h, h, false, vb.pp("k_proj"))?,
+            v: linear_b(h, h, false, vb.pp("v_proj"))?,
+            o: linear_b(h, h, false, vb.pp("out_proj"))?,
+        })
+    }
+}
+
+struct Layer {
+    sa: Attn,
+    sa_ln: LayerNorm,
+    ca: Attn,
+    ca_ln: LayerNorm,
+    fc1: Linear,
+    fc2: Linear,
+    ln: LayerNorm,
+}
+
+/// The Parler-TTS decoder, written here so that the cross-attention keys and
+/// values over the description are computed ONCE per request instead of at
+/// every step (candle 0.11.1's decoder recomputes them each step, which was
+/// about 10x the useful work per step for this model: OGEC-6b). Same weights,
+/// same operations, same order otherwise, so the logits match candle's.
+struct FastDecoder {
+    embed: Vec<Embedding>,
+    positions: Tensor,
+    layers: Vec<Layer>,
+    final_ln: LayerNorm,
+    heads_out: Vec<Linear>,
+    act: Activation,
+    heads: usize,
+    hidden: usize,
+    /// Per layer: self-attention keys and values so far (1, heads, t, d).
+    self_kv: Vec<Option<(Tensor, Tensor)>>,
+    /// Per layer: cross-attention keys and values over the description.
+    cross_kv: Vec<(Tensor, Tensor)>,
+}
+
+impl FastDecoder {
+    fn load(cfg: &parler_tts::DecoderConfig, vb: VarBuilder) -> candle_core::Result<Self> {
+        let h = cfg.hidden_size;
+        // SECURITY: CWE-20 - only the layout this code implements is accepted.
+        let kv = cfg.num_key_value_heads.unwrap_or(cfg.num_attention_heads);
+        let ckv = cfg.num_cross_attention_key_value_heads.unwrap_or(kv);
+        if cfg.rope_embeddings
+            || kv != cfg.num_attention_heads
+            || ckv != cfg.num_attention_heads
+            || cfg.num_attention_heads == 0
+            || h % cfg.num_attention_heads != 0
+        {
+            candle_core::bail!("decoder-layout-unsupported");
+        }
+        let vd = vb.pp("model.decoder");
+        let embed = (0..cfg.num_codebooks)
+            .map(|i| embedding(cfg.vocab_size + 1, h, vd.pp("embed_tokens").pp(i)))
+            .collect::<candle_core::Result<Vec<_>>>()?;
+        let positions = vd.get((cfg.max_position_embeddings, h), "embed_positions.weights")?;
+        let layers = (0..cfg.num_hidden_layers)
+            .map(|i| {
+                let l = vd.pp("layers").pp(i);
+                Ok(Layer {
+                    sa: Attn::load(h, l.pp("self_attn"))?,
+                    sa_ln: layer_norm(h, 1e-5, l.pp("self_attn_layer_norm"))?,
+                    ca: Attn::load(h, l.pp("encoder_attn"))?,
+                    ca_ln: layer_norm(h, 1e-5, l.pp("encoder_attn_layer_norm"))?,
+                    fc1: linear_b(h, cfg.ffn_dim, false, l.pp("fc1"))?,
+                    fc2: linear_b(cfg.ffn_dim, h, false, l.pp("fc2"))?,
+                    ln: layer_norm(h, 1e-5, l.pp("final_layer_norm"))?,
+                })
+            })
+            .collect::<candle_core::Result<Vec<_>>>()?;
+        let final_ln = layer_norm(h, 1e-5, vd.pp("layer_norm"))?;
+        let heads_out = (0..cfg.num_codebooks)
+            .map(|i| linear_b(h, cfg.vocab_size, false, vb.pp("lm_heads").pp(i)))
+            .collect::<candle_core::Result<Vec<_>>>()?;
+        Ok(Self {
+            embed,
+            positions,
+            layers,
+            final_ln,
+            heads_out,
+            act: cfg.activation_function,
+            heads: cfg.num_attention_heads,
+            hidden: h,
+            self_kv: Vec::new(),
+            cross_kv: Vec::new(),
+        })
+    }
+
+    /// (1, t, hidden) -> (1, heads, t, head_dim), contiguous.
+    fn split(&self, x: &Tensor) -> candle_core::Result<Tensor> {
+        let (b, t, _) = x.dims3()?;
+        x.reshape((b, t, self.heads, self.hidden / self.heads))?
+            .transpose(1, 2)?
+            .contiguous()
+    }
+
+    /// Starts a request: clears the self cache and projects the encoded
+    /// description to keys and values once per layer.
+    fn begin(&mut self, encoded: &Tensor) -> candle_core::Result<()> {
+        self.self_kv = (0..self.layers.len()).map(|_| None).collect();
+        let mut cross = Vec::with_capacity(self.layers.len());
+        for l in &self.layers {
+            cross.push((
+                self.split(&l.ca.k.forward(encoded)?)?,
+                self.split(&l.ca.v.forward(encoded)?)?,
+            ));
+        }
+        self.cross_kv = cross;
+        Ok(())
+    }
+
+    /// One attention: q (1,heads,t,d) against k, v; `mask` added when given.
+    fn attend(
+        q: &Tensor,
+        k: &Tensor,
+        v: &Tensor,
+        mask: Option<&Tensor>,
+    ) -> candle_core::Result<Tensor> {
+        let w = q.matmul(&k.t()?)?;
+        let w = match mask {
+            Some(m) => w.broadcast_add(m)?,
+            None => w,
+        };
+        candle_nn::ops::softmax_last_dim(&w)?.matmul(v)
+    }
+
+    /// Runs one step. `ids` is (1, codebooks, 1); `prompt` is the embedded
+    /// text prompt on the first step only; `pos` is the position offset.
+    /// Returns per-codebook logits for the last position.
+    fn step(
+        &mut self,
+        ids: &Tensor,
+        prompt: Option<&Tensor>,
+        pos: usize,
+    ) -> candle_core::Result<Vec<Tensor>> {
+        let (b, _, t) = ids.dims3()?;
+        let mut x = Tensor::zeros((b, t, self.hidden), DType::F32, ids.device())?;
+        for (i, e) in self.embed.iter().enumerate() {
+            x = (x + ids.i((.., i))?.apply(e)?)?;
+        }
+        if let Some(p) = prompt {
+            x = Tensor::cat(&[p, &x], 1)?;
+        }
+        let n = x.dim(1)?;
+        let mut x = x.broadcast_add(&self.positions.i(pos..pos + n)?.unsqueeze(0)?)?;
+        // A causal mask is only needed when several new positions go in at once.
+        let mask = if n > 1 {
+            Some(causal_mask(n, n, ids.device())?)
+        } else {
+            None
+        };
+        let scale = ((self.hidden / self.heads) as f64).powf(-0.5);
+        for li in 0..self.layers.len() {
+            let l = &self.layers[li];
+            // Self attention with the growing cache.
+            let hsa = x.apply(&l.sa_ln)?;
+            let q = self.split(&(l.sa.q.forward(&hsa)? * scale)?)?;
+            let k = self.split(&l.sa.k.forward(&hsa)?)?;
+            let v = self.split(&l.sa.v.forward(&hsa)?)?;
+            let (k, v) = match &self.self_kv[li] {
+                Some((pk, pv)) => (Tensor::cat(&[pk, &k], 2)?, Tensor::cat(&[pv, &v], 2)?),
+                None => (k, v),
+            };
+            let a = Self::attend(&q, &k, &v, mask.as_ref())?;
+            self.self_kv[li] = Some((k, v));
+            let l = &self.layers[li];
+            let a = a
+                .transpose(1, 2)?
+                .reshape((b, n, self.hidden))?
+                .apply(&l.sa.o)?;
+            x = (x + a)?;
+            // Cross attention over the cached description keys and values.
+            let hca = x.apply(&l.ca_ln)?;
+            let q = self.split(&(l.ca.q.forward(&hca)? * scale)?)?;
+            let (ck, cv) = &self.cross_kv[li];
+            let a = Self::attend(&q, ck, cv, None)?;
+            let a = a
+                .transpose(1, 2)?
+                .reshape((b, n, self.hidden))?
+                .apply(&l.ca.o)?;
+            x = (x + a)?;
+            // Feed-forward.
+            let f = x
+                .apply(&l.ln)?
+                .apply(&l.fc1)?
+                .apply(&self.act)?
+                .apply(&l.fc2)?;
+            x = (x + f)?;
+        }
+        let last = x.apply(&self.final_ln)?.i((.., n - 1..n, ..))?;
+        self.heads_out
+            .iter()
+            .map(|h| last.apply(h)?.squeeze(1)?.squeeze(0))
+            .collect()
+    }
+}
+
 /// The loaded model.
 pub struct ParlerTts {
     tokenizer: Tokenizer,
-    model: parler_tts::Model,
+    text_encoder: t5::T5EncoderModel,
+    enc_to_dec_proj: Option<Linear>,
+    embed_prompts: Embedding,
+    decoder: FastDecoder,
+    audio: dac::Model,
+    start_id: u32,
+    pad_id: u32,
     num_codebooks: usize,
     device: Device,
     /// SHA-256 of the weights file, for the provenance mark.
@@ -163,11 +380,41 @@ impl ParlerTts {
         let model_sha256 = crate::media_provenance::sha256_hex(&bytes);
         let vb = VarBuilder::from_buffered_safetensors(bytes, DType::F32, &device)
             .map_err(|_| "weights-invalid".to_string())?;
-        let model = parler_tts::Model::new(&cfg, vb)
-            .map_err(|e| format!("model-load-failed:{}", e2s(e)))?;
+        // The same tensor names as candle's `parler_tts::Model::new`.
+        let fail = |e: candle_core::Error| format!("model-load-failed:{}", e2s(e));
+        let text_encoder =
+            t5::T5EncoderModel::load(vb.pp("text_encoder"), &cfg.text_encoder).map_err(fail)?;
+        let enc_to_dec_proj = if cfg.text_encoder.d_model != cfg.decoder.hidden_size {
+            Some(
+                linear_b(
+                    cfg.text_encoder.d_model,
+                    cfg.decoder.hidden_size,
+                    true,
+                    vb.pp("enc_to_dec_proj"),
+                )
+                .map_err(fail)?,
+            )
+        } else {
+            None
+        };
+        let embed_prompts = embedding(
+            cfg.vocab_size,
+            cfg.decoder.hidden_size,
+            vb.pp("embed_prompts"),
+        )
+        .map_err(fail)?;
+        let decoder = FastDecoder::load(&cfg.decoder, vb.pp("decoder")).map_err(fail)?;
+        let audio =
+            dac::Model::new(&cfg.audio_encoder, vb.pp("audio_encoder.model")).map_err(fail)?;
         Ok(Self {
             tokenizer,
-            model,
+            text_encoder,
+            enc_to_dec_proj,
+            embed_prompts,
+            decoder,
+            audio,
+            start_id: cfg.decoder_start_token_id,
+            pad_id: cfg.pad_token_id,
             num_codebooks: cfg.decoder.num_codebooks,
             device,
             model_sha256,
@@ -248,18 +495,17 @@ impl ParlerTts {
         };
         let mut lp = LogitsProcessor::from_sampling(seed, sampling);
 
-        let m = &mut self.model;
-        m.decoder.clear_kv_cache();
-        m.text_encoder.clear_kv_cache();
-        let encoded = m.text_encoder.forward(&desc_tokens).map_err(e2s)?;
-        let encoded = match m.enc_to_dec_proj.as_ref() {
+        self.text_encoder.clear_kv_cache();
+        let encoded = self.text_encoder.forward(&desc_tokens).map_err(e2s)?;
+        let encoded = match self.enc_to_dec_proj.as_ref() {
             None => encoded,
             Some(p) => encoded.apply(p).map_err(e2s)?,
         };
-        let prompt_hs = prompt_tokens.apply(&m.embed_prompts).map_err(e2s)?;
+        let prompt_hs = prompt_tokens.apply(&self.embed_prompts).map_err(e2s)?;
         let prompt_len = prompt_hs.dim(1).map_err(e2s)?;
-        let start_id = m.decoder_start_token_id;
-        let pad_id = m.pad_token_id;
+        // Cross-attention keys and values once per request (OGEC-6b).
+        self.decoder.begin(&encoded).map_err(e2s)?;
+        let (start_id, pad_id) = (self.start_id, self.pad_id);
         let mut cur = vec![start_id; ncb];
         // per_cb[k][f] = token of codebook k for frame f (delay already undone).
         let mut per_cb: Vec<Vec<u32>> = vec![Vec::new(); ncb];
@@ -283,25 +529,14 @@ impl ParlerTts {
             } else {
                 (None, step + prompt_len)
             };
-            let mask = if pos == 0 {
-                causal_mask(prompt_len + 1, prompt_len + 1, &self.device)
-            } else {
-                causal_mask(1, pos + 1, &self.device)
-            }
-            .map_err(e2s)?;
-            let logits = self
-                .model
-                .decoder
-                .forward(&input, phs, Some(&mask), &encoded, None, pos)
-                .map_err(e2s)?;
+            let logits = self.decoder.step(&input, phs, pos).map_err(e2s)?;
             for (k, l) in logits.iter().enumerate() {
                 // The delay pattern: codebook k starts k steps late.
                 if k > step {
                     break;
                 }
                 if cur[k] != pad_id {
-                    let row = l.i((0, l.dim(1).map_err(e2s)? - 1)).map_err(e2s)?;
-                    cur[k] = lp.sample(&row).map_err(e2s)?;
+                    cur[k] = lp.sample(l).map_err(e2s)?;
                 }
             }
             report.decoder_steps += 1;
@@ -381,7 +616,7 @@ impl ParlerTts {
             codes.extend_from_slice(&row[left..right]);
         }
         let codes = Tensor::from_vec(codes, (1, per_cb.len(), n), &self.device).map_err(e2s)?;
-        let wav = self.model.audio_encoder.decode_codes(&codes).map_err(e2s)?;
+        let wav = self.audio.decode_codes(&codes).map_err(e2s)?;
         let samples = wav
             .flatten_all()
             .and_then(|t| t.to_vec1::<f32>())
@@ -450,6 +685,74 @@ mod tests {
         assert!(!is_parler_folder(&dir));
         assert_eq!(ParlerTts::load(&dir).err().unwrap(), "not-a-parler-folder");
         std::fs::remove_dir_all(&dir).ok();
+    }
+
+    /// OGEC-6b: the cached-cross-attention decoder must give the same speech
+    /// as candle's own `parler_tts::Model::generate` (same seed, greedy and
+    /// sampled). Runs only when NEXUS_PARLER_DIR points at the installed model.
+    #[test]
+    fn live_fast_decoder_matches_candle_generate() {
+        let Ok(dir) = std::env::var("NEXUS_PARLER_DIR") else {
+            return;
+        };
+        let dir = Path::new(&dir);
+        let mut tts = ParlerTts::load(dir).unwrap();
+        let cfg: parler_tts::Config =
+            serde_json::from_slice(&std::fs::read(dir.join("config.json")).unwrap()).unwrap();
+        let vb = VarBuilder::from_buffered_safetensors(
+            std::fs::read(dir.join("model.safetensors")).unwrap(),
+            DType::F32,
+            &Device::Cpu,
+        )
+        .unwrap();
+        let mut reference = parler_tts::Model::new(&cfg, vb).unwrap();
+        let text = "Good morning, everyone.";
+        for (seed, temp) in [(5u64, 0.0f64), (11, 1.0)] {
+            let mut ours = Vec::new();
+            tts.generate_streaming(
+                text,
+                "",
+                seed,
+                temp,
+                10.0,
+                StreamPlan::whole_clip(),
+                &mut |c| {
+                    ours.extend(c.samples);
+                    true
+                },
+            )
+            .unwrap();
+            let sampling = if temp <= 1e-4 {
+                Sampling::ArgMax
+            } else {
+                Sampling::TopK {
+                    k: TOP_K,
+                    temperature: temp,
+                }
+            };
+            let p = tts.tokens(text, MAX_TEXT_TOKENS).unwrap();
+            let d = tts
+                .tokens(DEFAULT_DESCRIPTION, MAX_DESCRIPTION_TOKENS)
+                .unwrap();
+            let max_steps =
+                (10.0 * SAMPLE_RATE as f64 / SAMPLES_PER_FRAME as f64).ceil() as usize + 9;
+            let codes = reference
+                .generate(
+                    &p,
+                    &d,
+                    LogitsProcessor::from_sampling(seed, sampling),
+                    max_steps,
+                )
+                .unwrap();
+            let per_cb: Vec<Vec<u32>> = codes.to_vec2::<u32>().unwrap();
+            let n = complete_frames(&per_cb);
+            let theirs = tts
+                .decode_window(&per_cb, 0, n, n, &StreamPlan::whole_clip())
+                .unwrap();
+            assert_eq!(ours.len(), theirs.len(), "seed {seed}");
+            let diff = ours.iter().zip(&theirs).filter(|(a, b)| a != b).count();
+            assert_eq!(diff, 0, "seed {seed}: {diff} samples differ");
+        }
     }
 
     /// Runs only when NEXUS_PARLER_DIR points at the installed model.
