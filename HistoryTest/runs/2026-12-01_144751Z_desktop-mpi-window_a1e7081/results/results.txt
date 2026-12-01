@@ -1,0 +1,6 @@
+model qwen2.5-0.5b-instruct-q8_0.gguf (675710816 bytes); ports proxy 64343, runtime 64344, gateway 64345, ollama 64346
+1 ok, 17116 ms: proxy:running, runtime:running
+2 FAIL, 32817 ms: at the click the button was shown and enabled and the reply was writing; then toast "The reply stopped / upstream stream failed"; turns You(88) > Assistant(181)
+3 ok, 30433 ms: 17 views opened without page errors
+Screens (kept on the PC, A:\nexus-tests\ct-mpi-out2\screens): mpi-02-after.png shows two turns only; the assistant reply "1 2 3 ... 24 2" is cut mid-number with a red "upstream stream failed" box and Retry; stats "18 -> 293 tokens (+275 engine prefix)"; the added message is still in the composer.
+driver.log was empty; no service logs in the work folder.
