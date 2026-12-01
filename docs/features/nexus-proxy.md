@@ -67,6 +67,16 @@ It serves as the active execution gateway for Track 1, embedding:
 
 ---
 
+### Mid-prompt injection (MPI-11, 2026-12-01)
+
+A streamed `/api/chat` with `"nexus_inject": true` stays open for added user turns:
+`POST /api/nexus/sessions/{id}/inject` (alias `/v1/nexus/sessions/{id}/inject`, body `{"content", "as"}`). Models the
+NEXUS runtime serves get `native` injection (relayed to the runtime, whose id the proxy keeps private); every other
+upstream gets `restart` (the proxy drops the upstream stream, appends the partial answer and the user turn, and
+re-prompts into the same client response), labelled in `x-nexus-inject-mode`, the first line, `nexus_injected`
+lines and the final line. Mock mode refuses the flag. Details and security controls:
+[`mid-prompt-injection.md`](mid-prompt-injection.md).
+
 ## 3. How It Is Secure
 
 - **Loopback Binding & Local CORS**: Default binding is restricted strictly to `127.0.0.1:11435` (`CWE-668`), and `localhost_cors_middleware` allows only local UI origins while exposing `x-nexus-*` telemetry headers.

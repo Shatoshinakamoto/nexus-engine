@@ -53,17 +53,17 @@ Legend: **native** = the runtime itself continues the running computation with t
 
 | Runtime / path | Model types | Status 2026-12-01 | Mode | How | Where in code | Task |
 |---|---|---|---|---|---|---|
-| Native engine, dense decoder | Llama, Qwen, Mistral, Gemma 2/3, Phi, Granite, GLM, Falcon | session + HTTP done (RCR-4); markers only ChatML / Llama 3 | native | delta prefill at the next step | `engine.rs` `GenSession`, `tokenizer.rs` | `MPI-1` markers |
+| Native engine, dense decoder | Llama, Qwen, Mistral, Gemma 2/3, Phi, Granite, GLM, Falcon | done; markers for every structured template (MPI-1) | native | delta prefill at the next step | `engine.rs` `GenSession`, `tokenizer.rs` | `MPI-1` markers |
 | Native engine, MoE | Mixtral, Qwen MoE, DeepSeek MoE | inherits `GenSession`; no MoE-specific test | native | same; router runs on injected tokens like prompt tokens | `engine.rs` | `MPI-2` tests |
 | Native engine, DeepSeek MLA | DeepSeek V2 / V3 / R1 | inherits; untested | native | absorbed-MLA KV append | `engine.rs` | `MPI-2` |
 | Native engine, Mamba / Mamba-2 | Mamba | done on fixtures (RCR-4) | native, append-only | recurrent state advances over injected tokens; undo needs `RCR-6` snapshots | `engine.rs` | `MPI-2` real run |
-| Native engine, hybrid | Jamba-style, LFM2, Granite 4 hybrid | done on fixtures (hybrid) | native, append-only | as dense + SSM | `engine.rs` | `MPI-2` |
-| Native engine, vision chat | Gemma 3 + SigLIP | refused with pictures | native | text injection into an image chat (the picture is already in KV); new `inject_image` puts a picture's soft tokens at the next positions through `forward_embeddings_block` | `engine.rs` `GenSession`, `server.rs` | `MPI-3` |
+| Native engine, hybrid | Jamba-style, LFM2, Granite 4 hybrid | done on fixtures; real Granite 4.0 H 350M follows an injection | native, append-only | as dense + SSM | `engine.rs` | `MPI-2` |
+| Native engine, vision chat | Gemma 3 + SigLIP | text injection done (MPI-3 part); `inject_image` open | native | text injection into an image chat (the picture is already in KV); new `inject_image` puts a picture's soft tokens at the next positions through `forward_embeddings_block` | `engine.rs` `GenSession`, `server.rs` | `MPI-3` |
 | Native engine, tool calls | Hermes / Qwen tools | refused with tools | native | tool-call parsing runs on the final text, so injection is allowed when the stream is not buffered for tool parsing; buffered tool streams stay refused with a named error | `server.rs` | `MPI-4` |
-| Runtime HTTP `/api/chat` (Ollama shape) | all text | missing | native | same flag `nexus_inject`, first NDJSON line carries `nexus_session` | `server.rs` `handle_api_chat` | `MPI-5` |
-| Runtime HTTP `/api/generate` | all text | missing | native | raw text injection only (no turns) | `server.rs` | `MPI-5` |
+| Runtime HTTP `/api/chat` (Ollama shape) | all text | done (MPI-5) | native | same flag `nexus_inject`, first NDJSON line carries `nexus_session` | `server.rs` `handle_api_chat` | `MPI-5` |
+| Runtime HTTP `/api/generate` | all text | done (MPI-5) | native | raw text injection only (no turns) | `server.rs` | `MPI-5` |
 | `.nxm` / `.nexus` loading | all | inherits (one `NexusEngine`) | native | no format-specific code | `lib.rs` `load_universal` | `MPI-2` test |
-| Direct GGUF / safetensors (NFL) | all the engine runs | inherits | native | direct loads build the same engine | `direct_load.rs` | `MPI-2` test on a direct GGUF |
+| Direct GGUF / safetensors (NFL) | all the engine runs | done: real runs load GGUF directly (zero-copy Q8_0, transcoded Q4_K_M) | native | direct loads build the same engine | `direct_load.rs` | `MPI-2` test on a direct GGUF |
 | Neuro-Synaptic Runtime + `.nxn` | gated dense FFN | inherits (gates sit in `run_dense_mlp_block`) | native | injected tokens pass the same gates; exact-reuse caches (NNS-4) must key on token content | `neuro_gate.rs` (read only) | `MPI-6` test with gates on |
 | Rubik's Cube sliced ring | all | session level done | native | injection lands at a slice-sweep boundary | `cube.rs`, `serving.rs` | (RCR) |
 | Speculative decoding | prompt-lookup | handled: drafts are planned after injection | native | `apply_injection` runs before sampling and drafting | `engine.rs` | covered |
@@ -74,9 +74,9 @@ Legend: **native** = the runtime itself continues the running computation with t
 | TTS (Piper worker today, native Kokoro-class later) | TTS | missing | adapted | append text to the speaking queue between sentences; "replace" cancels the rest (barge-in) | `speech_synthesize.rs`, cortex OGEC-5 | `MPI-9` |
 | Audio-in LLMs (NRT-8, planned) | Qwen2-Audio class | planned | native | as vision: audio soft tokens at the next positions | `engine.rs` | after NRT-8 |
 | Omnimodal generative cortex (OGEC) | all generators | planned by the cortex thread | native for text, adapted for media | cortex samplers drain the same `media_inject.rs` mailbox; barge-in = `RunningRequest::cancel` + mailbox | cortex modules | `MPI-10` (cortex thread builds the drain) |
-| Middleware proxy, runtime upstream | models the native runtime lists | missing | native (passthrough) | proxy forwards `nexus_inject`, keeps its own session id, relays `inject` to the runtime | `nexus-proxy` `routes/chat.rs`, new `routes/inject.rs` | `MPI-11` |
-| Middleware proxy, Ollama / other upstream | anything Ollama serves | missing | adapted (`restart`) | proxy aborts the upstream stream, appends the partial assistant text and the injected user turn, re-opens the stream; Ollama's prompt cache usually reuses the shared prefix | `nexus-proxy` `routes/inject.rs` | `MPI-11` |
-| Desktop chat (`claude-rust` shell + `claude-ui`) | through the proxy | missing | as the proxy reports | "Add to running answer" box while streaming; shows `native` or `restart` | `core/src/chat.rs`, `views/Chat.tsx`, `lib/chat.ts` | `MPI-12` |
+| Middleware proxy, runtime upstream | models the native runtime lists | done (MPI-11) | native (passthrough) | proxy forwards `nexus_inject`, keeps its own session id, relays `inject` to the runtime | `nexus-proxy` `routes/chat.rs`, new `routes/inject.rs` | `MPI-11` |
+| Middleware proxy, Ollama / other upstream | anything Ollama serves | done (MPI-11) | adapted (`restart`) | proxy aborts the upstream stream, appends the partial assistant text and the injected user turn, re-opens the stream; Ollama's prompt cache usually reuses the shared prefix | `nexus-proxy` `routes/inject.rs` | `MPI-11` |
+| Desktop chat (`claude-rust` shell + `claude-ui`) | through the proxy | done, click-through open (MPI-12) | as the proxy reports | "Add to running answer" box while streaming; shows `native` or `restart` | `core/src/chat.rs`, `views/Chat.tsx`, `lib/chat.ts` | `MPI-12` |
 
 ---
 
@@ -96,19 +96,19 @@ Legend: **native** = the runtime itself continues the running computation with t
 
 | Id | Task | Acceptance | Status |
 |---|---|---|---|
-| `MPI-0` | This plan, the matrix, and coordination with the Rubik's Cube, Neuro-Synaptic, cortex, native runtime and formats threads. | Plan merged. | in progress |
-| `MPI-1` | Turn markers for Gemma 2/3, Phi 3/4, Mistral (`[INST]`), Granite, GLM-4, DeepSeek, gpt-oss Harmony. | Fixture test per template: injected ids equal the template's own rendering of the longer conversation. Real run on at least one non-ChatML model. | planned |
+| `MPI-0` | This plan, the matrix, and coordination with the Rubik's Cube, Neuro-Synaptic, cortex, native runtime and formats threads. | Plan merged. | done (#379) |
+| `MPI-1` | Turn markers for Gemma 2/3, Phi 3/4, Mistral (`[INST]`), Granite, GLM-4, DeepSeek, gpt-oss Harmony. | Fixture test per template: injected ids equal the template's own rendering of the longer conversation. Real run on at least one non-ChatML model. | done: derived from each structured renderer; real Granite 4 H, Gemma 3, Qwen 2.5 follow the injection |
 | `MPI-2` | Per-family injection tests: MoE, DeepSeek MLA, LFM2, adapters, direct-loaded GGUF vs `.nxm`. Real runs on DeepSeek-V2-Lite and a Mamba/hybrid model. | Bit-identical to a longer prompt on fixtures; real model changes course. | planned |
-| `MPI-3` | Vision: allow text injection into picture chats; `GenSession::inject_image`. | Real Gemma 3 4B describes a second picture injected mid-answer. | planned |
+| `MPI-3` | Vision: allow text injection into picture chats; `GenSession::inject_image`. | Real Gemma 3 4B describes a second picture injected mid-answer. | part done: text injection into picture chats; `inject_image` open |
 | `MPI-4` | Tools: allow injection on tool-enabled streams that are not buffered; named refusal otherwise. | Test both cases. | planned |
-| `MPI-5` | `nexus_inject` on the runtime's `/api/chat` and `/api/generate`. | Same output as `/v1/chat/completions` for the same injection point. | planned |
+| `MPI-5` | `nexus_inject` on the runtime's `/api/chat` and `/api/generate`. | Same output as `/v1/chat/completions` for the same injection point. | done |
 | `MPI-6` | Neuro-Synaptic: injection with an `.nxn` gate profile equals a longer prompt with the same profile. | Fixture test; real Qwen run with gates on. | planned |
 | `MPI-7` | `media_inject.rs` mailbox + `POST /v1/nexus/jobs/{id}/inject` for media jobs; SD-Turbo step-loop drain (after the cortex thread's step hook merges). | Real SD-Turbo image changes with an injection at step 2 of 4 vs none. | planned |
 | `MPI-8` | MusicGen conditioning switch at frame-group boundaries (after cortex OGEC-4). | Real MusicGen small run differs after the switch point only. | planned |
 | `MPI-9` | TTS append / replace between sentences. | Real voice output includes the appended sentence. | planned |
 | `MPI-10` | Cortex integration: cortex samplers and barge-in use the mailbox (built by the cortex thread). | Cortex thread's acceptance. | planned |
-| `MPI-11` | Proxy: native passthrough for runtime models, `restart` adaptation for Ollama. | Tests with a fake upstream for both; real run through the proxy to the runtime and to Ollama. | planned |
-| `MPI-12` | Desktop: shell `chat.inject`, UI box under a streaming answer, mode badge. | Click-through on cloud and the owner's PC (A:). | planned |
+| `MPI-11` | Proxy: native passthrough for runtime models, `restart` adaptation for Ollama. | Tests with a fake upstream for both; real run through the proxy to the runtime and to Ollama. | done: native passthrough + labelled restart, fake-upstream tests; real proxy run open |
+| `MPI-12` | Desktop: shell `chat.inject`, UI box under a streaming answer, mode badge. | Click-through on cloud and the owner's PC (A:). | part done: shell `chat.inject` + UI **Add to answer**; click-through on cloud and PC open |
 
 Order: `MPI-5` and `MPI-1` first (they unblock the proxy and desktop on real models), then `MPI-11`, `MPI-12`,
 `MPI-2`, `MPI-3`, `MPI-4`, `MPI-6`, then the media rows as the cortex thread's hooks land.
@@ -145,3 +145,4 @@ Order: `MPI-5` and `MPI-1` first (they unblock the proxy and desktop on real mod
 | Date | Task | Result | Evidence |
 |---|---|---|---|
 | 2026-12-01 | `MPI-0` | Plan and matrix written from a code audit of every runtime path. | this file |
+| 2026-12-01 | `MPI-1`, `MPI-5`, `MPI-3` part, `MPI-11`, `MPI-12` part | Derived user-turn markers for every structured template (fixed: Granite 4 shares the Llama 3 pre-tokenizer and got no markers); `nexus_inject` on `/api/chat` and `/api/generate`; injection in picture chats; proxy native/restart; desktop **Add to answer**. Real Granite 4.0 H 350M, Gemma 3 270M, Qwen 2.5 0.5B (Q8_0 zero-copy and Q4_K_M transcoded) all answer "DONE" after an injected user turn. | [`runtime-mpi`](../../HistoryTest/runs/2026-12-01_022523Z_runtime-mpi_8ac6673/RUN.md), [runtime 949 passed](../../HistoryTest/runs/2026-12-01_022344Z_runtime_8ac6673/RUN.md), [proxy 66](../../HistoryTest/runs/2026-12-01_022516Z_proxy_8ac6673/RUN.md), [shell 184](../../HistoryTest/runs/2026-12-01_022004Z_claude-rust_8ac6673/RUN.md), [UI 205](../../HistoryTest/runs/2026-12-01_022010Z_claude-ui_8ac6673/RUN.md) |

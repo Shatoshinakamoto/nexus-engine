@@ -803,3 +803,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_020156Z_runtime_19ecffb,2026-12-01T02:01:56Z,runtime,19ecffb,claude/project-thread-d4u7oq,cloud container,pass,13,0,0,"NNS-4 follow-up: caches off by default, real models and unit tests"
 2026-12-01_020223Z_runtime-cube_89b4a7b,2026-12-01T02:02:23Z,runtime-cube,89b4a7b,claude/project-thread-60hfpv,cloud container,pass,831,0,6,RCR-4: cancel for batched requests
 2026-12-01_020535Z_runtime-cube_77fec8c,2026-12-01T02:05:35Z,runtime-cube,77fec8c,claude/project-thread-60hfpv,cloud container,pass,836,0,6,RCR-4 cancel after rebase on main (NNS-4 merged)
+2026-12-01_021840Z_runtime_8ac6673,2026-12-01T02:18:40Z,runtime,8ac6673,claude/project-thread-i2euww,cloud container,fail,766,1,3,nexus-runtime full suite after MPI-1/3/5 on merged main
+2026-12-01_022004Z_claude-rust_8ac6673,2026-12-01T02:20:04Z,claude-rust,8ac6673,claude/project-thread-i2euww,cloud container,pass,184,0,0,claude-rust-core suite with chat.inject (MPI-12)
+2026-12-01_022010Z_claude-ui_8ac6673,2026-12-01T02:20:10Z,claude-ui,8ac6673,claude/project-thread-i2euww,cloud container,pass,205,0,1,claude-ui tests and typecheck with Add to answer (MPI-12)
+2026-12-01_022334Z_runtime_8ac6673,2026-12-01T02:23:34Z,runtime,8ac6673,claude/project-thread-i2euww,cloud container,pass,1,0,0,Re-run of the one failing sandboxed converter test
+2026-12-01_022344Z_runtime_8ac6673,2026-12-01T02:23:44Z,runtime,8ac6673,claude/project-thread-i2euww,cloud container,pass,949,0,6,"nexus-runtime full suite, every target (no-fail-fast), MPI branch on merged main"
+2026-12-01_022516Z_proxy_8ac6673,2026-12-01T02:25:16Z,proxy,8ac6673,claude/project-thread-i2euww,cloud container,pass,66,0,0,nexus-proxy full suite with mid-prompt injection (MPI-11)
+2026-12-01_022523Z_runtime-mpi_8ac6673,2026-12-01T02:25:23Z,runtime-mpi,8ac6673,claude/project-thread-i2euww,cloud container,pass,1,0,0,Real models follow an injected user turn (MPI-1/MPI-2)

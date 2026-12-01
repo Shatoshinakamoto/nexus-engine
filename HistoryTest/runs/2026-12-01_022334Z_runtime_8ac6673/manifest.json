@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3667c58b015d22e214b8f771bb5ba0bd122ff902d62d708490c44844c7d98a1c",
+   "size": 1664
+  },
+  "command.txt": {
+   "sha256": "60166866dd5aa820e1f52137838d175fbbf212ac7b81b054a4bda81cb5a0b2cb",
+   "size": 130
+  },
+  "environment.md": {
+   "sha256": "833824d625826ea2c8bed2c8d6c69bfbd8e2846051ce45b531c7a3dff8b17eb4",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "656095521a564323a9feeb894a9e3fc27064f7069737866758c18109b147beac",
+   "size": 361
+  },
+  "results/summary.txt": {
+   "sha256": "93de2f1fe342b8c0da2dfee198c254b5e0bf62124c2f129ea12ba36e2d38c351",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e9a29038a8dcd2a887d1d0b2939f8f77f23ab7f7c14e8aba0b7b9fd7e4dc391a",
+  "run_id": "2026-12-01_022010Z_claude-ui_8ac6673"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "claude/project-thread-i2euww",
+  "collected_utc": "",
+  "commit": "8ac6673bf55eb796352040ca473aa76ee31bd0d0",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T02:23:34Z",
+  "dirty": true,
+  "duration_s": 0.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_022334Z_runtime_8ac6673",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "MPI mid-prompt injection",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Re-run of the one failing sandboxed converter test",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "833837bcb9570273964a1a4e358ea71a2d4e2e69c7b7db1a2d289c4ae3aedc9b",
+   "size": 1964
+  },
+  "command.txt": {
+   "sha256": "04b7f5d6a33647d7407b408a7a451ac95bd7cb90517db7045e664f597f2bfbb3",
+   "size": 139
+  },
+  "environment.md": {
+   "sha256": "e2826a6a556e36f15e473c8bbbbc227294d1cceff36a5ccd887dfe51162ab6c0",
+   "size": 234
+  },
+  "logs/output.log": {
+   "sha256": "a9b6d05af9b4ed8ec923ef2571a52d0079115449e8cac74203026be23f2519bb",
+   "size": 1308
+  },
+  "results/summary.txt": {
+   "sha256": "29f5b608f1859d5ec079d3b4d96f68a09ecdf8c97366712fab84b06b4d205fc7",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "121e4dafcb29f79e6cbe77869776e2b787e8f4ee7447ead83f7783521deae70e",
+  "run_id": "2026-12-01_022516Z_proxy_8ac6673"
+ },
+ "run": {
+  "area": "runtime-mpi",
+  "branch_or_pr": "claude/project-thread-i2euww",
+  "collected_utc": "",
+  "commit": "8ac6673bf55eb796352040ca473aa76ee31bd0d0",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T02:25:23Z",
+  "dirty": true,
+  "duration_s": 18.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_022523Z_runtime-mpi_8ac6673",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "MPI-mid-prompt-injection",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Real models follow an injected user turn (MPI-1/MPI-2)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

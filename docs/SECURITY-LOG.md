@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Mid-prompt injection through the proxy and the desktop (MPI-11, MPI-12)
+- **Type:** hardening (new capability designed fail-closed)
+- **CVE / CWE / advisory:** none; CWE-74, CWE-330, CWE-639, CWE-204, CWE-613, CWE-400, CWE-918, CWE-20
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-proxy/src/routes/inject.rs` (new), `routes/chat.rs`, `server.rs`; `crates/nexus-runtime/src/server.rs`, `mid_prompt.rs` (new), `tokenizer.rs`; `claude-rust/core/src/chat.rs`, `bridge.rs`, `methods.rs`, `limits.rs`; `claude-ui` bridge and chat
+- **What changed:** injection ids are 128-bit OS-CSPRNG capabilities with an allow-listed format and a uniform 404, removed when the stream ends; the proxy issues its own ids and keeps the runtime's, and the desktop shell keeps the proxy's (the window only names its stream). Content is capped at 32 KiB at every layer and encoded as text (markers only from the vocabulary or renderer); registries, queues, restarts, line and partial-answer sizes are bounded. The proxy injects only into the upstream that served the stream and honours the offline switch. `restart` mode is labelled everywhere. New bridge method `chat.inject` has its own 97 KiB payload cap.
+- **Why it is secure now:** deny-by-default capability per stream (NIST AC-3), bounded resources (SC-5), no client-chosen URLs (SC-7), input validation (SI-10), OWASP LLM01 marker forgery tested. Accepted gap: the proxy has no content gate, so text relayed to Ollama is not moderated by NEXUS (unchanged from ordinary prompts); runtime-served models gate injected text.
+- **Verification:** marker-forgery checks on real models [`2026-12-01_022523Z_runtime-mpi_8ac6673`](../HistoryTest/runs/2026-12-01_022523Z_runtime-mpi_8ac6673/RUN.md); id, cap and capability-hiding tests in [`2026-12-01_022344Z_runtime_8ac6673`](../HistoryTest/runs/2026-12-01_022344Z_runtime_8ac6673/RUN.md), [`2026-12-01_022516Z_proxy_8ac6673`](../HistoryTest/runs/2026-12-01_022516Z_proxy_8ac6673/RUN.md), [`2026-12-01_022004Z_claude-rust_8ac6673`](../HistoryTest/runs/2026-12-01_022004Z_claude-rust_8ac6673/RUN.md).
+
 ## 2026-12-01 — Reuse caches off by default (correction to NNS-4)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-208, CWE-200, CWE-20
