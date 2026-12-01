@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "630a941410f0636637fb279c9a9a33fb3a6a6dcf9ead01dd3042e1707595d9c3",
+   "size": 1438
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "c06e5a6a24d5ac0a9c229ea665ee356e9c7cdced8dc551329731153097c495c0",
+   "size": 128
+  },
+  "logs/ui426.log": {
+   "sha256": "3b358ef4f73841f464241ce3b20e86b1b31fd705ac25187b8f0110a3ca483bd3",
+   "size": 42359
+  },
+  "results/summary.txt": {
+   "sha256": "ed8667bfc0079ce160bea40f6397837d5d2f91a8ba359692b979d18b683e9d3c",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6153e4aa72ce977ecfd06dc65ddd47000b7bd2e452791d489a7215b30dd98ffe",
+  "run_id": "2026-12-01_112700Z_runtime-nns-moe-pc_babcc61"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "426",
+  "collected_utc": "2026-12-01T14:52:11Z",
+  "commit": "dd9be6fcadf7e8a4240b7d804f5782fd4adffcb0",
+  "count_unit": "",
+  "date_utc": "2026-12-01T14:52:11Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_145211Z_claude-ui_dd9be6f",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 209,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NNS-3 longer-text expert mass",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-ui tests after the Speed tab hint change",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

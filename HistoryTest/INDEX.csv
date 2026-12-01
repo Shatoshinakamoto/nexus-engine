@@ -915,3 +915,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_111133Z_runtime-mpi-regress_062489a,2026-12-01T11:11:33Z,runtime-mpi-regress,062489a,claude/project-thread-i2euww,cloud container,pass,17,0,0,Injection regression tests after the picture mailbox change
 2026-12-01_112040Z_desktop-mpi-window_4488bba,2026-12-01T11:20:40Z,desktop-mpi-window,4488bba,,user PC (Windows),fail,2,1,0,MPI-12 Add to answer in the real NEXUS Desktop window on Windows (--mpi-only)
 2026-12-01_112700Z_runtime-nns-moe-pc_babcc61,2026-12-01T11:27:00Z,runtime-nns-moe-pc,babcc61,claude/project-thread-d4u7oq,user PC (Windows),pass,1,0,,"Qwen3-Coder-30B-A3B expert mass over 1,024 WikiText-2 tokens (PC, re-run)"
+2026-12-01_145211Z_claude-ui_dd9be6f,2026-12-01T14:52:11Z,claude-ui,dd9be6f,426,cloud container,pass,209,0,1,claude-ui tests after the Speed tab hint change
