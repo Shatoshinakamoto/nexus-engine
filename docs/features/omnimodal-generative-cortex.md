@@ -1,4 +1,4 @@
-# Omnimodal generative cortex: tiled and tiny decoding, patch-convergence profiler (OGEC-1, OGEC-2)
+# Omnimodal generative cortex: tiled and tiny decoding, patch-convergence profiler, streaming music (OGEC-1, OGEC-2, OGEC-4)
 
 *Added 2026-12-01. Plan: [`docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md`](../roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md).
 Spec: [`omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md`](../architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md).*
@@ -14,6 +14,9 @@ This page covers the first two measured pieces:
   so a small machine can decode large pictures and stream cheap previews.
 - **`OGEC-2`**: a per-patch convergence profiler for few-step samplers, which measures the spec's "lateral
   inhibition patch freezing" claim on real SD-Turbo runs before any kernel is built for it.
+- **`OGEC-4`**: `MusicGen::generate_streaming` hands out audio in chunks while later frames are still being
+  generated, with a sample-offset timestamp on each chunk and cancel between chunks. `generate()` is now the
+  one-chunk case of the same code and its output is byte-identical to before.
 
 ## 2. How it works
 
@@ -36,6 +39,12 @@ flowchart LR
   last computed prediction, which is what a token-skipping model would compute. `frozen_share()` is the fraction of
   patch-steps such a model could skip.
 
+- `MusicGen::generate_streaming(prompt, seconds, seed, temperature, top_k, StreamPlan { chunk_frames, context_frames, lookahead_frames }, on_chunk)`:
+  a 20 ms codec frame is complete three decoder steps after its first codebook (delay pattern). Every
+  `chunk_frames` complete frames, EnCodec decodes them with `context_frames` already-sent frames on the left and
+  `lookahead_frames` on the right, and only the new samples are emitted as an `AudioChunk { first_frame,
+  sample_offset, samples, elapsed_ms, last }`. `on_chunk` returning `false` stops generation before the next step.
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
@@ -44,6 +53,7 @@ flowchart LR
 | Oversized inputs exhausting memory | `MAX_TINY_DECODER_BYTES`, `MAX_LATENT_SIDE`, `TileSpec::validate` (tile 8..=256, overlap < tile/2), checked multiplications | CWE-400, CWE-190, NIST SC-5 |
 | Malformed tensors from a hook | replacement predictions of another shape are refused (`step-hook-shape`); profiler checks shape per step | CWE-20 |
 | Bypassing the content gate with previews | rule `OGEC-SR-1`: no preview or partial output leaves the server before the gate passes it; the step hook and tiny decoder are not exposed over HTTP | plan section 8 |
+| Unbounded streaming state | `StreamPlan::validate`: chunk 0 or 5..=500 frames, context and lookahead at most 250 frames; clip 1..=30 s as before | CWE-400, CWE-20 |
 | Leaking prompts | nothing in these modules logs prompts or pixels | CWE-532 |
 | Licence misuse | SD-Turbo and MusicGen fetched only with `--accept-licence` (owner OK 2026-12-01 for cloud tests), never bundled; SD VAE and TAESD are MIT | UNX-LEG |
 
@@ -62,9 +72,14 @@ OGEC_RUNS=1 python3 tests/real/runtime/ogec_decode_measure.py --bench target/rel
 # OGEC-2: needs SD-Turbo (licence opt-in)
 python3 scripts/real/fetch_models.py fetch sd-turbo --accept-licence sd-turbo --dest ~/models
 target/release/examples/ogec_patch_profile ~/models/sd-turbo /tmp/ogec2 4 2 512 0.05,0.1,0.2 -- "a red fox in snow, photo"
+
+# OGEC-4: needs MusicGen small (licence opt-in)
+python3 scripts/real/fetch_models.py fetch musicgen-small --accept-licence musicgen-small --dest ~/models
+cargo build --release -p nexus-runtime --example ogec_music_stream
+target/release/examples/ogec_music_stream ~/models/musicgen-small /tmp/ogec4 8 42 25:100:5 -- "calm piano melody"
 ```
 
-In code: `decode_tiled(&latents, TileSpec { tile: 32, overlap: 8 }, |t| vae_decode(t))`, `TinyDecoder::load(path)?.decode(&latents)`.
+In code: `decode_tiled(&latents, TileSpec { tile: 32, overlap: 8 }, |t| vae_decode(t))`, `TinyDecoder::load(path)?.decode(&latents)`, `mg.generate_streaming(prompt, 8.0, 42, 1.0, 250, StreamPlan { chunk_frames: 25, context_frames: 100, lookahead_frames: 5 }, &mut |chunk| { play(&chunk.samples); true })`.
 
 ## 5. Dependencies
 
@@ -77,6 +92,8 @@ Model files: `stabilityai/sd-vae-ft-mse` (MIT), `madebyollin/taesd` (MIT), pinne
   Planned fix `OGEC-1b` (shared group-norm statistics).
 - Tiled decoding is slower than a full decode because overlaps are decoded twice.
 - The tiny decoder is lower quality than the full VAE; it is meant for previews and streaming.
+- MusicGen streaming is approximate: chunked decoding differs slightly from decoding the whole clip (measured), and
+  on CPU generation is slower than real time, so playback pauses between chunks.
 - Freezing patches saves compute only in token-skipping models (diffusion transformers); SD-Turbo's U-Net still
   computes every position. The profiler measures the opportunity, not a speed-up.
 
@@ -98,4 +115,7 @@ Model files: `stabilityai/sd-vae-ft-mse` (MIT), `madebyollin/taesd` (MIT), pinne
 - `OGEC-2` profiler: [`2026-12-01_022748Z_runtime-ogec_37b67ad`](../../HistoryTest/runs/2026-12-01_022748Z_runtime-ogec_37b67ad/RUN.md)
   and the visual review [`2026-12-01_024614Z_runtime-ogec_37b67ad`](../../HistoryTest/runs/2026-12-01_024614Z_runtime-ogec_37b67ad/RUN.md).
   Patch predictions change more at later steps, so few patches freeze early; plan section 9.2.
-- Unit tests: `ogec_decode::tests` (6) and `ogec_sampler::tests` (5), run in the suite archived with the PR.
+- `OGEC-4` streaming: [`2026-12-01_031251Z_runtime-ogec_c843874`](../../HistoryTest/runs/2026-12-01_031251Z_runtime-ogec_c843874/RUN.md):
+  first audio about 4 s instead of 75 s for an 8 s clip; 2 s of left context keeps the joined stream within 27-28 dB
+  of the one-shot decode. Unchanged `generate()`: [`2026-12-01_031242Z_runtime-ogec_c843874`](../../HistoryTest/runs/2026-12-01_031242Z_runtime-ogec_c843874/RUN.md).
+- Unit tests: `ogec_decode::tests` (6), `ogec_sampler::tests` (5), `audio_musicgen_candle::tests::stream_plan_is_validated`, run in the suite archived with the PR.

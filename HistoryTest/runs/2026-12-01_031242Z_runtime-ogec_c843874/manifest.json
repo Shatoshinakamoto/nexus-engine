@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2b51f6cda5eacc61e96322baff43bcce0d8505c7cfb9fc537ad999823f31d487",
+   "size": 1924
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "6fe1b34cfd5e789d423a35bce1cc62a66e947968f28eb9e725dc205cc4a90e85",
+   "size": 131
+  },
+  "results/summary.txt": {
+   "sha256": "8871461e299266d45d0c2f379fdff6b0763e85997dedf3be35883a210ff5889a",
+   "size": 267
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8794ab1734a7b78ac982ff60c2cc6b39da1ffd028087c2d8d58564946dedcbc3",
+  "run_id": "2026-12-01_024712Z_runtime_c6d6f04"
+ },
+ "run": {
+  "area": "runtime-ogec",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-01T03:12:42Z",
+  "commit": "c8438748955aae5abad8cfac617f83f8a1349720",
+  "count_unit": "",
+  "date_utc": "2026-12-01T03:12:42Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_031242Z_runtime-ogec_c843874",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "OGEC-4",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MusicGen generate() output unchanged by the streaming refactor (byte-identical WAV)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

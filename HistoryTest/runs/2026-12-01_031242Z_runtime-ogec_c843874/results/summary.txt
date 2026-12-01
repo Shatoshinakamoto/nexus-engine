@@ -1,0 +1,11 @@
+id: 2026-12-01_031242Z_runtime-ogec_c843874
+verdict: pass
+verdict_reason: not recorded
+passed: 2
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: c8438748955aae5abad8cfac617f83f8a1349720
+machine: cloud
