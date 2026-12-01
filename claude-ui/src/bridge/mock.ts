@@ -1108,6 +1108,10 @@ export function createMockBridge(): Bridge {
           emit({ type: "chat", event: { streamId, type: "done", stats: { promptTokens: null, completionTokens: null, totalMs: null } } });
         }
       },
+      // The demo replies are canned text, so they never offer mid-prompt injection (no "inject-ready" event).
+      async inject() {
+        return { ok: false, error: "Demo replies do not take added messages." };
+      },
     },
     models: {
       scan: () => delay({ roots: [{ path: "~/models", exists: true, error: null }, { path: "~/.cache/nexus/models", exists: true, error: null }, { path: "~/.cache/huggingface/hub", exists: true, error: null }, { path: "~/.ollama/models", exists: true, error: null }, { path: "~/.lmstudio/models", exists: false, error: null }], models: MODELS, truncated: false }, 300),

@@ -1,6 +1,6 @@
 //! File: claude-rust/core/src/methods.rs
 //!
-//! Purpose: the allow-lists of the bridge contract: the 50 bridge method names (claude-ui
+//! Purpose: the allow-lists of the bridge contract: the 51 bridge method names (claude-ui
 //! `src/bridge/methods.ts`), the proxy and runtime actions and which of them are sensitive, and the vault slot
 //! names (claude-ui `src/bridge/types.ts`). `tests/parity.rs` checks every list against the TypeScript one.
 //! Inputs/outputs: constants and lookups.
@@ -11,7 +11,7 @@
 //! Dependencies: none.
 
 /// Every bridge method the window may call, in the TypeScript order.
-pub const BRIDGE_METHODS: [&str; 50] = [
+pub const BRIDGE_METHODS: [&str; 51] = [
     "app.info",
     "app.openExternal",
     "app.diagnostics",
@@ -25,6 +25,8 @@ pub const BRIDGE_METHODS: [&str; 50] = [
     "runtime.call",
     "chat.start",
     "chat.cancel",
+    // Mid-prompt injection (MPI-12, 2026-12-01): add a user turn to a reply that is still streaming.
+    "chat.inject",
     "models.scan",
     "models.pull",
     "catalog.search",

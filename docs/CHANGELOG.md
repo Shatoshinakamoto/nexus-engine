@@ -17,6 +17,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Evidence
 - Unit tests [`2026-12-01_022427Z_runtime_12d05b9`](../HistoryTest/runs/2026-12-01_022427Z_runtime_12d05b9/RUN.md); Qwen2.5 0.5B profile, suggested `sffn=0.7` at +1.5 % perplexity, refusals checked [`2026-12-01_022832Z_runtime_12d05b9`](../HistoryTest/runs/2026-12-01_022832Z_runtime_12d05b9/RUN.md).
 
+## 2026-12-01 - Mid-prompt injection tested on every native family and with the gate on (MPI-2, MPI-6)
+
+### Added
+- `crates/nexus-runtime/tests/mpi_inject_families.rs`: an injected delta equals a longer prompt on dense, packed MoE GGUF, MoE safetensors, DeepSeek V2/V3, Mamba, hybrid and direct GGUF / safetensors loads, with the Neuro-Synaptic gate off, at `sffn=0.6` and at `keep=0.5` ([run](../HistoryTest/runs/2026-12-01_023030Z_runtime-mpi-families_e8cca59/RUN.md)).
+
+## 2026-12-01 - Mid-prompt injection on more runtimes, the proxy and the desktop (MPI-1, MPI-5, MPI-11, MPI-12)
+
+### Added
+- User-turn injection for every structured chat template (Gemma 2/3, Gemma 4, Granite, GLM-4, Phi 3/4, Harmony, Codestral/Mistral, Llama 3.2, Qwen3-Coder), derived from each template's own renderer (`tokenizer.rs` `turn_injection_by_rendering`).
+- `"nexus_inject": true` on the runtime's `/api/chat` and `/api/generate` streams; injection in chats with pictures (`mid_prompt.rs`: `generate_injectable`, `generate_chat_images_injectable`).
+- `nexus-proxy`: `POST /api/nexus/sessions/{id}/inject` (alias `/v1/...`); `native` passthrough to the runtime and labelled `restart` (cancel and resume) for Ollama (`routes/inject.rs`).
+- Desktop: shell method `chat.inject`, events `inject-ready` / `injected`; chat **Add to answer** button with a mode badge.
+- Tests: `tests/mpi_inject_http.rs`, `tests/mpi_inject_real.rs`, tokenizer and proxy unit tests, shell test, UI bridge test. Feature page [`features/mid-prompt-injection.md`](features/mid-prompt-injection.md).
+
+### Fixed
+- Granite 4 (and any model sharing the Llama 3 pre-tokenizer without Llama 3 header tokens) got no user-turn injection: the Llama 3 branch returned early instead of falling through.
+
 ## 2026-12-01 - Reuse caches off by default (NNS-4 follow-up)
 
 ### Changed

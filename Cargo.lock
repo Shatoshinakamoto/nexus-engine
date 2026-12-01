@@ -1945,6 +1945,7 @@ dependencies = [
  "axum",
  "clap",
  "futures-util",
+ "getrandom 0.2.17",
  "hex",
  "nexus-airlock",
  "nexus-p2p-profile",

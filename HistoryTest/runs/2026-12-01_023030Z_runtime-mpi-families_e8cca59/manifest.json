@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ce49443cdfc3b90507a5d97921e54425548fc05956ada8479c293f5657b017a3",
+   "size": 1950
+  },
+  "command.txt": {
+   "sha256": "820fa17fdd53053faab3903f44aab2fa8ee3f892f09371aade46942e04a3b356",
+   "size": 133
+  },
+  "environment.md": {
+   "sha256": "0b06d861a1fdf88dd3539e5bf0e2a5002facc4ce26e9f3b2ceae8d2a49f36fc8",
+   "size": 210
+  },
+  "logs/output.log": {
+   "sha256": "b1b88e9b4d69112228b2586f19b5d953435b56f20649966f0f3bb086dfaca83e",
+   "size": 1813
+  },
+  "results/summary.txt": {
+   "sha256": "e2530d259b94340a0810e27bf7717e3ec709dca1bee5eaa147723a8e703229ef",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "83377f4cf2aef0e2757f1f85315ac4cfb832d367553727d644ae59ce8090ec59",
+  "run_id": "2026-12-01_022523Z_runtime-mpi_8ac6673"
+ },
+ "run": {
+  "area": "runtime-mpi-families",
+  "branch_or_pr": "claude/project-thread-i2euww",
+  "collected_utc": "",
+  "commit": "e8cca591d34fa6c5f6e561e4e2383fd639418437",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T02:30:30Z",
+  "dirty": false,
+  "duration_s": 2.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_023030Z_runtime-mpi-families_e8cca59",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "MPI-2/MPI-6",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Mid-prompt injection equals a longer prompt for every native family, with the Neuro-Synaptic gate off and on",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -9,6 +9,7 @@ pub mod airlock;
 pub mod chat;
 pub mod embed;
 pub mod health;
+pub mod inject;
 pub mod offline;
 pub mod state;
 pub mod tags;

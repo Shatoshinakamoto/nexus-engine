@@ -1,0 +1,11 @@
+id: 2026-12-01_023030Z_runtime-mpi-families_e8cca59
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 2.2
+commit: e8cca591d34fa6c5f6e561e4e2383fd639418437
+machine: cloud
