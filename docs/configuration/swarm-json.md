@@ -1,0 +1,72 @@
+# Configuration: `swarm.json`
+
+The peer swarm settings (feature page: [`features/peer-swarm.md`](../features/peer-swarm.md); command:
+[`commands/swarm.md`](../commands/swarm.md)). Read by `crates/nexus-swarm/src/settings.rs`; served by
+`crates/nexus-runtime/src/swarm_api.rs`. Plan row `SWM-5`.
+
+## Location and load order
+
+| Source | Location | Notes |
+|---|---|---|
+| Built-in default | everything off | used when the file is missing |
+| Settings file | `NEXUS_SWARM_SETTINGS` if set; else `swarm.json` in the growth-limits folder (`%APPDATA%\nexus\` on Windows, `$XDG_CONFIG_HOME/nexus/` or `~/.config/nexus/` elsewhere) | `--settings` on the command overrides |
+| Node key | `swarm/identity.pk8` next to the settings file | created by `swarm identity`; private |
+
+The file is read at every command and request, so changes apply without a restart. A file that is not a regular
+file, is over 64 KiB, has an unknown key or breaks a rule below is an error, and the swarm is treated as **off**
+(fail closed). Writes are atomic (temp file, then rename). Format: JSON (no comments), so the keys are documented
+here. No key holds a secret.
+
+## Keys
+
+| Key | Type | Default | Allowed | Required | Description | Security impact |
+|---|---|---|---|---|---|---|
+| `version` | integer | `1` | `1` | no | File format version | Other values are refused |
+| `enabled` | bool | `false` | | no | Master switch | Needs `consent_version` = current; off means nothing is sent (CISA Secure by Design, NIST CM-7) |
+| `consent_version` | integer | `0` | `0`, `1` | no | Consent version the user accepted | Bumped when the consent text changes, which turns the swarm off until accepted again |
+| `lan_listen` | bool | `true` | | no | Answer discovery on the local network | Local network only; only when `enabled` |
+| `seed` | bool | `true` | | no | Upload verified slices of allowed models | Bounded by `max_upload_kbps` and `max_disk_mb`; only when `enabled` |
+| `share_nxn` | bool | `false` | | no | Share `.nxn` containers | Off by default |
+| `share_nxu` | bool | `false` | | no | Share signed `.nxu` updates | Off by default |
+| `inference.enabled` | bool | `false` | | no | Shared inference stages | **Peers see prompts** |
+| `inference.peers` | string | `"trusted"` | `"trusted"`, `"all"` | no | Who may share inference | `"all"` trusts any authenticated peer: warning + audit event (`SWM-D7`) |
+| `training.enabled` | bool | `false` | | no | Swarm training | **Peers see training data** |
+| `training.peers` | string | `"trusted"` | `"trusted"`, `"all"` | no | Who may share training | As above |
+| `stun_servers` | list of `host:port` | the list in [`nexus-stun-servers.md`](../files/nexus-stun-servers.md) | at most 16 | no | NEXUS STUN servers (separate from P2P-AI) | They see your public IP when the swarm is on |
+| `rendezvous` | list of `host:port` | `[]` | at most 16 | no | Rendezvous servers (used from `SWM-7`) | Empty means LAN and STUN only |
+| `trusted_peers` | list of node ids | `[]` | 64 lowercase hex, at most 256 | no | Peers trusted for shared compute | Add only ids you got from the person directly |
+| `port` | integer | `0` | 0 to 65535 | no | Swarm UDP port (`0` = pick one) | Used from `SWM-6` |
+| `max_disk_mb` | integer | `51200` | 0 to 104857600 | no | Disk the swarm may use for slices | Bounds storage use (CWE-400) |
+| `max_upload_kbps` | integer | `20000` | 1 or more | no | Upload cap | Bounds bandwidth use (CWE-400) |
+
+Even with `enabled: true`, OGEC stages are only advertised when the OGEC gate reports ready, and every capability is
+also checked against the peer scope at request time (`SWM-SR-7`, `SWM-SR-9`). Consent and switch changes are security events (`SWM-SR-10`).
+
+## Kill switch
+
+`nexus-runtime swarm kill` or `POST /v1/nexus/swarm/kill` stops swarm activity in the running process at once and
+saves `enabled: false`. Turning the swarm on again with consent releases it.
+
+## Complete example
+
+```json
+{
+  "version": 1,
+  "enabled": true,
+  "consent_version": 1,
+  "lan_listen": true,
+  "seed": true,
+  "share_nxn": false,
+  "share_nxu": false,
+  "inference": { "enabled": true, "peers": "trusted" },
+  "training": { "enabled": false, "peers": "trusted" },
+  "stun_servers": ["stun.cloudflare.com:3478", "stun.l.google.com:19302", "stun1.l.google.com:19302"],
+  "rendezvous": [],
+  "trusted_peers": ["0000000000000000000000000000000000000000000000000000000000000000"],
+  "port": 0,
+  "max_disk_mb": 51200,
+  "max_upload_kbps": 20000
+}
+```
+
+(The trusted peer above is a placeholder, not a real node.)

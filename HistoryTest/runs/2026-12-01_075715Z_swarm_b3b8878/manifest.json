@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6c1f8ad62c69691372133b7404ab7e4ff62c8cd486b5e0cd19aa8e0aeb4870d4",
+   "size": 1870
+  },
+  "command.txt": {
+   "sha256": "07bacbf8e543f9f147a837f0562ae765546736a4d917cee2f69a7bde7a2633f5",
+   "size": 313
+  },
+  "environment.md": {
+   "sha256": "20110a0a5b1adc7f5ad8499102be2622ab024cc8855af7cd92c30ec41332a477",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "563e858374cf66cc00521ea2244c258b799473a3a1a064d02eb41c21cc234f4f",
+   "size": 4030
+  },
+  "results/summary.txt": {
+   "sha256": "1363cfc25dbd5b43dced2ccbc614aa41a743ffff2ed4c27616032713a51cbf69",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cf9398ff4851790eaf9797404860c09427cf47648f76f36b838de3202f5ec9bc",
+  "run_id": "2026-12-01_073523Z_swarm_d009259"
+ },
+ "run": {
+  "area": "swarm",
+  "branch_or_pr": "claude/project-thread-u4polm",
+  "collected_utc": "",
+  "commit": "b3b887846db6ee092d40d7b8af6e7f36135f6c46",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T07:57:15Z",
+  "dirty": false,
+  "duration_s": 3.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_075715Z_swarm_b3b8878",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 47,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SWM-5 swarm settings, consent, kill switch, routes and CLI",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

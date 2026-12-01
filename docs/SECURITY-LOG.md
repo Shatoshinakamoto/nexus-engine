@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Swarm opt-in consent, peer scope and kill switch (SWM-5)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-306, CWE-915, CWE-20, CWE-1188, CWE-200
+- **Severity:** not applicable (new feature, deny by default)
+- **Affected:** `crates/nexus-swarm/src/settings.rs`, `crates/nexus-runtime/src/swarm_api.rs`, `server.rs` (routes, management prefix), `main.rs` (`swarm` command)
+- **What changed:** every swarm switch is off until the user accepts the current consent version; a strict `swarm.json` (size cap, regular file, unknown keys and malformed host:port / node ids refused; a broken file means off); token-guarded POST routes that may change only listed switches (trusted peers, STUN list and limits are file/CLI only); an `all peers` scope for shared inference and training that the owner asked for, off by default, with a warning and an audit event; a kill switch that stops in-process activity before saving `enabled: false`; consent, switch, trust and kill changes recorded as security events.
+- **Why it is secure now:** deny by default and explicit consent (CISA Secure by Design; NIST CM-7, AC-8), management authentication (NIST AC-3, CWE-306), mass-assignment prevention (CWE-915), fail-secure stop (NIST SC-24), audit (NIST AU-2, AU-3; `SWM-SR-10`). Accepted risk: with `all` scope any authenticated NEXUS peer can see the prompts or training data it computes on (owner decision, `SWM-D7`).
+- **Verification:** `cargo test -p nexus-swarm`, `cargo test -p nexus-runtime --test swarm_routes` and the route predicate test: 47 of 47 passed; [`2026-12-01_075715Z_swarm_b3b8878`](../HistoryTest/runs/2026-12-01_075715Z_swarm_b3b8878/RUN.md).
+
 ## 2026-12-01 — Content-addressed swarm slices and a strict manifest decoder (SWM-4)
 - **Type:** hardening (new untrusted-input parser designed fail-closed)
 - **CVE / CWE / advisory:** none; CWE-345, CWE-494, CWE-20, CWE-190, CWE-400, CWE-789

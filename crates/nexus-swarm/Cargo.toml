@@ -22,6 +22,8 @@ ring.workspace = true
 thiserror.workspace = true
 # Signed adverts (SWM-3): JSON parsing of untrusted envelopes; canonical output is written by envelope.rs.
 serde_json.workspace = true
+# Swarm settings file (SWM-5): typed, deny_unknown_fields.
+serde.workspace = true
 # Node ids, swarm ids and signatures are carried as lowercase hex.
 hex.workspace = true
 # SHA-256 for slice hashes, manifest digests and swarm ids (SWM-4).

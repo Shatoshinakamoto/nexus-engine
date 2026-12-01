@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Swarm settings, consent, kill switch, routes and CLI (SWM-5)
+
+### Added
+- `nexus_swarm::settings`: `swarm.json` (everything off until the current consent version is accepted; inference and
+  training sharing each with peer scope `trusted` or `all`; STUN list, rendezvous list, trusted peers, port, disk and
+  upload caps) and a process-wide kill switch. Docs: [`configuration/swarm-json.md`](configuration/swarm-json.md).
+- Routes `GET /v1/nexus/swarm/status`, `GET/POST /v1/nexus/swarm/settings`, `POST /v1/nexus/swarm/kill` (POSTs need
+  the management token) in `nexus_runtime::swarm_api`.
+- `nexus-runtime swarm status | consent | enable --accept | disable | kill | set | trust | stun | identity`. Docs:
+  [`commands/swarm.md`](commands/swarm.md). Environment variable `NEXUS_SWARM_SETTINGS`.
+
+### Evidence
+- [`2026-12-01_075715Z_swarm_b3b8878`](../HistoryTest/runs/2026-12-01_075715Z_swarm_b3b8878/RUN.md): 47 of 47 tests, including the real server and CLI end to end.
+
 ## 2026-12-01 - Swarm slice manifests and swarm ids (SWM-4)
 
 ### Added

@@ -114,3 +114,9 @@ variables in this version.
 | `NEXUS_NNS_NXN` | nexus-runtime, when a `.nexus` / `.nxm` model loads | unset (off) | `off`, `auto` (the `<model file>.nxn` sidecar), or a path ([`.nxn` page](../features/neuro-synaptic-nxn.md)) | Loads a signed gate profile; untrusted, tampered or wrong-model files are refused with one warning and the model loads without it. Never turns the gate on. |
 | `NEXUS_NNS_NXN_TRUST` | same | unset | comma-separated 16-hex-character key ids | Extra signers trusted for auto-loading, on top of this installation's update key (if its file exists). Widens trust (NIST AC-3): list only verified keys. One malformed entry ignores the whole list (fail closed). |
 | `NEXUS_ASR_SKIP_SILENT` | nexus-runtime, when a Whisper model loads | unset | `1` | Skips 30-second windows with no speech; can drop very quiet speech, so opt-in. |
+
+## Added 2026-12-01 (peer swarm)
+
+| Variable | Read by | Default | Meaning | Security note |
+|---|---|---|---|---|
+| `NEXUS_SWARM_SETTINGS` | `nexus-runtime swarm`, runtime server swarm routes | unset (per-user `swarm.json`) | peer swarm settings ([`swarm-json.md`](swarm-json.md)) | everything off until consent; a broken file means off (fail closed); the node key sits in `swarm/` next to it |
