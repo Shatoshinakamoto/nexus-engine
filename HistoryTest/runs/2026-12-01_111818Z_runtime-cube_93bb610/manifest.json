@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "30fe8b4bfaf23b30a390cc36efe02bb090f0dc949670b722eb52817e38ac99c9",
+   "size": 2319
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "0c09bfa6130fd616c72c472b0386f36f0bf017048a0693ad23575071102062c8",
+   "size": 131
+  },
+  "logs/fold_real.log": {
+   "sha256": "65db18f64725df46784ad2337983325a2dae01ed438a4ddd7b0847cb915b5d48",
+   "size": 2912
+  },
+  "results/summary.txt": {
+   "sha256": "11a3a5782687de0fe17caef2042aead6f39841c710b7d019cd197a35e01aecfd",
+   "size": 228
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3ba870f9e45893d9cb73bfc051938e6e96445a7cf3437daa5fcfe1ec33a651f9",
+  "run_id": "2026-12-01_105504Z_runtime-cube_95c6738"
+ },
+ "run": {
+  "area": "runtime-cube",
+  "branch_or_pr": "claude/project-thread-60hfpv",
+  "collected_utc": "2026-12-01T11:18:18Z",
+  "commit": "93bb6101",
+  "count_unit": "",
+  "date_utc": "2026-12-01T11:18:18Z",
+  "dirty": false,
+  "duration_s": 661.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_111818Z_runtime-cube_93bb610",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "RCR-8 cube folding",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RCR-8 early-exit self-speculation on real models (Qwen 2.5 0.5B, Gemma 2 2B, Granite 3 MoE)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

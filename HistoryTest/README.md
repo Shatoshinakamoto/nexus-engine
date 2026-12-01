@@ -159,8 +159,11 @@ runs.
 |---|---|---|---|---|
 | 2026-12-01 14:57:26 | proxy-mpi-stream-real | `353a60d` | pass | [Real proxy + native runtime: an injected reply runs past the 30 s upstream timeout](runs/2026-12-01_145726Z_proxy-mpi-stream-real_353a60d/RUN.md) |
 | 2026-12-01 14:55:33 | proxy-mpi-stream | `353a60d` | pass | [nexus-proxy library tests after the injectable-stream timeout fix](runs/2026-12-01_145533Z_proxy-mpi-stream_353a60d/RUN.md) |
+| 2026-12-01 14:48:20 | runtime-cube | `82b4e9f` | pass | [nexus-runtime full suite with RCR-8 after rebase on main](runs/2026-12-01_144820Z_runtime-cube_82b4e9f/RUN.md) |
 | 2026-12-01 14:47:51 | desktop-mpi-window | `a1e7081` | fail | [MPI-12 Add to answer in the real NEXUS Desktop window on Windows, re-run with the hardened check](runs/2026-12-01_144751Z_desktop-mpi-window_a1e7081/RUN.md) |
 | 2026-12-01 11:20:40 | desktop-mpi-window | `4488bba` | fail | [MPI-12 Add to answer in the real NEXUS Desktop window on Windows (--mpi-only)](runs/2026-12-01_112040Z_desktop-mpi-window_4488bba/RUN.md) |
+| 2026-12-01 11:18:24 | runtime-cube | `93bb610` | pass | [nexus-runtime full test suite with RCR-8 early-exit drafts](runs/2026-12-01_111824Z_runtime-cube_93bb610/RUN.md) |
+| 2026-12-01 11:18:18 | runtime-cube | `93bb610` | pass | [RCR-8 early-exit self-speculation on real models (Qwen 2.5 0.5B, Gemma 2 2B, Granite 3 MoE)](runs/2026-12-01_111818Z_runtime-cube_93bb610/RUN.md) |
 | 2026-12-01 11:11:33 | runtime-mpi-regress | `062489a` | pass | [Injection regression tests after the picture mailbox change](runs/2026-12-01_111133Z_runtime-mpi-regress_062489a/RUN.md) |
 | 2026-12-01 11:11:13 | runtime-lib | `062489a` | pass | [nexus-runtime library tests after DeepSeek-V2 chat format and picture mailbox](runs/2026-12-01_111113Z_runtime-lib_062489a/RUN.md) |
 | 2026-12-01 11:07:49 | runtime-mpi-image-http | `062489a` | pass | [Pictures injected into running streams over HTTP (MPI-3), synthetic + real Gemma 3 4B](runs/2026-12-01_110749Z_runtime-mpi-image-http_062489a/RUN.md) |
