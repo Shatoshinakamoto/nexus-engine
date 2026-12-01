@@ -71,6 +71,8 @@
               <li><strong>nexus-runtime</strong> — the native inference runtime and server.</li>
               <li><strong>nexus-detect</strong> — the inspect-and-tag pipeline (sniff, fingerprint, Tag Records).</li>
               <li><strong>weight-compiler</strong> — the Python quantisation and fidelity research.</li>
+              <li><strong>nexus-swarm</strong> — the STUN peering stack, node identity, signed adverts and the capability gate.</li>
+              <li><strong>nexus-p2p-profile</strong> — the opt-in P2P-AI backend gate (tokens, fresh sessions, deny-by-default).</li>
             </ul></div>
           </div>
 
@@ -90,6 +92,9 @@
             <div class="mini"><h4>Direct load &amp; retrieval</h4><p>Load local model files directly (NFL-1); hybrid FTS5 + vector retrieval with settings and resolution.</p></div>
             <div class="mini"><h4>Training &amp; growth</h4><p>Passive training schedule and outcome log, bounded growth limits, grow jobs.</p></div>
             <div class="mini"><h4>Sweeps &amp; production</h4><p>Slice sweeps with coverage certificates; governed production records, verification and EU export.</p></div>
+            <div class="mini"><h4>Swarm &amp; STUN</h4><p>NEXUS's own STUN stack, node identity, signed adverts and a capability gate for automatic peering and model-slice swarms.</p></div>
+            <div class="mini"><h4>P2P-AI profile</h4><p>An opt-in gate that makes a service a model backend for a P2P-AI node: bearer tokens, fresh sessions, deny-by-default routes.</p></div>
+            <div class="mini"><h4>Flow traces &amp; tool calling</h4><p>OpenAI tool calling on the runtime, deterministic flow orchestration, multi-copy trace viewing and speculative decoding.</p></div>
             <div class="mini"><h4>Desktop</h4><p>16-view Tauri 2 + React app, first-run wizard, approvals inbox, offline mode, installers.</p></div>
           </div>
 
@@ -189,7 +194,11 @@
             <div class="gloss-item"><dt>Production record</dt><dd>The provenance record (<code>ProductionRecordV1</code>) written for produced models and artefacts.</dd></div>
             <div class="gloss-item"><dt>Safeguard core</dt><dd>The set of media rules that must never be switchable — provenance marks, written consent, safety blocks.</dd></div>
             <div class="gloss-item"><dt>Supervisor</dt><dd>The runtime component that starts, watches, stops and sweeps long-running helper processes.</dd></div>
+            <div class="gloss-item"><dt>STUN</dt><dd>The protocol a node uses to learn its own public address through a NAT; NEXUS implements its own RFC 8489 STUN stack in <code>nexus-swarm</code>.</dd></div>
+            <div class="gloss-item"><dt>Swarm</dt><dd>A group of NEXUS nodes that have found each other and agreed, opt-in, to share model slices and run sliced inference or training across peers.</dd></div>
             <div class="gloss-item"><dt>Sweep</dt><dd>Cutting a corpus into slices and working through them to answer a question, with a coverage certificate.</dd></div>
+            <div class="gloss-item"><dt>P2P-AI profile</dt><dd>An opt-in gate that turns a NEXUS service into a model backend for a P2P-AI node, keeping each caller's data apart.</dd></div>
+            <div class="gloss-item"><dt>Speculative decoding</dt><dd>A draft-and-verify sampling scheme that provably preserves the exact target distribution while skipping rejected tokens.</dd></div>
             <div class="gloss-item"><dt>Ternary quantisation</dt><dd>1.58-bit (−1, 0, +1) weight packing, with Absmean round-to-nearest and zero-skipping kernels.</dd></div>
             <div class="gloss-item"><dt>ToolCard</dt><dd>The compact, capability-tagged record a tool is compiled into for routing and injection.</dd></div>
             <div class="gloss-item"><dt>Working memory</dt><dd>The ~500-word budgeted context the packer maintains, with a deterministic six-section prefix.</dd></div>

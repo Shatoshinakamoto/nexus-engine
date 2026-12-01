@@ -141,6 +141,41 @@
           '  [ <span class="k">id</span>: <span class="s">"rec_2"</span>, <span class="k">kind</span>: <span class="s">"audio"</span>, <span class="k">consent</span>: <span class="s">"revoked"</span>, <span class="k">status</span>: <span class="s">"quarantined"</span> ]',
       };
     },
+    // STUN discovery — nexus-swarm stun_probe
+    stun: () => {
+      return {
+        ok: true,
+        body:
+          '<span class="k">server</span>: <span class="s">"stun.cloudflare.com:3478"</span>\n' +
+          '<span class="k">public_address</span>: <span class="s">"203.0.113.42:51820"</span>\n' +
+          '<span class="k">nat_mapping</span>: <span class="s">"consistent"</span> <span class="k">(hole-punchable)</span>\n' +
+          '<span class="k">software</span>: <span class="s">"nexus-swarm/1"</span>',
+      };
+    },
+    // Signed advert verification — nexus-swarm advert::build / AdvertBook::accept
+    advert: () => {
+      return {
+        ok: true,
+        body:
+          '<span class="k">node_id</span>: <span class="s">"a1b2c3…9f4e"</span> <span class="k">(Ed25519 public key)</span>\n' +
+          '<span class="k">domain</span>: <span class="s">"NEXUS-SWARM-V1"</span>\n' +
+          '<span class="k">valid_until</span>: <span class="s">"+600s"</span> <span class="k">(replay-protected seq)</span>\n' +
+          '<span class="k">capabilities</span>: [ <span class="s">"share.slices"</span>, <span class="s">"run.engine.dense"</span> ]\n' +
+          '<span class="k">verdict</span>: <span class="s">"accepted — newer than any earlier advert from this key"</span>',
+      };
+    },
+    // P2P-AI profile handshake — GET /nexus/p2p/profile
+    p2pprofile: () => {
+      return {
+        ok: true,
+        body:
+          '<span class="k">profile</span>: <span class="s">"p2p-ai"</span>\n' +
+          '<span class="k">profile_version</span>: <span class="s">1</span>\n' +
+          '<span class="k">engine_version</span>: <span class="s">"0.1.0"</span>\n' +
+          '<span class="k">service</span>: <span class="s">"nexus-proxy"</span>\n' +
+          '<span class="k">features</span>: [ <span class="s">"bearer-token"</span>, <span class="s">"fresh-session-id"</span>, <span class="s">"deny-by-default"</span> ]',
+      };
+    },
   };
 
   window.__nexusPlayground = (method, route, body) => {

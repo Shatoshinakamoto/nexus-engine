@@ -140,6 +140,75 @@
           a real backend, isolated worker or measured run, the route refuses honestly with a named reason rather
           than pretending to serve it.</p>
 
+          <h2 id="swarm">Swarm &amp; peering (<code>nexus-swarm</code>, <code>nexus-p2p-profile</code>)</h2>
+          <p>The newest capability in the tree is a self-contained peering layer that lets NEXUS nodes find each
+          automatically and share model slices across a swarm — all on NEXUS's <strong>own</strong> network stack,
+          deliberately separate from the P2P-AI network. It is built across two crates and three task groups
+          (<code>SWM-1</code>, <code>SWM-3</code>, <code>SWM-15</code>).</p>
+          <div class="callout tip"><div><h3>In plain terms</h3>
+            <p>A <strong>swarm</strong> is a group of NEXUS machines that have found each other and agreed to share
+            work. Think of it like several people at a meeting: each brings something (a model, a slice of a model,
+            the ability to run part of it), they advertise what they can offer, and only those who opt in take part.
+            <strong>STUN</strong> is the mechanism that lets a machine behind a home router discover its own public
+            address — the same trick video calls use to figure out how to reach each other through NAT. NEXUS built
+            its own STUN stack rather than depending on anyone else's, so the swarm is fully self-contained and
+            the keys and signing are NEXUS-owned.</p></div></div>
+          <div class="flow" role="img" aria-label="Swarm peering flow from STUN discovery through signed adverts to capability-gated sharing">
+            <div class="flow-row">
+              <div class="node client"><strong>STUN discovery</strong><span>learn public address</span></div><div class="arrow" aria-hidden="true">→</div>
+              <div class="node proxy"><strong>signed advert</strong><span>what I offer</span></div><div class="arrow" aria-hidden="true">→</div>
+              <div class="node done"><strong>AdvertBook</strong><span>replay-protected</span></div><div class="arrow" aria-hidden="true">→</div>
+              <div class="node done"><strong>capability gate</strong><span>opt-in, re-checked</span></div>
+            </div>
+          </div>
+          <div class="grid two">
+            <div class="card"><h3>The STUN stack (<code>SWM-1</code>)</h3>
+              <p>The <code>nexus-swarm</code> crate implements NEXUS's own RFC 8489 STUN stack from scratch:</p>
+              <ul class="checks">
+                <li><code>stun</code> — the Binding message codec (XOR-MAPPED-ADDRESS, MAPPED-ADDRESS, ERROR-CODE, SOFTWARE, FINGERPRINT)</li>
+                <li><code>client</code> — learns this node's public address and port, and classifies the NAT mapping from two servers (same mapping = hole-punchable; different = needs a relay)</li>
+                <li><code>responder</code> — answers Binding requests, for peers or as a public NEXUS STUN server</li>
+                <li><code>addr</code> — public / reserved / private address classification used everywhere</li>
+                <li><code>servers</code> — the default NEXUS STUN server list</li>
+              </ul>
+              <p>The client sends from the same socket that will later carry hole punching and QUIC, so the mapping
+              it learns is the one peers will actually use. Every datagram is treated as untrusted internet input:
+              lengths and counts are enforced before allocation, and the responder never echoes more than the
+              request plus one address attribute.</p></div>
+            <div class="card"><h3>Identity &amp; signed adverts (<code>SWM-3</code>, <code>SWM-15</code>)</h3>
+              <p>Each installation gets its own <strong>Ed25519 swarm key</strong> (separate from every other NEXUS
+              or P2P-AI key). Nodes publish <strong>signed adverts</strong> listing their addresses and, per model
+              swarm, the capabilities they offer. Adverts are short-lived (≤ 600 s), replay-protected by a
+              per-key counter, and domain-separated (<code>NEXUS-SWARM-V1</code>) so P2P-AI and <code>.nxu</code>
+              signatures cannot verify them.</p>
+              <p>The closed capability set covers <code>share.slices</code>, <code>share.nxn</code>,
+              <code>share.nxu</code>, <code>run.engine.*</code>, <code>run.direct</code>, <code>run.cube.stage</code>,
+              <code>run.nnsr.stage</code>, <code>run.ogec.*</code>, <code>train.lora.slice</code> and
+              <code>train.aggregate</code> — each with an explicit opt-in switch and a peer scope of
+              <code>Trusted</code> or <code>All</code>.</p></div>
+            <div class="card"><h3>The capability gate</h3>
+              <p>A node advertises only what its switches allow, and <strong>every request is re-checked on
+              arrival</strong> — so a stale advert grants nothing. The <code>Trusted</code> scope lets only known
+              peers use the node; <code>All</code> lets any authenticated peer use it for inference or training
+              (with the caveat that they can see the prompts or data they compute on). Nothing is wired into
+              <code>serve</code>, the CLI or the desktop yet, so a default install sends no outbound traffic.</p>
+              <p>Peer authentication and encryption (QUIC + TLS 1.3) arrive in later tasks (<code>SWM-6</code>);
+              STUN itself is unauthenticated by design, and NEXUS only trusts a STUN answer as "this is what the
+              server saw".</p></div>
+            <div class="card"><h3>The P2P-AI profile (<code>nexus-p2p-profile</code>)</h3>
+              <p>A separate, opt-in switch (<code>--profile p2p-ai</code>) turns a NEXUS service into a
+              <strong>model backend for a P2P-AI node</strong>. Remote callers reach the service through the node,
+              so the profile keeps their data apart: every chat body gets a fresh 128-bit server-made
+              <code>session_id</code>, tool routes answer 404 (tools run on the node, not here), and a bearer token
+              (read from a file, never the command line) is required on every route except <code>/health</code>.</p>
+              <p>It also verifies a P2P-AI gateway's signed discovery advert (<code>P2PAD-V1</code>), accepting the
+              optional <code>offers</code> and <code>tls_pin_sha256</code> fields in exactly their documented shapes
+              and refusing anything else. Off by default, it changes nothing when disabled.</p></div>
+          </div>
+          <p class="section-note">The swarm and P2P-AI profile are implemented in source and gated in CI (loopback
+          STUN tests, advert vectors). Real multi-node hole punching, relayed sharing and QUIC peer sessions are
+          planned in later SWM tasks and are not yet executed end-to-end. See the <a class="link" href="status.html">status ledger</a>.</p>
+
           <h2 id="desktop">Desktop apps</h2>
           <p><strong>NEXUS Desktop</strong> is a Tauri 2 app: a Rust core (<code>claude-rust/core</code>) that
           supervises the loopback services and a React renderer (<code>claude-ui/</code>) with 16 views. The

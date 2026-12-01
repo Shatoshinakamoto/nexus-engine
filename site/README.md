@@ -131,3 +131,11 @@ serve a previous document; use a cache-busting query when checking.
   private validation bundles, credentials, analytics or third-party scripts.
 - The repository's source code is not modified by this site; the site only
   documents it.
+
+## Swarm & P2P-AI peering (added in the 2026-11-26 update)
+
+- `architecture.html` gained a **Swarm & peering** section covering the `nexus-swarm` STUN stack, node identity, signed adverts, the capability gate, and the `nexus-p2p-profile` backend.
+- `tutorials.html` grew to **17 interactive tutorials**, with three new follow-alongs: STUN discovery (T15), signed adverts (T16), and the P2P-AI backend (T17).
+- `wiki.html` gained swarm capability cards, new glossary terms, and the two new crates in Components.
+- `main.js` gained three new simulated try-it handlers (`stun`, `advert`, `p2pprofile`).
+- Regenerate with `python3 _gen_pages.py` and `python3 _gen_api.py`.

@@ -125,10 +125,10 @@ index_body = """
           <p>Eight sections, from the research whitepaper to the interactive example. Pick the depth you need.</p></div>
         <div class="grid three">
           <a class="doc-card" href="whitepaper.html"><span>01 / WHITEPAPER</span><strong>Research whitepaper</strong><small>The full scope, capabilities and research done across both tracks and the unified roadmap →</small></a>
-          <a class="doc-card" href="architecture.html"><span>02 / ARCHITECTURE</span><strong>Architecture &amp; tech stack</strong><small>Components, data flow, the desktop apps and the security model →</small></a>
+          <a class="doc-card" href="architecture.html"><span>02 / ARCHITECTURE</span><strong>Architecture &amp; tech stack</strong><small>Components, data flow, the runtime surfaces, swarm &amp; peering, the desktop apps and the security model →</small></a>
           <a class="doc-card" href="api.html"><span>03 / API</span><strong>Developer API reference</strong><small>All 270 HTTP routes, the CLI, the MCP gateway, an interactive playground and the desktop bridge →</small></a>
           <a class="doc-card" href="wiki.html"><span>04 / WIKI</span><strong>Wiki &amp; concepts</strong><small>Glossary, a 38-feature capability matrix, formats and terms, big and small →</small></a>
-          <a class="doc-card" href="tutorials.html"><span>05 / TUTORIALS</span><strong>Tutorials</strong><small>14 interactive, follow-along guides across the whole stack, with progress tracking →</small></a>
+          <a class="doc-card" href="tutorials.html"><span>05 / TUTORIALS</span><strong>Tutorials</strong><small>17 interactive, follow-along guides across the whole stack — middleware, models, jobs, production and swarm peering →</small></a>
           <a class="doc-card" href="examples.html"><span>06 / EXAMPLES</span><strong>Interactive example</strong><small>A runnable web client that connects to the engine and uses its API →</small></a>
           <a class="doc-card" href="screenshots.html"><span>07 / SCREENSHOTS</span><strong>Screenshot gallery</strong><small>The shipped NEXUS Desktop plus the deprecated Studio &amp; Electron surfaces →</small></a>
           <a class="doc-card" href="status.html"><span>08 / STATUS</span><strong>Project status</strong><small>What exists in source, what still needs proof, and the next priorities →</small></a>
@@ -500,6 +500,75 @@ arch_body = hero("Architecture", "Architecture & tech stack",
           a real backend, isolated worker or measured run, the route refuses honestly with a named reason rather
           than pretending to serve it.</p>
 
+          <h2 id="swarm">Swarm &amp; peering (<code>nexus-swarm</code>, <code>nexus-p2p-profile</code>)</h2>
+          <p>The newest capability in the tree is a self-contained peering layer that lets NEXUS nodes find each
+          automatically and share model slices across a swarm — all on NEXUS's <strong>own</strong> network stack,
+          deliberately separate from the P2P-AI network. It is built across two crates and three task groups
+          (<code>SWM-1</code>, <code>SWM-3</code>, <code>SWM-15</code>).</p>
+          <div class="callout tip"><div><h3>In plain terms</h3>
+            <p>A <strong>swarm</strong> is a group of NEXUS machines that have found each other and agreed to share
+            work. Think of it like several people at a meeting: each brings something (a model, a slice of a model,
+            the ability to run part of it), they advertise what they can offer, and only those who opt in take part.
+            <strong>STUN</strong> is the mechanism that lets a machine behind a home router discover its own public
+            address — the same trick video calls use to figure out how to reach each other through NAT. NEXUS built
+            its own STUN stack rather than depending on anyone else's, so the swarm is fully self-contained and
+            the keys and signing are NEXUS-owned.</p></div></div>
+          <div class="flow" role="img" aria-label="Swarm peering flow from STUN discovery through signed adverts to capability-gated sharing">
+            <div class="flow-row">
+              <div class="node client"><strong>STUN discovery</strong><span>learn public address</span></div><div class="arrow" aria-hidden="true">→</div>
+              <div class="node proxy"><strong>signed advert</strong><span>what I offer</span></div><div class="arrow" aria-hidden="true">→</div>
+              <div class="node done"><strong>AdvertBook</strong><span>replay-protected</span></div><div class="arrow" aria-hidden="true">→</div>
+              <div class="node done"><strong>capability gate</strong><span>opt-in, re-checked</span></div>
+            </div>
+          </div>
+          <div class="grid two">
+            <div class="card"><h3>The STUN stack (<code>SWM-1</code>)</h3>
+              <p>The <code>nexus-swarm</code> crate implements NEXUS's own RFC 8489 STUN stack from scratch:</p>
+              <ul class="checks">
+                <li><code>stun</code> — the Binding message codec (XOR-MAPPED-ADDRESS, MAPPED-ADDRESS, ERROR-CODE, SOFTWARE, FINGERPRINT)</li>
+                <li><code>client</code> — learns this node's public address and port, and classifies the NAT mapping from two servers (same mapping = hole-punchable; different = needs a relay)</li>
+                <li><code>responder</code> — answers Binding requests, for peers or as a public NEXUS STUN server</li>
+                <li><code>addr</code> — public / reserved / private address classification used everywhere</li>
+                <li><code>servers</code> — the default NEXUS STUN server list</li>
+              </ul>
+              <p>The client sends from the same socket that will later carry hole punching and QUIC, so the mapping
+              it learns is the one peers will actually use. Every datagram is treated as untrusted internet input:
+              lengths and counts are enforced before allocation, and the responder never echoes more than the
+              request plus one address attribute.</p></div>
+            <div class="card"><h3>Identity &amp; signed adverts (<code>SWM-3</code>, <code>SWM-15</code>)</h3>
+              <p>Each installation gets its own <strong>Ed25519 swarm key</strong> (separate from every other NEXUS
+              or P2P-AI key). Nodes publish <strong>signed adverts</strong> listing their addresses and, per model
+              swarm, the capabilities they offer. Adverts are short-lived (≤ 600 s), replay-protected by a
+              per-key counter, and domain-separated (<code>NEXUS-SWARM-V1</code>) so P2P-AI and <code>.nxu</code>
+              signatures cannot verify them.</p>
+              <p>The closed capability set covers <code>share.slices</code>, <code>share.nxn</code>,
+              <code>share.nxu</code>, <code>run.engine.*</code>, <code>run.direct</code>, <code>run.cube.stage</code>,
+              <code>run.nnsr.stage</code>, <code>run.ogec.*</code>, <code>train.lora.slice</code> and
+              <code>train.aggregate</code> — each with an explicit opt-in switch and a peer scope of
+              <code>Trusted</code> or <code>All</code>.</p></div>
+            <div class="card"><h3>The capability gate</h3>
+              <p>A node advertises only what its switches allow, and <strong>every request is re-checked on
+              arrival</strong> — so a stale advert grants nothing. The <code>Trusted</code> scope lets only known
+              peers use the node; <code>All</code> lets any authenticated peer use it for inference or training
+              (with the caveat that they can see the prompts or data they compute on). Nothing is wired into
+              <code>serve</code>, the CLI or the desktop yet, so a default install sends no outbound traffic.</p>
+              <p>Peer authentication and encryption (QUIC + TLS 1.3) arrive in later tasks (<code>SWM-6</code>);
+              STUN itself is unauthenticated by design, and NEXUS only trusts a STUN answer as "this is what the
+              server saw".</p></div>
+            <div class="card"><h3>The P2P-AI profile (<code>nexus-p2p-profile</code>)</h3>
+              <p>A separate, opt-in switch (<code>--profile p2p-ai</code>) turns a NEXUS service into a
+              <strong>model backend for a P2P-AI node</strong>. Remote callers reach the service through the node,
+              so the profile keeps their data apart: every chat body gets a fresh 128-bit server-made
+              <code>session_id</code>, tool routes answer 404 (tools run on the node, not here), and a bearer token
+              (read from a file, never the command line) is required on every route except <code>/health</code>.</p>
+              <p>It also verifies a P2P-AI gateway's signed discovery advert (<code>P2PAD-V1</code>), accepting the
+              optional <code>offers</code> and <code>tls_pin_sha256</code> fields in exactly their documented shapes
+              and refusing anything else. Off by default, it changes nothing when disabled.</p></div>
+          </div>
+          <p class="section-note">The swarm and P2P-AI profile are implemented in source and gated in CI (loopback
+          STUN tests, advert vectors). Real multi-node hole punching, relayed sharing and QUIC peer sessions are
+          planned in later SWM tasks and are not yet executed end-to-end. See the <a class="link" href="status.html">status ledger</a>.</p>
+
           <h2 id="desktop">Desktop apps</h2>
           <p><strong>NEXUS Desktop</strong> is a Tauri 2 app: a Rust core (<code>claude-rust/core</code>) that
           supervises the loopback services and a React renderer (<code>claude-ui/</code>) with 16 views. The
@@ -571,6 +640,8 @@ wiki_body = hero("Wiki", "Wiki & concepts",
               <li><strong>nexus-runtime</strong> — the native inference runtime and server.</li>
               <li><strong>nexus-detect</strong> — the inspect-and-tag pipeline (sniff, fingerprint, Tag Records).</li>
               <li><strong>weight-compiler</strong> — the Python quantisation and fidelity research.</li>
+              <li><strong>nexus-swarm</strong> — the STUN peering stack, node identity, signed adverts and the capability gate.</li>
+              <li><strong>nexus-p2p-profile</strong> — the opt-in P2P-AI backend gate (tokens, fresh sessions, deny-by-default).</li>
             </ul></div>
           </div>
 
@@ -590,6 +661,9 @@ wiki_body = hero("Wiki", "Wiki & concepts",
             <div class="mini"><h4>Direct load &amp; retrieval</h4><p>Load local model files directly (NFL-1); hybrid FTS5 + vector retrieval with settings and resolution.</p></div>
             <div class="mini"><h4>Training &amp; growth</h4><p>Passive training schedule and outcome log, bounded growth limits, grow jobs.</p></div>
             <div class="mini"><h4>Sweeps &amp; production</h4><p>Slice sweeps with coverage certificates; governed production records, verification and EU export.</p></div>
+            <div class="mini"><h4>Swarm &amp; STUN</h4><p>NEXUS's own STUN stack, node identity, signed adverts and a capability gate for automatic peering and model-slice swarms.</p></div>
+            <div class="mini"><h4>P2P-AI profile</h4><p>An opt-in gate that makes a service a model backend for a P2P-AI node: bearer tokens, fresh sessions, deny-by-default routes.</p></div>
+            <div class="mini"><h4>Flow traces &amp; tool calling</h4><p>OpenAI tool calling on the runtime, deterministic flow orchestration, multi-copy trace viewing and speculative decoding.</p></div>
             <div class="mini"><h4>Desktop</h4><p>16-view Tauri 2 + React app, first-run wizard, approvals inbox, offline mode, installers.</p></div>
           </div>
 
@@ -689,7 +763,11 @@ wiki_body = hero("Wiki", "Wiki & concepts",
             <div class="gloss-item"><dt>Production record</dt><dd>The provenance record (<code>ProductionRecordV1</code>) written for produced models and artefacts.</dd></div>
             <div class="gloss-item"><dt>Safeguard core</dt><dd>The set of media rules that must never be switchable — provenance marks, written consent, safety blocks.</dd></div>
             <div class="gloss-item"><dt>Supervisor</dt><dd>The runtime component that starts, watches, stops and sweeps long-running helper processes.</dd></div>
+            <div class="gloss-item"><dt>STUN</dt><dd>The protocol a node uses to learn its own public address through a NAT; NEXUS implements its own RFC 8489 STUN stack in <code>nexus-swarm</code>.</dd></div>
+            <div class="gloss-item"><dt>Swarm</dt><dd>A group of NEXUS nodes that have found each other and agreed, opt-in, to share model slices and run sliced inference or training across peers.</dd></div>
             <div class="gloss-item"><dt>Sweep</dt><dd>Cutting a corpus into slices and working through them to answer a question, with a coverage certificate.</dd></div>
+            <div class="gloss-item"><dt>P2P-AI profile</dt><dd>An opt-in gate that turns a NEXUS service into a model backend for a P2P-AI node, keeping each caller's data apart.</dd></div>
+            <div class="gloss-item"><dt>Speculative decoding</dt><dd>A draft-and-verify sampling scheme that provably preserves the exact target distribution while skipping rejected tokens.</dd></div>
             <div class="gloss-item"><dt>Ternary quantisation</dt><dd>1.58-bit (−1, 0, +1) weight packing, with Absmean round-to-nearest and zero-skipping kernels.</dd></div>
             <div class="gloss-item"><dt>ToolCard</dt><dd>The compact, capability-tagged record a tool is compiled into for routing and injection.</dd></div>
             <div class="gloss-item"><dt>Working memory</dt><dd>The ~500-word budgeted context the packer maintains, with a deterministic six-section prefix.</dd></div>
@@ -706,7 +784,7 @@ wiki_body = hero("Wiki", "Wiki & concepts",
 # =====================================================================
 tut_body = hero("Tutorials", "Tutorials",
     "Professional, interactive, follow-along guides for the full NEXUS Engine stack: running the proxy, connecting from a web app, wiring MCP tools, the Data Airlock, model inspection and conversion, the desktop, jobs, benchmarking and production safeguards. Mark steps complete to track your progress — your checklist is saved in this browser. Each tutorial states what is proven and what still needs a real backend or hardware.",
-    [("14 tutorials", ""), ("interactive", "subtle"), ("progress saved", "subtle")]) + """
+    [("17 tutorials", ""), ("interactive", "subtle"), ("progress saved", "subtle")]) + """
     <section class="section">
       <div class="wrap" data-tutorial="nexus-tutorials">
         <div class="tut-progress">
@@ -731,6 +809,9 @@ tut_body = hero("Tutorials", "Tutorials",
           <a class="doc-card" href="#t-training"><span>12 / TRAINING</span><strong>Passive training &amp; growth</strong><small>Schedule background model improvement →</small></a>
           <a class="doc-card" href="#t-sweep"><span>13 / SWEEP</span><strong>Sweeps &amp; answers</strong><small>Run slice sweeps and resolve retrieval →</small></a>
           <a class="doc-card" href="#t-production"><span>14 / PRODUCTION</span><strong>Production &amp; EU export</strong><small>Generate, verify and export records →</small></a>
+          <a class="doc-card" href="#t-stun"><span>15 / SWARM</span><strong>Discover with STUN</strong><small>Learn your public address through NAT →</small></a>
+          <a class="doc-card" href="#t-advert"><span>16 / SWARM</span><strong>Signed adverts</strong><small>Publish &amp; verify what you offer →</small></a>
+          <a class="doc-card" href="#t-p2p"><span>17 / P2P</span><strong>P2P-AI backend</strong><small>Serve a P2P-AI node safely →</small></a>
         </div>
 
         <div class="prose">
@@ -1168,13 +1249,127 @@ curl -s -X POST localhost:11436/v1/nexus/production/verify-output -d '{"id":"out
         </div>
         <p class="section-note">These routes are implemented in source and gated in CI. Real production on small models is not yet executed — see the <a class="link" href="status.html">status ledger</a> for the open exit gate.</p>
 
+        <h2 id="t-stun">Tutorial 15 — Discover your address with STUN</h2>
+        <p>Before two NEXUS nodes can share anything, each must learn its own public address — the address the
+        outside world sees through its router's NAT. NEXUS built its own STUN stack (<code>nexus-swarm</code>) to do
+        this, with no dependence on any other project's network code.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Every device behind a home router has a <strong>private</strong> address (like <code>192.168.x.x</code>)
+          that only works inside the home, and a <strong>public</strong> address that the router shows to the
+          internet. A device cannot see its own public address directly. <strong>STUN</strong> (Simple Traversal of
+          UDP through NAT) is the standard trick: the device asks a public server "what address did you see me
+          come from?", and the server answers with the public address it observed. NEXUS implements this from
+          scratch in <code>nexus-swarm</code> so it is self-contained and the keys stay NEXUS-owned.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Probe the STUN servers</h3><p>Run the built-in probe against the default NEXUS STUN list. It prints only the port of the public address unless you opt in to showing the IP.</p>
+            <pre><code>cargo run -p nexus-swarm --example stun_probe
+# or pass specific servers:
+cargo run -p nexus-swarm --example stun_probe -- stun.cloudflare.com:3478 stun.l.google.com:19302</code></pre>
+            <div class="tryit" data-tryit="stun">
+              <div class="tryit-head"><span class="ti-label">STUN binding result · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>STUN probe understood</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Read the binding codec</h3><p>The <code>stun</code> module is a full RFC 8489 Binding codec: it parses and builds XOR-MAPPED-ADDRESS, MAPPED-ADDRESS, ERROR-CODE, SOFTWARE and FINGERPRINT, enforcing a 1280-byte cap and at most 32 attributes before any allocation.</p>
+            <pre><code>use nexus_swarm::stun;
+// parse a Binding request; lengths and counts are checked before allocating</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Check the NAT mapping</h3><p>The client queries two servers. If both report the same mapping, the node is <strong>hole-punchable</strong> (peers can reach it directly); if they differ, a relay will be needed later.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>NAT mapping classified</span></label></div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Run your own STUN responder</h3><p>The <code>responder</code> answers Binding requests for peers, or can run as a public NEXUS STUN server. It never echoes more than the request plus one address attribute and rate-limits per source prefix.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>STUN discovery complete</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">STUN is unauthenticated by design; NEXUS trusts an answer only as "this is what the server saw." Real hole punching and QUIC peer sessions arrive in later SWM tasks.</p>
+
+        <h2 id="t-advert">Tutorial 16 — Publish &amp; verify a signed advert</h2>
+        <p>Once a node knows its address, it tells the swarm what it can offer — a <strong>signed advert</strong>.
+        Adverts are short-lived, replay-protected, and domain-separated so no other NEXUS or P2P-AI signature can
+        forge one.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>An <strong>advert</strong> is a node's public "business card": here is my address, and here is what I can
+          do — I can share model slices, or run a dense model, or train LoRA slices. The card is <strong>signed</strong>
+          with the node's own key, so anyone can verify it really came from that node and was not tampered with. It
+          is also <strong>short-lived</strong> (a few minutes) and <strong>replay-protected</strong> (each new advert
+          must have a higher sequence number), so a stolen old card grants nothing. A node only advertises what its
+          owner has explicitly switched on.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Create the node identity</h3><p>Each installation gets one Ed25519 swarm key, stored in <code>&lt;config&gt;/nexus/swarm/identity.pk8</code> with 0700 folder / 0600 file permissions, never replaced or printed.</p>
+            <pre><code>use nexus_swarm::identity::NodeIdentity;
+let id = NodeIdentity::load_or_create(&config_dir.join("nexus/swarm/identity.pk8"))?;</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Set the capability switches</h3><p>Choose what the node offers. Every capability is off by default; you opt in explicitly.</p>
+            <pre><code>use nexus_swarm::capability::*;
+let switches = CapabilitySwitches { enabled: true, seed: true, ..Default::default() };</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Build &amp; seal the advert (try it)</h3><p>The advert is sealed into a <code>NEXUS-SWARM-V1</code> domain-separated signed envelope over canonical JSON, valid for at most 600 seconds.</p>
+            <div class="tryit" data-tryit="advert">
+              <div class="tryit-head"><span class="ti-label">advert::build + AdvertBook::accept · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Advert built &amp; verified</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Verify on arrival</h3><p>A receiver checks network, node, time and capabilities, then accepts only a newer sequence number into the capped <code>AdvertBook</code>. Every request is re-checked against the current switches, so a stale advert grants nothing.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Signed adverts understood</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">The closed capability set covers share.slices, share.nxn, share.nxu, run.engine.*, run.direct, run.cube.stage, run.nnsr.stage, run.ogec.*, train.lora.slice and train.aggregate — each with a Trusted / All peer scope.</p>
+
+        <h2 id="t-p2p">Tutorial 17 — Run a P2P-AI profile backend</h2>
+        <p>A separate, opt-in switch turns a NEXUS service into a <strong>model backend for a P2P-AI node</strong>.
+        Remote callers reach the service through the node, so the profile keeps their data apart and checks every
+        call. It is off by default and changes nothing when disabled.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Imagine your NEXUS machine is a kitchen, and a P2P-AI node is a waiter taking orders from many
+          customers. Without the profile, the kitchen might mix up which customer's order is whose. The
+          <strong>P2P-AI profile</strong> is the kitchen's rule book: every order gets a fresh, random
+          <code>session_id</code> made by the server (so orders can never be confused), the kitchen only cooks the
+          dishes on its allowed menu (everything else is a 404), it never runs tools itself (the waiter does that),
+          and it demands a <strong>bearer token</strong> — a password read from a file, never typed on the command
+          line where it could be seen — before serving anyone.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Start with the profile on</h3><p>Launch the proxy or runtime with <code>--profile p2p-ai</code> (or <code>NEXUS_PROFILE=p2p-ai</code>) and a token file. A non-loopback bind is refused unless the profile and its token are on.</p>
+            <pre><code>NEXUS_PROFILE=p2p-ai NEXUS_P2P_TOKEN_FILE=/etc/nexus/p2p-token make proxy</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Handshake with the node</h3><p>The node checks <code>GET /nexus/p2p/profile</code> to confirm the service is a P2P-AI backend and see its features.</p>
+            <div class="tryit" data-tryit="p2pprofile">
+              <div class="tryit-head"><span class="ti-label">GET /nexus/p2p/profile · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Handshake verified</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Send a stateless call</h3><p>Every chat body gets a fresh 128-bit server-made <code>session_id</code>; the caller's own id is replaced. State, memory and config routes answer 404, so one caller's data never touches another's.</p>
+            <pre><code>curl -s localhost:11435/v1/chat/completions \
+  -H "Authorization: Bearer $(cat /etc/nexus/p2p-token)" \
+  -d '{"model":"m","messages":[{"role":"user","content":"hi"}]}'</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Respect the limits</h3><p>The profile caps the body size, the max token counts and the concurrent requests, refusing overload with 413/400/503 rather than degrading silently.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>P2P-AI backend understood</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">The profile is implemented in source and gated by conformance tests. Real multi-node P2P-AI traffic depends on the P2P-AI network and is not exercised in the local suite.</p>
+
         <div class="callout info"><div><h3>You finished the tutorials</h3>
-          <p>You have walked the full stack: middleware, web integration, tools, the airlock, model conversion, the desktop, jobs, measurement, safeguards, direct-load, the supervisor, training, sweeps and production. For the complete route-by-route reference, see the <a class="link" href="api.html">developer API</a>, and for a working client to copy, see the <a class="link" href="examples.html">interactive example</a>.</p></div></div>
+          <p>You have walked the full stack: middleware, web integration, tools, the airlock, model conversion, the desktop, jobs, measurement, safeguards, direct-load, the supervisor, training, sweeps, production, and the swarm/P2P peering layer. For the complete route-by-route reference, see the <a class="link" href="api.html">developer API</a>, and for a working client to copy, see the <a class="link" href="examples.html">interactive example</a>.</p></div></div>
         </div>
       </div>
     </section>
 """
-(OUT / "tutorials.html").write_text(page("Tutorials", "Interactive, follow-along guides across the full NEXUS Engine stack: proxy, web clients, tools, the airlock, models, the desktop, jobs, direct-load, supervisor, training, sweeps and production.",
+(OUT / "tutorials.html").write_text(page("Tutorials", "Interactive, follow-along guides across the full NEXUS Engine stack: proxy, web clients, tools, the airlock, models, the desktop, jobs, direct-load, supervisor, training, sweeps, production and the swarm/P2P peering layer.",
     "Tutorials", tut_body, prev=("wiki.html", "Wiki"), nxt=("examples.html", "Examples")))
 
 # =====================================================================

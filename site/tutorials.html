@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Tutorials — NEXUS Engine</title>
-  <meta name="description" content="Interactive, follow-along guides across the full NEXUS Engine stack: proxy, web clients, tools, the airlock, models, the desktop, jobs, direct-load, supervisor, training, sweeps and production." />
+  <meta name="description" content="Interactive, follow-along guides across the full NEXUS Engine stack: proxy, web clients, tools, the airlock, models, the desktop, jobs, direct-load, supervisor, training, sweeps, production and the swarm/P2P peering layer." />
   <meta name="theme-color" content="#0b1020" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="styles.css" />
@@ -38,7 +38,7 @@
         <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span class="sep">/</span><span>Tutorials</span></nav>
         <h1>Tutorials</h1>
         <p class="lede">Professional, interactive, follow-along guides for the full NEXUS Engine stack: running the proxy, connecting from a web app, wiring MCP tools, the Data Airlock, model inspection and conversion, the desktop, jobs, benchmarking and production safeguards. Mark steps complete to track your progress — your checklist is saved in this browser. Each tutorial states what is proven and what still needs a real backend or hardware.</p>
-        <div class="tagline-row"><span class="tag ">14 tutorials</span><span class="tag subtle">interactive</span><span class="tag subtle">progress saved</span></div>
+        <div class="tagline-row"><span class="tag ">17 tutorials</span><span class="tag subtle">interactive</span><span class="tag subtle">progress saved</span></div>
       </div>
     </section>
     <section class="section">
@@ -65,6 +65,9 @@
           <a class="doc-card" href="#t-training"><span>12 / TRAINING</span><strong>Passive training &amp; growth</strong><small>Schedule background model improvement →</small></a>
           <a class="doc-card" href="#t-sweep"><span>13 / SWEEP</span><strong>Sweeps &amp; answers</strong><small>Run slice sweeps and resolve retrieval →</small></a>
           <a class="doc-card" href="#t-production"><span>14 / PRODUCTION</span><strong>Production &amp; EU export</strong><small>Generate, verify and export records →</small></a>
+          <a class="doc-card" href="#t-stun"><span>15 / SWARM</span><strong>Discover with STUN</strong><small>Learn your public address through NAT →</small></a>
+          <a class="doc-card" href="#t-advert"><span>16 / SWARM</span><strong>Signed adverts</strong><small>Publish &amp; verify what you offer →</small></a>
+          <a class="doc-card" href="#t-p2p"><span>17 / P2P</span><strong>P2P-AI backend</strong><small>Serve a P2P-AI node safely →</small></a>
         </div>
 
         <div class="prose">
@@ -502,8 +505,120 @@ curl -s -X POST localhost:11436/v1/nexus/production/verify-output -d '{"id":"out
         </div>
         <p class="section-note">These routes are implemented in source and gated in CI. Real production on small models is not yet executed — see the <a class="link" href="status.html">status ledger</a> for the open exit gate.</p>
 
+        <h2 id="t-stun">Tutorial 15 — Discover your address with STUN</h2>
+        <p>Before two NEXUS nodes can share anything, each must learn its own public address — the address the
+        outside world sees through its router's NAT. NEXUS built its own STUN stack (<code>nexus-swarm</code>) to do
+        this, with no dependence on any other project's network code.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Every device behind a home router has a <strong>private</strong> address (like <code>192.168.x.x</code>)
+          that only works inside the home, and a <strong>public</strong> address that the router shows to the
+          internet. A device cannot see its own public address directly. <strong>STUN</strong> (Simple Traversal of
+          UDP through NAT) is the standard trick: the device asks a public server "what address did you see me
+          come from?", and the server answers with the public address it observed. NEXUS implements this from
+          scratch in <code>nexus-swarm</code> so it is self-contained and the keys stay NEXUS-owned.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Probe the STUN servers</h3><p>Run the built-in probe against the default NEXUS STUN list. It prints only the port of the public address unless you opt in to showing the IP.</p>
+            <pre><code>cargo run -p nexus-swarm --example stun_probe
+# or pass specific servers:
+cargo run -p nexus-swarm --example stun_probe -- stun.cloudflare.com:3478 stun.l.google.com:19302</code></pre>
+            <div class="tryit" data-tryit="stun">
+              <div class="tryit-head"><span class="ti-label">STUN binding result · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>STUN probe understood</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Read the binding codec</h3><p>The <code>stun</code> module is a full RFC 8489 Binding codec: it parses and builds XOR-MAPPED-ADDRESS, MAPPED-ADDRESS, ERROR-CODE, SOFTWARE and FINGERPRINT, enforcing a 1280-byte cap and at most 32 attributes before any allocation.</p>
+            <pre><code>use nexus_swarm::stun;
+// parse a Binding request; lengths and counts are checked before allocating</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Check the NAT mapping</h3><p>The client queries two servers. If both report the same mapping, the node is <strong>hole-punchable</strong> (peers can reach it directly); if they differ, a relay will be needed later.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>NAT mapping classified</span></label></div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Run your own STUN responder</h3><p>The <code>responder</code> answers Binding requests for peers, or can run as a public NEXUS STUN server. It never echoes more than the request plus one address attribute and rate-limits per source prefix.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>STUN discovery complete</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">STUN is unauthenticated by design; NEXUS trusts an answer only as "this is what the server saw." Real hole punching and QUIC peer sessions arrive in later SWM tasks.</p>
+
+        <h2 id="t-advert">Tutorial 16 — Publish &amp; verify a signed advert</h2>
+        <p>Once a node knows its address, it tells the swarm what it can offer — a <strong>signed advert</strong>.
+        Adverts are short-lived, replay-protected, and domain-separated so no other NEXUS or P2P-AI signature can
+        forge one.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>An <strong>advert</strong> is a node's public "business card": here is my address, and here is what I can
+          do — I can share model slices, or run a dense model, or train LoRA slices. The card is <strong>signed</strong>
+          with the node's own key, so anyone can verify it really came from that node and was not tampered with. It
+          is also <strong>short-lived</strong> (a few minutes) and <strong>replay-protected</strong> (each new advert
+          must have a higher sequence number), so a stolen old card grants nothing. A node only advertises what its
+          owner has explicitly switched on.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Create the node identity</h3><p>Each installation gets one Ed25519 swarm key, stored in <code>&lt;config&gt;/nexus/swarm/identity.pk8</code> with 0700 folder / 0600 file permissions, never replaced or printed.</p>
+            <pre><code>use nexus_swarm::identity::NodeIdentity;
+let id = NodeIdentity::load_or_create(&config_dir.join("nexus/swarm/identity.pk8"))?;</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Set the capability switches</h3><p>Choose what the node offers. Every capability is off by default; you opt in explicitly.</p>
+            <pre><code>use nexus_swarm::capability::*;
+let switches = CapabilitySwitches { enabled: true, seed: true, ..Default::default() };</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Build &amp; seal the advert (try it)</h3><p>The advert is sealed into a <code>NEXUS-SWARM-V1</code> domain-separated signed envelope over canonical JSON, valid for at most 600 seconds.</p>
+            <div class="tryit" data-tryit="advert">
+              <div class="tryit-head"><span class="ti-label">advert::build + AdvertBook::accept · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Advert built &amp; verified</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Verify on arrival</h3><p>A receiver checks network, node, time and capabilities, then accepts only a newer sequence number into the capped <code>AdvertBook</code>. Every request is re-checked against the current switches, so a stale advert grants nothing.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Signed adverts understood</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">The closed capability set covers share.slices, share.nxn, share.nxu, run.engine.*, run.direct, run.cube.stage, run.nnsr.stage, run.ogec.*, train.lora.slice and train.aggregate — each with a Trusted / All peer scope.</p>
+
+        <h2 id="t-p2p">Tutorial 17 — Run a P2P-AI profile backend</h2>
+        <p>A separate, opt-in switch turns a NEXUS service into a <strong>model backend for a P2P-AI node</strong>.
+        Remote callers reach the service through the node, so the profile keeps their data apart and checks every
+        call. It is off by default and changes nothing when disabled.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Imagine your NEXUS machine is a kitchen, and a P2P-AI node is a waiter taking orders from many
+          customers. Without the profile, the kitchen might mix up which customer's order is whose. The
+          <strong>P2P-AI profile</strong> is the kitchen's rule book: every order gets a fresh, random
+          <code>session_id</code> made by the server (so orders can never be confused), the kitchen only cooks the
+          dishes on its allowed menu (everything else is a 404), it never runs tools itself (the waiter does that),
+          and it demands a <strong>bearer token</strong> — a password read from a file, never typed on the command
+          line where it could be seen — before serving anyone.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Start with the profile on</h3><p>Launch the proxy or runtime with <code>--profile p2p-ai</code> (or <code>NEXUS_PROFILE=p2p-ai</code>) and a token file. A non-loopback bind is refused unless the profile and its token are on.</p>
+            <pre><code>NEXUS_PROFILE=p2p-ai NEXUS_P2P_TOKEN_FILE=/etc/nexus/p2p-token make proxy</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Handshake with the node</h3><p>The node checks <code>GET /nexus/p2p/profile</code> to confirm the service is a P2P-AI backend and see its features.</p>
+            <div class="tryit" data-tryit="p2pprofile">
+              <div class="tryit-head"><span class="ti-label">GET /nexus/p2p/profile · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Handshake verified</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Send a stateless call</h3><p>Every chat body gets a fresh 128-bit server-made <code>session_id</code>; the caller's own id is replaced. State, memory and config routes answer 404, so one caller's data never touches another's.</p>
+            <pre><code>curl -s localhost:11435/v1/chat/completions   -H "Authorization: Bearer $(cat /etc/nexus/p2p-token)"   -d '{"model":"m","messages":[{"role":"user","content":"hi"}]}'</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Respect the limits</h3><p>The profile caps the body size, the max token counts and the concurrent requests, refusing overload with 413/400/503 rather than degrading silently.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>P2P-AI backend understood</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">The profile is implemented in source and gated by conformance tests. Real multi-node P2P-AI traffic depends on the P2P-AI network and is not exercised in the local suite.</p>
+
         <div class="callout info"><div><h3>You finished the tutorials</h3>
-          <p>You have walked the full stack: middleware, web integration, tools, the airlock, model conversion, the desktop, jobs, measurement, safeguards, direct-load, the supervisor, training, sweeps and production. For the complete route-by-route reference, see the <a class="link" href="api.html">developer API</a>, and for a working client to copy, see the <a class="link" href="examples.html">interactive example</a>.</p></div></div>
+          <p>You have walked the full stack: middleware, web integration, tools, the airlock, model conversion, the desktop, jobs, measurement, safeguards, direct-load, the supervisor, training, sweeps, production, and the swarm/P2P peering layer. For the complete route-by-route reference, see the <a class="link" href="api.html">developer API</a>, and for a working client to copy, see the <a class="link" href="examples.html">interactive example</a>.</p></div></div>
         </div>
       </div>
     </section>
