@@ -99,6 +99,7 @@ pub mod modification_record;
 pub mod lora_overlay;
 pub mod lora_job;
 pub mod lora_train;
+pub mod lora_tune;
 pub mod native_io;
 pub mod native_work;
 pub mod neuro_gate;

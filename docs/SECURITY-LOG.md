@@ -2,6 +2,14 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — LoRA tuning profile file controls
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-20, CWE-400, CWE-367, CWE-732
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/lora_tune.rs` (new), `main.rs` (`train-lora --lr auto`)
+- **What changed:** the profile file name is the base SHA-256 only after it is checked to be 64 lowercase hex characters; the profile is read only from a regular file (symlinks and folders refused) of at most 256 KiB with the strict `auto_tune` parser (prior re-applied); a profile for another base or model kind is discarded; writes go to a fresh owner-only temporary file (`create_new`, 0600) that is synced and renamed, never through a symlink. The chosen settings still pass the trainer's range checks and the verifier's 5 % norm cap, which fails closed.
+- **Why it is secure now:** NIST SI-10 input validation; AC-6 owner-only file; atomic replace prevents a half-written or planted profile.
+- **Verification:** `lora_tune` unit tests (symlink, oversize, unknown-field, digest-path) and the real run [`2026-12-01_003752Z_runtime-training_9248539`](../HistoryTest/runs/2026-12-01_003752Z_runtime-training_9248539/RUN.md).
 ## 2026-12-01 — Tuning profiles cannot widen the training search space
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-22

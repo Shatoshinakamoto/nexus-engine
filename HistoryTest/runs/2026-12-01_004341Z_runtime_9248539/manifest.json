@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7de47c44349239f92775401bb475ba842399045bc3fd97c1d5c4ac1b6c6fc1ff",
+   "size": 1649
+  },
+  "command.txt": {
+   "sha256": "1be1f80e348631d103fd5eba9348811357eede6a2724a6f822c39c9cf022d9c5",
+   "size": 123
+  },
+  "environment.md": {
+   "sha256": "1cf4d9808a28602a0a5f4bf97f0c4a968ccf5afef6ce11525986db84254fcc06",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "b8ea41699acdb257120941141b694086b7d704e20c08673a99923d3a520279b9",
+   "size": 489
+  },
+  "results/summary.txt": {
+   "sha256": "b35743491f685f0c4cfc7c57099ea046c693a9df64316ca86c03ff581e1733d5",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "803501a40e5297534fff416d286f0d2162b6ba84e7a42702775842788a710c33",
+  "run_id": "2026-12-01_004206Z_runtime_9248539"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "claude/project-thread-hn5ooy",
+  "collected_utc": "",
+  "commit": "924853978fe1ff55988e14798b7aab063b6c12f1",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T00:43:41Z",
+  "dirty": true,
+  "duration_s": 0.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_004341Z_runtime_9248539",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build full native NEXUS runtime (train-lora --lr auto)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Re-run of the one failing test after freeing disk space",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

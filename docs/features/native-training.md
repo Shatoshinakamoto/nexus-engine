@@ -136,6 +136,11 @@ nexus-runtime train-lora ~/models/qwen2.5-0.5b.nexus --data facts.jsonl --out ma
 nexus-runtime run ~/models/qwen2.5-0.5b.nexus --chat --prompt "Name the mascot of NEXUS." --adapter mascot.nxu
 ```
 
+**Automatic settings:** `--lr auto` lets the per-model tuner choose the learning rate, rank and alpha. The profile is
+kept per base file (`<config>/nexus/lora-tune/<base sha256>.json`); each run records its held-out loss before and
+after and the largest relative weight change, and a run refused by the 5 % norm cap is recorded too, which lowers the
+ceiling for the next run. See [auto-tuning](auto-tuning.md).
+
 Mix **replay rows** into the data: unrelated questions with the base model's own answers. Without them a few steps on
 one new fact overwrote unrelated knowledge in the archived run (France became "a blue otter"); with 8 replay rows the
 model learned the fact and kept the rest. All flags: [`commands/train-lora.md`](../commands/train-lora.md).
@@ -173,10 +178,12 @@ No new crates.
 | `trained update refused by the verifier: norm_too_large` | The adapter changes a weight by more than 5 %; lower `--lr`, `--steps` or `--alpha`. |
 | `adapter update refused: wrong_base` | The `.nxu` was trained on another model file; adapters only apply to the exact base they were trained on. |
 | `one layer plus the LM head needs about N MiB, above --max-resident-mb` | Even swept training does not fit the budget; raise it or use a smaller model. |
+| `the tuning profile ...` (with `--lr auto`) | The profile is a symlink, a folder, over 256 KiB or damaged: delete it (the next run probes again) or pass `--tune-profile`. |
 | `the output file already exists` | Choose a new `--out`; updates are never overwritten. |
 
 ## 8. Test evidence
 
+- `--lr auto` real run [`2026-12-01_003752Z_runtime-training_9248539`](../../HistoryTest/runs/2026-12-01_003752Z_runtime-training_9248539/RUN.md): three runs on Qwen 2.5 0.5B q8_0 sharing one profile; the probe raised the rate 4e-5 -> 1.06e-4 -> 2.83e-4, held-out loss 2.62 -> 1.44 / 0.56 / 0.050, largest weight change 0.2 % / 0.45 % / 1.05 %.
 - Real run [`2026-11-30_090328Z_runtime-training_b9bae9a`](../../HistoryTest/runs/2026-11-30_090328Z_runtime-training_b9bae9a/RUN.md):
   `tests/real/runtime/test_lora_real.py` (5 passed) and `tests/lora_native.rs` (5 passed, real-model exactness
   included). Qwen 2.5 0.5B q8_0, 16 steps, 110 s: held-out loss 2.70 -> 0.15; all four held-out questions answered

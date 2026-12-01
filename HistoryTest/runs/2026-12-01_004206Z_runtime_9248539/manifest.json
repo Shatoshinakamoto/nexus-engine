@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "10a8d5967f943e5aba39459dfd5eb6c09d6c826c4a8f3540fd1d21770b675cb9",
+   "size": 1679
+  },
+  "command.txt": {
+   "sha256": "f137f97febc47cd508f52c58395482bb3204e488b48a2065dd7693493241d3e9",
+   "size": 101
+  },
+  "environment.md": {
+   "sha256": "45edd3963d31b20fd9c7f2582c9e15789512eefede00f2c703478265dc5e3383",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "a72bf2303a89d040d919f63d8ffb02d01123ff84b01d635d715be477ffe667d8",
+   "size": 65329
+  },
+  "results/summary.txt": {
+   "sha256": "4212215e6e75fcb70ed0690431c8d2d08dfc12e89a3f89540a45bfe97b61fa16",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0c597a5d1823b9186ce6c8250a66303d3bd97e958b4a6ce674f9878828277a04",
+  "run_id": "2026-12-01_003752Z_runtime-training_9248539"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "claude/project-thread-hn5ooy",
+  "collected_utc": "",
+  "commit": "924853978fe1ff55988e14798b7aab063b6c12f1",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T00:42:06Z",
+  "dirty": true,
+  "duration_s": 74.6,
+  "exit_code": 101,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_004206Z_runtime_9248539",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 779,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 31
+   }
+  },
+  "requested_by": "Build full native NEXUS runtime (train-lora --lr auto)",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime full test suite with train-lora --lr auto",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}
