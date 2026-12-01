@@ -58,7 +58,6 @@ pub const MAX_CHAT_IMAGES: usize = 8;
 /// Prompt tokens per batched prefill pass inside `GenSession::prefill`.
 const PREFILL_SUBCHUNK: usize = 64;
 
-/// `NEXUS_BATCHED_FORWARD=0` forces the one-token-at-a-time path (A/B measurements, bisecting); on by default.
 /// NRT-4: most threads [`NexusEngine::prefetch_tensors`] uses to page weights in (reads in flight, `CWE-400`).
 const PREFETCH_THREADS: usize = 32;
 /// NRT-4: size of one prefetch work item.
@@ -109,6 +108,7 @@ pub mod layer_profile {
     }
 }
 
+/// `NEXUS_BATCHED_FORWARD=0` forces the one-token-at-a-time path (A/B measurements, bisecting); on by default.
 pub fn batched_forward_enabled() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| {
@@ -571,6 +571,8 @@ pub struct NexusEngine {
     /// Pre-loaded sensitive SSM parameters indexed by layer position in `manifest.layers`.
     ssm_weights: HashMap<usize, OwnedSsmLayerWeights>,
     mamba2_weights: HashMap<usize, OwnedMamba2Weights>,
+    /// Small parameters of each Gated DeltaNet layer (Qwen3.5), by layer position.
+    gdn_weights: HashMap<usize, crate::gated_delta::GdnWeights>,
     gpu_q8: Option<GpuQ8Offload>,
     /// Continuous-batching front end, when enabled (`serving.rs`).
     pub(crate) batcher: std::sync::OnceLock<crate::serving::BatchHandle>,
@@ -912,6 +914,7 @@ impl NexusEngine {
 
         let mut ssm_weights = HashMap::new();
         let mut mamba2_weights = HashMap::new();
+        let mut gdn_weights = HashMap::new();
         for (layer_pos, layer) in file.manifest().layers.iter().enumerate() {
             for role in [
                 "attn_norm",
@@ -934,6 +937,7 @@ impl NexusEngine {
                 "q_a_norm",
                 "kv_a_norm",
                 "expert_select_bias",
+                "shared.gate_inp",
             ] {
                 if let Some(tname) = layer.tensors.get(role) {
                     if !norm_cache.contains_key(tname) {
@@ -954,6 +958,9 @@ impl NexusEngine {
             if layer.kind == LayerKind::Mamba2 {
                 mamba2_weights.insert(layer_pos, load_mamba2_layer_weights(&file, layer)?);
             }
+            if layer.kind == LayerKind::GatedDeltaNet {
+                gdn_weights.insert(layer_pos, load_gdn_layer_weights(&file, layer)?);
+            }
         }
 
         Ok(Self {
@@ -966,6 +973,7 @@ impl NexusEngine {
             rope_ctx_limit,
             ssm_weights,
             mamba2_weights,
+            gdn_weights,
             gpu_q8: None,
             batcher: std::sync::OnceLock::new(),
             prefix_cache: std::sync::Mutex::new(PrefixCache::from_env()),
@@ -1446,6 +1454,23 @@ impl NexusEngine {
                         mw.d_state,
                     )?));
                 }
+                LayerKind::GatedDeltaNet => {
+                    let gw = self.gdn_weights.get(&layer_pos).ok_or_else(|| {
+                        RuntimeError::Format(format!("missing Gated DeltaNet weights for layer {}", layer.index))
+                    })?;
+                    let s = &gw.spec;
+                    // conv history: K-1 inputs per channel; recurrent state: v_heads x dk x dv (bounded by the spec).
+                    let mut st = SsmLayerState::new_mamba2(
+                        s.value_dim(),
+                        s.conv_dim(),
+                        s.conv_kernel - 1,
+                        s.head_k_dim,
+                    )?;
+                    st.conv_state.resize(crate::gated_delta::conv_state_len(s), 0.0);
+                    st.ssm_state.resize(crate::gated_delta::ssm_state_len(s), 0.0);
+                    kv_caches.push(None);
+                    ssm_states.push(Some(st));
+                }
             }
         }
 
@@ -1638,6 +1663,19 @@ impl NexusEngine {
                         self.run_dense_mlp_block(layer, hidden, &mut norm_buf, &mut proj_buf, state)?;
                     }
                 }
+                LayerKind::GatedDeltaNet => {
+                    let t0 = layer_profile::start();
+                    self.run_gated_delta_block(layer, layer_pos, hidden, &mut norm_buf, state)?;
+                    layer_profile::add(&layer_profile::ATTN_NS, t0);
+                    let t0 = layer_profile::start();
+                    if layer.tensors.contains_key("router") {
+                        self.run_sparse_moe_block(layer, hidden, &mut norm_buf, &mut proj_buf, state)?;
+                        layer_profile::add(&layer_profile::MOE_NS, t0);
+                    } else {
+                        self.run_dense_mlp_block(layer, hidden, &mut norm_buf, &mut proj_buf, state)?;
+                        layer_profile::add(&layer_profile::DENSE_NS, t0);
+                    }
+                }
             }
             // Gemma 4 layer output scale: one scalar times the whole residual stream.
             if let Some(name) = layer.tensors.get("out_scale") {
@@ -1668,7 +1706,7 @@ impl NexusEngine {
         all_logits: bool,
     ) -> Result<Vec<Vec<f32>>> {
         let mut out: Vec<Vec<f32>> = Vec::with_capacity(if all_logits { tokens.len() } else { 1 });
-        let batched = batched_forward_enabled() && self.batched_forward_supported();
+        let batched = batched_forward_enabled() && self.batched_forward_supported() && self.batched_prefill_fits_ram();
         let mut done = 0usize;
         while done < tokens.len() {
             let end = if batched {
@@ -2068,6 +2106,24 @@ impl NexusEngine {
     /// True when [`Self::forward_batch`] can run this model: every layer is an attention layer with a dense MLP or a
     /// sparse MoE block, and no GPU tensor is selected. Other models (SSM, GPU offload, variants) fall back to one
     /// `forward_token` per item.
+    /// NRT-4: whether one sequence's prompt should take the batched pass, given where the weights live.
+    ///
+    /// When the weights are larger than half the physical RAM they are read from disk through the memory map. On the
+    /// owner's PC (DeepSeek 671B, 377.8 GB on 96 GB RAM, 2026-12-01) batched prefill was then slower than token by
+    /// token in both measurements (260 s and 346 s to the first token, against 176 s and 197 s): it reads as many
+    /// bytes, but in a bursty order with near-idle stretches, and a page-in prefetch made it worse. So such models prefill token by
+    /// token unless `NEXUS_BATCHED_FORWARD=1|on|true` asks for the batched pass. Results are identical either way;
+    /// this only picks the faster order. Models that fit in RAM are unaffected.
+    fn batched_prefill_fits_ram(&self) -> bool {
+        if matches!(std::env::var("NEXUS_BATCHED_FORWARD").as_deref(), Ok("1") | Ok("on") | Ok("true")) {
+            return true;
+        }
+        let ram = self.hardware.total_ram_bytes;
+        // SECURITY: saturating sum; a manifest cannot overflow the comparison (CWE-190).
+        let model: u64 = self.file.manifest().tensors.iter().fold(0u64, |a, t| a.saturating_add(t.byte_len));
+        ram == 0 || model <= ram / 2
+    }
+
     pub fn batched_forward_supported(&self) -> bool {
         // RCR-3: the batched layers run every per-family step of the token path (biases, sandwich norms, GeGLU,
         // residual / embedding / logit scales, soft-caps, sliding windows, Gemma 4 layer scale, model-specific
@@ -2590,8 +2646,9 @@ impl NexusEngine {
                 }
             }
             if let Some(sh) = &shared {
+                let sg = self.shared_expert_gate(layer, nrefs[i])?;
                 for (a, &v) in acc.iter_mut().zip(sh[i].iter()) {
-                    *a += v;
+                    *a += sg * v;
                 }
             }
             for (h, &m) in hidden[i].iter_mut().zip(acc.iter()) {
@@ -2807,7 +2864,21 @@ impl NexusEngine {
         let mut k = vec![0.0f32; kv_dim];
         let mut v = vec![0.0f32; kv_dim];
 
-        self.linear(require_role(layer, "q_proj")?, norm_buf, &mut q, state)?;
+        // Qwen3.5 gated attention: `q_proj` yields `[q_h | gate_h]` per head; the gate scales the output below.
+        let gate = if arch.variant.attn_output_gate {
+            let mut qg = vec![0.0f32; 2 * q_dim];
+            self.linear(require_role(layer, "q_proj")?, norm_buf, &mut qg, state)?;
+            let mut g = vec![0.0f32; q_dim];
+            for h in 0..n_q {
+                let src = &qg[2 * h * head_dim..2 * (h + 1) * head_dim];
+                q[h * head_dim..(h + 1) * head_dim].copy_from_slice(&src[..head_dim]);
+                g[h * head_dim..(h + 1) * head_dim].copy_from_slice(&src[head_dim..]);
+            }
+            Some(g)
+        } else {
+            self.linear(require_role(layer, "q_proj")?, norm_buf, &mut q, state)?;
+            None
+        };
         self.linear(require_role(layer, "k_proj")?, norm_buf, &mut k, state)?;
         match layer.tensors.get("v_proj") {
             Some(name) => self.linear(name, norm_buf, &mut v, state)?,
@@ -2819,7 +2890,16 @@ impl NexusEngine {
             ))),
         }
 
-        let attn_out = self.attn_post_qkv(layer, layer_pos, pos, q, k, v, state)?;
+        let mut attn_out = self.attn_post_qkv(layer, layer_pos, pos, q, k, v, state)?;
+        if let Some(g) = gate {
+            // SECURITY: lengths checked before the elementwise gate (CWE-125).
+            if g.len() != attn_out.len() {
+                return Err(RuntimeError::Format("attention output gate does not match the heads".into()));
+            }
+            for (o, &x) in attn_out.iter_mut().zip(&g) {
+                *o *= 1.0 / (1.0 + (-x).exp());
+            }
+        }
 
         self.linear(require_role(layer, "o_proj")?, &attn_out, proj_buf, state)?;
         self.add_bias(layer, "o_bias", proj_buf)?;
@@ -3134,19 +3214,15 @@ impl NexusEngine {
         Ok(attn_out)
     }
 
-    /// NRT-4: whether to page weights in ahead of use ([`Self::prefetch_tensors`]). `NEXUS_EXPERT_PREFETCH=0|off`
-    /// turns it off, `1|on` forces it on; by default it is on only when the model's weights are larger than half of
-    /// the physical RAM, i.e. when they are read from disk through the memory map rather than held in the page cache.
+    /// NRT-4: whether to page weights in ahead of use ([`Self::prefetch_tensors`]). Off unless
+    /// `NEXUS_EXPERT_PREFETCH=1|on|true`.
+    ///
+    /// It was on by default for models larger than half the RAM, but the A/B on the owner's PC (DeepSeek 671B from
+    /// disk, 2026-12-01) showed it is a net loss: batched prefill took 472 s to the first token with prefetch against
+    /// 346 s without, and token-by-token with prefetch produced no token in 1500 s. The extra readers compete with the
+    /// demand page faults instead of hiding them. It stays available as an opt-in for other disks.
     fn prefetch_on(&self) -> bool {
-        match std::env::var("NEXUS_EXPERT_PREFETCH").as_deref() {
-            Ok("0") | Ok("off") | Ok("false") => false,
-            Ok("1") | Ok("on") | Ok("true") => true,
-            _ => {
-                let model: u64 = self.file.manifest().tensors.iter().map(|t| t.byte_len).sum();
-                let ram = self.hardware.total_ram_bytes;
-                ram > 0 && model > ram / 2
-            }
-        }
+        matches!(std::env::var("NEXUS_EXPERT_PREFETCH").as_deref(), Ok("1") | Ok("on") | Ok("true"))
     }
 
     /// NRT-4: pages the named weight tensors in with many reads in flight at once, before they are used.
@@ -3484,8 +3560,10 @@ impl NexusEngine {
             self.nns_gate_up(gate_name, up_name, norm_buf, sparse_in.as_ref(), &mut gate, &mut up, state)?;
             swiglu_elementwise(&gate, &up, &mut swiglu)?;
             self.nns_down(&nns, down_keep, down_name, &mut swiglu, proj_buf, state)?;
+            // Qwen2/3.5-MoE: the shared expert is scaled by `sigmoid(w . x)` when the layer has a gate vector.
+            let sg = self.shared_expert_gate(layer, norm_buf)?;
             for (acc, &v) in moe_accum.iter_mut().zip(proj_buf.iter()) {
-                *acc += v;
+                *acc += sg * v;
             }
         }
 
@@ -3535,6 +3613,60 @@ impl NexusEngine {
         self.linear(require_role(layer, "out_proj")?, &y, proj_buf, state)?;
         let rs = arch.variant.residual_scale.unwrap_or(1.0);
         for (h, &p) in hidden.iter_mut().zip(proj_buf.iter()) {
+            *h += rs * p;
+        }
+        Ok(())
+    }
+
+    /// Runs one Gated DeltaNet mixer (Qwen3.5, llama.cpp `build_layer_attn_linear`): `attn_norm`, the input
+    /// projections (`gdn_qkv`, `gdn_z`, `gdn_beta`, `gdn_alpha`), [`crate::gated_delta::gdn_step`] on this sequence's
+    /// state, `out_proj`, and the residual add.
+    ///
+    /// # Security
+    /// The step checks every length against the layer geometry (CWE-125, CWE-787); the state was sized from the same
+    /// validated geometry at `new_state`.
+    fn run_gated_delta_block(
+        &self,
+        layer: &LayerDescriptor,
+        layer_pos: usize,
+        hidden: &mut [f32],
+        norm_buf: &mut [f32],
+        state: &mut InferenceState,
+    ) -> Result<()> {
+        let arch = &self.file.manifest().architecture;
+        rmsnorm(hidden, self.get_norm(require_role(layer, "attn_norm")?)?, arch.rms_norm_eps, norm_buf)?;
+        let gw = self.gdn_weights.get(&layer_pos).ok_or_else(|| {
+            RuntimeError::Format(format!("missing Gated DeltaNet weights for layer {}", layer.index))
+        })?;
+        let s = &gw.spec;
+        let mut qkv = vec![0.0f32; s.conv_dim()];
+        let mut z = vec![0.0f32; s.value_dim()];
+        let mut b = vec![0.0f32; s.v_heads];
+        let mut a = vec![0.0f32; s.v_heads];
+        self.linear(require_role(layer, "gdn_qkv")?, norm_buf, &mut qkv, state)?;
+        self.linear(require_role(layer, "gdn_z")?, norm_buf, &mut z, state)?;
+        self.linear(require_role(layer, "gdn_beta")?, norm_buf, &mut b, state)?;
+        self.linear(require_role(layer, "gdn_alpha")?, norm_buf, &mut a, state)?;
+        let st = state.ssm_states[layer_pos].as_mut().ok_or_else(|| {
+            RuntimeError::Format(format!("missing Gated DeltaNet state for layer {}", layer.index))
+        })?;
+        let mut o = vec![0.0f32; s.value_dim()];
+        crate::gated_delta::gdn_step(
+            gw,
+            &qkv,
+            &z,
+            &b,
+            &a,
+            arch.rms_norm_eps,
+            &mut st.conv_state,
+            &mut st.ssm_state,
+            &mut o,
+        )
+        .map_err(|e| RuntimeError::Format(format!("layer {}: {e}", layer.index)))?;
+        let mut proj = vec![0.0f32; hidden.len()];
+        self.linear(require_role(layer, "out_proj")?, &o, &mut proj, state)?;
+        let rs = arch.variant.residual_scale.unwrap_or(1.0);
+        for (h, &p) in hidden.iter_mut().zip(proj.iter()) {
             *h += rs * p;
         }
         Ok(())
@@ -4011,6 +4143,27 @@ impl NexusEngine {
             .get(tensor_name)
             .map(Vec::as_slice)
             .ok_or_else(|| RuntimeError::Format(format!("missing norm tensor '{tensor_name}'")))
+    }
+
+    /// `sigmoid(w . x)` for a layer with a shared-expert gate vector (`shared.gate_inp`), else `1.0`.
+    ///
+    /// # Security
+    /// The vector length must equal the input length (CWE-125).
+    fn shared_expert_gate(&self, layer: &LayerDescriptor, x: &[f32]) -> Result<f32> {
+        let Some(name) = layer.tensors.get("shared.gate_inp") else {
+            return Ok(1.0);
+        };
+        let w = self.get_norm(name)?;
+        if w.len() != x.len() {
+            return Err(RuntimeError::Format(format!(
+                "shared expert gate in layer {} has {} values, expected {}",
+                layer.index,
+                w.len(),
+                x.len()
+            )));
+        }
+        let d: f32 = w.iter().zip(x).map(|(a, b)| a * b).sum();
+        Ok(1.0 / (1.0 + (-d).exp()))
     }
 
     fn tensor_out_rows(&self, tensor_name: &str) -> Result<usize> {
@@ -5374,6 +5527,56 @@ fn require_role<'a>(layer: &'a LayerDescriptor, role: &str) -> Result<&'a str> {
 /// # Security
 /// Every length is checked against the declared `d_inner`, `d_state`, heads and groups before use, and the
 /// head/group split must divide exactly (CWE-125, CWE-190, CWE-754); a mismatching file is refused.
+/// Reads the small parameters of a Gated DeltaNet layer (conv taps, `A`, `dt_bias`, gated-norm weight) and checks
+/// them against the manifest's validated geometry.
+///
+/// # Security
+/// Geometry bounded by `GatedDeltaSpec::is_valid` (CWE-190, CWE-400); every tensor length checked (CWE-125); `A`
+/// must be finite and not positive so the decay `exp(A softplus(.))` stays in `(0, 1]` (CWE-754).
+fn load_gdn_layer_weights(nf: &NexusFile, layer: &LayerDescriptor) -> Result<crate::gated_delta::GdnWeights> {
+    let arch = &nf.manifest().architecture;
+    let bad = |what: &str| RuntimeError::Format(format!("Gated DeltaNet layer {}: {what}", layer.index));
+    let spec = arch.variant.gated_delta.clone().ok_or_else(|| bad("missing gated_delta geometry"))?;
+    if !spec.is_valid() {
+        return Err(bad("invalid geometry"));
+    }
+    let read = |role: &str, len: usize| -> Result<Vec<f32>> {
+        let v = nf.read_tensor_f32(require_role(layer, role)?)?;
+        if v.len() != len || v.iter().any(|x| !x.is_finite()) {
+            return Err(bad(&format!("tensor '{role}' has {} values (want {len}) or is not finite", v.len())));
+        }
+        Ok(v)
+    };
+    let a = read("a_log", spec.v_heads)?;
+    if a.iter().any(|x| *x > 0.0) {
+        return Err(bad("A must not be positive"));
+    }
+    // The projections must have the rows the geometry needs (checked once here, not per token).
+    for (role, rows) in [
+        ("gdn_qkv", spec.conv_dim()),
+        ("gdn_z", spec.value_dim()),
+        ("gdn_beta", spec.v_heads),
+        ("gdn_alpha", spec.v_heads),
+    ] {
+        let name = require_role(layer, role)?;
+        let have = nf
+            .tensor_entry(name)
+            .filter(|t| t.shape.len() == 2)
+            .and_then(|t| t.shape.first().copied())
+            .ok_or_else(|| bad(&format!("tensor '{role}' missing")))?;
+        if have != rows {
+            return Err(bad(&format!("tensor '{role}' has {have} rows, expected {rows}")));
+        }
+    }
+    Ok(crate::gated_delta::GdnWeights {
+        conv_weight: read("conv1d_weight", spec.conv_dim() * spec.conv_kernel)?,
+        dt_bias: read("dt_proj_bias", spec.v_heads)?,
+        norm_weight: read("ssm_norm", spec.head_v_dim)?,
+        a,
+        spec,
+    })
+}
+
 fn load_mamba2_layer_weights(nf: &NexusFile, layer: &LayerDescriptor) -> Result<OwnedMamba2Weights> {
     let arch = &nf.manifest().architecture;
     let bad = |what: &str| RuntimeError::Format(format!("Mamba-2 layer {}: {what}", layer.index));

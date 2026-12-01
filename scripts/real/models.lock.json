@@ -925,6 +925,20 @@
           "sha256": "3e4c08995484ee61270175e9e7a072b66a6e4eeb5f0c266667fe1f45b90daf9a"
         }
       ]
+    },
+    "qwen35-0.8b-gguf": {
+      "repo": "ggml-org/Qwen3.5-0.8B-GGUF",
+      "revision": "1c0b5292de5ccd62235595d1557c0d70d46c3d9d",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "Qwen3.5-0.8B (Gated DeltaNet linear attention, qwen35 family) as GGUF Q8_0 for the native Gated DeltaNet tests",
+      "files": [
+        {
+          "path": "Qwen3.5-0.8B-Q8_0.gguf",
+          "size": 833590240,
+          "sha256": "49738991d8d1441056f9048043a518bf61ff8c83bb51eed9b621358f7797da30"
+        }
+      ]
     }
   }
 }

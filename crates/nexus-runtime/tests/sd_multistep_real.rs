@@ -10,7 +10,7 @@
 //! Security: no network, no secrets; the prompts are fixed, harmless scenes.
 
 use nexus_runtime::image_diffusion_candle::encode_png_rgb;
-use nexus_runtime::image_diffusion_sd::{is_sd2_multistep_folder, SdPipeline, SdRequest, SdScheduler};
+use nexus_runtime::image_diffusion_sd::{is_sd2_multistep_folder, SdOutput, SdPipeline, SdRequest, SdScheduler};
 use std::path::PathBuf;
 use std::time::Instant;
 
@@ -125,4 +125,52 @@ fn sd21_base_multistep_real() {
     }
     assert_ne!(pics[1], pics[2], "guidance must change the picture");
     eprintln!("PNGs written to {}", out.display());
+}
+
+/// NNS-7 pre-step skip: a skipped step runs no U-Net and reuses the previous guided prediction; the post hook still
+/// sees every step; skipping step 0 is refused; no skip gives the same pixels as `generate`.
+#[test]
+fn skip_hook_reuses_the_previous_prediction() {
+    let Ok(dir) = std::env::var("NEXUS_REAL_SD2_DIR") else {
+        eprintln!("skipped: NEXUS_REAL_SD2_DIR not set");
+        return;
+    };
+    let p = SdPipeline::load(std::path::Path::new(&dir)).unwrap();
+    let small = SdRequest {
+        prompt: "a red apple on a wooden table",
+        negative: "",
+        width: 256,
+        height: 256,
+        steps: 4,
+        guidance: 7.5,
+        scheduler: SdScheduler::Ddim,
+        seed: 42,
+    };
+    let plain = p.generate(&small).unwrap();
+    // No skip: identical to the plain path, zero skipped.
+    let mut never = |_: usize, _: usize| false;
+    let o: SdOutput = p.generate_with_hooks(&small, Some(&mut never), None).unwrap();
+    assert_eq!((o.pixels.as_slice(), o.skipped_steps), (plain.as_slice(), 0));
+    // Skip steps 1 and 3: two U-Net passes saved, the post hook sees all four steps, and at step 1 it gets exactly
+    // the step-0 prediction.
+    let mut odd = |i: usize, _: usize| i % 2 == 1;
+    let mut eps_seen: Vec<Vec<f32>> = Vec::new();
+    let mut post = |_: usize, _: usize, _x: &candle_core::Tensor, eps: &candle_core::Tensor| {
+        eps_seen.push(eps.flatten_all().unwrap().to_vec1::<f32>().unwrap());
+        Ok(None)
+    };
+    let t0 = Instant::now();
+    let o = p.generate_with_hooks(&small, Some(&mut odd), Some(&mut post)).unwrap();
+    eprintln!("4 steps with 2 skipped: {:.1} s", t0.elapsed().as_secs_f64());
+    assert_eq!(o.skipped_steps, 2);
+    assert_eq!(eps_seen.len(), 4);
+    assert_eq!(eps_seen[0], eps_seen[1], "a skipped step reuses the previous prediction");
+    assert_ne!(eps_seen[1], eps_seen[2], "a computed step makes a new prediction");
+    assert_ne!(o.pixels, plain, "skipping changes the trajectory");
+    // Skipping step 0 has nothing to reuse.
+    let mut first = |i: usize, _: usize| i == 0;
+    assert_eq!(
+        p.generate_with_hooks(&small, Some(&mut first), None).unwrap_err(),
+        "step-skip-without-previous"
+    );
 }

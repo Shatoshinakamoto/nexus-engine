@@ -190,6 +190,10 @@ SPEC = {
                                     role="Granite 4.0 H Tiny 7B (granitehybrid with 64-expert MoE and a shared expert) as GGUF Q4_K_M; 3.9 GiB"),
     "gemma-4-12b-it-gguf": dict(repo="unsloth/gemma-4-12b-it-GGUF", files=["gemma-4-12b-it-Q4_K_M.gguf"], large=True,
                                 role="Gemma 4 12B instruct (gemma4 family: per-layer head sizes, K used as V on global layers, proportional RoPE, layer output scale, gemma4 BPE tokenizer) as GGUF Q4_K_M; 6.6 GiB"),
+    # NRT-3 (2026-12-01): Qwen3.5-0.8B, the smallest Qwen3.5 (Gated DeltaNet + gated attention, `qwen35`), Q8_0 GGUF
+    # from ggml-org (llama.cpp's own conversion, fused attn_qkv_gate / ssm_beta_alpha layout); Apache-2.0; 0.8 GB.
+    "qwen35-0.8b-gguf": dict(repo="ggml-org/Qwen3.5-0.8B-GGUF", files=["Qwen3.5-0.8B-Q8_0.gguf"],
+                             role="Qwen3.5-0.8B (Gated DeltaNet linear attention, qwen35 family) as GGUF Q8_0 for the native Gated DeltaNet tests"),
     "glm-4.6v-flash-gguf": dict(repo="lmstudio-community/GLM-4.6V-Flash-GGUF", files=["GLM-4.6V-Flash-Q4_K_M.gguf"], large=True,
                                 role="GLM-4.6V-Flash 9.4B text model (glm4 family: fused gate/up, sandwich norms, Q/K/V biases, partial RoPE with M-RoPE sections, [gMASK]<sop> chat) as GGUF Q4_K_M; 5.7 GiB"),
     "whisper-tiny": dict(repo="openai/whisper-tiny",

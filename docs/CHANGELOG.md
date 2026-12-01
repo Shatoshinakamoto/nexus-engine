@@ -6,6 +6,33 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Diffusion step skipping for step caches (NNS-7 support)
+
+### Added
+- `SdPipeline::generate_with_hooks` with a `SkipHook`: a pre-step decision that skips the U-Net and reuses the previous guided noise prediction (refused at step 0), and `SdOutput.skipped_steps`. See [`features/native-multistep-diffusion.md`](features/native-multistep-diffusion.md#4-how-to-use-it).
+
+## 2026-12-01 - Large models from disk: prefetch opt-in, token-by-token prefill (NRT-4)
+
+### Changed
+- The weight page-in prefetch (`NEXUS_EXPERT_PREFETCH`) is now off unless set to `1`; it was on by default for models larger than half the RAM.
+- Models whose weights exceed half the physical RAM prefill one token at a time; `NEXUS_BATCHED_FORWARD=1` forces the batched pass. Results are identical; only the order changes. See [`features/native-deepseek.md`](features/native-deepseek.md#6-limitations-and-known-risks).
+
+### Evidence
+- [`2026-12-01_144858Z_runtime-deepseek-671b_169dfa6`](../HistoryTest/runs/2026-12-01_144858Z_runtime-deepseek-671b_169dfa6/RUN.md): 671B on the owner's PC, prefetch 472 s vs 346 s without to the first token; token by token with prefetch no token in 1500 s.
+
+## 2026-12-01 - Qwen3.5 / Qwen3.6 run natively: Gated DeltaNet (NRT-3)
+
+### Added
+- Gated DeltaNet layers (`LayerKind::GatedDeltaNet`, `gated_delta.rs`), gated attention (`attn_output_gate`), the gated shared expert (`ffn_gate_inp_shexp`) and the `qwen35` pre-tokenizer. Feature page [`features/native-qwen35.md`](features/native-qwen35.md).
+- Converter: `qwen35` / `qwen35moe` files convert (fused `attn_qkv_gate` / `ssm_beta_alpha` split, separate layout read, `nextn` blocks left out). `build_synthetic_qwen35_gguf` test fixture.
+- `fetch_models.py` lock entry `qwen35-0.8b-gguf`.
+
+### Changed
+- `qwen35` / `qwen35moe` are no longer refused; `qwen3next` stays refused with a narrower reason (grouped `ssm_ba`).
+
+### Evidence
+- [`2026-12-01_112113Z_runtime-qwen35_632b2e8`](../HistoryTest/runs/2026-12-01_112113Z_runtime-qwen35_632b2e8/RUN.md): 7 of 7; real Qwen3.5-0.8B logits within 1e-5 of an independent float64 reference.
+
 ## 2026-12-01 - Native multi-step diffusion in the image routes (NRT-7)
 
 ### Added

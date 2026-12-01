@@ -2,6 +2,24 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Disk-bound models: background page-in readers off by default (NRT-4)
+- **Type:** hardening (resource use)
+- **CVE / CWE / advisory:** none. CWE-400
+- **Severity:** not applicable (performance and availability)
+- **Affected:** `crates/nexus-runtime/src/engine.rs` (`prefetch_on`, `batched_prefill_fits_ram`)
+- **What changed:** the 32-thread weight prefetch no longer starts on its own for models larger than half the RAM; it needs `NEXUS_EXPERT_PREFETCH=1`. Such models also prefill token by token unless `NEXUS_BATCHED_FORWARD=1`. The model-size sum saturates instead of overflowing.
+- **Why it is secure now:** fewer background threads and less disk pressure by default; on the owner's PC the prefetch held the drive busy enough that a token-by-token prompt made no progress in 25 minutes (CWE-400, NIST SC-5). Read-only either way; results unchanged.
+- **Verification:** PC A/B [`2026-12-01_144858Z_runtime-deepseek-671b_169dfa6`](../HistoryTest/runs/2026-12-01_144858Z_runtime-deepseek-671b_169dfa6/RUN.md); cloud regression in the same change.
+
+## 2026-12-01 — Gated DeltaNet geometry and tensor checks (NRT-3, Qwen3.5)
+- **Type:** hardening (new model family accepted from untrusted files)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-125, CWE-190, CWE-400, CWE-754, CWE-787
+- **Severity:** not applicable (new feature)
+- **Affected:** `crates/nexus-ollama/src/arch.rs`, `compiler.rs`, `synth.rs`; `crates/nexus-runtime/src/gated_delta.rs` (new), `engine.rs`, `tokenizer.rs`, `hardware.rs`
+- **What changed:** `qwen35` / `qwen35moe` GGUFs are accepted. The DeltaNet geometry from metadata is bounded (`GatedDeltaSpec::is_valid`) before it sizes any state; fused tensors are split only when their rows add up exactly; at load every DeltaNet tensor length and projection row count is checked and `A` must be finite and not positive; each token step checks every buffer length before indexing and writes nothing on error. Multi-token-prediction blocks are dropped by block index, before the unmapped-tensor guard, so no other tensor is let through. `qwen3next` stays refused rather than guessed.
+- **Why it is secure now:** input validation and bounds (CWE-20, CWE-125, CWE-787, ASVS V5.1); overflow-free sizing (CWE-190); bounded memory (CWE-400, NIST SC-5); fail closed on unknown layouts (CWE-754, NIST SI-10).
+- **Verification:** `cargo test -p nexus-runtime --test qwen35_native --test qwen35_synthetic` (real Qwen3.5-0.8B and synthetic files): 7 passed; [`2026-12-01_112113Z_runtime-qwen35_632b2e8`](../HistoryTest/runs/2026-12-01_112113Z_runtime-qwen35_632b2e8/RUN.md).
+
 ## 2026-12-01 — Multi-step diffusion backend behind the image gates (NRT-7)
 - **Type:** hardening (new generation path with the existing media controls)
 - **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-400, CWE-502, CWE-494, CWE-754, CWE-532

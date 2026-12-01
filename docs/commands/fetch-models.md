@@ -41,6 +41,8 @@ python3 -I scripts/real/fetch_models.py fetch parler-tts-tiny
 # NRT-7 (2026-12-01): sd21-base, the multi-step text-to-image model (SD 2.1-base, CreativeML Open RAIL++-M, about
 # 2.6 GB, half-precision files from the pinned community mirror sd2-community/stable-diffusion-2-1-base).
 python3 -I scripts/real/fetch_models.py fetch sd21-base
+# NRT-3 (2026-12-01): qwen35-0.8b-gguf, Qwen3.5-0.8B Q8_0 (Gated DeltaNet; Apache-2.0, 0.8 GB, ggml-org conversion).
+python3 -I scripts/real/fetch_models.py fetch qwen35-0.8b-gguf
 python3 -I scripts/real/fetch_models.py path smollm2-135m-instruct
 ```
 

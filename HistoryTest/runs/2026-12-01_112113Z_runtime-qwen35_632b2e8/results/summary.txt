@@ -1,0 +1,11 @@
+id: 2026-12-01_112113Z_runtime-qwen35_632b2e8
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 7
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 22.1
+commit: 632b2e8f3d32a2bdba71fca53d4e86e2de254b12
+machine: cloud

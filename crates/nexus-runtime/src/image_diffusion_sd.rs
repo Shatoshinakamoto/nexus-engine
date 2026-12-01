@@ -92,6 +92,18 @@ pub struct SdRequest<'a> {
 /// replacement `eps` of the same shape. The NNS-7 step cache and the OGEC samplers use it. `None` changes nothing.
 pub type StepHook<'h> = &'h mut dyn FnMut(usize, usize, &Tensor, &Tensor) -> Result<Option<Tensor>, String>;
 
+/// A pre-step decision (NNS-7 step cache): called with `(i, t)` BEFORE the U-Net of step `i`. Returning `true` skips
+/// the U-Net and reuses the previous step's guided noise prediction, which then goes through the [`StepHook`] as
+/// usual. Skipping step 0 is refused (`step-skip-without-previous`): there is nothing to reuse.
+pub type SkipHook<'h> = &'h mut dyn FnMut(usize, usize) -> bool;
+
+/// Result of [`SdPipeline::generate_with_hooks`]: the RGB8 pixels and how many U-Net passes were skipped.
+#[derive(Debug, Clone)]
+pub struct SdOutput {
+    pub pixels: Vec<u8>,
+    pub skipped_steps: usize,
+}
+
 /// The loaded SD 2 pipeline.
 pub struct SdPipeline {
     tokenizer: Tokenizer,
@@ -209,7 +221,22 @@ impl SdPipeline {
     /// # Security
     /// All numbers are range-checked first (CWE-20, CWE-400); a hook result of the wrong shape is refused before it
     /// touches the latents (`step-hook-shape`).
-    pub fn generate_with_hook(&self, req: &SdRequest<'_>, mut hook: Option<StepHook<'_>>) -> Result<Vec<u8>, String> {
+    pub fn generate_with_hook(&self, req: &SdRequest<'_>, hook: Option<StepHook<'_>>) -> Result<Vec<u8>, String> {
+        self.generate_with_hooks(req, None, hook).map(|o| o.pixels)
+    }
+
+    /// [`Self::generate_with_hook`] plus an optional pre-step decision ([`SkipHook`]) that can skip a step's U-Net
+    /// pass and reuse the previous guided noise prediction. Returns the pixels and the number of skipped passes.
+    ///
+    /// # Security
+    /// Same range checks as [`Self::generate`] (CWE-20, CWE-400). A skip can only reuse a prediction this run made
+    /// (never one from outside, and never at step 0), so it cannot inject a tensor of another shape (CWE-20).
+    pub fn generate_with_hooks(
+        &self,
+        req: &SdRequest<'_>,
+        mut skip: Option<SkipHook<'_>>,
+        mut hook: Option<StepHook<'_>>,
+    ) -> Result<SdOutput, String> {
         // SECURITY: CWE-20 / CWE-400 range checks before any tensor is built.
         let (w, h) = (req.width, req.height);
         if !(MIN_SIDE..=MAX_SIDE).contains(&w) || !(MIN_SIDE..=MAX_SIDE).contains(&h) || w % 64 != 0 || h % 64 != 0 {
@@ -249,17 +276,29 @@ impl SdPipeline {
         let mut x = (Tensor::from_vec(noise, (1, 4, lh, lw), &self.device).map_err(e2s)? * sched.init_noise_sigma())
             .map_err(e2s)?;
         let timesteps = sched.timesteps().to_vec();
+        // NNS-7: the last guided prediction the U-Net made (or reused), for a skipped step.
+        let mut prev_eps: Option<Tensor> = None;
+        let mut skipped_steps = 0usize;
         for (i, &t) in timesteps.iter().enumerate() {
-            let input = if guided { Tensor::cat(&[&x, &x], 0).map_err(e2s)? } else { x.clone() };
-            let input = sched.scale_model_input(input, t).map_err(e2s)?;
-            let out = self.unet.forward(&input, t as f64, &text).map_err(e2s)?;
-            let eps = if guided {
-                let parts = out.chunk(2, 0).map_err(e2s)?;
-                let (u, c) = (&parts[0], &parts[1]);
-                (u + ((c - u).map_err(e2s)? * req.guidance).map_err(e2s)?).map_err(e2s)?
+            let skip_now = skip.as_mut().is_some_and(|f| f(i, t));
+            let eps = if skip_now {
+                // SECURITY: CWE-20 - only a prediction of this run can be reused; none exists before step 0.
+                skipped_steps += 1;
+                prev_eps.clone().ok_or_else(|| "step-skip-without-previous".to_string())?
             } else {
-                out
+                let input = if guided { Tensor::cat(&[&x, &x], 0).map_err(e2s)? } else { x.clone() };
+                let input = sched.scale_model_input(input, t).map_err(e2s)?;
+                let out = self.unet.forward(&input, t as f64, &text).map_err(e2s)?;
+                if guided {
+                    let parts = out.chunk(2, 0).map_err(e2s)?;
+                    let (u, c) = (&parts[0], &parts[1]);
+                    (u + ((c - u).map_err(e2s)? * req.guidance).map_err(e2s)?).map_err(e2s)?
+                } else {
+                    out
+                }
             };
+            // Keep the guided prediction (before the post hook) for a later skip; a clone shares the storage.
+            prev_eps = Some(eps.clone());
             let eps = match hook.as_mut() {
                 Some(hk) => match hk(i, t, &x, &eps)? {
                     // SECURITY: CWE-20 - the replacement must keep the shape.
@@ -286,7 +325,7 @@ impl SdPipeline {
         if px.len() != (w * h * 3) as usize {
             return Err("unexpected-image-shape".into());
         }
-        Ok(px)
+        Ok(SdOutput { pixels: px, skipped_steps })
     }
 }
 

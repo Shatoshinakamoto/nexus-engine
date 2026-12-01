@@ -9,7 +9,8 @@ The runtime already made pictures natively with SD-Turbo, a model distilled for 
 - real noise schedulers, DDIM (eta 0) and UniPC, both deterministic;
 - classifier-free guidance with a negative prompt;
 - 1 to 100 steps;
-- a per-step hook (`StepHook`) that sees `(step, t, latents, eps)` and may replace the noise prediction. The NNS-7 step cache and the OGEC samplers plug in here.
+- a per-step hook (`StepHook`) that sees `(step, t, latents, eps)` and may replace the noise prediction. The NNS-7 step cache and the OGEC samplers plug in here;
+- a pre-step decision (`SkipHook`) that can skip a step's U-Net pass and reuse the previous prediction, so a step cache saves real compute.
 
 No Ollama, llama.cpp or Python is involved.
 
@@ -85,6 +86,13 @@ let rgb = p.generate(&SdRequest { prompt, negative: "", width: 512, height: 512,
 
 `generate_with_hook` takes a `StepHook` to watch or replace each step's noise prediction.
 
+`generate_with_hooks(req, skip, hook)` adds a pre-step decision for step caches (NNS-7):
+
+- `skip` is a `SkipHook`, `FnMut(step, t) -> bool`, called before the U-Net of each step.
+- When it returns `true`, the step runs no U-Net pass and reuses the previous step's guided noise prediction. That prediction then goes through `hook` as usual.
+- Skipping step 0 is refused with `step-skip-without-previous`, because there is nothing to reuse.
+- The result `SdOutput` carries the pixels and `skipped_steps`.
+
 ## 5. Dependencies
 
 No new dependency:
@@ -117,3 +125,4 @@ No new dependency:
 
 - Real SD 2.1-base, DDIM and UniPC, determinism, step hook, refusals and four 512 x 512 pictures: [`HistoryTest/runs/2026-12-01_100500Z_runtime-diffusion_ebd4065`](../../HistoryTest/runs/2026-12-01_100500Z_runtime-diffusion_ebd4065/RUN.md).
 - Route wiring (backend choice, named limits, a real guided 12-step DDIM request through consent, prompt and output gates, mark and storage; 7 of 7 passed, 313 s for the render): [`HistoryTest/runs/2026-12-01_105434Z_runtime-diffusion_169dfa6`](../../HistoryTest/runs/2026-12-01_105434Z_runtime-diffusion_169dfa6/RUN.md).
+- Pre-step skip hook (`SkipHook`) on real SD 2.1-base: no skip equals the plain path, a skipped step reuses the previous prediction, step 0 refused; plus 43 image library tests: [`HistoryTest/runs/2026-12-01_145739Z_runtime-diffusion_632b2e8`](../../HistoryTest/runs/2026-12-01_145739Z_runtime-diffusion_632b2e8/RUN.md).

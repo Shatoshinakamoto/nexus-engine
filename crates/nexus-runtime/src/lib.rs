@@ -80,6 +80,8 @@ pub mod image_backend;
 pub mod image_codec;
 pub mod image_diffusion_candle;
 pub mod image_diffusion_sd;
+/// Gated DeltaNet token step (Qwen3.5 linear attention, NRT-3).
+pub mod gated_delta;
 pub mod image_produce;
 pub mod image_video_production_backend;
 pub mod inject_routes;
