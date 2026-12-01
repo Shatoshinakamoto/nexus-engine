@@ -158,16 +158,28 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-01 15:24:47 | desktop-mpi-window | `ae05175` | pass | [MPI-12 Add to answer in the real NEXUS Desktop window on Windows: pass (run 4b)](runs/2026-12-01_152447Z_desktop-mpi-window_ae05175/RUN.md) |
+| 2026-12-01 15:20:59 | runtime-cube | `5e657c7` | pass | [Undo, injection and lib tests after merging main again](runs/2026-12-01_152059Z_runtime-cube_5e657c7/RUN.md) |
 | 2026-12-01 15:16:51 | desktop-mpi-window | `ae05175` | invalid | [MPI-12 real-window run 4 on Windows: blocked, the app under test did not start](runs/2026-12-01_151651Z_desktop-mpi-window_ae05175/RUN.md) |
+| 2026-12-01 15:15:01 | runtime | `c035108` | pass | [Regression after merging main again (RCR-8, NT-08, MPI-12): nexus-ollama all tests, nexus-runtime lib + related integrat](runs/2026-12-01_151501Z_runtime_c035108/RUN.md) |
 | 2026-12-01 15:12:52 | proxy-mpi-ready | `b89eeab` | pass | [nexus-proxy library tests after the native-ready wait](runs/2026-12-01_151252Z_proxy-mpi-ready_b89eeab/RUN.md) |
+| 2026-12-01 15:12:46 | runtime-cube | `e7aacc0` | pass | [nexus-runtime full suite with RCR-6 undo after merging main](runs/2026-12-01_151246Z_runtime-cube_e7aacc0/RUN.md) |
+| 2026-12-01 15:08:18 | runtime | `e9d03c0` | pass | [Regression after merging main: nexus-ollama all tests, nexus-runtime lib + related integration tests](runs/2026-12-01_150818Z_runtime_e9d03c0/RUN.md) |
+| 2026-12-01 15:06:52 | runtime-cube | `0c08649` | pass | [nexus-runtime full suite with RCR-6 undo](runs/2026-12-01_150652Z_runtime-cube_0c08649-2/RUN.md) |
+| 2026-12-01 15:06:52 | runtime-cube | `0c08649` | pass | [RCR-6 undo of an injection: serial, batched, HTTP and real Qwen 2.5 0.5B](runs/2026-12-01_150652Z_runtime-cube_0c08649/RUN.md) |
 | 2026-12-01 15:05:37 | runtime-mpi-http | `cf02f87` | pass | [mpi_inject_http after the stable picture-refusal test](runs/2026-12-01_150537Z_runtime-mpi-http_cf02f87/RUN.md) |
 | 2026-12-01 15:01:02 | desktop-mpi-window | `cf02f87` | fail | [MPI-12 Add to answer in the real NEXUS Desktop window on Windows, run 3 (after the proxy stream-timeout fix)](runs/2026-12-01_150102Z_desktop-mpi-window_cf02f87/RUN.md) |
+| 2026-12-01 14:57:39 | runtime-diffusion | `632b2e8` | pass | [Diffusion pre-step skip hook on real SD 2.1-base, plus image library tests (rerun after compile fix)](runs/2026-12-01_145739Z_runtime-diffusion_632b2e8/RUN.md) |
 | 2026-12-01 14:57:26 | proxy-mpi-stream-real | `353a60d` | pass | [Real proxy + native runtime: an injected reply runs past the 30 s upstream timeout](runs/2026-12-01_145726Z_proxy-mpi-stream-real_353a60d/RUN.md) |
 | 2026-12-01 14:55:33 | proxy-mpi-stream | `353a60d` | pass | [nexus-proxy library tests after the injectable-stream timeout fix](runs/2026-12-01_145533Z_proxy-mpi-stream_353a60d/RUN.md) |
+| 2026-12-01 14:53:49 | runtime-diffusion | `632b2e8` | fail | [Diffusion pre-step skip hook on real SD 2.1-base, plus image library tests](runs/2026-12-01_145349Z_runtime-diffusion_632b2e8/RUN.md) |
 | 2026-12-01 14:52:02 | network-training | `7857456` | pass | [NT-08 tests after the publish change and merging main](runs/2026-12-01_145202Z_network-training_7857456/RUN.md) |
+| 2026-12-01 14:50:06 | runtime | `632b2e8` | pass | [Regression after Gated DeltaNet + prefetch opt-in: nexus-ollama all tests, nexus-runtime lib + related integration tests](runs/2026-12-01_145006Z_runtime_632b2e8/RUN.md) |
+| 2026-12-01 14:48:58 | runtime-deepseek-671b | `169dfa6` | fail | [671B prefill A/B on the owner's PC: page-in prefetch on vs off, batched vs token by token](runs/2026-12-01_144858Z_runtime-deepseek-671b_169dfa6/RUN.md) |
 | 2026-12-01 14:48:20 | runtime-cube | `82b4e9f` | pass | [nexus-runtime full suite with RCR-8 after rebase on main](runs/2026-12-01_144820Z_runtime-cube_82b4e9f/RUN.md) |
 | 2026-12-01 14:47:51 | desktop-mpi-window | `a1e7081` | fail | [MPI-12 Add to answer in the real NEXUS Desktop window on Windows, re-run with the hardened check](runs/2026-12-01_144751Z_desktop-mpi-window_a1e7081/RUN.md) |
+| 2026-12-01 11:22:31 | runtime | `632b2e8` | fail | [Regression after Gated DeltaNet + NRT-7: nexus-ollama all tests, nexus-runtime lib + related integration tests](runs/2026-12-01_112231Z_runtime_632b2e8/RUN.md) |
 | 2026-12-01 11:21:30 | runtime | `ad9b3cb` | pass | [Full nexus-runtime lib/bin tests and adapter, desktop-route, swarm, network training integration tests with NT-08](runs/2026-12-01_112130Z_runtime_ad9b3cb/RUN.md) |
+| 2026-12-01 11:21:13 | runtime-qwen35 | `632b2e8` | pass | [Qwen3.5-0.8B (Gated DeltaNet) native: answers, state reset, logits vs NumPy reference; synthetic layouts](runs/2026-12-01_112113Z_runtime-qwen35_632b2e8/RUN.md) |
 | 2026-12-01 11:20:40 | desktop-mpi-window | `4488bba` | fail | [MPI-12 Add to answer in the real NEXUS Desktop window on Windows (--mpi-only)](runs/2026-12-01_112040Z_desktop-mpi-window_4488bba/RUN.md) |
 | 2026-12-01 11:19:07 | network-training | `ad9b3cb` | pass | [NT-08 network training: quarantine, strikes, rounds, poisoning, two-node swarm lab](runs/2026-12-01_111907Z_network-training_ad9b3cb/RUN.md) |
 | 2026-12-01 11:18:24 | runtime-cube | `93bb610` | pass | [nexus-runtime full test suite with RCR-8 early-exit drafts](runs/2026-12-01_111824Z_runtime-cube_93bb610/RUN.md) |
@@ -178,12 +190,14 @@ runs.
 | 2026-12-01 11:05:25 | proxy-mpi-image | `062489a` | pass | [Proxy inject route carries pictures (MPI-3 over HTTP)](runs/2026-12-01_110525Z_proxy-mpi-image_062489a/RUN.md) |
 | 2026-12-01 11:05:15 | runtime-mpi-real-deepseek | `062489a` | pass | [Mid-prompt injection on real DeepSeek-V2-Lite-Chat (MPI-2), with the DeepSeek-V2 chat format](runs/2026-12-01_110515Z_runtime-mpi-real-deepseek_062489a/RUN.md) |
 | 2026-12-01 10:55:04 | runtime-cube | `95c6738` | pass | [RCR-6: session checkpoints, rollback and fork, full runtime suite](runs/2026-12-01_105504Z_runtime-cube_95c6738/RUN.md) |
+| 2026-12-01 10:54:34 | runtime-diffusion | `169dfa6` | pass | [NRT-7 multi-step diffusion through the image pipeline (unit + real SD 2.1-base)](runs/2026-12-01_105434Z_runtime-diffusion_169dfa6/RUN.md) |
 | 2026-12-01 10:54:10 | runtime-mpi-real-mamba | `4488bba` | pass | [Mid-prompt injection on a real pure Mamba model (MPI-2)](runs/2026-12-01_105410Z_runtime-mpi-real-mamba_4488bba/RUN.md) |
 | 2026-12-01 10:53:58 | runtime-mpi-real-deepseek | `4488bba` | fail | [Mid-prompt injection on real DeepSeek-V2-Lite-Chat (MPI-2)](runs/2026-12-01_105358Z_runtime-mpi-real-deepseek_4488bba/RUN.md) |
 | 2026-12-01 10:51:56 | generations | `ae1388a` | pass | [NT-05 generations and adapter tests after merging main (RCR-5 part 3 adapter changes)](runs/2026-12-01_105156Z_generations_ae1388a/RUN.md) |
 | 2026-12-01 10:50:00 | runtime-cube | `95c6738` | pass | [RCR-6 real models: rollback over an injection is exact](runs/2026-12-01_105000Z_runtime-cube_95c6738/RUN.md) |
 | 2026-12-01 10:47:01 | runtime | `e620ac2` | pass | [Full nexus-runtime lib/bin tests and adapter, desktop-route, cube adapter integration tests with NT-05](runs/2026-12-01_104701Z_runtime_e620ac2/RUN.md) |
 | 2026-12-01 10:44:27 | generations | `e620ac2` | pass | [NT-05 adapter generations: store, auto-apply at load, routes, CLI](runs/2026-12-01_104427Z_generations_e620ac2/RUN.md) |
+| 2026-12-01 10:42:02 | runtime-deepseek | `abf0abd` | pass | [Batched MLA on main's batched MoE, with forced weight prefetch: bit-identity and Lite prefill speed](runs/2026-12-01_104202Z_runtime-deepseek_abf0abd/RUN.md) |
 | 2026-12-01 10:40:02 | runtime-cube | `480e787` | pass | [RCR-5 part 3: nexus_adapter on Ollama routes, MLA merge cache, full runtime suite](runs/2026-12-01_104002Z_runtime-cube_480e787/RUN.md) |
 | 2026-12-01 10:36:22 | runtime-nns | `c8c910d` | pass | [NNS-5 tests on main with NT-06 (merge time)](runs/2026-12-01_103622Z_runtime-nns_c8c910d/RUN.md) |
 | 2026-12-01 10:32:28 | claude-ui-mpi-click | `417301d` | pass | [Desktop click-through of mid-prompt injection (MPI-12), cloud](runs/2026-12-01_103228Z_claude-ui-mpi-click_417301d/RUN.md) |
@@ -198,6 +212,7 @@ runs.
 | 2026-12-01 10:17:14 | runtime-cube | `de9d944` | pass | [RCR-3 part 1: batched MoE and model variants, full runtime suite](runs/2026-12-01_101714Z_runtime-cube_de9d944/RUN.md) |
 | 2026-12-01 10:15:45 | runtime-mpi-image | `74f67ae` | pass | [Picture injected mid-answer: synthetic equality and real Gemma 3 4B](runs/2026-12-01_101545Z_runtime-mpi-image_74f67ae/RUN.md) |
 | 2026-12-01 10:15:00 | runtime-nns-moe-pc | `babcc61` | partial | [Qwen3-Coder-30B-A3B expert mass over 1,024 WikiText-2 tokens (PC)](runs/2026-12-01_101500Z_runtime-nns-moe-pc_babcc61/RUN.md) |
+| 2026-12-01 10:15:00 | runtime-deepseek-671b | `ebd4065` | partial | [671B prefill profile: disk page faults, not compute, limit both paths](runs/2026-12-01_101500Z_runtime-deepseek-671b_ebd4065/RUN.md) |
 | 2026-12-01 10:14:12 | runtime-nns-pred-real | `c494395` | pass | [NNS-5 gate-guided neurons (pred) on Phi-4-mini](runs/2026-12-01_101412Z_runtime-nns-pred-real_c494395-2/RUN.md) |
 | 2026-12-01 10:14:12 | runtime-nns-pred-real | `c494395` | pass | [NNS-5 gate-guided neurons (pred) on Qwen2.5 0.5B](runs/2026-12-01_101412Z_runtime-nns-pred-real_c494395/RUN.md) |
 | 2026-12-01 10:14:11 | runtime-nns-pred-real | `c494395` | pass | [NNS-5 low-rank neuron predictor on Qwen2.5 0.5B (negative)](runs/2026-12-01_101411Z_runtime-nns-pred-real_c494395/RUN.md) |
@@ -206,9 +221,15 @@ runs.
 | 2026-12-01 10:12:00 | runtime-cube | `de9d944` | pass | [RCR-3 real models: batched pass bit-identical, MoE tokens/s](runs/2026-12-01_101200Z_runtime-cube_de9d944/RUN.md) |
 | 2026-12-01 10:07:44 | swarm | `b4a28eb` | pass | [SWM-2 nexus-stuns static build runs unprivileged (UID 10001, no capabilities)](runs/2026-12-01_100744Z_swarm_b4a28eb/RUN.md) |
 | 2026-12-01 10:07:10 | swarm | `b4a28eb` | pass | [SWM-2 nexus-stuns: binary abuse tests, rendezvous mode, signed list, full nexus-swarm suite, clippy](runs/2026-12-01_100710Z_swarm_b4a28eb/RUN.md) |
+| 2026-12-01 10:05:00 | runtime-diffusion | `ebd4065` | pass | [SD 2.1-base multi-step (DDIM / UniPC, guidance) native on candle](runs/2026-12-01_100500Z_runtime-diffusion_ebd4065/RUN.md) |
 | 2026-12-01 10:03:19 | runtime-mpi-media | `2620250` | pass | [Media edits on real SD-Turbo, MusicGen small and Parler-TTS tiny](runs/2026-12-01_100319Z_runtime-mpi-media_2620250/RUN.md) |
+| 2026-12-01 09:59:15 | runtime-deepseek | `aff73b8` | pass | [Batched DeepSeek/MoE prefill: bit-identity and real DeepSeek-Coder-V2-Lite prefill speed](runs/2026-12-01_095915Z_runtime-deepseek_aff73b8/RUN.md) |
+| 2026-12-01 09:56:28 | runtime | `aff73b8` | pass | [Re-run of native_backends after freeing disk space](runs/2026-12-01_095628Z_runtime_aff73b8/RUN.md) |
+| 2026-12-01 09:55:00 | runtime-deepseek-671b | `aff73b8` | fail | [671B DeepSeek-V3 on the PC: batched prefill A/B (batched slower from disk)](runs/2026-12-01_095500Z_runtime-deepseek-671b_aff73b8/RUN.md) |
 | 2026-12-01 09:53:57 | runtime-cube | `8cbbcb2` | pass | [RCR-5 part 2 + RCR-15 after rebase on main (MPI-4 merged)](runs/2026-12-01_095357Z_runtime-cube_8cbbcb2/RUN.md) |
+| 2026-12-01 09:51:38 | runtime | `aff73b8` | fail | [nexus-runtime full suite after batched DeepSeek/MoE prefill](runs/2026-12-01_095138Z_runtime_aff73b8/RUN.md) |
 | 2026-12-01 09:48:58 | runtime-cube | `bb23805` | pass | [RCR-5 part 2: adapter library and per-request adapters](runs/2026-12-01_094858Z_runtime-cube_bb23805/RUN.md) |
+| 2026-12-01 09:44:45 | runtime-deepseek | `aff73b8` | pass | [DeepSeek-Coder-V2-Lite prefill speed, first run (archived late)](runs/2026-12-01_094445Z_runtime-deepseek_aff73b8/RUN.md) |
 | 2026-12-01 09:38:58 | runtime-mpi-tools | `6e833a9` | pass | [Injection on tool-enabled streamed chats, plus the existing injection HTTP contracts](runs/2026-12-01_093858Z_runtime-mpi-tools_6e833a9/RUN.md) |
 | 2026-12-01 09:38:18 | swarm | `062173e` | pass | [SWM-14 transport: blob topics, full nexus-swarm suite, clippy](runs/2026-12-01_093818Z_swarm_062173e/RUN.md) |
 | 2026-12-01 09:36:36 | runtime-mpi-families | `d168672` | pass | [Injection equals a longer prompt on every family: gate off, sffn, keep, adaptive experts (after NNS-2/NNS-3 merged)](runs/2026-12-01_093636Z_runtime-mpi-families_d168672/RUN.md) |

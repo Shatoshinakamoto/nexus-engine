@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "857e36723e8c06748a38432fcaba9ca5611019f1a7b78ef0908680533a95df15",
+   "size": 2213
+  },
+  "artifacts/qwen35_ref.py": {
+   "sha256": "809eabfbeff10e5be9b16c998232fc6bfa56910b1885ca71265a1aa6ae51b516",
+   "size": 6200
+  },
+  "command.txt": {
+   "sha256": "bee5428188f4d6f45e2b928e49536be0afbaba8dafb3733047a509adc7cd8be3",
+   "size": 178
+  },
+  "environment.md": {
+   "sha256": "56c755a5c1f8e37b1fa93729f46a39a05113d14907b4a784fc565c0087fc4ae5",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "42f267f8939441f83352a3a3c33ead7c83da8cd42ae6c7b9b6cc0dbc6a2755dd",
+   "size": 1091
+  },
+  "results/summary.txt": {
+   "sha256": "5aabebc3adc31139f4671df06fb577c75171a53a6548f624853af24dff56ee6b",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d563de47f27f92382391e2c32a427fb8f053f331e177210a0e755879179e57ff",
+  "run_id": "2026-12-01_105434Z_runtime-diffusion_169dfa6"
+ },
+ "run": {
+  "area": "runtime-qwen35",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "632b2e8f3d32a2bdba71fca53d4e86e2de254b12",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T11:21:13Z",
+  "dirty": true,
+  "duration_s": 22.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_112113Z_runtime-qwen35_632b2e8",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 7,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build full native NEXUS runtime (NRT-3 Gated DeltaNet)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Qwen3.5-0.8B (Gated DeltaNet) native: answers, state reset, logits vs NumPy reference; synthetic layouts",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -905,6 +905,89 @@
         }
       ],
       "large": true
+    },
+    "sd21-base": {
+      "repo": "sd2-community/stable-diffusion-2-1-base",
+      "revision": "4e63672c03103b6c636b8fb4119ba982469b2955",
+      "licence": "openrail++",
+      "licence_note": "",
+      "role": "multi-step text-to-image model (SD 2.1-base, 512x512) for the native schedulers and the NNS-7 step cache",
+      "files": [
+        {
+          "path": "model_index.json",
+          "size": 543,
+          "git_blob": "0f48b2256e823029112effea0c3586bf369da56c"
+        },
+        {
+          "path": "scheduler/scheduler_config.json",
+          "size": 346,
+          "git_blob": "b68a817036d3f5c36537e9c332a42c7e63a9d4e9"
+        },
+        {
+          "path": "text_encoder/config.json",
+          "size": 613,
+          "git_blob": "f9ac7c0b3b341525cd1b65e1a715128fee97b25c"
+        },
+        {
+          "path": "text_encoder/model.fp16.safetensors",
+          "size": 680821096,
+          "sha256": "681c555376658c81dc273f2d737a2aeb23ddb6d1d8e5b3a7064636d359a22668"
+        },
+        {
+          "path": "tokenizer/merges.txt",
+          "size": 524619,
+          "git_blob": "76e821f1b6f0a9709293c3b6b51ed90980b3166b"
+        },
+        {
+          "path": "tokenizer/special_tokens_map.json",
+          "size": 460,
+          "git_blob": "ae0c5be6f35217e51c4c000fd325d8de0294e99c"
+        },
+        {
+          "path": "tokenizer/tokenizer_config.json",
+          "size": 807,
+          "git_blob": "65d055d1103982d6ba7cf1c5c876a9413077daf5"
+        },
+        {
+          "path": "tokenizer/vocab.json",
+          "size": 1059962,
+          "git_blob": "469be27c5c010538f845f518c4f5e8574c78f7c8"
+        },
+        {
+          "path": "unet/config.json",
+          "size": 911,
+          "git_blob": "0fa07f924dabbf7517dc62af845cd31573bc09e3"
+        },
+        {
+          "path": "unet/diffusion_pytorch_model.fp16.safetensors",
+          "size": 1731904736,
+          "sha256": "28ec9cf3b239c0751c201b1f6fb46b551df5862731b30a37aa1360101cb3fbab"
+        },
+        {
+          "path": "vae/config.json",
+          "size": 553,
+          "git_blob": "9421ac5a7caf02657fa559cffe7c73a47572cd64"
+        },
+        {
+          "path": "vae/diffusion_pytorch_model.fp16.safetensors",
+          "size": 167335342,
+          "sha256": "3e4c08995484ee61270175e9e7a072b66a6e4eeb5f0c266667fe1f45b90daf9a"
+        }
+      ]
+    },
+    "qwen35-0.8b-gguf": {
+      "repo": "ggml-org/Qwen3.5-0.8B-GGUF",
+      "revision": "1c0b5292de5ccd62235595d1557c0d70d46c3d9d",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "Qwen3.5-0.8B (Gated DeltaNet linear attention, qwen35 family) as GGUF Q8_0 for the native Gated DeltaNet tests",
+      "files": [
+        {
+          "path": "Qwen3.5-0.8B-Q8_0.gguf",
+          "size": 833590240,
+          "sha256": "49738991d8d1441056f9048043a518bf61ff8c83bb51eed9b621358f7797da30"
+        }
+      ]
     }
   }
 }

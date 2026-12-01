@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "12fc757674f0e1a7d70a67d8570a7d48bcb88f34655d5a18ea1f23e2ce3cf8c0",
+   "size": 2384
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "364b2c38f1e3179892af3425832c40f113d03e7f337d6adb4d623905b3626540",
+   "size": 142
+  },
+  "logs/pc_ab.log": {
+   "sha256": "991afd6451691f7bd6598e294ab7f2d310fe8b1033bada2447b33b8e8133edbc",
+   "size": 2321
+  },
+  "results/summary.txt": {
+   "sha256": "585e92bc65232c01d7388f81328a064875f1d7acece4e676f1463a612334f274",
+   "size": 333
+  }
+ },
+ "previous": {
+  "manifest_sha256": "29afd6454553cc6c70ac5841443b1fa77401a08c4f00119557f08e1b76010033",
+  "run_id": "2026-12-01_101500Z_runtime-nns-moe-pc_babcc61"
+ },
+ "run": {
+  "area": "runtime-deepseek-671b",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-01T10:20:20Z",
+  "commit": "aff73b87d3929335481dd6df93643779fbd2d1ac",
+  "count_unit": "",
+  "date_utc": "2026-12-01T09:55:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_095500Z_runtime-deepseek-671b_aff73b8",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 0,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Build full native NEXUS runtime (NRT-4 batched MLA/MoE prefill)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "671B DeepSeek-V3 on the PC: batched prefill A/B (batched slower from disk)",
+  "verdict": "fail",
+  "verdict_reason": "The goal (faster prefill on the 671B) was not met; answers were correct."
+ },
+ "schema": 1
+}

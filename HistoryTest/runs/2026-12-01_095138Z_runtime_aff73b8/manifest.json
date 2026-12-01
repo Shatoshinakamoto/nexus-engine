@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7ccc8765a814dc42c0a50cc83060cebe415d9f151f14094a1636ceca3a43f10f",
+   "size": 1668
+  },
+  "command.txt": {
+   "sha256": "f137f97febc47cd508f52c58395482bb3204e488b48a2065dd7693493241d3e9",
+   "size": 101
+  },
+  "environment.md": {
+   "sha256": "425d50be197226196c5c2cc79e6915a3b16c3d4fe08bd294869e84460f7cc8ee",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "1e53670565874fd25ddb04d1e3c9d84e42f9072eb7fb85edec314541c63ca75e",
+   "size": 83500
+  },
+  "results/summary.txt": {
+   "sha256": "13871aeac4f38d8ea423742daeed64b1f768ea4229e3c4742a889f3df0ce4b5d",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "29afd6454553cc6c70ac5841443b1fa77401a08c4f00119557f08e1b76010033",
+  "run_id": "2026-12-01_101500Z_runtime-nns-moe-pc_babcc61"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "claude/project-thread-hn5ooy",
+  "collected_utc": "",
+  "commit": "aff73b87d3929335481dd6df93643779fbd2d1ac",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T09:51:38Z",
+  "dirty": true,
+  "duration_s": 223.4,
+  "exit_code": 101,
+  "failed": 4,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_095138Z_runtime_aff73b8",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 900,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 33
+   }
+  },
+  "requested_by": "Build full native NEXUS runtime (NRT-4 batched MLA/MoE prefill)",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime full suite after batched DeepSeek/MoE prefill",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

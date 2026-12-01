@@ -2001,6 +2001,10 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                     result.ssm_state_bytes,
                     engine.hardware().active_simd,
                 );
+                // NRT-4 diagnostics: per-part layer times when NEXUS_LAYER_PROFILE=1 (counters only, no data).
+                if let Some(line) = nexus_runtime::engine::layer_profile::report() {
+                    eprintln!("[nexus-runtime] {line}");
+                }
             }
             Ok(())
         }

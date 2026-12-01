@@ -116,6 +116,8 @@ pub struct RuntimeTokenizer {
     uses_llama3_pretokenizer: bool,
     uses_llama32_template: bool,
     uses_qwen2_pretokenizer: bool,
+    /// Qwen3.5 pre-tokenizer (GGUF pre-type `qwen35`): Qwen2's split with combining marks kept inside words.
+    uses_qwen35_pretokenizer: bool,
     /// DeepSeek-V2 / Coder-V2 (`deepseek-llm` pre-type): a sequence of isolated splits and single digits (NRT-3).
     uses_deepseek_llm_pretokenizer: bool,
     uses_codestral_template: bool,
@@ -424,6 +426,8 @@ impl RuntimeTokenizer {
             uses_llama32_template,
             uses_qwen2_pretokenizer: uses_gpt2_byte_encoding
                 && spec.pre_tokenizer.as_deref() == Some("qwen2"),
+            uses_qwen35_pretokenizer: uses_gpt2_byte_encoding
+                && spec.pre_tokenizer.as_deref() == Some("qwen35"),
             uses_deepseek_llm_pretokenizer: uses_gpt2_byte_encoding
                 && spec.pre_tokenizer.as_deref() == Some("deepseek-llm"),
             uses_codestral_template,
@@ -618,6 +622,8 @@ impl RuntimeTokenizer {
                 deepseek_llm_pretokenize(text)
             } else if self.uses_qwen2_pretokenizer {
                 qwen2_pretokenize(text)
+            } else if self.uses_qwen35_pretokenizer {
+                qwen35_pretokenize(text)
             } else if self.uses_llama3_pretokenizer {
                 llama3_pretokenize(text)
             } else {
@@ -1956,6 +1962,22 @@ fn qwen2_pretokenize(text: &str) -> Vec<&str> {
     split_with_trailing_whitespace(text, regex)
 }
 
+/// Qwen3.5 pre-tokenizer (GGUF pre-type `qwen35`, the regex of the model's `tokenizer.json` as llama.cpp copies it):
+/// Qwen2's split where letters followed by combining marks (`\p{M}`) stay one piece.
+///
+/// # Security
+/// Linear-time regex engine (no backtracking, no ReDoS, CWE-1333); pieces are sub-slices of the input.
+fn qwen35_pretokenize(text: &str) -> Vec<&str> {
+    static PRETOKENIZER: OnceLock<regex::Regex> = OnceLock::new();
+    let regex = PRETOKENIZER.get_or_init(|| {
+        regex::Regex::new(
+            r"(?i:'s|'t|'re|'ve|'m|'ll|'d)|[^\r\n\p{L}\p{N}]?[\p{L}\p{M}]+|\p{N}| ?[^\s\p{L}\p{M}\p{N}]+[\r\n]*|\s*[\r\n]+|\s+",
+        )
+        .expect("Qwen3.5 pre-tokenization regex is valid")
+    });
+    split_with_trailing_whitespace(text, regex)
+}
+
 /// DeepSeek-V2 / DeepSeek-Coder-V2 pre-tokenizer (GGUF pre-type `deepseek-llm`), copied from the model's own
 /// `tokenizer.json` (NRT-3): five regex splits applied in turn to every piece, each keeping both the matches and the
 /// text between them as separate pieces ("Isolated"), then every digit on its own. The fifth class also covers
@@ -2174,6 +2196,15 @@ mod tests {
             vec!["What", " is", " ", "19", " +", " ", "123", "45", "?\n", " ", " hello", " café"]
         );
         assert_eq!(pieces.concat(), text);
+    }
+
+    #[test]
+    fn qwen35_pretokenizer_keeps_combining_marks_in_words() {
+        // "e" + U+0301 (combining acute): one word for Qwen3.5, split by the Qwen2 rule.
+        let text = "cafe\u{301} au lait 42";
+        assert_eq!(qwen35_pretokenize(text), vec!["cafe\u{301}", " au", " lait", " ", "4", "2"]);
+        assert_eq!(qwen35_pretokenize(text).concat(), text);
+        assert_ne!(qwen2_pretokenize(text), qwen35_pretokenize(text));
     }
 
     #[test]

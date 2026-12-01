@@ -1,0 +1,11 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+error[E0063]: missing field `gdn` in initializer of `FusedGeometry`
+    --> crates/nexus-ollama/src/arch.rs:2273:17
+     |
+2273 |         let g = FusedGeometry {
+     |                 ^^^^^^^^^^^^^ missing `gdn`
+
+For more information about this error, try `rustc --explain E0063`.
+error: could not compile `nexus-ollama` (lib test) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...

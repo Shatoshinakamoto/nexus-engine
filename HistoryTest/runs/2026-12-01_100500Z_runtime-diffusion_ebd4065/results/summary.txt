@@ -1,0 +1,11 @@
+id: 2026-12-01_100500Z_runtime-diffusion_ebd4065
+verdict: pass
+verdict_reason: All checks passed and the pictures follow their prompts.
+passed: 1
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: ebd4065ceb1aa0fccdedf650fc8e921d7f6da378
+machine: cloud
