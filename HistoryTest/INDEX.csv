@@ -939,3 +939,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_145739Z_runtime-diffusion_632b2e8,2026-12-01T14:57:39Z,runtime-diffusion,632b2e8,,cloud container,pass,44,0,1,"Diffusion pre-step skip hook on real SD 2.1-base, plus image library tests (rerun after compile fix)"
 2026-12-01_150537Z_runtime-mpi-http_cf02f87,2026-12-01T15:05:37Z,runtime-mpi-http,cf02f87,,cloud container,pass,4,0,0,mpi_inject_http after the stable picture-refusal test
 2026-12-01_150818Z_runtime_e9d03c0,2026-12-01T15:08:18Z,runtime,e9d03c0,,cloud container,pass,944,0,3,"Regression after merging main: nexus-ollama all tests, nexus-runtime lib + related integration tests"
+2026-12-01_151501Z_runtime_c035108,2026-12-01T15:15:01Z,runtime,c035108,,cloud container,pass,948,0,3,"Regression after merging main again (RCR-8, NT-08, MPI-12): nexus-ollama all tests, nexus-runtime lib + related integrat"
