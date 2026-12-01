@@ -302,6 +302,8 @@ The ten-page universal model format roadmap with its README, the UNX-CON-13 cont
 - [Native loading of other model formats: plan and coverage matrix (`NFL-1`..`NFL-8`)](NATIVE-FORMAT-LOADING-PLAN.md)
 - [Mid-prompt injection on every runtime: per-runtime matrix, goals and tasks (`MPI-0`..`MPI-12`)](MID-PROMPT-INJECTION-PLAN.md)
 - [Automatic peering and model slice swarms: NEXUS-owned STUN and transport, goals and tasks (`SWM-0`..`SWM-19`)](PEER-SWARM-PLAN.md)
+- [Peer swarms: what is built (feature page)](../features/peer-swarm.md)
+- [NEXUS STUN server list](../files/nexus-stun-servers.md)
 - [Passive and network training roadmap (NT)](NETWORK-TRAINING-ROADMAP.md)
 - [NEXUS Engine — Live Build, Debug, Verification & UI Goals](VERIFICATION-AND-DEBUG-GOALS.md)
 - [NEXUS Desktop UI — Legacy Feature Parity & Porting Goals (`UIP-01`..`UIP-12`)](DESKTOP-UI-PORT-GOALS.md)

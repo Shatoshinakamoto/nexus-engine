@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — NEXUS-owned STUN client and responder (SWM-1)
+- **Type:** hardening (new network-facing parser designed fail-closed)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-125, CWE-130, CWE-290, CWE-330, CWE-354, CWE-400, CWE-406, CWE-770, CWE-918
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-swarm` (new: `stun.rs`, `client.rs`, `responder.rs`, `addr.rs`, `servers.rs`); `fuzz/fuzz_targets/fuzz_stun.rs`
+- **What changed:** NEXUS gets its own STUN stack, separate from the P2P-AI network. The parser enforces exact lengths, a 1280-byte cap and 32 attributes; the responder answers only Binding requests, never more than the request plus 24 bytes, never with an error, rate-limited per /24 or /48 with a capped table, and in public mode ignores reserved sources; the client uses CSPRNG transaction ids, accepts answers only from the asked server and refuses private servers (after DNS) and private reported addresses outside lab mode. Nothing is wired into a running service yet.
+- **Why it is secure now:** input validation and bounded work (NIST SI-10, SC-5), anti-reflection limits (CWE-406), SSRF guard (NIST SC-7, CWE-918), unpredictable ids (SC-13 CSPRNG via `ring`). No new dependency.
+- **Verification:** `cargo test -p nexus-swarm` 20 of 20 in [`2026-12-01_063747Z_swarm_b6f3af3`](../HistoryTest/runs/2026-12-01_063747Z_swarm_b6f3af3/RUN.md); fuzz run linked in the feature page.
+
 ## 2026-12-01 — Accept the signed `offers` and `tls_pin_sha256` P2P-AI advert fields
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-20 (strict shape checks kept), CWE-347
