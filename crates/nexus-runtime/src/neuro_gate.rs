@@ -385,6 +385,22 @@ impl GateProfile {
         }
         let p: GateProfile = serde_json::from_str(text)
             .map_err(|e| RuntimeError::InvalidInput(format!("gate profile is not valid: {e}")))?;
+        p.validate()?;
+        Ok(p)
+    }
+
+    /// Checks a profile however it was read (JSON or the `.nxn` binary section, NNS-6): version 1, at most
+    /// [`MAX_PROFILE_LAYERS`] layers, no repeated layer index, every keep finite and in `0.05..=1`, `eps` and
+    /// `percentile` finite and in `0..=1`.
+    ///
+    /// # Security
+    /// Range and count checks on untrusted numbers (CWE-20, CWE-400).
+    pub fn validate(&self) -> Result<()> {
+        let p = self;
+        let unit = |x: f32| x.is_finite() && (0.0..=1.0).contains(&x);
+        if !unit(p.eps) || !unit(p.percentile) {
+            return Err(RuntimeError::InvalidInput("gate profile eps or percentile out of range".into()));
+        }
         if p.version != 1 {
             return Err(RuntimeError::InvalidInput("gate profile version must be 1".into()));
         }
@@ -401,7 +417,7 @@ impl GateProfile {
                 )));
             }
         }
-        Ok(p)
+        Ok(())
     }
 
     /// Keep fractions for one layer, if the profile has it.

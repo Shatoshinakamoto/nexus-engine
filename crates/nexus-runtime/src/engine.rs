@@ -1038,6 +1038,36 @@ impl NexusEngine {
         }
     }
 
+    /// The payload SHA-256 the compiler recorded for this model's weights, as raw bytes; `None` for files from older
+    /// compilers and direct loads, which carry none. A `.nxn` profile (NNS-6) binds to this digest.
+    pub fn base_payload_sha256(&self) -> Option<[u8; 32]> {
+        self.file.manifest().payload_sha256.as_deref().and_then(crate::nxn::parse_sha256_hex)
+    }
+
+    /// Verifies a `.nxn` profile (NNS-6) against this model and installs its per-layer gate keeps. It does NOT turn
+    /// the gate on (NNS-D3): the returned profile carries the suggested level, which the caller may apply with
+    /// [`Self::set_activation_gate`].
+    ///
+    /// # Errors
+    /// The model records no payload digest (fail closed: nothing to bind to), or any [`crate::nxn::Refusal`].
+    ///
+    /// # Security
+    /// Signature by a trusted key, base digest equal to this model's verified payload digest, strict layout and
+    /// range checks (`crate::nxn::parse_and_verify`, NNS-SR-3).
+    pub fn load_nxn(
+        &self,
+        bytes: &[u8],
+        trusted_keys: &std::collections::BTreeSet<String>,
+    ) -> Result<crate::nxn::NxnProfile> {
+        let base = self.base_payload_sha256().ok_or_else(|| {
+            RuntimeError::InvalidInput("nxn-base-digest-not-recorded: recompile the model to record its digest".into())
+        })?;
+        let p = crate::nxn::parse_and_verify(bytes, &base, trusted_keys)
+            .map_err(|r| RuntimeError::Security(r.code().to_string()))?;
+        self.set_gate_profile(Some(p.gate.clone()));
+        Ok(p)
+    }
+
     /// Installs (or removes) a calibrated gate profile (NNS-1c). Takes effect in `GateMode::Profile`.
     pub fn set_gate_profile(&self, profile: Option<crate::neuro_gate::GateProfile>) {
         *self.nns_profile.write().unwrap_or_else(|e| e.into_inner()) = profile.map(std::sync::Arc::new);
