@@ -3273,6 +3273,7 @@ impl NexusEngine {
             prefix_offered: false,
             image_spans: Vec::new(),
             pending_inject: Vec::new(),
+            pending_inject_images: Vec::new(),
             injected: 0,
         })
     }
@@ -3589,6 +3590,9 @@ pub struct GenSession<'e> {
     prefix_offered: bool,
     /// Tokens injected mid-generation and not yet run through the model (RCR-4 Safe Mutation Window mailbox).
     pending_inject: Vec<u32>,
+    /// MPI-3: picture soft-token runs inside `pending_inject` (`start` relative to that buffer), fed as embeddings
+    /// with bidirectional attention when the injection is applied, exactly like a picture in the prompt.
+    pending_inject_images: Vec<ImageSpan>,
     /// Tokens injected and already in the KV cache; shifts the position of every later token (RCR-4).
     injected: usize,
 }
@@ -3875,6 +3879,92 @@ impl<'e> GenSession<'e> {
         self.inject_tokens(&ids)
     }
 
+    /// MPI-3: queues `ids` like [`Self::inject_tokens`], with picture soft tokens: each span covers
+    /// `ids[span.start..span.start + span.embeds.len()]` (placeholder ids from the chat template's image markers) and
+    /// is fed as embeddings with bidirectional attention among its positions, exactly as
+    /// [`NexusEngine::begin_session_with_images`] feeds a picture in the prompt. The result therefore equals a
+    /// session whose prompt already held the same ids and spans at that point.
+    ///
+    /// # Errors
+    /// `InvalidInput` when a span is empty, overlaps another, runs past `ids` or has embeddings of the wrong width,
+    /// or for the reasons of [`Self::inject_tokens`]. Nothing is queued on error.
+    ///
+    /// # Security
+    /// Spans are bounds-checked against the injected ids and the model width before anything is queued (CWE-20,
+    /// CWE-787 class: no write outside the session's buffers); a picture session never feeds the prefix cache, so an
+    /// injected picture cannot be served to another session (CWE-200).
+    pub fn inject_tokens_with_images(&mut self, ids: &[u32], spans: Vec<ImageSpan>) -> Result<()> {
+        let hs = self.engine.manifest().architecture.hidden_size;
+        let mut last_end = 0usize;
+        for sp in &spans {
+            let end = sp.start.checked_add(sp.embeds.len());
+            if sp.embeds.is_empty()
+                || sp.start < last_end
+                || end.is_none_or(|e| e > ids.len())
+                || sp.embeds.iter().any(|e| e.len() != hs || e.iter().any(|v| !v.is_finite()))
+            {
+                return Err(RuntimeError::InvalidInput("injected image spans do not fit the injected tokens".into()));
+            }
+            last_end = end.unwrap_or(0);
+        }
+        let base = self.pending_inject.len();
+        self.inject_tokens(ids)?;
+        // SECURITY: never offer this session's KV to the prefix cache (it may already be offered; it is then
+        // offered only up to the prompt, which holds no injected picture).
+        self.prefix_offered = true;
+        self.pending_inject_images
+            .extend(spans.into_iter().map(|sp| ImageSpan { start: base + sp.start, embeds: sp.embeds }));
+        Ok(())
+    }
+
+    /// MPI-3: injects a user turn that carries `image` (placed by the chat template's own image markers) and
+    /// `content`, then opens a new assistant turn. The picture is encoded by the model's vision encoder.
+    ///
+    /// The turn ids are derived like [`crate::tokenizer::RuntimeTokenizer::chat_turn_injection`]: the template
+    /// renders `[user "x", assistant "1", user (picture + content)]` and the same with assistant `"2"`; the shared tail
+    /// is exactly what the template writes after an assistant reply, and the picture's placeholder run is located
+    /// inside it.
+    ///
+    /// # Errors
+    /// The model has no vision encoder or no image-capable chat format, the derivation is not unambiguous, or the
+    /// reasons of [`Self::inject_tokens_with_images`].
+    pub fn inject_image(&mut self, content: &str, image: &crate::image_codec::Rgb) -> Result<()> {
+        if content.len() > MAX_PROMPT_BYTES {
+            return Err(RuntimeError::InvalidInput("injected text too large".into()));
+        }
+        let n_tokens = self.engine.image_tokens().ok_or_else(|| {
+            RuntimeError::InvalidInput("this model has no vision encoder; it cannot read images".into())
+        })?;
+        let msg = |r: &str, c: &str| ChatMessageInput { role: r.into(), content: c.into() };
+        let render = |a: &str| {
+            self.engine.tokenizer.encode_chat_with_images(
+                &[msg("user", "x"), msg("assistant", a), msg("user", content)],
+                &[0, 0, 1],
+                n_tokens,
+            )
+        };
+        let no_markers =
+            || RuntimeError::InvalidInput("this model's chat format has no image markers for injection".into());
+        let (a, sa) = render("1").ok_or_else(no_markers)?;
+        let (b, sb) = render("2").ok_or_else(no_markers)?;
+        let suffix = a.iter().rev().zip(b.iter().rev()).take_while(|(x, y)| x == y).count();
+        let prefix = a.iter().zip(&b).take_while(|(x, y)| x == y).count();
+        let (Some(&start_a), Some(&start_b)) = (sa.last(), sb.last()) else {
+            return Err(no_markers());
+        };
+        // The two renderings must differ in exactly one place and the picture must sit inside the shared tail.
+        if suffix == 0 || prefix + suffix >= a.len().min(b.len()) || start_a < a.len() - suffix {
+            return Err(no_markers());
+        }
+        let tail = a[a.len() - suffix..].to_vec();
+        let offset = start_a - (a.len() - suffix);
+        if start_b - (b.len() - suffix) != offset || offset + n_tokens > tail.len() {
+            return Err(no_markers());
+        }
+        let embeds = self.engine.encode_image(image)?;
+        self.inject_tokens_with_images(&tail, vec![ImageSpan { start: offset, embeds }])
+    }
+
     /// Tokens waiting in the injection mailbox.
     pub fn pending_injection(&self) -> usize {
         self.pending_inject.len()
@@ -3892,11 +3982,24 @@ impl<'e> GenSession<'e> {
             return Ok(());
         }
         let ids = std::mem::take(&mut self.pending_inject);
+        let spans = std::mem::take(&mut self.pending_inject_images);
         let cursor = self.prompt_ids.len() + self.injected + self.step;
-        let mut logits = self.engine.forward_chain(&ids, cursor, &mut self.state, false)?;
-        self.last_logits = logits
-            .pop()
-            .ok_or_else(|| RuntimeError::InvalidInput("empty injection".into()))?;
+        // MPI-3: text runs go through the chain, picture runs as one bidirectional embedding block (as in prefill).
+        let mut at = 0usize;
+        let mut last: Option<Vec<f32>> = None;
+        for sp in spans.iter().map(Some).chain(std::iter::once(None)) {
+            let text_end = sp.map_or(ids.len(), |s| s.start);
+            if text_end > at {
+                let mut logits = self.engine.forward_chain(&ids[at..text_end], cursor + at, &mut self.state, false)?;
+                last = logits.pop();
+                at = text_end;
+            }
+            if let Some(sp) = sp {
+                last = Some(self.engine.forward_embeddings_block(&sp.embeds, cursor + at, &mut self.state, true)?);
+                at += sp.embeds.len();
+            }
+        }
+        self.last_logits = last.ok_or_else(|| RuntimeError::InvalidInput("empty injection".into()))?;
         self.injected += ids.len();
         self.history.extend_from_slice(&ids);
         // Generated tokens plus context must stay inside the model's window.
