@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e890290f60d2b7d59b61a8a77a08f46307d2f936fe58ddbd2a27240d47d2006a",
+   "size": 2039
+  },
+  "command.txt": {
+   "sha256": "235429cd24086fdcc2550b72849f88c81a3076d56d444a5478c4274b005e50bf",
+   "size": 196
+  },
+  "environment.md": {
+   "sha256": "3d4df0872212bf7b5256e01cafbdfcd7dc35d308d29b8ee11e5db1d896d96a8b",
+   "size": 130
+  },
+  "logs/regress.log": {
+   "sha256": "d3a2458f464b26a8ab51b11802f3d5b7c3fe56d563b679a133843a36562626ab",
+   "size": 70166
+  },
+  "results/summary.txt": {
+   "sha256": "0235bd86802f4bdb5454fd0dcfe265af2bb81f8d905cbb103eaa6070a55e272d",
+   "size": 236
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d5a9b0ffd11a6f6ce79830b4d23794f4d07515c7ffe73e372f9e95067a60aab1",
+  "run_id": "2026-12-01_165246Z_runtime-nns-stepcache-real_9cc7e11"
+ },
+ "run": {
+  "area": "runtime-nns",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "collected_utc": "2026-12-01T16:54:11Z",
+  "commit": "9cc7e110",
+  "count_unit": "",
+  "date_utc": "2026-12-01T16:54:11Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_165411Z_runtime-nns_9cc7e11",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 868,
+  "record": "imported",
+  "redactions": {
+   "logs/regress.log": {
+    "secret": 35
+   }
+  },
+  "requested_by": "NNS-7 step cache",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-7 regression: nexus-runtime lib and NNS / SD integration tests",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

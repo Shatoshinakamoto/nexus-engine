@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8b33f39bd36d1f7a62afc567ca05943deef0843baeb6483d280dd9496e60ef47",
+   "size": 2760
+  },
+  "artifacts/step-cache-sheet.jpg": {
+   "sha256": "868ec32992eb655480e4eff29e643ccd607c2400c8ecdf4a6fbca8c773fb58ea",
+   "size": 208170
+  },
+  "command.txt": {
+   "sha256": "4a83f7d21f095d6925018902e8928132d923ad307ee291529d4a480ca0b6973c",
+   "size": 149
+  },
+  "environment.md": {
+   "sha256": "a50f32463ec8ebb8fd67f6a5fb3197261a4dc21be39e82772be95bcc767ef049",
+   "size": 145
+  },
+  "logs/run.log": {
+   "sha256": "3e89aa624a67d63866ac5cc3594a10ca2a4f9cc8f3555790d00b59fac0f383cd",
+   "size": 4382
+  },
+  "results/results.json": {
+   "sha256": "639d2b5f7ce7bb072ded53a12a0bd78b7ebcfd0eb5ebb501aeac9cce8c70e305",
+   "size": 3430
+  },
+  "results/summary.txt": {
+   "sha256": "4647486b1dc6cffef1dfae00b0a590950757dc5165de7d18eaa20a9bf806917e",
+   "size": 243
+  }
+ },
+ "previous": {
+  "manifest_sha256": "164118b6c9d33f3c51a0f7a86af70450cbb83eb864bee1a8d9f763a4a286d8b0",
+  "run_id": "2026-12-01_151501Z_runtime_c035108"
+ },
+ "run": {
+  "area": "runtime-nns-stepcache-real",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "collected_utc": "2026-12-01T16:52:46Z",
+  "commit": "9cc7e110",
+  "count_unit": "",
+  "date_utc": "2026-12-01T16:52:46Z",
+  "dirty": false,
+  "duration_s": 5014.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_165246Z_runtime-nns-stepcache-real_9cc7e11",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NNS-7 step cache",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-7 diffusion step cache on SD 2.1-base, 512 px, 20 DDIM steps",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
