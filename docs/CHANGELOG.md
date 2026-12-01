@@ -11,6 +11,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Changed
 - `/v1/chat/completions`: `"nexus_inject": true` is accepted on streamed requests with tools (before: refused). The tool turn stays buffered; the session id comes in the first chunk and `nexus_injections_applied` on the last ([run](../HistoryTest/runs/2026-12-01_093858Z_runtime-mpi-tools_6e833a9/RUN.md)).
 
+## 2026-12-01 - Blob topics for training updates over the swarm (SWM-14, transport)
+
+### Added
+- `nexus_swarm::topic`: topic per base model (`topic_id`), `TopicServer` (`have` / `get`, request types 32 and 33),
+  `have_list`, `get_blob` (4 MiB chunks, SHA-256 over the whole blob, at most 256 MiB).
+- `SwarmManager::publish_blob`, `subscribe_blobs`, `report_bad_blob`; held topics are advertised with `share.nxu`
+  and looked up at rendezvous servers; `discovery::serve_node_session_with_topics`.
+
+### Evidence
+- [`2026-12-01_093818Z_swarm_062173e`](../HistoryTest/runs/2026-12-01_093818Z_swarm_062173e/RUN.md): 79 of 79 `nexus-swarm` tests, clippy clean.
+
 ## 2026-12-01 - Mid-prompt injection re-checked with the gate in MoE experts (MPI-6)
 
 ### Changed
@@ -142,6 +153,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   may not offer federation or client access). `VerifiedP2pAdvert` gains `sandbox_os` and `dev_orchestrator`; callers
   that join gateways must skip `dev_orchestrator` records unless their owner opted in.
 - `tests/vectors/p2p-ai-advert-fields.json` refreshed with P2P-AI's ADR-039 vectors (21 new cases).
+
 ## 2026-12-01 - Swarm node identity, signed adverts and capabilities (SWM-3, SWM-15)
 
 ### Added
@@ -192,6 +204,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - Granite 4.0 H Tiny: `sffn=0.5` +4.7 % perplexity, almost no speed-up [`2026-12-01_062424Z_runtime-nns-moe-real_57c1a4d`](../HistoryTest/runs/2026-12-01_062424Z_runtime-nns-moe-real_57c1a4d/RUN.md). WikiText distillation plateaus at 16 to 61 % recovery [`2026-12-01_061444Z_runtime-nns-recover-real_57c1a4d`](../HistoryTest/runs/2026-12-01_061444Z_runtime-nns-recover-real_57c1a4d/RUN.md). Tests [`2026-12-01_062424Z_runtime-nns_57c1a4d`](../HistoryTest/runs/2026-12-01_062424Z_runtime-nns_57c1a4d/RUN.md). NNS-7 marked blocked on NRT-7 (plan).
+
 ## 2026-12-01 - Automatic peering and model slice swarms plan (SWM-0)
 
 ### Added
@@ -270,6 +283,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Evidence
 - OGEC-1: [`2026-12-01_014503Z_runtime-ogec_70c4366`](../HistoryTest/runs/2026-12-01_014503Z_runtime-ogec_70c4366/RUN.md): tiled decoding cuts working memory 7x at 768 px but is 1.8x slower and 3-5 dB lossier; TAESD 9-11x faster.
 - OGEC-2: [`2026-12-01_022748Z_runtime-ogec_37b67ad`](../HistoryTest/runs/2026-12-01_022748Z_runtime-ogec_37b67ad/RUN.md), visual review [`2026-12-01_024614Z_runtime-ogec_37b67ad`](../HistoryTest/runs/2026-12-01_024614Z_runtime-ogec_37b67ad/RUN.md): SD-Turbo patches do not converge early; spec claim `OGEC-C3` not supported as written.
+
 ## 2026-12-01 - Signed `.nxn` profiles (NNS-6)
 
 ### Added
@@ -321,6 +335,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - Gemma 3 4B picture 59.5 s to 1.3 ms on repeat; Qwen3-Embedding 2374 ms to 0.011 ms; Whisper 4.3 s to 3.1 s with 2 silent windows skipped: [`2026-12-01_014714Z_runtime_70135ed`](../HistoryTest/runs/2026-12-01_014714Z_runtime_70135ed/RUN.md), unit tests [`2026-12-01_015131Z_runtime_70135ed`](../HistoryTest/runs/2026-12-01_015131Z_runtime_70135ed/RUN.md).
+
 ## 2026-12-01 - Rubik's Cube runtime: cancel for batched requests
 
 ### Added
@@ -375,6 +390,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Direct loading and the converter accept split GGUF sets (`<name>-00001-of-0000N.gguf`): `GgufFile::open_split` opens every shard, and the direct loader maps each shard as its own region, so a Q4_0 / Q8_0 set loads with nothing copied however many files it spans. The models folder lists a set once, by name without the shard suffix, with the size of all shards; LM Studio shards 2..N are no longer listed as separate models. Requested by the native runtime work for the 9-shard DeepSeek-V3 run on the owner's PC. See [direct model loading](features/direct-model-loading.md).
 
 Test runs: [`2026-11-30_235509Z_runtime_80b9b6c`](../HistoryTest/runs/2026-11-30_235509Z_runtime_80b9b6c/RUN.md) (nexus-ollama, runtime lib 745 passed, direct_load 14 passed), [`2026-11-30_235727Z_runtime_80b9b6c`](../HistoryTest/runs/2026-11-30_235727Z_runtime_80b9b6c/RUN.md) (runtime_integration 60 passed).
+
 ## 2026-11-30 - Real DeepSeek adapter sizes in the network-training docs (NT-14)
 
 ### Changed
