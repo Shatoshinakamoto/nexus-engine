@@ -14,6 +14,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Evidence
 - [`2026-12-01_020156Z_runtime_19ecffb`](../HistoryTest/runs/2026-12-01_020156Z_runtime_19ecffb/RUN.md): unit tests and the real-model tests, all pass.
 
+## 2026-12-01 - Mid-prompt injection plan for every runtime (MPI-0)
+
+### Added
+- [`docs/roadmap/MID-PROMPT-INJECTION-PLAN.md`](roadmap/MID-PROMPT-INJECTION-PLAN.md): per-runtime matrix for mid-answer injection (native engines per architecture, `.nxm`/`.nexus`, direct GGUF/safetensors, Neuro-Synaptic and `.nxn`, Rubik's Cube ring, generators, omnimodal cortex, middleware proxy, desktop chat), decisions `MPI-D1`..`D5`, tasks `MPI-0`..`MPI-12`, security rules `MPI-SR-1`..`SR-6`, and the split agreed with the RCR, NNS, OGEC, NRT and NFL plans. Docs only.
+
 ## 2026-12-01 - Exact reuse caches (NNS-4)
 
 ### Added
