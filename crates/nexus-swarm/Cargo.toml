@@ -24,3 +24,5 @@ thiserror.workspace = true
 serde_json.workspace = true
 # Node ids, swarm ids and signatures are carried as lowercase hex.
 hex.workspace = true
+# SHA-256 for slice hashes, manifest digests and swarm ids (SWM-4).
+sha2.workspace = true

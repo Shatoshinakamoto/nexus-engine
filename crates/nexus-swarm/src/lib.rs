@@ -16,6 +16,9 @@
 //! - [`capability`]: the closed capability set for every runtime and the deny-by-default switches with the
 //!   `Trusted` / `All` peer scope.
 //!
+//! `SWM-4` adds [`manifest`]: slice manifests that cover every byte of a model's files, swarm ids, `have` bitmaps
+//! and rarest-first ordering.
+//!
 //! Separation from P2P-AI (decision `SWM-D1`, `SWM-D2`): this crate contains no P2P-AI code and reads no P2P-AI
 //! file, key, list or directory. Every request it sends carries `SOFTWARE: nexus-swarm/1`.
 //!
@@ -36,6 +39,7 @@ pub mod capability;
 pub mod client;
 pub mod envelope;
 pub mod identity;
+pub mod manifest;
 pub mod responder;
 pub mod servers;
 pub mod stun;
