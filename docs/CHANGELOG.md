@@ -12,6 +12,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `Injector::request_undo`, `undone_at`, `undo_refused`: take back the last injection; the session returns to its checkpoint from just before it (serial path and batching scheduler, up to 8 checkpoints per request).
 - `POST /v1/nexus/sessions/{id}/undo`, `nexus_undo_url` in the first frame, `nexus_rollback` stream notice and `nexus_injections_undone` / `nexus_undo_refused` in the last frame (`/v1/chat/completions`, `/api/chat`, `/api/generate`). Evidence: [`2026-12-01_150652Z_runtime-cube_0c08649`](../HistoryTest/runs/2026-12-01_150652Z_runtime-cube_0c08649/RUN.md); full suite [`2026-12-01_150652Z_runtime-cube_0c08649-2`](../HistoryTest/runs/2026-12-01_150652Z_runtime-cube_0c08649-2/RUN.md) (1062 passed, 0 failed).
 
+## 2026-12-01 - Stable picture-refusal injection test (MPI-3)
+
+### Fixed
+- `crates/nexus-runtime/tests/mpi_inject_http.rs`: `inject_route_refuses_pictures_it_cannot_use` failed once under heavy load with `session_not_found` (its 64-token stream ended before the refusals were checked; reported from the OGEC thread's full run `2026-12-01_144533Z_runtime_6b29dc6`). It now opens a 4096-token stream and drops it at the end ([run](../HistoryTest/runs/2026-12-01_150537Z_runtime-mpi-http_cf02f87/RUN.md), 4 passed).
+
+## 2026-12-01 - Network training over the peer swarm (NT-08, training half)
+
+### Added
+- `crates/nexus-runtime/src/network_training.rs`: per-model quarantine inbox for updates received on the swarm topic of a base model (`.nxz` decode with bomb caps, full `.nxu` verify against the local base with `require_dp` and the 5 % norm cap, one per signer, four per sending node, replay list); strikes the sending node only for provable faults; robust rounds signed by this node, linked to the previous round and stored as disabled adapter generations; opt-in publishing of merged rounds and the local enabled generation; serve loop; `GET/POST /v1/nexus/network/training`; CLI `nexus-runtime network-training status|enable|disable`; `network-training.json`.
+- `swarm_node::with_manager` (short calls on the running swarm manager).
+- `tests/network_training_lab.rs`: two real swarm managers exchange, verify, merge and share updates ([run](../HistoryTest/runs/2026-12-01_111907Z_network-training_ad9b3cb/RUN.md)).
+
+### Changed
+- `update aggregate` and the aggregate job: the combined update carries a DP claim (the largest input ε and clip norm) when every input has one; `aggregate_job::combine_updates_linked` sets the signed parent.
+## 2026-12-01 - Long desktop replies no longer cut at 30 s (MPI-12)
+
+### Fixed
+- `crates/nexus-proxy/src/routes/inject.rs`: injectable streams (every desktop chat reply) used the proxy client's whole-request upstream timeout (`NEXUS_UPSTREAM_TIMEOUT_SECS`, default 30 s, not set by the desktop app), so any reply longer than 30 s ended with "upstream stream failed". Found by the real-window run on Windows ([run](../HistoryTest/runs/2026-12-01_144751Z_desktop-mpi-window_a1e7081/RUN.md)). These streams now run up to 4 h and end after 300 s without a chunk; regression test `inject_stream_outlives_the_whole_request_upstream_timeout`. Verified: [2026-12-01_145533Z_proxy-mpi-stream_353a60d](../HistoryTest/runs/2026-12-01_145533Z_proxy-mpi-stream_353a60d/RUN.md), [2026-12-01_145726Z_proxy-mpi-stream-real_353a60d](../HistoryTest/runs/2026-12-01_145726Z_proxy-mpi-stream-real_353a60d/RUN.md) (proxy tests 60 passed; a real 40 s injected reply through the proxy at its default timeout ends with BANANA).
+
 ## 2026-12-01 - Add to answer click-through hardened after the first Windows run (MPI-12)
 
 ### Fixed

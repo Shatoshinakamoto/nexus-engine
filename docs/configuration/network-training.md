@@ -1,0 +1,77 @@
+# `network-training.json`: network training policy
+
+Read by `nexus-runtime serve` (the network training loop), `GET/POST /v1/nexus/network/training` and
+`nexus-runtime network-training` ([feature](../features/network-training.md), roadmap NT-08).
+
+## Location, format and reload
+
+- **Location:** `NEXUS_NETWORK_TRAINING` when set, otherwise `network-training.json` next to the growth limits file in
+  the per-user NEXUS configuration folder. The command takes `--policy FILE`.
+- **Format:** JSON. Unknown keys are refused. A missing file means nothing is enabled. At most 256 KiB, regular file
+  only.
+- **Reload:** the serve loop reads it again on every tick, so changes apply within `NEXUS_NETWORK_TRAINING_TICK_SECONDS`
+  (default 30).
+- **Writes:** validated, then written atomically.
+
+## Keys
+
+| Key | Type | Default | Allowed | Required | Description and security impact |
+|---|---|---|---|---|---|
+| `models` | array | `[]` | at most 64 | no | Models that take part (below). Empty = off. |
+| `require_dp` | bool | `true` | | no | Receive and publish only updates with a signed DP claim at or below `max_dp_epsilon_milli`. Recommended `true` (NT-06). |
+| `max_dp_epsilon_milli` | int | 8000 | 100-100000 | no | Largest accepted ε × 1000. 8000 matches the design's budget; lower is stricter. |
+| `max_rel_norm_milli` | int | 50 | 1-500 | no | Network norm cap (‖ΔW‖ / ‖W‖ × 1000). 50 = 5 %. Raising it lets single updates move the model further. |
+| `method` | string | `trimmed-mean` | `trimmed-mean`, `median`, `multi-krum` | no | Robust combination of a round. |
+| `trim_milli` | int | 200 | 0-499 | no | Share trimmed from each end per coordinate (`trimmed-mean`). |
+| `krum_f` | int | 1 | needs `2f + 3 ≤` updates | no | Bad updates Multi-Krum assumes. |
+| `rank` | int | 8 | 1-64 | no | Rank of merged rounds. |
+| `min_updates` | int | 3 | 3-256 | no | Fewest checked updates for a round. Larger values resist poisoning better. |
+| `max_pending` | int | 32 | `min_updates`-256 | no | Most updates waiting per model (resource cap). |
+| `round_minutes` | int | 60 | 1-10080 | no | Fewest minutes between rounds. |
+| `trusted_signers` | array of strings or null | null | at most 1024, each 64 lowercase hex | no | Trusted-signers mode: only these Ed25519 public keys are accepted. |
+| `max_update_mib` | int | 256 | 1-256 | no | Largest accepted blob. |
+
+### `models[]`
+
+| Key | Type | Default | Allowed | Required | Description and security impact |
+|---|---|---|---|---|---|
+| `model` | string | | a server model name (no separators, `..`, `:`), listed once | yes | A `.nexus` model in the models folder. |
+| `enabled` | bool | | | yes | Receive, check and merge updates for it. |
+| `publish` | bool | `false` | | no | Also publish merged rounds and its own enabled local generation. Off means receive-only (design `network.share_updates`). |
+
+No key holds a secret. The update signing key is a file (`NEXUS_UPDATE_KEY` or the default key location).
+
+## Environment variables
+
+| Variable | Effect |
+|---|---|
+| `NEXUS_NETWORK_TRAINING` | Policy file path |
+| `NEXUS_NETWORK_TRAINING_LOOP=0` | Turns the serve loop off (operator override) |
+| `NEXUS_NETWORK_TRAINING_TICK_SECONDS` | Loop interval, 5-3600, default 30 |
+
+## Example (placeholders)
+
+```json
+{
+  "models": [
+    { "model": "support-assistant", "enabled": true, "publish": false }
+  ],
+  "require_dp": true,
+  "max_dp_epsilon_milli": 8000,
+  "max_rel_norm_milli": 50,
+  "method": "trimmed-mean",
+  "trim_milli": 200,
+  "rank": 8,
+  "min_updates": 5,
+  "max_pending": 32,
+  "round_minutes": 120,
+  "trusted_signers": null,
+  "max_update_mib": 64
+}
+```
+
+## State it creates
+
+`<models_dir>/.nexus-network/<first 32 hex of SHA-256(model name)>/` holds `status.json` (counters, waiting updates,
+published ids, the replay list) and `inbox/<16 hex>.nxu` (checked updates waiting for a round). Merged rounds go to
+the adapter generations store ([files/adapter-generations-store.md](../files/adapter-generations-store.md)).

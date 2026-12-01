@@ -1,0 +1,11 @@
+id: 2026-12-01_145202Z_network-training_7857456
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 29
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 314.1
+commit: 78574561
+machine: cloud
