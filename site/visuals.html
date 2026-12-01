@@ -41,11 +41,12 @@
       <h1>3D visualizations of the runtime</h1>
       <p>Every capability this engine implements runs on real mathematics. This page turns that math into
       interactive 3D renders you can rotate, zoom and watch run — the Rubik's Cube tensor lattice, the
-      Neuro-Synaptic activation gate, big-model slicing, the peer swarm, tool routing, the OS sandbox
-      copies, the model formats, speculative decoding, network aggregation, the Cogentic proof ring, the
-      swarm's QUIC sessions and hole punching, slice exchange across peers, the omnimodal cortex, model
-      growth and the supervisor. Each scene is a live WebGL render driven by Three.js, with the underlying
-      formula shown beside it.
+      Neuro-Synaptic activation gate, big-model slicing (with the executed slice and its changing resident
+      RAM object shown), the peer swarm, tool routing, the OS sandbox copies, the model formats,
+      speculative decoding, network aggregation, the Cogentic proof ring, the swarm's QUIC sessions and
+      hole punching, slice exchange across peers, the omnimodal cortex, model growth, the supervisor and
+      the <strong>SWM-9 swarm manager</strong>. Each scene is a live WebGL render driven by Three.js, with
+      displayed 3D labels, the underlying formula, and a live readout beside it.
       These are visual representations of the runtime's behaviour, not the engine itself — they are built
       to make the science legible, and every one corresponds to code and specification in the tree.</p>
     </div>
@@ -73,6 +74,7 @@
       <button class="viz-tab" data-viz="ogec">13 · Omnimodal cortex</button>
       <button class="viz-tab" data-viz="growth">14 · Model growth</button>
       <button class="viz-tab" data-viz="supervisor">15 · Supervisor &amp; backends</button>
+      <button class="viz-tab" data-viz="swarmmgr">16 · Swarm manager (SWM-9)</button>
     </div>
 
     <!-- 1 RUBIK -->
@@ -154,7 +156,12 @@ measured on Phi-4-mini: ~2× faster gated projections,
       shard set into <strong>forward-ordered slice plans</strong> that fit a budget. Each slice is a byte range
       with a SHA-256 digest; the loader walks the plan, mapping slices with <code>memmap2</code> as it goes. If a
       slice still won't fit, the <strong>dynamic slicer</strong> splits it to a 1 MiB floor. The render shows the
-      shard set being consumed slice-by-slice under a budget, with the slice plan drawn in forward order.</p>
+      model split into its <strong>head · core · experts · tail</strong> slices, each labelled with its byte range;
+      a bright <strong>executor cursor</strong> sweeps the model left-to-right marking which slice is
+      <strong>currently being executed</strong>, and the <strong>resident RAM object</strong> beside it changes
+      with the slice — filling to that slice's resident bytes, with the previous slice's resident block fading
+      away as it is freed. The inset shows the over-budget slice being split into 1 MiB sub-chunks streaming in,
+      and every slice is verified byte-identical against its SHA-256 as it is consumed.</p>
       <pre class="code"><code>swarm_id = SHA-256("NEXUS-SWARM-V1
 swarm
 " + model_identity + manifest_digest)
@@ -480,6 +487,40 @@ POST /v1/nexus/supervisor/sweep     sweep helpers (reclaim, restart policy)</cod
       running, can start or stop any of them, periodically sweeps them to keep things tidy, and checks each helper
       conforms to the rules before letting it do work.</p>
       <div class="viz-readout" id="ro-supervisor">Live readout: —</div>
+    </div>
+
+    <div class="viz-panel" id="viz-swarmmgr">
+      <div class="viz-stage" data-viz-canvas="swarmmgr">
+        <div class="viz-hud"><span class="hud-tag">SWARM MANAGER · SWM-9 · ONE SERVICE</span><span class="hud-stat" id="hs-swarmmgr">—</span></div>
+        <div class="viz-ctrl">
+          <button class="viz-btn on" data-viz-toggle="swarmmgr" data-viz-act="play">Play</button>
+          <button class="viz-btn" data-viz-toggle="swarmmgr" data-viz-act="net">Networking</button>
+          <button class="viz-btn" data-viz-toggle="swarmmgr" data-viz-act="kill">Kill switch</button>
+          <button class="viz-btn" data-viz-toggle="swarmmgr" data-viz-act="rotate">Auto-rotate</button>
+        </div>
+      </div>
+      <p>The <strong>swarm manager (SWM-9)</strong> is the piece that makes the peer swarm actually run.
+      <code>nexus_swarm::manager::SwarmManager</code> runs the whole stack — STUN, QUIC + TLS 1.3 endpoint, LAN
+      announce, rendezvous, slice server and directory — as <strong>one service</strong> owned by
+      <code>nexus-runtime serve</code>. It is reconciled with <code>swarm.json</code> every minute and right after
+      every settings change: it starts only when <code>enabled</code> + consent are on and the kill switch is
+      released, and stops at once when the swarm is turned off or the kill switch fires. <code>serve</code> joins
+      the swarm of every <code>*.gguf</code> in the models folder (split sets by their first file), building the
+      manifest with the <code>SWM-4</code> builder and one swarm-wide slice size (<code>SWARM_SLICE_BYTES</code>,
+      64 MiB) so every node holding the same files derives the same swarm id; manifests are cached in
+      <code>swarm/manifests/</code> and rescanned each minute. <code>POST /v1/nexus/swarm/fetch</code> looks a
+      swarm up at a rendezvous, dials up to 8 offering peers and downloads within the disk cap; a peer that sends
+      a bad slice is banned for the manager's life after three strikes.</p>
+      <pre class="code"><code>serve owns one SwarmManager → reconcile with swarm.json (60 s + on change)
+models/*.gguf → manifest (cached) → share = join swarm, seed
+POST /v1/nexus/swarm/fetch → rendezvous lookup → dial ≤ 8 peers → Download → share
+kill switch → abort tasks, close endpoint, drop manager
+NEXUS_SWARM_NETWORK=0 → networking off whatever the settings say</code></pre>
+      <p class="plain"><strong>In plain terms:</strong> this is the "on" button wired up. Instead of you running
+      several commands and remembering which peers to talk to, the server watches your models folder, finds other
+      NEXUS machines on the LAN or through a rendezvous, keeps the secure connections and downloads going, checks
+      every piece as it lands, and stops the entire thing instantly the moment you flip the kill switch.</p>
+      <div class="viz-readout" id="ro-swarmmgr">Live readout: —</div>
     </div>
 
     <h2 id="viz-science">The science behind each scene</h2>

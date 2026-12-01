@@ -177,3 +177,13 @@ serve a previous document; use a cache-busting query when checking.
 - **NNS-2/NNS-3 measured results** — predictive-coding gate measurements on Qwen3-Coder-30B-A3B and gpt-oss-20b recorded in the science section and status page.
 - **Tutorials grew 30 → 32** — added *Run swarm sessions & exchange slices (SWM-6/7/8)* and *Run the omnimodal generative cortex*, with two new try-it panels. Now 115 steps, 29 try-it panels.
 - Regenerate with `python3 _gen_pages.py` and `python3 _gen_api.py`.
+
+## SWM-9, NNS-13, richer visuals & more tutorials (2026-12-01, sixth pass)
+
+- **Synced with main `cb207cb4`** — captured the new **SWM-9 swarm manager** (now implemented, was pending), **NNS-13** Neuro-Synaptic gate control over HTTP + desktop Speed tab, and **NNS-3** long-text expert-mass evaluation.
+- **Visuals grew 15 → 16 scenes** — added a **Swarm manager (SWM-9)** scene. The **slicing scene was rewritten** to be a much more accurate depiction: an executor cursor sweeps the model marking the slice being executed, each slice is labelled with its byte range, the **resident RAM object changes with the executed slice**, and an inset shows the over-budget slice split into 1 MiB sub-chunks. Displayed 3D text labels were added to the slicing, QUIC and slice-exchange scenes.
+- **Rebuilt the slicing visual sizing** — the canvas stays absolutely positioned and height-bounded so scenes never blow up the page; every scene disposes its renderer and gets a fresh WebGL context on activation.
+- **Tutorials grew 32 → 34** — added *Control the Neuro-Synaptic gate at runtime (NNS-13)* and *Run the swarm manager (SWM-9)*. Now 121 steps, 31 try-it panels.
+- **API routes grew 273 → 276** (37 proxy + 239 runtime): the NNS-13 `neuro` routes and the SWM-9 `swarm/fetch` route.
+- **Example client** now also calls the real `GET /v1/nexus/neuro` and `GET /v1/nexus/swarm/status` routes (with demo fallback when no engine is reachable).
+- Regenerate with `python3 _gen_pages.py` and `python3 _gen_api.py`.

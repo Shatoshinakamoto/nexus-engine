@@ -43,7 +43,7 @@
         research endpoints.</p>
         <div class="tagline-row">
           <span class="tag">37 proxy routes</span>
-          <span class="tag subtle">236 runtime routes</span>
+          <span class="tag subtle">239 runtime routes</span>
           <span class="tag subtle">13 CLI commands</span>
           <span class="tag subtle">MCP gateway + desktop bridge</span>
         </div>
@@ -440,11 +440,17 @@
 <tr><td class="path"><span class="method post">POST</span> /v1/nexus/ports/evaluate</td><td class="desc">Evaluate a port/backbone experiment.</td></tr>
 <tr><td class="path"><span class="method post">POST</span> /v1/nexus/quorums/evaluate</td><td class="desc">Evaluate a quorum's vote/attestation.</td></tr>
 </tbody></table>
-<div class="group-title"><h3>Peer swarm settings, consent & kill switch</h3><span class="count">3</span></div>
+<div class="group-title"><h3>Peer swarm settings, manager, consent & kill switch (SWM-5/SWM-9)</h3><span class="count">4</span></div>
 <table class="route-table"><thead><tr><th style="width:44%">Route</th><th>Purpose</th></tr></thead><tbody>
 <tr><td class="path"><span class="method get">GET</span> /v1/nexus/swarm/settings</td><td class="desc">Read the effective swarm.json settings and switches.</td></tr>
-<tr><td class="path"><span class="method get">GET</span> /v1/nexus/swarm/status</td><td class="desc">Read the peer swarm's effective state, node id and settings.</td></tr>
-<tr><td class="path"><span class="method post">POST</span> /v1/nexus/swarm/kill</td><td class="desc">Fire the process-wide swarm kill switch; stops activity and saves enabled:false.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/swarm/status</td><td class="desc">Read the running swarm manager's live state: networking, peers, swarms, public address, banned peers and bytes downloaded.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/swarm/fetch</td><td class="desc">Look up a swarm at a rendezvous and download a model from up to 8 offering peers into the models folder (SWM-9).</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/swarm/kill</td><td class="desc">Fire the process-wide swarm kill switch; stops the manager and activity and saves enabled:false.</td></tr>
+</tbody></table>
+<div class="group-title"><h3>Neuro-Synaptic gate & expert mass (NNS-13)</h3><span class="count">2</span></div>
+<table class="route-table"><thead><tr><th style="width:44%">Route</th><th>Purpose</th></tr></thead><tbody>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/neuro</td><td class="desc">Read the gate mode, expert mass, .nxn profile summary and sparse-copy bytes of every loaded model.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/neuro/set</td><td class="desc">Change one loaded model's gate mode and expert mass (management token required; NNS-13).</td></tr>
 </tbody></table>
 <div class="group-title"><h3>Capabilities, safeguards, isolation, hub & records</h3><span class="count">14</span></div>
 <table class="route-table"><thead><tr><th style="width:44%">Route</th><th>Purpose</th></tr></thead><tbody>

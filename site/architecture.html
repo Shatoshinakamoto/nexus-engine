@@ -255,6 +255,30 @@
               book. You ask each for the pages they have that nobody else has, take each page from one person, and
               check it's genuine as it arrives. A wrong page means you stop using that person for this round and get
               the page elsewhere. You can stop and restart without losing what you've collected.</p></div>
+            <div class="card"><h3>The swarm manager — one service, everything wired (SWM-9)</h3>
+              <p><strong>SWM-9</strong> is the piece that makes the swarm actually run. The
+              <code>SwarmManager</code> (<code>nexus_swarm::manager</code>) runs the whole stack as one service,
+              owned by <code>nexus-runtime serve</code> and reconciled with <code>swarm.json</code>: it opens one
+              UDP socket for STUN and QUIC, listens and announces on the LAN every 30 s, registers with and looks
+              up rendezvous servers, runs the slice server and directory, and starts only when
+              <code>enabled</code> + consent are on and the kill switch is released. <code>serve</code> joins the
+              swarm of every <code>*.gguf</code> in the models folder (split sets by their first file), building
+              the manifest with the <code>SWM-4</code> builder and one swarm-wide slice size
+              (<code>SWARM_SLICE_BYTES</code>, 64 MiB) — so every node holding the same files derives the same swarm
+              id — cached in <code>swarm/manifests/</code> and rescanned every minute. It <strong>leaves</strong> the
+              swarm of a model whose file disappears, pins each rendezvous entry's key
+              (<code>&lt;node id&gt;@host:port</code>), dials LAN peers on private addresses but rendezvous/peer-learned
+              peers only on public ones, and bans a peer for the manager's life after three bad slices.
+              <code>max_disk_mb</code> now counts every model the manager downloads in a run.</p>
+              <pre class="code"><code>serve → owns one SwarmManager → reconcile with swarm.json every 60 s + on change
+models/*.gguf → manifest (cached) → share = join swarm, seed
+POST /v1/nexus/swarm/fetch → rendezvous lookup → dial ≤ 8 peers → Download (disk-capped) → share
+kill switch → abort tasks, close endpoint, drop manager</code></pre>
+              <p class="plain"><strong>In plain terms:</strong> this is the "on" button wired up. Instead of you
+              having to run several commands and remember which peers to talk to, the server watches your models
+              folder, finds other NEXUS machines (on the LAN or through a rendezvous), keeps the secure
+              connections and downloads going, checks every piece as it lands, and stops the whole thing
+              instantly the moment you flip the kill switch.</p></div>
             <div class="card"><h3>The P2P-AI profile (<code>nexus-p2p-profile</code>)</h3>
               <p>A separate, opt-in switch (<code>--profile p2p-ai</code>) turns a NEXUS service into a
               <strong>model backend for a P2P-AI node</strong>. Remote callers reach the service through the node,
@@ -265,13 +289,15 @@
               optional <code>offers</code> and <code>tls_pin_sha256</code> fields in exactly their documented shapes
               and refusing anything else. Off by default, it changes nothing when disabled.</p></div>
           </div>
-          <p class="section-note">The swarm is implemented through <strong>SWM-1–SWM-8</strong>: the STUN stack, signed
+          <p class="section-note">The swarm is implemented through <strong>SWM-1–SWM-9</strong>: the STUN stack, signed
           adverts and capability gate (SWM-1/3/4), settings, consent and the kill switch (SWM-5), QUIC + TLS 1.3
-          sessions and hole punching (SWM-6), LAN/rendezvous discovery (SWM-7) and verified, resumable slice
-          exchange (SWM-8) — all gated in CI (loopback STUN tests, advert vectors, QUIC handshake tests). The swarm
-          manager that starts the transport/exchange/discovery after consent arrives with SWM-9, so turning the
-          swarm on today records the choice and starts listening, but a default install still sends nothing until
-          consent is accepted. See the <a class="link" href="status.html">status ledger</a> and the
+          sessions and hole punching (SWM-6), LAN/rendezvous discovery (SWM-7), verified, resumable slice
+          exchange (SWM-8) and the <strong>swarm manager</strong> (SWM-9) that runs all of it as one service inside
+          <code>serve</code> — all gated in CI (loopback STUN tests, advert vectors, QUIC handshake tests, manager
+          labs). The manager joins the swarm of every GGUF model in the models folder, rescans each minute,
+          reconciles with <code>swarm.json</code> after every change, and stops at once on the kill switch — so a
+          default install still sends nothing until consent is accepted. See the
+          <a class="link" href="status.html">status ledger</a> and the
           <a class="link" href="visuals.html">3D visualizations</a>.</p>
 
           <h2 id="science">The native model science &amp; algorithms</h2>
@@ -328,7 +354,17 @@
             Phi-4-mini. The <code>.nxn</code> profile format is implemented; per-layer calibration automation is
             the next step. <strong>NNS-2 / NNS-3</strong> have also run predictive-coding gate measurements on real
             models — <strong>Qwen3-Coder-30B-A3B</strong> and <strong>gpt-oss-20b</strong> — on the owner's PC,
-            extending the measured result beyond the Phi-4-mini reference.</p></div></div>
+            extending the measured result beyond the Phi-4-mini reference.</p>
+            <p><strong>NNS-3 long-text expert mass</strong> measures the gate on <strong>1,024 WikiText-2 tokens</strong>
+            (via the <code>fetch-wikitext-eval</code> command, <code>NEXUS_NNS_EVAL_FILE</code>, mass-only rows): on
+            Granite 4.0 H Tiny, <code>mass=0.8</code> cost only <strong>+2.6% perplexity</strong> while running
+            <strong>12% faster</strong>. The sparse copies of all projections are capped at <strong>6 GiB per
+            engine</strong> (CWE-400); projections past the cap fall back to the dense kernel on the sparsified input
+            — same output, no speed-up. <strong>NNS-13</strong> exposes the gate over HTTP:
+            <code>GET /v1/nexus/neuro</code> reads every loaded model's gate mode, expert mass, <code>.nxn</code>
+            profile summary and sparse-copy bytes, and <code>POST /v1/nexus/neuro/set</code> (management token)
+            changes one model's gate and expert mass at runtime — mirrored in a new <strong>desktop Speed
+            tab</strong> (Runtime → Speed) with a native confirmation on write.</p></div></div>
 
           <h3 id="science-deepseek">Native DeepSeek: multi-head latent attention &amp; MoE</h3>
           <p>NEXUS runs the <strong>DeepSeek-V2 family natively</strong> (task <code>NRT-3</code>): DeepSeek-Coder-V2-Lite

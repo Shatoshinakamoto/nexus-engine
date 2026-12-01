@@ -63,11 +63,11 @@
         <div class="grid three">
           <a class="doc-card" href="whitepaper.html"><span>01 / WHITEPAPER</span><strong>Research whitepaper</strong><small>The full scope, capabilities and research done across both tracks and the unified roadmap →</small></a>
           <a class="doc-card" href="architecture.html"><span>02 / ARCHITECTURE</span><strong>Architecture &amp; tech stack</strong><small>Components, data flow, the runtime surfaces, swarm &amp; peering, the desktop apps and the security model →</small></a>
-          <a class="doc-card" href="api.html"><span>03 / API</span><strong>Developer API reference</strong><small>All 273 HTTP routes, the CLI, the MCP gateway, an interactive playground and the desktop bridge →</small></a>
+          <a class="doc-card" href="api.html"><span>03 / API</span><strong>Developer API reference</strong><small>All 276 HTTP routes, the CLI, the MCP gateway, an interactive playground and the desktop bridge →</small></a>
           <a class="doc-card" href="wiki.html"><span>04 / WIKI</span><strong>Wiki &amp; concepts</strong><small>Glossary, a 47-feature capability matrix, formats and terms, big and small →</small></a>
           <a class="doc-card" href="tutorials.html"><span>05 / TUTORIALS</span><strong>Tutorials</strong><small>22 interactive, follow-along guides across the whole stack — middleware, streaming chat, tools, jobs, sweeps, production and swarm peering →</small></a>
           <a class="doc-card" href="examples.html"><span>06 / EXAMPLES</span><strong>Interactive example</strong><small>A runnable web client that connects to the engine and uses its API →</small></a>
-          <a class="doc-card" href="visuals.html"><span>07 / VISUALS</span><strong>3D visualizations</strong><small>Interactive Three.js renders of the runtime — the Rubik's Cube lattice, activation gate, slicing, swarm, routing, sandbox, formats and proofs →</small></a>
+          <a class="doc-card" href="visuals.html"><span>07 / VISUALS</span><strong>3D visualizations</strong><small>16 interactive Three.js renders of the runtime — the Rubik's Cube lattice, activation gate, slicing with its executed slice &amp; RAM object, swarm, QUIC sessions, slice exchange, swarm manager, routing, sandbox, formats, proofs and more →</small></a>
           <a class="doc-card" href="screenshots.html"><span>08 / SCREENSHOTS</span><strong>Screenshot gallery</strong><small>The shipped NEXUS Desktop plus the deprecated Studio &amp; Electron surfaces →</small></a>
           <a class="doc-card" href="status.html"><span>09 / STATUS</span><strong>Project status</strong><small>What exists in source, what still needs proof, and the next priorities →</small></a>
         </div>
@@ -137,7 +137,7 @@
           it is implemented in source, a contract awaiting a backend, or a research direction.</p></div>
           <div class="flow stack-visual" role="img" aria-label="The NEXUS stack from top to bottom: surface layer, middleware layer, platform layer, model layer, peering layer, desktop layer">
             <div class="flow-row stack-col">
-              <div class="node done"><strong>Surface layer</strong><span>HTTP · CLI · desktop bridge · 273 routes</span></div>
+              <div class="node done"><strong>Surface layer</strong><span>HTTP · CLI · desktop bridge · 276 routes</span></div>
               <div class="node done"><strong>Middleware layer</strong><span>tool routing · airlock · packing · provenance · cache</span></div>
               <div class="node proxy"><strong>Platform layer</strong><span>supervisor · jobs · SQLite state · retrieval · training · sweeps</span></div>
               <div class="node proxy"><strong>Model layer</strong><span>inspect · convert · quantise · native runtime · slicing · growth</span></div>
@@ -231,9 +231,9 @@
             <ul class="checks"><li>Bearer-token auth</li><li>Fresh session ids</li><li>Deny-by-default + caps</li></ul></div>
           <div class="card"><h3>Developer CLI &amp; API</h3><div class="plain">In plain terms: scriptable control of the whole engine.</div>
             <p>13 <code>nexus-cli</code> commands inspect state, register tools, route queries and run benchmarks,
-            alongside the 273-route HTTP API and its interactive playground — the scriptable surface for everything
+            alongside the 276-route HTTP API and its interactive playground — the scriptable surface for everything
             above.</p>
-            <ul class="checks"><li>13 CLI commands</li><li>273 HTTP routes</li><li>Interactive playground</li></ul></div>
+            <ul class="checks"><li>13 CLI commands</li><li>276 HTTP routes</li><li>Interactive playground</li></ul></div>
         </div>
         <p class="section-note">Every capability above is documented in depth across the architecture, wiki, API reference and tutorials. Items marked as research directions are not yet measured — see the <a class="link" href="status.html">status ledger</a> for the honest, evidence-tagged breakdown.</p>
       </div>

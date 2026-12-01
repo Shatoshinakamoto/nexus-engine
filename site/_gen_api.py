@@ -299,11 +299,15 @@ DESC = {
     "POST /v1/nexus/governor/evaluate": "Evaluate a governor decision.",
     "POST /v1/nexus/graphs/import": "Import a graph definition.",
 
-    # ---- runtime: peer swarm settings, consent & kill switch (SWM-5) ----
-    "GET /v1/nexus/swarm/status": "Read the peer swarm's effective state, node id and settings.",
+    # ---- runtime: peer swarm settings, consent, manager & kill switch (SWM-5/SWM-9) ----
+    "GET /v1/nexus/swarm/status": "Read the running swarm manager's live state: networking, peers, swarms, public address, banned peers and bytes downloaded.",
     "GET /v1/nexus/swarm/settings": "Read the effective swarm.json settings and switches.",
-    "POST /v1/nexus/swarm/settings": "Update swarm switches (management token required).",
-    "POST /v1/nexus/swarm/kill": "Fire the process-wide swarm kill switch; stops activity and saves enabled:false.",
+    "POST /v1/nexus/swarm/settings": "Update swarm switches; starts or stops the SWM-9 manager (management token required).",
+    "POST /v1/nexus/swarm/kill": "Fire the process-wide swarm kill switch; stops the manager and activity and saves enabled:false.",
+    "POST /v1/nexus/swarm/fetch": "Look up a swarm at a rendezvous and download a model from up to 8 offering peers into the models folder (SWM-9).",
+    # ---- runtime: Neuro-Synaptic gate & expert mass over HTTP (NNS-13) ----
+    "GET /v1/nexus/neuro": "Read the gate mode, expert mass, .nxn profile summary and sparse-copy bytes of every loaded model.",
+    "POST /v1/nexus/neuro/set": "Change one loaded model's gate mode and expert mass (management token required; NNS-13).",
     "POST /v1/nexus/graphs/run": "Run a graph execution.",
     "POST /v1/nexus/ports/evaluate": "Evaluate a port/backbone experiment.",
 
@@ -368,6 +372,7 @@ g_datasets = [r for r in rt if in_groups(r, ("/v1/nexus/datasets","/v1/nexus/gro
 g_composites = [r for r in rt if r[1].startswith("/v1/nexus/composites")]
 g_dist = [r for r in rt if in_groups(r, ("/v1/nexus/distributed","/v1/nexus/quorums","/v1/nexus/governor","/v1/nexus/graphs","/v1/nexus/ports"))]
 g_swarm = [r for r in rt if in_groups(r, ("/v1/nexus/swarm",))]
+g_neuro = [r for r in rt if in_groups(r, ("/v1/nexus/neuro",))]
 g_cap = [r for r in rt if in_groups(r, ("/v1/nexus/capabilities","/v1/nexus/safeguards","/v1/nexus/isolation","/v1/nexus/offline","/v1/nexus/records","/v1/nexus/hub","/v1/nexus/handoff","/v1/nexus/helpers","/v1/nexus/p2p"))]
 g_misc = [r for r in rt if in_groups(r, ("/v1/nexus/api","/v1/nexus/taxonomy","/v1/nexus/tools","/v1/nexus/conversions","/v1/nexus/runtime","/v1/nexus/dispatch","/v1/nexus/auto-configure","/v1/nexus/speculative","/v1/nexus/format"))]
 
@@ -385,7 +390,8 @@ runtime_groups = [
     ("Datasets, growth & unlearn", g_datasets),
     ("Composites", g_composites),
     ("Distributed swarm, quorums, governor & graphs", g_dist),
-    ("Peer swarm settings, consent & kill switch", g_swarm),
+    ("Peer swarm settings, manager, consent & kill switch (SWM-5/SWM-9)", g_swarm),
+    ("Neuro-Synaptic gate & expert mass (NNS-13)", g_neuro),
     ("Capabilities, safeguards, isolation, hub & records", g_cap),
     ("API surface, taxonomy, tools, dispatch & lineage", g_misc),
 ]

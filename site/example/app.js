@@ -170,6 +170,12 @@
       ]},
       '/v1/nexus/sweep/status': { state: 'ready', slices: 4, covered: 0,
         certificate: null, question: 'What is the engine?' },
+      '/v1/nexus/neuro': { models: [
+        { model: 'granite-4-tiny', gate: 'tau=0.1', expert_mass: 0.8, sparse_bytes: 1843200000 },
+        { model: 'qwen3-coder', gate: 'off', expert_mass: 1.0, sparse_bytes: 0 },
+      ]},
+      '/v1/nexus/swarm/status': { networking: 'idle', peers: 0, swarms: 0,
+        banned_peers: 0, downloaded_bytes: 0, public_address: null },
     };
     if (path === '/api/chat') {
       return { ok: true, status: 200, data: {
@@ -317,6 +323,28 @@
       res.data.jobs.map((j) => `<tr><td>${esc(j.id)}</td><td>${esc(j.type)}</td><td><span class="pill ${j.state === 'done' ? 'ok' : ''}">${esc(j.state)}</span></td></tr>`));
   }
 
+  async function loadNeuro() {
+    const res = await call(runtimeUrl.value, '/v1/nexus/neuro');
+    if (res.ok && res.data?.models) {
+      neuroBox.innerHTML = table(['Model', 'Gate', 'Expert mass', 'Sparse bytes'],
+        res.data.models.map((m) => `<tr><td>${esc(m.model)}</td><td><span class="pill">${esc(m.gate)}</span></td>` +
+          `<td>${esc(m.expert_mass)}</td><td>${esc(m.sparse_bytes)}</td></tr>`));
+      logMsg('sys', 'Read NNS-13 neuro state (real GET /v1/nexus/neuro on a running engine).');
+    } else {
+      neuroBox.innerHTML = `<span style="color:var(--err)">Neuro read failed (${res.status}).</span>`;
+    }
+  }
+
+  async function loadSwarmStatus() {
+    const res = await call(runtimeUrl.value, '/v1/nexus/swarm/status');
+    if (res.ok && res.data) {
+      swarmBox.innerHTML = `<pre style="margin:0;white-space:pre-wrap;">${esc(JSON.stringify(res.data, null, 2))}</pre>`;
+      logMsg('sys', 'Read SWM-9 swarm manager status (real GET /v1/nexus/swarm/status).');
+    } else {
+      swarmBox.innerHTML = `<span style="color:var(--err)">Swarm status failed (${res.status}).</span>`;
+    }
+  }
+
   async function runSweep() {
     const body = JSON.stringify({ question: 'What is the NEXUS Engine?', corpus: 'docs' });
     const res = await call(runtimeUrl.value, '/v1/nexus/sweep/run', { method: 'POST', body });
@@ -375,6 +403,8 @@
   $('loadTrainingRuns').addEventListener('click', loadTrainingRuns);
   $('loadProduction').addEventListener('click', loadProduction);
   $('loadJobs').addEventListener('click', loadJobs);
+  $('loadNeuro').addEventListener('click', loadNeuro);
+  $('loadSwarmStatus').addEventListener('click', loadSwarmStatus);
   $('runSweep').addEventListener('click', runSweep);
   $('queryRetrieval').addEventListener('click', queryRetrieval);
   $('executeTool').addEventListener('click', executeTool);

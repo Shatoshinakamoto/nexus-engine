@@ -103,6 +103,41 @@ function sph(r, color, opacity) {
     new THREE.MeshStandardMaterial({ color, transparent: true, opacity: opacity === undefined ? 0.9 : opacity, roughness: 0.3, metalness: 0.3, emissive: color, emissiveIntensity: 0.15 }));
 }
 
+/* A real 3D text label: drawn on a canvas, used as a Sprite so it always
+   faces the camera and shows displayed text describing what is moving. */
+function textSprite(text, opts) {
+  opts = opts || {};
+  const size = opts.size || 256;
+  const color = opts.color !== undefined ? opts.color : THREE_COLORS.text;
+  const bold = opts.bold !== undefined ? opts.bold : true;
+  const canvas = document.createElement('canvas');
+  canvas.width = size; canvas.height = size / 2;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = 'rgba(12,18,34,0.72)';
+  const padX = size * 0.06, padY = size * 0.10;
+  ctx.font = `${bold ? '700 ' : ''}${Math.floor(size * 0.15)}px ui-sans-serif, system-ui, sans-serif`;
+  const w = ctx.measureText(text).width;
+  ctx.fillRect(padX * 0.4, padY * 0.4, Math.min(w + size * 0.12, size - padX), canvas.height - padY * 0.6);
+  ctx.fillStyle = '#' + color.toString(16).padStart(6, '0');
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  // wrap long text into up to 2 lines
+  const lines = opts.lines || [text];
+  const lh = Math.floor(size * 0.17);
+  const startY = canvas.height / 2 - ((lines.length - 1) * lh) / 2;
+  lines.forEach((ln, i) => ctx.fillText(ln, canvas.width / 2, startY + i * lh));
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.minFilter = THREE.LinearFilter;
+  tex.anisotropy = 4;
+  const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+  const wScale = opts.w || 3.2;
+  spr.scale.set(wScale, wScale / 2, 1);
+  if (opts.pos) spr.position.copy(opts.pos);
+  spr.renderOrder = 20;
+  return spr;
+}
+
 /* ================================================================ SCENES */
 
 // ---- 1. Rubik's Cube tensor lattice -------------------------------------
@@ -240,50 +275,126 @@ function sceneGate(canvas) {
 // ---- 3. Big-model slicing ----------------------------------------------
 function sceneSlicing(canvas) {
   const b = makeBase(canvas);
-  b.add(gridPlane(40, 0x1d2a45));
+  b.add(gridPlane(44, 0x1d2a45));
   const group = new THREE.Group(); b.add(group);
-  // the big model: a large translucent block
-  const big = boxMesh(16, 10, 10, THREE_COLORS.violet, 0.12); big.position.y = 1; group.add(big);
-  const bigEdges = wirebox(16, 10, 10, 0x8b5cf6); bigEdges.position.copy(big.position); group.add(bigEdges);
-  // slice planes dividing it
+  const group2 = new THREE.Group(); group2.position.set(0, 0, -9); group.add(group2);
+
+  // The model: 4 forward-ordered slices laid out left→right, each a band with a
+  // byte range. These are the actual plan slices the loader memory-maps in order.
+  const sliceDefs = [
+    { name: 'head', color: THREE_COLORS.teal, from: 0, to: 2.1 },
+    { name: 'core', color: THREE_COLORS.amber, from: 2.1, to: 5.6 },
+    { name: 'experts', color: THREE_COLORS.ok, from: 5.6, to: 9.4 },
+    { name: 'tail', color: THREE_COLORS.violet, from: 9.4, to: 12.0 },
+  ];
+  const N = sliceDefs.length;
+  const modelW = 15;
+  const startX = -modelW / 2 + modelW / N / 2;
+  const bandW = modelW / N;
+  const model = boxMesh(modelW, 8, 8, THREE_COLORS.violet, 0.06); model.position.y = 1; group.add(model);
+  const modelEdges = wirebox(modelW, 8, 8, 0x8b5cf6); modelEdges.position.copy(model.position); group.add(modelEdges);
+
   const slices = [];
-  const planeColors = [THREE_COLORS.teal, THREE_COLORS.amber, THREE_COLORS.ok, THREE_COLORS.teal];
-  const labels = ['head', 'core', 'experts', 'tail'];
-  for (let i = 0; i < 4; i++) {
-    const x = -8 + i * 5.3;
-    const plane = boxMesh(0.25, 9.5, 9.5, planeColors[i], 0.25);
-    plane.position.set(x, 1, 0);
-    group.add(plane);
-    const lbl = sph(0.4, planeColors[i], 1); lbl.position.set(x, -4.2, 0); group.add(lbl);
-    slices.push({ mesh: plane, x, color: planeColors[i], name: labels[i], loaded: false });
+  sliceDefs.forEach((def, i) => {
+    const x = startX + i * bandW;
+    // a band of the model, coloured to show the slice
+    const band = boxMesh(bandW - 0.06, 7.8, 7.8, def.color, 0.10);
+    band.position.set(x, 1, 0); group.add(band);
+    const bandEdges = wirebox(bandW - 0.06, 7.8, 7.8, def.color); bandEdges.position.copy(band.position);
+    bandEdges.material.transparent = true; bandEdges.material.opacity = 0.5; group.add(bandEdges);
+    // 3D text label above the slice: name + byte range + size
+    const gb = (def.to - def.from).toFixed(1);
+    const lbl = textSprite(def.name, { color: def.color, w: 3.4, pos: new THREE.Vector3(x, 6.4, 0) });
+    group.add(lbl);
+    const lbl2 = textSprite(`[${def.from}:${def.to} GiB]`, { color: THREE_COLORS.text, size: 190, w: 3.4, pos: new THREE.Vector3(x, 5.4, 0) });
+    group.add(lbl2);
+    slices.push({ band, bandEdges, edge: bandEdges, x, color: def.color, name: def.name, from: def.from, to: def.to, gb });
+  });
+
+  // The executor cursor: a bright vertical slab that sweeps the model left→right,
+  // marking which slice is CURRENTLY EXECUTED (the one being memory-mapped / run).
+  const cursor = boxMesh(0.18, 8.4, 8.4, 0xffffff, 0.22); cursor.position.set(-modelW / 2, 1, 0); group.add(cursor);
+  const cursorEdge = wirebox(0.18, 8.4, 8.4, THREE_COLORS.text); cursorEdge.position.copy(cursor.position); group.add(cursorEdge);
+
+  // The RAM pool (left-front): a bar representing the budget, plus a "resident"
+  // block that CHANGES with the executed slice's resident bytes (the loaded RAM object).
+  const ramBg = boxMesh(12, 1.4, 0.5, THREE_COLORS.dim, 0.28); ramBg.position.set(0, -5.6, 5.2); group.add(ramBg);
+  const ramFill = boxMesh(12, 1.2, 0.5, THREE_COLORS.teal, 0.9); ramFill.position.set(-6, -5.6, 5.22); group.add(ramFill);
+  const ramLabel = textSprite('RAM pool · resident bytes', { color: THREE_COLORS.text, size: 210, w: 5.2, pos: new THREE.Vector3(0, -4.3, 5.2) });
+  group.add(ramLabel);
+  // a freed-slice ghost that fades as the cursor leaves a slice
+  const freed = boxMesh(bandW, 7.8, 7.8, 0xffffff, 0.0); freed.position.y = 1; group.add(freed);
+
+  // The dynamic-split inset (right): when a slice does not fit the remaining
+  // budget, the slicer splits it to a 1 MiB floor — shown as sub-chunks streaming in.
+  const insetBg = boxMesh(4.2, 3.0, 0.3, THREE_COLORS.line, 0.35); insetBg.position.set(6.6, -1.2, 4.4); group.add(insetBg);
+  const insetTitle = textSprite('dynamic split · 1 MiB floor', { color: THREE_COLORS.amber, size: 200, w: 4.4, pos: new THREE.Vector3(6.6, 0.9, 4.4) });
+  group.add(insetTitle);
+  const subChunks = [];
+  for (let i = 0; i < 10; i++) {
+    const c = boxMesh(0.26, 0.9, 0.9, THREE_COLORS.ok, 0.8);
+    c.position.set(5.0 + i * 0.42, -1.2, 4.4); group.add(c);
+    subChunks.push(c);
   }
-  // RAM budget bar
-  const barBg = boxMesh(16, 1.2, 0.4, THREE_COLORS.dim, 0.3); barBg.position.set(0, -5.5, 6); group.add(barBg);
-  const bar = boxMesh(16, 1.0, 0.4, THREE_COLORS.teal, 0.9); bar.position.set(0, -5.5, 6.02); group.add(bar);
+
   let rafId, t = 0, playing = true, budget = 60, autoRotate = false;
+  const DWELL = 2.6; // seconds per slice
   function step() {
     if (playing) {
       t += 0.016;
-      // load slices in forward order, cycling
-      const phase = (Math.sin(t * 0.6) + 1) / 2;
+      // executor cycles forward through the slices
+      const cyc = (t % (DWELL * N)) / DWELL;
+      const idx = Math.min(N - 1, Math.floor(cyc));
+      const prog = cyc - idx; // 0..1 progress within the slice
+      const cur = slices[idx];
+      // move the cursor to the centre of the executing slice, sweeping across it
+      const fromX = slices[idx].x - bandW / 2;
+      const toX = slices[idx].x + bandW / 2;
+      cursor.position.x = fromX + (toX - fromX) * Math.min(1, prog * 1.4);
+      cursor.material.opacity = 0.18 + 0.22 * Math.abs(Math.sin(t * 6));
+      cursor.material.color.setHex(cur.color);
+      cursorEdge.material.color.setHex(cur.color);
+
+      // highlight the executing slice; dim the others
       slices.forEach((s, i) => {
-        const loaded = phase > i / 4;
-        s.mesh.material.opacity = loaded ? 0.9 : 0.2;
-        s.mesh.material.emissive = new THREE.Color(s.color);
-        s.mesh.material.emissiveIntensity = loaded ? 0.4 : 0;
+        const active = i === idx;
+        s.band.material.opacity = active ? 0.26 + 0.10 * Math.abs(Math.sin(t * 5)) : 0.08;
+        s.band.material.emissive = new THREE.Color(s.color);
+        s.band.material.emissiveIntensity = active ? 0.55 : 0.0;
+        s.edge.material.opacity = active ? 0.95 : 0.3;
       });
-      // shrink the bar to show budget consumption
-      const used = 1 - phase;
-      bar.scale.x = Math.max(0.05, 1 - used);
-      bar.position.x = -8 + (8 - (8 * (1 - (1 - used))));
+
+      // the resident RAM object CHANGES with the executed slice: fill to the slice's
+      // size and free the previous slice (the previous resident block fades out).
+      const resident = cur.gb; // GiB resident for this slice
+      const ratio = Math.min(1, resident / budget);
+      ramFill.scale.x = Math.max(0.02, ratio);
+      ramFill.position.x = -6 + (12 * ratio) / 2;
+      ramFill.material.color.setHex(cur.color);
+      // freed ghost follows the previous slice's position, fading
+      const prev = slices[(idx - 1 + N) % N];
+      freed.position.x = prev.x;
+      freed.material.opacity = 0.22 * (1 - Math.min(1, prog * 2));
+      freed.material.color.setHex(prev.color);
+
+      // dynamic-split inset: sub-chunks stream in for the executing slice
+      subChunks.forEach((c, i) => {
+        const on = idx >= 2 && prog > i / subChunks.length;
+        c.material.opacity = on ? 0.9 : 0.25;
+        c.material.emissive = new THREE.Color(THREE_COLORS.ok);
+        c.material.emissiveIntensity = on ? 0.5 : 0;
+      });
     }
     b.orbit.tick();
     group.rotation.y += (autoRotate ? 0.002 : 0);
     b.renderer.render(b.scene, b.camera);
     const ro = document.getElementById('ro-slicing');
     if (ro) {
-      const loadedCount = slices.filter(s => s.mesh.material.opacity > 0.5).length;
-      ro.innerHTML = `RAM budget <b>${budget} GiB</b> · slices loaded <b>${loadedCount}</b>/4 · forward order <b>head → tail</b> · SHA-256 verified`;
+      const idx = Math.min(N - 1, Math.floor((t % (DWELL * N)) / DWELL));
+      const cur = slices[idx];
+      ro.innerHTML = `executing slice <b>${cur.name}</b> · bytes <b>[${cur.from}:${cur.to} GiB]</b> · ` +
+        `resident RAM <b>${cur.gb} GiB</b> / ${budget} GiB · plan <b>head → core → experts → tail</b> · ` +
+        `each slice SHA-256 verified · over-budget slices split to a <b>1 MiB floor</b>`;
     }
     rafId = requestAnimationFrame(step);
   }
@@ -353,6 +464,118 @@ function sceneSwarm(canvas) {
     set(act, val) {
       if (act === 'play') { playing = !playing; return playing; }
       if (act === 'caps') { capsOn = !capsOn; return capsOn; }
+      if (act === 'rotate') { autoRotate = !autoRotate; return autoRotate; }
+    },
+  };
+}
+
+// ---- 4b. Swarm manager (SWM-9) --------------------------------------
+function sceneSwarmManager(canvas) {
+  const b = makeBase(canvas);
+  b.add(gridPlane(44, 0x1d2a45));
+  const group = new THREE.Group(); b.add(group);
+
+  // The SwarmManager control core (owned by `serve`, reconciled with swarm.json)
+  const core = boxMesh(2.2, 2.2, 2.2, THREE_COLORS.amber, 0.85); group.add(core);
+  const coreEdge = wirebox(2.2, 2.2, 2.2, THREE_COLORS.amber); group.add(coreEdge);
+  const coreLabel = textSprite('SwarmManager', { color: THREE_COLORS.amber, w: 3.6, pos: new THREE.Vector3(0, 2.9, 0) });
+  group.add(coreLabel);
+
+  // The models folder: GGUF models the manager joins & shares
+  const models = [];
+  const modelNames = ['model-a.gguf', 'model-b.gguf', 'model-c.gguf'];
+  for (let i = 0; i < 3; i++) {
+    const m = boxMesh(1.4, 1.0, 1.0, THREE_COLORS.violet, 0.7);
+    m.position.set(-9, -0.4 + (i - 1) * 1.5, 0); group.add(m);
+    const e = wirebox(1.4, 1.0, 1.0, THREE_COLORS.violet); e.position.copy(m.position); group.add(e);
+    const lbl = textSprite(modelNames[i], { color: THREE_COLORS.text, size: 150, w: 2.6, pos: new THREE.Vector3(m.position.x, -1.2, 0) });
+    group.add(lbl);
+    models.push({ m, e, x: m.position.x, y: m.position.y });
+  }
+
+  // Peer nodes around the core (LAN + rendezvous learned)
+  const peers = [];
+  const P = 8;
+  for (let i = 0; i < P; i++) {
+    const ang = (i / P) * Math.PI * 2 + 0.3;
+    const r = 8;
+    const m = sph(0.55, THREE_COLORS.dim, 0.9);
+    m.position.set(Math.cos(ang) * r, Math.sin(ang * 1.4) * 1.5, Math.sin(ang) * r);
+    group.add(m);
+    const lbl = textSprite('peer', { color: THREE_COLORS.text, size: 120, w: 1.6, pos: m.position.clone().add(new THREE.Vector3(0, 0.9, 0)) });
+    group.add(lbl);
+    peers.push({ m, ang, r, linked: false });
+  }
+  // QUIC links from core to peers
+  const links = [];
+  peers.forEach((p) => {
+    const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), p.m.position]),
+      new THREE.LineBasicMaterial({ color: THREE_COLORS.teal, transparent: true, opacity: 0.2 }));
+    group.add(ln); links.push(ln);
+  });
+  // a rendezvous node (key-pinned)
+  const rv = sph(0.7, THREE_COLORS.ok, 0.9); rv.position.set(0, -3.4, 0); group.add(rv);
+  const rvLabel = textSprite('rendezvous · key pinned', { color: THREE_COLORS.ok, size: 150, w: 3.4, pos: new THREE.Vector3(0, -4.5, 0) });
+  group.add(rvLabel);
+
+  // a fetch arrow / download flow
+  const fetchArrow = boxMesh(3.0, 0.28, 0.28, THREE_COLORS.teal, 0.9); group.add(fetchArrow);
+  const fetchLabel = textSprite('fetch: ≤8 peers · disk-capped', { color: THREE_COLORS.teal, size: 160, w: 4.2, pos: new THREE.Vector3(4.6, 3.0, 0) });
+  group.add(fetchLabel);
+
+  let rafId, t = 0, playing = true, netOn = false, killed = false, autoRotate = false;
+  function step() {
+    if (playing) {
+      t += 0.016;
+      const active = netOn && !killed;
+      core.scale.setScalar(1 + 0.08 * Math.sin(t * 3));
+      core.material.color.setHex(active ? THREE_COLORS.amber : THREE_COLORS.dim);
+      core.material.emissive = new THREE.Color(active ? THREE_COLORS.amber : THREE_COLORS.dim);
+      core.material.emissiveIntensity = active ? 0.5 : 0;
+      peers.forEach((p, i) => {
+        const linked = active && (i % 2 === 0);
+        p.linked = linked;
+        p.m.position.y = Math.sin(t + i) * 1.5;
+        p.m.material.color.setHex(linked ? THREE_COLORS.teal : THREE_COLORS.dim);
+        p.m.material.emissive = new THREE.Color(linked ? THREE_COLORS.teal : THREE_COLORS.dim);
+        p.m.material.emissiveIntensity = linked ? 0.5 : 0;
+      });
+      links.forEach((ln, i) => {
+        ln.material.color.setHex(active && peers[i].linked ? THREE_COLORS.teal : THREE_COLORS.dim);
+        ln.material.opacity = (active && peers[i].linked) ? 0.6 : 0.12;
+      });
+      // models glow when shared
+      models.forEach((md, i) => {
+        const on = active && (i === 0);
+        md.m.material.color.setHex(on ? THREE_COLORS.teal : THREE_COLORS.violet);
+        md.m.material.emissive = new THREE.Color(on ? THREE_COLORS.teal : THREE_COLORS.violet);
+        md.m.material.emissiveIntensity = on ? 0.4 : 0;
+      });
+      // fetch arrow pulses
+      fetchArrow.scale.x = active ? 1 + 0.15 * Math.sin(t * 5) : 1;
+      fetchArrow.material.opacity = active ? 0.9 : 0.25;
+      rv.material.emissiveIntensity = active ? 0.4 + 0.2 * Math.sin(t * 3) : 0;
+    }
+    b.orbit.tick();
+    group.rotation.y += (autoRotate ? 0.002 : 0);
+    b.renderer.render(b.scene, b.camera);
+    const ro = document.getElementById('ro-swarmmgr');
+    if (ro) {
+      const linked = peers.filter((p) => p.linked).length;
+      ro.innerHTML = `manager <b>${netOn && !killed ? 'running' : 'stopped'}</b> · ` +
+        `models joined <b>${netOn && !killed ? models.length : 0}</b>/${models.length} · ` +
+        `peers linked <b>${linked}</b>/${P} · rendezvous <b>${netOn && !killed ? 'registered' : 'idle'}</b> · ` +
+        `kill switch <b>${killed ? 'FIRED — dropped' : 'released'}</b> · rescan every <b>60 s</b>`;
+    }
+    rafId = requestAnimationFrame(step);
+  }
+  rafId = requestAnimationFrame(step);
+  return {
+    dispose: () => { cancelAnimationFrame(rafId); try { b.renderer.dispose(); } catch (_) {} if (b.ro) b.ro.disconnect(); },
+    set(act, val) {
+      if (act === 'play') { playing = !playing; return playing; }
+      if (act === 'net') { netOn = !netOn; if (netOn) killed = false; return netOn; }
+      if (act === 'kill') { killed = !killed; return killed; }
       if (act === 'rotate') { autoRotate = !autoRotate; return autoRotate; }
     },
   };
@@ -732,6 +955,8 @@ function sceneQuic(canvas) {
   // two peers behind NAT
   const peerA = sph(1.0, THREE_COLORS.teal, 0.95); peerA.position.set(-6, 1, 0); group.add(peerA);
   const peerB = sph(1.0, THREE_COLORS.violet, 0.95); peerB.position.set(6, 1, 0); group.add(peerB);
+  const quicLabel = textSprite('QUIC + TLS 1.3 · node-key auth (RFC 7250) · hole punch', { color: THREE_COLORS.text, size: 200, w: 7.0, pos: new THREE.Vector3(0, 4.0, 0) });
+  group.add(quicLabel);
   // NAT "walls"
   const wallA = boxMesh(0.4, 5, 4, THREE_COLORS.dim, 0.3); wallA.position.set(-3.5, 0, 0); group.add(wallA);
   const wallB = boxMesh(0.4, 5, 4, THREE_COLORS.dim, 0.3); wallB.position.set(3.5, 0, 0); group.add(wallB);
@@ -786,6 +1011,10 @@ function sceneExchange(canvas) {
   b.add(gridPlane(36, 0x1d2a45));
   // seed peer (has full model) + several downloaders
   const seed = sph(1.2, THREE_COLORS.teal, 0.95); seed.position.set(0, 1, 0); group.add(seed);
+  const seedLabel = textSprite('seed peer · holds full model', { color: THREE_COLORS.teal, w: 4.6, pos: new THREE.Vector3(0, 3.0, 0) });
+  group.add(seedLabel);
+  const flowLabel = textSprite('manifest · have · chunk  (SHA-256 on arrival)', { color: THREE_COLORS.text, size: 180, w: 6.0, pos: new THREE.Vector3(0, -3.4, 0) });
+  group.add(flowLabel);
   const peers = [];
   const n = 6;
   for (let i = 0; i < n; i++) {
@@ -1022,6 +1251,7 @@ const SCENES = {
   gate: sceneGate,
   slicing: sceneSlicing,
   swarm: sceneSwarm,
+  swarmmgr: sceneSwarmManager,
   router: sceneRouter,
   sandbox: sceneSandbox,
   formats: sceneFormats,

@@ -302,6 +302,22 @@ make mock-proxy
         &lt;div class="status" id="jobsBox"&gt;—&lt;/div&gt;
       &lt;/section&gt;
       &lt;section class="card"&gt;
+        &lt;h2&gt;Neuro-Synaptic gate (NNS-13)&lt;/h2&gt;
+        &lt;p style="margin:0; color:var(--muted); font-size:13px;"&gt;
+          Read the runtime gate state of every loaded model: gate mode, expert mass and sparse-copy bytes.
+        &lt;/p&gt;
+        &lt;button id="loadNeuro" class="ghost"&gt;GET /v1/nexus/neuro&lt;/button&gt;
+        &lt;div class="status" id="neuroBox"&gt;—&lt;/div&gt;
+      &lt;/section&gt;
+      &lt;section class="card"&gt;
+        &lt;h2&gt;Swarm manager (SWM-9)&lt;/h2&gt;
+        &lt;p style="margin:0; color:var(--muted); font-size:13px;"&gt;
+          Read the running swarm manager's live state: networking, peers, swarms, banned peers and bytes downloaded.
+        &lt;/p&gt;
+        &lt;button id="loadSwarmStatus" class="ghost"&gt;GET /v1/nexus/swarm/status&lt;/button&gt;
+        &lt;div class="status" id="swarmBox"&gt;—&lt;/div&gt;
+      &lt;/section&gt;
+      &lt;section class="card"&gt;
         &lt;h2&gt;Sweep &amp;amp; answer resolution&lt;/h2&gt;
         &lt;p style="margin:0; color:var(--muted); font-size:13px;"&gt;
           POST a question; the engine cuts the corpus into slices and returns a coverage-certified answer.
@@ -539,6 +555,12 @@ make mock-proxy
       ]},
       '/v1/nexus/sweep/status': { state: 'ready', slices: 4, covered: 0,
         certificate: null, question: 'What is the engine?' },
+      '/v1/nexus/neuro': { models: [
+        { model: 'granite-4-tiny', gate: 'tau=0.1', expert_mass: 0.8, sparse_bytes: 1843200000 },
+        { model: 'qwen3-coder', gate: 'off', expert_mass: 1.0, sparse_bytes: 0 },
+      ]},
+      '/v1/nexus/swarm/status': { networking: 'idle', peers: 0, swarms: 0,
+        banned_peers: 0, downloaded_bytes: 0, public_address: null },
     };
     if (path === '/api/chat') {
       return { ok: true, status: 200, data: {
@@ -686,6 +708,28 @@ make mock-proxy
       res.data.jobs.map((j) =&gt; `&lt;tr&gt;&lt;td&gt;${esc(j.id)}&lt;/td&gt;&lt;td&gt;${esc(j.type)}&lt;/td&gt;&lt;td&gt;&lt;span class="pill ${j.state === 'done' ? 'ok' : ''}"&gt;${esc(j.state)}&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;`));
   }
 
+  async function loadNeuro() {
+    const res = await call(runtimeUrl.value, '/v1/nexus/neuro');
+    if (res.ok &amp;&amp; res.data?.models) {
+      neuroBox.innerHTML = table(['Model', 'Gate', 'Expert mass', 'Sparse bytes'],
+        res.data.models.map((m) =&gt; `&lt;tr&gt;&lt;td&gt;${esc(m.model)}&lt;/td&gt;&lt;td&gt;&lt;span class="pill"&gt;${esc(m.gate)}&lt;/span&gt;&lt;/td&gt;` +
+          `&lt;td&gt;${esc(m.expert_mass)}&lt;/td&gt;&lt;td&gt;${esc(m.sparse_bytes)}&lt;/td&gt;&lt;/tr&gt;`));
+      logMsg('sys', 'Read NNS-13 neuro state (real GET /v1/nexus/neuro on a running engine).');
+    } else {
+      neuroBox.innerHTML = `&lt;span style="color:var(--err)"&gt;Neuro read failed (${res.status}).&lt;/span&gt;`;
+    }
+  }
+
+  async function loadSwarmStatus() {
+    const res = await call(runtimeUrl.value, '/v1/nexus/swarm/status');
+    if (res.ok &amp;&amp; res.data) {
+      swarmBox.innerHTML = `&lt;pre style="margin:0;white-space:pre-wrap;"&gt;${esc(JSON.stringify(res.data, null, 2))}&lt;/pre&gt;`;
+      logMsg('sys', 'Read SWM-9 swarm manager status (real GET /v1/nexus/swarm/status).');
+    } else {
+      swarmBox.innerHTML = `&lt;span style="color:var(--err)"&gt;Swarm status failed (${res.status}).&lt;/span&gt;`;
+    }
+  }
+
   async function runSweep() {
     const body = JSON.stringify({ question: 'What is the NEXUS Engine?', corpus: 'docs' });
     const res = await call(runtimeUrl.value, '/v1/nexus/sweep/run', { method: 'POST', body });
@@ -744,6 +788,8 @@ make mock-proxy
   $('loadTrainingRuns').addEventListener('click', loadTrainingRuns);
   $('loadProduction').addEventListener('click', loadProduction);
   $('loadJobs').addEventListener('click', loadJobs);
+  $('loadNeuro').addEventListener('click', loadNeuro);
+  $('loadSwarmStatus').addEventListener('click', loadSwarmStatus);
   $('runSweep').addEventListener('click', runSweep);
   $('queryRetrieval').addEventListener('click', queryRetrieval);
   $('executeTool').addEventListener('click', executeTool);

@@ -209,6 +209,22 @@
         <div class="status" id="jobsBox">—</div>
       </section>
       <section class="card">
+        <h2>Neuro-Synaptic gate (NNS-13)</h2>
+        <p style="margin:0; color:var(--muted); font-size:13px;">
+          Read the runtime gate state of every loaded model: gate mode, expert mass and sparse-copy bytes.
+        </p>
+        <button id="loadNeuro" class="ghost">GET /v1/nexus/neuro</button>
+        <div class="status" id="neuroBox">—</div>
+      </section>
+      <section class="card">
+        <h2>Swarm manager (SWM-9)</h2>
+        <p style="margin:0; color:var(--muted); font-size:13px;">
+          Read the running swarm manager's live state: networking, peers, swarms, banned peers and bytes downloaded.
+        </p>
+        <button id="loadSwarmStatus" class="ghost">GET /v1/nexus/swarm/status</button>
+        <div class="status" id="swarmBox">—</div>
+      </section>
+      <section class="card">
         <h2>Sweep &amp; answer resolution</h2>
         <p style="margin:0; color:var(--muted); font-size:13px;">
           POST a question; the engine cuts the corpus into slices and returns a coverage-certified answer.

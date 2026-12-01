@@ -337,6 +337,26 @@
           '<span class="k">benefit</span>: <span class="s">predictable input costs ~nothing</span>',
       };
     },
+    neuro: () => {
+      return {
+        ok: true,
+        body:
+          '<span class="k">GET /v1/nexus/neuro</span>: <span class="s">gate · expert mass · .nxn · sparse bytes</span><br>' +
+          '<span class="k">POST /v1/nexus/neuro/set</span>: <span class="s">change gate + mass at runtime (token)</span><br>' +
+          '<span class="k">desktop</span>: <span class="s">Runtime → Speed tab, native confirm on write</span><br>' +
+          '<span class="k">measured</span>: <span class="s">mass=0.8 → +2.6% ppl, 12% faster</span>',
+      };
+    },
+    swarmmgr: () => {
+      return {
+        ok: true,
+        body:
+          '<span class="k">start</span>: <span class="s">enabled + consent → one UDP socket, LAN + rendezvous</span><br>' +
+          '<span class="k">join</span>: <span class="s">models/*.gguf → manifest (64 MiB slices), rescan 60 s</span><br>' +
+          '<span class="k">fetch</span>: <span class="s">POST /v1/nexus/swarm/fetch → ≤8 peers, disk-capped</span><br>' +
+          '<span class="k">kill</span>: <span class="s">abort tasks, close endpoint, drop manager</span>',
+      };
+    },
   };
 
   window.__nexusPlayground = (method, route, body) => {

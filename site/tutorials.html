@@ -39,7 +39,7 @@
         <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span class="sep">/</span><span>Tutorials</span></nav>
         <h1>Tutorials</h1>
         <p class="lede">Professional, interactive, follow-along guides for the full NEXUS Engine stack: running the proxy, connecting from a web app, wiring MCP tools, the Data Airlock, model inspection and conversion, the desktop, jobs, benchmarking and production safeguards. Mark steps complete to track your progress — your checklist is saved in this browser. Each tutorial states what is proven and what still needs a real backend or hardware.</p>
-        <div class="tagline-row"><span class="tag ">32 tutorials</span><span class="tag subtle">interactive</span><span class="tag subtle">progress saved</span></div>
+        <div class="tagline-row"><span class="tag ">34 tutorials</span><span class="tag subtle">interactive</span><span class="tag subtle">progress saved</span></div>
       </div>
     </section>
     <section class="section">
@@ -84,6 +84,8 @@
           <a class="doc-card" href="#t-sandbox"><span>30 / SANDBOX</span><strong>OS sandbox copies</strong><small>Flow stages &amp; safe tool calls →</small></a>
           <a class="doc-card" href="#t-swarmsessions"><span>31 / SWARM</span><strong>Swarm sessions &amp; exchange</strong><small>QUIC, discovery &amp; slice downloads →</small></a>
           <a class="doc-card" href="#t-ogec"><span>32 / SCIENCE</span><strong>Omnimodal cortex</strong><small>Predictive coding across modalities →</small></a>
+          <a class="doc-card" href="#t-nnsruntime"><span>33 / SCIENCE</span><strong>Runtime gate control</strong><small>NNS-13 over HTTP &amp; desktop →</small></a>
+          <a class="doc-card" href="#t-swarmmgr"><span>34 / SWARM</span><strong>Swarm manager</strong><small>SWM-9 lifecycle &amp; kill switch →</small></a>
         </div>
 
         <div class="prose">
@@ -791,7 +793,7 @@ const { id } = await r.json();   // "job_42"</code></pre>
         <p class="section-note">Tool execution is implemented and gated in CI. Real tool behavior depends on the registered toolkit; the middleware's gating and redaction are the enforced contract.</p>
 
         <h2 id="t-api-walk">Tutorial 22 — The full API walkthrough</h2>
-        <p>The <a class="link" href="api.html">API reference</a> documents 273 routes across the proxy and runtime.
+        <p>The <a class="link" href="api.html">API reference</a> documents 276 routes across the proxy and runtime.
         This tutorial shows how to drive any route from a web app using the same pattern, and how to use the
         interactive playground to explore the surface before you code.</p>
         <div class="callout tip"><div><h3>In plain terms</h3>
@@ -813,7 +815,7 @@ const { id } = await r.json();   // "job_42"</code></pre>
 }</code></pre>
           </div></div>
           <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
-            <h3>Call across families</h3><p>Same helper, different paths: models, state, tools, jobs, sweeps, training, production — 273 routes, one pattern.</p>
+            <h3>Call across families</h3><p>Same helper, different paths: models, state, tools, jobs, sweeps, training, production — 276 routes, one pattern.</p>
             <pre><code>call(proxy, '/nexus/state/summary');
 call(runtime, '/v1/models');
 call(runtime, '/v1/nexus/jobs');
@@ -833,7 +835,7 @@ call(runtime, '/v1/nexus/sweep/run', { method: 'POST',
             <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Full API pattern understood</span></label></div>
           </div></div>
         </div>
-        <p class="section-note">273 routes (37 proxy + 236 runtime) are documented with real descriptions. The playground's route picker lets you exercise any of them against a running engine.</p>
+        <p class="section-note">276 routes (37 proxy + 239 runtime) are documented with real descriptions. The playground's route picker lets you exercise any of them against a running engine.</p>
 
         <h2 id="t-nns">Tutorial 23 — Use the Neuro-Synaptic activation gate</h2>
         <p>The gate makes a feed-forward block do less work by dropping the weakest activations before the down
@@ -1197,9 +1199,99 @@ else:     route delta ε to the cortical column</code></pre>
         the Rubik's Cube lattice and the Neuro-Synaptic runtime; the predictive-coding gate is the same
         <code>ε</code>-threshold principle the activation gate uses, applied at the sensory boundary.</p>
 
+        <h2 id="t-nnsruntime">Tutorial 33 — Control the Neuro-Synaptic gate at runtime (NNS-13)</h2>
+        <p><strong>NNS-13</strong> makes the activation gate operable at runtime instead of only at build time.
+        You can read every loaded model's gate state over HTTP and change a model's gate mode and expert mass
+        without restarting — mirrored in the desktop's Runtime → Speed tab.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Think of the gate as a throttle on how much of the model's internal math actually runs. Instead of
+          rebuilding the model to change the throttle, you can now ask the running engine "what's the throttle
+          on right now?" and "set it to this level" over the network, or click it in the desktop's Speed tab. The
+          change applies to the loaded model immediately.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Read the neuro state</h3><p><code>GET /v1/nexus/neuro</code> reports, for every loaded model,
+            the current <strong>gate mode</strong> (<code>off</code>, <code>keep=</code>, <code>tau=</code>,
+            <code>ekeep=</code>, <code>sdown=</code>, <code>sffn=</code>), the <strong>expert mass</strong>, the
+            <code>.nxn</code> profile summary and the sparse-copy bytes used.</p>
+            <pre class="code"><code>GET /v1/nexus/neuro
+→ [ { model, gate, expert_mass, nxn_profile, sparse_bytes }, ... ]</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Change a model's gate &amp; mass</h3><p><code>POST /v1/nexus/neuro/set</code> (management token
+            required) changes one loaded model's gate mode and expert mass at runtime. On the desktop this is the
+            Runtime → <strong>Speed</strong> tab, and <code>neuroSet</code> is a <strong>sensitive action</strong>
+            that asks for native confirmation before it applies.</p>
+            <pre class="code"><code>POST /v1/nexus/neuro/set  (management token)
+{ model: "qwen3-coder", gate: "tau=0.1", expert_mass: 0.8 }</code></pre>
+            <div class="tryit" data-tryit="neuro">
+              <div class="tryit-head"><span class="ti-label">NNS-13 gate control · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>NNS-13 gate control understood</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Measure the trade-off</h3><p>The expert mass is tuned against long-text evaluation: on Granite 4.0 H
+            Tiny over 1,024 WikiText-2 tokens, <code>mass=0.8</code> cost only <strong>+2.6% perplexity</strong> while
+            running <strong>12% faster</strong>. Sparse projection copies are capped at 6 GiB per engine
+            (CWE-400); anything past the cap falls back to the dense kernel on the sparsified input — same output,
+            no speed-up.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>NNS-13 complete</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">Implemented in source (<code>crates/nexus-runtime/src/server.rs</code>,
+        <code>neuro_gate.rs</code>) with route tests and a desktop Speed tab; the numbers above are measured on
+        real models. See <a class="link" href="visuals.html">3D visualizations</a> for the gate.</p>
+
+        <h2 id="t-swarmmgr">Tutorial 34 — Run the swarm manager (SWM-9)</h2>
+        <p>The <strong>swarm manager</strong> is the service that actually runs the peer swarm inside
+        <code>serve</code>. This tutorial walks enabling it, joining your models, fetching a model from peers and
+        firing the kill switch.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>This is the real "on" button for sharing. Once you've given consent, the server watches your models
+          folder, finds other NEXUS machines, keeps secure connections and downloads going, checks every piece as
+          it lands, and stops everything instantly when you hit the kill switch. You don't run the discovery,
+          punching or download commands yourself — the manager does it and reports its state.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Turn networking on</h3><p>Set <code>enabled: true</code> and accept consent in
+            <code>swarm.json</code>, then the manager starts (one UDP socket for STUN + QUIC, LAN announce,
+            rendezvous registration, slice server and directory). It joins the swarm of every
+            <code>*.gguf</code> in the models folder, building the manifest with the <code>SWM-4</code> builder and
+            a 64 MiB slice size so peers holding the same files derive the same swarm id.</p>
+            <pre class="code"><code>swarm.json: { "enabled": true, "consent_version": ... }
+NEXUS_SWARM_NETWORK=0 forces networking off whatever the settings say</code></pre>
+            <div class="tryit" data-tryit="swarmmgr">
+              <div class="tryit-head"><span class="ti-label">SWM-9 manager lifecycle · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>SWM-9 manager understood</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Fetch a model from peers</h3><p><code>POST /v1/nexus/swarm/fetch</code> (management token) looks
+            the swarm up at a rendezvous, dials up to <strong>8 offering peers</strong> and downloads within the
+            disk cap, counting every model it downloads in the run against <code>max_disk_mb</code>.</p>
+            <pre class="code"><code>POST /v1/nexus/swarm/fetch  (management token)
+{ "swarm": "&lt;swarm id&gt;" }  →  dials ≤ 8 peers, Download within disk room</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Watch status &amp; fire the kill switch</h3><p><code>GET /v1/nexus/swarm/status</code> reports the
+            running manager's networking, peers, swarms, public address (port only), banned peers and bytes
+            downloaded. <code>POST /v1/nexus/swarm/kill</code> aborts the manager's tasks, closes the endpoint and
+            drops it at once, saving <code>enabled: false</code>.</p>
+            <pre class="code"><code>GET  /v1/nexus/swarm/status   → networking · peers · swarms · banned · bytes
+POST /v1/nexus/swarm/kill    → abort tasks, close endpoint, drop manager</code></pre>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>SWM-9 manager complete</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">Implemented in source (<code>nexus_swarm::manager::SwarmManager</code>, owned by
+        <code>nexus-runtime serve</code> via <code>swarm_node.rs</code>); manager labs and runtime end-to-end tests
+        are gated in CI (81 of 81 swarm tests). See the <a class="link" href="visuals.html">3D visualizations</a>
+        for the manager scene.</p>
+
         <div class="callout info"><div><h3>You finished the tutorials</h3>
-          <p>You have walked the full stack: middleware, web integration, streaming chat, tools and their gating, the airlock, model conversion, the desktop, jobs, measurement, sweeps, direct-load, the supervisor, training, production, the swarm/P2P peering layer, the complete API surface, the native model science (Neuro-Synaptic gate, native vision/embeddings, big-model slicing, growth, Cogentic and robust aggregation), swarm settings and consent, the OS sandbox copies, swarm QUIC sessions and slice exchange, and the omnimodal
-        generative cortex. For the complete route-by-route reference, see the <a class="link" href="api.html">developer API</a>, and for a working client to copy, see the <a class="link" href="examples.html">interactive example</a>.</p></div></div>
+          <p>You have walked the full stack: middleware, web integration, streaming chat, tools and their gating, the airlock, model conversion, the desktop, jobs, measurement, sweeps, direct-load, the supervisor, training, production, the swarm/P2P peering layer, the complete API surface, the native model science (Neuro-Synaptic gate, native vision/embeddings, big-model slicing, growth, Cogentic and robust aggregation), swarm settings and consent, the OS sandbox copies, swarm QUIC sessions and slice exchange, the omnimodal
+        generative cortex, runtime Neuro-Synaptic gate control and the swarm manager. For the complete route-by-route reference, see the <a class="link" href="api.html">developer API</a>, and for a working client to copy, see the <a class="link" href="examples.html">interactive example</a>.</p></div></div>
         </div>
       </div>
     </section>
