@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Supporting File Specification: SQLite State Schema (nexusstate.db) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Supporting File Specification: SQLite State Schema (nexusstate.db)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<details class="side-group" open><summary>Files and formats <span class="count">23</span></summary><ul><li><a href="../../reference/files/index.html">Files and formats: overview</a></li><li><a href="../../reference/files/nxn-format.html">.nxn file format (v1)</a></li><li><a href="../../reference/files/nxu-format.html">.nxu file format (v1)</a></li><li><a href="../../reference/files/nxz-format.html">.nxz compressed update format (v1, magic NXZ1)</a></li><li><a href="../../reference/files/adapter-generations-store.html">Adapter generations store (.nexus-generations/)</a></li><li><a href="../../reference/files/claude-rust-capabilities.html">claude-rust window capability (capabilities/main.json)</a></li><li><a href="../../reference/files/credits-and-citations.html">Credits, notices and citations (CREDITS.md, NOTICE, thirdparty/…</a></li><li><a href="../../reference/files/gitattributes.html">Line-ending rules (.gitattributes)</a></li><li><a href="../../reference/files/claude-desktop-entitlements.html">macOS entitlements of NEXUS Desktop</a></li><li><a href="../../reference/files/claude-desktop-allowlists.html">NEXUS Desktop (redesign): allow-lists and deny-lists</a></li><li><a href="../../reference/files/claude-desktop-data-folder.html">NEXUS Desktop (redesign): the data folder</a></li><li><a href="../../reference/files/nexus-stun-servers.html">NEXUS STUN server list</a></li><li><a href="../../reference/files/registry-manifest.html">Public Registry Attestation Manifest (registry/REGISTRYMANIFEST…</a></li><li><a href="../../reference/files/unx-registries-and-corpora.html">registry/unx-.json</a></li><li><a href="../../reference/files/unx-taxonomy-and-format-registries.html">registry/unx-.json &amp; registry/schemas/.schema.json</a></li><li><a href="../../reference/files/gitleaks-ignore.html">Secret-scan ignore list (.gitleaksignore)</a></li><li><a href="../../reference/files/signpath-artifact-configuration.html">SignPath artifact configuration (claude-rust/signpath/artifact-…</a></li><li><a href="../../reference/files/site-publication-rules.html">Site publication rules (site/tools/lib/docs.mjs, site/.vercelig…</a></li><li><a href="../../reference/files/sqlite-schema.html" aria-current="page">Supporting File Specification</a></li><li><a href="../../reference/files/nexus-ir-manifest.html">Supporting File Specification: .nexus-ir Manifest Schema</a></li><li><a href="../../reference/files/tool-card-schema.html">Supporting File Specification: ToolCard Schema</a></li><li><a href="../../reference/files/unx-header-fixtures.html">tests/fixtures/unx-headers/ - real-file header fixtures</a></li><li><a href="../../reference/files/unx-license-flag-table.html">The licence flag table and the licence summary</a></li></ul></details>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/files/index.html">Files and formats</a><span class="sep">/</span><span>Supporting File Specification: SQLite State Schema (nexusstate.db)</span></p>
+<article class="content prose">
+<h1 id="supporting-file-specification-sqlite-state-schema-nexus_statedb">Supporting File Specification: SQLite State Schema (<code>nexus_state.db</code>)</h1>
+<ul>
+<li><strong>Document Path</strong>: <code>docs/files/sqlite-schema.md</code></li>
+<li><strong>Database Path</strong>: Configured via <code>NEXUS_DB_PATH</code> (default <code>./nexus_state.db</code>, or <code>:memory:</code> in unit tests)</li>
+<li><strong>Governing Standard</strong>: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/CLAUDE.md" rel="noopener noreferrer" class="src-link"><code>CLAUDE.md</code></a> §5 (Supporting Files &amp; Schemas)</li>
+</ul>
+<hr>
+<h2 id="1-purpose-location--consumers">1. Purpose, Location &amp; Consumers</h2>
+<p><code>nexus_state.db</code> is the unified, embedded SQLite 3 database file that stores all persistent runtime state for <strong>NEXUS Engine Track 1</strong>.</p>
+<ul>
+<li><strong>Location</strong>: Defaults to <code>./nexus_state.db</code> in the working directory (overridable via <code>NEXUS_DB_PATH</code> or <code>--db-path</code>). Excluded from Git via <code>.gitignore</code> (<code>*.db</code>, <code>*.db-shm</code>, <code>*.db-wal</code>) to prevent accidental disclosure of session data (<code>CWE-200</code>).</li>
+<li><strong>PRAGMA Hardening</strong>:
+<ul>
+<li><code>PRAGMA foreign_keys = ON;</code> (enforces relational integrity across artifacts, memories, and task graph edges).</li>
+<li><code>PRAGMA journal_mode = WAL;</code> (Write-Ahead Logging for crash resilience and concurrent read access).</li>
+<li><code>PRAGMA synchronous = NORMAL;</code> and <code>PRAGMA busy_timeout = 5000;</code>.</li>
+</ul>
+</li>
+<li><strong>Consumers</strong>:
+<ul>
+<li><code>crates/nexus-store</code> (schema owner and parameterized query layer)</li>
+<li><code>crates/nexus-airlock</code> (reads/writes <code>artifacts</code>)</li>
+<li><code>crates/nexus-packer</code> (reads/writes <code>task_nodes</code>, <code>task_edges</code>, <code>episodic_memories</code>, <code>tool_cards</code>)</li>
+<li><code>crates/nexus-proxy</code> (HTTP/SSE proxy state, caching, failure memory, verifier)</li>
+<li><code>packages/mcp-gateway</code> &amp; <code>packages/nexus-cli</code> (registers MCP <code>tool_cards</code> and inspects state)</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h2 id="2-format-syntax--complete-ddl">2. Format, Syntax &amp; Complete DDL</h2>
+<div class="code" data-lang="sql" data-title="sql"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">PRAGMA foreign_keys <span class="hljs-operator">=</span> <span class="hljs-keyword">ON</span>;
+PRAGMA journal_mode <span class="hljs-operator">=</span> WAL;
+PRAGMA synchronous <span class="hljs-operator">=</span> NORMAL;
+PRAGMA busy_timeout <span class="hljs-operator">=</span> <span class="hljs-number">5000</span>;
+
+<span class="hljs-comment">-- 1. Raw Tool Output Artifacts (Data Airlock)</span>
+<span class="hljs-keyword">CREATE TABLE</span> IF <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">EXISTS</span> artifacts (
+    id TEXT <span class="hljs-keyword">PRIMARY KEY</span>,
+    tool_name TEXT <span class="hljs-keyword">NOT NULL</span>,
+    args_hash TEXT <span class="hljs-keyword">NOT NULL</span>,
+    raw_payload <span class="hljs-type">BLOB</span> <span class="hljs-keyword">NOT NULL</span>,
+    byte_size <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">CHECK</span>(byte_size <span class="hljs-operator">&gt;=</span> <span class="hljs-number">0</span>),
+    structure_map TEXT <span class="hljs-keyword">NOT NULL</span>,
+    created_at <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>,
+    ttl <span class="hljs-type">INTEGER</span>
+);
+<span class="hljs-keyword">CREATE</span> INDEX IF <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">EXISTS</span> idx_artifacts_tool_args <span class="hljs-keyword">ON</span> artifacts(tool_name, args_hash);
+
+<span class="hljs-comment">-- 2. Episodic Memories + FTS5 Virtual Table</span>
+<span class="hljs-keyword">CREATE TABLE</span> IF <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">EXISTS</span> episodic_memories (
+    id TEXT <span class="hljs-keyword">PRIMARY KEY</span>,
+    session_id TEXT <span class="hljs-keyword">NOT NULL</span>,
+    entry_type TEXT <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">CHECK</span>(entry_type <span class="hljs-keyword">IN</span> (<span class="hljs-string">&#x27;fact&#x27;</span>,<span class="hljs-string">&#x27;observation&#x27;</span>,<span class="hljs-string">&#x27;summary&#x27;</span>,<span class="hljs-string">&#x27;decision&#x27;</span>,<span class="hljs-string">&#x27;artifact&#x27;</span>)),
+    content TEXT <span class="hljs-keyword">NOT NULL</span>,
+    source_artifact_id TEXT <span class="hljs-keyword">REFERENCES</span> artifacts(id),
+    confidence <span class="hljs-type">REAL</span> <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">CHECK</span>(confidence <span class="hljs-operator">&gt;=</span> <span class="hljs-number">0.0</span> <span class="hljs-keyword">AND</span> confidence <span class="hljs-operator">&lt;=</span> <span class="hljs-number">1.0</span>),
+    embedding <span class="hljs-type">BLOB</span>,
+    created_at <span class="hljs-type">INTEGER</span> <span class="hljs-keyword">NOT NULL</span>
+);
+<span class="hljs-keyword">CREATE</span> INDEX IF <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">EXISTS</span> idx_episodic_memories_session <span class="hljs-keyword">ON</span> episodic_memories(session_id, created_at <span class="hljs-keyword">DESC</span>);
+
+<span class="hljs-keyword">CREATE</span> VIRTUAL <span class="hljs-keyword">TABLE</span> IF <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">EXISTS</span> episodic_memories_fts <span class="hljs-keyword">USING</span> fts5(
+    id UNINDEXED,
+    session_id UNINDEXED,
+    content
+);
+
+<span class="hljs-comment">-- 3. Task State Graph Nodes</span>
+<span class="hljs-keyword">CREATE TABLE</span> IF <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">EXISTS</span> task_nodes (
+    id TEXT <span class="hljs-keyword">PRIMARY KEY</span>,
+    session_id TEXT <span class="hljs-keyword">NOT NULL</span>,
+    node_type TEXT <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">CHECK</span>(node_type <span class="hljs-keyword">IN</span> (<span class="hljs-string">&#x27;Goal&#x27;</span>,<span class="hljs-string">&#x27;Subgoal&#x27;</span>,<span class="hljs-string">&#x27;Constraint&#x27;</span>,<span class="hljs-string">&#x27;Fact&#x27;</span>,<span class="hljs-string">&#x27;Artifact&#x27;</span>,<span class="hljs-string">&#x27;ToolCall&#x27;</span>,<span class="hljs-string">&#x27;Observation&#x27;</span>,<span class="hljs-string">&#x27;Decision&#x27;</span>,<span class="hljs-string">&#x27;Error&#x27;</span>)),
+    status TEXT <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">CHECK</span>(status <span class="hljs-keyword">IN</span> (<span class="hljs-string">&#x27;active&#x27;</span>,<span class="hljs-string">&#x27;completed&#x27;</span>,<span class="hljs-string">&#x27;pruned&#x27;</span>,<span class="hljs-string">&#x27;failed&#x27;</span>)),
+    summary TEXT <span class="hljs-keyword">NOT NULL</span>,
+    provenance_id TEXT
+);
+<span class="hljs-keyword">CREATE</span> INDEX IF <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">EXISTS</span> idx_task_nodes_session <span class="hljs-keyword">ON</span> task_nodes(session_id, status);
+
+<span class="hljs-comment">-- 4. Task State Graph Directed Edges</span>
+<span class="hljs-keyword">CREATE TABLE</span> IF <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">EXISTS</span> task_edges (
+    source_id TEXT <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">REFERENCES</span> task_nodes(id),
+    target_id TEXT <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">REFERENCES</span> task_nodes(id),
+    relation TEXT <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">CHECK</span>(relation <span class="hljs-keyword">IN</span> (<span class="hljs-string">&#x27;depends_on&#x27;</span>,<span class="hljs-string">&#x27;derived_from&#x27;</span>,<span class="hljs-string">&#x27;produced_by&#x27;</span>,<span class="hljs-string">&#x27;contradicts&#x27;</span>,<span class="hljs-string">&#x27;supports&#x27;</span>,<span class="hljs-string">&#x27;supersedes&#x27;</span>)),
+    <span class="hljs-keyword">PRIMARY KEY</span> (source_id, target_id, relation)
+);
+
+<span class="hljs-comment">-- 5. Pre-Compiled MCP Tool Cards + FTS5 Virtual Table</span>
+<span class="hljs-keyword">CREATE TABLE</span> IF <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">EXISTS</span> tool_cards (
+    id TEXT <span class="hljs-keyword">PRIMARY KEY</span>,
+    server_name TEXT <span class="hljs-keyword">NOT NULL</span>,
+    tool_name TEXT <span class="hljs-keyword">NOT NULL</span>,
+    capability_tags TEXT <span class="hljs-keyword">NOT NULL</span>,
+    one_line_purpose TEXT <span class="hljs-keyword">NOT NULL</span>,
+    compact_signature TEXT <span class="hljs-keyword">NOT NULL</span>,
+    full_schema_json TEXT <span class="hljs-keyword">NOT NULL</span>,
+    side_effect_level TEXT <span class="hljs-keyword">NOT NULL</span> <span class="hljs-keyword">CHECK</span>(side_effect_level <span class="hljs-keyword">IN</span> (<span class="hljs-string">&#x27;readonly&#x27;</span>,<span class="hljs-string">&#x27;write&#x27;</span>,<span class="hljs-string">&#x27;destructive&#x27;</span>)),
+    embedding <span class="hljs-type">BLOB</span>
+);
+<span class="hljs-keyword">CREATE</span> INDEX IF <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">EXISTS</span> idx_tool_cards_tool_name <span class="hljs-keyword">ON</span> tool_cards(tool_name);
+
+<span class="hljs-keyword">CREATE</span> VIRTUAL <span class="hljs-keyword">TABLE</span> IF <span class="hljs-keyword">NOT</span> <span class="hljs-keyword">EXISTS</span> tool_cards_fts <span class="hljs-keyword">USING</span> fts5(
+    id UNINDEXED,
+    tool_name,
+    capability_tags,
+    one_line_purpose
+);</code></pre></div>
+<hr>
+<h2 id="3-complete-table--column-registry">3. Complete Table &amp; Column Registry</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Table &amp; Column</th>
+<th>Type &amp; Constraints</th>
+<th>Why It Is There</th>
+<th>Requested By</th>
+<th>Date Added</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>artifacts.id</code></td>
+<td><code>TEXT PRIMARY KEY</code></td>
+<td>Deterministic SHA-256 hex ID of intercepted tool output</td>
+<td><code>01_NEXUS</code> §3.1 (<code>F-03</code>, <code>F-05</code>)</td>
+<td>2026-11-18</td>
+</tr>
+<tr>
+<td><code>artifacts.tool_name</code></td>
+<td><code>TEXT NOT NULL</code></td>
+<td>Identifies the MCP or virtual tool that produced the payload</td>
+<td><code>01_NEXUS</code> §3.1 (<code>F-05</code>)</td>
+<td>2026-11-18</td>
+</tr>
+<tr>
+<td><code>artifacts.args_hash</code></td>
+<td><code>TEXT NOT NULL</code></td>
+<td>SHA-256 digest of normalized JSON arguments for cache/dedup</td>
+<td><code>01_NEXUS</code> §3.1 (<code>F-05</code>, <code>F-13</code>)</td>
+<td>2026-11-18</td>
+</tr>
+<tr>
+<td><code>artifacts.raw_payload</code></td>
+<td><code>BLOB NOT NULL</code></td>
+<td>Lossless uncompressed raw bytes of the tool output</td>
+<td><code>01_NEXUS</code> §3.1 (<code>F-05</code>)</td>
+<td>2026-11-18</td>
+</tr>
+<tr>
+<td><code>artifacts.byte_size</code></td>
+<td><code>INTEGER NOT NULL CHECK(&gt;=0)</code></td>
+<td>Exact byte length for telemetry and Concept Map header</td>
+<td><code>01_NEXUS</code> §3.1 (<code>F-05</code>)</td>
+<td>2026-11-18</td>
+</tr>
+<tr>
+<td><code>artifacts.structure_map</code></td>
+<td><code>TEXT NOT NULL</code></td>
+<td>JSON structural outline (<code>kind</code>, <code>line_count</code>, <code>json_keys</code>, <code>headers</code>)</td>
+<td><code>01_NEXUS</code> §3.1 (<code>F-05</code>)</td>
+<td>2026-11-18</td>
+</tr>
+<tr>
+<td><code>artifacts.created_at</code></td>
+<td><code>INTEGER NOT NULL</code></td>
+<td>Creation epoch timestamp in milliseconds</td>
+<td><code>01_NEXUS</code> §3.1 (<code>F-05</code>)</td>
+<td>2026-11-18</td>
+</tr>
+<tr>
+<td><code>artifacts.ttl</code></td>
+<td><code>INTEGER</code> (nullable)</td>
+<td>Optional expiration timestamp/duration in milliseconds (<code>EC-06</code>)</td>
+<td><code>01_NEXUS</code> §3.1 (<code>F-05</code>)</td>
+<td>2026-11-18</td>
+</tr>
+<tr>
+<td><code>episodic_memories.id</code></td>
+<td><code>TEXT PRIMARY KEY</code></td>
+<td>Unique identifier for historical memory record</td>
+<td><code>01_NEXUS</code> §3.1 (<code>F-03</code>, <code>F-09</code>)</td>
+<td>2026-11-18</td>
+</tr>
+<tr>
+<td><code>episodic_memories.session_id</code></td>
+<td><code>TEXT NOT NULL</code></td>
+<td>Logical recall filter, not an authenticated access boundary; explicit store-wide recall and direct SQL remain possible</td>
+<td><code>01_NEXUS</code> §3.1 (<code>F-09</code>)</td>
+<td>2026-11-18</td>
+</tr>
+<tr>
+<td><code>episodic_memories.entry_type</code></td>
+<td><code>TEXT NOT NULL CHECK(...)</code></td>
+<td>Allow-list: <code>'fact'</code>, <code>'observation'</code>, <code>'summary'</code>, <code>'decision'</code>, <code>'artifact'</code></td>
+<td><code>01_NEXUS</code> §3.1 (<code>F-03</code>)</td>
+<td>2026-11-18</td>
+</tr>
+<tr>
+<td><code>episodic_memories.content</code></td>
+<td><code>TEXT NOT NULL</code></td>
+<td>Cleaned textual memory indexed by <code>episodic_memories_fts</code></td>
+<td><code>01_NEXUS</code> §3.1 (<code>F-09</code>)</td>
+<td>2026-11-18</td>
+</tr>
+<tr>
+<td><code>episodic_memories.source_artifact_id</code></td>
+<td><code>TEXT REFERENCES artifacts(id)</code></td>
+<td>Foreign-key provenance link to source artifact</td>
+<td><code>01_NEXUS</code> §3.1 (<code>F-09</code>)</td>
+<td>2026-11-18</td>
+</tr>
+<tr>
+<td><code>episodic_memories.confidence</code></td>
+<td><code>REAL NOT NULL CHECK(0.0..1.0)</code></td>
+<td>Epistemic confidence weight used in hybrid rank fusion</td>
+<td><code>01_NEXUS</code> §3.1 (<code>F-09</code>)</td>
+<td>2026-11-18</td>
+</tr>
+<tr>
+<td><code>episodic_memories.embedding</code></td>
+<td><code>BLOB</code></td>
+<td>Little-endian IEEE-754 <code>f32</code> vector for cosine similarity</td>
+<td><code>01_NEXUS</code> §3.1 (<code>F-09</code>)</td>
+<td>2026-11-18</td>
+</tr>
+<tr>
+<td><code>episodic_memories.created_at</code></td>
+<td><code>INTEGER NOT NULL</code></td>
+<td>Creation epoch timestamp in milliseconds</td>
+<td><code>01_NEXUS</code> §3.1 (<code>F-09</code>)</td>
+<td>2026-11-18</td>
+</tr>
+<tr>
+<td><code>task_nodes.id</code></td>
+<td><code>TEXT PRIMARY KEY</code></td>
+<td>Unique identifier of node in session Task State Graph</td>
+<td><code>01_NEXUS</code> §3.2 (<code>F-03</code>, <code>F-10</code>)</td>
+<td>2026-11-18</td>
+</tr>
+<tr>
+<td><code>task_nodes.session_id</code></td>
+<td><code>TEXT NOT NULL</code></td>
+<td>Session scoping identifier</td>
+<td><code>01_NEXUS</code> §3.2 (<code>F-10</code>)</td>
+<td>2026-11-18</td>
+</tr>
+<tr>
+<td><code>task_nodes.node_type</code></td>
+<td><code>TEXT NOT NULL CHECK(...)</code></td>
+<td>Allow-list: <code>'Goal'</code>, <code>'Subgoal'</code>, <code>'Constraint'</code>, <code>'Fact'</code>, <code>'Artifact'</code>, <code>'ToolCall'</code>, <code>'Observation'</code>, <code>'Decision'</code>, <code>'Error'</code></td>
+<td><code>01_NEXUS</code> §3.2 (<code>F-10</code>)</td>
+<td>2026-11-18</td>
+</tr>
+<tr>
+<td><code>task_nodes.status</code></td>
+<td><code>TEXT NOT NULL CHECK(...)</code></td>
+<td>Allow-list: <code>'active'</code>, <code>'completed'</code>, <code>'pruned'</code>, <code>'failed'</code></td>
+<td><code>01_NEXUS</code> §3.2 (<code>F-10</code>)</td>
+<td>2026-11-18</td>
+</tr>
+<tr>
+<td><code>task_nodes.summary</code></td>
+<td><code>TEXT NOT NULL</code></td>
+<td>Distilled summary injected into <code>[STABLE_TASK_GRAPH_SLICE]</code></td>
+<td><code>01_NEXUS</code> §3.2 (<code>F-06</code>, <code>F-10</code>)</td>
+<td>2026-11-18</td>
+</tr>
+<tr>
+<td><code>task_nodes.provenance_id</code></td>
+<td><code>TEXT</code></td>
+<td>Mandatory provenance pointer for verified <code>Fact</code> nodes (<code>EC-05</code>)</td>
+<td><code>01_NEXUS</code> §3.2 (<code>F-10</code>, <code>F-14</code>)</td>
+<td>2026-11-18</td>
+</tr>
+<tr>
+<td><code>task_edges.source_id</code></td>
+<td><code>TEXT NOT NULL REFERENCES task_nodes(id)</code></td>
+<td>Origin node of directed Task State Graph edge</td>
+<td><code>01_NEXUS</code> §3.2 (<code>F-10</code>, <code>F-14</code>)</td>
+<td>2026-11-18</td>
+</tr>
+<tr>
+<td><code>task_edges.target_id</code></td>
+<td><code>TEXT NOT NULL REFERENCES task_nodes(id)</code></td>
+<td>Destination node of directed Task State Graph edge</td>
+<td><code>01_NEXUS</code> §3.2 (<code>F-10</code>, <code>F-14</code>)</td>
+<td>2026-11-18</td>
+</tr>
+<tr>
+<td><code>task_edges.relation</code></td>
+<td><code>TEXT NOT NULL CHECK(...)</code></td>
+<td>Allow-list: <code>'depends_on'</code>, <code>'derived_from'</code>, <code>'produced_by'</code>, <code>'contradicts'</code>, <code>'supports'</code>, <code>'supersedes'</code></td>
+<td><code>01_NEXUS</code> §3.2 (<code>F-14</code>)</td>
+<td>2026-11-18</td>
+</tr>
+<tr>
+<td><code>tool_cards.id</code></td>
+<td><code>TEXT PRIMARY KEY</code></td>
+<td>Unique tool identifier (<code>&quot;&lt;server_name&gt;:&lt;tool_name&gt;&quot;</code>)</td>
+<td><code>01_NEXUS</code> §3.3 (<code>F-03</code>, <code>F-12</code>)</td>
+<td>2026-11-18</td>
+</tr>
+<tr>
+<td><code>tool_cards.server_name</code></td>
+<td><code>TEXT NOT NULL</code></td>
+<td>Originating MCP server identifier</td>
+<td><code>01_NEXUS</code> §3.3 (<code>F-11</code>, <code>F-12</code>)</td>
+<td>2026-11-18</td>
+</tr>
+<tr>
+<td><code>tool_cards.tool_name</code></td>
+<td><code>TEXT NOT NULL</code></td>
+<td>Executable MCP tool name</td>
+<td><code>01_NEXUS</code> §3.3 (<code>F-12</code>)</td>
+<td>2026-11-18</td>
+</tr>
+<tr>
+<td><code>tool_cards.capability_tags</code></td>
+<td><code>TEXT NOT NULL</code></td>
+<td>Comma-separated domain capability tags indexed by FTS5</td>
+<td><code>01_NEXUS</code> §3.3 (<code>F-07</code>, <code>F-12</code>)</td>
+<td>2026-11-18</td>
+</tr>
+<tr>
+<td><code>tool_cards.one_line_purpose</code></td>
+<td><code>TEXT NOT NULL</code></td>
+<td>Compact (<code>&lt;= 15</code> words) purpose summary</td>
+<td><code>01_NEXUS</code> §3.3 (<code>F-12</code>)</td>
+<td>2026-11-18</td>
+</tr>
+<tr>
+<td><code>tool_cards.compact_signature</code></td>
+<td><code>TEXT NOT NULL</code></td>
+<td>Minified signature injected into <code>[AVAILABLE_TOOL_ENGRAMS]</code></td>
+<td><code>01_NEXUS</code> §3.3 (<code>F-12</code>)</td>
+<td>2026-11-18</td>
+</tr>
+<tr>
+<td><code>tool_cards.full_schema_json</code></td>
+<td><code>TEXT NOT NULL</code></td>
+<td>Complete MCP JSON Schema loaded lazily on demand (<code>F-07</code>)</td>
+<td><code>01_NEXUS</code> §3.3 (<code>F-07</code>, <code>F-12</code>)</td>
+<td>2026-11-18</td>
+</tr>
+<tr>
+<td><code>tool_cards.side_effect_level</code></td>
+<td><code>TEXT NOT NULL CHECK(...)</code></td>
+<td>Allow-list: <code>'readonly'</code>, <code>'write'</code>, <code>'destructive'</code></td>
+<td><code>01_NEXUS</code> §3.3 (<code>F-12</code>, <code>F-13</code>)</td>
+<td>2026-11-18</td>
+</tr>
+<tr>
+<td><code>tool_cards.embedding</code></td>
+<td><code>BLOB</code></td>
+<td>Little-endian <code>f32</code> vector embedding for hybrid tool routing</td>
+<td><code>01_NEXUS</code> §3.3 (<code>F-12</code>)</td>
+<td>2026-11-18</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="4-change-management--approval-procedure">4. Change Management &amp; Approval Procedure</h2>
+<ol>
+<li><strong>Centralized DDL Ownership</strong>: All schema changes MUST be made in <code>NexusStore::initialize_schema</code> inside <code>crates/nexus-store/src/lib.rs</code>. External crates or TypeScript packages must never alter tables ad-hoc.</li>
+<li><strong>Mandatory Allow-List &amp; Check Parity</strong>: Any new categorical column must define both a SQLite <code>CHECK(col IN (...))</code> constraint and a matching Rust allow-list constant in <code>crates/nexus-store/src/lib.rs</code>.</li>
+<li><strong>Documentation &amp; Test Sync</strong>: Every schema modification requires updating this file (<code>docs/files/sqlite-schema.md</code>), <code>docs/CHANGELOG.md</code>, <code>docs/SECURITY-LOG.md</code>, and the SQL injection / constraint test suite in <code>crates/nexus-store</code>.</li>
+</ol>
+<hr>
+<h2 id="5-security-risks-of-misconfiguration">5. Security Risks of Misconfiguration</h2>
+<ol>
+<li><strong>Disabling <code>PRAGMA foreign_keys = ON;</code></strong>: Allows orphaned <code>task_edges</code> or <code>episodic_memories</code> pointing to non-existent <code>artifacts</code>, breaking provenance verification (<code>CWE-345</code>).</li>
+<li><strong>Removing <code>CHECK</code> Constraints on <code>side_effect_level</code></strong>: Could allow a <code>write</code> or <code>destructive</code> tool to be misclassified and cached or auto-executed without side-effect gating (<code>CWE-284</code>).</li>
+<li><strong>Bypassing <code>sanitize_fts5_query</code> on FTS5 <code>MATCH</code></strong>: Passing raw user or LLM strings directly into <code>MATCH</code> causes FTS5 query syntax errors or boolean logic manipulation (<code>CWE-89</code>).</li>
+</ol>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/files/sqlite-schema.md"><code>docs/files/sqlite-schema.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/files/site-publication-rules.html"><span>Previous</span>Site publication rules (site/tools/lib/docs.mjs, site/.vercelig…</a><a class="pager-next" href="../../reference/files/nexus-ir-manifest.html"><span>Next</span>Supporting File Specification: .nexus-ir Manifest Schema</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-purpose-location--consumers">1. Purpose, Location &amp; Consumers</a></li><li class="toc-l2"><a href="#2-format-syntax--complete-ddl">2. Format, Syntax &amp; Complete DDL</a></li><li class="toc-l2"><a href="#3-complete-table--column-registry">3. Complete Table &amp; Column Registry</a></li><li class="toc-l2"><a href="#4-change-management--approval-procedure">4. Change Management &amp; Approval Procedure</a></li><li class="toc-l2"><a href="#5-security-risks-of-misconfiguration">5. Security Risks of Misconfiguration</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

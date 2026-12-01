@@ -1,0 +1,72 @@
+---
+title: Robust aggregation of shared updates
+description: See how NEXUS combines many peers' .nxu updates so a minority of broken or poisoned ones cannot steer the result - verifier, one vote per key, median clipping, trust weights and trimmed mean, median or Multi-Krum.
+group: Networks and training
+order: 20
+scene: network-training
+ref: docs/features/robust-aggregation.md, docs/features/differential-privacy.md, docs/features/passive-training.md, docs/roadmap/NETWORK-TRAINING-ROADMAP.md
+api: /v1/nexus/updates
+---
+# Robust aggregation of shared updates
+
+```lab network-training
+```
+
+:::plain In plain words
+When many people each teach their copy of a model a little and share what changed, a few of those changes may be
+broken or deliberately harmful. NEXUS never applies them blindly. It first throws out anything that fails the
+checks (wrong signature, wrong model, too big a change), lets each sender vote once, shrinks over-long changes to a
+typical size, optionally trusts changes that agree with what your own data taught, and then combines them with a
+method that ignores extremes. Each computer does this for itself; there is no central server.
+:::
+
+## The pipeline, in code order
+
+1. **Verify** every `*.nxu` in the inbox with the full verifier. Refusals keep their reason code
+   (`bad_signature`, `wrong_base`, `norm_too_large`, `expired`, `target_not_allowed`, `dp_required`, …).
+2. **Expand** verified updates to the effective delta $\Delta W_i = \tfrac{\alpha_i}{r_i} B_i A_i$. Averaging the
+   factors would be wrong: $\overline{B}\,\overline{A} \ne \overline{BA}$.
+3. **One per signer**: the newest update of each key counts (`same_peer_newer_update` for the rest).
+4. **Per target**: each weight matrix is combined from the updates that hold it; fewer than `--min-updates`
+   holders skips the target (`too_few_updates`).
+5. **Clip** each update to the round's median norm $m$: $\Delta W_i \leftarrow \Delta W_i \cdot \min\!\big(1, m / \lVert \Delta W_i \rVert_F\big)$.
+6. **Trust weights** (with `--reference`): $w_i = \max\big(0, \cos(\Delta W_i, \Delta W_{\text{ref}})\big)$.
+7. **Combine**:
+   - trimmed mean (default): per coordinate drop the $\lfloor \tau n \rfloor$ lowest and highest values, weighted mean of the rest;
+   - weighted median per coordinate;
+   - Multi-Krum: score $s_i = \sum_{j \in N_i} \lVert \Delta W_i - \Delta W_j \rVert^2$ over the $n - f - 2$ nearest
+     neighbours $N_i$, average the $n - f$ lowest scores; needs $n \ge 2f + 3$.
+8. **Re-factor** to rank $r$ by subspace iteration, **sign** with this node's key, **verify again**, write the `.nxu`.
+
+## What the scene shows, and what it does not
+
+The scene draws each update as a 2-D arrow so the geometry is visible; the arithmetic on those arrows is the
+arithmetic of each step above. With the example updates every robust method lands closer to the honest direction
+than a plain average (about 14° off), but the methods differ and a reference does not always help the median; try
+the switches. Real updates have millions of coordinates, where the per-coordinate methods behave differently from
+two dimensions.
+
+## Privacy
+
+Sharing an update can leak what it was trained on. DP-SGD in the native trainer clips each row's gradient to norm
+$C$ and adds Gaussian noise $\mathcal{N}(0, \sigma^2 C^2)$; an RDP accountant (equal to Google `dp-accounting` 0.4.4
+on every input tested) turns the sampling rate $q$, $\sigma$, the step count and $\delta$ into $\varepsilon$. The
+verifier can demand it: `max_dp_epsilon` refuses updates without a DP claim at or below the limit (`dp_required`).
+
+```gen consts names=MAX_RANK,MAX_TARGETS,MAX_LIFETIME_S,DEFAULT_MAX_REL_NORM file=crates/nexus-runtime/src/nxu.rs
+```
+
+```gen routes prefix=/v1/nexus/updates
+```
+
+:::honest Status
+The `.nxu` format and verifier (`NT-01`), the aggregator (`NT-04`), adapter generations (`NT-05`), DP-SGD with the
+accountant (`NT-06`) and the compressed transport (`NT-13`) are done. The network that fills the inbox (`NT-08`)
+is in progress on the peer-swarm transport, and the desktop training and network views (`NT-09`) and public mode
+(`NT-10`) are not built. The updates in the scene are example data.
+:::
+
+## Related scenes
+
+```gen lab-list group=Networks and training
+```

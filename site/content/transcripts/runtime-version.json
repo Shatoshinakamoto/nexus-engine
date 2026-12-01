@@ -1,0 +1,15 @@
+{
+ "id": "runtime-version",
+ "target": "runtime",
+ "method": "GET",
+ "path": "/api/version",
+ "route": "/api/version",
+ "model": null,
+ "recorded_at": "2026-12-01T15:20:30Z",
+ "commit": "0b7c3a04",
+ "request_body": null,
+ "status": 200,
+ "ms": 2,
+ "stream": false,
+ "body_text": "{\n  \"version\": \"0.1.0\"\n}"
+}

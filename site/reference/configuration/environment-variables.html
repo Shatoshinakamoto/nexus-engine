@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Configuration Reference: Environment Variables · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Configuration Reference: Environment Variables">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<details class="side-group" open><summary>Configuration <span class="count">13</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/ci-workflow.html">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/claude-desktop-json.html">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html" aria-current="page">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/network-training.html">network-training.json: network training policy</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/swarm-json.html">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/configuration/index.html">Configuration</a><span class="sep">/</span><span>Configuration Reference: Environment Variables</span></p>
+<article class="content prose">
+<h1 id="configuration-reference-environment-variables">Configuration Reference: Environment Variables</h1>
+<p>This page documents environment variables read by the Rust proxy and its launchers.
+Gateway security settings are constructor options, not process environment variables; see
+<a href="mcp-servers.html">the MCP server configuration guide</a>.</p>
+<h2 id="proxy-environment-variables">Proxy environment variables</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEXUS_PROXY_HOST</code></td>
+<td><code>127.0.0.1</code></td>
+<td>Address the proxy binds to. Keep loopback for local use.</td>
+</tr>
+<tr>
+<td><code>NEXUS_PROXY_PORT</code></td>
+<td><code>11435</code></td>
+<td>TCP port for the proxy.</td>
+</tr>
+<tr>
+<td><code>NEXUS_OLLAMA_URL</code></td>
+<td><code>http://127.0.0.1:11434</code></td>
+<td>Upstream Ollama base URL. In Compose's Ollama profile, the service URL is <code>http://ollama:11434</code>.</td>
+</tr>
+<tr>
+<td><code>NEXUS_RUNTIME_URL</code></td>
+<td>unset</td>
+<td>nexus-proxy: optional native NEXUS runtime base URL; chat for the models it lists is routed there (<a href="../commands/nexus-proxy.html">command</a>). Loopback only unless <code>NEXUS_ALLOW_REMOTE_OLLAMA=1</code>.</td>
+</tr>
+<tr>
+<td><code>NEXUS_DB_PATH</code></td>
+<td><code>./nexus_state.db</code></td>
+<td>SQLite state database path.</td>
+</tr>
+<tr>
+<td><code>NEXUS_FS_ROOT</code></td>
+<td>unset (host filesystem reads disabled)</td>
+<td>Root for the mock-only local read/list adapter; also requires <code>NEXUS_MOCK_TOOLS=1</code>. Canonical checks are not a race-safe OS isolation boundary.</td>
+</tr>
+<tr>
+<td><code>NEXUS_MOCK_OLLAMA</code></td>
+<td><code>0</code> (native) / <code>1</code> (Compose default)</td>
+<td>Enables deterministic mock responses. Accepts <code>1/0</code>, <code>true/false</code>, <code>yes/no</code>, or <code>on/off</code>. Invalid values cause startup to fail.</td>
+</tr>
+<tr>
+<td><code>NEXUS_MOCK_TOOLS</code></td>
+<td>unset</td>
+<td>Opts in to deterministic local mock tool adapters with <code>1</code> or <code>true</code>; independent of mock Ollama mode. Do not use their responses as proof of live tool behavior.</td>
+</tr>
+<tr>
+<td><code>NEXUS_TOKEN_BUDGET</code></td>
+<td><code>2048</code></td>
+<td>Active prompt/working-memory token budget.</td>
+</tr>
+<tr>
+<td><code>NEXUS_AIRLOCK_THRESHOLD</code></td>
+<td><code>250</code></td>
+<td>Tool output threshold above which the Airlock archives the payload.</td>
+</tr>
+<tr>
+<td><code>NEXUS_TOP_K_TOOLS</code></td>
+<td><code>5</code></td>
+<td>Maximum number of ToolCards routed per turn.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Command-line flags take precedence over the corresponding host, port, upstream URL,
+and database-path environment defaults. The launcher <code>scripts/run-proxy.sh</code> translates
+these environment variables into explicit command-line flags.</p>
+<h2 id="mcp-gateway-security-options">MCP Gateway security options</h2>
+<p>The MCP Gateway currently receives its security settings through the
+<code>GatewaySecurityOptions</code> constructor argument, not through environment variables:</p>
+<ul>
+<li><code>allowedServers</code> and <code>allowedTools</code> configure server/tool allow-lists.</li>
+<li><code>rateLimitPerMinute</code> configures per-server/tool throttling.</li>
+<li><code>redactSecrets</code> enables or disables secret scrubbing (enabled by default).</li>
+</ul>
+<p>Do not assume variables such as <code>NEXUS_RATE_LIMIT_PER_MINUTE</code> or
+<code>NEXUS_REDACT_SECRETS</code> are active. They are not wired as process environment
+variables in this version.</p>
+<h2 id="added-2026-11-24-desktop-plan-pr-6">Added 2026-11-24 (desktop plan PR 6)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Read by</th>
+<th>Default</th>
+<th>Meaning</th>
+<th>Security note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEXUS_PROFILE</code></td>
+<td>nexus-proxy, nexus-runtime <code>serve</code></td>
+<td>unset</td>
+<td><code>p2p-ai</code> turns on the P2P-AI profile</td>
+<td>allows a non-loopback bind only with a token</td>
+</tr>
+<tr>
+<td><code>NEXUS_P2P_TOKEN_FILE</code></td>
+<td>same</td>
+<td>unset</td>
+<td>path to the profile's bearer-token file</td>
+<td>the file, not the token, goes in the environment</td>
+</tr>
+<tr>
+<td><code>NEXUS_P2P_MAX_BODY_BYTES</code>, <code>NEXUS_P2P_MAX_TOKENS</code>, <code>NEXUS_P2P_MAX_CONCURRENT</code></td>
+<td>same</td>
+<td>4194304, 4096, 8</td>
+<td>the profile's limits</td>
+<td>CWE-400</td>
+</tr>
+<tr>
+<td><code>NEXUS_FS_ALLOWED_PARENTS</code></td>
+<td>nexus-proxy</td>
+<td>unset (feature off)</td>
+<td>OS path list of folders under which a per-session folder may be set</td>
+<td>keep it narrow; never <code>/</code> or a whole home folder without need</td>
+</tr>
+<tr>
+<td><code>NEXUS_MCP_APPROVAL_TOOLS</code></td>
+<td>MCP gateway</td>
+<td>unset</td>
+<td>write/destructive tools that wait for the owner's approval</td>
+<td></td>
+</tr>
+<tr>
+<td><code>NEXUS_MCP_APPROVER_TOKEN</code></td>
+<td>MCP gateway</td>
+<td>unset</td>
+<td>the owner's app's secret for deciding approvals (at least 32 bytes, differs from the gateway token)</td>
+<td>from a secret store; never in logs</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="added-2026-11-28-master-roadmap-review">Added 2026-11-28 (master roadmap review)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Read by</th>
+<th>Default</th>
+<th>Meaning</th>
+<th>Security note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEXUS_HUB_TRANSPORT</code></td>
+<td>nexus-runtime <code>serve</code> (read once at start)</td>
+<td>unset (no transport)</td>
+<td><code>https</code> turns on the live Hub lookup transport (<code>UNX-DET-10</code>); any other value, or none, keeps the fail-closed transport that sends nothing</td>
+<td>Even with <code>https</code>, a request is made only for an explicit per-repository consent, with Offline Mode off and the owner on <code>.nexus-hub-allowlist.json</code> (<code>UNX-D7</code>). The transport talks only to <code>huggingface.co</code> over TLS, follows no redirects, stops after 15 s and caps the body (CWE-918, CWE-400). Recommended: leave unset unless the owner wants Hub lookups</td>
+</tr>
+<tr>
+<td><code>NEXUS_SANDBOXED_CONVERTER_BIN</code></td>
+<td>nexus-runtime <code>POST /v1/nexus/converter/sandboxed</code></td>
+<td>unset: the bundled <code>nexus-s2-converter[.exe]</code> in the runtime's own folder (canonical path, never PATH); on Linux, if it is missing, the runtime binary itself (<code>--sandboxed-converter-v1</code>); if the running binary is not <code>nexus-runtime</code>, the route refuses</td>
+<td>one absolute path to another converter run under the sandbox profile for S2 (code-carrying) formats. Plain spaces are allowed (Windows <code>Program Files</code>); control characters and other whitespace are refused</td>
+<td>the converter gets a fixed argv, a cleared environment, no network and rlimits; its output is accepted only if it is a safe format (CWE-78, CWE-502). Changed 2026-11-29 (MA-10): the default used to be &quot;refuse&quot;. Recommended: leave unset</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="added-2026-11-29-supervisor-isolation-and-orphan-sweep">Added 2026-11-29 (supervisor isolation and orphan sweep)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Read by</th>
+<th>Default</th>
+<th>Meaning</th>
+<th>Security note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEXUS_SUPERVISOR_DIR</code></td>
+<td>nexus-runtime server</td>
+<td>unset (supervisor off)</td>
+<td>absolute folder holding the helper executables the supervisor may start</td>
+<td>operator-owned, not writable by group or others; programs are bare names inside it</td>
+</tr>
+<tr>
+<td><code>NEXUS_SUPERVISOR_SWEEP</code></td>
+<td>nexus-runtime server</td>
+<td><code>1</code> (on)</td>
+<td><code>0</code> turns off the start-up sweep of helpers a previous run left behind</td>
+<td>the sweep kills only processes whose start tick and machine boot match the record, so leaving it on is the safe default</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="added-2026-11-29-voice-cloning">Added 2026-11-29 (voice cloning)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Read by</th>
+<th>Default</th>
+<th>Meaning</th>
+<th>Security note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEXUS_PIPER_BIN</code></td>
+<td>nexus-runtime speech routes</td>
+<td>unset (speech refuses honestly)</td>
+<td>absolute path to the user-installed Piper executable (GPL-3.0-or-later, run as a separate isolated process)</td>
+<td>must be an absolute regular file (CWE-426); started with a cleared environment under the <code>GpuHelper</code> profile</td>
+</tr>
+<tr>
+<td><code>NEXUS_VOICE_CLONE_BIN</code></td>
+<td>nexus-runtime <code>POST /v1/nexus/audio/voice-clone</code></td>
+<td>unset (route answers 503 <code>backend-unavailable</code>)</td>
+<td>absolute path to the wrapper that starts <code>knnvc_worker.py</code> (<a href="../commands/voice-clone-worker.html"><code>commands/voice-clone-worker.md</code></a>)</td>
+<td>absolute regular file, owned by the operator and not writable by others; started with a cleared environment, no shell, the <code>GpuHelper</code> isolation profile (no network) and a 300 s limit; Linux only (fail closed elsewhere)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="added-2026-11-29-phi-34-longrope-lm-studio-discovery">Added 2026-11-29 (Phi-3/4 LongRoPE, LM Studio discovery)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Read by</th>
+<th>Default</th>
+<th>Meaning</th>
+<th>Security note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEXUS_ROPE_LONG</code></td>
+<td>nexus-runtime engine, at model load</td>
+<td>unset (short factors)</td>
+<td><code>1</code> makes a LongRoPE model (Phi-3 128K, Phi-4-mini) use its long-context factors for every sequence, so the full declared context is usable. Unset, the short factors are used and positions are limited to the original training context (4096 for Phi-4-mini), which matches the model's own behaviour on short chats</td>
+<td>no security effect; a position past the active factors' context is refused, never computed with the wrong factors (CWE-754)</td>
+</tr>
+<tr>
+<td><code>LMSTUDIO_MODELS</code></td>
+<td><code>nexus-ollama list-lmstudio</code>, <code>discover_lmstudio_dir</code></td>
+<td>unset (<code>~/.lmstudio/models</code>, then <code>~/.cache/lm-studio/models</code>)</td>
+<td>the LM Studio models folder</td>
+<td>read only; the scan is two levels deep, never follows links or junctions (CWE-59) and stops after 100 000 entries (CWE-400)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="added-2026-11-30-growth-limits">Added 2026-11-30 (growth limits)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Read by</th>
+<th>Default</th>
+<th>Meaning</th>
+<th>Security note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEXUS_RETRIEVAL_SETTINGS_FILE</code></td>
+<td><code>nexus-runtime sweep</code>, <code>retrieval-settings</code>, runtime server at start</td>
+<td>unset (per-user <code>retrieval-settings.json</code>)</td>
+<td>retrieval settings file (<a href="retrieval-settings.html"><code>retrieval-settings.md</code></a>)</td>
+<td>regular file only, 64 KiB max, unknown keys refused; a broken file blocks sweeps (fail closed)</td>
+</tr>
+<tr>
+<td><code>NEXUS_GROWTH_LIMITS</code></td>
+<td><code>nexus-runtime grow</code>, <code>growth-limits</code>, runtime server at start</td>
+<td>unset (per-user <code>growth-limits.json</code>)</td>
+<td>growth limits policy file (<a href="growth-limits.html"><code>growth-limits.md</code></a>)</td>
+<td>regular file only, 64 KiB max, unknown keys refused; a broken file blocks growth (fail closed)</td>
+</tr>
+<tr>
+<td><code>NEXUS_GROWTH_MAX_PARAMS_B</code></td>
+<td>same</td>
+<td>unset</td>
+<td>parameter cap in billions; <code>none</code>/<code>0</code> clears</td>
+<td>malformed values are errors (CWE-20)</td>
+</tr>
+<tr>
+<td><code>NEXUS_GROWTH_MAX_STORAGE_GIB</code></td>
+<td>same</td>
+<td>unset</td>
+<td>storage cap in GiB; <code>none</code>/<code>0</code> clears</td>
+<td>CWE-400</td>
+</tr>
+<tr>
+<td><code>NEXUS_GROWTH_MIN_FREE_GIB</code></td>
+<td>same</td>
+<td>unset (10 GiB)</td>
+<td>free space to keep on the output drive</td>
+<td><code>0</code> removes the disk-full guard</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="added-2026-11-30-passive-training">Added 2026-11-30 (passive training)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Read by</th>
+<th>Default</th>
+<th>Meaning</th>
+<th>Security note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEXUS_PASSIVE_TRAINING</code></td>
+<td><code>nexus-runtime passive</code>, runtime server loop</td>
+<td>unset (per-user <code>passive-training.json</code>)</td>
+<td>passive training policy (<a href="passive-training.html"><code>passive-training.md</code></a>)</td>
+<td>nothing enabled by default; a broken file trains nothing (fail closed)</td>
+</tr>
+<tr>
+<td><code>NEXUS_UPDATE_KEY</code></td>
+<td><code>nexus-runtime update sign</code>, <code>passive</code>, server loop</td>
+<td>unset (<code>update-signing/ed25519.pk8</code> next to the growth limits)</td>
+<td>Ed25519 key that signs <code>.nxu</code> updates</td>
+<td>private key: keep the file private, never commit it</td>
+</tr>
+<tr>
+<td><code>NEXUS_PASSIVE_SCHEDULER</code></td>
+<td>runtime server at start</td>
+<td>unset (loop on)</td>
+<td><code>0</code> turns the background training loop off</td>
+<td>the loop trains only listed and enabled models anyway</td>
+</tr>
+<tr>
+<td><code>NEXUS_PASSIVE_TICK_SECONDS</code></td>
+<td>runtime server at start</td>
+<td><code>60</code></td>
+<td>loop tick, 5 to 3600 (other values fall back to 60)</td>
+<td>one run at a time (CWE-400)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="added-2026-11-30-direct-model-loading-nfl-1">Added 2026-11-30 (direct model loading, <code>NFL-1</code>)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Read by</th>
+<th>Default</th>
+<th>Values</th>
+<th>Security note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEXUS_DIRECT_LOAD</code></td>
+<td>nexus-runtime (<code>run</code>, <code>serve</code>)</td>
+<td>on</td>
+<td><code>0</code> / <code>off</code> / <code>false</code> / <code>no</code> turn it off</td>
+<td>Off limits the runtime to <code>.nexus</code> / <code>.nxm</code> files. A saved <a href="direct-load-json.html"><code>direct-load.json</code></a> wins over it in <code>serve</code>.</td>
+</tr>
+<tr>
+<td><code>NEXUS_DIRECT_TRANSCODE</code></td>
+<td>same</td>
+<td><code>q8_0</code></td>
+<td><code>q8_0</code>, <code>q4_0</code>, <code>f16</code></td>
+<td>Memory versus accuracy for tensors re-encoded at load.</td>
+</tr>
+<tr>
+<td><code>NEXUS_DIRECT_MAX_RAM_MB</code></td>
+<td>same</td>
+<td>unset (no cap)</td>
+<td>positive MiB</td>
+<td>Bounds memory used by re-encoded tensors (CWE-400).</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="added-2026-12-01-neuro-synaptic-runtime-nns-1-and-nns-4">Added 2026-12-01 (Neuro-Synaptic runtime, <code>NNS-1</code> and <code>NNS-4</code>)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Read by</th>
+<th>Default</th>
+<th>Values</th>
+<th>Security note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEXUS_NNS_GATE</code></td>
+<td>nexus-runtime, when a model loads</td>
+<td><code>off</code></td>
+<td><code>off</code>, <code>keep=&lt;f&gt;</code>, <code>tau=&lt;f&gt;</code>, <code>ekeep=&lt;f&gt;</code>, <code>sdown=&lt;f&gt;</code>, <code>sffn=&lt;f&gt;</code> (<a href="../features/neuro-synaptic-gate.html">gate page</a>)</td>
+<td>Lowers answer quality for speed; invalid values leave it off with one warning (fail safe).</td>
+</tr>
+<tr>
+<td><code>NEXUS_NNS_PROFILE</code></td>
+<td>same</td>
+<td>unset</td>
+<td><code>1</code></td>
+<td>Records activation-energy counts only (no prompts or values).</td>
+</tr>
+<tr>
+<td><code>NEXUS_NNS_REUSE</code></td>
+<td>same</td>
+<td>off</td>
+<td><code>on</code>, <code>off</code>, <code>1</code>, <code>0</code> (<a href="../features/neuro-synaptic-reuse-cache.html">reuse page</a>)</td>
+<td>Exact caches of image and text embeddings, capped at 160 MiB. Keep it off on a server shared between users: a cache hit is faster, which can reveal that the same input was sent recently (CWE-208). Unknown values leave it off.</td>
+</tr>
+<tr>
+<td><code>NEXUS_NNS_EXPERTS</code></td>
+<td>nexus-runtime, when a model loads</td>
+<td>unset (off)</td>
+<td><code>off</code>, <code>mass=&lt;f&gt;</code> with f in 0.5..1 (<a href="../features/neuro-synaptic-gate.html">gate page</a>)</td>
+<td>MoE models only: skips the weakest routed experts per token, lowering answer quality for speed. Out-of-range or malformed values leave it off with one warning (fail safe).</td>
+</tr>
+<tr>
+<td><code>NEXUS_NNS_NXN</code></td>
+<td>nexus-runtime, when a <code>.nexus</code> / <code>.nxm</code> model loads</td>
+<td>unset (off)</td>
+<td><code>off</code>, <code>auto</code> (the <code>&lt;model file&gt;.nxn</code> sidecar), or a path (<a href="../features/neuro-synaptic-nxn.html"><code>.nxn</code> page</a>)</td>
+<td>Loads a signed gate profile; untrusted, tampered or wrong-model files are refused with one warning and the model loads without it. Never turns the gate on.</td>
+</tr>
+<tr>
+<td><code>NEXUS_NNS_NXN_TRUST</code></td>
+<td>same</td>
+<td>unset</td>
+<td>comma-separated 16-hex-character key ids</td>
+<td>Extra signers trusted for auto-loading, on top of this installation's update key (if its file exists). Widens trust (NIST AC-3): list only verified keys. One malformed entry ignores the whole list (fail closed).</td>
+</tr>
+<tr>
+<td><code>NEXUS_ASR_SKIP_SILENT</code></td>
+<td>nexus-runtime, when a Whisper model loads</td>
+<td>unset</td>
+<td><code>1</code></td>
+<td>Skips 30-second windows with no speech; can drop very quiet speech, so opt-in.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="added-2026-12-01-peer-swarm">Added 2026-12-01 (peer swarm)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Read by</th>
+<th>Default</th>
+<th>Meaning</th>
+<th>Security note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEXUS_SWARM_NETWORK</code></td>
+<td>runtime server (<code>serve</code>) swarm manager</td>
+<td>unset (follow <code>swarm.json</code>)</td>
+<td><code>0</code> = never start swarm networking</td>
+<td>operator override that keeps the machine off the swarm whatever the settings say (NIST CM-7); any other value does nothing</td>
+</tr>
+<tr>
+<td><code>NEXUS_SWARM_SETTINGS</code></td>
+<td><code>nexus-runtime swarm</code>, runtime server swarm routes</td>
+<td>unset (per-user <code>swarm.json</code>)</td>
+<td>peer swarm settings (<a href="swarm-json.html"><code>swarm-json.md</code></a>)</td>
+<td>everything off until consent; a broken file means off (fail closed); the node key sits in <code>swarm/</code> next to it</td>
+</tr>
+</tbody>
+</table></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/configuration/environment-variables.md"><code>docs/configuration/environment-variables.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/configuration/mcp-servers.html"><span>Previous</span>Configuration Reference</a><a class="pager-next" href="../../reference/configuration/direct-load-json.html"><span>Next</span>direct-load.json (direct model loading setting)</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#proxy-environment-variables">Proxy environment variables</a></li><li class="toc-l2"><a href="#mcp-gateway-security-options">MCP Gateway security options</a></li><li class="toc-l2"><a href="#added-2026-11-24-desktop-plan-pr-6">Added 2026-11-24 (desktop plan PR 6)</a></li><li class="toc-l2"><a href="#added-2026-11-28-master-roadmap-review">Added 2026-11-28 (master roadmap review)</a></li><li class="toc-l2"><a href="#added-2026-11-29-supervisor-isolation-and-orphan-sweep">Added 2026-11-29 (supervisor isolation and orphan sweep)</a></li><li class="toc-l2"><a href="#added-2026-11-29-voice-cloning">Added 2026-11-29 (voice cloning)</a></li><li class="toc-l2"><a href="#added-2026-11-29-phi-34-longrope-lm-studio-discovery">Added 2026-11-29 (Phi-3/4 LongRoPE, LM Studio discovery)</a></li><li class="toc-l2"><a href="#added-2026-11-30-growth-limits">Added 2026-11-30 (growth limits)</a></li><li class="toc-l2"><a href="#added-2026-11-30-passive-training">Added 2026-11-30 (passive training)</a></li><li class="toc-l2"><a href="#added-2026-11-30-direct-model-loading-nfl-1">Added 2026-11-30 (direct model loading, NFL-1)</a></li><li class="toc-l2"><a href="#added-2026-12-01-neuro-synaptic-runtime-nns-1-and-nns-4">Added 2026-12-01 (Neuro-Synaptic runtime, NNS-1 and NNS-4)</a></li><li class="toc-l2"><a href="#added-2026-12-01-peer-swarm">Added 2026-12-01 (peer swarm)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

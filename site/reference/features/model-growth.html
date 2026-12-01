@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model growth (nexus-runtime grow) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Model growth (nexus-runtime grow)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">56</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html" aria-current="page">Model growth</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Model growth (nexus-runtime grow)</span></p>
+<article class="content prose">
+<h1 id="model-growth-nexus-runtime-grow">Model growth (<code>nexus-runtime grow</code>)</h1>
+<p>Owner request, 2026-11-29: grow a <code>.nxm</code> model's parameter count by adding to it from smaller models (like fusing, but
+the size goes up) and work toward a real ~600B model. Code: <code>crates/nexus-runtime/src/grow_native.rs</code>,
+<code>crates/nexus-runtime/src/grow_nxm.rs</code>, CLI in <code>crates/nexus-runtime/src/main.rs</code>. Command reference:
+<a href="../commands/grow.html"><code>docs/commands/grow.md</code></a>.</p>
+<h2 id="1-overview">1. Overview</h2>
+<p>Fusing (<code>fuse_native.rs</code>) blends models of the same shape and the result has the same number of parameters. Growing
+writes a <strong>bigger</strong> model. Three published techniques are implemented:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>What it does</th>
+<th>Published as</th>
+<th>Function-preserving when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>depth</code></td>
+<td>Output layers are a list of layer ranges from one or more models of one architecture and width.</td>
+<td>Depth up-scaling (Kim et al. 2023, SOLAR 10.7B); &quot;passthrough&quot; merges</td>
+<td>Never. Stacked layers change the function and need continued pre-training.</td>
+</tr>
+<tr>
+<td><code>widen</code></td>
+<td>Each layer's FFN becomes the concatenation of the FFN neurons of several same-shape models. Each source's down projection is scaled by its weight, so the new FFN computes <code>sum_s w_s * FFN_s(x)</code>.</td>
+<td>Net2Net width growth (Chen et al. 2016)</td>
+<td>One model repeated with weights summing to 1.</td>
+</tr>
+<tr>
+<td><code>moe</code></td>
+<td>Each layer's FFN is replaced by E experts (the FFNs of E dense same-shape models, repeats allowed) plus a router. The output is a Mixtral-style <code>llama</code> MoE or <code>qwen3moe</code>.</td>
+<td>Sparse up-cycling (Komatsuzaki et al. 2023); mergekit-moe</td>
+<td>Every expert is the base (normalised top-k weights sum to 1).</td>
+</tr>
+</tbody>
+</table></div>
+<p>The output is a normal GGUF file. llama.cpp, Ollama and LM Studio can load it, it can be grown again, and it can be
+added to a <code>.nxm</code> v2.1 composite as a linked component.</p>
+<p><strong>Honest scope.</strong> Growth adds real, loadable parameters, but the new capacity is <strong>untrained</strong>. Copies compute the same
+function as their parent. Mixed experts with an initialised router usually score below the better parent until the
+router and experts are trained. Stacked layers score clearly worse until trained. The report says which case applies
+(<code>function_preserving</code>), and quality has to be measured (section 8).</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/ca461e9096bda504-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/ca461e9096bda504-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/ca461e9096bda504-light.svg" title="Open the diagram at full size"><img src="../../diagrams/ca461e9096bda504-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<ul>
+<li><strong>Byte passthrough.</strong> Quantised rows are copied unchanged. Stacking experts and concatenating FFN neurons are
+concatenations along a tensor's outer dimension, and the down projection is concatenated row by row. All of these
+keep whole quantisation blocks, so no data is re-quantised.</li>
+<li><strong>Weights without re-quantising.</strong> A weight is applied by multiplying each block's scale fields (<code>d</code>, and <code>dmin</code> or
+<code>m</code> where present). The dequantised value is linear in those fields, so this is exact up to one f16 rounding per
+block. The unit test <code>block_scaling_matches_dequantised_scaling</code> checks every supported type: F32, F16, BF16, Q4_0,
+Q4_1, Q5_0, Q5_1, Q8_0, Q2_K to Q6_K, IQ4_NL, IQ4_XS, IQ2_XXS, IQ2_XS, IQ2_S, IQ3_XXS, IQ3_S and IQ1_S.</li>
+<li><strong>Re-encoding fallback.</strong> When two sources store the same tensor in different GGML types, that tensor alone is
+dequantised and written Q8_0, or F32 when its rows are not multiples of 32. The router is always F32. The report
+counts <code>passthrough_tensors</code>, <code>scaled_tensors</code> and <code>reencoded_tensors</code>.</li>
+<li><strong>Architectures for <code>moe</code>:</strong>
+<ul>
+<li><code>llama</code> (Llama, Mistral and SmolLM style) stays <code>llama</code> with <code>llama.expert_count</code>.</li>
+<li><code>qwen3</code> becomes <code>qwen3moe</code>.</li>
+<li><code>qwen2</code> (Qwen2 and Qwen2.5, including DeepSeek-R1-Distill-Qwen) becomes a <code>llama</code> MoE. Its Q and K rows are
+re-ordered from NEOX rope to the interleaved layout (<code>rope_neox_to_norm_order</code>, the same permutation llama.cpp's
+converter applies). This is verified on real Qwen2.5-0.5B: perplexity 4.467 before and 4.480 after.</li>
+<li>Other architectures (Gemma, Phi-3, gpt-oss) are refused for <code>moe</code> with a clear message. <code>depth</code> and <code>widen</code> work
+for any architecture with plain <code>ffn_gate</code>, <code>ffn_up</code> and <code>ffn_down</code> tensors.</li>
+</ul>
+</li>
+<li><strong>Router.</strong>
+<ul>
+<li><code>random</code> (default): seeded N(0, 0.02).</li>
+<li><code>tokens</code>: mergekit &quot;cheap_embed&quot;. Each expert's router row is the unit-normalised mean of the base's token
+embeddings for that expert's prompt tokens.</li>
+</ul>
+</li>
+<li><strong>Depth metadata.</strong> Per-layer metadata arrays are rebuilt from the stacked layers, and <code>block_count</code> is updated.</li>
+<li><strong>Metadata added:</strong> <code>nexus.grow.method</code>, <code>nexus.grow.base_parameters</code>, <code>nexus.grow.function_preserving</code>, and a new
+<code>general.name</code>. <code>general.file_type</code> is removed, because a grown file can mix types.</li>
+</ul>
+<h3 id="growing-an-existing-nxm">Growing an existing <code>.nxm</code></h3>
+<ul>
+<li>A plan source may be written <code>nxm:&lt;container&gt;#&lt;component-id&gt;</code>. The component must be a linked GGUF. Its file is
+resolved inside an approved root (<code>--root ALIAS=DIR</code>) and must hash to the <code>blob_sha256</code> the container records
+before growth reads it.</li>
+<li><code>--into &lt;container&gt;</code> adds the grown GGUF as a new linked <code>backbone</code> component (a new generation). It replaces a
+component with <code>--replace &lt;id&gt;</code>, or creates the container when it does not exist yet.</li>
+<li>Grown components carry <code>nexus.grow.*</code> props: method, parameters, base parameters, experts, function preservation and
+architecture.</li>
+<li>This fits the universal <code>.nxm</code> plan: composite container (page 05), model production (phase P9) and lineage.</li>
+<li>The 600B composite thread found that the native <code>.nxm</code> v2 compiler holds the whole model in RAM. Grown models
+therefore stay GGUF and are <strong>linked</strong> into v2.1 composites, which scale to hundreds of GB.</li>
+</ul>
+<h3 id="planning-toward-a-size-grow-scan">Planning toward a size: <code>grow-scan</code></h3>
+<p><code>nexus-runtime grow-scan [PATHS] --ollama --lmstudio --target-b 600</code> reads GGUF headers only. It lists every model and
+groups the dense ones that can grow together: same architecture, layers, width, FFN, vocabulary and tokenizer. For
+MoE-capable groups it computes how many experts reach the target and the approximate output size. Ollama cloud models
+and manifests without local weights are listed under <code>skipped</code> with the reason (from
+<code>nexus_ollama::list_unavailable_ollama_models</code>). LM Studio projectors and safetensors folders are skipped too.</p>
+<p>Worked example (arithmetic, not a run): a Qwen2.5-32B-shape model has about 27.2B FFN parameters and about 5B shared
+ones. A 22-expert MoE is about 5 + 22 × 27.2 ≈ 603B parameters, roughly 360 GB at Q4_K_M. Only as many experts as
+there are distinct same-shape models carry different knowledge. The rest are copies, which are untrained capacity.</p>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<p>Threat model: model files, <code>.nxm</code> containers and plan files are untrusted input. An attacker could try to crash the
+reader, write outside the intended place, overwrite a source, swap a linked file, or exhaust disk and RAM.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Control</th>
+<th>Where</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Plan range checks: method, counts (at most 64 sources, 64 segments, 1024 layers, 256 experts, 32 widen sources), weights in (0, 4], k ≤ 16</td>
+<td><code>GrowPlan::validate</code></td>
+<td>CWE-20, OWASP ASVS V5.1, NIST SP 800-53 SI-10</td>
+</tr>
+<tr>
+<td>Sources must match architecture, width, heads, key length, vocabulary and tokenizer digest; FFN shapes are checked per layer</td>
+<td><code>check_compatible</code>, <code>check_ffn</code></td>
+<td>CWE-20</td>
+</tr>
+<tr>
+<td>Paths are absolute, regular, non-symlink GGUF files</td>
+<td><code>fuse_native::validate_model_path</code></td>
+<td>CWE-22, CWE-59</td>
+</tr>
+<tr>
+<td>All sizes and offsets use checked arithmetic; bytes are read only through the bounds-checked mmap reader</td>
+<td><code>GgufFile</code>, <code>elems</code>, <code>align_up</code></td>
+<td>CWE-190, CWE-125</td>
+</tr>
+<tr>
+<td>Output size is computed and checked against <code>--max-output-gib</code> before writing; one tensor is in memory at a time; a stop callback is polled between tensors</td>
+<td><code>write_gguf</code></td>
+<td>CWE-400</td>
+</tr>
+<tr>
+<td>Output goes to <code>&lt;out&gt;.part</code> (<code>create_new</code>) and is hard-linked into place, so an existing file (even a source) is never replaced; a failure removes the partial file</td>
+<td><code>write_gguf</code>, <code>run_grow</code></td>
+<td>CWE-59, CWE-367</td>
+</tr>
+<tr>
+<td><code>.nxm</code> linked sources are confined to approved roots and must match the recorded SHA-256</td>
+<td><code>grow_nxm::resolve_nxm_source</code></td>
+<td>CWE-22, CWE-345, CWE-494, UNX-SEC-02</td>
+</tr>
+<tr>
+<td>The plan file is capped at 4 MiB; JSON uses <code>deny_unknown_fields</code></td>
+<td><code>main.rs</code></td>
+<td>CWE-400, CWE-20</td>
+</tr>
+<tr>
+<td>Errors are fixed strings without host paths</td>
+<td>throughout</td>
+<td>CWE-209</td>
+</tr>
+<tr>
+<td>The router RNG is SplitMix64. It is model initialisation, not a secret.</td>
+<td><code>SplitMix</code></td>
+<td>CWE-338 (not applicable)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Formal compliance with these standards needs an assessment. This page lists the controls the code applies.</p>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<ol>
+<li>
+<p>Find growable models: <code>nexus-runtime grow-scan --ollama --lmstudio --target-b 600 &gt; scan.json</code>.</p>
+</li>
+<li>
+<p>Write a plan. For example, a 4-expert MoE from two fine-tunes of one base, each used twice:</p>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;method&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;moe&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;base&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;A:/models/qwen2.5-7b-instruct-q4_k_m.gguf&quot;</span><span class="hljs-punctuation">,</span>
+ <span class="hljs-attr">&quot;experts&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;A:/models/qwen2.5-7b-instruct-q4_k_m.gguf&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;A:/models/qwen2.5-coder-7b-q4_k_m.gguf&quot;</span><span class="hljs-punctuation">,</span>
+             <span class="hljs-string">&quot;A:/models/qwen2.5-7b-instruct-q4_k_m.gguf&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;A:/models/qwen2.5-coder-7b-q4_k_m.gguf&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+ <span class="hljs-attr">&quot;experts_per_token&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">2</span><span class="hljs-punctuation">}</span></code></pre></div>
+</li>
+<li>
+<p>Grow: <code>nexus-runtime grow --plan plan.json --out A:/nexus-tests/grow/moe.gguf</code>.</p>
+</li>
+<li>
+<p>Measure: <code>python3 -I tests/real/production/live_grow_quality.py --model base=... --model grown=A:/nexus-tests/grow/moe.gguf</code>.</p>
+</li>
+<li>
+<p>Optional: put it in a <code>.nxm</code>. Add <code>--store A:/nexus-store --root work=A:/nexus-tests/grow --into A:/nexus-tests/grow/family.nxm --component-id moe4</code>.</p>
+</li>
+<li>
+<p>Grow again from the <code>.nxm</code>: use <code>&quot;base&quot;: &quot;nxm:A:/nexus-tests/grow/family.nxm#moe4&quot;</code> and pass the same <code>--store</code> and <code>--root</code>.</p>
+</li>
+</ol>
+<p>More examples, including depth and widen, are in <a href="../commands/grow.html"><code>docs/commands/grow.md</code></a>.</p>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<p>No new crates. It uses <code>nexus_ollama</code> (GGUF reader, GGML type table, dequantiser, f16 and Q8_0 codecs, composite
+v2.1), <code>serde</code>, <code>serde_json</code> and <code>sha2</code>, which are already pinned in <code>Cargo.lock</code>.</p>
+<p>The quality script uses <code>llama-cpp-python==0.3.16</code> and <code>numpy</code>. These are test tooling only and are not shipped. On
+2026-11-29 they were installed into a throw-away virtualenv in the cloud. That llama-cpp-python release was not
+checked against an advisory database in this change. Run <code>pip-audit -r &lt;(echo llama-cpp-python==0.3.16)</code> before
+using it.</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li><strong>Untrained capacity.</strong> See section 1. A &quot;600B&quot; grown model is 600B real parameters, but not 600B-model quality.
+Router or expert training is future work, and the CPU trainer in <code>train_native.rs</code> is far too small for this.</li>
+<li><strong><code>moe</code> architectures.</strong> Only <code>llama</code>, <code>qwen2</code> and <code>qwen3</code> bases are supported. Gemma, Phi-3, Granite and gpt-oss
+are refused for <code>moe</code>. MoE bases cannot be grown again as MoE: <code>expert_count</code> must be 0.</li>
+<li><strong>Related weights only (kinship check).</strong> Mixing the weights of models that were trained separately gives an
+unusable model, even when the shapes, tokenizer and family name match. Measured 2026-11-29: Qwen2.5-Instruct and
+Qwen2.5-Coder share a tokenizer, but their weight cosine is only 0.45, and every mix of them (MoE k1 and k2, widen)
+answered 0 of 8 probe questions; the 0.5B repro had perplexity 148 to 164,000 against the parents' 4.5 and 12.5.
+Real fine-tunes of one parent score 0.99 or more (SmolLM2 base vs instruct 0.997; one model at Q4_K vs Q8_0 0.999).
+So every grow compares each non-base source with the base: the mean cosine of <code>attn_output</code> and <code>ffn_down</code> over up
+to 8 evenly spaced layers (256 sampled rows each). Below 0.8 the grow is refused, unless the plan sets
+<code>&quot;allow_unrelated&quot;: true</code> for an experiment. The report lists <code>kinship</code> per source file name.</li>
+<li><strong>Attention.</strong> In <code>widen</code> and <code>moe</code>, attention, embeddings and the output head come from the base only. Fine-tunes
+whose attention differs a lot lose that part.</li>
+<li><strong>Depth with alternating layer patterns.</strong> Gemma 2/3 sliding windows and gpt-oss alternate per layer index, so
+stacking changes which layers are local. Prefer segments whose lengths keep the pattern.</li>
+<li><strong>Disk.</strong> Outputs are full files, because copied tensors are not deduplicated. <code>approx_bytes_for_target</code> gives an
+estimate. Set <a href="growth-limits.html">growth limits</a> to cap parameters and disk space and keep free space (10 GiB by default).</li>
+<li><strong>Perplexity runs.</strong> A big MoE runs through mmap. With 96 GB RAM and a ~360 GB file, every token streams experts
+from disk, so tokens per second are low.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Error</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>all models must share one vocabulary and tokenizer</code></td>
+<td>The sources come from different base families. Use models of one family; <code>grow-scan</code> groups them.</td>
+</tr>
+<tr>
+<td><code>moe growth supports llama-family ... and qwen3 bases</code></td>
+<td>The architecture has no MoE layout here. Use <code>depth</code> or <code>widen</code>.</td>
+</tr>
+<tr>
+<td><code>the FFN is not a plain up/down pair</code></td>
+<td>The model uses a fused gate/up tensor (Phi-3) or per-layer FFN widths.</td>
+</tr>
+<tr>
+<td><code>output would exceed the disk cap</code></td>
+<td>Raise <code>--max-output-gib</code>, or use fewer experts.</td>
+</tr>
+<tr>
+<td><code>growth refused: ...</code></td>
+<td>A <a href="growth-limits.html">growth limit</a> would be passed. See its troubleshooting table.</td>
+</tr>
+<tr>
+<td><code>a source is unrelated to the base (weight cosine ...)</code></td>
+<td>The source was trained separately (for example a Coder model next to an Instruct model of the same family). Grow from fine-tunes of the same parent, or use copies of the base (<code>moe</code> with repeated experts is function-preserving). <code>allow_unrelated</code> only skips the check; the result will still be poor.</td>
+</tr>
+<tr>
+<td>llama.cpp: <code>unable to allocate CPU_REPACK buffer</code></td>
+<td>On CPU, llama.cpp copies quantised weights into RAM to repack them. A grown model larger than RAM cannot fit. Pass <code>--no-repack</code> to <code>llama-server</code> so weights stay memory-mapped (slow: it pages from disk), or offload layers to a GPU.</td>
+</tr>
+<tr>
+<td><code>the output file already exists</code></td>
+<td>Choose a new <code>--out</code>. Growth never overwrites.</td>
+</tr>
+<tr>
+<td><code>a linked component's bytes do not match</code></td>
+<td>The linked file changed after it was added to the <code>.nxm</code>. Re-add it or restore it.</td>
+</tr>
+<tr>
+<td><code>the linked component is outside the approved roots</code></td>
+<td>Pass <code>--root ALIAS=DIR</code> with the alias the container recorded.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li>
+<p>Unit and integration tests (synthetic GGUF): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-29_085124Z_grow_f24b639/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-29_085124Z_grow_f24b639</code></a>
+(integration, 7 passed) and <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-29_085135Z_grow_f24b639/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-29_085135Z_grow_f24b639</code></a> (unit, 7 passed).</p>
+</li>
+<li>
+<p>Real models with llama.cpp perplexity, cloud: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-29_085332Z_grow_f24b639/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-29_085332Z_grow_f24b639</code></a>.
+11 grows from SmolLM2-135M, Qwen3-0.6B and Qwen2.5-0.5B. All 6 function-preserving grows are within 1% of their
+parent's perplexity (RR-GROW-FP).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Parameters</th>
+<th>Perplexity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SmolLM2-135M</td>
+<td>0.13B</td>
+<td>8.263</td>
+</tr>
+<tr>
+<td>SmolLM2 moe-rep (4 experts)</td>
+<td>0.37B</td>
+<td>8.329</td>
+</tr>
+<tr>
+<td>SmolLM2 widen-rep (2x)</td>
+<td>0.21B</td>
+<td>8.290</td>
+</tr>
+<tr>
+<td>SmolLM2 base + instruct moe-mix</td>
+<td>0.21B</td>
+<td>8.579 (instruct alone: 9.647)</td>
+</tr>
+<tr>
+<td>SmolLM2 depth (48 layers)</td>
+<td>0.20B</td>
+<td>14.444</td>
+</tr>
+<tr>
+<td>Qwen3-0.6B</td>
+<td>0.60B</td>
+<td>10.421</td>
+</tr>
+<tr>
+<td>Qwen3 moe-rep (qwen3moe, 4 experts)</td>
+<td>1.39B</td>
+<td>10.410</td>
+</tr>
+<tr>
+<td>Qwen3 depth</td>
+<td>0.86B</td>
+<td>23.047</td>
+</tr>
+<tr>
+<td>Qwen2.5-0.5B</td>
+<td>0.63B</td>
+<td>4.467</td>
+</tr>
+<tr>
+<td>Qwen2.5 moe-rep (relabelled llama MoE)</td>
+<td>1.57B</td>
+<td>4.480</td>
+</tr>
+<tr>
+<td>Qwen2.5 depth</td>
+<td>0.85B</td>
+<td>14.430</td>
+</tr>
+</tbody>
+</table></div>
+</li>
+<li>
+<p>Owner PC, phase 1 (build, tests, scan, small mixed MoE on A:): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-29_100915Z_grow_269d251/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-29_100915Z_grow_269d251</code></a> (partial).</p>
+</li>
+<li>
+<p>Owner PC, phase 2 (14B Qwen2.5 Coder/Instruct mixes, answer probe): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-29_122147Z_grow_b2856d6/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-29_122147Z_grow_b2856d6</code></a>.
+Parents answered 8/8 and 7/8; every mix 0/8. This led to the kinship check.</p>
+</li>
+<li>
+<p>Kinship check: synthetic tests 8 passed (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-29_122118Z_grow_a7a823f/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-29_122118Z_grow_a7a823f</code></a>);
+real models (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-29_122136Z_grow_a7a823f/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-29_122136Z_grow_a7a823f</code></a>):
+Coder + Instruct refused at cosine 0.52, SmolLM2 base + instruct accepted at 0.996, one model at Q8_0 + Q4_K_M at 0.999.</p>
+</li>
+<li>
+<p>Owner PC, ~603B MoE (22 copies of Qwen2.5-Coder-32B Q4_K_M, linked into <code>family.nxm</code> as generation 1):
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-29_142851Z_grow_b2856d6/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-29_142851Z_grow_b2856d6</code></a> (partial).
+603.5B parameters, 365.5 GB, built in 2h11m. llama-server on CPU could not load it: its weight repack buffer needs
+282 GB of RAM (the PC has 96 GB). The parent scored 8/8.</p>
+</li>
+<li>
+<p>Same 603B model with <code>llama-server --no-repack</code> (weights memory-mapped from A:):
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-29_144712Z_grow_b2856d6/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-29_144712Z_grow_b2856d6</code></a> (pass).
+Loaded in 131 s and answered 2 of 2 correctly at 0.07 tokens/s on CPU; peak private memory 1.4 GiB.</p>
+</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/model-growth.md"><code>docs/features/model-growth.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/mid-prompt-injection.html"><span>Previous</span>Mid-prompt injection on every runtime</a><a class="pager-next" href="../../reference/features/nexus-runtime.html"><span>Next</span>Native .nexus Inference Runtime</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l3"><a href="#growing-an-existing-nxm">Growing an existing .nxm</a></li><li class="toc-l3"><a href="#planning-toward-a-size-grow-scan">Planning toward a size: grow-scan</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

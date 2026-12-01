@@ -1,0 +1,79 @@
+---
+title: NEXUS file formats
+description: Byte-level tour of .nexus, .nxm v2, the .nxm v2.1 composite, .nxu, .nxz, .nxn, the swarm manifest, .nexus-ir and .umf, with the checks each reader makes.
+group: Formats and loading
+order: 10
+scene: file-formats
+ref: docs/features/unified-container-loader.md, docs/features/nxu-updates.md, docs/features/neuro-synaptic-nxn.md, docs/features/peer-swarm.md
+---
+# NEXUS file formats
+
+```lab file-formats
+```
+
+:::plain In plain words
+A file format is an agreement about which bytes mean what. NEXUS has a few of its own: one for a model you run
+(`.nexus`, `.nxm`), one that packs several models together (the composite `.nxm`), one for a small learned
+improvement shared between computers (`.nxu`, sent compressed as `.nxz`), one for measurements about a model
+(`.nxn`) and a list that lets peers swap pieces of a model safely (the swarm manifest). Every reader checks the
+file before trusting it: lengths before reading, fingerprints (SHA-256) before using bytes, signatures before
+accepting an update.
+:::
+
+## At a glance
+
+| Format | Holds | Integrity | Writer | Reader | Status |
+|---|---|---|---|---|---|
+| `.nexus` v1 | one model: JSON manifest + tensors (F32, F16, Q8_0, Q4_0, ternary) | manifest SHA-256 in the 64-byte header | converter | zero-copy `memmap2` loader | implemented |
+| `.nxm` v2 | 8 segments: superblock, execution DAG, weights, SSM templates, engram index, grammar contracts, codecs, adapter ring | bounds, alignment and overlap checks; a stored Merkle root that the v2 parser does not recompute | `to_page_aligned_bytes` | page-aligned parser | implemented; large conversions do not scale yet |
+| `.nxm` v2.1 composite | many components (text, vision, audio …) by content address | ECDSA P-256 envelope, identity root, anti-polyglot guards | `create_composite` | `open_composite`, `verify_composite` | implemented |
+| `.nxu` | signed LoRA delta for one exact base | Ed25519, canonical JSON, body SHA-256, norm bound | passive training | fail-closed verifier | implemented |
+| `.nxz` | lossless transport of a `.nxu` (deflate or XOR-delta) | SHA-256 of the decoded `.nxu`, then the `.nxu` verifier | network sender | receiver | implemented |
+| `.nxn` | Neuro-Synaptic gate profile, no weights | Ed25519, per-section SHA-256 | gate calibration | loader (suggests only) | implemented |
+| swarm manifest | byte ranges + SHA-256 per 64 MiB slice | content-addressed, domain-separated swarm id | runtime | peers | implemented |
+| `.nexus-ir` | JSON inspection of a GGUF or safetensors file | none | `nexus-ir inspect` | `nexus-ir route` (simulation) | prototype |
+| `.umf` | universal model format from the track 2 specification | per specification | none | detection only | specified |
+
+## Headers in detail
+
+```gen consts names=NEXUS_HEADER_SIZE,NEXUS_ALIGNMENT,NEXUS_FORMAT_VERSION,MAX_NEXUS_MANIFEST_LEN file=crates/nexus-ollama/src/nexus_format.rs
+```
+
+```gen struct name=NexusHeader crate=nexus-ollama
+```
+
+```gen struct name=NxmV2Container crate=nexus-ollama
+```
+
+```gen consts names=MAX_HEADER_BYTES,DEFAULT_MAX_UPDATE_BYTES,MAX_RANK,MAX_TARGETS,MAX_LIFETIME_S,CLOCK_SKEW_S,DEFAULT_MAX_REL_NORM,MAX_ABS_VALUE file=crates/nexus-runtime/src/nxu.rs
+```
+
+## The math behind two checks
+
+**The `.nxu` poisoning bound.** A LoRA update changes a weight matrix $W$ by $\Delta W = \tfrac{\alpha}{r} B A$ with
+$A \in \mathbb{R}^{r \times n}$, $B \in \mathbb{R}^{m \times r}$. The verifier refuses the update unless
+
+$$
+\left\lVert \tfrac{\alpha}{r} B A \right\rVert_F \le \rho \,\lVert W \rVert_F, \qquad \rho = 0.05 \text{ by default}.
+$$
+
+It computes the left side exactly without forming the $m \times n$ product, using
+$\lVert BA \rVert_F^2 = \operatorname{tr}\!\big((B^\top B)(A A^\top)\big)$, two $r \times r$ Gram matrices.
+
+**The swarm id.** With $d$ the manifest digest and $b$ the base model's SHA-256,
+
+$$
+\text{swarm\_id} = \operatorname{SHA\text{-}256}(\texttt{"NEXUS-SWARM-V1\textbackslash nswarm\textbackslash n"} \,\|\, b \,\|\, d)
+$$
+
+so the same model sliced the same way gives the same swarm on every machine, and any changed byte gives another.
+
+:::honest Status
+`.nexus-ir` routing decisions are labelled simulations (`runtime_verified: false`), and `.umf` is detected but not
+read or written. Region widths in the picture are schematic.
+:::
+
+## Related scenes
+
+```gen lab-list group=Formats and loading
+```

@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>"Shell: inject into a running answer with curl" · NEXUS Engine</title>
+<meta name="description" content="&quot;A bash + curl script that opens an injectable stream, reads the session id, injects a message after 3 seconds and prints the NDJSON.&quot;">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="&quot;Shell: inject into a running answer with curl&quot;">
+<meta property="og:description" content="&quot;A bash + curl script that opens an injectable stream, reads the session id, injects a message after 3 seconds and prints the NDJSON.&quot;">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="examples" data-notoc>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html" aria-current="true">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Examples <span class="count">1</span></summary><ul><li><a href="../examples/index.html">Overview</a></li></ul></details>
+<details class="side-group" open><summary>Web pages that call the engine <span class="count">5</span></summary><ul><li><a href="../examples/hello.html">"Hello: list models and ask one question"</a></li><li><a href="../examples/chat-stream.html">"Streaming chat window"</a></li><li><a href="../examples/mid-prompt-inject.html">"Change the question mid-answer"</a></li><li><a href="../examples/semantic-search.html">"Search notes by meaning"</a></li><li><a href="../examples/sweep.html">"Sweep a long document"</a></li></ul></details>
+<details class="side-group" open><summary>Scripts <span class="count">3</span></summary><ul><li><a href="../examples/stream-chat-python.html">"Python: stream a chat answer"</a></li><li><a href="../examples/inject-shell.html" aria-current="page">"Shell: inject into a running answer with curl"</a></li><li><a href="../examples/capture-tool.html">"Node: record real transcripts (capture.mjs)"</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../examples/index.html">Examples</a><span class="sep">/</span><span>Scripts</span><span class="sep">/</span><span>"Shell: inject into a running answer with curl"</span></p>
+<article class="content prose">
+<h1 id="shell-inject-into-a-running-answer-with-curl">Shell: inject into a running answer with curl</h1>
+<p>The <a href="../tutorials/mid-prompt-injection.html">mid-prompt injection</a> protocol from a terminal: two <code>curl</code> calls and a
+<code>grep</code>.</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">./site/examples/scripts/inject.sh                                   <span class="hljs-comment"># first listed model, default message</span>
+./site/examples/scripts/inject.sh qwen2.5-0.5b-instruct-q4_k_m <span class="hljs-string">&quot;Stop. Say only the word DONE.&quot;</span>
+NEXUS_BASE=http://localhost:11436 ./site/examples/scripts/inject.sh</code></pre></div>
+<h2 id="what-happened-when-we-ran-it">What happened when we ran it</h2>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">session: 1e9a6b643a6b2a0d916f248987dfed1b
+inject: {"queued_tokens":16}
+{"done":false,"message":{"content":"","role":"assistant"},"model":"qwen2.5-0.5b-instruct-q4_k_m","nexus_inject_url":"/v1/nexus/sessions/1e9a6b643a6b2a0d916f248987dfed1b/inject","nexus_session":"1e9a6b643a6b2a0d916f248987dfed1b"}
+{"done":false,"message":{"content":"1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\nDONE","role":"assistant"},"model":"qwen2.5-0.5b-instruct-q4_k_m"}
+{"done":true,"done_reason":"stop","eval_count":25,"message":{"content":"","role":"assistant"},"model":"qwen2.5-0.5b-instruct-q4_k_m","nexus_injections_applied":[24],"prompt_eval_count":44,"total_duration":3784650165}</code></pre></div>
+<p>The model counted to 11, the injected turn entered after token 24, and the model answered <code>DONE</code>. (The session id
+shown belonged to a stream that has ended; it no longer works.)</p>
+<h2 id="arguments-and-environment">Arguments and environment</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Kind</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>$1</code> MODEL</td>
+<td>argument</td>
+<td>first model of <code>GET /v1/models</code></td>
+<td>Model to run</td>
+</tr>
+<tr>
+<td><code>$2</code> MESSAGE</td>
+<td>argument</td>
+<td><code>Stop counting. Say DONE.</code></td>
+<td>Text to inject</td>
+</tr>
+<tr>
+<td><code>NEXUS_BASE</code></td>
+<td>environment</td>
+<td><code>http://127.0.0.1:11436</code></td>
+<td>Runtime address; must match `^http://(127.0.0.1</td>
+</tr>
+</tbody>
+</table></div>
+<p>Exit codes: <code>0</code> done, <code>1</code> no session id or the runtime refused, <code>2</code> bad <code>NEXUS_BASE</code>.</p>
+<aside class="callout secure"><p class="callout-title">Security</p><div class="callout-body">
+<p><code>set -euo pipefail</code>, every variable quoted, <code>mktemp</code> for the stream file with a cleanup <code>trap</code>, bounded <code>curl --max-time</code>, a loopback-only address check, and the session id is matched against <code>^[0-9a-f]{32}$</code> before it goes
+into a URL. The JSON escaping covers quotes and backslashes only; for arbitrary text use a JSON tool such as <code>jq</code>.</p>
+</div></aside>
+<div class="code code-file" data-lang="bash" data-title="examples/scripts/inject.sh"><div class="code-title">examples/scripts/inject.sh</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-meta">#!/usr/bin/env bash</span>
+<span class="hljs-comment"># =============================================================================</span>
+<span class="hljs-comment"># NEXUS example script: inject.sh</span>
+<span class="hljs-comment"># Purpose: Start a streamed answer that is open for injection, read the session id from the</span>
+<span class="hljs-comment">#          first NDJSON line, inject a message 3 seconds later, and print the whole stream.</span>
+<span class="hljs-comment"># Usage:   ./inject.sh [MODEL] [&quot;message to inject&quot;]</span>
+<span class="hljs-comment">#          MODEL defaults to the first model the runtime lists. NEXUS_BASE overrides the address</span>
+<span class="hljs-comment">#          (default http://127.0.0.1:11436; loopback only).</span>
+<span class="hljs-comment"># Exit codes: 0 done; 1 runtime refused or unreachable; 2 bad NEXUS_BASE.</span>
+<span class="hljs-comment"># Trust boundary: talks only to a loopback runtime; output is printed as received.</span>
+<span class="hljs-comment"># Security controls:</span>
+<span class="hljs-comment">#   - set -euo pipefail; every variable quoted (STIG / CLAUDE.md bash rules).</span>
+<span class="hljs-comment">#   - NEXUS_BASE must match a loopback allow-list pattern (CWE-918).</span>
+<span class="hljs-comment">#   - The session id is checked against ^[0-9a-f]{32}$ before it is put in a URL (CWE-20).</span>
+<span class="hljs-comment">#   - Temporary file from mktemp, removed on exit (CWE-377).</span>
+<span class="hljs-comment">#   - Bounded waits: curl --max-time on both requests (CWE-400).</span>
+<span class="hljs-comment"># Dependencies: bash, curl, grep, sed (standard tools).</span>
+<span class="hljs-comment"># =============================================================================</span>
+<span class="hljs-built_in">set</span> -euo pipefail
+
+BASE=<span class="hljs-string">&quot;<span class="hljs-variable">${NEXUS_BASE:-http://127.0.0.1:11436}</span>&quot;</span>
+<span class="hljs-comment"># SECURITY: loopback only (CWE-918).</span>
+<span class="hljs-keyword">if</span> ! [[ <span class="hljs-string">&quot;<span class="hljs-variable">$BASE</span>&quot;</span> =~ ^http://(127\.0\.0\.1|localhost):[0-9]{1,5}$ ]]; <span class="hljs-keyword">then</span>
+  <span class="hljs-built_in">echo</span> <span class="hljs-string">&quot;inject.sh: NEXUS_BASE must be http://127.0.0.1:&lt;port&gt; or http://localhost:&lt;port&gt;&quot;</span> &gt;&amp;2
+  <span class="hljs-built_in">exit</span> 2
+<span class="hljs-keyword">fi</span>
+
+MODEL=<span class="hljs-string">&quot;<span class="hljs-variable">${1:-}</span>&quot;</span>
+<span class="hljs-keyword">if</span> [[ -z <span class="hljs-string">&quot;<span class="hljs-variable">$MODEL</span>&quot;</span> ]]; <span class="hljs-keyword">then</span>
+  MODEL=<span class="hljs-string">&quot;<span class="hljs-subst">$(curl -fsS --max-time 15 <span class="hljs-string">&quot;<span class="hljs-variable">$BASE</span>/v1/models&quot;</span> | grep -o &#x27;<span class="hljs-string">&quot;id&quot;</span>:<span class="hljs-string">&quot;[^&quot;</span>]*<span class="hljs-string">&quot;&#x27; | head -n1 | sed &#x27;s/&quot;</span>id<span class="hljs-string">&quot;:&quot;</span>\(.*\)<span class="hljs-string">&quot;/\1/&#x27;)&quot;</span>
+fi
+MESSAGE=<span class="hljs-string">&quot;<span class="hljs-variable">${2:-Stop counting. Say DONE.}</span>&quot;</span>
+
+OUT=<span class="hljs-string">&quot;<span class="hljs-subst">$(mktemp)</span>&quot;</span>
+trap &#x27;rm -f <span class="hljs-string">&quot;<span class="hljs-variable">$OUT</span>&quot;</span>&#x27; EXIT
+
+# Build the JSON bodies with printf %s and escape the two characters JSON needs for this simple case.
+esc()</span> { printf &#x27;%s&#x27; &quot;</span><span class="hljs-variable">$1</span><span class="hljs-string">&quot; | sed &#x27;s/\\/\\\\/g; s/&quot;</span>/\\&quot;/g<span class="hljs-string">&#x27;; }
+BODY=$(printf &#x27;</span>{<span class="hljs-string">&quot;model&quot;</span>:<span class="hljs-string">&quot;%s&quot;</span>,<span class="hljs-string">&quot;stream&quot;</span>:<span class="hljs-literal">true</span>,<span class="hljs-string">&quot;nexus_inject&quot;</span>:<span class="hljs-literal">true</span>,<span class="hljs-string">&quot;options&quot;</span>:{<span class="hljs-string">&quot;num_predict&quot;</span>:160,<span class="hljs-string">&quot;temperature&quot;</span>:0},<span class="hljs-string">&quot;messages&quot;</span>:[{<span class="hljs-string">&quot;role&quot;</span>:<span class="hljs-string">&quot;user&quot;</span>,<span class="hljs-string">&quot;content&quot;</span>:<span class="hljs-string">&quot;Count slowly from 1 to 60, one number per line.&quot;</span>}]}<span class="hljs-string">&#x27; &quot;$(esc &quot;$MODEL&quot;)&quot;)
+
+# 1) Start the stream in the background, writing lines to the temp file as they arrive (-N: no buffering).
+curl -fsS -N --max-time 300 &quot;$BASE/api/chat&quot; -H &#x27;</span>Content-Type: application/json<span class="hljs-string">&#x27; -d &quot;$BODY&quot; &gt; &quot;$OUT&quot; &amp;
+STREAM_PID=$!
+
+# 2) Wait for the first line and take the session id from it.
+SID=&quot;&quot;
+for _ in $(seq 1 600); do
+  SID=&quot;$(grep -o &#x27;</span><span class="hljs-string">&quot;nexus_session&quot;</span>:<span class="hljs-string">&quot;[0-9a-f]*&quot;</span><span class="hljs-string">&#x27; &quot;$OUT&quot; 2&gt;/dev/null | head -n1 | sed &#x27;</span>s/.*:<span class="hljs-string">&quot;\(.*\)&quot;</span>/\1/<span class="hljs-string">&#x27; || true)&quot;
+  [[ -n &quot;$SID&quot; ]] &amp;&amp; break
+  sleep 0.1
+done
+# SECURITY: exact id format before use in a URL (CWE-20).
+if ! [[ &quot;$SID&quot; =~ ^[0-9a-f]{32}$ ]]; then
+  echo &quot;inject.sh: no session id received (is the model loaded and the runtime running?)&quot; &gt;&amp;2
+  wait &quot;$STREAM_PID&quot; || true
+  exit 1
+fi
+echo &quot;session: $SID&quot; &gt;&amp;2
+
+# 3) Inject after 3 seconds, while the model is still writing.
+sleep 3
+echo &quot;inject: $(curl -sS --max-time 15 &quot;$BASE/v1/nexus/sessions/$SID/inject&quot; -H &#x27;</span>Content-Type: application/json<span class="hljs-string">&#x27; -d &quot;{\&quot;content\&quot;:\&quot;$(esc &quot;$MESSAGE&quot;)\&quot;}&quot;)&quot; &gt;&amp;2
+
+# 4) Wait for the stream to end and print it.
+wait &quot;$STREAM_PID&quot;
+cat &quot;$OUT&quot;</span></code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/site/examples/scripts/inject.sh"><code>site/examples/scripts/inject.sh</code></a>, read at build time.</p>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../examples/stream-chat-python.html"><span>Previous</span>"Python: stream a chat answer"</a><a class="pager-next" href="../examples/capture-tool.html"><span>Next</span>"Node: record real transcripts (capture.mjs)"</a></nav>
+</main>
+
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../roadmap/index.html">Roadmap and status</a><a href="../reference/project/changelog.html">Changelog</a><a href="../gallery/index.html">Screenshots</a><a href="../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>

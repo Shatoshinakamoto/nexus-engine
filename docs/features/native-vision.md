@@ -15,7 +15,7 @@ This is stage `NRT-1` of [the native runtime plan](../roadmap/NATIVE-RUNTIME-PLA
 ```mermaid
 flowchart LR
   A[PNG from client<br/>data URL or Ollama images] --> B[image_codec<br/>bounded PNG decode]
-  B --> C[resize 896x896<br/>PIL bilinear, (x/255-0.5)/0.5]
+  B --> C["resize 896x896<br/>PIL bilinear, (x/255-0.5)/0.5"]
   C --> D[SigLIP ViT<br/>27 blocks, 1152 wide, 4096 patches]
   D --> E[4x4 average pool<br/>256 tokens]
   E --> F[RMSNorm + projection<br/>to text width]

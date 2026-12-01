@@ -1,0 +1,46 @@
+---
+title: Visual Lab
+description: Interactive 3D scenes that step through how NEXUS works - slicing, swarms, the Rubik's Cube runtime, file formats, routing and the tool sandbox - with the real numbers and limits.
+layout: wide
+---
+# Visual Lab
+
+Each scene is a small simulation you can step through: press **Play** or use the step buttons, change the controls,
+and read the panel on the right for exactly what the code does at that step. Scenes use the real constants from the
+source (read at build time) and say plainly when a number is an example rather than a measurement.
+
+:::plain How to use a scene
+Drag to turn the view, scroll to zoom. **Play** runs the steps in order; the arrows step one at a time. The controls
+under the scene change the inputs (a RAM budget, a mode, a number of peers) and the whole run is recomputed.
+:::
+
+## Running big models
+
+```gen lab-list group="Running big models"
+```
+
+## New execution methods
+
+```gen lab-list group="New execution methods"
+```
+
+## Routing, tools and the sandbox
+
+```gen lab-list group="Routing, tools and the sandbox"
+```
+
+## Formats and loading
+
+```gen lab-list group="Formats and loading"
+```
+
+## Networks and training
+
+```gen lab-list group="Networks and training"
+```
+
+:::honest What the scenes are
+The scenes are simulations of the algorithms written in JavaScript for teaching. Their logic follows the Rust code
+they cite, and their limits and constants come from it, but a scene running in your browser is not the engine
+running. Measured numbers in the panels come from archived test runs, which each page links.
+:::

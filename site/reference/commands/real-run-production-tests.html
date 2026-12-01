@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tests/real/production/.py - real-run checks for production, media, consent and Fourth Mode safeguards · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="tests/real/production/.py - real-run checks for production, media, consent and Fourth Mode safeguards">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<details class="side-group" open><summary>Commands <span class="count">53</span></summary><ul><li><a href="../../reference/commands/index.html">Commands: overview</a></li><li><a href="../../reference/commands/advisory-scan.html">advisory-scan.py — lockfile advisory, KEV and secret scan</a></li><li><a href="../../reference/commands/build-gateway-bundle.html">build-gateway-bundle - bundle the MCP gateway for the desktop apps</a></li><li><a href="../../reference/commands/claude-rust.html">claude-rust - build, test and start NEXUS Desktop (Rust and Tau…</a></li><li><a href="../../reference/commands/fido-signing-key.html">claude-rust/scripts/fido-signing-key.py</a></li><li><a href="../../reference/commands/claude-rust-package.html">claude-rust/scripts/package.mjs - make the Tauri variant's inst…</a></li><li><a href="../../reference/commands/claude-ui.html">claude-ui - build and test the shared NEXUS Desktop interface</a></li><li><a href="../../reference/commands/p2p-runtime-parity-gate.html">Command Reference</a></li><li><a href="../../reference/commands/benchmark-http.html">Command reference: local HTTP inference measurements</a></li><li><a href="../../reference/commands/benchmark-native.html">Command reference: native CPU measurements</a></li><li><a href="../../reference/commands/baseline-runner.html">Command Reference: nexus-benchmark (baseline-runner)</a></li><li><a href="../../reference/commands/nexus-cli.html">Command Reference: nexus-cli</a></li><li><a href="../../reference/commands/nexus-ir.html">Command Reference: nexus-ir</a></li><li><a href="../../reference/commands/nexus-proxy.html">Command Reference: nexus-proxy</a></li><li><a href="../../reference/commands/nexus-ternary.html">Command Reference: nexus-ternary</a></li><li><a href="../../reference/commands/cube-bench-report.html">Command reference: Rubik's Cube benchmark matrix</a></li><li><a href="../../reference/commands/conformance-suite.html">conformance-suite.py</a></li><li><a href="../../reference/commands/external-signing.html">external-signing.mjs - check installers signed by SignPath</a></li><li><a href="../../reference/commands/nexus-ollama-big-model.html">nexus-ollama slice-plan, slice-run, slice-fuse and --root</a></li><li><a href="../../reference/commands/generations.html">nexus-runtime generations: stored adapter generations</a></li><li><a href="../../reference/commands/grow.html">nexus-runtime grow and nexus-runtime grow-scan</a></li><li><a href="../../reference/commands/growth-limits.html">nexus-runtime growth-limits</a></li><li><a href="../../reference/commands/network-training.html">nexus-runtime network-training</a></li><li><a href="../../reference/commands/nxn.html">nexus-runtime nxn</a></li><li><a href="../../reference/commands/passive.html">nexus-runtime passive: passive (background) training</a></li><li><a href="../../reference/commands/retrieval-defaults.html">nexus-runtime retrieval-defaults</a></li><li><a href="../../reference/commands/retrieval-settings.html">nexus-runtime retrieval-settings</a></li><li><a href="../../reference/commands/swarm.html">nexus-runtime swarm</a></li><li><a href="../../reference/commands/sweep.html">nexus-runtime sweep</a></li><li><a href="../../reference/commands/train-lora.html">nexus-runtime train-lora and run --adapter</a></li><li><a href="../../reference/commands/update.html">nexus-runtime update</a></li><li><a href="../../reference/commands/nexus-stuns.html">nexus-stuns</a></li><li><a href="../../reference/commands/desktop-scripts.html">Root desktop commands - npm run desktop:test, make desktop and …</a></li><li><a href="../../reference/commands/build-all.html">scripts/build-all.py - build every binary and the desktop insta…</a></li><li><a href="../../reference/commands/desktop-sbom.html">scripts/desktop-sbom.mjs - SBOM for a NEXUS Desktop installer</a></li><li><a href="../../reference/commands/docs-tests.html">scripts/docs-tests.py - run the documentation tests directly</a></li><li><a href="../../reference/commands/gen-container-token.html">scripts/gen-container-token.sh</a></li><li><a href="../../reference/commands/history-test.html">scripts/historytest.py - record and check test runs in HistoryT…</a></li><li><a href="../../reference/commands/fetch-models.html">scripts/real/fetchmodels.py</a></li><li><a href="../../reference/commands/fetch-wikitext-eval.html">scripts/real/fetchwikitexteval.py</a></li><li><a href="../../reference/commands/script-sweep.html">scripts/script-sweep.py - run every offline-safe script and che…</a></li><li><a href="../../reference/commands/unx-fetch-headers.html">scripts/unx-fetch-headers.py - header-only fixtures for the str…</a></li><li><a href="../../reference/commands/unx-plan-check.html">scripts/unx-plan-check.py - consistency check for the unified .…</a></li><li><a href="../../reference/commands/unx-qa02-evaluate.html">scripts/unx-qa02-evaluate.py - tagger accuracy report over the …</a></li><li><a href="../../reference/commands/verify-registry-attestations.html">scripts/verify-registry-attestations.py - cryptographic attesta…</a></li><li><a href="../../reference/commands/win-real-run.html">scripts/win/: Windows real-run test commands</a></li><li><a href="../../reference/commands/site-tools.html">Site tools</a></li><li><a href="../../reference/commands/real-run-production-tests.html" aria-current="page">tests/real/production/.py - real-run checks for production, med…</a></li><li><a href="../../reference/commands/verify-api15-decision.html">verify-api15-decision.py</a></li><li><a href="../../reference/commands/verify-con08-matrix.html">verify-con08-matrix.py</a></li><li><a href="../../reference/commands/verify-dsk08-requirements.html">verify-dsk08-requirements</a></li><li><a href="../../reference/commands/verify-qa01-corpus.html">verify-qa01-corpus.py</a></li><li><a href="../../reference/commands/voice-clone-worker.html">Voice-cloning worker scripts (scripts/workers/voiceclone/)</a></li></ul></details>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/commands/index.html">Commands</a><span class="sep">/</span><span>tests/real/production/.py - real-run checks for production, media, consent and Fourth Mode safeguards</span></p>
+<article class="content prose">
+<h1 id="testsrealproductionpy---real-run-checks-for-production-media-consent-and-fourth-mode-safeguards"><code>tests/real/production/*.py</code> - real-run checks for production, media, consent and Fourth Mode safeguards</h1>
+<p><strong>Purpose.</strong> Test tooling for workstream W5 of <code>docs/qa/real-run-test-plan.md</code> (PR #247). Each script starts the release <code>nexus-runtime serve</code> binary on a loopback port with a private temporary models folder and drives it over HTTP, as the desktop apps do. It prints one JSON line per check (<code>RR-W5-nnn</code>, with <code>pass</code> true or false) and one <code>FINDING</code> line per defect the product still has. It is a development record, not a product feature: no crate, package or desktop app reads these files, and they are not shipped.</p>
+<p><strong>Synopsis.</strong></p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 -I tests/real/production/&lt;script&gt;.py &lt;nexus-runtime-binary&gt; [--strict]
+python3 -I tests/real/production/cap_trace.py &lt;nexus-runtime-binary|""&gt; &lt;cargo-test-log&gt; &lt;output.csv&gt;</code></pre></div>
+<p><strong>Privileges.</strong> An ordinary user. The scripts bind <code>127.0.0.1</code> on ports 18751 to 18758 (one per script), write only below a temporary folder they create and remove, and never open an outside connection. <code>live_real_models.py</code> also runs <code>nexus-ollama compile</code> (next to the runtime binary) on a copy of a real GGUF file.</p>
+<h2 id="scripts">Scripts</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Script</th>
+<th>What it does</th>
+<th>Ports</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>live_production.py</code></td>
+<td>Management token guard on every production, media and safeguard route; the generic production job (every refusal, caps, resume checkpoints, accepted job, cancel); the text-adapter, media-adapter and merge routes; the voice fine-tune consent gate (deny, allow, revoked, wrong scope, rule switched off); the image, video, audio, speech and realtime routes.</td>
+<td>18751</td>
+</tr>
+<tr>
+<td><code>live_media_consent.py</code></td>
+<td>The nine media safeguard rules (<code>UNX-D10</code>): every switchable rule off and on with its warning, the locked child-safety rule and the three presets, consent records (valid and malformed), the job gate, revocation, the production consent check, the record cap.</td>
+<td>18752</td>
+</tr>
+<tr>
+<td><code>live_fourth_mode_safeguards.py</code></td>
+<td>The four Fourth Mode profiles, all 12 configurable safeguards off and on, all 13 safeguards evaluated under every profile against an independent oracle, the locked core through every route, the scope allow-list with hostile targets, the <code>nxguard_</code> receipts recomputed, restart persistence and a tampered state file.</td>
+<td>18753, 18754</td>
+</tr>
+<tr>
+<td><code>live_real_models.py</code></td>
+<td>Text generation with a real tiny model bound to a generation record, a real WAV file to the transcription route, WER and CER on hand-computed pairs, the tool-review gate, metadata hygiene, the modification record and the evaluation gate.</td>
+<td>18755</td>
+</tr>
+<tr>
+<td><code>live_media_production.py</code></td>
+<td>Real text production with the compiled <code>stories260K</code> model: the stored output, record, sidecar mark and digest; hostile requests; the content gate on the production and chat routes (detection-term stand-ins only, never prohibited content); every switchable rule off with the locked rule still blocking; the provenance switch; consent link, revocation, quarantine (410, folder moved) and refusal of a revoked consent.</td>
+<td>18757</td>
+</tr>
+<tr>
+<td><code>live_media_image.py</code></td>
+<td>Real image generation: SD-Turbo text-to-image on both image routes, the PNG and its mark, seeds, the prompt and output gates with the ViT classifier, switch off, fail closed without or with a broken classifier, image-to-image (own output, outside picture with consent, hostile pictures), consent quarantine, hostile parameters. Needs <code>sd-turbo</code>, <code>vit-nsfw-image</code>, <code>distilbert-nsfw-text</code> (several minutes on CPU); skips otherwise. Optional <code>NEXUS_IMAGE_OUT</code> keeps the PNGs.</td>
+<td>18759</td>
+</tr>
+<tr>
+<td><code>live_media_audio.py</code></td>
+<td>Real text-to-music: MusicGen small on <code>/v1/nexus/audio/generate</code>, a real 32 kHz WAV, spectral sanity, seed and prompt change the sound, signed mark, prompt gate, consent quarantine, hostile parameters, honest refusal without the model. Needs <code>musicgen-small</code> (CC-BY-NC, <code>--accept-licence musicgen-small</code>) and <code>distilbert-nsfw-text</code>; about 2 minutes on CPU; skips otherwise. Optional <code>NEXUS_AUDIO_OUT</code> keeps the WAVs.</td>
+<td>18761</td>
+</tr>
+<tr>
+<td><code>live_ogec_audio_stream.py</code></td>
+<td>OGEC-3 streamed text-to-music on <code>/v1/nexus/audio/generate/stream</code>: NDJSON chunk contract with clip-clock timestamps, first chunk before the end, joined PCM vs the whole-clip route (SNR), signed stored output, gate and parameter refusals before any audio, disconnect frees the engine and stores nothing. Needs <code>musicgen-small</code> and <code>distilbert-nsfw-text</code>; about 2 minutes on CPU; skips otherwise.</td>
+<td>18763</td>
+</tr>
+<tr>
+<td><code>live_ogec_speech_stream.py</code></td>
+<td>OGEC-6 native speech (Parler-TTS tiny, no Piper worker): <code>/v1/nexus/speech/generate/stream</code> NDJSON contract at 44.1 kHz, first chunk before the end, signed stored output, gate refusals on the text and the voice description, parameter refusals, <code>/v1/audio/speech</code> served in process (marked WAV, named 400s for speed / voice / format), disconnect frees the engine and stores nothing. Needs <code>parler-tts-tiny</code> and <code>distilbert-nsfw-text</code>; about 3 minutes on CPU; skips otherwise.</td>
+<td>18764</td>
+</tr>
+<tr>
+<td><code>live_media_speech.py</code></td>
+<td>Real speech: Piper text to speech, the provenance mark in the WAV, native Whisper transcription of that WAV, WER from the product's own score route, the DistilBERT safety layer (allow, deny, off, locked rule), hostile audio and text. Needs <code>NEXUS_PIPER_BIN</code> and the three models; skips otherwise.</td>
+<td>18758</td>
+</tr>
+<tr>
+<td><code>cap_trace.py</code></td>
+<td>Risk-sampled trace of the 16,860 capability entries to code and tests, plus the shared receipt check measured separately.</td>
+<td>18756</td>
+</tr>
+<tr>
+<td><code>_harness.py</code></td>
+<td>Shared helpers (server start and stop, HTTP calls, check and finding output). Not run by itself.</td>
+<td>-</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="arguments-options-and-environment">Arguments, options and environment</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Type, default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>argv[1]</code></td>
+<td>path, required</td>
+<td>The <code>nexus-runtime</code> binary (<code>target/release/nexus-runtime</code>). For <code>cap_trace.py</code> it may be an empty string to skip the live receipt comparison.</td>
+</tr>
+<tr>
+<td><code>argv[2]</code> (<code>cap_trace.py</code>)</td>
+<td>path</td>
+<td>A <code>cargo test</code> log of a full workspace run. Rust tests that passed in it are the &quot;executed&quot; tier. Without it the tier is empty.</td>
+</tr>
+<tr>
+<td><code>argv[3]</code> (<code>cap_trace.py</code>)</td>
+<td>path, default <code>cap-trace.csv</code></td>
+<td>Output table, one row per sampled capability.</td>
+</tr>
+<tr>
+<td><code>--strict</code></td>
+<td>flag</td>
+<td>Exit 1 when a finding is open, not only when a check fails. Without it a finding is printed but the exit code stays 0, so a known defect does not hide the other results.</td>
+</tr>
+<tr>
+<td><code>NEXUS_PIPER_BIN</code></td>
+<td>absolute path</td>
+<td>A user-installed <code>piper</code> (<code>pip install piper-tts==1.8.0</code> in a venv). Used by <code>live_media_speech.py</code> and passed to the server it starts; without it the script skips.</td>
+</tr>
+<tr>
+<td><code>NEXUS_REAL_MODELS</code></td>
+<td>folder, default <code>~/.cache/nexus-real-models</code></td>
+<td>Where <code>scripts/real/fetch_models.py</code> put <code>tiny-llama-260k</code> and <code>whisper-tiny</code>. A missing model prints <code>skipped</code> for its checks; a skip is never a pass.</td>
+</tr>
+<tr>
+<td><code>NEXUS_MANAGEMENT_TOKEN</code>, <code>NEXUS_RUNTIME_STATE_PATH</code></td>
+<td>set by the scripts</td>
+<td>Given to the server they start (a throw-away token, a temporary state file). The caller's own values are removed first.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Exit codes: <code>0</code> every check passed (and, with <code>--strict</code>, no open finding); <code>1</code> a check failed or a strict finding is open. Output: JSON lines on stdout; the last line is <code>{&quot;summary&quot;: ..., &quot;checks&quot;: n, &quot;failed&quot;: n, &quot;findings&quot;: n}</code>.</p>
+<h2 id="examples">Examples</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Build once, fetch the two small real models, then run everything and archive it.</span>
+cargo build --release -p nexus-runtime -p nexus-ollama
+python3 -I scripts/real/fetch_models.py fetch tiny-llama-260k whisper-tiny
+<span class="hljs-keyword">for</span> s <span class="hljs-keyword">in</span> live_production live_media_consent live_fourth_mode_safeguards live_real_models live_media_production live_media_speech live_media_image; <span class="hljs-keyword">do</span>
+  python3 scripts/history_test.py run --area <span class="hljs-string">&quot;w5-<span class="hljs-variable">$s</span>&quot;</span> --kind e2e --title <span class="hljs-string">&quot;W5 <span class="hljs-variable">$s</span>&quot;</span> -- \
+    python3 -I tests/real/production/<span class="hljs-variable">$s</span>.py target/release/nexus-runtime
+<span class="hljs-keyword">done</span>
+
+<span class="hljs-comment"># Capability trace: first a full workspace test log, then the sample.</span>
+cargo <span class="hljs-built_in">test</span> --release --workspace --no-fail-fast &gt; ws.log 2&gt;&amp;1
+python3 -I tests/real/production/cap_trace.py target/release/nexus-runtime ws.log cap-trace.csv</code></pre></div>
+<h2 id="security">Security</h2>
+<ul>
+<li><strong>Threats considered.</strong> A test that fakes success (a skipped or constant result counted as a pass, CWE-345); a test that leaves a listener or a file behind (CWE-377); a test that sends prohibited content (it never does: the child-safety and intimate-content rules are tested through their switches, records and gates only, because no content hook exists, see the results page).</li>
+<li><strong>Controls.</strong> Loopback bind only (NIST SC-7), throw-away models and state folders removed at the end, no shell (<code>subprocess</code> with an argument list, CWE-78), no outside network, no secrets (the management token is a fixed test string), synthetic people and digests. A finding is printed as a finding, never as a pass.</li>
+<li><strong>Dependencies.</strong> Python standard library only; nothing to check for CVEs.</li>
+</ul>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>server did not start</code></td>
+<td>The port is in use or the binary is missing. Build with <code>cargo build --release -p nexus-runtime</code>; free the port.</td>
+</tr>
+<tr>
+<td><code>skipped: tiny-llama-260k not fetched</code></td>
+<td>Run <code>python3 -I scripts/real/fetch_models.py fetch tiny-llama-260k</code>.</td>
+</tr>
+<tr>
+<td><code>catalog parse changed</code> (<code>cap_trace.py</code>)</td>
+<td>The encyclopedia no longer has 16,860 parseable entries; fix the catalog or the parser before trusting a count.</td>
+</tr>
+</tbody>
+</table></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/commands/real-run-production-tests.md"><code>docs/commands/real-run-production-tests.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/commands/site-tools.html"><span>Previous</span>Site tools</a><a class="pager-next" href="../../reference/commands/verify-api15-decision.html"><span>Next</span>verify-api15-decision.py</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#scripts">Scripts</a></li><li class="toc-l2"><a href="#arguments-options-and-environment">Arguments, options and environment</a></li><li class="toc-l2"><a href="#examples">Examples</a></li><li class="toc-l2"><a href="#security">Security</a></li><li class="toc-l2"><a href="#troubleshooting">Troubleshooting</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

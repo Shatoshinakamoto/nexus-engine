@@ -19,6 +19,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Evidence
 - [`2026-12-01_094709Z_runtime-ogec_eae11a7`](../HistoryTest/runs/2026-12-01_094709Z_runtime-ogec_eae11a7/RUN.md), [`2026-12-01_100038Z_runtime-ogec_e0162b9`](../HistoryTest/runs/2026-12-01_100038Z_runtime-ogec_e0162b9/RUN.md) (failed all-Q8 attempt), [`2026-12-01_103738Z_runtime-ogec_6496fdb`](../HistoryTest/runs/2026-12-01_103738Z_runtime-ogec_6496fdb/RUN.md), [`2026-12-01_104409Z_runtime-ogec_aa4ae27`](../HistoryTest/runs/2026-12-01_104409Z_runtime-ogec_aa4ae27/RUN.md) (19 of 19 live), [`2026-12-01_104408Z_runtime-ogec_aa4ae27`](../HistoryTest/runs/2026-12-01_104408Z_runtime-ogec_aa4ae27/RUN.md).
 - Native speech vs Piper 1.8.0 on the owner's PC (Ryzen 9 5900X, CPU): [`2026-12-01_150926Z_ogec-tts-pc_0224562`](../HistoryTest/runs/2026-12-01_150926Z_ogec-tts-pc_0224562/RUN.md). Piper is 80-150x faster once loaded with comparable Whisper WER; Piper stays preferred when installed, native Parler is the fallback, `OGEC-6c` (native fast voice) added to the plan.
+## 2026-12-01 - Public website rebuilt with real-stack examples, tutorials and guides
+
+### Added
+- `site/examples/apps/` (hello, chat-stream, mid-prompt-inject, semantic-search, sweep): plain `index.html` + `app.js` web pages that call a running runtime; no dependencies, no mock mode. `site/examples/scripts/stream_chat.py` (standard-library Python streaming client) and `inject.sh` (curl injection).
+- `site/tools/capture.mjs`: records real request/response transcripts from a loopback runtime into `site/content/transcripts/` (16 recorded from Qwen2.5 0.5B, including a real mid-answer injection and a sweep). Transcript `note` field for bodies shortened for display.
+- Tutorials (7, with live "Run against my engine" panels), example pages (8, with full source via `gen source`), Learn guides (12 plus a glossary), home, Visual Lab, Examples, Tutorials and API index pages.
+- Visual Lab scenes added earlier in this branch: tool pipeline and sandbox, file formats, direct loading, peer swarm, network training, Neuro-Synaptic gate; Rubik's Cube page updated (RCR-2/4/6/8 status).
+- `site/tools/test-examples.cjs` (Chromium e2e of every example app and a live panel against a real runtime) and `site/tools/test-scripts.sh`.
+- Docs: [`features/public-website.md`](features/public-website.md), [`commands/site-tools.md`](commands/site-tools.md), [`files/site-publication-rules.md`](files/site-publication-rules.md).
+
+### Changed
+- `gen source` may show `site/tools/` files; Visual Lab groups renamed to match the scenes.
+
+### Evidence
+- Example apps + live panel, 7/7 checks: [`2026-12-01_154742Z_site_4dd58e5`](../HistoryTest/runs/2026-12-01_154742Z_site_4dd58e5/RUN.md). Scripts: [`2026-12-01_154839Z_site_4dd58e5`](../HistoryTest/runs/2026-12-01_154839Z_site_4dd58e5/RUN.md). Build and check, 0 problems: [`2026-12-01_154851Z_site_4dd58e5`](../HistoryTest/runs/2026-12-01_154851Z_site_4dd58e5/RUN.md).
+- osv-scanner and npm audit, 0 vulnerabilities: [`2026-12-01_155144Z_security-scan_4dd58e5`](../HistoryTest/runs/2026-12-01_155144Z_security-scan_4dd58e5/RUN.md). gitleaks, one false positive (a script name): [`2026-12-01_155249Z_security-scan_4dd58e5`](../HistoryTest/runs/2026-12-01_155249Z_security-scan_4dd58e5/RUN.md).
 
 ## 2026-12-01 - Desktop Runtime > Sessions tab (RCR-13 part 1)
 

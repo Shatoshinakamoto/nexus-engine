@@ -1,0 +1,1050 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>08. Security and supply chain · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="08. Security and supply chain">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script src="../../../assets/theme.js"></script>
+</head>
+<body data-root="../../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../../learn/index.html">Learn</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Examples</a><a href="../../../lab/index.html">Visual Lab</a><a href="../../../api/index.html">API</a><a href="../../../reference/index.html" aria-current="true">Reference</a><a href="../../../roadmap/index.html">Roadmap</a><a href="../../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../../reference/specs/index.html">Specifications (8)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">14</span></summary><ul><li><a href="../../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">12</span></summary><ul><li><a href="../../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html" aria-current="page">08. Security and supply chain</a></li><li><a href="../../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>08. Security and supply chain</span></p>
+<article class="content prose">
+<h1 id="08-security-and-supply-chain">08. Security and supply chain</h1>
+<p><strong>Status:</strong> plan (docs only), 2026-11-23, refreshed 2026-11-28 (<code>UNX-DOC-06</code>). No control described here is implemented by this change. This page sets the rules before anything is built.</p>
+<p><strong>Refresh note (2026-11-28, <code>UNX-DOC-06</code>):</strong> the advisory tables in section 4 and the live dependency check in section 9 were re-dated to the 2026-11-24 re-check (the <code>memmap2</code> RUSTSEC-2026-0186 advisory was re-checked against OSV on 2026-11-24 and the pinned 0.9.12 is not affected). The newest PyPI releases noted in section 4.5 (LLaMA-Factory 0.9.5, Datasets 5.2.0) and the OSV query results are dated 2026-11-24. No rule was added or removed by this refresh; the changes noted are the date correction and the confirmation that the advisory queries and the <code>memmap2</code> re-check are current as of 2026-11-24.</p>
+<p>Back to the <a href="readme.html">plan overview</a>. Evidence labels <strong>[R]</strong>, <strong>[L]</strong>, <strong>[K]</strong>, <strong>[P]</strong> are explained there.</p>
+<p>Opening files made by strangers is the riskiest thing this plan asks NEXUS to do. Model files are downloaded from public hubs, they are large, their parsers are complicated, and the tools around them have a long record of flaws. This page turns that record into rules.</p>
+<p>Nothing on this page is a compliance claim. Following these rules does not make a system compliant with any standard; that takes a formal assessment.</p>
+<hr>
+<h2 id="1-what-is-being-protected">1. What is being protected</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Asset</th>
+<th>Why it matters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The user's machine and files</td>
+<td>A model file or a backend must never be a way to run code or to read or write outside its lane.</td>
+</tr>
+<tr>
+<td>The user's models</td>
+<td>Large, slow to replace, sometimes private. Must not be corrupted, silently swapped or leaked.</td>
+</tr>
+<tr>
+<td>The user's content</td>
+<td>Prompts, documents, images, recordings of their voice. Stays local unless they send it somewhere.</td>
+</tr>
+<tr>
+<td>The meaning of a tag</td>
+<td>If a badge says &quot;verified&quot; or &quot;signed&quot;, that has to be true.</td>
+</tr>
+<tr>
+<td>Other people</td>
+<td>Generated voices and images can impersonate or harm people who never used the software.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-where-trust-changes-hands">2. Where trust changes hands</h2>
+<figure class="diagram"><a class="only-dark" href="../../../diagrams/8d500d7c772cc812-dark.svg" title="Open the diagram at full size"><img src="../../../diagrams/8d500d7c772cc812-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../../diagrams/8d500d7c772cc812-light.svg" title="Open the diagram at full size"><img src="../../../diagrams/8d500d7c772cc812-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Boundary</th>
+<th>What crosses it</th>
+<th>Treated as</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hub or web to disk</td>
+<td>Downloaded files, model cards</td>
+<td>Untrusted</td>
+</tr>
+<tr>
+<td>File to inspector</td>
+<td>Bytes, metadata, names, templates</td>
+<td>Untrusted</td>
+</tr>
+<tr>
+<td>Inspector to store</td>
+<td>Tag Records, digests</td>
+<td>Checked data</td>
+</tr>
+<tr>
+<td>Store to backend</td>
+<td>Model bytes handed to a foreign engine</td>
+<td>Untrusted for the engine, so the engine is isolated</td>
+</tr>
+<tr>
+<td>Store to converter</td>
+<td>Unsafe formats</td>
+<td>Untrusted, handled only inside a sandbox</td>
+</tr>
+<tr>
+<td>Client to runtime</td>
+<td>Requests, uploads</td>
+<td>Untrusted</td>
+</tr>
+<tr>
+<td>Backend to runtime</td>
+<td>Generated text, images, audio</td>
+<td>Untrusted until validated</td>
+</tr>
+<tr>
+<td>Runtime to desktop</td>
+<td>Display strings</td>
+<td>Encoded for display</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>What an attacker controls:</strong> every byte of a model file, its name, its metadata, its chat template, its model card, its external references, an archive's member names, the content of a download, requests to an exposed API, and files given to a media endpoint.</p>
+<hr>
+<h2 id="3-threats-by-category">3. Threats by category</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Category</th>
+<th>Example in this plan</th>
+<th>Main rules</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Spoofing</td>
+<td>A file claims to be a known model or carries a forged signature; a look-alike download site; a file valid as two formats; a replaced backend binary; a local process posing as a backend</td>
+<td><code>UNX-SR-02</code>, <code>UNX-SR-06</code>, <code>UNX-SR-07</code>, <code>UNX-SR-09</code>, <code>UNX-SR-12</code>, <code>UNX-SR-16</code></td>
+</tr>
+<tr>
+<td>Tampering</td>
+<td>A model is altered after download; a linked file is swapped; an old tool drops the extension; an older signed generation is put back (rollback); the extension is removed on purpose (downgrade); a path or archive name in a file points outside its folder; a dependency is replaced</td>
+<td><code>UNX-SR-04</code>, <code>UNX-SR-06</code>, <code>UNX-SR-14</code>, <code>UNX-SR-15</code></td>
+</tr>
+<tr>
+<td>Repudiation</td>
+<td>Nobody can say who added a component or which backend produced an output</td>
+<td><code>UNX-SR-17</code>, growth ledger</td>
+</tr>
+<tr>
+<td>Information disclosure</td>
+<td>Local paths in metadata; memory disclosed by a parser bug; a hub lookup revealing what the user owns</td>
+<td><code>UNX-SR-03</code>, <code>UNX-SR-11</code>, <code>UNX-SR-12</code></td>
+</tr>
+<tr>
+<td>Denial of service</td>
+<td>Header bombs, archive bombs, runaway generation jobs</td>
+<td><code>UNX-SR-03</code>, job limits</td>
+</tr>
+<tr>
+<td>Elevation of privilege</td>
+<td>Code execution through unpickling, templates, custom operators, extensions or a parser overflow; a web page driving the local API through the user's browser; model-card text read as instructions by an agent</td>
+<td><code>UNX-SR-01</code>, <code>UNX-SR-05</code>, <code>UNX-SR-07</code>, <code>UNX-SR-08</code>, <code>UNX-SR-11</code></td>
+</tr>
+<tr>
+<td>Poisoning and leakage through production</td>
+<td>A poisoned dataset, adapter or merge ingredient plants a trigger that a fixed evaluation does not reveal, and a merge carries it into the result <strong>[K]</strong>; a model fine-tuned on a small private set reproduces personal data from it <strong>[K]</strong>; a trainer checkpoint carries pickle <strong>[L]</strong> (Transformers <code>trainer.py</code>, https://raw.githubusercontent.com/huggingface/transformers/main/src/transformers/trainer.py, read 2026-11-24); a training web UI is reachable from the network</td>
+<td><code>UNX-SR-20</code> to <code>UNX-SR-25</code></td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="4-what-real-advisories-teach">4. What real advisories teach</h2>
+<p>Every id in this section was returned by a live query to the OSV database on 2026-11-23, and every severity vector is copied from that record. Exploit-prediction scores (EPSS) come from the FIRST interface: the first set on 2026-11-23, the rest added on 2026-11-24 from the scores published for 2026-11-23. Ids recalled from memory that the database did not return were left out.</p>
+<p><strong>Known Exploited Vulnerabilities check [L]:</strong> the CISA catalogue of 2026-11-23 (version 2026.11.23, 1792 entries) lists none of the ids below, and no entry names Ollama, ComfyUI, Gradio, Open WebUI, Hugging Face, PyTorch, ONNX, Keras, llama.cpp, vLLM, AnythingLLM or LM Studio. Neighbouring AI tooling is in the catalogue (workflow builders, a model gateway, an experiment tracker, a cluster framework), which shows that this class of software is being attacked in practice.</p>
+<h3 id="41-model-stores-and-management-apis">4.1 Model stores and management APIs</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Product</th>
+<th>What went wrong</th>
+<th>Severity vector</th>
+<th>EPSS</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CVE-2024-37032</td>
+<td>Ollama before 0.1.34</td>
+<td>The digest format was not validated when building a model path</td>
+<td><code>CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H</code></td>
+<td>0.896 (99.8th percentile)</td>
+<td><code>UNX-SR-04</code></td>
+</tr>
+<tr>
+<td>CVE-2026-7020</td>
+<td>Ollama up to 0.20.2</td>
+<td>Path traversal in digest-to-path during model transfer</td>
+<td><code>CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:N/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N/E:P</code></td>
+<td>0.009</td>
+<td><code>UNX-SR-04</code></td>
+</tr>
+<tr>
+<td>CVE-2024-45436</td>
+<td>Ollama before 0.1.47</td>
+<td>ZIP members extracted outside the parent folder</td>
+<td><code>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:N</code></td>
+<td>0.026</td>
+<td><code>UNX-SR-04</code></td>
+</tr>
+<tr>
+<td>CVE-2025-63389</td>
+<td>Ollama up to 0.12.3</td>
+<td>Management endpoints without authentication</td>
+<td><code>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H</code></td>
+<td>0.008</td>
+<td><code>UNX-SR-08</code></td>
+</tr>
+<tr>
+<td>CVE-2026-115917</td>
+<td>vLLM before 0.32.0</td>
+<td>Permissive default cross-origin rules</td>
+<td><code>CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:C/C:L/I:N/A:N</code></td>
+<td>0.003 (23rd percentile) <strong>[L]</strong> 2026-11-24</td>
+<td><code>UNX-SR-08</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The same mistake, a digest used as a path, was reported in the same product in 2024 and again in 2026. A rule that is only applied once does not hold.</p>
+<h3 id="42-parsers-for-safe-formats">4.2 Parsers for &quot;safe&quot; formats</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Product</th>
+<th>What went wrong</th>
+<th>Severity vector</th>
+<th>EPSS</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CVE-2026-7482</td>
+<td>Ollama before 0.17.1</td>
+<td>Heap out-of-bounds read while parsing GGUF tensors, disclosing process memory to remote callers</td>
+<td><code>CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:N/VA:H/SC:N/SI:N/SA:N/AU:Y/R:A/V:D/RE:L/U:Red</code></td>
+<td>0.071</td>
+<td><code>UNX-SR-03</code></td>
+</tr>
+<tr>
+<td>CVE-2025-49847</td>
+<td>llama.cpp before b5662</td>
+<td>Buffer overflow from a malicious GGUF</td>
+<td><code>CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H</code></td>
+<td>0.006</td>
+<td><code>UNX-SR-03</code></td>
+</tr>
+<tr>
+<td>CVE-2025-62608</td>
+<td>MLX</td>
+<td>Heap overflow in its loader</td>
+<td><code>CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:N/VA:L/SC:N/SI:N/SA:N/E:P</code></td>
+<td>0.006</td>
+<td><code>UNX-SR-03</code></td>
+</tr>
+<tr>
+<td>CVE-2025-62609</td>
+<td>MLX before 0.29.4</td>
+<td>Wild pointer dereference in its GGUF loader</td>
+<td><code>CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:L/SC:N/SI:N/SA:N/E:P</code></td>
+<td>0.004 (35th percentile) <strong>[L]</strong> 2026-11-24</td>
+<td><code>UNX-SR-03</code></td>
+</tr>
+<tr>
+<td>CVE-2022-25882</td>
+<td>onnx before 1.13.0</td>
+<td>External-data field pointing outside the model folder</td>
+<td><code>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N/E:P</code></td>
+<td>0.017</td>
+<td><code>UNX-SR-04</code></td>
+</tr>
+<tr>
+<td>CVE-2024-27318</td>
+<td>onnx up to 1.15.0</td>
+<td>The same again, bypassing the earlier fix</td>
+<td><code>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N</code></td>
+<td>0.012</td>
+<td><code>UNX-SR-04</code></td>
+</tr>
+<tr>
+<td>CVE-2026-49114</td>
+<td>onnx before 1.21.0</td>
+<td>Following symbolic links and path traversal leading to arbitrary file write</td>
+<td><code>CVSS:4.0/AV:L/AC:L/AT:N/PR:N/UI:A/VC:N/VI:H/VA:H/SC:N/SI:N/SA:N</code></td>
+<td>0.002 (5th percentile) <strong>[L]</strong> 2026-11-24</td>
+<td><code>UNX-SR-04</code></td>
+</tr>
+<tr>
+<td>CVE-2026-115922</td>
+<td>onnx before 1.22.0</td>
+<td>Denial of service through unchecked expansion of packed tensors</td>
+<td><code>CVSS:3.1/AV:L/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H</code></td>
+<td>0.001 (3rd percentile) <strong>[L]</strong> 2026-11-24</td>
+<td><code>UNX-SR-03</code></td>
+</tr>
+<tr>
+<td>CVE-2026-63632</td>
+<td>onnx before 1.22.0</td>
+<td>Heap over-read in a version converter</td>
+<td><code>CVSS:3.1/AV:L/AC:L/PR:N/UI:R/S:U/C:N/I:N/A:L</code></td>
+<td>0.002 (6th percentile) <strong>[L]</strong> 2026-11-24</td>
+<td><code>UNX-SR-03</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>A data-only format is only as safe as its parser. GGUF, ONNX and <code>.npy</code> cannot carry code by design, and their parsers still had memory-safety and path flaws that an attacker could use; none of these ids is in the known-exploited catalogue <strong>[L]</strong>. Row: &quot;| CVE-2025-62608 | MLX before 0.29.4 | Out-of-bounds heap read of 13 bytes in its NumPy <code>.npy</code> loader | (vector unchanged) | 0.006 | <code>UNX-SR-03</code> |&quot;</p>
+<h3 id="43-code-carrying-formats-and-their-guards">4.3 Code-carrying formats and their guards</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Product</th>
+<th>What went wrong</th>
+<th>Severity vector</th>
+<th>EPSS</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CVE-2025-32434</td>
+<td>PyTorch up to 2.5.1</td>
+<td>Loading with the weights-only safeguard still led to remote code execution</td>
+<td><code>CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N</code></td>
+<td>0.024</td>
+<td><code>UNX-SR-01</code></td>
+</tr>
+<tr>
+<td>CVE-2026-24747</td>
+<td>PyTorch before 2.10.0</td>
+<td>Remote code execution through untrusted checkpoint files</td>
+<td><code>CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H</code></td>
+<td>0.008</td>
+<td><code>UNX-SR-01</code></td>
+</tr>
+<tr>
+<td>CVE-2026-4538</td>
+<td>PyTorch</td>
+<td>Deserialisation flaw when loading exported programs</td>
+<td><code>CVSS:4.0/AV:L/AC:L/AT:N/PR:L/UI:N/VC:L/VI:L/VA:L/SC:N/SI:N/SA:N/E:P</code></td>
+<td>0.003 (21st percentile) <strong>[L]</strong> 2026-11-24</td>
+<td><code>UNX-SR-01</code></td>
+</tr>
+<tr>
+<td>CVE-2024-3660</td>
+<td>Keras before 2.13</td>
+<td>Arbitrary code injection through model files</td>
+<td><code>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H</code></td>
+<td>0.017</td>
+<td><code>UNX-SR-01</code></td>
+</tr>
+<tr>
+<td>CVE-2025-1550</td>
+<td>Keras</td>
+<td>Code execution through a crafted model configuration</td>
+<td><code>CVSS:4.0/AV:L/AC:L/AT:P/PR:L/UI:A/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H</code></td>
+<td>0.026</td>
+<td><code>UNX-SR-01</code></td>
+</tr>
+<tr>
+<td>CVE-2026-12481</td>
+<td>Keras</td>
+<td>Deserialisation of untrusted data</td>
+<td><code>CVSS:3.0/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H</code></td>
+<td>0.007 (55th percentile) <strong>[L]</strong> 2026-11-24</td>
+<td><code>UNX-SR-01</code></td>
+</tr>
+<tr>
+<td>PYSEC-2026-3634 (CVE-2026-12484)</td>
+<td>Keras (the record's ranges say fixed in 3.12.3 and 3.15.0, while its text names 3.15.0 as affected; treat 3.15.0 as affected until this is resolved)</td>
+<td>A wrapper layer can load unsafe pickle data</td>
+<td><code>CVSS:3.0/AV:L/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H</code></td>
+<td>0.003 (24th percentile), scored under the CVE alias <strong>[L]</strong> 2026-11-24</td>
+<td><code>UNX-SR-01</code></td>
+</tr>
+<tr>
+<td>CVE-2026-9335</td>
+<td>Keras</td>
+<td>External links in HDF5 files not handled</td>
+<td><code>CVSS:3.0/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:N/A:N</code></td>
+<td>0.008 (56th percentile) <strong>[L]</strong> 2026-11-24</td>
+<td><code>UNX-SR-04</code></td>
+</tr>
+<tr>
+<td>CVE-2026-12570</td>
+<td>Keras</td>
+<td>Denial of service through HDF5 shape bombs</td>
+<td><code>CVSS:3.0/AV:L/AC:L/PR:N/UI:R/S:U/C:N/I:N/A:H</code></td>
+<td>0.002 (9th percentile) <strong>[L]</strong> 2026-11-24</td>
+<td><code>UNX-SR-03</code></td>
+</tr>
+<tr>
+<td>CVE-2026-12482</td>
+<td>Keras</td>
+<td>Path traversal through symbolic-link names in archives</td>
+<td><code>CVSS:3.0/AV:N/AC:H/PR:N/UI:R/S:U/C:N/I:L/A:N</code></td>
+<td>0.003 (27th percentile) <strong>[L]</strong> 2026-11-24</td>
+<td><code>UNX-SR-04</code></td>
+</tr>
+<tr>
+<td>CVE-2023-6730, CVE-2023-7018</td>
+<td>Transformers</td>
+<td>Deserialisation of untrusted data</td>
+<td><code>CVSS:3.0/AV:N/AC:L/PR:L/UI:R/S:C/C:H/I:H/A:H</code> and <code>CVSS:3.0/AV:N/AC:L/PR:N/UI:R/S:C/C:H/I:H/A:H</code></td>
+<td>0.009 (61st percentile) and 0.007 (55th percentile) <strong>[L]</strong> 2026-11-24</td>
+<td><code>UNX-SR-01</code></td>
+</tr>
+<tr>
+<td>CVE-2024-11392, CVE-2024-11393, CVE-2024-11394</td>
+<td>Transformers</td>
+<td>Code execution through deserialisation in three model loaders</td>
+<td><code>CVSS:3.0/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H</code> for the first, <code>CVSS:3.0/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H</code> for the other two</td>
+<td>0.077 (95th percentile), 0.033 (89th) and 0.027 (86th), in the order of the ids <strong>[L]</strong> 2026-11-24</td>
+<td><code>UNX-SR-01</code></td>
+</tr>
+<tr>
+<td>CVE-2026-80047</td>
+<td>Transformers</td>
+<td>Remote code written to disk before the consent check</td>
+<td><code>CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H</code></td>
+<td>0.001</td>
+<td><code>UNX-SR-01</code></td>
+</tr>
+<tr>
+<td>CVE-2026-9856</td>
+<td>Transformers</td>
+<td>Path traversal through chat-template names when saving</td>
+<td><code>CVSS:3.0/AV:N/AC:L/PR:N/UI:R/S:U/C:N/I:H/A:L</code></td>
+<td>0.005</td>
+<td><code>UNX-SR-04</code>, <code>UNX-SR-05</code></td>
+</tr>
+<tr>
+<td>CVE-2026-44513, CVE-2026-44827</td>
+<td>Diffusers before 0.38.0</td>
+<td>Bypasses of the custom-code safeguard</td>
+<td><code>CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H</code> (both)</td>
+<td>0.011 and 0.007</td>
+<td><code>UNX-SR-01</code></td>
+</tr>
+<tr>
+<td>CVE-2026-45804</td>
+<td>Diffusers</td>
+<td>Time-of-check bypass of the same safeguard</td>
+<td><code>CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:H/I:H/A:H</code></td>
+<td>0.004</td>
+<td><code>UNX-SR-01</code></td>
+</tr>
+<tr>
+<td>CVE-2025-1716, CVE-2025-1889, CVE-2025-1944, CVE-2025-1945</td>
+<td>picklescan</td>
+<td>Four ways past the scanner: an unlisted call, non-standard file extensions, and two ZIP tricks</td>
+<td><code>CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:P/VC:N/VI:L/VA:N/SC:N/SI:N/SA:N</code> for the first two; <code>CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:P/VC:N/VI:L/VA:L/SC:N/SI:L/SA:L</code> for the last two</td>
+<td>0.017 (78th percentile), 0.004 (34th), 0.003 (27th) and 0.006 (47th), in the order of the ids <strong>[L]</strong> 2026-11-24</td>
+<td><code>UNX-SR-01</code>, <code>UNX-SR-02</code></td>
+</tr>
+<tr>
+<td>CVE-2026-56315</td>
+<td>picklescan before 1.0.4</td>
+<td>Code execution through standard-library modules the scanner did not block</td>
+<td><code>CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N</code></td>
+<td>0.011 (68th percentile) <strong>[L]</strong> 2026-11-24</td>
+<td><code>UNX-SR-01</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The safeguards themselves keep failing: the restricted loader, safe mode, the custom-code switch, the scanner. The OSV database holds 92 advisories for the scanner alone <strong>[L]</strong>. The conclusion for NEXUS is not &quot;use a better scanner&quot;. It is &quot;do not load these formats where it matters&quot;.</p>
+<h3 id="44-templates-helper-processes-and-extensions">4.4 Templates, helper processes and extensions</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Product</th>
+<th>What went wrong</th>
+<th>Severity vector</th>
+<th>EPSS</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CVE-2024-34359</td>
+<td>llama-cpp-python</td>
+<td>Template injection through a chat template stored in model metadata, leading to code execution</td>
+<td><code>CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:H/I:H/A:H</code></td>
+<td>0.260</td>
+<td><code>UNX-SR-05</code></td>
+</tr>
+<tr>
+<td>CVE-2024-42479</td>
+<td>llama.cpp before b3561</td>
+<td>Write-what-where in its remote procedure server</td>
+<td><code>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H</code></td>
+<td>0.026 (86th percentile) <strong>[L]</strong> 2026-11-24</td>
+<td><code>UNX-SR-07</code></td>
+</tr>
+<tr>
+<td>CVE-2026-115912</td>
+<td>vLLM before 0.32.0</td>
+<td>A forged shared-memory handle reaches an unpickling call in a worker</td>
+<td><code>CVSS:3.1/AV:N/AC:H/PR:L/UI:N/S:U/C:H/I:H/A:H</code></td>
+<td>0.005 (47th percentile) <strong>[L]</strong> 2026-11-24</td>
+<td><code>UNX-SR-07</code></td>
+</tr>
+<tr>
+<td>CVE-2026-115915</td>
+<td>vLLM before 0.32.0</td>
+<td>An untrusted image format handed to an external renderer gives denial of service or code execution</td>
+<td><code>CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H</code></td>
+<td>0.007 (52nd percentile) <strong>[L]</strong> 2026-11-24</td>
+<td><code>UNX-SR-13</code></td>
+</tr>
+<tr>
+<td>CVE-2026-115913</td>
+<td>vLLM before 0.32.0</td>
+<td>One maximum-length audio input exhausts memory</td>
+<td><code>CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:H</code></td>
+<td>0.003 (27th percentile) <strong>[L]</strong> 2026-11-24</td>
+<td><code>UNX-SR-03</code></td>
+</tr>
+<tr>
+<td>CVE-2024-21574</td>
+<td>ComfyUI extension manager</td>
+<td>An unvalidated package field on a custom-node install endpoint leads to code execution</td>
+<td><code>CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H</code></td>
+<td>0.011</td>
+<td><code>UNX-SR-01</code>, <code>UNX-SR-08</code></td>
+</tr>
+<tr>
+<td>CVE-2024-21575</td>
+<td>A ComfyUI node pack</td>
+<td>Path traversal through an uploaded file name</td>
+<td><code>CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:H/VA:N/SC:N/SI:H/SA:N</code></td>
+<td>0.010 (64th percentile) <strong>[L]</strong> 2026-11-24</td>
+<td><code>UNX-SR-04</code></td>
+</tr>
+<tr>
+<td>CVE-2025-52566</td>
+<td>llama.cpp before b5721</td>
+<td>Signed versus unsigned heap overflow in the tokenizer, reached through crafted text input at inference time, not through the model file</td>
+<td><code>CVSS:3.1/AV:L/AC:L/PR:N/UI:R/S:C/C:H/I:H/A:H</code></td>
+<td>0.004 (33rd percentile) <strong>[L]</strong> 2026-11-24</td>
+<td><code>UNX-SR-03</code>, <code>UNX-SR-07</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Also recorded for Ollama <strong>[L]</strong> (OSV and FIRST EPSS, 2026-11-24): CVE-2024-39719 (through 0.3.14, file-existence disclosure through the create route, EPSS 0.042); CVE-2024-39720 (before 0.1.46, a crash from a malformed GGUF, 0.024); CVE-2024-39721 (before 0.1.34, a user-supplied path naming a blocking device hangs the server, 0.027; rule <code>UNX-SR-04</code>); CVE-2024-39722 (before 0.1.46, which files exist exposed through the push route, 0.040); CVE-2025-51471 (0.6.7, an authentication token sent to a host named in the registry's reply, 0.191, 97th percentile; rule <code>UNX-SR-12</code>: credentials go only to the host the user chose); CVE-2025-0312 (up to 0.3.14, null dereference from a crafted GGUF, 0.006). A file-overwrite flaw in an onnx model-download helper is CVE-2024-5187 (<code>CVSS:3.0/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:H/A:H</code>, EPSS 0.012, 68th percentile).</p>
+<h3 id="45-model-production-tools">4.5 Model production tools</h3>
+<p>OSV queries by PyPI package name, 2026-11-24 <strong>[L]</strong>. EPSS and the known-exploited catalogue were not queried for these ids.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Product</th>
+<th>What went wrong</th>
+<th>Severity vector</th>
+<th>EPSS</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GHSA-527m-2xhr-j27g, PYSEC-2026-1573 (CVE-2025-61784)</td>
+<td>LLaMA-Factory before 0.9.4</td>
+<td>Server-side request forgery and local file inclusion in the Chat API</td>
+<td><code>CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:L/A:L</code></td>
+<td>not queried</td>
+<td><code>UNX-SR-08</code>, <code>UNX-SR-24</code></td>
+</tr>
+<tr>
+<td>GHSA-f2f7-gj54-6vpv, PYSEC-2026-1574 (CVE-2025-46567)</td>
+<td>LLaMA-Factory before 0.9.3</td>
+<td>Code execution through unsafe deserialisation in a conversion script</td>
+<td><code>CVSS:3.1/AV:L/AC:L/PR:L/UI:R/S:U/C:H/I:L/A:L</code></td>
+<td>not queried</td>
+<td><code>UNX-SR-20</code></td>
+</tr>
+<tr>
+<td>GHSA-hj3w-wrh4-44vp, PYSEC-2026-1575 (CVE-2024-52803)</td>
+<td>LLaMA-Factory before 0.9.1</td>
+<td>Remote operating-system command injection</td>
+<td><code>CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N</code></td>
+<td>not queried</td>
+<td><code>UNX-SR-24</code></td>
+</tr>
+<tr>
+<td>GHSA-xj56-p8mm-qmxj, PYSEC-2026-1576 (CVE-2025-53002)</td>
+<td>LLaMA-Factory; the record gives last affected 0.9.3 and no fixed version</td>
+<td>Code injection through improper <code>vhead_file</code> safeguards</td>
+<td><code>CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:H/I:L/A:H</code></td>
+<td>not queried</td>
+<td><code>UNX-SR-20</code></td>
+</tr>
+<tr>
+<td>GHSA-379c-qx7v-6h59, PYSEC-2026-3716 (CVE-2026-66007)</td>
+<td>Hugging Face Datasets up to 5.0.0, fixed in 5.0.1</td>
+<td>Path traversal through <code>file_name</code> metadata in folder-based builders</td>
+<td><code>CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:U/C:H/I:N/A:N</code></td>
+<td>not queried</td>
+<td><code>UNX-SR-21</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The newest PyPI releases that day were LLaMA-Factory 0.9.5 and Datasets 5.2.0 <strong>[L]</strong>. Whether 0.9.5 fixes GHSA-xj56-p8mm-qmxj is not confirmed by the record. OSV returned no advisory for the names unsloth, axolotl, trl, peft, torchtune, mlx-lm, mergekit, llmcompressor, gptqmodel, autoawq, optimum, olive-ai, coremltools, exllamav3, gguf, diffusers, simpletuner, piper-tts and musubi-tuner <strong>[L]</strong>. Tools not published on PyPI (llama.cpp, ComfyUI, kohya sd-scripts, OneTrainer, AI Toolkit, Applio, RVC WebUI) were not queried. Transitive dependencies (PyTorch, Transformers, Gradio and others) were not queried here, and no record is not evidence of safety. The current Datasets code refuses dataset loading scripts and <code>trust_remote_code</code> <strong>[L]</strong> (<code>load.py</code>, 2026-11-24); the release in which that started was not confirmed.</p>
+<hr>
+<h2 id="5-the-rules">5. The rules</h2>
+<p>Every task on page 09 must satisfy the rules that apply to it. A rule can only be relaxed by an explicit owner decision recorded in the security log.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Rule</th>
+<th>Weaknesses addressed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>UNX-SR-01</code></td>
+<td><strong>No code from model files.</strong> Nothing in a model file, repository or model card is ever executed, imported or unpickled in the runtime, proxy, desktop or tagger. Formats that require it are refused (<code>UNX-SR-02</code> decides which those are). No extension mechanism that loads third-party code into the trusted processes.</td>
+<td>CWE-502, CWE-94, CWE-829</td>
+</tr>
+<tr>
+<td><code>UNX-SR-02</code></td>
+<td><strong>Bytes decide.</strong> A file is identified by its content. Extension mismatches and files valid as two formats are findings, not conveniences. Every format has a safety class, and the class sets the highest support tier (page 02).</td>
+<td>CWE-436, CWE-434</td>
+</tr>
+<tr>
+<td><code>UNX-SR-03</code></td>
+<td><strong>Bounded parsing.</strong> Sizes, counts, depths and times are capped before reading. Arithmetic on offsets and sizes is checked. Nothing is allocated from an unvalidated length. Pattern matching is linear-time. Parsers are written in a memory-safe language where NEXUS writes them, and fuzzed.</td>
+<td>CWE-125, CWE-787, CWE-190, CWE-400, CWE-770, CWE-409, CWE-1333</td>
+</tr>
+<tr>
+<td><code>UNX-SR-04</code></td>
+<td><strong>Nothing from a file becomes a path unchecked.</strong> Digests are validated as digests before use. External references stay inside the model folder. Links are followed only inside the approved root. Archives are never extracted. Output paths are never built from model-supplied names.</td>
+<td>CWE-22, CWE-59, CWE-73</td>
+</tr>
+<tr>
+<td><code>UNX-SR-05</code></td>
+<td><strong>Templates are untrusted programs.</strong> A chat template from a model is rendered only by a sandboxed engine with no file, network, import or attribute-escape facilities, with size and step limits. Templates are never rendered during tagging.</td>
+<td>CWE-1336, CWE-94</td>
+</tr>
+<tr>
+<td><code>UNX-SR-06</code></td>
+<td><strong>Verify before use.</strong> Directory and blob digests are checked before any offset is trusted or any byte is handed on. A present signature is verified before load, and it counts only if it verifies under a public key in the user's local trust list; a key carried in the file is never a trust anchor. The interface never shows a bare &quot;signed&quot;: it shows &quot;signed by &lt;name in the trust list&gt;&quot;, &quot;signed by an unknown key &lt;fingerprint&gt;&quot; (treated as unsigned by policy), or &quot;signature invalid&quot; (load refused). A revoked or expired key is shown as such and treated as unknown. Adding a key to the trust list is a deliberate user action and a logged security event (<code>UNX-SR-17</code>) <strong>[P]</strong>. An upstream OpenSSF model signature found in a model folder <strong>[L]</strong> (page 02, section 3.9) is verified and kept as provenance evidence for the source files; it does not make NEXUS trust the signer unless the signer's key or identity is in the trust list. Any mismatch stops the operation. Integrity state is always shown.</td>
+<td>CWE-345, CWE-347, CWE-354</td>
+</tr>
+<tr>
+<td><code>UNX-SR-07</code></td>
+<td><strong>Foreign engines are isolated.</strong> Separate process, least privilege, no network by default, read-only model access, resource limits, no listening port, binary checked against a pinned digest before start. No object deserialisation between runtime and backend.</td>
+<td>CWE-250, CWE-502, CWE-668</td>
+</tr>
+<tr>
+<td><code>UNX-SR-08</code></td>
+<td><strong>The local API is closed by default.</strong> Loopback only unless the user changes it. Every request is refused unless its Host header is on an allow-list (by default <code>127.0.0.1</code>, <code>[::1]</code> and <code>localhost</code> with the configured port), which blocks DNS rebinding. A request that carries an Origin header is refused unless the origin is on an allow-list, for every route, not only management ones. No wildcard origins. Management actions (import, delete, compose, convert, install) need a token even on loopback; the desktop app reads a per-install secret from a file only the user can read. Beyond loopback every route needs authorisation and TLS, and exposure beyond loopback is off by default. The token is required on management routes from the first phase in which they exist (<code>UNX-API-06</code> moves to P2). <strong>[P]</strong></td>
+<td>CWE-306, CWE-284, CWE-942, CWE-352</td>
+</tr>
+<tr>
+<td><code>UNX-SR-09</code></td>
+<td><strong>Structure outranks claims.</strong> Declared metadata never overrides structural evidence. Every tag shows its trust level. Only a conformance run produces &quot;verified&quot;.</td>
+<td>CWE-345</td>
+</tr>
+<tr>
+<td><code>UNX-SR-10</code></td>
+<td><strong>Model-supplied text is data.</strong> Names, descriptions, cards and metadata are length-limited, stripped of control and direction-changing characters, encoded for the display context, and never placed where an AI agent would read them as instructions.</td>
+<td>CWE-79, CWE-116, CWE-451, CWE-1427</td>
+</tr>
+<tr>
+<td><code>UNX-SR-11</code></td>
+<td><strong>No local details leak.</strong> Tag Records, composites, exports and logs contain no absolute paths, user names or host names. Trainer metadata is not shown or logged raw.</td>
+<td>CWE-200, CWE-532</td>
+</tr>
+<tr>
+<td><code>UNX-SR-12</code></td>
+<td><strong>Network only on request.</strong> No background lookups. Allow-listed hosts. TLS verification always on. Downloads are verified against a digest before use, and the record states where that digest came from <strong>[P]</strong>: <code>publisher-signed</code> (a signed composite or signed manifest), <code>user-supplied</code> (pasted or from a file the user already trusts), or <code>same-origin</code> (reported by the host that served the bytes; this proves an intact transfer and nothing else, and is shown as such). A partial download is kept outside the store, is never opened by a parser or backend, and enters the store only after the whole-file digest matches. Piece-by-piece verification applies only when a trusted chunk-tree root is known beforehand, for example from a signed composite. No telemetry by default.</td>
+<td>CWE-918, CWE-494, CWE-295</td>
+</tr>
+<tr>
+<td><code>UNX-SR-13</code></td>
+<td><strong>Inputs to and outputs from media pipelines are validated.</strong> Uploaded images, audio and video are decoded only by bounded decoders for an allow-list of formats; no hand-off to external renderers. Outputs are checked for type and size and carry a generation record. Safeguards apply before output is returned.</td>
+<td>CWE-20, CWE-434, CWE-400</td>
+</tr>
+<tr>
+<td><code>UNX-SR-14</code></td>
+<td><strong>Writers are atomic and never harm sources.</strong> Temporary file, flush, atomic rename for whole-file writes; the commit protocol of page 05 for appends; input and output may not be the same file.</td>
+<td>CWE-367, CWE-362</td>
+</tr>
+<tr>
+<td><code>UNX-SR-15</code></td>
+<td><strong>Dependencies are few, pinned and watched.</strong> Exact versions and lockfiles with hashes. A bill of materials per backend. Advisory scans in continuous integration and on a schedule. A known-exploited match is treated as critical.</td>
+<td>CWE-1104, CWE-1395</td>
+</tr>
+<tr>
+<td><code>UNX-SR-16</code></td>
+<td><strong>Keys stay out of files.</strong> No signing key, token or secret in a model file, the repository, a log or a Tag Record. Signing keys live in the operating system's key store or in hardware. Rotation and revocation are designed before the first signature is issued.</td>
+<td>CWE-798, CWE-321, CWE-522</td>
+</tr>
+<tr>
+<td><code>UNX-SR-17</code></td>
+<td><strong>Security events are recorded.</strong> Refusals, integrity and signature failures, policy blocks, backend crashes and exposure changes are logged with time and cause, without sensitive content and with log input sanitised.</td>
+<td>CWE-778, CWE-117</td>
+</tr>
+<tr>
+<td><code>UNX-SR-18</code></td>
+<td><strong>No parser or route without hostile tests.</strong> Each new parser ships with a fuzz target and a corpus of malformed files. Each new route ships with negative tests.</td>
+<td>CWE-20</td>
+</tr>
+<tr>
+<td><code>UNX-SR-19</code></td>
+<td><strong>Files can change under the reader.</strong> Metadata is copied into owned memory with a size cap before parsing, never parsed from a memory mapping. Only weight payloads are mapped, read-only, from files other processes cannot write where the platform allows. Verification and use go through one open handle, never a path checked and then reopened. A fault on a truncated mapping ends a helper backend, not the runtime.</td>
+<td>CWE-367, CWE-362</td>
+</tr>
+<tr>
+<td><code>UNX-SR-20</code></td>
+<td><strong>Production inputs follow the same classes.</strong> Base models, adapters, merge ingredients and calibration sets enter a production job only as S0 data; S2 input is first converted in the sandbox of section 6. Trainer checkpoints (optimizer, scheduler and RNG state written by <code>torch.save</code>, legacy <code>adapter_model.bin</code>, Lightning <code>.ckpt</code>, RVC <code>.pth</code>) are pickle <strong>[L]</strong> and stay S2. A job resumes only from state it saved in safetensors form, or it restarts; a pickle checkpoint is never opened in a trusted process and is never handed to a production backend. A tool must not load one by itself either: resume and auto-resume options in a tool configuration (for example a Trainer <code>resume_from_checkpoint</code>, an Axolotl <code>auto_resume_from_checkpoints</code>, a Lightning <code>ckpt_path</code>) are refused keys unless they name safetensors state this install wrote; a restarted job runs in a new, empty job folder, so a tool cannot pick up pickle files an earlier run wrote; and pickle state a tool writes during a run stays S2 in the job folder and is never offered as a resume point <strong>[K]</strong>. The owner decided on 2026-11-24 that there is no exception for this install's own pickle checkpoints (<code>UNX-D18</code>, in line with <code>UNX-D5</code>): a pickle checkpoint, foreign or own, is refused or converted in the sandbox of section 6. <code>trust_remote_code</code> is always off, and no tool option that runs code from a model or dataset repository is enabled. Recipes and tool configurations are untrusted input, whether imported or sent through <code>UNX-API-16</code>: NEXUS writes the tool's configuration itself from a schema with an allow-list of keys (<code>UNX-DOC-11</code>), and refuses keys that load code or name paths outside the job folder (plugins, custom modules or scripts, template files, DeepSpeed or other configuration paths, any <code>trust_remote_code</code> or <code>allow_*_code</code> option). YAML is read with a safe loader. <strong>[P]</strong></td>
+<td>CWE-502, CWE-94, CWE-829, CWE-20, CWE-367</td>
+</tr>
+<tr>
+<td><code>UNX-SR-21</code></td>
+<td><strong>Datasets are data.</strong> Only data formats enter a job: JSONL, CSV, Parquet, Arrow, plain text, and images, audio and video through the bounded decoders of <code>UNX-SR-13</code>. Dataset loading scripts are never run. Every path named inside a dataset (media columns, <code>file_name</code>, caption sidecars) is checked under <code>UNX-SR-04</code>, and the Datasets library is used at 5.0.1 or later because of GHSA-379c-qx7v-6h59 <strong>[L]</strong>. Decompression and tokenisation are bounded. Dataset archives (zip, tar, WebDataset shards) are not extracted in any trusted process; if they are supported, they are read member by member in the production backend with every member name checked under <code>UNX-SR-04</code>, links refused, and limits on member count, total size and expansion ratio (<code>UNX-SR-03</code>). <strong>[P]</strong></td>
+<td>CWE-22, CWE-502, CWE-409, CWE-20</td>
+</tr>
+<tr>
+<td><code>UNX-SR-22</code></td>
+<td><strong>Licence and consent travel with the output.</strong> Every input's licence is recorded; the output carries the union of every input's restriction flags; inputs whose licences conflict, or a licence NEXUS cannot classify, are shown as a conflict and block export until the user records a decision. Every speech-synthesis and voice-conversion job requires a consent record (section 8), or a recorded statement that the data is a licensed public set with its licence named. Image and video jobs ask the user whether identifiable people are in the data and require consent if yes. Consent records stay local; only their ids enter a production record or an export. <strong>[P]</strong></td>
+<td>CWE-359 for personal data in training sets; licence inheritance is a governance rule with no CWE</td>
+</tr>
+<tr>
+<td><code>UNX-SR-23</code></td>
+<td><strong>Produced models are new and unverified.</strong> An output gets its own digest, provenance <code>local-production</code>, no task or capability tag above the lowest trust of any input (base, adapter, merge ingredient, dataset) and none above <code>declared</code> before a conformance run, so nothing is <code>verified</code> before one (trust is per tag, page 03, section 3); an input from an unknown or untrusted source is named on the component; no inherited signature, and a production record (recipe, tool and version, base and dataset digests, licences, consent ids, evaluation report). Partial outputs never enter the store (<code>UNX-SR-14</code>). Third-party adapters are untrusted components even in safetensors. <strong>[P]</strong></td>
+<td>CWE-345, CWE-1357</td>
+</tr>
+<tr>
+<td><code>UNX-SR-24</code></td>
+<td><strong>Production jobs are isolated and bounded.</strong> Every production tool runs as a production backend under <code>UNX-SR-07</code>: no network during the job (models and datasets are fetched beforehand on request under <code>UNX-SR-12</code>), read-only inputs, writes only to its job folder, caps on disk, memory, GPU memory, wall time and device temperature; where the platform cannot enforce a cap on GPU memory or temperature, the supervisor samples the value and stops the job when it is crossed, and every stop is logged with its cause (<code>UNX-SR-17</code>). Telemetry and experiment trackers are switched off (for example <code>AXOLOTL_DO_NOT_TRACK=1</code>, <code>DO_NOT_TRACK=1</code> <strong>[L]</strong>, and <code>report_to</code> set to none), and the no-network rule enforces this whatever the tool does. A tool's own web UI, API server or public-link feature is never started; a tool that cannot run headless is not offered (<code>UNX-SR-07</code>: no listening port). The backend gets no access to credential stores, Hub tokens or the user's home folder beyond its job folder and read-only inputs. A tool the user installed is offered only after its version is checked against the reviewed pin and its lockfile hashes (<code>UNX-SEC-19</code>); otherwise it is shown as unreviewed and not run. A production job starts only from an explicit user action in the desktop, or from a management-token call that the user confirms; no model output, agent, workflow step or schedule can start, resume or extend one (track2 N10). Installers that pipe a remote script into a shell are never used; tools are installed at pinned versions with hashes (<code>UNX-SR-15</code>). <strong>[P]</strong></td>
+<td>CWE-250, CWE-400, CWE-770, CWE-494, CWE-668</td>
+</tr>
+<tr>
+<td><code>UNX-SR-25</code></td>
+<td><strong>Training data and producer metadata stay private.</strong> Datasets, checkpoints, sample generations and training logs stay local and outside exports. Producer metadata that names folders, captions, prompts, people or machines (<code>ss_dataset_dirs</code>, <code>ss_datasets</code>, <code>ss_tag_frequency</code>, <code>ss_training_comment</code>, <code>quantize.imatrix.file</code>, the ComfyUI <code>prompt</code> and workflow keys, the RVC <code>author</code> field, the mergekit card and <code>mergekit_config.yml</code> model paths, dataset and output paths in training configurations, GGUF <code>general.source.*</code> values that are local paths) <strong>[L]</strong> is stripped or hashed before packing or export. The card of a produced model says that it may reproduce training data. Dataset intake warns when personal data is likely (names, e-mail addresses, faces, voices); a model trained on data marked private is tagged <code>sensitive:trained-on-private-data</code>, and exporting it needs an explicit, logged confirmation. Revoking consent quarantines local outputs; copies already exported cannot be recalled, and the consent step says so. <strong>[P]</strong></td>
+<td>CWE-200, CWE-532, CWE-359</td>
+</tr>
+</tbody>
+</table></div>
+<p>The CWE numbers in rows <code>UNX-SR-01</code> to <code>UNX-SR-19</code> were checked against the names in CWE version 5.0 <strong>[L]</strong> (cwe.mitre.org, 2026-11-24). The numbers in rows <code>UNX-SR-20</code> to <code>UNX-SR-25</code> are <strong>[K]</strong> and were not re-checked against the list.</p>
+<hr>
+<h2 id="6-policy-for-code-carrying-formats">6. Policy for code-carrying formats</h2>
+<p>Owner decision <code>UNX-D5</code>, decided on 2026-11-24 as recommended:</p>
+<ol>
+<li><strong>Recognise</strong> pickle-based and other S2 files by signature and list them, so the user understands what they have.</li>
+<li><strong>Refuse</strong> to open them in any trusted process. The message names the format and the reason in plain words.</li>
+<li><strong>Offer conversion</strong> to safetensors in a sandbox: a separate short-lived process with no network, no access to the user's files beyond the one input and one output, strict memory and time limits, and a restricted tensor extractor in place of a general unpickler. The sandbox is assumed to be breakable; its job is to make a break worthless.</li>
+<li><strong>Treat the result as new.</strong> The converted file gets its own digest, lineage <code>converted</code> from the source digest, provenance <code>local-conversion</code>, and no inherited trust.</li>
+<li><strong>Never rely on a scanner</strong> as the control. Section 4.3 shows why.</li>
+<li>Prefer pointing the user to an already-published safetensors version of the same model when one exists.</li>
+</ol>
+<p>Repositories that require custom code (<code>auto_map</code>, <code>trust_remote_code</code>) are tagged from their declared metadata and structure, and are never executed.</p>
+<hr>
+<h2 id="7-cryptography">7. Cryptography</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Use</th>
+<th>Choice <strong>[P]</strong></th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Content digests, hash trees, root</td>
+<td>SHA-256</td>
+<td>Already used throughout the repository <strong>[R]</strong></td>
+</tr>
+<tr>
+<td>Signatures</td>
+<td>ECDSA P-256 with SHA-256 by default, algorithm identifier stored with each signature</td>
+<td>Owner decision <code>UNX-D4</code> (2026-11-24) kept ECDSA P-256 as the default; Ed25519 is not used without a later explicit yes. FIPS 186-5 approves both ECDSA and EdDSA <strong>[L]</strong> (NIST, 2026-11-24); Ed25519 is simply not on the project's own list today, and whether a given validated module offers it has to be checked for the chosen library (<code>UNX-SEC-04</code>). A post-quantum signature (ML-DSA, FIPS 204 <strong>[L]</strong>) can be added through the identifier.</td>
+</tr>
+<tr>
+<td>Future encryption of blobs</td>
+<td>AES-256-GCM per chunk, not per blob: each fixed-size chunk is its own authenticated message with a unique nonce derived from a per-blob random value and the chunk index, and the chunk index, a final-chunk flag and the blob digest as associated data, so chunks cannot be reordered, dropped or moved between blobs. One GCM message is limited to 2^39 - 256 bits, about 64 GiB <strong>[L]</strong> (NIST SP 800-38D, 2026-11-24), below the blob sizes this plan targets. Keys outside the file.</td>
+<td>Not in the first phases (page 05, section 6.7)</td>
+</tr>
+<tr>
+<td>Session secrets between runtime and backends</td>
+<td>Operating-system random source</td>
+<td>Never a general-purpose random function</td>
+</tr>
+<tr>
+<td>Downloads</td>
+<td>TLS 1.2 or later, 1.3 preferred, certificate verification always on</td>
+<td></td>
+</tr>
+<tr>
+<td>Prohibited</td>
+<td>MD5 and SHA-1 for any integrity purpose, home-made constructions, hard-coded keys or nonces</td>
+<td>Matches the project standards</td>
+</tr>
+<tr>
+<td>External signature interop</td>
+<td>OpenSSF model signatures are verified when checkable and kept as provenance evidence, never as trust anchors; the composite signature stays ECDSA P-256 over the JCS directory root and generation (section 6.6), not the OMS/DSSE manifest form; an export may carry an extra OMS bundle additively</td>
+<td>Recorded for <code>UNX-SEC-16</code> on 2026-11-26; the full comparison (OMS, DDUF, Kitfile/ModelKit and OCI artifacts against Option A) is page 05, section 6.9. A keyless Sigstore identity is an OIDC fact about a publisher, not a local trust anchor: it enters the picture only when the user adds it to the trust list (<code>UNX-SR-06</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Where a deployment requires validated cryptography, the library that verifies signatures must be a validated module. This plan does not choose a library; that is task <code>UNX-SEC-04</code>, and it includes an advisory check of the candidate.</p>
+<hr>
+<h2 id="8-people-content-and-licences">8. People, content and licences</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Topic</th>
+<th>Rule <strong>[P]</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Labelling and consent law</td>
+<td>The legal read of <code>UNX-SEC-15</code> (2026-11-26) is recorded in section 8.1 below: it fixes the engineering gates that follow from EU, China, India and United States law and informs <code>UNX-D10</code>. NEXUS reports the rules; it does not give legal advice.</td>
+</tr>
+<tr>
+<td>Voice cloning</td>
+<td>Off by default. Enabling it requires a consent step that records whose voice it is and that they agreed. Cloned output carries a provenance mark. Components with this ability are tagged <code>sensitive:voice-cloning</code>.</td>
+</tr>
+<tr>
+<td>Likeness and biometrics</td>
+<td>Speaker embeddings and face-identity models are tagged <code>sensitive:</code>. Reference clips and images are user content and stay local.</td>
+</tr>
+<tr>
+<td>Provenance of generated media</td>
+<td>Every output carries a generation record (model digests, pipeline, settings, time). An open content-credentials standard is a candidate for the visible form <strong>[K]</strong>; choosing one is task <code>UNX-SEC-08</code>.</td>
+</tr>
+<tr>
+<td>Content safeguards</td>
+<td>The existing safeguards registry is extended to image, voice and video. Rules that must never be switchable belong in its locked core <strong>[R]</strong>. Owner decision <code>UNX-D10</code> (2026-11-24): safe defaults on and consent for voice cloning; which rules are locked for generated media is chosen before <code>UNX-P4</code>, informed by the legal read of <code>UNX-SEC-15</code>. <strong>Locked set chosen by the owner on 2026-11-28:</strong> only the child-safety block. Every other media rule is a safe default the user can switch off, with a fixed warning naming the legal or security cost (EU AI Act Article 50 marking, non-consensual intimate imagery, consent law, hostile files).</td>
+</tr>
+<tr>
+<td>Model licences</td>
+<td>Licences are shown before download and on every model. A composite shows every licence and the most restrictive flags. NEXUS reports; it does not give legal advice.</td>
+</tr>
+<tr>
+<td>Hub lookups</td>
+<td>Tell the hub which model the user has. Only on request (<code>UNX-D7</code>).</td>
+</tr>
+<tr>
+<td>Trainer metadata</td>
+<td>Can contain the author's folder names and data-set labels. Used for detection, never displayed raw.</td>
+</tr>
+<tr>
+<td>Telemetry</td>
+<td>None by default.</td>
+</tr>
+<tr>
+<td>Training on a person's voice or likeness</td>
+<td>The voice-cloning consent step applies before every speech-synthesis or voice-conversion training job, and before image or video jobs the user marks as containing identifiable people (<code>UNX-SR-22</code>). The record names the person, the purpose and the date. Outputs are tagged <code>sensitive:voice-cloning</code> or <code>sensitive:face-identity</code> and carry the provenance mark. Revoking consent quarantines the outputs (<code>UNX-SEC-18</code>).</td>
+</tr>
+<tr>
+<td>Licences of produced models</td>
+<td>Inherited and never relaxed (<code>UNX-SR-22</code>): an adapter trained on a non-commercial base stays non-commercial, and a dataset licence counts like a model licence.</td>
+</tr>
+<tr>
+<td>Modification records</td>
+<td>The European Commission's question-and-answer page on general-purpose models says that someone who fine-tunes or modifies such a model may become the provider of a new model, with duties limited to the modification, and gives as an indicative criterion modification compute greater than one third of the original model's training compute <strong>[L]</strong> (https://digital-strategy.ec.europa.eu/en/faqs/general-purpose-ai-models-ai-act-questions-answers, page last updated 9 September 2025, read 2026-11-24). On every export of a produced model (<code>UNX-D16</code>) NEXUS generates a record of what was modified and shows that criterion; it does not decide who is a provider and gives no legal advice (<code>UNX-SEC-21</code>).</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="81-the-legal-read-on-labelling-generated-media-and-voice-cloning-consent-unx-sec-15-2026-11-26">8.1 The legal read on labelling generated media and voice-cloning consent (<code>UNX-SEC-15</code>, 2026-11-26)</h3>
+<p><strong>Scope and standing.</strong> This is a research read of the sources listed at the bottom, each fetched on 2026-11-26 and cited with the marker <code>**[L]**</code> like the rest of this page. It is not legal advice, it does not decide who is a provider or deployer under any regime, and every entry here has a shelf life: each item names the date of the state it describes. What it does is fix the engineering gates below, which the owner confirms (or overrules) at the <code>UNX-P4</code> gate alongside the <code>UNX-D10</code> locked-rule choice. The target markets this read covers are the European Union, the United States (federal plus the states with specific statutes), China and India - the regimes the fetched sources name as in force.</p>
+<p><strong>European Union - the machine-readable marking duty is in force.</strong> Article 50 of Regulation (EU) 2024/1689 has been applicable since 2 August 2026 <code>**[L]**</code>: providers of systems that generate synthetic audio, image, video or text must mark outputs in a machine-readable format detectable as artificially generated (50(2)), and deployers must disclose deepfakes clearly, at the latest at first exposure (50(4)); AI-generated text published to inform the public on matters of public interest must be disclosed unless it has had human review and someone holds editorial responsibility. Artistic, creative, satirical or fictional works keep the disclosure duty but may satisfy it in a way that does not hamper the display or enjoyment of the work <code>**[L]**</code>. The Commission and the AI Board have confirmed the Code of Practice on Transparency of AI-Generated Content as adequate for demonstrating compliance and published the final transparency guidelines in July 2026 <code>**[L]**</code>; the Code requires multilayered machine-readable marking, and the Commission's position is that no single current technique satisfies robust, reliable, interoperable and effective simultaneously - so layering is the compliant shape, not a nice-to-have. The marking duty for systems already on the market before 2 August 2026 has a grace period to 2 December 2026 (Digital Omnibus, Regulation (EU) 2026/1744), watermark-detection interoperability lands 2 February 2027, content generated before 2 August 2026 is not marked retroactively, and breaches can draw fines up to 15,000,000 EUR or 3% of worldwide turnover (Article 99) <code>**[L]**</code>. The Commission takes a broad territorial view: posting deepfake content on the globally accessible internet may trigger the deployer duty without any EU-targeting requirement <code>**[L]**</code>.</p>
+<p><strong>China - dual labels since 1 September 2025, enforcement running.</strong> The Measures for Labeling AI-Generated Synthetic Content (CAC with MIIT, the Ministry of Public Security and the National Radio and Television Administration, backed by the mandatory standard GB 45438-2025) require <em>explicit</em> labels a person can see or hear - text watermarks, image and video corner marks, voice or rhythm patterns for audio and virtual scenes - and <em>implicit</em> labels in file metadata carrying the provider's name or code and a content number, so provenance survives copying and screenshots <code>**[L]**</code>. Platforms must verify and re-label distributed content and users must declare synthetic content when they publish it. Enforcement has run since November 2025, with apps ordered to correct or taken offline for missing labels and skipped security assessment; cases published 15 September 2026 ordered a generative AI mini program offline for having no explicit labels, no implicit metadata labels and no labels on exported content <code>**[L]**</code>.</p>
+<p><strong>India - labelling plus no-removal for intermediaries since 20 February 2026.</strong> The IT Rules amendments define &quot;synthetically generated information&quot; (AI-created or AI-altered audio, visual or audio-visual content that appears real; good-faith editing and accessibility uses excluded) and put the duty on intermediaries that enable the creation or spread of synthetic content: label clearly and, where technically feasible, embed persistent metadata or provenance markers; do not enable anyone to modify, hide or remove those markers. Significant social media intermediaries (over five million registered users in India) must additionally ask users to declare whether content is synthetic and verify the answer <code>**[L]**</code>.</p>
+<p><strong>United States - voice-cloning consent is a state patchwork; two federal acts moved in 2026.</strong> There is no federal voice right yet: the NO FAKES Act (S. 4591) was advanced unanimously by the Senate Judiciary Committee on 18 June 2026 and remains a bill <code>**[L]**</code>. Tennessee's ELVIS Act (in force 1 July 2024) is the template: voice joins name and likeness as a property right, covering both an actual recorded voice and a readily identifiable simulation, with civil remedies and criminal exposure, no public-figure carve-out, protection extending to estates, and liability reaching distributors and tooling whose primary purpose is producing a particular person's voice without authorisation <code>**[L]**</code>. California's Civil Code 3344 with AB 2602 (contract terms for digital replicas) and AB 1836 (deceased personalities), Washington SSB 5886 (11 June 2026), Arkansas Act 159 (25 February 2025), Pennsylvania Act 35 of 2025 (the crime of &quot;digital forgery&quot;) and New York's statutory right of publicity (2025) are the state statutes the fetched sources name as specific to voice or digital likeness; seventeen-plus states have related bills <code>**[L]**</code>. Federal: the TAKE IT DOWN Act (signed 2026) obliges platforms to remove non-consensual intimate AI-generated content within 48 hours of a verified complaint, and the DEFIANCE Act passed the Senate in January 2026 giving victims a federal civil suit <code>**[L]**</code>. The cross-source consent rule: cloning your own voice is lawful; cloning another person requires explicit, written, use-specific consent kept on record - a verbal &quot;yes&quot; is below the bar every source sets; estates control deceased voices; platform terms (Spotify bans unauthorised clones) add contractual layers on top.</p>
+<p><strong>The engineering gates this read fixes (owner confirms at the <code>UNX-P4</code> gate).</strong></p>
+<ol>
+<li><em>Layered marking is a ship gate.</em> Generated-media exports carry machine-readable provenance by default - the metadata layer must survive export - plus the explicit-label surface (visible or audible) as a deployer setting. This follows EU 50(2) as interpreted by the Code (multilayered), China's implicit-label metadata duty and India's persistent-marker duty. The standard choice stays with <code>UNX-SEC-08</code>: the sources converge on C2PA Content Credentials (signed provenance metadata; specification 2.4 in April 2026; a major video platform labels C2PA-carrying uploads automatically) as the candidate, and the <code>.nxm</code> modification record already names files by content digest - the two records stay separate (<code>UNX-SEC-08</code> decides the merge).</li>
+<li><em>No removal or stripping features.</em> India's rules make enabling the modification, hiding or removal of provenance markers its own violation, and China's platform verification duty reads the same direction: NEXUS never ships a &quot;strip the mark&quot; option for generated media, and importing media whose marks were stripped is reported, not penalised.</li>
+<li><em>Voice-cloning consent stays written, per person, per purpose, dated</em> (<code>UNX-SR-22</code>): the ELVIS Act and the California statutes make the written record the defence; verbal consent is refused by the consent step; deceased-voice requests are routed to estate-held rights and refused without them; the outputs stay tagged <code>sensitive:voice-cloning</code> with the provenance mark.</li>
+<li><em>Deployer disclosure is an export flag, default on for photoreal people content</em> (EU 50(4)): the deepfake-disclosure duty belongs to the deployer, so the desktop exposes it as a labelled flag with a documented default rather than deciding it silently.</li>
+<li><em>Assistive edits are not marked as generated</em> (EU 50(2) exception): standard editing that does not substantially change the input - the Commission's final guidelines add translations to the exempt set, while summaries and substantive rewrites stay marked - so the export pipeline distinguishes edit-assist outputs from generative ones and marks accordingly.</li>
+</ol>
+<p><strong>Sources</strong> (all read 2026-11-26): the Faegre Drinker summary of the final Commission guidelines and Code of Practice (faegredrinker.com, July 2026); the Article 50 explainers at presenc.ai, deepfakedetector.ai and regulatoryai.eu (August-September 2026, application dates and fines); latenteast.com on China's labeling Measures and the CAC enforcement cases (August 2026); artificialintelligenceregulations.com's China jurisdiction tracker (November 2026); raghavrhanda.com's cross-market labelling overview including the India IT Rules amendment (October 2026); metavert.io on C2PA 2.4 and platform implementation (October 2026); rinzara.com, boulevardai.app, voxbooster.com, spirelight.ai and cognitivefuture.ai on the ELVIS Act, the state statutes, the NO FAKES Act status and the consent rule (June-October 2026). Primary texts (EUR-Lex 2024/1689, the CAC measures, the state acts) are cited through these summaries; the owner's counsel reads the primary texts at the <code>UNX-P4</code> gate.</p>
+<hr>
+<h2 id="9-dependencies-and-how-the-live-check-was-done">9. Dependencies and how the live check was done</h2>
+<p><strong>This change adds no dependency.</strong> It adds documentation only.</p>
+<p><strong>Existing dependency checked because the plan relies on memory mapping:</strong> <code>memmap2</code> is pinned at 0.9.12 in <code>Cargo.lock</code> <strong>[R]</strong>. Advisory RUSTSEC-2026-0186 (unchecked pointer offset in the advise-range and flush-range calls) is fixed in 0.9.11 <strong>[L]</strong> (OSV, re-checked 2026-11-24), so the pinned version is not affected. The advisory does not cover the separate risk of a mapped file being changed by another process; that is rule <code>UNX-SR-19</code>.</p>
+<p><strong>Candidates named in this plan</strong> were looked up by package name in the OSV database on 2026-11-23. Counts are on page 06, section 6.1. &quot;No record&quot; for a package name is not evidence of safety, and every candidate needs a full review, a pinned version and a scanner run when it is actually proposed (task <code>UNX-SEC-06</code>).</p>
+<p><strong>To repeat the check:</strong></p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># One advisory by id (replace the id).</span>
+curl -sS <span class="hljs-string">&quot;https://api.osv.dev/v1/vulns/CVE-2024-37032&quot;</span>
+
+<span class="hljs-comment"># All advisories for one package in one ecosystem.</span>
+curl -sS -X POST <span class="hljs-string">&quot;https://api.osv.dev/v1/query&quot;</span> \
+  -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;package&quot;:{&quot;name&quot;:&quot;onnx&quot;,&quot;ecosystem&quot;:&quot;PyPI&quot;}}&#x27;</span>
+
+<span class="hljs-comment"># Known Exploited Vulnerabilities catalogue.</span>
+curl -sS <span class="hljs-string">&quot;https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json&quot;</span>
+
+<span class="hljs-comment"># Exploit-prediction score for one id.</span>
+curl -sS <span class="hljs-string">&quot;https://api.first.org/data/v1/epss?cve=CVE-2024-37032&quot;</span>
+
+<span class="hljs-comment"># Repository scanners, from the repository root.</span>
+cargo audit
+npm audit
+osv-scanner scan <span class="hljs-built_in">source</span> --recursive .
+gitleaks detect --redact</code></pre></div>
+<p>The requests above send only public package names and advisory ids. Nothing about the user or the project is sent.</p>
+<hr>
+<h2 id="10-tests-to-require">10. Tests to require</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>Required before the phase can close</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>UNX-P1</code></td>
+<td>Fuzz targets for every parser; a corpus of malformed and hostile files; tests that no path escapes an approved root; tests that display strings are sanitised; static analysis and dependency scan clean</td>
+</tr>
+<tr>
+<td><code>UNX-P2</code></td>
+<td>Crash-injection tests for the append protocol; digest and signature negative tests; tests that an old reader and an old writer behave as page 05 says; sandbox escape review for the converter</td>
+</tr>
+<tr>
+<td><code>UNX-P3</code></td>
+<td>Isolation tests per backend (no network, no extra file access); authorisation tests for every management route; cross-origin tests; a dynamic scan of the new routes</td>
+</tr>
+<tr>
+<td><code>UNX-P4</code> to <code>UNX-P6</code></td>
+<td>Hostile media inputs for every decoder; resource-limit tests for jobs; safeguard and consent tests</td>
+</tr>
+<tr>
+<td><code>UNX-P9</code></td>
+<td>Hostile datasets (path traversal, loading scripts, pickle members, compression bombs); a foreign checkpoint refused; isolation and no-network tests per production tool; resource-limit and cancel tests; consent and licence-inheritance tests; metadata-hygiene tests on export</td>
+</tr>
+<tr>
+<td>Every phase</td>
+<td>Secret scan, advisory scan with the catalogue check, review of the security log entry</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="11-standards-the-design-aims-at">11. Standards the design aims at</h2>
+<p>Aims, not attestations.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>References</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Secure development (NIST SP 800-218)</td>
+<td>PW.1 design to meet security requirements; PW.4 reuse well-secured software; PW.5 secure coding; PW.7 review; PW.8 test; PS.2 release integrity; RV.1 identify vulnerabilities on an ongoing basis</td>
+</tr>
+<tr>
+<td>Controls (NIST SP 800-53 Rev. 5, titles checked against catalogue release 5.2.0 <strong>[L]</strong> 2026-11-24)</td>
+<td>SI-7 integrity; SI-10 input validation; SI-3 malicious code protection; SC-13 cryptographic protection; SC-12 key management; SC-39 process isolation; SC-7 boundary protection; AC-3 and AC-6 access enforcement and least privilege; CM-7 least functionality; CM-14 signed components; AU-2, AU-3 and AU-10 audit and non-repudiation; RA-5 vulnerability monitoring; SR-3, SR-4 and SR-11 supply chain controls, provenance and component authenticity; SA-11 developer testing</td>
+</tr>
+<tr>
+<td>Application verification (OWASP ASVS 4.0.3 numbering)</td>
+<td>V1 architecture; V5 validation and encoding, including V5.5 deserialisation prevention; V6 stored cryptography; V10 malicious code; V12 files and resources; V14 configuration and dependencies</td>
+</tr>
+<tr>
+<td>API risks (OWASP API Security Top 10, 2023; titles checked <strong>[L]</strong> 2026-11-24)</td>
+<td>API2 broken authentication; API4 unrestricted resource consumption; API5 broken function level authorisation; API8 security misconfiguration</td>
+</tr>
+<tr>
+<td>Language-model application risks (OWASP Top 10 for LLM Applications)</td>
+<td>Prompt injection and supply chain entries <strong>[K]</strong></td>
+</tr>
+<tr>
+<td>Cryptography</td>
+<td>FIPS 140-3 for modules where required; NIST SP 800-57 for key management; FIPS 204 as the candidate post-quantum signature</td>
+</tr>
+<tr>
+<td>Supply chain</td>
+<td>SLSA provenance levels and a software bill of materials in SPDX or CycloneDX form for each backend <strong>[K]</strong></td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="12-sources">12. Sources</h2>
+<p>Live, 2026-11-23:</p>
+<ul>
+<li>OSV database: <code>https://api.osv.dev</code> (ids and severity vectors in section 4, package counts on page 06)</li>
+<li>CISA Known Exploited Vulnerabilities catalogue: <code>https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json</code></li>
+<li>FIRST EPSS interface: <code>https://api.first.org/data/v1/epss</code></li>
+<li>Jan release notes for the trusted-hosts fix (page 06)</li>
+</ul>
+<p>Repository, commit <code>9143454</code>: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/SECURITY-LOG.md" rel="noopener noreferrer" class="src-link"><code>../../SECURITY-LOG.md</code></a>, <a href="../../track2/fourth-mode-safeguards-architecture.html"><code>../../track2/fourth-mode-safeguards-architecture.md</code></a>, <code>Cargo.lock</code>, <code>crates/nexus-ollama/src/nexus_format.rs</code>.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/universal-nxm/08-security-and-supply-chain.md"><code>docs/roadmap/universal-nxm/08-security-and-supply-chain.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../../reference/roadmap/universal-nxm/07-nexus-parity-map.html"><span>Previous</span>07. Parity map: what NEXUS needs to match the field</a><a class="pager-next" href="../../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html"><span>Next</span>09. Roadmap: goals, phases, tasks and decisions</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-what-is-being-protected">1. What is being protected</a></li><li class="toc-l2"><a href="#2-where-trust-changes-hands">2. Where trust changes hands</a></li><li class="toc-l2"><a href="#3-threats-by-category">3. Threats by category</a></li><li class="toc-l2"><a href="#4-what-real-advisories-teach">4. What real advisories teach</a></li><li class="toc-l3"><a href="#41-model-stores-and-management-apis">4.1 Model stores and management APIs</a></li><li class="toc-l3"><a href="#42-parsers-for-safe-formats">4.2 Parsers for "safe" formats</a></li><li class="toc-l3"><a href="#43-code-carrying-formats-and-their-guards">4.3 Code-carrying formats and their guards</a></li><li class="toc-l3"><a href="#44-templates-helper-processes-and-extensions">4.4 Templates, helper processes and extensions</a></li><li class="toc-l3"><a href="#45-model-production-tools">4.5 Model production tools</a></li><li class="toc-l2"><a href="#5-the-rules">5. The rules</a></li><li class="toc-l2"><a href="#6-policy-for-code-carrying-formats">6. Policy for code-carrying formats</a></li><li class="toc-l2"><a href="#7-cryptography">7. Cryptography</a></li><li class="toc-l2"><a href="#8-people-content-and-licences">8. People, content and licences</a></li><li class="toc-l3"><a href="#81-the-legal-read-on-labelling-generated-media-and-voice-cloning-consent-unx-sec-15-2026-11-26">8.1 The legal read on labelling generated media and voice-cloning consent (UNX-SEC-15, 2026-11-26)</a></li><li class="toc-l2"><a href="#9-dependencies-and-how-the-live-check-was-done">9. Dependencies and how the live check was done</a></li><li class="toc-l2"><a href="#10-tests-to-require">10. Tests to require</a></li><li class="toc-l2"><a href="#11-standards-the-design-aims-at">11. Standards the design aims at</a></li><li class="toc-l2"><a href="#12-sources">12. Sources</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../../learn/index.html">Guides</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Example apps</a><a href="../../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../../api/index.html">HTTP API</a><a href="../../../reference/index.html">Documentation</a><a href="../../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../../roadmap/index.html">Roadmap and status</a><a href="../../../reference/project/changelog.html">Changelog</a><a href="../../../gallery/index.html">Screenshots</a><a href="../../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+id: 2026-12-01_155827Z_site_0abba69
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 68.3
+commit: 0abba695740f5907955c4436afd0b0ae88fdbd82
+machine: cloud

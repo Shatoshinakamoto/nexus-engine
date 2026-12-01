@@ -1,0 +1,1388 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02. Model format landscape and support plan · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="02. Model format landscape and support plan">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script src="../../../assets/theme.js"></script>
+</head>
+<body data-root="../../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../../learn/index.html">Learn</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Examples</a><a href="../../../lab/index.html">Visual Lab</a><a href="../../../api/index.html">API</a><a href="../../../reference/index.html" aria-current="true">Reference</a><a href="../../../roadmap/index.html">Roadmap</a><a href="../../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../../reference/specs/index.html">Specifications (8)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">14</span></summary><ul><li><a href="../../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">12</span></summary><ul><li><a href="../../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../../reference/roadmap/universal-nxm/02-model-format-landscape.html" aria-current="page">02. Model format landscape and support plan</a></li><li><a href="../../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>02. Model format landscape and support plan</span></p>
+<article class="content prose">
+<h1 id="02-model-format-landscape-and-support-plan">02. Model format landscape and support plan</h1>
+<p><strong>Status:</strong> plan (docs only), 2026-11-23. Nothing here is implemented.</p>
+<p>Back to the <a href="readme.html">plan overview</a>. Evidence labels <strong>[R]</strong>, <strong>[L]</strong>, <strong>[K]</strong>, <strong>[P]</strong> are explained there.</p>
+<p>This page answers: which model file formats exist, what each one can carry, how dangerous it is to open, how to recognise it, and how far NEXUS should go with it.</p>
+<p>Every signature in section 2 and every parser-facing format layout on this page has been verified against upstream specifications or reference reader sources (<code>UNX-FMT-01</code>, 2026-11-24); descriptive notes that remain general knowledge stay marked <strong>[K]</strong>.</p>
+<hr>
+<h2 id="1-two-scales-used-for-every-format">1. Two scales used for every format</h2>
+<h3 id="11-safety-class-what-the-format-is-able-to-carry">1.1 Safety class: what the format is able to carry</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Class</th>
+<th>Name</th>
+<th>Meaning</th>
+<th>Typical examples</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>S0</strong></td>
+<td>Data only</td>
+<td>Numbers and declarative metadata. A correct parser cannot be told by the file to run code. Parser bugs are still possible, so parsers must be memory-safe, bounded and fuzzed.</td>
+<td>safetensors, GGUF, <code>.npy</code> without object arrays, <code>.nexus</code>, <code>.nxm</code></td>
+</tr>
+<tr>
+<td><strong>S1</strong></td>
+<td>Data plus graph</td>
+<td>The file also describes a computation that an interpreter executes. No arbitrary code by design, but the operator set is large, and files may point at external data or custom operators.</td>
+<td>ONNX, TFLite, OpenVINO IR, Core ML, ExecuTorch</td>
+</tr>
+<tr>
+<td><strong>S2</strong></td>
+<td>Code-carrying</td>
+<td>Loading can run arbitrary code, by design or by normal practice.</td>
+<td>Pickle-based checkpoints, joblib, Keras files with custom layers, repositories that need <code>trust_remote_code</code>, executable bundles, compiled engine libraries</td>
+</tr>
+</tbody>
+</table></div>
+<p>The class belongs to the format, not to a particular file. A harmless pickle file is still S2, because nothing about the file proves it is harmless before it is loaded.</p>
+<h3 id="12-support-tier-how-far-nexus-goes">1.2 Support tier: how far NEXUS goes</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Tier</th>
+<th>Name</th>
+<th>What NEXUS does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>T1</strong></td>
+<td>Native</td>
+<td>Reads the file and runs the model with its own kernels.</td>
+</tr>
+<tr>
+<td><strong>T2</strong></td>
+<td>Passthrough</td>
+<td>Inspects, tags and stores the file, then hands the unchanged bytes to an isolated backend that runs it.</td>
+</tr>
+<tr>
+<td><strong>T3</strong></td>
+<td>Inspect only</td>
+<td>Recognises, tags and lists the file. It can be a linked component of a composite, shown with status &quot;no runtime&quot;.</td>
+</tr>
+<tr>
+<td><strong>T4</strong></td>
+<td>Refuse and explain</td>
+<td>Recognises the file, does not open its contents, says why, and offers a safe conversion route where one exists.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Rules <strong>[P]</strong>:</p>
+<ol>
+<li>S0 formats may reach T1 or T2.</li>
+<li>S1 formats may reach T2, only inside an isolated backend, with external references confined to the model's own folder.</li>
+<li>S2 formats never go above T4 in the main process. A sandboxed, offline converter may turn them into an S0 format; the result is then treated as a new, unsigned, locally produced file (owner decision <code>UNX-D5</code>).</li>
+<li>A file whose bytes do not match its extension is treated by its bytes and the mismatch is reported.</li>
+</ol>
+<hr>
+<h2 id="2-recognising-a-file-by-its-bytes">2. Recognising a file by its bytes</h2>
+<p>Extension is a hint. The table lists what to look at instead. Every row is marked with its verified source (<code>UNX-FMT-01</code>, 2026-11-24).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Format</th>
+<th>Signature to check</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.nexus</code> v1</td>
+<td>First 8 bytes <code>NEXUS\x00\x01\x00</code> <strong>[R]</strong> (<code>crates/nexus-ollama/src/nexus_format.rs</code>)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>.nxm</code> v2</td>
+<td>First 8 bytes <code>NXM\x00\x02\x00\x00\x00</code> <strong>[R]</strong> (<code>crates/nexus-ollama/src/safetensors_nx.rs</code>)</td>
+<td></td>
+</tr>
+<tr>
+<td>GGUF</td>
+<td>First 4 bytes <code>GGUF</code> (<code>0x46554747</code> little-endian), then a 32-bit version <strong>[L]</strong> (<code>ggml</code> <code>docs/gguf.md</code>, <code>llama.cpp</code> <code>constants.py</code>, 2026-11-24)</td>
+<td>Version 3 is current <strong>[L]</strong></td>
+</tr>
+<tr>
+<td>Legacy GGML family</td>
+<td>A 32-bit little-endian magic: <code>ggml</code> = <code>0x67676d6c</code>, so the file starts with bytes <code>6c 6d 67 67</code> (<code>lmgg</code>) <strong>[L]</strong> (<code>ggml.h</code>, 2026-11-24); <code>ggla</code> = <code>0x67676c61</code> for adapters <strong>[L]</strong>; <code>ggmf</code> and <code>ggjt</code> are named in <code>docs/gguf.md</code> as predecessors <strong>[L]</strong>, their exact 32-bit integer constants are <strong>[K]</strong> (not parsed by NEXUS; refused as pre-GGUF legacy)</td>
+<td>Pre-GGUF. Also the container of whisper.cpp model files <strong>[L]</strong>: after the magic come 32-bit fields starting with the vocabulary size (51864, 51865 or 51866). The same unversioned <code>ggml</code> magic was used by the oldest language-model files, so the kind is decided from the fields that follow, with range checks, not from the magic.</td>
+</tr>
+<tr>
+<td>safetensors</td>
+<td>No magic. First 8 bytes are an unsigned 64-bit little-endian length N, followed by N bytes of UTF-8 JSON that must start with <code>{</code> (0x7B) and may end with space padding (0x20) <strong>[L]</strong> (safetensors README and tensor.rs, 2026-11-24)</td>
+<td>Reject an N above a fixed cap before allocating. The reference parser's cap is 100,000,000 bytes <strong>[L]</strong>; the NEXUS cap of 64 MiB (page 04) is stricter, so a valid file with a larger header is reported as &quot;header over NEXUS limit&quot;, not as malformed. <code>__metadata__</code> values are strings only.</td>
+</tr>
+<tr>
+<td>ZIP container</td>
+<td><code>PK\x03\x04</code> at offset 0 <strong>[L]</strong> (the check PyTorch uses, 2026-11-24). The sniffer also looks for an end-of-central-directory record (<code>PK\x05\x06</code>) in the last 64 KiB of every file <strong>[P]</strong>: a file that has one but does not start with <code>PK\x03\x04</code> is reported as a possible polyglot, because general ZIP readers locate an archive from that record <strong>[L]</strong> (torch/serialization.py comment; ZIP APPNOTE 4.3.1)</td>
+<td>Look at member names without extracting <strong>[L]</strong> (PyTorch and Keras sources and a real file, 2026-11-24): a member whose name ends in <code>/data.pkl</code> (it sits one folder down, for example <code>archive/data.pkl</code>) means a PyTorch pickle archive; if <code>constants.pkl</code> or a <code>code/</code> folder is also present it is TorchScript; <code>.npy</code> members mean <code>.npz</code>; <code>config.json</code> plus <code>metadata.json</code> plus <code>model.weights.h5</code> at the root means Keras v3</td>
+</tr>
+<tr>
+<td>Pickle stream</td>
+<td>First byte <code>0x80</code> followed by the protocol number for protocol 2 and later <strong>[L]</strong> (cpython pickle.py, 2026-11-24)</td>
+<td>Older protocols have no reliable signature</td>
+</tr>
+<tr>
+<td>Compressed pickle (joblib)</td>
+<td>A compressor prefix at offset 0: <code>ZF</code>, <code>0x78</code> (zlib), <code>1f 8b</code> (gzip), <code>BZ</code>, <code>fd 37 7a 58 5a</code> (xz), <code>5d 00</code> (lzma), <code>04 22 4d 18</code> (lz4) <strong>[L]</strong> (joblib compressor.py)</td>
+<td>The file is not decompressed. A compressed file with a <code>.pkl</code>, <code>.joblib</code> or <code>.sav</code> name is treated as S2.</td>
+</tr>
+<tr>
+<td>Legacy PyTorch tar checkpoint</td>
+<td>A tar archive (<code>ustar</code> at offset 257) with exact members <code>storages</code>, <code>tensors</code> and <code>pickle</code> <strong>[L]</strong> (<code>pytorch/pytorch</code> <code>torch/serialization.py</code> <code>_load_legacy</code>, read 2026-11-24)</td>
+<td>S2. PyTorch cannot load it in weights-only mode <strong>[L]</strong>.</td>
+</tr>
+<tr>
+<td>HDF5</td>
+<td><code>\x89HDF\r\n\x1a\n</code> (hex 89 48 44 46 0d 0a 1a 0a) at offset 0, or at 512, 1024, 2048 and each further doubling when the file has a user block <strong>[L]</strong> (HDF5 file format specification, 2026-11-24)</td>
+<td>Legacy Keras <code>.h5</code>. The sniffer checks these offsets up to a fixed limit; a signature found at a non-zero offset is reported and the file is flagged as a possible polyglot <strong>[P]</strong>.</td>
+</tr>
+<tr>
+<td>NumPy <code>.npy</code></td>
+<td><code>\x93NUMPY</code>, then a major and a minor version byte, then a length-prefixed header that is a text dictionary with <code>descr</code>, <code>fortran_order</code> and <code>shape</code> <strong>[L]</strong> (numpy format source, 2026-11-24)</td>
+<td>A <code>descr</code> that contains an object type (<code>O</code>) means the data is a pickle and makes the file S2 <strong>[L]</strong>. The header is parsed as data with a size cap (NumPy's own default is 10000 bytes), never evaluated.</td>
+</tr>
+<tr>
+<td>ONNX</td>
+<td>No magic. It is a Protocol Buffers <code>ModelProto</code>: <code>ir_version</code> (field 1), <code>producer_name</code> (2), <code>graph</code> (7), <code>opset_import</code> (8), <code>metadata_props</code> (14) <strong>[L]</strong> (onnx.proto, 2026-11-24). Files usually start with byte <code>0x08</code>, which is a hint only</td>
+<td>Identify by a strict, size-limited parse that requires <code>ir_version</code>, at least one <code>opset_import</code> and a <code>graph</code>. External data is listed per tensor as <code>location</code> (relative path), <code>offset</code>, <code>length</code>, <code>checksum</code>; a <code>location</code> with <code>..</code>, an absolute path or a drive is rejected, not stripped <strong>[L]</strong> (ExternalData.md says such components are disallowed).</td>
+</tr>
+<tr>
+<td>TFLite</td>
+<td>FlatBuffers file identifier <code>TFL3</code> at bytes 4 to 7 <strong>[L]</strong> (TensorFlow Lite schema.fbs, 2026-11-24)</td>
+<td></td>
+</tr>
+<tr>
+<td>ONNX Runtime format</td>
+<td>FlatBuffers identifier <code>ORTM</code> at bytes 4 to 7 <strong>[L]</strong> (onnxruntime ort.fbs at tag v1.20.0, 2026-11-24)</td>
+<td></td>
+</tr>
+<tr>
+<td>ExecuTorch <code>.pte</code></td>
+<td>FlatBuffers identifier <code>ET</code> plus two ASCII digits at bytes 4 to 7, currently <code>ET12</code>; optional extended header at bytes 8 to 11 with magic <code>eh</code> plus two digits <strong>[L]</strong> (executorch program.fbs and pte-file-format.md, 2026-11-24)</td>
+<td>The extended header gives the program size and the offset of segment data that follows the FlatBuffer; both are bounds-checked against the file size.</td>
+</tr>
+<tr>
+<td>OpenVINO IR</td>
+<td>XML file with root element <code>net</code> (with <code>name</code> and <code>version</code>) plus a sibling <code>.bin</code>, usually named <code>openvino_model.xml</code> and <code>openvino_model.bin</code> <strong>[L]</strong> (OpenVINO documentation and a Hub listing, 2026-11-24)</td>
+<td></td>
+</tr>
+<tr>
+<td>Core ML</td>
+<td><code>.mlmodel</code> is Protocol Buffers; <code>.mlpackage</code> is a folder with <code>Manifest.json</code> <strong>[L]</strong> (coremltools source, 2026-11-24)</td>
+<td></td>
+</tr>
+<tr>
+<td>TensorFlow SavedModel</td>
+<td>Folder with <code>saved_model.pb</code> (or <code>saved_model.cpb</code>) and <code>variables/</code> <strong>[L]</strong> (<code>tensorflow/cc/saved_model/constants.h</code>, read 2026-11-24)</td>
+<td>Optional <code>fingerprint.pb</code> and <code>assets/</code> alongside <strong>[L]</strong>.</td>
+</tr>
+<tr>
+<td>CTranslate2</td>
+<td>Folder with <code>model.bin</code> (starts with a 32-bit format version, then the model spec name), <code>config.json</code> and vocabulary files <strong>[L]</strong> (CTranslate2 documentation and a real file, 2026-11-24)</td>
+<td>Used by faster-whisper</td>
+</tr>
+<tr>
+<td>SentencePiece model</td>
+<td>Protocol Buffers <code>ModelProto</code> (<code>pieces</code> field 1, <code>trainer_spec</code> field 2, <code>normalizer_spec</code> field 3) in <code>.model</code> <strong>[L]</strong> (<code>google/sentencepiece</code> <code>src/sentencepiece_model.proto</code>, read 2026-11-24)</td>
+<td>A tokenizer, not weights; no fixed magic, identified by bounded protobuf check next to tokenizer config files.</td>
+</tr>
+<tr>
+<td>Ollama blob</td>
+<td>File named <code>sha256-</code> plus hex digest. Its type comes from the manifest layer's media type <strong>[R]</strong>, its content is one of the formats above</td>
+<td></td>
+</tr>
+<tr>
+<td>TensorRT engine</td>
+<td>Opaque compiled plan tied to one TensorRT version and GPU model <strong>[L]</strong> (NVIDIA TensorRT engine-compatibility page, 2026-11-24)</td>
+<td>Cannot be tagged from content; treated as S2 / T3 by name only.</td>
+</tr>
+<tr>
+<td>Executable bundle (llamafile)</td>
+<td>Cosmopolitan Libc APE polyglot starting like a Windows/APE executable (<code>MZqFpD</code>) and also carrying a ZIP archive <strong>[L]</strong> (<code>Mozilla-Ocho/llamafile</code> <code>README.md</code>, read 2026-11-24)</td>
+<td>S2. Never run, never unpack.</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="3-format-fact-tables">3. Format fact tables</h2>
+<p>Column <strong>Carries</strong>: W weights, G computation graph, C executable code, M descriptive metadata, T tokenizer or text template. Column <strong>Tag signal</strong> says how much the file tells us about itself: rich, medium, poor.</p>
+<h3 id="31-single-file-weight-containers">3.1 Single-file weight containers</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Format</th>
+<th>Carries</th>
+<th>Class</th>
+<th>Tag signal</th>
+<th>Planned tier</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GGUF</td>
+<td>W M T</td>
+<td>S0</td>
+<td>Rich: architecture, sizes, tokenizer, template, licence, tags, base model</td>
+<td>T3 in <code>UNX-P1</code>, then T1 for text decoders (already ingested <strong>[R]</strong>) and T2 for the rest</td>
+<td>Also used for vision projectors, adapters, embedding models, speech models and quantised image and video models. Chat templates are Jinja text and must be treated as untrusted input (page 08).</td>
+</tr>
+<tr>
+<td>safetensors</td>
+<td>W M</td>
+<td>S0</td>
+<td>Medium: tensor names and shapes always; free-form string metadata sometimes</td>
+<td>T3 in <code>UNX-P1</code>, then T1 or T2</td>
+<td>The universal exchange format on the Hub. One file may hold a whole image pipeline (denoiser, autoencoder and text encoders) or one part.</td>
+</tr>
+<tr>
+<td>SafeTensors-NX</td>
+<td>W M</td>
+<td>S0</td>
+<td>As safetensors plus Nexus keys</td>
+<td>T1 <strong>[R]</strong></td>
+<td>Page-aligned variant written by this repository.</td>
+</tr>
+<tr>
+<td><code>.nexus</code> v1</td>
+<td>W M T</td>
+<td>S0</td>
+<td>Rich for what it covers (text decoders)</td>
+<td>T1 <strong>[R]</strong></td>
+<td></td>
+</tr>
+<tr>
+<td><code>.nxm</code> v2</td>
+<td>W M and opaque slots</td>
+<td>S0</td>
+<td>Poor today: free-form JSON <strong>[R]</strong></td>
+<td>T1 for inspection <strong>[R]</strong></td>
+<td>Page 05 plans the composite profile.</td>
+</tr>
+<tr>
+<td>NumPy <code>.npy</code>, <code>.npz</code></td>
+<td>W</td>
+<td>S0 if no object arrays, else S2</td>
+<td>Poor: names only</td>
+<td>T3 in wave 2</td>
+<td>Read with pickle loading forbidden.</td>
+</tr>
+<tr>
+<td>PyTorch <code>.pt</code>, <code>.pth</code>, <code>.ckpt</code>, <code>.bin</code></td>
+<td>W C M</td>
+<td><strong>S2</strong></td>
+<td>Medium, but only after unsafe loading</td>
+<td><strong>T4</strong></td>
+<td>The default container of a large part of older image, speech and voice-conversion models.</td>
+</tr>
+<tr>
+<td>PyTorch <code>.pt2</code> exported program</td>
+<td>W G</td>
+<td>S2 until proven otherwise</td>
+<td>Medium</td>
+<td>T4</td>
+<td>A live advisory exists for its loading path <strong>[L]</strong> (page 08).</td>
+</tr>
+<tr>
+<td>TorchScript <code>.pt</code></td>
+<td>W G C</td>
+<td>S2</td>
+<td>Medium</td>
+<td>T4</td>
+<td>Carries pickled constants.</td>
+</tr>
+<tr>
+<td>joblib, <code>.pkl</code> (scikit-learn and others)</td>
+<td>W C</td>
+<td><strong>S2</strong></td>
+<td>Poor</td>
+<td>T4</td>
+<td>Tabular models.</td>
+</tr>
+<tr>
+<td>Keras legacy <code>.h5</code></td>
+<td>W G C</td>
+<td>S2</td>
+<td>Medium</td>
+<td>T4</td>
+<td>Custom and Lambda layers execute code; several live advisories <strong>[L]</strong>.</td>
+</tr>
+<tr>
+<td>Keras v3 <code>.keras</code></td>
+<td>W G C</td>
+<td>S2</td>
+<td>Medium</td>
+<td>T4 now, T3 metadata later</td>
+<td>ZIP with a JSON config. &quot;Safe mode&quot; has been bypassed repeatedly <strong>[L]</strong>.</td>
+</tr>
+<tr>
+<td>Gradient-boosting model files (XGBoost JSON or UBJSON, LightGBM text, CatBoost)</td>
+<td>W G</td>
+<td>S0 or S1 depending on the file</td>
+<td>Medium</td>
+<td>T3 in a late wave</td>
+<td>Needed only for the tabular tasks in the taxonomy.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="32-graph-and-compiled-formats">3.2 Graph and compiled formats</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Format</th>
+<th>Carries</th>
+<th>Class</th>
+<th>Tag signal</th>
+<th>Planned tier</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ONNX</td>
+<td>W G M</td>
+<td>S1</td>
+<td>Rich: typed inputs and outputs, operator sets, producer, free-form properties</td>
+<td>T3 in wave 2, T2 with an isolated ONNX backend</td>
+<td>Large models keep weights in external files referenced by path. Path traversal through those references has been exploited <strong>[L]</strong>. Custom operator libraries are native code and are never loaded.</td>
+</tr>
+<tr>
+<td>ONNX Runtime <code>.ort</code></td>
+<td>W G</td>
+<td>S1</td>
+<td>Medium</td>
+<td>T3</td>
+<td>Device-optimised form of ONNX.</td>
+</tr>
+<tr>
+<td>TFLite / LiteRT</td>
+<td>W G M</td>
+<td>S1</td>
+<td>Medium</td>
+<td>T3</td>
+<td>Common for on-device vision and audio.</td>
+</tr>
+<tr>
+<td>TensorFlow SavedModel</td>
+<td>W G C</td>
+<td><strong>S2</strong></td>
+<td>Medium</td>
+<td>T4 for execution; T3 for reading <code>saved_model.pb</code> metadata only</td>
+<td>The TensorFlow security policy states that untrusted graphs and SavedModels are equivalent to untrusted code <strong>[L]</strong> (tensorflow SECURITY.md, 2026-11-24). Graph operators can read and write files. Never executed in the main process.</td>
+</tr>
+<tr>
+<td>OpenVINO IR</td>
+<td>W G M</td>
+<td>S1</td>
+<td>Medium</td>
+<td>T3, T2 if an OpenVINO backend is ever added</td>
+<td></td>
+</tr>
+<tr>
+<td>Core ML</td>
+<td>W G M</td>
+<td>S1</td>
+<td>Medium</td>
+<td>T3</td>
+<td>Apple only.</td>
+</tr>
+<tr>
+<td>ExecuTorch <code>.pte</code></td>
+<td>W G</td>
+<td>S1</td>
+<td>Poor</td>
+<td>T3</td>
+<td>Mobile and embedded.</td>
+</tr>
+<tr>
+<td>TensorRT engine</td>
+<td>compiled, may embed a runtime and plugin libraries</td>
+<td><strong>S2</strong></td>
+<td>None</td>
+<td>T3 by name only; never deserialised</td>
+<td>NVIDIA states that engine files are executable artefacts and that version-compatible plans contain executable code that runs in the loading process <strong>[L]</strong> (TensorRT engine-compatibility page, 2026-11-24). By default tied to the TensorRT version and GPU it was built for.</td>
+</tr>
+<tr>
+<td>Qualcomm, MediaTek and similar device binaries</td>
+<td>compiled</td>
+<td>Opaque</td>
+<td>None</td>
+<td>T3 by name only</td>
+<td></td>
+</tr>
+<tr>
+<td>MLC-LLM package</td>
+<td>W plus a compiled library</td>
+<td>S2</td>
+<td>Poor</td>
+<td>T4</td>
+<td>The library is native code.</td>
+</tr>
+<tr>
+<td>CTranslate2 folder</td>
+<td>W M</td>
+<td>S0</td>
+<td>Medium: <code>config.json</code></td>
+<td>T3 in wave 2, T2 later</td>
+<td>faster-whisper, translation models.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="33-repository-and-folder-layouts">3.3 Repository and folder layouts</h3>
+<p>A &quot;model&quot; on a hub is usually a folder. The folder layout carries more tag signal than any single file.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Layout</th>
+<th>Marker files</th>
+<th>What they tell us</th>
+<th>Class</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Transformers repository</td>
+<td><code>config.json</code> (<code>architectures</code>, <code>model_type</code>), <code>generation_config.json</code>, <code>preprocessor_config.json</code>, <code>tokenizer.json</code>, <code>tokenizer_config.json</code>, <code>chat_template.jinja</code>, weights as safetensors or pickle</td>
+<td>Architecture class, hence task; modality from the processor config; chat support from the template</td>
+<td>S0 with safetensors weights. S2 if <code>auto_map</code> points at custom code or the weights are pickle</td>
+</tr>
+<tr>
+<td>Diffusers pipeline</td>
+<td><code>model_index.json</code> (<code>_class_name</code> and one entry per component), subfolders such as <code>unet</code> or <code>transformer</code>, <code>vae</code>, <code>text_encoder</code>, <code>text_encoder_2</code>, <code>scheduler</code>, <code>tokenizer</code></td>
+<td>The complete pipeline, its component classes and scheduler: the richest source for image, video and audio generators. Each component entry is a <code>[library, class]</code> pair <strong>[L]</strong> (Diffusers, 2026-11-24)</td>
+<td>S0 only when every weight file is safetensors and every <code>[library, class]</code> pair names a class on a fixed allow-list of known libraries <strong>[P]</strong>. S2 when <code>_class_name</code> or a component names a class outside the allow-list, or when the repository holds <code>pipeline.py</code> or other <code>.py</code> files, because Diffusers loads such custom code with <code>trust_remote_code</code> <strong>[L]</strong></td>
+</tr>
+<tr>
+<td>Sentence-Transformers</td>
+<td><code>modules.json</code> (list of <code>idx</code>, <code>name</code>, <code>path</code>, <code>type</code>), <code>1_Pooling/config.json</code> (<code>word_embedding_dimension</code>, <code>pooling_mode_*</code>), <code>config_sentence_transformers.json</code> <strong>[L]</strong> (real repository and library source, 2026-11-24)</td>
+<td>Embedding model, pooling mode, output size, prompts</td>
+<td>S0 with safetensors weights and only built-in <code>sentence_transformers.*</code> module types. S2 when a <code>type</code> in <code>modules.json</code> names any other class, because that is repository code <strong>[L]</strong></td>
+</tr>
+<tr>
+<td>PEFT adapter</td>
+<td><code>adapter_config.json</code> (<code>peft_type</code> is the only key PEFT itself requires; <code>base_model_name_or_path</code>, <code>revision</code>, <code>task_type</code>), <code>adapter_model.safetensors</code> or the pickle file <code>adapter_model.bin</code> <strong>[L]</strong> (peft constants.py and config.py, 2026-11-24)</td>
+<td>Adapter kind and the base model it fits</td>
+<td>S0 with <code>adapter_model.safetensors</code>; S2 when only <code>adapter_model.bin</code> is present</td>
+</tr>
+<tr>
+<td>OpenCLIP, timm</td>
+<td><code>open_clip_config.json</code>; <code>config.json</code> with <code>pretrained_cfg</code></td>
+<td>Vision or vision-text encoder, input size, normalisation</td>
+<td>S0 with safetensors weights</td>
+</tr>
+<tr>
+<td>MLX repository</td>
+<td><code>config.json</code> plus <code>model*.safetensors</code> weights (older repositories: <code>.npz</code>); quantised variants carry <code>quantization: {group_size, bits}</code> in <code>config.json</code> <strong>[L]</strong> (mlx-lm source and a real repository, 2026-11-24)</td>
+<td>Apple Silicon variant of a Transformers model</td>
+<td>S0. S2 when <code>config.json</code> has a <code>model_file</code> key or the repository holds <code>.py</code> files, because mlx-lm then loads repository code (only with <code>trust_remote_code</code>) <strong>[L]</strong></td>
+</tr>
+<tr>
+<td>Transformers.js repository</td>
+<td><code>onnx/</code> folder beside the usual config files <strong>[L]</strong> (Hub listing, 2026-11-24)</td>
+<td>Browser or Node variant</td>
+<td>S1</td>
+</tr>
+<tr>
+<td>GGUF repository</td>
+<td>One or more <code>.gguf</code> files, optional split shards, optional <code>mmproj</code> sidecar</td>
+<td>File naming convention gives size label, fine-tune, version, encoding, type and shard <strong>[L]</strong></td>
+<td>S0</td>
+</tr>
+<tr>
+<td>Ollama store</td>
+<td><code>manifests/</code> and <code>blobs/</code>; layers typed by media type <strong>[R]</strong></td>
+<td>Model, projector, template, system prompt, parameters, licence</td>
+<td>S0 for the layers this repository reads</td>
+</tr>
+<tr>
+<td>LM Studio store</td>
+<td><code>~/.lmstudio/models/publisher/model/file.gguf</code> folders <strong>[L]</strong> (LM Studio documentation, 2026-11-24)</td>
+<td>Publisher and model name from the path</td>
+<td>S0</td>
+</tr>
+<tr>
+<td>ComfyUI <code>models/</code> tree</td>
+<td>Subfolders such as <code>checkpoints</code>, <code>diffusion_models</code>, <code>vae</code>, <code>text_encoders</code>, <code>loras</code>, <code>controlnet</code>, <code>upscale_models</code>, <code>embeddings</code>, <code>clip_vision</code>; <code>unet</code> and <code>clip</code> are legacy names for <code>diffusion_models</code> and <code>text_encoders</code> <strong>[L]</strong> (ComfyUI folder_paths.py, 2026-11-24)</td>
+<td>The folder a user put a file in is a declared role, weak evidence but useful</td>
+<td>Depends on the file</td>
+</tr>
+<tr>
+<td>Model card</td>
+<td><code>README.md</code> front matter: <code>pipeline_tag</code>, <code>library_name</code>, <code>license</code> (with <code>license_name</code> and <code>license_link</code> when it is <code>other</code>), <code>language</code>, <code>base_model</code> (one id or a list), <code>tags</code>, <code>datasets</code> <strong>[L]</strong> (Hub documentation, 2026-11-24)</td>
+<td>The author's own tags. Declared, not verified.</td>
+<td>Text</td>
+</tr>
+<tr>
+<td>Hub download cache</td>
+<td><code>models--org--name/snapshots/&lt;revision&gt;/</code> with links into <code>blobs/</code></td>
+<td>The repository id and revision, when a file was downloaded through a hub client</td>
+<td>Depends on the files</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="34-image-generation-files">3.4 Image-generation files</h3>
+<p>Almost all are safetensors today, with pickle <code>.ckpt</code> and <code>.pt</code> for older files. What differs is the <strong>role</strong>, and the role decides which pipeline a file can join.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>File kind</th>
+<th>Usual container</th>
+<th>How it is told apart (page 04)</th>
+<th>Role tag (page 03)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>All-in-one checkpoint (denoiser, autoencoder and text encoders together)</td>
+<td>safetensors, <code>.ckpt</code></td>
+<td>Key prefixes for all three parts present <strong>[L]</strong> (real files, Diffusers and ComfyUI sources, 2026-11-24): denoiser <code>model.diffusion_model.</code>; autoencoder <code>first_stage_model.</code>; text encoders <code>cond_stage_model.transformer.</code> (first generation), <code>cond_stage_model.model.</code> (second generation), <code>conditioner.embedders.0.</code> and <code>conditioner.embedders.1.</code> (extra-large generation), <code>text_encoders.&lt;name&gt;.</code> (third generation)</td>
+<td><code>checkpoint-bundle</code> holding <code>denoiser-unet</code> or <code>denoiser-dit</code>, <code>vae</code>, <code>text-encoder</code></td>
+</tr>
+<tr>
+<td>Denoiser only (UNet or diffusion transformer)</td>
+<td>safetensors, GGUF</td>
+<td>Only denoiser keys</td>
+<td><code>denoiser-unet</code>, <code>denoiser-dit</code></td>
+</tr>
+<tr>
+<td>Autoencoder</td>
+<td>safetensors</td>
+<td>Encoder and decoder keys, latent channel count</td>
+<td><code>vae</code></td>
+</tr>
+<tr>
+<td>Tiny preview autoencoder</td>
+<td>safetensors</td>
+<td>Small size, distinct key layout</td>
+<td><code>vae-tiny</code></td>
+</tr>
+<tr>
+<td>Text encoder (CLIP, T5 and newer language-model encoders)</td>
+<td>safetensors, GGUF</td>
+<td>Text-model keys without a vision tower</td>
+<td><code>text-encoder</code></td>
+</tr>
+<tr>
+<td>Low-rank adapter and its variants (LoRA, LoHa, LoKr, DoRA)</td>
+<td>safetensors</td>
+<td>Paired up and down matrices, optional alpha, trainer metadata</td>
+<td><code>lora</code></td>
+</tr>
+<tr>
+<td>Textual inversion embedding</td>
+<td>safetensors, <code>.pt</code></td>
+<td>One or two tiny tensors</td>
+<td><code>textual-inversion</code></td>
+</tr>
+<tr>
+<td>Hypernetwork (legacy)</td>
+<td><code>.pt</code></td>
+<td>Pickle only</td>
+<td><code>hypernetwork</code> (T4)</td>
+</tr>
+<tr>
+<td>ControlNet, T2I-Adapter</td>
+<td>safetensors</td>
+<td>Hint-block keys</td>
+<td><code>controlnet</code>, <code>t2i-adapter</code></td>
+</tr>
+<tr>
+<td>Image-prompt adapter</td>
+<td>safetensors</td>
+<td>Projection and adapter key groups</td>
+<td><code>ip-adapter</code></td>
+</tr>
+<tr>
+<td>Upscaler and restoration models</td>
+<td>safetensors, <code>.pth</code></td>
+<td>Family-specific key layouts</td>
+<td><code>upscaler</code>, <code>face-restorer</code></td>
+</tr>
+<tr>
+<td>Motion module</td>
+<td>safetensors, <code>.ckpt</code></td>
+<td>Temporal attention keys</td>
+<td><code>motion-module</code></td>
+</tr>
+<tr>
+<td>Vision encoder for image prompts</td>
+<td>safetensors</td>
+<td>Vision tower only</td>
+<td><code>vision-encoder</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Quantised variants seen in the wild <strong>[L]</strong> (from the Forge, Forge Neo and stable-diffusion.cpp pages, see page 06): GGUF quantisations of denoisers, 8-bit floating point files, mixed-precision files and 4-bit schemes. For NEXUS these are encodings of the same roles, not new roles.</p>
+<h3 id="35-speech-and-audio-files">3.5 Speech and audio files</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Model kind</th>
+<th>Usual containers</th>
+<th>Role tags</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Speech recognition (Whisper family and others)</td>
+<td>Pickle <code>.pt</code> (original release), safetensors (Transformers), legacy GGML <code>.bin</code> (whisper.cpp), CTranslate2 folder (faster-whisper), GGUF, ONNX</td>
+<td><code>asr</code></td>
+<td>Mel-bin count, width and vocabulary size identify the size class and whether the model is multilingual.</td>
+</tr>
+<tr>
+<td>Text to speech</td>
+<td>ONNX with a JSON sidecar (Piper-style voices: <code>&lt;voice&gt;.onnx</code> plus <code>&lt;voice&gt;.onnx.json</code>, graph inputs <code>input</code>, <code>input_lengths</code>, <code>scales</code> and optional <code>sid</code> <strong>[L]</strong>, Piper source and a real voice, 2026-11-24), ONNX or <code>.pth</code> (Kokoro-style), safetensors or pickle (larger models), GGUF for language-model based speech models</td>
+<td><code>tts-acoustic</code>, <code>vocoder</code>, <code>voice-pack</code>, <code>audio-codec</code></td>
+<td>Many are multi-part: text front end, acoustic model, vocoder or codec, voice vectors.</td>
+</tr>
+<tr>
+<td>Voice conversion</td>
+<td>Pickle <code>.pth</code> plus a similarity index file</td>
+<td><code>voice-converter</code></td>
+<td>Pickle, so T4 until converted. Consent rules apply (page 08).</td>
+</tr>
+<tr>
+<td>Neural audio codecs</td>
+<td>safetensors, pickle, ONNX</td>
+<td><code>audio-codec</code></td>
+<td>Needed by speech language models and music models.</td>
+</tr>
+<tr>
+<td>Voice activity detection</td>
+<td>ONNX, TorchScript</td>
+<td><code>vad</code></td>
+<td>Small; ONNX variant preferred.</td>
+</tr>
+<tr>
+<td>Speaker embedding and diarisation</td>
+<td>safetensors, pickle, ONNX</td>
+<td><code>speaker-encoder</code>, <code>diarizer</code></td>
+<td></td>
+</tr>
+<tr>
+<td>Music and sound generation</td>
+<td>safetensors, Diffusers layout</td>
+<td><code>denoiser-dit</code>, <code>vae</code>, <code>text-encoder</code>, <code>audio-codec</code></td>
+<td>Structurally the same pattern as image generation.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="36-video-and-3d-files">3.6 Video and 3D files</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Model kind</th>
+<th>Usual containers</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Text or image to video</td>
+<td>safetensors (single file or Diffusers layout), GGUF quantisations</td>
+<td>Same roles as image generation with a video autoencoder and often a larger text encoder. Very large: tens of gigabytes before quantisation.</td>
+</tr>
+<tr>
+<td>Frame interpolation, video upscaling</td>
+<td><code>.pth</code>, safetensors, ONNX</td>
+<td>Roles <code>frame-interpolator</code>, <code>upscaler</code>.</td>
+</tr>
+<tr>
+<td>Text or image to 3D</td>
+<td>safetensors, pickle</td>
+<td>Low priority; tagged, not run, in this plan.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="37-tokenizers-templates-and-sidecars">3.7 Tokenizers, templates and sidecars</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>What it is</th>
+<th>Class</th>
+<th>Why it matters</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tokenizer.json</code></td>
+<td>Complete tokenizer definition</td>
+<td>S0</td>
+<td>Needed to run any text model outside its original framework.</td>
+</tr>
+<tr>
+<td>SentencePiece <code>.model</code>, <code>vocab.json</code> plus <code>merges.txt</code></td>
+<td>Older tokenizer forms</td>
+<td>S0</td>
+<td></td>
+</tr>
+<tr>
+<td><code>tokenizer_config.json</code>, <code>chat_template.jinja</code></td>
+<td>Special tokens and the chat template</td>
+<td>S0 as data, <strong>but the template is a program in a template language</strong></td>
+<td>Template injection through model metadata has a live advisory <strong>[L]</strong> (page 08). Templates are rendered only by a sandboxed, non-extensible engine.</td>
+</tr>
+<tr>
+<td><code>generation_config.json</code>, Ollama <code>params</code> layer</td>
+<td>Default sampling settings</td>
+<td>S0</td>
+<td>Become defaults, never overrides of user policy.</td>
+</tr>
+<tr>
+<td><code>preprocessor_config.json</code>, <code>processor_config.json</code></td>
+<td>Image and audio preprocessing</td>
+<td>S0</td>
+<td>Decide input size, normalisation, sample rate.</td>
+</tr>
+<tr>
+<td><code>scheduler_config.json</code></td>
+<td>Sampler definition for diffusion</td>
+<td>S0</td>
+<td></td>
+</tr>
+<tr>
+<td>Trainer metadata inside safetensors</td>
+<td>Free-form strings written by training tools</td>
+<td>S0</td>
+<td>Useful for base-model detection. May contain local paths and data-set folder names from the author's machine: never shown raw, never logged (page 08).</td>
+</tr>
+<tr>
+<td>Hub sidecar files written by download tools</td>
+<td>JSON with source ids and hashes</td>
+<td>S0</td>
+<td>Declared evidence for lineage.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="38-engine-specific-quantised-formats">3.8 Engine-specific quantised formats</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Format</th>
+<th>Used by</th>
+<th>Class</th>
+<th>Planned tier</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>EXL2, EXL3</td>
+<td>ExLlama engines</td>
+<td>S0 container (safetensors) with a custom encoding</td>
+<td>T3</td>
+<td>Recognise from <code>config.json</code>: <code>quantization_config.quant_method</code> is <code>exl2</code> or <code>exl3</code>, with <code>bits</code> and <code>version</code> <strong>[L]</strong> (real repositories, 2026-11-24). No runtime planned.</td>
+</tr>
+<tr>
+<td>AWQ, GPTQ, bitsandbytes 4-bit, HQQ and others</td>
+<td>Transformers ecosystem</td>
+<td>S0 container with a quantisation config</td>
+<td>T3</td>
+<td>Recognise the scheme from <code>config.json</code>: <code>quantization_config.quant_method</code> (<code>awq</code>, <code>gptq</code>, <code>bitsandbytes</code>, <code>hqq</code>, <code>aqlm</code>, <code>quanto</code>, <code>torchao</code>, <code>compressed-tensors</code>, <code>auto-round</code>, ...) <strong>[L]</strong> (transformers quantization_config.py, 2026-11-24). An unknown value is tagged as an unknown scheme.</td>
+</tr>
+<tr>
+<td>MLX 4-bit and 8-bit</td>
+<td>MLX on Apple Silicon</td>
+<td>S0</td>
+<td>T3</td>
+<td></td>
+</tr>
+<tr>
+<td>CTranslate2 int8 and float16</td>
+<td>faster-whisper</td>
+<td>S0</td>
+<td>T3, later T2</td>
+<td></td>
+</tr>
+<tr>
+<td>Nunchaku and similar 4-bit diffusion schemes</td>
+<td>Image UIs</td>
+<td>S0 container</td>
+<td>T3</td>
+<td>Listed as deprecated by one UI <strong>[L]</strong> (page 06).</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h3 id="39-packaging-multi-file-and-auxiliary-kinds">3.9 Packaging, multi-file and auxiliary kinds</h3>
+<p>Added on 2026-11-24 from the completeness critic's list (review page, part F). Sources were read live that day unless marked otherwise: the Hub library registry <code>src/model-libraries.ts</code> of <code>@huggingface/tasks</code> 0.22.26, the Hub DDUF documentation, <code>gguf-py/gguf/constants.py</code> on the llama.cpp main branch, ComfyUI <code>folder_paths.py</code> and <code>extra_model_paths.yaml.example</code>, the ONNX external-data document, the NeMo save and restore connector, the HyperPyYAML README, the <code>model.yaml</code> README, the OpenSSF model-signing specification README, the Civitai public enum list, and <code>huggingface_hub</code> <code>file_download.py</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>How it is recognised</th>
+<th>Class</th>
+<th>Planned tier</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NEXUS <code>.umf</code> Universal Model Format composite</td>
+<td>8-byte magic <code>NEXUSUMF</code> at offset 0, then <code>FORMAT_VER</code> (u32 LE, from 1), <code>FLAGS</code> (u32), <code>CAPABILITY_BITMASK</code> (u64), <code>MANIFEST_OFFSET</code>/<code>MANIFEST_LENGTH</code> (u64) in a 64-byte-aligned header <strong>[R]</strong> (in-repo <code>docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md</code> section 6.1; no third-party implementation was found <strong>[K]</strong>)</td>
+<td>S0 as a container; every payload keeps the class of its own format</td>
+<td>T3</td>
+<td>Registry entry <code>umf-composite</code> in <code>registry/unx-formats.json</code> (2026-11-26); sniffed data-driven, with the header fields read for evidence and a zero <code>FORMAT_VER</code> or a manifest inside the header demoting the match. Specification only: no NEXUS backend reads <code>.umf</code> yet, so the honest default action is <code>inspect-only</code>.</td>
+</tr>
+<tr>
+<td>DDUF (single-file Diffusers package)</td>
+<td>A ZIP archive with the <code>.dduf</code> extension. The documentation requires stored (uncompressed, flag 0) entries, ZIP64, only <code>.json</code>, <code>.safetensors</code>, <code>.model</code> and <code>.txt</code> members, <code>model_index.json</code> at the root, one folder per component listed in that index, a config file in each folder, and no sub-folders <strong>[L]</strong></td>
+<td>S0 when every rule holds; otherwise the ZIP rules of page 04 apply</td>
+<td>T3 in wave 2, T2 with a Diffusers backend</td>
+<td>The nearest existing design to a composite <code>.nxm</code>: one file, several components, an index, lazy reads through entry offsets. Each rule is checked from the central directory and local headers before any member is used (page 04, archives).</td>
+</tr>
+<tr>
+<td>Sharded weight sets</td>
+<td><code>model.safetensors.index.json</code> or <code>pytorch_model.bin.index.json</code> with a <code>weight_map</code> from tensor name to shard file <strong>[L]</strong> (Transformers constants); shard names <code>model-0000N-of-0000M.safetensors</code>; GGUF split shards (section 6)</td>
+<td>As the shard format</td>
+<td>As the shard format</td>
+<td>One logical component made of several files. The index is trusted only for names that resolve inside the same folder; a shard missing from the folder makes the component <code>incomplete</code>, and every tensor must be found exactly once (<code>UNX-CON-14</code>).</td>
+</tr>
+<tr>
+<td>ONNX external data</td>
+<td>A tensor with <code>data_location</code> = <code>EXTERNAL</code> and an <code>external_data</code> list whose required <code>location</code> is a path relative to the model's folder; the specification says up-directory parts are disallowed and stripped <strong>[L]</strong>, with optional <code>offset</code>, <code>length</code> and <code>checksum</code></td>
+<td>S1</td>
+<td>T3, T2 with an ONNX backend</td>
+<td>Confinement to the model's folder is already rule 2 of section 1.2; NEXUS refuses (does not strip) a <code>location</code> with <code>..</code>, an absolute path or a link that leaves the folder.</td>
+</tr>
+<tr>
+<td><code>.sft</code></td>
+<td>ComfyUI lists <code>.sft</code> among the supported weight extensions next to <code>.safetensors</code> <strong>[L]</strong></td>
+<td>S0</td>
+<td>As safetensors</td>
+<td>Recognised by bytes (section 2), never by the extension alone.</td>
+</tr>
+<tr>
+<td>ONNX Runtime GenAI folder</td>
+<td><code>genai_config.json</code> beside one or more <code>.onnx</code> files <strong>[L]</strong> (Hub registry marker for <code>onnxruntime-genai</code>)</td>
+<td>S1</td>
+<td>T3</td>
+<td>A plain-ONNX rule would see only a graph and miss the generation settings; the folder is one group (page 04).</td>
+</tr>
+<tr>
+<td>LiteRT-LM and MediaPipe bundles</td>
+<td>Extensions <code>.litertlm</code> and <code>.task</code> <strong>[L]</strong> (Hub registry markers for <code>litert-lm</code> and <code>mediapipe</code>; <code>mediapipe</code> also counts <code>.tflite</code>)</td>
+<td>S1</td>
+<td>T3</td>
+<td>Bundles that carry a tokenizer and weights inside; internal layout not read yet <strong>[K]</strong>.</td>
+</tr>
+<tr>
+<td>NeMo archive</td>
+<td>Extension <code>.nemo</code>: a tar archive whose members include <code>model_config.yaml</code> and <code>model_weights.ckpt</code> <strong>[L]</strong> (NeMo save and restore connector)</td>
+<td>S2: the checkpoint member is a PyTorch pickle</td>
+<td>T4</td>
+<td>The Hub registry also counts <code>model_config.yaml</code> for <code>nemo</code> <strong>[L]</strong>. The tar is listed, never extracted to disk, under the archive rules of page 04.</td>
+</tr>
+<tr>
+<td>Diffusers modular pipelines</td>
+<td><code>modular_model_index.json</code> instead of, or beside, <code>model_index.json</code> <strong>[L]</strong> (Hub registry entry for <code>diffusers</code> counts both)</td>
+<td>As the components</td>
+<td>As Diffusers</td>
+<td>A detector keyed only on <code>model_index.json</code> misses these.</td>
+</tr>
+<tr>
+<td>Single-file Diffusers checkpoints</td>
+<td>A single <code>.safetensors</code> file in the original layout, counted by the Hub under <code>diffusion-single-file</code> <strong>[L]</strong></td>
+<td>S0</td>
+<td>As safetensors</td>
+<td>Detected by key groups on page 04, section 6.</td>
+</tr>
+<tr>
+<td>Image-tool model stores</td>
+<td>ComfyUI's <code>extra_model_paths.yaml</code> maps the folder kinds (27 keys, including <code>checkpoints</code>, <code>loras</code>, <code>diffusion_models</code>, <code>text_encoders</code>, <code>controlnet</code>, <code>upscale_models</code>, <code>audio_encoders</code>, <code>detection</code>) to one or more paths per base folder; its example also maps an AUTOMATIC1111 install: <code>models/Stable-diffusion</code>, <code>models/VAE</code>, <code>models/Lora</code> and <code>models/LyCORIS</code>, <code>models/ESRGAN</code>, <code>models/RealESRGAN</code>, <code>models/SwinIR</code>, <code>embeddings</code> <strong>[L]</strong></td>
+<td>Not a model; a configuration file</td>
+<td>Read as an import source</td>
+<td>The file is YAML: read with a safe loader, paths resolved under user-approved roots only (<code>UNX-SR-04</code>). InvokeAI's store layout is not read yet <strong>[K]</strong>.</td>
+</tr>
+<tr>
+<td>Descriptor files</td>
+<td><code>model.yaml</code> &quot;defines all possible sources and formats of a model&quot; and leaves the runtime to pick the variant and engine <strong>[L]</strong>; an Ollama Modelfile as a standalone file <strong>[R]</strong> (page 06)</td>
+<td>Text</td>
+<td>T3</td>
+<td>Prior art for the linked composite manifest of page 05. Never executed; any source address in it is shown, not fetched, until the user chooses it (<code>UNX-SR-12</code>).</td>
+</tr>
+<tr>
+<td>Adapter kinds of the image ecosystem</td>
+<td>The Civitai model-type list separates <code>LORA</code>, <code>LoCon</code> and <code>DoRA</code> <strong>[L]</strong>; ComfyUI has separate folders for <code>photomaker</code>, <code>style_models</code>, <code>gligen</code> and <code>model_patches</code> <strong>[L]</strong>; key patterns are on page 04, section 6</td>
+<td>S0 in safetensors, S2 in pickle</td>
+<td>T3</td>
+<td>Roles on page 03, section 6. Control-LoRA, IP-Adapter variants and identity adapters other than PhotoMaker are not separated yet <strong>[K]</strong>.</td>
+</tr>
+<tr>
+<td>Sidecars of the image ecosystem</td>
+<td><code>.civitai.info</code> and <code>.json</code> sidecars, preview images, legacy <code>.yaml</code> inference configs next to a checkpoint <strong>[K]</strong>; the Civitai file-type list includes <code>Config</code>, <code>Training Data</code>, <code>Archive</code>, <code>Negative</code> and <code>Workflow</code> <strong>[L]</strong></td>
+<td>Text and images</td>
+<td>T3</td>
+<td>They carry base model, trigger words and licence flags. The hash kinds the site uses to match a local file (AutoV1, AutoV2, AutoV3, BLAKE3, CRC32 and SHA-256) are <strong>[K]</strong>: the API documentation could not be fetched on 2026-11-24.</td>
+</tr>
+<tr>
+<td>Workflow and recipe files</td>
+<td>ComfyUI workflow JSON, generation parameters embedded in PNG text chunks, wildcard lists, pose files; the Civitai model types include <code>Workflows</code>, <code>ComfyWorkflows</code>, <code>Wildcards</code> and <code>Poses</code> <strong>[L]</strong></td>
+<td>Data, but a workflow names custom nodes, which are code</td>
+<td>T3</td>
+<td>A workflow is a pipeline description (page 05, bindings), never run by NEXUS; the custom nodes it names are reported.</td>
+</tr>
+<tr>
+<td>Speech auxiliary files</td>
+<td>Voice packs (page 04), <code>tokens.txt</code> symbol tables, phonemizer data such as espeak-ng, speaker reference clips, RVC <code>.index</code> files <strong>[K]</strong></td>
+<td>Data</td>
+<td>T3</td>
+<td>Bound to their model through the role contracts on page 03; a reference clip of a person's voice is personal data (<code>UNX-SR-11</code>).</td>
+</tr>
+<tr>
+<td>Toolkit files with code in them</td>
+<td>Ultralytics <code>.pt</code> (pickle) <strong>[K]</strong>; SpeechBrain <code>hyperparams.yaml</code>, whose <code>!new:</code> tag constructs an instance of a named class <strong>[L]</strong> (HyperPyYAML README); stable-baselines3 <code>.zip</code> <strong>[K]</strong>; fastText <code>.bin</code> <strong>[K]</strong></td>
+<td>S2 for the pickle and <code>!new:</code> cases</td>
+<td>T4</td>
+<td>&quot;YAML is configuration&quot; is not a safe rule: a HyperPyYAML file is code-bearing and must never be loaded by a YAML library that honours custom tags.</td>
+</tr>
+<tr>
+<td>Newer GGUF encodings</td>
+<td><code>TQ1_0</code> (34), <code>TQ2_0</code> (35), <code>MXFP4</code> (39), <code>NVFP4</code> (40), <code>Q1_0</code> (41), <code>Q2_0</code> (42), <code>F8_E4M3</code> (43) <strong>[L]</strong></td>
+<td>S0</td>
+<td>T3; ternary types are candidates for T1 (<code>UNX-FMT-13</code>)</td>
+<td>Block sizes come from the same constants file; an unknown type id makes the file inspect-only (section 3.8).</td>
+</tr>
+<tr>
+<td>GGUF files that are not a text model</td>
+<td><code>general.type</code> = <code>adapter</code> or <code>imatrix</code> (and <code>mmproj</code>, marked &quot;dummy, unused for now&quot; in the constants file) <strong>[L]</strong>; projector files with <code>general.architecture</code> = <code>clip</code> (91 projector type names); 180 architecture names in the same file <strong>[L]</strong></td>
+<td>S0</td>
+<td>As GGUF</td>
+<td>The kind decides the role (page 04, section 6); an importance-matrix file is a quantisation input, never a model.</td>
+</tr>
+<tr>
+<td>Archives and partial downloads</td>
+<td><code>.zip</code>, <code>.tar</code> and <code>.7z</code> model downloads; partial files such as <code>.part</code>, <code>.crdownload</code> and cloud placeholders <strong>[K]</strong>; the Hub cache writes <code>&lt;etag&gt;.incomplete</code> while downloading <strong>[L]</strong></td>
+<td>As their content</td>
+<td>T3</td>
+<td>Archives follow the page 04 rules and are never unpacked automatically; a partial file is listed as &quot;downloading&quot; and never tagged.</td>
+</tr>
+<tr>
+<td>OpenSSF model signature</td>
+<td>A detached signature file &quot;typically distributed within the model folder&quot;, following the Sigstore bundle format, with a manifest of every file and its hash <strong>[L]</strong></td>
+<td>Data</td>
+<td>T3; verification is <code>UNX-SEC-04</code> scope</td>
+<td>Preserved when a folder is linked or packed. It signs a set of files, which matches a composite better than a per-file signature; whether a composite can carry one unchanged is an open question for <code>UNX-D4</code>.</td>
+</tr>
+<tr>
+<td>Compiled Core ML and WhisperKit</td>
+<td><code>.mlmodelc</code> folders; the Hub counts WhisperKit by a <code>model.mil</code> file under a folder <strong>[L]</strong></td>
+<td>S1</td>
+<td>T3</td>
+<td>Recognised, not runnable.</td>
+</tr>
+<tr>
+<td>Other runner-specific files</td>
+<td>MLC <code>mlc-chat-config.json</code>, RKLLM <code>.rkllm</code>, Unity Sentis <code>.sentis</code>, gemma.cpp <code>.sbs</code>, MLX function files <code>.mlxfn</code> <strong>[L]</strong> (Hub registry markers); ncnn <code>.param</code> plus <code>.bin</code> <strong>[K]</strong></td>
+<td>S1 or engine-specific</td>
+<td>T3</td>
+<td>A &quot;recognised, not runnable&quot; row each, so they are named instead of &quot;unknown&quot;.</td>
+</tr>
+<tr>
+<td>PaddlePaddle inference files</td>
+<td><code>inference.pdiparams</code> (with <code>inference.onnx</code> as the alternative) <strong>[L]</strong> (Hub registry entry for PaddleOCR)</td>
+<td>S1</td>
+<td>T3</td>
+<td>Relevant to the OCR requirement (<code>BR-40</code>).</td>
+</tr>
+<tr>
+<td>TensorFlow and JAX files</td>
+<td><code>saved_model.pb</code> <strong>[L]</strong> (Hub registry entry for <code>tf-keras</code>); <code>.h5</code> (Keras 2, page 02 section 3.2); TF.js and Flax <code>.msgpack</code> <strong>[K]</strong></td>
+<td>S1 for SavedModel; <code>.msgpack</code> S0</td>
+<td>T3</td>
+<td>Recognised only.</td>
+</tr>
+<tr>
+<td>Mistral native layout</td>
+<td><code>params.json</code> and <code>tekken.json</code> without <code>config.json</code> <strong>[K]</strong>, not re-checked</td>
+<td>S0 with safetensors weights</td>
+<td>T3</td>
+<td>Verify before relying on it.</td>
+</tr>
+<tr>
+<td>Character cards, lorebooks and personas</td>
+<td>JSON or PNG with embedded JSON <strong>[K]</strong></td>
+<td>Text</td>
+<td>T3</td>
+<td>Content, not a model: shown, never followed as instructions (<code>UNX-SR-10</code>).</td>
+</tr>
+<tr>
+<td>NEXUS <code>.nxt</code></td>
+<td>The Electron model registry maps <code>.nxt</code> to <code>nexus-ternary</code>, the same kind as <code>.nexus</code> <strong>[R]</strong> (<code>desktop/electron/src/lib/model-registry.js</code>)</td>
+<td>As <code>.nexus</code></td>
+<td>As <code>.nexus</code></td>
+<td>No writer of <code>.nxt</code> was found in the repository <strong>[R]</strong>; the detector treats it by its bytes (section 1.2, rule 4).</td>
+</tr>
+<tr>
+<td>Training datasets</td>
+<td>JSONL with <code>messages</code> (role and content), prompt and completion, or prompt, chosen and rejected rows (TRL, LLaMA-Factory, Axolotl, MLX LM) <strong>[L]</strong>; Alpaca and ShareGPT JSON (LLaMA-Factory) <strong>[L]</strong>; Parquet, CSV and Arrow; image or video files with a same-stem <code>.txt</code> caption (kohya sd-scripts, musubi-tuner, AI Toolkit, SimpleTuner) <strong>[L]</strong>; Diffusers <code>metadata.jsonl</code> <strong>[L]</strong>; Piper <code>metadata.csv</code> with <code>|</code> separators and a folder of WAV files <strong>[L]</strong></td>
+<td>S0 for JSONL, CSV, Parquet, Arrow, plain text and allow-listed media; S2 when it carries a loading script, a pickle, <code>.pt</code>/<code>.pth</code>/<code>.bin</code>/<code>.ckpt</code> members or <code>.npy</code> with an object dtype <strong>[K]</strong></td>
+<td>T3; input to production jobs (<code>UNX-FMT-17</code>)</td>
+<td>Not a model. Every path named inside it is checked under <code>UNX-SR-04</code>. Captions and recordings can be personal data.</td>
+</tr>
+<tr>
+<td>Training and production configurations</td>
+<td>kohya and musubi-tuner TOML dataset configurations, AI Toolkit, Axolotl and LLaMA-Factory YAML, SimpleTuner JSON backends, <code>mergekit_config.yml</code>, llm-compressor <code>recipe.yaml</code>, GPTQModel <code>quantize_config.json</code> with its <code>meta</code> field <strong>[L]</strong></td>
+<td>S0 (text; YAML with a safe loader only)</td>
+<td>T3</td>
+<td>Kept verbatim only in the local private store; a production record holds a copy with local paths replaced by digests (page 05). YAML is read with a safe loader only. They name local folders, so they stay private (<code>UNX-SR-25</code>).</td>
+</tr>
+<tr>
+<td>Trainer checkpoints</td>
+<td>Transformers Trainer folders with <code>optimizer.pt</code>, <code>scheduler.pt</code> and RNG state written by <code>torch.save</code> <strong>[L]</strong>; PyTorch Lightning <code>.ckpt</code> (Piper) <strong>[L]</strong>; RVC <code>.pth</code> written by <code>torch.save</code> <strong>[L]</strong>; legacy PEFT <code>adapter_model.bin</code> <strong>[L]</strong></td>
+<td>S2</td>
+<td>T4</td>
+<td>Never resumed and never opened in a trusted process; only converted in the sandbox (<code>UNX-SR-20</code>, <code>UNX-D18</code>).</td>
+</tr>
+<tr>
+<td>Production outputs</td>
+<td>A PEFT adapter folder (<code>adapter_config.json</code> plus <code>adapter_model.safetensors</code>) <strong>[L]</strong>; merged safetensors; GGUF from <code>convert_hf_to_gguf.py</code> and <code>llama-quantize</code>, with separate <code>--mmproj</code> files for multimodal encoders <strong>[L]</strong>; compressed-tensors checkpoints from llm-compressor <strong>[L]</strong>; Piper <code>&lt;voice&gt;.onnx</code> plus <code>.onnx.json</code> <strong>[L]</strong>; RVC <code>.pth</code> plus <code>.index</code> <strong>[L]</strong>; importance-matrix GGUF files from <code>llama-imatrix</code> with <code>imatrix.chunk_count</code>, <code>imatrix.chunk_size</code> and <code>imatrix.datasets</code> keys <strong>[L]</strong></td>
+<td>As their format</td>
+<td>As their format</td>
+<td>Tagged like any other file, with provenance <code>local-production</code> and a production record. NEXUS forces <code>.safetensors</code> output where a tool would otherwise write pickle: kohya sd-scripts falls back to <code>torch.save</code> for any other extension <strong>[L]</strong>. No <code>UNX-P9</code> job writes RVC files, because voice-conversion training is not in <code>UNX-P9</code> (<code>UNX-D14</code>). An RVC <code>.pth</code> made by another tool is S2 and enters the store only after sandbox conversion to safetensors (page 08, section 6); its <code>.index</code> (faiss) is treated as S2 until its parser is reviewed under <code>UNX-SR-03</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-number-encodings">4. Number encodings</h2>
+<p>A container says where the numbers are. An encoding says what they mean. NEXUS v1 knows five tensor types <strong>[R]</strong>. The wider world uses many more. All rows <strong>[K]</strong> except the Nexus column.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Encoding family</th>
+<th>Examples</th>
+<th>In <code>.nexus</code> v1 today <strong>[R]</strong></th>
+<th>Plan <strong>[P]</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Floating point</td>
+<td>F64, F32, F16, BF16</td>
+<td>F32, F16</td>
+<td>Add BF16 and F64 as passthrough types.</td>
+</tr>
+<tr>
+<td>Integer and boolean</td>
+<td>I8 to I64, U8, BOOL</td>
+<td>none</td>
+<td>Needed for token tables, masks and codec codebooks. Passthrough.</td>
+</tr>
+<tr>
+<td>GGML block quantisation</td>
+<td>Q4_0, Q4_1, Q5_0, Q5_1, Q8_0</td>
+<td>Q4_0, Q8_0</td>
+<td>Decode the rest for conversion; store as passthrough otherwise.</td>
+</tr>
+<tr>
+<td>GGML K-quants and I-quants</td>
+<td>Q2_K to Q6_K, Q8_K, IQ1_S, IQ1_M, IQ2_XXS, IQ2_XS, IQ2_S, IQ3_XXS, IQ3_S, IQ4_NL, IQ4_XS <strong>[L]</strong></td>
+<td>none (the Python prototype reads Q4_K <strong>[R]</strong>)</td>
+<td>Passthrough first. A decoder per type is a separate, tested task.</td>
+</tr>
+<tr>
+<td>GGML newer low-bit and float types</td>
+<td>MXFP4 (39), NVFP4 (40), Q1_0 (41), Q2_0 (42), F8_E4M3 (43), Q8_1 (9) <strong>[L]</strong> (GGUF specification and llama.cpp constants.py, 2026-11-24)</td>
+<td>none</td>
+<td>Passthrough only when the block size of the type id is known to the reader. An unknown or removed type id (4, 5, 31 to 33, 36 to 38) makes the file inspect-only: sizes cannot be checked, so nothing is packed.</td>
+</tr>
+<tr>
+<td>GGML ternary types</td>
+<td>TQ1_0, TQ2_0</td>
+<td>Nexus has its own <code>Ternary2BitGrouped</code></td>
+<td>Study a lossless bridge between the two ternary layouts.</td>
+</tr>
+<tr>
+<td>8-bit floating point</td>
+<td>fp8 variants, with or without per-tensor scale</td>
+<td>none</td>
+<td>Passthrough. Seen in image and video models <strong>[L]</strong>.</td>
+</tr>
+<tr>
+<td>4-bit normal-float and similar</td>
+<td>NF4 and related</td>
+<td>none</td>
+<td>Passthrough or refuse; needs its own decoder to run.</td>
+</tr>
+<tr>
+<td>Graph-level quantisation</td>
+<td>ONNX quantise and dequantise node pairs</td>
+<td>not applicable</td>
+<td>Stays inside the ONNX graph.</td>
+</tr>
+<tr>
+<td>Nexus ternary</td>
+<td><code>Ternary2BitGrouped</code>, sparse ternary blocks</td>
+<td>yes</td>
+<td>Applies to new component kinds only after measurement (page 05, phase <code>UNX-P7</code>).</td>
+</tr>
+</tbody>
+</table></div>
+<p>Rule <strong>[P]</strong>: NEXUS never re-quantises silently. A passthrough tensor is stored bit for bit and decoded by a named codec. Any conversion that changes numbers produces a new component with its own digest, a recorded lineage to the source and a fidelity report.</p>
+<hr>
+<h2 id="5-where-a-models-bytes-may-live">5. Where a model's bytes may live</h2>
+<p>Three storage modes are planned for each component (page 05 has the detail):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Bytes</th>
+<th>Good for</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Linked</strong></td>
+<td>Stay in the original file. The <code>.nxm</code> records path hints and the SHA-256 digest.</td>
+<td>Large third-party models, shared files, quick experiments</td>
+<td>The composite is not self-contained. A moved or changed file is detected and reported.</td>
+</tr>
+<tr>
+<td><strong>Packed</strong></td>
+<td>Copied unchanged into the <code>.nxm</code> at a page boundary.</td>
+<td>Distribution, archiving, one-file hand-over</td>
+<td>Disk space. A backend that needs a plain file path needs an unpack or a clone step.</td>
+</tr>
+<tr>
+<td><strong>Native</strong></td>
+<td>Re-encoded into Nexus tensor types.</td>
+<td>Native execution, low-bit encodings, cell-level operations</td>
+<td>Conversion time, and a fidelity report is mandatory.</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="6-gguf-in-detail">6. GGUF in detail</h2>
+<p>GGUF matters most: it is already ingested <strong>[R]</strong>, it is the format of Ollama, LM Studio, Jan, KoboldCpp and llama.cpp <strong>[L]</strong>, and it is spreading to speech, image and video models.</p>
+<p>Facts in this section are <strong>[L]</strong> from the specification page in the <code>ggml-org/ggml</code> repository, read on 2026-11-23. About two thirds of the page was read word for word; items marked &quot;summary&quot; came from a condensed reading of the rest and should be re-checked.</p>
+<p><strong>File structure.</strong> Magic <code>GGUF</code>; 32-bit version, currently 3 (version 2 widened counts to 64 bits, version 3 added big-endian files); 64-bit tensor count and key-value count; key-value metadata; tensor descriptors; padding to <code>general.alignment</code> (default 32; the specification says a multiple of 8, while the llama.cpp reader accepts only a non-zero power of two of type uint32 <strong>[L]</strong>, 2026-11-24; NEXUS uses the stricter reading and also applies an upper cap <strong>[P]</strong>); tensor data. Little-endian by default. Metadata value types run from 8-bit integers through strings and arrays to 64-bit floats.</p>
+<p><strong>Limits and conventions a parser must apply [L]</strong> (GGUF specification and llama.cpp sources, 2026-11-24): a metadata key is ASCII and at most 65535 bytes; a string has a 64-bit length; a tensor name is at most 64 bytes; a tensor has at most 4 dimensions; dimensions are stored in reverse of the PyTorch order; each tensor offset is relative to the start of the tensor-data section and must be a multiple of the alignment. The header does not mark a big-endian file <strong>[L]</strong>, so a version field that reads as 0x03000000 is reported as probably big-endian and not parsed <strong>[P]</strong>.</p>
+<p><strong>File naming convention.</strong> <code>&lt;BaseName&gt;-&lt;SizeLabel&gt;-&lt;FineTune&gt;-&lt;Version&gt;-&lt;Encoding&gt;-&lt;Type&gt;-&lt;Shard&gt;.gguf</code>, with an optional sidecar prefix. Type is <code>LoRA</code> or <code>vocab</code>. Sidecar is <code>mmproj</code> or <code>mtp</code>. Shard is written like <code>00001-of-00009</code>. This gives a scanner a first guess for grouping shards and pairing sidecars before opening anything. The specification says the convention is &quot;not intended to be perfectly parsable in the field&quot; <strong>[L]</strong>, and published projector files often have names such as <code>mmproj-model-f16.gguf</code> with no base name <strong>[L]</strong>; only the shard suffix <code>-NNNNN-of-NNNNN.gguf</code> is fixed by llama.cpp code <strong>[L]</strong> (2026-11-24). Every grouping is therefore confirmed from keys inside the files (page 04, section 4.1).</p>
+<p><strong>Keys listed as required.</strong> <code>general.architecture</code>; <code>general.quantization_version</code> (only when a tensor is quantised); <code>general.alignment</code> (writers may omit it, the reader then assumes 32). Real files omit <code>general.alignment</code>, so the detector must not reject a file for a missing key; a missing <code>general.architecture</code> gives the tag unknown <strong>[L]</strong> (GGUF specification, llama.cpp gguf.cpp and a real file, 2026-11-24).</p>
+<p><strong>Descriptive keys useful for tagging.</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Becomes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>general.name</code>, <code>general.basename</code>, <code>general.finetune</code>, <code>general.version</code>, <code>general.size_label</code></td>
+<td>Display name and size label</td>
+</tr>
+<tr>
+<td><code>general.author</code>, <code>general.organization</code>, <code>general.quantized_by</code></td>
+<td>Provenance tags</td>
+</tr>
+<tr>
+<td><code>general.license</code>, <code>general.license.name</code>, <code>general.license.link</code></td>
+<td>Licence tag</td>
+</tr>
+<tr>
+<td><code>general.tags</code> (string array)</td>
+<td>Declared tags</td>
+</tr>
+<tr>
+<td><code>general.languages</code> (string array)</td>
+<td>Language tags</td>
+</tr>
+<tr>
+<td><code>general.datasets</code> (string array)</td>
+<td>Data-set tags</td>
+</tr>
+<tr>
+<td><code>general.base_model.count</code>, <code>general.base_model.{n}.name</code>, <code>.author</code>, <code>.version</code>, <code>.organization</code>, <code>.url</code>, <code>.doi</code>, <code>.uuid</code>, <code>.repo_url</code></td>
+<td>Lineage</td>
+</tr>
+<tr>
+<td><code>general.source.url</code>, <code>.doi</code>, <code>.uuid</code>, <code>.repo_url</code></td>
+<td>Lineage</td>
+</tr>
+<tr>
+<td><code>general.url</code>, <code>general.doi</code>, <code>general.uuid</code>, <code>general.repo_url</code>, <code>general.description</code></td>
+<td>Identity and description</td>
+</tr>
+<tr>
+<td><code>general.file_type</code></td>
+<td>Encoding tag. Enumerated values on the specification page run from 0 to 18: all-F32, mostly-F16, Q4_0, Q4_1, Q8_0, Q5_0, Q5_1, Q2_K, Q3_K small, medium and large, Q4_K small and medium, Q5_K small and medium, Q6_K. llama.cpp defines further values up to 42 (the IQ family 19 to 31, BF16 32, TQ1_0 36, TQ2_0 37, MXFP4_MOE 38, NVFP4 39, Q1_0 40, Q2_0 41, F8_E4M3 42) and 1024 for &quot;guessed&quot; <strong>[L]</strong> (llama.cpp constants.py, 2026-11-24). The value is a declared label; the real encoding is read per tensor from the tensor table.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Architecture keys</strong> (prefix is the architecture name): <code>context_length</code>, <code>embedding_length</code>, <code>block_count</code>, <code>feed_forward_length</code>, <code>expert_count</code>, <code>expert_used_count</code>, <code>attention.head_count</code>, <code>attention.head_count_kv</code>, <code>attention.layer_norm_epsilon</code>, <code>attention.layer_norm_rms_epsilon</code>, <code>attention.key_length</code>, <code>attention.value_length</code>, <code>rope.dimension_count</code>. From the summary reading: <code>rope.freq_base</code>, <code>rope.scaling.*</code> and state-space keys <code>ssm.conv_kernel</code>, <code>ssm.inner_size</code>, <code>ssm.state_size</code>, <code>ssm.time_step_rank</code>.</p>
+<p><strong>Architectures named on the page:</strong> llama, mpt, gptneox, gptj, gpt2, bloom, falcon, mamba, rwkv. The page limits names to <code>[a-z0-9]+</code>, but llama.cpp uses well over a hundred names, some with <code>-</code> or <code>_</code> (<code>modern-bert</code>, <code>nomic-bert-moe</code>, <code>hrm_text</code>), uses <code>clip</code> for projector files, and image converters write <code>flux</code>, <code>sd1</code>, <code>sdxl</code>, <code>sd3</code>, <code>wan</code> and others <strong>[L]</strong> (llama.cpp constants.py, ComfyUI-GGUF convert.py, 2026-11-24). The detector accepts <code>[a-z0-9_-]</code> up to a length cap and treats any name outside its own table as unknown. Whisper encoder and decoder key families are mentioned (summary).</p>
+<p><strong>Tokenizer keys [L]</strong> (2026-11-24): <code>tokenizer.ggml.model</code>, <code>tokens</code>, <code>scores</code>, <code>token_type</code>, <code>merges</code>, <code>added_tokens</code>, special token ids (<code>bos_token_id</code>, <code>eos_token_id</code>, <code>unknown_token_id</code>, <code>separator_token_id</code>, <code>padding_token_id</code>), <code>tokenizer.huggingface.json</code>, <code>tokenizer.chat_template</code>. Not on the specification page but defined in llama.cpp: <code>tokenizer.chat_templates</code> (a list of names) and <code>tokenizer.chat_template.{name}</code> (one named template each). Every one of these is untrusted template text (page 08).</p>
+<p><strong>Not on the specification page, confirmed in llama.cpp sources [L] (2026-11-24):</strong> <code>general.type</code> takes <code>model</code>, <code>adapter</code>, <code>imatrix</code> or <code>mmproj</code>. An adapter has <code>general.type</code> = <code>adapter</code> and <code>adapter.type</code> = <code>lora</code>; the llama.cpp loader refuses anything else. A projector is recognised by <code>general.architecture</code> = <code>clip</code> together with <code>clip.*</code> keys (<code>clip.projector_type</code>, <code>clip.has_vision_encoder</code>, <code>clip.has_audio_encoder</code>) and tensors named <code>v.*</code>, <code>a.*</code>, <code>mm.*</code>. Newer converters also write <code>general.type</code> = <code>mmproj</code>, but published projector files exist without it, so <code>general.type</code> alone is not a reliable projector test. <strong>Not confirmed anywhere yet:</strong> the many architecture names newer than the list above. The same goes for the many architecture names newer than the list above. The detector must therefore treat an unknown <code>general.architecture</code> as unknown (<code>UNX-INV-10</code>) and fall back to tensor-name evidence.</p>
+<p>What the Hugging Face comparison of formats says <strong>[L]</strong> (blog post &quot;Common AI Model Formats&quot;): GGUF is the best fit for CPU inference, safetensors is the secure format with lazy loading and the one used with MLX on Apple Silicon, ONNX carries a graph plus tensors and is common on mobile, and PyTorch pickle files carry a code-execution risk.</p>
+<hr>
+<h2 id="7-planned-support-in-waves">7. Planned support, in waves</h2>
+<p>The waves say in which order formats are learned. The tier a format ends up in depends on later phases.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Wave</th>
+<th>Formats</th>
+<th>Tier reached in that wave</th>
+<th>Phase</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1</strong></td>
+<td><code>.nexus</code>, <code>.nxm</code>, GGUF including shards, projector sidecars and adapters, single-file safetensors, Transformers, Diffusers, Sentence-Transformers and PEFT folder layouts, Ollama store, tokenizer and template files, model-card front matter</td>
+<td>T3 for everything; T1 remains for what runs today</td>
+<td><code>UNX-P1</code></td>
+</tr>
+<tr>
+<td><strong>2</strong></td>
+<td>ONNX with confined external data, <code>.npy</code> and <code>.npz</code>, legacy GGML speech files, CTranslate2 folders, MLX folders, voice pairs (ONNX plus JSON), OpenVINO IR, TFLite, Core ML metadata</td>
+<td>T3</td>
+<td><code>UNX-P1</code> (late) and <code>UNX-P3</code></td>
+</tr>
+<tr>
+<td><strong>3</strong></td>
+<td>Pickle family, legacy and v3 Keras files, TorchScript</td>
+<td>T4 with a guided, sandboxed conversion to safetensors</td>
+<td><code>UNX-P2</code> onward, after <code>UNX-D5</code></td>
+</tr>
+<tr>
+<td><strong>4</strong></td>
+<td>Engine-specific quantised formats, compiled engines, executable bundles</td>
+<td>T3 by name, or T4</td>
+<td>Opportunistic</td>
+</tr>
+<tr>
+<td><strong>Backends</strong></td>
+<td>Each backend added in <code>UNX-P3</code> to <code>UNX-P6</code> lifts specific format and role pairs from T3 to T2</td>
+<td>T2</td>
+<td><code>UNX-P3</code> to <code>UNX-P6</code></td>
+</tr>
+<tr>
+<td><strong>Native</strong></td>
+<td>Component kinds that pass the fidelity gate</td>
+<td>T1</td>
+<td><code>UNX-P7</code></td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="8-what-supported-must-mean-before-the-word-is-used">8. What &quot;supported&quot; must mean before the word is used</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Tier</th>
+<th>Acceptance criteria <strong>[P]</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>T3</td>
+<td>The parser is memory-safe, bounded in time and memory, fuzzed, and never follows a path outside the approved root (page 04, section 3). An external reference inside a model file is checked in two steps: the <em>written</em> path must be a plain relative name with no <code>..</code>, no absolute path and no drive or scheme, resolved against the folder the model file was listed in; the <em>resolved</em> target, after links, must stay inside the approved root. The file gets a Tag Record. A test corpus of real public files and deliberately malformed files passes.</td>
+</tr>
+<tr>
+<td>T2</td>
+<td>T3, plus a named backend with a pinned version, a conformance test for each claimed task, an isolation profile, and a recorded advisory check for the backend.</td>
+</tr>
+<tr>
+<td>T1</td>
+<td>T2-level tests against the native kernels, plus a fidelity report against a reference implementation and a statement of what is not supported.</td>
+</tr>
+<tr>
+<td>T4</td>
+<td>The refusal message names the format, the reason and the safe alternative. Nothing in the file was parsed beyond its signature.</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="9-sources">9. Sources</h2>
+<p>Live, 2026-11-23:</p>
+<ul>
+<li>GGUF specification: <code>https://github.com/ggml-org/ggml/blob/master/docs/gguf.md</code></li>
+<li>Format comparison: <code>https://huggingface.co/blog/ngxson/common-ai-model-formats</code></li>
+<li>safetensors metadata parsing: <code>https://huggingface.co/docs/safetensors/en/metadata_parsing</code></li>
+<li>Ollama import and Modelfile pages (see page 06)</li>
+<li>Forge, Forge Neo and stable-diffusion.cpp READMEs (see page 06)</li>
+</ul>
+<p>Repository, commit <code>9143454</code>: <code>crates/nexus-ollama/src/{nexus_format.rs,safetensors_nx.rs,gguf.rs,safetensors.rs,ollama.rs}</code>, <code>desktop/electron/src/lib/model-registry.js</code>, <a href="../nxllm-roadmap.html"><code>../NXLLM-ROADMAP.md</code></a>.</p>
+<p>Everything else on this page is <strong>[K]</strong> and is covered by task <code>UNX-FMT-01</code>.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/universal-nxm/02-model-format-landscape.md"><code>docs/roadmap/universal-nxm/02-model-format-landscape.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html"><span>Previous</span>01. Current state and gaps</a><a class="pager-next" href="../../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html"><span>Next</span>03. Capability and tag taxonomy</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-two-scales-used-for-every-format">1. Two scales used for every format</a></li><li class="toc-l3"><a href="#11-safety-class-what-the-format-is-able-to-carry">1.1 Safety class: what the format is able to carry</a></li><li class="toc-l3"><a href="#12-support-tier-how-far-nexus-goes">1.2 Support tier: how far NEXUS goes</a></li><li class="toc-l2"><a href="#2-recognising-a-file-by-its-bytes">2. Recognising a file by its bytes</a></li><li class="toc-l2"><a href="#3-format-fact-tables">3. Format fact tables</a></li><li class="toc-l3"><a href="#31-single-file-weight-containers">3.1 Single-file weight containers</a></li><li class="toc-l3"><a href="#32-graph-and-compiled-formats">3.2 Graph and compiled formats</a></li><li class="toc-l3"><a href="#33-repository-and-folder-layouts">3.3 Repository and folder layouts</a></li><li class="toc-l3"><a href="#34-image-generation-files">3.4 Image-generation files</a></li><li class="toc-l3"><a href="#35-speech-and-audio-files">3.5 Speech and audio files</a></li><li class="toc-l3"><a href="#36-video-and-3d-files">3.6 Video and 3D files</a></li><li class="toc-l3"><a href="#37-tokenizers-templates-and-sidecars">3.7 Tokenizers, templates and sidecars</a></li><li class="toc-l3"><a href="#38-engine-specific-quantised-formats">3.8 Engine-specific quantised formats</a></li><li class="toc-l3"><a href="#39-packaging-multi-file-and-auxiliary-kinds">3.9 Packaging, multi-file and auxiliary kinds</a></li><li class="toc-l2"><a href="#4-number-encodings">4. Number encodings</a></li><li class="toc-l2"><a href="#5-where-a-models-bytes-may-live">5. Where a model's bytes may live</a></li><li class="toc-l2"><a href="#6-gguf-in-detail">6. GGUF in detail</a></li><li class="toc-l2"><a href="#7-planned-support-in-waves">7. Planned support, in waves</a></li><li class="toc-l2"><a href="#8-what-supported-must-mean-before-the-word-is-used">8. What "supported" must mean before the word is used</a></li><li class="toc-l2"><a href="#9-sources">9. Sources</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../../learn/index.html">Guides</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Example apps</a><a href="../../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../../api/index.html">HTTP API</a><a href="../../../reference/index.html">Documentation</a><a href="../../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../../roadmap/index.html">Roadmap and status</a><a href="../../../reference/project/changelog.html">Changelog</a><a href="../../../gallery/index.html">Screenshots</a><a href="../../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../../assets/site.js"></script>
+</body>
+</html>

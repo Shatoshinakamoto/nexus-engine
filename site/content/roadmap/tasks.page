@@ -1,0 +1,10 @@
+---
+title: Feature-plan tasks
+description: Every task of the nine newer feature plans with its status, what the plan says about it, and the archived test runs that name it.
+group: Status
+order: 2
+---
+# Feature-plan tasks
+
+```gen all-plans
+```

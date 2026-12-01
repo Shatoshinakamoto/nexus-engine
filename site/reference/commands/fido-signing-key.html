@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>claude-rust/scripts/fido-signing-key.py: a signing key only your FIDO2 security key can unlock · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="claude-rust/scripts/fido-signing-key.py: a signing key only your FIDO2 security key can unlock">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<details class="side-group" open><summary>Commands <span class="count">53</span></summary><ul><li><a href="../../reference/commands/index.html">Commands: overview</a></li><li><a href="../../reference/commands/advisory-scan.html">advisory-scan.py — lockfile advisory, KEV and secret scan</a></li><li><a href="../../reference/commands/build-gateway-bundle.html">build-gateway-bundle - bundle the MCP gateway for the desktop apps</a></li><li><a href="../../reference/commands/claude-rust.html">claude-rust - build, test and start NEXUS Desktop (Rust and Tau…</a></li><li><a href="../../reference/commands/fido-signing-key.html" aria-current="page">claude-rust/scripts/fido-signing-key.py</a></li><li><a href="../../reference/commands/claude-rust-package.html">claude-rust/scripts/package.mjs - make the Tauri variant's inst…</a></li><li><a href="../../reference/commands/claude-ui.html">claude-ui - build and test the shared NEXUS Desktop interface</a></li><li><a href="../../reference/commands/p2p-runtime-parity-gate.html">Command Reference</a></li><li><a href="../../reference/commands/benchmark-http.html">Command reference: local HTTP inference measurements</a></li><li><a href="../../reference/commands/benchmark-native.html">Command reference: native CPU measurements</a></li><li><a href="../../reference/commands/baseline-runner.html">Command Reference: nexus-benchmark (baseline-runner)</a></li><li><a href="../../reference/commands/nexus-cli.html">Command Reference: nexus-cli</a></li><li><a href="../../reference/commands/nexus-ir.html">Command Reference: nexus-ir</a></li><li><a href="../../reference/commands/nexus-proxy.html">Command Reference: nexus-proxy</a></li><li><a href="../../reference/commands/nexus-ternary.html">Command Reference: nexus-ternary</a></li><li><a href="../../reference/commands/cube-bench-report.html">Command reference: Rubik's Cube benchmark matrix</a></li><li><a href="../../reference/commands/conformance-suite.html">conformance-suite.py</a></li><li><a href="../../reference/commands/external-signing.html">external-signing.mjs - check installers signed by SignPath</a></li><li><a href="../../reference/commands/nexus-ollama-big-model.html">nexus-ollama slice-plan, slice-run, slice-fuse and --root</a></li><li><a href="../../reference/commands/generations.html">nexus-runtime generations: stored adapter generations</a></li><li><a href="../../reference/commands/grow.html">nexus-runtime grow and nexus-runtime grow-scan</a></li><li><a href="../../reference/commands/growth-limits.html">nexus-runtime growth-limits</a></li><li><a href="../../reference/commands/network-training.html">nexus-runtime network-training</a></li><li><a href="../../reference/commands/nxn.html">nexus-runtime nxn</a></li><li><a href="../../reference/commands/passive.html">nexus-runtime passive: passive (background) training</a></li><li><a href="../../reference/commands/retrieval-defaults.html">nexus-runtime retrieval-defaults</a></li><li><a href="../../reference/commands/retrieval-settings.html">nexus-runtime retrieval-settings</a></li><li><a href="../../reference/commands/swarm.html">nexus-runtime swarm</a></li><li><a href="../../reference/commands/sweep.html">nexus-runtime sweep</a></li><li><a href="../../reference/commands/train-lora.html">nexus-runtime train-lora and run --adapter</a></li><li><a href="../../reference/commands/update.html">nexus-runtime update</a></li><li><a href="../../reference/commands/nexus-stuns.html">nexus-stuns</a></li><li><a href="../../reference/commands/desktop-scripts.html">Root desktop commands - npm run desktop:test, make desktop and …</a></li><li><a href="../../reference/commands/build-all.html">scripts/build-all.py - build every binary and the desktop insta…</a></li><li><a href="../../reference/commands/desktop-sbom.html">scripts/desktop-sbom.mjs - SBOM for a NEXUS Desktop installer</a></li><li><a href="../../reference/commands/docs-tests.html">scripts/docs-tests.py - run the documentation tests directly</a></li><li><a href="../../reference/commands/gen-container-token.html">scripts/gen-container-token.sh</a></li><li><a href="../../reference/commands/history-test.html">scripts/historytest.py - record and check test runs in HistoryT…</a></li><li><a href="../../reference/commands/fetch-models.html">scripts/real/fetchmodels.py</a></li><li><a href="../../reference/commands/fetch-wikitext-eval.html">scripts/real/fetchwikitexteval.py</a></li><li><a href="../../reference/commands/script-sweep.html">scripts/script-sweep.py - run every offline-safe script and che…</a></li><li><a href="../../reference/commands/unx-fetch-headers.html">scripts/unx-fetch-headers.py - header-only fixtures for the str…</a></li><li><a href="../../reference/commands/unx-plan-check.html">scripts/unx-plan-check.py - consistency check for the unified .…</a></li><li><a href="../../reference/commands/unx-qa02-evaluate.html">scripts/unx-qa02-evaluate.py - tagger accuracy report over the …</a></li><li><a href="../../reference/commands/verify-registry-attestations.html">scripts/verify-registry-attestations.py - cryptographic attesta…</a></li><li><a href="../../reference/commands/win-real-run.html">scripts/win/: Windows real-run test commands</a></li><li><a href="../../reference/commands/site-tools.html">Site tools</a></li><li><a href="../../reference/commands/real-run-production-tests.html">tests/real/production/.py - real-run checks for production, med…</a></li><li><a href="../../reference/commands/verify-api15-decision.html">verify-api15-decision.py</a></li><li><a href="../../reference/commands/verify-con08-matrix.html">verify-con08-matrix.py</a></li><li><a href="../../reference/commands/verify-dsk08-requirements.html">verify-dsk08-requirements</a></li><li><a href="../../reference/commands/verify-qa01-corpus.html">verify-qa01-corpus.py</a></li><li><a href="../../reference/commands/voice-clone-worker.html">Voice-cloning worker scripts (scripts/workers/voiceclone/)</a></li></ul></details>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/commands/index.html">Commands</a><span class="sep">/</span><span>claude-rust/scripts/fido-signing-key.py: a signing key only your FIDO2 security key can unlock</span></p>
+<article class="content prose">
+<h1 id="claude-rustscriptsfido-signing-keypy-a-signing-key-only-your-fido2-security-key-can-unlock"><code>claude-rust/scripts/fido-signing-key.py</code>: a signing key only your FIDO2 security key can unlock</h1>
+<p><strong>Purpose.</strong> Keeps one fixed, self-signed code-signing key for the NEXUS Desktop installers. The key is stored on
+disk only in encrypted form, and only your FIDO2 security key (for example a Thetis FIDO key) can unlock it: touch,
+plus its PIN when it has one. A FIDO key cannot sign files itself, so here it is the lock. At signing time the script
+unlocks the key, puts it in your Windows certificate store as non-exportable for exactly one command (normally
+<code>package.mjs --sign</code>), and removes it again. Owner's request of 2026-11-24. Windows still shows the signed installers
+as from an <strong>unknown publisher</strong>, because the certificate is self-signed (see
+<a href="claude-rust-package.html"><code>claude-rust-package.md</code></a>, &quot;Signing with your own self-signed certificate&quot;).</p>
+<p><strong>Synopsis.</strong></p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python -I claude-rust/scripts/fido-signing-key.py enroll  --dir &lt;new folder&gt; [--subject &lt;CN&gt;] [--years &lt;1-5&gt;]
+python -I claude-rust/scripts/fido-signing-key.py check   --dir &lt;folder&gt;
+python -I claude-rust/scripts/fido-signing-key.py run     --dir &lt;folder&gt; -- &lt;program&gt; [arguments...]
+python -I claude-rust/scripts/fido-signing-key.py cleanup --dir &lt;folder&gt;</code></pre></div>
+<p><strong>Privileges.</strong> An ordinary user. The security key is reached through the Windows WebAuthn API, which needs no
+administrator rights; the certificate goes into the current user's store only. On Linux and macOS, <code>enroll</code> and
+<code>check</code> talk to the key over USB HID (Linux may need the usual udev rule for FIDO keys); <code>run</code> is Windows only.</p>
+<h2 id="setup">Setup</h2>
+<p>Install the two pinned libraries into a virtual environment of their own, with their hashes checked:</p>
+<div class="code" data-lang="powershell" data-title="powershell"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python <span class="hljs-literal">-m</span> venv <span class="hljs-variable">$env:USERPROFILE</span>\.venv<span class="hljs-literal">-fido</span>
+&amp; <span class="hljs-variable">$env:USERPROFILE</span>\.venv<span class="hljs-literal">-fido</span>\Scripts\python <span class="hljs-literal">-m</span> pip install <span class="hljs-literal">--require-hashes</span> <span class="hljs-literal">--only-binary</span> :all: <span class="hljs-literal">-r</span> claude<span class="hljs-literal">-rust</span>\scripts\requirements<span class="hljs-literal">-fido-signing</span>.txt</code></pre></div>
+<h2 id="commands-and-options">Commands and options</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Command / option</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed values</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>enroll</code></td>
+<td>command</td>
+<td></td>
+<td></td>
+<td>Registers a credential on the security key (1 touch), unlocks it once (1 touch), makes an RSA-3072 key and a self-signed certificate, and writes the three files below. Refuses a folder that is not empty.</td>
+</tr>
+<tr>
+<td><code>check</code></td>
+<td>command</td>
+<td></td>
+<td></td>
+<td>Unlocks the key (1 touch) and checks it: the file's MAC, the certificate's thumbprint, self-issued, Code Signing, valid today. Puts nothing anywhere.</td>
+</tr>
+<tr>
+<td><code>run</code></td>
+<td>command</td>
+<td></td>
+<td></td>
+<td>Unlocks the key (1 touch), imports it into <code>Cert:\CurrentUser\My</code> as non-exportable, runs the program with <code>NEXUS_SIGN_CERT_SHA1=&lt;thumbprint&gt;</code> and <code>NEXUS_SIGN_SELF_SIGNED=1</code>, and removes the certificate and its key afterwards, also after an error or Ctrl-C. Exits with the program's exit code.</td>
+</tr>
+<tr>
+<td><code>cleanup</code></td>
+<td>command</td>
+<td></td>
+<td></td>
+<td>Removes the certificate from the store if a run was cut off (for example by a power loss). No touch needed.</td>
+</tr>
+<tr>
+<td><code>--dir</code></td>
+<td>folder</td>
+<td>(required)</td>
+<td></td>
+<td>The key folder.</td>
+</tr>
+<tr>
+<td><code>--subject</code></td>
+<td>text</td>
+<td><code>NEXUS Desktop (self-signed)</code></td>
+<td>1 to 64 printable ASCII characters</td>
+<td>The certificate's common name, shown as the publisher name inside the signature.</td>
+</tr>
+<tr>
+<td><code>--years</code></td>
+<td>integer</td>
+<td>3</td>
+<td>1 to 5</td>
+<td>How long the certificate is valid.</td>
+</tr>
+<tr>
+<td><code>--</code></td>
+<td></td>
+<td></td>
+<td></td>
+<td>Ends the script's own options; everything after it is the program and its arguments, run without a shell.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Environment variables.</strong> Read: none of its own. Set for the program under <code>run</code>: <code>NEXUS_SIGN_CERT_SHA1</code>,
+<code>NEXUS_SIGN_SELF_SIGNED</code>. Used internally to hand paths to PowerShell: <code>NEXUS_FIDO_P12</code>, <code>NEXUS_FIDO_THUMBPRINT</code>.</p>
+<p><strong>Exit codes.</strong> 0 done; 1 or a message on stderr when something was refused; under <code>run</code>, the program's own code.</p>
+<h2 id="files-in-the-key-folder">Files in the key folder</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>Secret?</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>signing-key.p12</code></td>
+<td>encrypted</td>
+<td>The private key and certificate, PKCS#12 with PBES2 (PBKDF2-HMAC-SHA256, AES-256-CBC) and an HMAC-SHA256 MAC. Its password is never stored: it is derived from the security key every time.</td>
+</tr>
+<tr>
+<td><code>signing-key.json</code></td>
+<td>no</td>
+<td>Version, the tool's relying-party id <code>nexus-desktop-signing.invalid</code>, the credential id, the random PRF salt, the certificate's thumbprint, subject and expiry date.</td>
+</tr>
+<tr>
+<td><code>signing-cert.cer</code></td>
+<td>no</td>
+<td>The public certificate. Give it to computers you want to trust your installers (import into their Trusted Publishers and Trusted Root stores, at your own choice and risk).</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="examples">Examples</h2>
+<div class="code" data-lang="powershell" data-title="powershell"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Basic: make the key once.</span>
+python <span class="hljs-literal">-I</span> claude<span class="hljs-literal">-rust</span>\scripts\fido<span class="hljs-literal">-signing-key</span>.py enroll <span class="hljs-literal">--dir</span> D:\keys\nexus<span class="hljs-literal">-signing</span>
+
+<span class="hljs-comment"># Common: package and sign the Windows installers with it (signtool from the Windows SDK).</span>
+<span class="hljs-variable">$env:NEXUS_SIGNTOOL</span> = <span class="hljs-string">&quot;C:\Program Files (x86)\Windows Kits\10\bin\10.0.26100.0\x64\signtool.exe&quot;</span>
+python <span class="hljs-literal">-I</span> claude<span class="hljs-literal">-rust</span>\scripts\fido<span class="hljs-literal">-signing-key</span>.py run <span class="hljs-literal">--dir</span> D:\keys\nexus<span class="hljs-literal">-signing</span> <span class="hljs-literal">--</span> `
+  node claude<span class="hljs-literal">-rust</span>\scripts\package.mjs <span class="hljs-literal">--out</span> <span class="hljs-variable">$env:TEMP</span>\nexus<span class="hljs-literal">-signed</span> <span class="hljs-literal">--bundles</span> nsis,msi <span class="hljs-literal">--services</span> target\release <span class="hljs-literal">--sign</span>
+
+<span class="hljs-comment"># Advanced: after an interrupted run, make sure nothing is left in the store.</span>
+python <span class="hljs-literal">-I</span> claude<span class="hljs-literal">-rust</span>\scripts\fido<span class="hljs-literal">-signing-key</span>.py cleanup <span class="hljs-literal">--dir</span> D:\keys\nexus<span class="hljs-literal">-signing</span></code></pre></div>
+<h2 id="how-it-is-secure">How it is secure</h2>
+<ul>
+<li><strong>The lock.</strong> The PKCS#12 password is HKDF-SHA256 over the security key's PRF (hmac-secret) output for a random
+32-byte salt, bound to the credential id (NIST SP 800-56C). The security key computes it inside itself from a
+secret that never leaves it, so a copy of the folder cannot be unlocked without that key (CWE-522, CWE-312). The
+PIN, when the key has one, is typed into Windows' own dialog and never seen by this script (CWE-308).</li>
+<li><strong>The key file.</strong> PBES2 with AES-256 and an HMAC-SHA256 MAC checked before use (CWE-353); RSA-3072 and SHA-256
+(NIST SP 800-131A); the certificate is not a CA, Digital Signature only, Code Signing only. The files are created
+with owner-only permissions and never overwritten (CWE-276).</li>
+<li><strong>In use.</strong> The key is in the store only while the one command runs, non-exportable, and removed in a <code>finally</code>
+block; <code>cleanup</code> covers a crash (NIST AC-6).</li>
+<li><strong>No shell.</strong> Programs run from argument lists; PowerShell runs fixed text, gets the password on standard input and
+paths through environment variables, so neither appears in a command line (CWE-78, CWE-214).</li>
+<li><strong>Input checks.</strong> <code>signing-key.json</code> is validated with allow-lists, and the certificate inside the key file must be
+the one the record names (CWE-20).</li>
+</ul>
+<h2 id="dependencies">Dependencies</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Version</th>
+<th>Purpose</th>
+<th>CVE check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>fido2 (Yubico)</td>
+<td>2.2.1</td>
+<td>FIDO2/WebAuthn client; on Windows the system WebAuthn API</td>
+<td>OSV.dev: none, 2026-11-24</td>
+</tr>
+<tr>
+<td>cryptography</td>
+<td>50.0.2</td>
+<td>key generation, certificate, PKCS#12, HKDF</td>
+<td>OSV.dev: none, 2026-11-24</td>
+</tr>
+<tr>
+<td>cffi, pycparser</td>
+<td>2.1.1, 3.12</td>
+<td>dependencies of cryptography</td>
+<td>OSV.dev: none, 2026-11-24</td>
+</tr>
+</tbody>
+</table></div>
+<p>All four are pinned with the SHA-256 of every file PyPI offers, in
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/scripts/requirements-fido-signing.txt" rel="noopener noreferrer" class="src-link"><code>requirements-fido-signing.txt</code></a>.</p>
+<h2 id="limitations-and-known-risks">Limitations and known risks</h2>
+<ul>
+<li><strong>Lose the security key, lose the signing key.</strong> There is no copy of the password. Installers signed before keep
+their signatures; you enroll a new key and certificate, and computers that trusted the old one must trust the new
+one. Keep the folder backed up; the backup is safe without the security key.</li>
+<li><strong>Self-signed.</strong> Other computers and SmartScreen show an unknown publisher. For installers that everyone trusts,
+use a certificate authority, Azure Trusted Signing or SignPath Foundation.</li>
+<li><strong>While <code>run</code> runs,</strong> any program running as you could use the key in the store. Sign on a computer you trust and
+run nothing else meanwhile.</li>
+<li><strong>Windows Hello instead of a security key.</strong> If you pick this computer's passkey (Windows Hello) in the dialog,
+the key is locked by this computer's TPM rather than by your security key, and only this computer can unlock it.
+To tie it to a security key, enroll a new folder and choose &quot;Security key&quot; in the dialog.</li>
+<li><strong>Keep the folder somewhere lasting,</strong> not under <code>%TEMP%</code>, which cleanup tools may empty.</li>
+<li><strong>PRF support</strong> is needed on the security key (most FIDO2 keys have hmac-secret) and in Windows' WebAuthn API.</li>
+</ul>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>this security key does not support the PRF (hmac-secret) extension</code></td>
+<td>Use a FIDO2 key that has hmac-secret.</td>
+</tr>
+<tr>
+<td><code>the security key returned no PRF secret</code></td>
+<td>It is another security key, or Windows' WebAuthn API is too old for PRF; update Windows.</td>
+</tr>
+<tr>
+<td><code>the signing key did not unlock</code></td>
+<td>Another security key, or <code>signing-key.p12</code> was changed.</td>
+</tr>
+<tr>
+<td><code>the certificate is not valid today</code></td>
+<td>It has expired: enroll a new folder.</td>
+</tr>
+<tr>
+<td><code>WARNING: could not remove certificate</code></td>
+<td>Run <code>cleanup --dir &lt;folder&gt;</code>.</td>
+</tr>
+<tr>
+<td><code>the security-key dialog was closed or timed out</code></td>
+<td>Run the command again and touch the key when Windows asks.</td>
+</tr>
+<tr>
+<td><code>CouldNotAutoloadMatchingModule</code> from Import-PfxCertificate</td>
+<td>Fixed in the tool (it no longer passes PowerShell 7's <code>PSModulePath</code> to Windows PowerShell 5.1); update your copy.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="test-evidence">Test evidence</h2>
+<p>See <a href="../features/claude-desktop.html"><code>features/claude-desktop.md</code></a> section 8, &quot;FIDO-locked signing key&quot;:</p>
+<ul>
+<li>Owner's PC, manual, partial (enroll, check and sign passed; wrong-authenticator check not run):
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_110500Z_claude-rust_a48444b/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_110500Z_claude-rust_a48444b</code></a></li>
+<li>Unit tests, 11 of 11: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_112104Z_claude-rust_f2ed766/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_112104Z_claude-rust_f2ed766</code></a></li>
+<li>Packaging-script tests, 14 of 14: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_112111Z_claude-rust_f2ed766/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_112111Z_claude-rust_f2ed766</code></a></li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/commands/fido-signing-key.md"><code>docs/commands/fido-signing-key.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/commands/claude-rust.html"><span>Previous</span>claude-rust - build, test and start NEXUS Desktop (Rust and Tau…</a><a class="pager-next" href="../../reference/commands/claude-rust-package.html"><span>Next</span>claude-rust/scripts/package.mjs - make the Tauri variant's inst…</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#setup">Setup</a></li><li class="toc-l2"><a href="#commands-and-options">Commands and options</a></li><li class="toc-l2"><a href="#files-in-the-key-folder">Files in the key folder</a></li><li class="toc-l2"><a href="#examples">Examples</a></li><li class="toc-l2"><a href="#how-it-is-secure">How it is secure</a></li><li class="toc-l2"><a href="#dependencies">Dependencies</a></li><li class="toc-l2"><a href="#limitations-and-known-risks">Limitations and known risks</a></li><li class="toc-l2"><a href="#troubleshooting">Troubleshooting</a></li><li class="toc-l2"><a href="#test-evidence">Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

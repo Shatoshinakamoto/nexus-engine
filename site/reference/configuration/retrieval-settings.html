@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>retrieval-settings.json — runtime retrieval (sweep) settings · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="retrieval-settings.json — runtime retrieval (sweep) settings">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference" data-notoc>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<details class="side-group" open><summary>Configuration <span class="count">13</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/ci-workflow.html">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/claude-desktop-json.html">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/network-training.html">network-training.json: network training policy</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html" aria-current="page">retrieval-settings.json</a></li><li><a href="../../reference/configuration/swarm-json.html">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/configuration/index.html">Configuration</a><span class="sep">/</span><span>retrieval-settings.json — runtime retrieval (sweep) settings</span></p>
+<article class="content prose">
+<h1 id="retrieval-settingsjson--runtime-retrieval-sweep-settings"><code>retrieval-settings.json</code> — runtime retrieval (sweep) settings</h1>
+<p><strong>Location.</strong> <code>NEXUS_RETRIEVAL_SETTINGS_FILE</code> if set, else <code>%APPDATA%\nexus\retrieval-settings.json</code> (Windows) or
+<code>$XDG_CONFIG_HOME/nexus/retrieval-settings.json</code> / <code>~/.config/nexus/retrieval-settings.json</code>. <strong>Format:</strong> JSON,
+at most 64 KiB, unknown keys refused. <strong>Read:</strong> at runtime server start and by <code>nexus-runtime sweep</code>. <strong>Reload:</strong> save
+through <code>POST /v1/nexus/retrieval/settings</code> (management token) or desktop Runtime → Retrieval, which updates the
+running server and the file; edits by hand need a restart. A missing file means defaults; a broken file blocks sweeps
+until it is fixed (fail closed).</p>
+<p><strong>Precedence</strong> for each option: request &gt; this file's <code>profile</code> &gt; the model's <code>retrieval</code> block (if
+<code>allow_model_defaults</code>) &gt; built-in default. The model block uses exactly the same keys as <code>profile</code>.</p>
+<h2 id="keys">Keys</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>Required</th>
+<th>Description</th>
+<th>Security impact</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>allow_model_defaults</code></td>
+<td>bool</td>
+<td><code>true</code></td>
+<td></td>
+<td>no</td>
+<td>Use the <code>retrieval</code> block a model file carries.</td>
+<td>Set <code>false</code> to ignore recommendations from downloaded models you do not trust; values are range-checked either way.</td>
+</tr>
+<tr>
+<td><code>profile.mode</code></td>
+<td>string</td>
+<td><code>until_answered</code></td>
+<td><code>full</code>, <code>cycles</code>, <code>until_answered</code>, <code>incremental</code></td>
+<td>no</td>
+<td>Sweep mode.</td>
+<td><code>full</code> reads everything (most compute).</td>
+</tr>
+<tr>
+<td><code>profile.order</code></td>
+<td>string</td>
+<td><code>ranked</code></td>
+<td><code>ranked</code>, <code>sequential</code>, <code>stratified</code></td>
+<td>no</td>
+<td>Slice visiting order.</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>profile.schedule</code></td>
+<td>string</td>
+<td><code>fixed</code></td>
+<td><code>fixed</code>, <code>doubling</code></td>
+<td>no</td>
+<td>Slices per cycle schedule.</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>profile.slices_per_cycle</code></td>
+<td>integer</td>
+<td>4</td>
+<td>1..64</td>
+<td>no</td>
+<td>Window size.</td>
+<td>Bounds prompt size (CWE-400).</td>
+</tr>
+<tr>
+<td><code>profile.cycles</code></td>
+<td>integer</td>
+<td>none</td>
+<td>1..256</td>
+<td>for <code>cycles</code> mode</td>
+<td>Cycles to run.</td>
+<td>Bounds work.</td>
+</tr>
+<tr>
+<td><code>profile.max_cycles</code></td>
+<td>integer</td>
+<td>32</td>
+<td>1..256</td>
+<td>no</td>
+<td>Upper bound for early-stopping modes.</td>
+<td>Bounds work (CWE-400).</td>
+</tr>
+<tr>
+<td><code>profile.max_new_tokens</code></td>
+<td>integer</td>
+<td>160</td>
+<td>16..1024</td>
+<td>no</td>
+<td>Reply tokens per cycle.</td>
+<td>Bounds work.</td>
+</tr>
+<tr>
+<td><code>profile.confirm</code></td>
+<td>bool</td>
+<td><code>false</code></td>
+<td></td>
+<td>no</td>
+<td>Confirm pass before accepting an answer.</td>
+<td><code>true</code> lowers the chance of accepting a misread quote.</td>
+</tr>
+<tr>
+<td><code>profile.carry_notes</code></td>
+<td>bool</td>
+<td><code>true</code></td>
+<td></td>
+<td>no</td>
+<td>Carry <code>NOTE:</code> lines between cycles (2 KiB total).</td>
+<td>Notes are model text, shown to later cycles as data.</td>
+</tr>
+<tr>
+<td><code>profile.max_prompt_tokens</code></td>
+<td>integer</td>
+<td>model context</td>
+<td>256..1048576</td>
+<td>no</td>
+<td>Prompt-token cap per cycle.</td>
+<td>Bounds work.</td>
+</tr>
+</tbody>
+</table></div>
+<p>No key holds a secret.</p>
+<h2 id="example">Example</h2>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;profile&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">&quot;mode&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;until_answered&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;order&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;ranked&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;schedule&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;fixed&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;slices_per_cycle&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">3</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;max_cycles&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">16</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;max_new_tokens&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">160</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;confirm&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;carry_notes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;allow_model_defaults&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/configuration/retrieval-settings.md"><code>docs/configuration/retrieval-settings.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/configuration/passive-training.html"><span>Previous</span>passive-training.json</a><a class="pager-next" href="../../reference/configuration/swarm-json.html"><span>Next</span>swarm.json</a></nav>
+</main>
+
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

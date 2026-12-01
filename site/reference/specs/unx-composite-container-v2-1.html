@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UNX Composite .nxm v2.1 Container Specification (UNX-CON-01, UNX-CON-16, UNX-SEC-01) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="UNX Composite .nxm v2.1 Container Specification (UNX-CON-01, UNX-CON-16, UNX-SEC-01)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<details class="side-group" open><summary>Specifications <span class="count">9</span></summary><ul><li><a href="../../reference/specs/index.html">Specifications: overview</a></li><li><a href="../../reference/specs/nexus-format.html">.nexus v1 Binary Model Container Specification</a></li><li><a href="../../reference/specs/01-nexus-architecture-and-tech-stack-spec.html">NEXUS Engine</a></li><li><a href="../../reference/specs/00-nexus-master-context-and-handoff-guide.html">NEXUS Engine: Master Context &amp; AI Handoff Guide</a></li><li><a href="../../reference/specs/02-nexus-roadmap-and-task-backlog.html">NEXUS Engine: Master Roadmap &amp; Actionable Task Backlog</a></li><li><a href="../../reference/specs/unx-composite-container-v2-1.html" aria-current="page">UNX Composite .nxm v2.1 Container Specification</a></li><li><a href="../../reference/specs/unx-backend-protocol-and-isolation.html">UNX Isolated Backend Protocol &amp; Platform Isolation Spike</a></li><li><a href="../../reference/specs/unx-model-production.html">UNX Model Production, Canonical Dataset &amp; Modification Record S…</a></li><li><a href="../../reference/specs/unx-tag-record.html">UNX Tag Record &amp; Taxonomy Versioning Specification</a></li></ul></details>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/specs/index.html">Specifications</a><span class="sep">/</span><span>UNX Composite .nxm v2.1 Container Specification (UNX-CON-01, UNX-CON-16, UNX-SEC-01)</span></p>
+<article class="content prose">
+<h1 id="unx-composite-nxm-v21-container-specification-unx-con-01-unx-con-16-unx-sec-01">UNX Composite <code>.nxm</code> v2.1 Container Specification (<code>UNX-CON-01</code>, <code>UNX-CON-16</code>, <code>UNX-SEC-01</code>)</h1>
+<p><strong>Status:</strong> Merged <code>UNX-P0</code> specification (2026-11-24).</p>
+<p><strong>Owner decisions applied:</strong> <code>UNX-D1</code> (Option A additive <code>.nxm</code> v2.1 + Option C linked store), <code>UNX-D2</code> (linked by default), <code>UNX-D4</code> (ECDSA P-256 + SHA-256).</p>
+<p><strong>Schema:</strong> <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/registry/schemas/unx-container-directory.schema.json" rel="noopener noreferrer" class="src-link"><code>../../registry/schemas/unx-container-directory.schema.json</code></a>.</p>
+<hr>
+<h2 id="1-wire-layout--page-0-binary-map-unx-con-01">1. Wire Layout &amp; Page 0 Binary Map (<code>UNX-CON-01</code>)</h2>
+<p>An <code>.nxm</code> v2.1 composite preserves the exact 176-byte <code>.nxm</code> v2 legacy superblock header at bytes <code>0..176</code> of Page 0 (<code>4096</code> bytes) so existing v2 readers continue opening all eight legacy segments unchanged (<code>UNX-INV-02</code>, <code>UNX-INV-03</code>). Two redundant <strong>Extension Locator Slots</strong> occupy separate 512-byte physical sectors of Page 0:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Byte Range (Page 0)</th>
+<th>Sector</th>
+<th>Content</th>
+<th>Rules</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0..176</code></td>
+<td>Sector 0 (<code>0..512</code>)</td>
+<td>Legacy <code>.nxm</code> v2 header: <code>NXM\x00\x02\x00\x00\x00</code> (<code>0..8</code>), <code>encrypted_segments_mask</code> (<code>8</code>, must be <code>0x00</code> in v2.1), zero pad (<code>9..16</code>), <code>global_merkle_root</code> (<code>16..48</code>), 8 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>×</mo></mrow><annotation encoding="application/x-tex">\times</annotation></semantics></math></span> <code>(offset u64 LE, length u64 LE)</code> (<code>48..176</code>)</td>
+<td>Written once at file creation; never rewritten during append commits.</td>
+</tr>
+<tr>
+<td><code>176..512</code></td>
+<td>Sector 0</td>
+<td>Zero fill (<code>0x00</code>)</td>
+<td>Must be all zeros in v2.1 (<code>UNX-SR-02</code>).</td>
+</tr>
+<tr>
+<td><code>512..640</code></td>
+<td>Sector 1 (<code>512..1024</code>)</td>
+<td><strong>Extension Locator Slot A</strong> (<code>128</code> bytes, LE)</td>
+<td>Written on odd generations (<code>1, 3, 5, ...</code>).</td>
+</tr>
+<tr>
+<td><code>640..1024</code></td>
+<td>Sector 1</td>
+<td>Zero fill (<code>0x00</code>)</td>
+<td>Must be all zeros.</td>
+</tr>
+<tr>
+<td><code>1024..1152</code></td>
+<td>Sector 2 (<code>1024..1536</code>)</td>
+<td><strong>Extension Locator Slot B</strong> (<code>128</code> bytes, LE)</td>
+<td>Written on even generations (<code>2, 4, 6, ...</code>).</td>
+</tr>
+<tr>
+<td><code>1152..4096</code></td>
+<td>Sectors 2..7</td>
+<td>Zero fill (<code>0x00</code>)</td>
+<td>Verified all-zero by v2.1 readers.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="11-128-byte-extension-locator-slot-layout-little-endian">1.1 128-Byte Extension Locator Slot Layout (Little-Endian)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Offset in Slot</th>
+<th>Size</th>
+<th>Field</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0..8</code></td>
+<td><code>8 B</code></td>
+<td><code>slot_magic</code></td>
+<td>Exact ASCII <code>NXM21LOC</code> (<code>4e 58 4d 32 31 4c 4f 43</code>).</td>
+</tr>
+<tr>
+<td><code>8..12</code></td>
+<td><code>4 B</code></td>
+<td><code>locator_version</code></td>
+<td><code>u32</code> = <code>1</code>.</td>
+</tr>
+<tr>
+<td><code>12..16</code></td>
+<td><code>4 B</code></td>
+<td><code>flags</code></td>
+<td><code>u32</code> = <code>0</code> (reserved; non-zero refused).</td>
+</tr>
+<tr>
+<td><code>16..24</code></td>
+<td><code>8 B</code></td>
+<td><code>generation</code></td>
+<td>Monotonic <code>u64</code> (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≥</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\ge 1</annotation></semantics></math></span>); higher valid verified slot wins.</td>
+</tr>
+<tr>
+<td><code>24..32</code></td>
+<td><code>8 B</code></td>
+<td><code>directory_offset</code></td>
+<td><code>u64</code>, multiple of <code>4096</code>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≥</mo></mrow><annotation encoding="application/x-tex">\ge</annotation></semantics></math></span> end of <code>SEG 7</code>.</td>
+</tr>
+<tr>
+<td><code>32..40</code></td>
+<td><code>8 B</code></td>
+<td><code>directory_len</code></td>
+<td><code>u64</code>, <code>1 &lt;= directory_len &lt;= 16,777,216</code> (<code>16 MiB</code> hard cap).</td>
+</tr>
+<tr>
+<td><code>40..72</code></td>
+<td><code>32 B</code></td>
+<td><code>directory_sha256</code></td>
+<td>FIPS 180-4 SHA-256 over the stored directory bytes.</td>
+</tr>
+<tr>
+<td><code>72..80</code></td>
+<td><code>8 B</code></td>
+<td><code>sig_block_offset</code></td>
+<td><code>u64</code>, multiple of <code>4096</code> (<code>0</code> when unsigned).</td>
+</tr>
+<tr>
+<td><code>80..88</code></td>
+<td><code>8 B</code></td>
+<td><code>sig_block_len</code></td>
+<td><code>u64</code>, <code>&lt;= 262,144</code> (<code>0</code> when unsigned).</td>
+</tr>
+<tr>
+<td><code>88..96</code></td>
+<td><code>8 B</code></td>
+<td><code>reserved_zero</code></td>
+<td><code>0</code>.</td>
+</tr>
+<tr>
+<td><code>96..128</code></td>
+<td><code>32 B</code></td>
+<td><code>slot_sha256</code></td>
+<td>SHA-256(<code>&quot;nxm-locator-v1:&quot;</code> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∥</mo></mrow><annotation encoding="application/x-tex">\parallel</annotation></semantics></math></span> <code>slot[0..96]</code>). Invalid slot digest = slot treated as absent.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="12-anti-polyglot--extent-rules">1.2 Anti-Polyglot &amp; Extent Rules</h3>
+<ol>
+<li><strong>ZIP EOCD tail guard (<code>05-composite-nxm-container.md</code> §4.1).</strong> Every commit ensures the final <code>65,557</code> bytes of the <code>.nxm</code> file contain zero blob payload bytes (achieved by placing the canonical JSON directory + zero-padded tail pages at the end of the file and scanning the final <code>65,557</code> bytes to reject <code>PK\x05\x06</code> or <code>PK\x06\x07</code>).</li>
+<li><strong>HDF5 power-of-two offset guard.</strong> Any packed blob whose first 8 bytes equal <code>\x89HDF\r\n\x1a\n</code> is shifted by one <code>4096</code>-byte zero page whenever its candidate offset equals <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>512</mn><mo>×</mo><msup><mn>2</mn><mi>k</mi></msup></mrow><annotation encoding="application/x-tex">512 \times 2^k</annotation></semantics></math></span>.</li>
+<li><strong>Old-writer downgrade detection.</strong> <code>SEG 0</code> JSON carries <code>&quot;nxm_profile&quot;: {&quot;version&quot;: &quot;2.1&quot;, &quot;file_uuid&quot;: &quot;&lt;uuid&gt;&quot;}</code> written once at creation. If <code>SEG 0</code> has <code>nxm_profile</code> while neither Slot A nor Slot B validates, the v2.1 reader fails closed with <code>&quot;extension lost&quot;</code> rather than silently dropping components.</li>
+</ol>
+<hr>
+<h2 id="2-canonical-directory-encoding--hard-limits-unx-con-01">2. Canonical Directory Encoding &amp; Hard Limits (<code>UNX-CON-01</code>)</h2>
+<p>The Extension Directory is stored as RFC 8785 JSON Canonicalization Scheme (JCS): UTF-8 without BOM, lexicographically sorted object keys, no duplicate keys, no insignificant whitespace, no floating-point numbers, nesting depth <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≤</mo><mn>8</mn></mrow><annotation encoding="application/x-tex">\le 8</annotation></semantics></math></span>, and 64-bit byte offsets/lengths encoded as base-10 ASCII strings (<code>&quot;^[0-9]{1,20}$&quot;</code>). Readers hash the exact stored directory bytes <strong>before</strong> parsing and verify RFC 8785 canonical order during parsing.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Resource</th>
+<th>Hard Limit (<code>CWE-400</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>directory_len</code></td>
+<td><code>16 MiB</code> (<code>16,777,216</code> bytes)</td>
+</tr>
+<tr>
+<td><code>blobs</code></td>
+<td><code>4,096</code> entries (unique <code>sha256</code>; chunk sizes power-of-two in <code>[64 KiB, 16 MiB]</code>)</td>
+</tr>
+<tr>
+<td><code>components</code> / <code>bindings</code> / <code>pipelines</code></td>
+<td><code>1,024</code> / <code>2,048</code> / <code>256</code> (<code>&lt;= 32</code> steps/pipeline, <code>&lt;= 16</code> roles/component, <code>&lt;= 32</code> prefixes/view)</td>
+</tr>
+<tr>
+<td><code>ledger</code> walk depth / <code>productions</code> / <code>signatures</code></td>
+<td><code>4,096</code> generations / <code>512</code> records / <code>32</code> signatures</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="21-rfc-6962-per-blob-merkle-tree">2.1 RFC 6962 Per-Blob Merkle Tree</h3>
+<p>For every blob of chunk size <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mo>∈</mo><mo stretchy="false">{</mo><mn>64</mn><mtext> KiB</mtext><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mn>16</mn><mtext> MiB</mtext><mo stretchy="false">}</mo></mrow><annotation encoding="application/x-tex">C \in \{64\text{ KiB}, \dots, 16\text{ MiB}\}</annotation></semantics></math></span>:</p>
+<ul>
+<li>Empty blob (<code>byte_len = 0</code>): <code>chunk_tree_root_sha256 = SHA256(b&quot;&quot;)</code>.</li>
+<li>Leaf <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi></mrow><annotation encoding="application/x-tex">i</annotation></semantics></math></span>: <code>SHA256(0x00 || chunk_i)</code>.</li>
+<li>Interior node: <code>SHA256(0x01 || left || right)</code>; an odd trailing node at any level is <strong>promoted</strong> without duplication (RFC 6962 §2.1).</li>
+</ul>
+<hr>
+<h2 id="3-identity-root-vs-location-split--run-defaults-unx-con-16">3. Identity Root vs. Location Split &amp; Run Defaults (<code>UNX-CON-16</code>)</h2>
+<p>Relinking an external model file or compacting unreferenced pages changes physical offsets and relative path hints without changing a single weight, role, binding, licence, or tag. To preserve cryptographic signatures across relink and compaction:</p>
+<ol>
+<li><strong>Two-part directory (<code>unx-container-directory.schema.json</code>).</strong>
+<ul>
+<li><code>identity</code>: holds <code>legacy_digests</code> (mask + 8 segment SHA-256s), <code>blobs</code> (SHA-256, <code>byte_len</code>, <code>chunk_size_bytes</code>, <code>chunk_tree_root_sha256</code>, <code>kind</code>, file-set <code>members</code>), <code>components</code>, <code>bindings</code>, <code>pipelines</code>, <code>tag_record</code>, <code>defaults</code>, <code>licenses</code>, and <code>productions</code>.</li>
+<li><code>location</code>: holds <code>legacy_extents</code> (8 <code>(offset, byte_len)</code> pairs) and <code>blob_locations</code> (<code>sha256</code>, <code>storage_mode</code> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∈</mo></mrow><annotation encoding="application/x-tex">\in</annotation></semantics></math></span> <code>{&quot;linked&quot;,&quot;packed&quot;,&quot;native-legacy-seg2&quot;}</code>, <code>offset</code>/<code>byte_len</code> when packed, or <code>root_alias</code> + relative <code>rel_path_hint</code> when linked).</li>
+</ul>
+</li>
+<li><strong>Dual digests.</strong>
+<ul>
+<li><code>identity_root_sha256</code> = <code>SHA256(&quot;nxm-identity-v2.1:&quot; || JCS(directory.identity))</code>.</li>
+<li><code>directory_sha256</code> (in the Page 0 Locator Slot) = <code>SHA256(stored_directory_bytes)</code>, covering <code>profile</code>, <code>identity</code>, <code>location</code>, <code>identity_root_sha256</code>, and <code>ledger</code>.</li>
+</ul>
+</li>
+<li><strong>ECDSA P-256 Signature Coverage (<code>UNX-D4</code>).</strong>
+<ul>
+<li>Signatures in <code>sig_block</code> sign the canonical tuple:
+<code>SHA256(&quot;nxm-composite-signature-v1\x00&quot; || alg_id || &quot;\x00&quot; || key_id || &quot;\x002.1\x00&quot; || file_uuid || &quot;\x00&quot; || identity_root_sha256)</code>.</li>
+<li>Because <code>location</code> is outside <code>identity_root_sha256</code>, <code>pack</code>, <code>unpack --relink</code>, and <code>compact</code> preserve <code>identity_root_sha256</code> and every existing signature verbatim while updating <code>directory_sha256</code> in the new Locator Slot!</li>
+<li>Anti-rollback for signed generations is enforced by the local component store recording <code>(file_uuid -&gt; max_generation_seen, last_identity_root, signer_key_id)</code> (<code>05-composite-nxm-container.md</code> §6.3, §6.5).</li>
+</ul>
+</li>
+<li><strong>Run Defaults Record (<code>identity.defaults</code>).</strong>
+<ul>
+<li>Optional <code>composite</code> and <code>per_component[&lt;component_id&gt;]</code> objects holding allow-listed scalar generation hints (<code>temperature_milli</code>, <code>top_p_milli</code>, <code>top_k</code>, <code>max_tokens</code>, <code>seed</code>, <code>steps</code>, <code>cfg_scale_milli</code>, <code>system_prompt</code>, <code>chat_template_component</code>, and <code>source</code> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∈</mo></mrow><annotation encoding="application/x-tex">\in</annotation></semantics></math></span> <code>{&quot;gguf-header&quot;,&quot;ollama-params&quot;,&quot;model-card&quot;,&quot;user&quot;}</code>).</li>
+<li>Runtime precedence: <strong>caller request &gt; local user setting &gt; <code>defaults.composite</code> &gt; <code>defaults.per_component</code> &gt; backend default</strong>. Any <code>system_prompt</code> carried in <code>defaults</code> is surfaced to the user on import as untrusted data (<code>UNX-SR-10</code>).</li>
+</ul>
+</li>
+</ol>
+<hr>
+<h2 id="4-linked-component-content-addressed-store-unx-d1-unx-d2">4. Linked-Component Content-Addressed Store (<code>UNX-D1</code>, <code>UNX-D2</code>)</h2>
+<p>Located under <code>&lt;nexus_data_dir&gt;/store/blobs/sha256/&lt;2-hex&gt;/&lt;64-hex&gt;</code>:</p>
+<ul>
+<li>Imported blobs are hashed once on an open regular-file handle, moved atomically into the store, and <code>chmod 0444</code> (read-only DACL on Windows).</li>
+<li>External linked files outside the store are resolved strictly via <code>(root_alias, rel_path_hint)</code> where <code>root_alias</code> maps to a local operator-approved root directory and <code>rel_path_hint</code> contains plain relative segments only (<code>UNX-SR-04</code>).</li>
+</ul>
+<hr>
+<h2 id="5-threat-model-review-unx-sec-01">5. Threat-Model Review (<code>UNX-SEC-01</code>)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>STRIDE Threat</th>
+<th>Attack Vector</th>
+<th>Mitigating Control in Spec</th>
+<th>Standard / Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Spoofing (Polyglot)</strong></td>
+<td>Attacker packs a malicious <code>.pkl</code> ZIP at the end of <code>.nxm</code> hoping Python/ZIP tools execute it</td>
+<td><code>S2</code> blobs forbidden; final <code>65,557</code> bytes guaranteed free of blob data and scanned to reject <code>PK\x05\x06</code> / <code>PK\x06\x07</code>; HDF5 power-of-two offsets skipped</td>
+<td><code>UNX-SR-01</code>, <code>UNX-SR-02</code>, <code>CWE-436</code></td>
+</tr>
+<tr>
+<td><strong>Tampering (Torn Write / Bit Flip)</strong></td>
+<td>Power loss mid-append or silent corruption of weight pages</td>
+<td>Alternating 512-byte sector locators with <code>slot_sha256</code>, <code>SEG 0..7</code> + <code>176</code>-byte backup header, <code>directory_sha256</code>, and RFC 6962 per-chunk SHA-256 verification before passing ranges to parsers/backends</td>
+<td><code>UNX-SR-06</code>, <code>UNX-SR-14</code>, <code>CWE-345</code>, <code>CWE-367</code>, <code>NIST SP 800-53 SI-7</code></td>
+</tr>
+<tr>
+<td><strong>Tampering (Signature Strip / Rollback)</strong></td>
+<td>Attacker strips <code>sig_block</code> or replays an older generation of a composite</td>
+<td>Store tracks <code>(file_uuid, max_generation, signer)</code> locally and flags <code>&quot;was signed, now unsigned&quot;</code> or <code>&quot;older than last seen&quot;</code>; <code>require_signature</code> policy fails closed</td>
+<td><code>UNX-SR-06</code>, <code>CWE-347</code>, <code>FIPS 186-5</code> (ECDSA P-256)</td>
+</tr>
+<tr>
+<td><strong>Information Disclosure (Path Leak)</strong></td>
+<td>Sharing a linked <code>.nxm</code> exposes local directory trees</td>
+<td><code>location.blob_locations</code> stores only abstract <code>root_alias</code> + plain relative <code>rel_path_hint</code>, never absolute paths or hostnames</td>
+<td><code>UNX-SR-04</code>, <code>UNX-SR-11</code>, <code>CWE-22</code>, <code>CWE-200</code></td>
+</tr>
+<tr>
+<td><strong>Denial of Service</strong></td>
+<td>100 GB <code>.nxm</code> or crafted overlapping segment offsets exhaust RAM</td>
+<td>Reader reads only <code>4096 B</code> Page 0 + <code>&lt;= 16 MiB</code> directory into heap; checks pairwise non-overlap of all extents; maps/reads weight chunks on demand</td>
+<td><code>UNX-SR-03</code>, <code>UNX-SR-19</code>, <code>CWE-190</code>, <code>CWE-400</code></td>
+</tr>
+</tbody>
+</table></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/specs/unx-composite-container-v2-1.md"><code>docs/specs/unx-composite-container-v2-1.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/specs/02-nexus-roadmap-and-task-backlog.html"><span>Previous</span>NEXUS Engine: Master Roadmap &amp; Actionable Task Backlog</a><a class="pager-next" href="../../reference/specs/unx-backend-protocol-and-isolation.html"><span>Next</span>UNX Isolated Backend Protocol &amp; Platform Isolation Spike</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-wire-layout--page-0-binary-map-unx-con-01">1. Wire Layout &amp; Page 0 Binary Map (UNX-CON-01)</a></li><li class="toc-l3"><a href="#11-128-byte-extension-locator-slot-layout-little-endian">1.1 128-Byte Extension Locator Slot Layout (Little-Endian)</a></li><li class="toc-l3"><a href="#12-anti-polyglot--extent-rules">1.2 Anti-Polyglot &amp; Extent Rules</a></li><li class="toc-l2"><a href="#2-canonical-directory-encoding--hard-limits-unx-con-01">2. Canonical Directory Encoding &amp; Hard Limits (UNX-CON-01)</a></li><li class="toc-l3"><a href="#21-rfc-6962-per-blob-merkle-tree">2.1 RFC 6962 Per-Blob Merkle Tree</a></li><li class="toc-l2"><a href="#3-identity-root-vs-location-split--run-defaults-unx-con-16">3. Identity Root vs. Location Split &amp; Run Defaults (UNX-CON-16)</a></li><li class="toc-l2"><a href="#4-linked-component-content-addressed-store-unx-d1-unx-d2">4. Linked-Component Content-Addressed Store (UNX-D1, UNX-D2)</a></li><li class="toc-l2"><a href="#5-threat-model-review-unx-sec-01">5. Threat-Model Review (UNX-SEC-01)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

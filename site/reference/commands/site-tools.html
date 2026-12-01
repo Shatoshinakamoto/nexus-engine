@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Site tools: build.mjs, check.mjs, serve.mjs, vendor.mjs, capture.mjs · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Site tools: build.mjs, check.mjs, serve.mjs, vendor.mjs, capture.mjs">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<details class="side-group" open><summary>Commands <span class="count">53</span></summary><ul><li><a href="../../reference/commands/index.html">Commands: overview</a></li><li><a href="../../reference/commands/advisory-scan.html">advisory-scan.py — lockfile advisory, KEV and secret scan</a></li><li><a href="../../reference/commands/build-gateway-bundle.html">build-gateway-bundle - bundle the MCP gateway for the desktop apps</a></li><li><a href="../../reference/commands/claude-rust.html">claude-rust - build, test and start NEXUS Desktop (Rust and Tau…</a></li><li><a href="../../reference/commands/fido-signing-key.html">claude-rust/scripts/fido-signing-key.py</a></li><li><a href="../../reference/commands/claude-rust-package.html">claude-rust/scripts/package.mjs - make the Tauri variant's inst…</a></li><li><a href="../../reference/commands/claude-ui.html">claude-ui - build and test the shared NEXUS Desktop interface</a></li><li><a href="../../reference/commands/p2p-runtime-parity-gate.html">Command Reference</a></li><li><a href="../../reference/commands/benchmark-http.html">Command reference: local HTTP inference measurements</a></li><li><a href="../../reference/commands/benchmark-native.html">Command reference: native CPU measurements</a></li><li><a href="../../reference/commands/baseline-runner.html">Command Reference: nexus-benchmark (baseline-runner)</a></li><li><a href="../../reference/commands/nexus-cli.html">Command Reference: nexus-cli</a></li><li><a href="../../reference/commands/nexus-ir.html">Command Reference: nexus-ir</a></li><li><a href="../../reference/commands/nexus-proxy.html">Command Reference: nexus-proxy</a></li><li><a href="../../reference/commands/nexus-ternary.html">Command Reference: nexus-ternary</a></li><li><a href="../../reference/commands/cube-bench-report.html">Command reference: Rubik's Cube benchmark matrix</a></li><li><a href="../../reference/commands/conformance-suite.html">conformance-suite.py</a></li><li><a href="../../reference/commands/external-signing.html">external-signing.mjs - check installers signed by SignPath</a></li><li><a href="../../reference/commands/nexus-ollama-big-model.html">nexus-ollama slice-plan, slice-run, slice-fuse and --root</a></li><li><a href="../../reference/commands/generations.html">nexus-runtime generations: stored adapter generations</a></li><li><a href="../../reference/commands/grow.html">nexus-runtime grow and nexus-runtime grow-scan</a></li><li><a href="../../reference/commands/growth-limits.html">nexus-runtime growth-limits</a></li><li><a href="../../reference/commands/network-training.html">nexus-runtime network-training</a></li><li><a href="../../reference/commands/nxn.html">nexus-runtime nxn</a></li><li><a href="../../reference/commands/passive.html">nexus-runtime passive: passive (background) training</a></li><li><a href="../../reference/commands/retrieval-defaults.html">nexus-runtime retrieval-defaults</a></li><li><a href="../../reference/commands/retrieval-settings.html">nexus-runtime retrieval-settings</a></li><li><a href="../../reference/commands/swarm.html">nexus-runtime swarm</a></li><li><a href="../../reference/commands/sweep.html">nexus-runtime sweep</a></li><li><a href="../../reference/commands/train-lora.html">nexus-runtime train-lora and run --adapter</a></li><li><a href="../../reference/commands/update.html">nexus-runtime update</a></li><li><a href="../../reference/commands/nexus-stuns.html">nexus-stuns</a></li><li><a href="../../reference/commands/desktop-scripts.html">Root desktop commands - npm run desktop:test, make desktop and …</a></li><li><a href="../../reference/commands/build-all.html">scripts/build-all.py - build every binary and the desktop insta…</a></li><li><a href="../../reference/commands/desktop-sbom.html">scripts/desktop-sbom.mjs - SBOM for a NEXUS Desktop installer</a></li><li><a href="../../reference/commands/docs-tests.html">scripts/docs-tests.py - run the documentation tests directly</a></li><li><a href="../../reference/commands/gen-container-token.html">scripts/gen-container-token.sh</a></li><li><a href="../../reference/commands/history-test.html">scripts/historytest.py - record and check test runs in HistoryT…</a></li><li><a href="../../reference/commands/fetch-models.html">scripts/real/fetchmodels.py</a></li><li><a href="../../reference/commands/fetch-wikitext-eval.html">scripts/real/fetchwikitexteval.py</a></li><li><a href="../../reference/commands/script-sweep.html">scripts/script-sweep.py - run every offline-safe script and che…</a></li><li><a href="../../reference/commands/unx-fetch-headers.html">scripts/unx-fetch-headers.py - header-only fixtures for the str…</a></li><li><a href="../../reference/commands/unx-plan-check.html">scripts/unx-plan-check.py - consistency check for the unified .…</a></li><li><a href="../../reference/commands/unx-qa02-evaluate.html">scripts/unx-qa02-evaluate.py - tagger accuracy report over the …</a></li><li><a href="../../reference/commands/verify-registry-attestations.html">scripts/verify-registry-attestations.py - cryptographic attesta…</a></li><li><a href="../../reference/commands/win-real-run.html">scripts/win/: Windows real-run test commands</a></li><li><a href="../../reference/commands/site-tools.html" aria-current="page">Site tools</a></li><li><a href="../../reference/commands/real-run-production-tests.html">tests/real/production/.py - real-run checks for production, med…</a></li><li><a href="../../reference/commands/verify-api15-decision.html">verify-api15-decision.py</a></li><li><a href="../../reference/commands/verify-con08-matrix.html">verify-con08-matrix.py</a></li><li><a href="../../reference/commands/verify-dsk08-requirements.html">verify-dsk08-requirements</a></li><li><a href="../../reference/commands/verify-qa01-corpus.html">verify-qa01-corpus.py</a></li><li><a href="../../reference/commands/voice-clone-worker.html">Voice-cloning worker scripts (scripts/workers/voiceclone/)</a></li></ul></details>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/commands/index.html">Commands</a><span class="sep">/</span><span>Site tools: build.mjs, check.mjs, serve.mjs, vendor.mjs, capture.mjs</span></p>
+<article class="content prose">
+<h1 id="site-tools-buildmjs-checkmjs-servemjs-vendormjs-capturemjs">Site tools: <code>build.mjs</code>, <code>check.mjs</code>, <code>serve.mjs</code>, <code>vendor.mjs</code>, <code>capture.mjs</code></h1>
+<p><em>Added 2026-12-01. Code: <code>site/tools/</code>. Feature page: <a href="../features/public-website.html"><code>features/public-website.md</code></a>.
+Publication rules: <a href="../files/site-publication-rules.html"><code>files/site-publication-rules.md</code></a>.</em></p>
+<p>The public NEXUS website is a static site built from this repository by five Node scripts. None of them needs root,
+none listens beyond loopback, and only <code>vendor.mjs</code> touches a dependency at run time (the pinned three.js copy).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Script</th>
+<th>Purpose</th>
+<th>Network</th>
+<th>Writes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>build.mjs</code></td>
+<td>Builds every page into <code>site/</code></td>
+<td>none (a local headless browser renders new Mermaid diagrams)</td>
+<td><code>site/**.html</code>, <code>site/diagrams/</code>, <code>site/assets/search-index.json</code>, <code>site/sitemap.xml</code>, <code>site/.generated.json</code></td>
+</tr>
+<tr>
+<td><code>check.mjs</code></td>
+<td>Checks links, CSP policy, privacy patterns, page structure and headers</td>
+<td>none</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td><code>serve.mjs</code></td>
+<td>Serves <code>site/</code> on loopback with the production headers</td>
+<td>listens on <code>127.0.0.1</code> / <code>localhost</code> only</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td><code>vendor.mjs</code></td>
+<td>Copies the pinned three.js build into <code>site/vendor/three/</code> with SHA-256 sums</td>
+<td>none</td>
+<td><code>site/vendor/three/</code></td>
+</tr>
+<tr>
+<td><code>capture.mjs</code></td>
+<td>Records real transcripts from a loopback NEXUS runtime / proxy</td>
+<td>loopback HTTP to <code>:11436</code> and <code>:11435</code> only</td>
+<td><code>site/content/transcripts/*.json</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Requirements: Node.js 20 or newer. Install the pinned build dependencies once with <code>cd site/tools &amp;&amp; npm ci</code>
+(<code>npm ci</code> verifies the lockfile integrity hashes).</p>
+<h2 id="buildmjs"><code>build.mjs</code></h2>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">node site/tools/build.mjs [--no-diagrams] [--quiet]</code></pre></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--no-diagrams</code></td>
+<td>off</td>
+<td>Do not start a browser for new Mermaid diagrams; they are shown as source text</td>
+</tr>
+<tr>
+<td><code>--quiet</code></td>
+<td>off</td>
+<td>Print only warnings and the summary</td>
+</tr>
+</tbody>
+</table></div>
+<p>Exit codes: <code>0</code> built; <code>1</code> a page failed (the message names the file and the generator). A <code>gen</code> block that cannot
+find what it reads (a constant, a route, a transcript, a source file) fails the build, so no page ships a stale
+number. Environment: none required.</p>
+<h2 id="checkmjs"><code>check.mjs</code></h2>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">node site/tools/check.mjs [--links-only] [--json]</code></pre></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--links-only</code></td>
+<td>off</td>
+<td>Only check links and anchors</td>
+</tr>
+<tr>
+<td><code>--json</code></td>
+<td>off</td>
+<td>Print findings as JSON</td>
+</tr>
+</tbody>
+</table></div>
+<p>Exit codes: <code>0</code> no problem; <code>1</code> at least one problem (printed with its file); <code>2</code> the site has not been built.
+Findings print the pattern name and a masked sample, never a whole secret (CWE-532).</p>
+<h2 id="servemjs"><code>serve.mjs</code></h2>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">node site/tools/serve.mjs [--port 8080] [--host 127.0.0.1]</code></pre></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--port</code></td>
+<td><code>8080</code></td>
+<td>1024 to 65535</td>
+<td>TCP port</td>
+</tr>
+<tr>
+<td><code>--host</code></td>
+<td><code>127.0.0.1</code></td>
+<td><code>127.0.0.1</code>, <code>localhost</code></td>
+<td>Listen address; anything else is refused (exit 2)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Exit codes: <code>0</code> stopped with Ctrl-C; <code>1</code> port in use; <code>2</code> bad argument. Only <code>GET</code> and <code>HEAD</code> are answered; dot-files,
+<code>tools/</code> and <code>content/</code> are never served; every response carries the headers from <code>site/vercel.json</code> plus
+<code>Cache-Control: no-store</code>. Serving the site from loopback is what lets the &quot;Run against my engine&quot; panels and the
+example apps reach a local runtime (the runtime's CORS allow-list accepts only localhost origins).</p>
+<h2 id="vendormjs"><code>vendor.mjs</code></h2>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cd site/tools &amp;&amp; npm ci &amp;&amp; node vendor.mjs</code></pre></div>
+<p>No flags. Refuses to copy if the installed three.js version differs from the pinned one; writes the SHA-256 of every
+copied file to <code>site/vendor/three/VERSION</code>.</p>
+<h2 id="capturemjs"><code>capture.mjs</code></h2>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">node site/tools/capture.mjs [--only id1,id2] [--model NAME] [--embed-model NAME] [--dry-run]</code></pre></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--only</code></td>
+<td>comma-separated ids</td>
+<td>every plan entry</td>
+<td>Record only these entries</td>
+</tr>
+<tr>
+<td><code>--model</code></td>
+<td>model name</td>
+<td>first model of <code>GET /v1/models</code></td>
+<td>Chat model used by the plan</td>
+</tr>
+<tr>
+<td><code>--embed-model</code></td>
+<td>model name</td>
+<td>same as <code>--model</code></td>
+<td>Model for <code>/v1/embeddings</code></td>
+</tr>
+<tr>
+<td><code>--dry-run</code></td>
+<td>flag</td>
+<td>off</td>
+<td>List the plan and exit without sending anything</td>
+</tr>
+</tbody>
+</table></div>
+<p>Exit codes: <code>0</code> every requested entry answered 2xx; <code>1</code> at least one did not (others are still written); <code>2</code> no
+runtime answers on <code>127.0.0.1:11436</code> or the runtime lists no models.</p>
+<p>The plan is fixed in the script (ids such as <code>chat-basic</code>, <code>chat-stream</code>, <code>inject-chat</code>, <code>embeddings</code>,
+<code>sweep-until-answered</code>). Each transcript records <code>target</code>, <code>method</code>, <code>path</code>, <code>route</code>, <code>model</code>, <code>request_body</code>,
+<code>status</code>, <code>ms</code>, <code>stream</code>, <code>body_text</code>, <code>recorded_at</code>, <code>commit</code> and, when the body was shortened for display, a
+<code>note</code> saying what was cut. The stream with <code>inject</code> opens an injectable chat and posts the injection on a timer
+(<code>afterMs</code>), recording the injection as <code>&lt;id&gt;-inject</code>.</p>
+<p>Security: fixed loopback bases (CWE-918); no management route and no <code>Authorization</code> header, so no secret can be
+recorded (CWE-200); local absolute paths replaced by <code>&lt;models&gt;/file</code> or <code>&lt;local path&gt;</code> before saving; ids matched
+against <code>^[a-z0-9][a-z0-9-]{0,63}$</code> before they become file names (CWE-22); every request has a timeout (CWE-400).</p>
+<h2 id="examples">Examples</h2>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Basic: rebuild and check</span>
+node site/tools/build.mjs &amp;&amp; node site/tools/check.mjs
+
+<span class="hljs-comment"># Common: record fresh transcripts from a running runtime, rebuild, preview locally</span>
+NEXUS_DIRECT_LOAD=1 nexus-runtime serve --models-dir ~/models/qwen2.5-0.5b-instruct-gguf &amp;
+node site/tools/capture.mjs --model qwen2.5-0.5b-instruct-q4_k_m
+node site/tools/build.mjs &amp;&amp; node site/tools/check.mjs
+node site/tools/serve.mjs --port 8080
+
+<span class="hljs-comment"># Advanced: re-record only the injection transcript with another model</span>
+node site/tools/capture.mjs --only inject-chat --model qwen2.5-0.5b-instruct-q8_0</code></pre></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/commands/site-tools.md"><code>docs/commands/site-tools.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/commands/win-real-run.html"><span>Previous</span>scripts/win/: Windows real-run test commands</a><a class="pager-next" href="../../reference/commands/real-run-production-tests.html"><span>Next</span>tests/real/production/.py - real-run checks for production, med…</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#buildmjs">build.mjs</a></li><li class="toc-l2"><a href="#checkmjs">check.mjs</a></li><li class="toc-l2"><a href="#servemjs">serve.mjs</a></li><li class="toc-l2"><a href="#vendormjs">vendor.mjs</a></li><li class="toc-l2"><a href="#capturemjs">capture.mjs</a></li><li class="toc-l2"><a href="#examples">Examples</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

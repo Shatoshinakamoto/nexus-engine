@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "943a60b38eee8fe46c54a98405a52257e4da7c4844c44cd04d34e29314333c3d",
+   "size": 1841
+  },
+  "command.txt": {
+   "sha256": "1cf3e3a1032ad03ee55bbe8dbe94faaf018a612fa59743d20f204a517a46d057",
+   "size": 156
+  },
+  "environment.md": {
+   "sha256": "87e7d4252e575ce94bd624590b093e4b6cc63b50cdf94239eef523aba7ebf251",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "2fa19e9e8f34ac6d80a3ff8207745bd7a763094d674130671829f74e0f9e10c9",
+   "size": 270
+  },
+  "results/summary.txt": {
+   "sha256": "0f0dc85d1c9edb98d2f1ecc733bd896ecde70704a3f13f8b68f33f5669c5a01a",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "af23196a11802b2b1031c786eb3e9506eb10d2d285d724f42270cc2bf547d8ba",
+  "run_id": "2026-12-01_154851Z_site_4dd58e5"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-b7tykl",
+  "collected_utc": "",
+  "commit": "4dd58e5d20ab602905ed5b6882ffa31873ca018d",
+  "count_unit": "",
+  "date_utc": "2026-12-01T15:51:44Z",
+  "dirty": true,
+  "duration_s": 1.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_155144Z_security-scan_4dd58e5",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Rebuild the public NEXUS website",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Site dependency scan: osv-scanner and npm audit over site/tools/package-lock.json",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

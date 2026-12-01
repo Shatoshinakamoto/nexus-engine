@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXUS Desktop: model intake (drag and drop, Browse files, Browse folder) and real chat pictures · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="NEXUS Desktop: model intake (drag and drop, Browse files, Browse folder) and real chat pictures">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">56</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html" aria-current="page">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>NEXUS Desktop: model intake (drag and drop, Browse files, Browse folder) and real chat pictures</span></p>
+<article class="content prose">
+<h1 id="nexus-desktop-model-intake-drag-and-drop-browse-files-browse-folder-and-real-chat-pictures">NEXUS Desktop: model intake (drag and drop, Browse files, Browse folder) and real chat pictures</h1>
+<p><em>Added 2026-11-30 (owner request in the &quot;Bring all new features into the desktop app&quot; thread). Code:
+<code>claude-rust/core/src/model_intake.rs</code>, <code>claude-rust/core/src/models.rs</code>, <code>claude-rust/src-tauri/src/window.rs</code>,
+<code>claude-rust/src-tauri/src/dialog.rs</code>, <code>claude-ui/src/components/ModelIntake.tsx</code>,
+<code>claude-ui/src/views/ModelWorkshop.tsx</code>, <code>claude-ui/src/lib/images.ts</code>, <code>claude-rust/core/src/chat.rs</code>,
+<code>crates/nexus-proxy/src/server.rs</code>.</em></p>
+<h2 id="1-overview">1. Overview</h2>
+<p>The Model Workshop's <strong>Convert</strong>, <strong>Merge</strong> and <strong>Fuse</strong> pages now take models from three places besides the
+detected-models list:</p>
+<ul>
+<li><strong>Drag and drop</strong> of model files <em>and folders</em> onto the app window. A folder is searched recursively.</li>
+<li><strong>Browse files…</strong>: the operating system's own file dialog, several files at once.</li>
+<li><strong>Browse folder…</strong>: the operating system's own folder dialog; the folder is searched recursively.</li>
+</ul>
+<p>Other changes in the same step:</p>
+<ul>
+<li><strong>Merge</strong> and <strong>Fuse</strong> are separate pages. Merge takes two models (and a base for TIES or DARE) and has one mix
+slider; Fuse takes two to eight models with a weight each. Both run the runtime's real fuse job.</li>
+<li><strong>Convert</strong> keeps a queue: drop a folder of models and press <em>Convert N models</em>; the runtime converts them one
+after another (it runs one conversion at a time). It can now write a <strong><code>.nexus</code></strong> model, the format the native
+NEXUS runtime runs in chat, vision, embeddings and LoRA training, as well as the <code>.nxm</code> v2.1 bundle.</li>
+<li><strong>Ollama models are found.</strong> Ollama keeps weights as extensionless <code>sha256-…</code> blobs, which the scan used to skip.
+A blob that starts with the GGUF magic is now listed, named from Ollama's manifests (<code>ollama · qwen2.5:0.5b</code>),
+and vision projector blobs are marked so they are not merged by mistake.</li>
+<li><strong>Sharded SafeTensors</strong> folders show as one model (their <code>*.safetensors.index.json</code>), not one row per shard.</li>
+<li><strong>Chat pictures are real.</strong> The chat's <em>Image</em> button used to send only the file names in the text. It now sends
+the picture itself, as a PNG scaled to at most 896 pixels, which the native runtime's vision models (Gemma 3)
+read.</li>
+<li><strong>Approvals inbox:</strong> the window's event filter dropped the <code>approvals</code> event, so the Activity inbox did not update
+live in the real app. It is now passed through.</li>
+</ul>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/31d2a8181cd73dc3-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/31d2a8181cd73dc3-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/31d2a8181cd73dc3-light.svg" title="Open the diagram at full size"><img src="../../diagrams/31d2a8181cd73dc3-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>window.rs</code></td>
+<td>Tauri's native drop handler is on. <code>WindowEvent::DragDrop</code> gives the paths to Rust; <code>Enter</code>/<code>Leave</code> send a <code>drag</code> event (no paths) so the zone highlights; <code>Drop</code> runs the intake on a blocking thread and sends a <code>drop</code> event.</td>
+</tr>
+<tr>
+<td><code>dialog.rs</code> <code>pick</code></td>
+<td>GTK <code>FileChooserDialog</code> on Linux, rfd <code>AsyncFileDialog</code> (IFileOpenDialog / NSOpenPanel) on Windows and macOS. Files mode allows several files; folder mode one folder.</td>
+</tr>
+<tr>
+<td>bridge <code>models.pick</code></td>
+<td><code>{ mode: &quot;files&quot; | &quot;folder&quot; }</code>. Opens the dialog, then the same intake; answers <code>{ ok, cancelled?, models, skipped, truncated }</code>.</td>
+</tr>
+<tr>
+<td><code>model_intake::intake_paths</code></td>
+<td>At most 64 items; each must be absolute and free of control characters. Links are refused. Folders go through the scan walker; files through the type allow-list. At most 512 models are returned; every refusal is a <code>skipped</code> row with a reason.</td>
+</tr>
+<tr>
+<td><code>ModelIntake.tsx</code></td>
+<td>Drop zone + Browse buttons. Filters by what the page can use (<code>acceptConvertInput</code>, <code>acceptMergeInput</code>) and lists the rest with the reason.</td>
+</tr>
+<tr>
+<td><code>lib/images.ts</code></td>
+<td>Decodes a chosen picture with the browser's decoder, scales it to 896 px, re-encodes it as PNG (dropping EXIF), base64.</td>
+</tr>
+<tr>
+<td><code>core/chat.rs</code></td>
+<td>Accepts <code>images</code> on user messages only: at most 8, strict base64, PNG signature, 6 MiB in all.</td>
+</tr>
+<tr>
+<td><code>nexus-proxy</code></td>
+<td><code>/api/chat</code> and <code>/v1/chat/completions</code> accept bodies up to 24 MiB (other routes keep axum's 2 MB default).</td>
+</tr>
+</tbody>
+</table></div>
+<p>Allowed model types: <code>.gguf</code>, <code>.safetensors</code>, <code>.safetensors.index.json</code>, <code>.nxm</code>, <code>.nexus</code>, <code>.onnx</code>, <code>.pt</code>, <code>.pth</code>,
+<code>pytorch_model*.bin</code>, <code>.npy</code>, <code>.npz</code>, and Ollama blobs (<code>sha256-&lt;64 hex&gt;</code>) that start with <code>GGUF</code>. Per page:
+Convert takes GGUF, SafeTensors and PyTorch; Merge and Fuse take GGUF and SafeTensors (the runtime's fuse engine).</p>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<p>Threat model: a drop or a dialog can hand the app links, devices, huge folder trees, files of the wrong type, or a
+compromised page could try to use the new paths. Pictures are untrusted bytes.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Control</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The page never chooses dropped or picked paths: they come from the OS event or dialog to Rust, which validates them before the page sees the result.</td>
+<td>CWE-22, OWASP ASVS V12.3</td>
+</tr>
+<tr>
+<td>Type allow-list (extensions, plus the GGUF magic for extensionless Ollama blobs); everything else is skipped with a reason.</td>
+<td>CWE-434, deny by default</td>
+</tr>
+<tr>
+<td>No symlink escapes: a dropped link is refused; inside a folder linked folders are not entered and a linked file counts only when its real path stays inside that folder.</td>
+<td>CWE-59, CWE-61</td>
+</tr>
+<tr>
+<td>Bounded work: 64 items, depth 6, 20,000 entries, 10 s per folder, 512 results; Ollama manifests at most 4,000 files of 256 KiB, parsed as JSON data only; the GGUF check reads 4 bytes.</td>
+<td>CWE-400, CWE-770</td>
+</tr>
+<tr>
+<td>Nothing is copied, moved or executed; the runtime re-validates every path (absolute, no <code>..</code>, no link, allowed suffix) and digests inputs before a job reads them.</td>
+<td>CWE-20 defence in depth, NIST SI-10</td>
+</tr>
+<tr>
+<td>Convert, Merge and Fuse jobs stay sensitive actions: native confirmation and an activity-log entry.</td>
+<td>NIST AC-3, AU-2</td>
+</tr>
+<tr>
+<td>Chat pictures: re-encoded by the browser (metadata dropped), PNG signature and strict base64 checked in Rust, count and size capped at every hop (window 8 MiB message, 6 MiB pictures, proxy 24 MiB chat body, runtime 8 pictures / 10 MiB each).</td>
+<td>CWE-20, CWE-400, CWE-409, CWE-359</td>
+</tr>
+<tr>
+<td>Accepted risk: with the native drop handler on, Tauri also emits its own <code>tauri://drag-*</code> events with the raw dropped paths to the page, and the page's capability may listen to events. The page does not use them; the paths are only what the person chose to drop; and <code>models.scan</code> already lets the page list model files in a folder. Recorded in <code>docs/SECURITY-LOG.md</code>.</td>
+<td>CWE-200 (accepted)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<ol>
+<li>Start NEXUS Desktop and the runtime (Home, or Settings › Services).</li>
+<li>Open <strong>Models › Model Workshop</strong> and pick <strong>Convert</strong>, <strong>Merge</strong> or <strong>Fuse</strong>.</li>
+<li>Drop files or folders anywhere on the window (the zone highlights), or press <strong>Browse files…</strong> / <strong>Browse
+folder…</strong>. The zone reports how many models were added and lists what was left out and why.</li>
+<li>Convert: choose <strong>Output</strong> (<code>.nexus</code> to run the model in NEXUS chat, <code>.nxm v2.1 bundle</code>) and <strong>Quantisation</strong>,
+then <strong>Convert N models</strong>. Each job asks for confirmation; the queue shows each model's state.</li>
+<li>Merge: tick two models, set the mix slider (SLERP or linear), or pick a base for TIES / DARE; <strong>Merge models</strong>.
+Fuse: tick 2-8 models and set their weights; <strong>Fuse models</strong>. A finished result can be converted to <code>.nexus</code>
+with one click.</li>
+<li>Chat with a vision model (for example a converted Gemma 3 4B with its projector): press <strong>Image</strong>, choose up to
+four pictures, type the question, <strong>Send</strong>.</li>
+</ol>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<p>No new crates or npm packages. Uses <code>gtk 0.18.2</code> (Linux, already pinned for the confirmation dialog), <code>rfd 0.18.0</code>
+(Windows, macOS, already pinned), <code>tauri 2.12.7</code>, <code>axum</code> (proxy, <code>DefaultBodyLimit</code>), <code>serde_json</code>. Covered by the
+existing <code>cargo audit</code> / <code>npm audit</code> records in <code>docs/SECURITY-LOG.md</code>; no version changed.</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li>A drop is broadcast to the open Workshop page; dropping while another view is open does nothing visible.</li>
+<li>Merge and Fuse need models of one architecture and shape; the runtime refuses others with a reason after the job
+starts.</li>
+<li>The runtime runs one conversion at a time, so a queue of large models takes a while; jobs can be cancelled from
+the runtime's job list.</li>
+<li>Ollama names come from local manifests; a blob without a manifest is shown by its digest.</li>
+<li>Chat pictures are PNG at 896 px; very detailed pictures lose detail. Only models converted with their vision
+encoder (Gemma 3 so far) can read them; other models get the text.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>&quot;Links are not followed; drop the real file or folder.&quot;</td>
+<td>You dropped a shortcut or symlink. Drop the real file.</td>
+</tr>
+<tr>
+<td>&quot;Not a model file type.&quot;</td>
+<td>The file's type is not on the allow-list (section 2).</td>
+</tr>
+<tr>
+<td>&quot;No model files in this folder.&quot;</td>
+<td>Nothing allow-listed within six levels; drop a deeper folder.</td>
+</tr>
+<tr>
+<td>&quot;The search stopped at its limit&quot;</td>
+<td>The folder had more than 20,000 entries or took more than 10 s; drop a smaller folder.</td>
+</tr>
+<tr>
+<td>Browse buttons do nothing</td>
+<td>The platform has no native dialog available (for example a headless session).</td>
+</tr>
+<tr>
+<td>&quot;pictures must be PNG&quot;</td>
+<td>Only reachable from a custom client; the app converts pictures before sending.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li>Unit tests: <code>claude-rust/core/src/model_intake.rs</code> (recursive folders, allow-list, Ollama blob magic and manifest
+names, shard collapse, symlink escapes, item cap), <code>claude-rust/core/src/chat.rs</code> (picture validation),
+<code>claude-ui/tests/views-bridge.test.ts</code> (new method and events).</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_113229Z_claude-ui_dbfc23b/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_113229Z_claude-ui_dbfc23b</code></a>: claude-ui, 193 passed.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_113243Z_claude-rust_dbfc23b/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_113243Z_claude-rust_dbfc23b</code></a>: claude-rust core + shell, 197 passed.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_113252Z_proxy_dbfc23b/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_113252Z_proxy_dbfc23b</code></a>: nexus-proxy, 58 passed.</li>
+<li>The real-window click-through with real models on the native runtime (cloud and the owner's PC) is recorded with
+the next desktop PR.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/desktop-model-intake.md"><code>docs/features/desktop-model-intake.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/desktop-command-line-tools.html"><span>Previous</span>NEXUS Desktop</a><a class="pager-next" href="../../reference/features/claude-desktop.html"><span>Next</span>NEXUS Desktop (redesign): the Tauri app and its interface</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

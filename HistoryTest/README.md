@@ -158,12 +158,20 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-01 18:57:10 | runtime | `2077e43` | pass | [OGEC-6b merge head after RCR-6/13/14: full nexus-runtime suite](runs/2026-12-01_185710Z_runtime_2077e43/RUN.md) |
+| 2026-12-01 18:51:48 | site | `04519e9` | pass | [Site build and link check before merging PR #437](runs/2026-12-01_185148Z_site_04519e9/RUN.md) |
 | 2026-12-01 16:16:45 | claude-ui | `76f0b7d` | pass | [claude-ui smoke with RCR-13 Sessions tab](runs/2026-12-01_161645Z_claude-ui_76f0b7d/RUN.md) |
 | 2026-12-01 16:16:37 | runtime-cube | `76f0b7d` | pass | [RCR-13 live /api/ps capture from nexus-runtime serve](runs/2026-12-01_161637Z_runtime-cube_76f0b7d/RUN.md) |
 | 2026-12-01 16:16:14 | claude-ui | `76f0b7d` | pass | [claude-ui unit tests with RCR-13 Sessions tab](runs/2026-12-01_161614Z_claude-ui_76f0b7d/RUN.md) |
 | 2026-12-01 16:16:10 | runtime-cube | `76f0b7d` | pass | [nexus-runtime full suite after RCR-13 serving gauges](runs/2026-12-01_161610Z_runtime-cube_76f0b7d/RUN.md) |
 | 2026-12-01 16:00:41 | runtime-cube | `2d137b9` | pass | [nexus-runtime full suite with parallel batched MoE experts](runs/2026-12-01_160041Z_runtime-cube_2d137b9/RUN.md) |
 | 2026-12-01 16:00:40 | runtime-cube | `2d137b9` | pass | [Batched MoE experts on parallel threads: bit-identity and speed (Granite 3 MoE 1B)](runs/2026-12-01_160040Z_runtime-cube_2d137b9/RUN.md) |
+| 2026-12-01 15:59:41 | site | `0abba69` | pass | [Example apps and live panel against a real runtime, after merging main](runs/2026-12-01_155941Z_site_0abba69/RUN.md) |
+| 2026-12-01 15:58:27 | site | `0abba69` | pass | [Site build and link check after merging main](runs/2026-12-01_155827Z_site_0abba69/RUN.md) |
+| 2026-12-01 15:52:49 | security-scan | `4dd58e5` | pass | [Secret scan: gitleaks over the branch commits and the built site](runs/2026-12-01_155249Z_security-scan_4dd58e5/RUN.md) |
+| 2026-12-01 15:51:44 | security-scan | `4dd58e5` | pass | [Site dependency scan: osv-scanner and npm audit over site/tools/package-lock.json](runs/2026-12-01_155144Z_security-scan_4dd58e5/RUN.md) |
+| 2026-12-01 15:48:51 | site | `4dd58e5` | pass | [Site build and pre-publication check (links, CSP policy, privacy, structure, headers)](runs/2026-12-01_154851Z_site_4dd58e5/RUN.md) |
+| 2026-12-01 15:48:39 | site | `4dd58e5` | pass | [Example scripts (stream_chat.py, inject.sh) against a real NEXUS runtime](runs/2026-12-01_154839Z_site_4dd58e5/RUN.md) |
+| 2026-12-01 15:47:42 | site | `4dd58e5` | pass | [Example web apps and a live API panel against a real NEXUS runtime (Chromium)](runs/2026-12-01_154742Z_site_4dd58e5/RUN.md) |
 | 2026-12-01 15:44:08 | runtime-cube | `4187498` | pass | [nexus-runtime full suite with RCR-14 KV telemetry](runs/2026-12-01_154408Z_runtime-cube_4187498/RUN.md) |
 | 2026-12-01 15:39:26 | claude-ui-mpi-undo-unit | `e1964e5` | pass | [claude-ui tests and typecheck with Undo added message](runs/2026-12-01_153926Z_claude-ui-mpi-undo-unit_e1964e5/RUN.md) |
 | 2026-12-01 15:39:22 | claude-rust-mpi-undo | `e1964e5` | pass | [claude-rust-core tests with chat.undo and rollback events](runs/2026-12-01_153922Z_claude-rust-mpi-undo_e1964e5/RUN.md) |

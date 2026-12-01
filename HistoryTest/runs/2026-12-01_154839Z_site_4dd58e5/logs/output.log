@@ -1,0 +1,18 @@
+== stream_chat.py: real answer
+In the heart of the city,
+Local AI whispers to the heart,
+AI in the heart of the city.
+
+[qwen2.5-0.5b-instruct-q4_k_m] first text after 2.50 s, 2 events, 2.50 s total
+== stream_chat.py: non-loopback base refused (expect exit 2)
+stream_chat.py: use http://127.0.0.1:<port> or http://localhost:<port>
+== stream_chat.py: max-tokens out of range (expect exit 2)
+stream_chat.py: --max-tokens must be 1..4096
+== inject.sh: real injection
+session: 131cb30b814c4ed493d5a443c589638b
+inject: {"queued_tokens":16}
+{"done":false,"message":{"content":"","role":"assistant"},"model":"qwen2.5-0.5b-instruct-q4_k_m","nexus_inject_url":"/v1/nexus/sessions/131cb30b814c4ed493d5a443c589638b/inject","nexus_session":"131cb30b814c4ed493d5a443c589638b"}
+{"done":false,"message":{"content":"1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13DONE","role":"assistant"},"model":"qwen2.5-0.5b-instruct-q4_k_m"}
+{"done":true,"done_reason":"stop","eval_count":30,"message":{"content":"","role":"assistant"},"model":"qwen2.5-0.5b-instruct-q4_k_m","nexus_injections_applied":[29],"prompt_eval_count":44,"total_duration":3686571704}
+== inject.sh: non-loopback NEXUS_BASE refused (expect exit 2)
+ALL SCRIPT CHECKS PASSED

@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Native Qwen3.5 / Qwen3.6: Gated DeltaNet (NRT-3) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Native Qwen3.5 / Qwen3.6: Gated DeltaNet (NRT-3)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">56</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html" aria-current="page">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Native Qwen3.5 / Qwen3.6: Gated DeltaNet (NRT-3)</span></p>
+<article class="content prose">
+<h1 id="native-qwen35--qwen36-gated-deltanet-nrt-3">Native Qwen3.5 / Qwen3.6: Gated DeltaNet (NRT-3)</h1>
+<p><em>Added 2026-12-01 (thread &quot;Build full native NEXUS runtime&quot;).</em></p>
+<p>Code:</p>
+<ul>
+<li><code>crates/nexus-runtime/src/gated_delta.rs</code>: the token step.</li>
+<li><code>engine.rs</code>: the layer, gated attention and the shared-expert gate.</li>
+<li><code>tokenizer.rs</code>: the <code>qwen35</code> pre-tokenizer.</li>
+<li><code>crates/nexus-ollama/src/arch.rs</code> and <code>compiler.rs</code>: conversion.</li>
+</ul>
+<h2 id="1-overview">1. Overview</h2>
+<p>Qwen3.5 and Qwen3.6 (GGUF architectures <code>qwen35</code> and <code>qwen35moe</code>) mix two kinds of layers:</p>
+<ul>
+<li><strong>Gated DeltaNet linear-attention layers:</strong> three of every four.</li>
+<li><strong>Gated full-attention layers:</strong> every fourth.</li>
+</ul>
+<p>Until now the converter refused these files, so the model could only run through Ollama or llama.cpp. They now load and run in the native engine, from a GGUF directly or from a compiled <code>.nexus</code>.</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/2bdc10d4fd686ce0-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/2bdc10d4fd686ce0-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/2bdc10d4fd686ce0-light.svg" title="Open the diagram at full size"><img src="../../diagrams/2bdc10d4fd686ce0-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<h3 id="gated-deltanet-layer-gdn_step">Gated DeltaNet layer (<code>gdn_step</code>)</h3>
+<p>Each sequence keeps two small states per layer:</p>
+<ul>
+<li>a convolution history of <code>K-1</code> inputs;</li>
+<li>one <code>head_k_dim x head_v_dim</code> matrix <code>S</code> per value head.</li>
+</ul>
+<p>For each token:</p>
+<ol>
+<li><code>q|k|v</code> goes through a causal depthwise convolution and SiLU.</li>
+<li><code>q</code> and <code>k</code> are L2-normalised, and <code>q</code> is scaled by <code>1/sqrt(dk)</code>.</li>
+<li><code>beta = sigmoid(b)</code> and <code>g = A * softplus(a + dt_bias)</code>.</li>
+<li>The delta rule updates the state: <code>S = exp(g) S</code>, then <code>S += k (beta (v - S^T k))^T</code>.</li>
+<li>The output is <code>o = S^T q</code>.</li>
+<li>Finally, <code>o</code> passes an RMS norm gated by <code>SiLU(z)</code>.</li>
+</ol>
+<p>The state does not grow with the context. For Qwen3.5-0.8B it is about 20 MB per sequence.</p>
+<h3 id="gated-attention">Gated attention</h3>
+<ul>
+<li><code>q_proj</code> yields <code>[q | gate]</code> per head.</li>
+<li>Q and K are normalised, and NeoX RoPE is applied to the first <code>rope.dimension_count</code> dims. That is 64 of 256 for the 0.8B. llama.cpp's IMROPE equals this for text.</li>
+<li>The attention output is multiplied by <code>sigmoid(gate)</code>.</li>
+</ul>
+<h3 id="conversion">Conversion</h3>
+<p>The converter splits the fused llama.cpp tensors along the rows where they were concatenated:</p>
+<ul>
+<li><code>attn_qkv_gate</code> = <code>[qkv | z]</code>;</li>
+<li><code>ssm_beta_alpha</code> = <code>[beta | alpha]</code>.</li>
+</ul>
+<p>The separate-tensor layout (<code>attn_qkv</code>, <code>attn_gate</code>, <code>ssm_beta</code>, <code>ssm_alpha</code>) is read as well. Other details:</p>
+<ul>
+<li><code>post_attention_norm</code> is the pre-FFN norm.</li>
+<li>The multi-token-prediction block (<code>nextn_predict_layers</code>) is left out of the forward graph.</li>
+<li>Value heads use llama.cpp's tiled order: value head <code>j</code> uses key head <code>j % k_heads</code>.</li>
+</ul>
+<h3 id="moe-qwen35moe">MoE (<code>qwen35moe</code>)</h3>
+<p>Routing is softmax top-k with renormalisation. The shared expert is scaled by <code>sigmoid(w . x)</code> from <code>ffn_gate_inp_shexp</code>.</p>
+<h3 id="other-pieces">Other pieces</h3>
+<ul>
+<li><strong>Pre-tokenizer:</strong> the <code>qwen35</code> pre-tokenizer keeps combining marks inside words.</li>
+<li><strong>Prefix cache:</strong> it is off for these models, as for every model with recurrent state.</li>
+<li><strong>Batched prefill:</strong> these models take the token-by-token path.</li>
+</ul>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Malformed geometry sizing allocations</td>
+<td><code>GatedDeltaSpec::is_valid</code> bounds heads (k &lt;= 256, v &lt;= 512, v a multiple of k), head sizes (&lt;= 1024), and the conv kernel (2..=16), at conversion, at load and in every step</td>
+<td>CWE-190, CWE-400</td>
+</tr>
+<tr>
+<td>Wrong-sized tensors</td>
+<td>fused splits must add up exactly to the source rows; at load, every DeltaNet tensor length and projection row count is checked; each step checks every buffer length before indexing and writes nothing on error</td>
+<td>CWE-20, CWE-125, CWE-787</td>
+</tr>
+<tr>
+<td>Unstable decay</td>
+<td><code>A</code> must be finite and not positive, so <code>exp(A softplus(.))</code> stays in <code>(0, 1]</code>; softplus has no overflow</td>
+<td>CWE-754</td>
+</tr>
+<tr>
+<td>Silent model change</td>
+<td>unknown tensors are still refused; Qwen3-Next (<code>qwen3next</code>, grouped <code>ssm_ba</code>) stays refused with a clear reason instead of being guessed</td>
+<td>CWE-754, NIST SI-10</td>
+</tr>
+<tr>
+<td>Supply chain</td>
+<td>the test model is pinned by Hub revision and SHA-256 in <code>scripts/real/models.lock.json</code></td>
+<td>CWE-494, NIST SI-7</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 -I scripts/real/fetch_models.py fetch qwen35-0.8b-gguf
+nexus-runtime run "$NEXUS_REAL_MODELS/qwen35-0.8b-gguf/Qwen3.5-0.8B-Q8_0.gguf" --chat --prompt "What is 17 + 25?" --temp 0
+# or ollama:&lt;qwen3.5 tag&gt; / lmstudio:&lt;path&gt; / a compiled .nexus</code></pre></div>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<p>No new dependency. The test model is <code>ggml-org/Qwen3.5-0.8B-GGUF</code> at revision <code>1c0b5292</code>: Apache-2.0, 834 MB, Q8_0.</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li><strong>Qwen3-Next (<code>qwen3next</code>) is still refused.</strong> Its <code>ssm_ba</code> tensor is in the per-key-head grouped order, which the converter does not split yet.</li>
+<li><strong>Grouped value-head order is not detected.</strong> A <code>qwen35*</code> file written by a converter that keeps the grouped order is read as tiled. Every llama.cpp conversion uses tiled, and for models with as many value heads as key heads (0.8B) the two orders are the same.</li>
+<li><strong>No batched prefill for these models yet.</strong> The DeltaNet recurrence runs token by token, at about 5 tokens/s for the 0.8B on the cloud test box.</li>
+<li><strong>Vision input is not used.</strong> The <code>mmproj</code> vision tower of Qwen3.5 is not used; text only.</li>
+<li><strong>The MoE path (<code>qwen35moe</code>, Qwen3.5-35B-A3B / Qwen3.6-35B-A3B) is tested only on synthetic files here.</strong> The real model is checked on the owner's PC.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>missing or out-of-range Gated DeltaNet (ssm.*) metadata</code></td>
+<td>The file lacks <code>ssm.group_count</code>, <code>ssm.time_step_rank</code>, <code>ssm.state_size</code>, <code>ssm.inner_size</code> or <code>ssm.conv_kernel</code>; re-convert with a current llama.cpp.</td>
+</tr>
+<tr>
+<td><code>fused DeltaNet input ... has shape</code></td>
+<td>The file's rows do not match its declared heads; the file is damaged or from an unknown converter.</td>
+</tr>
+<tr>
+<td><code>architecture 'qwen3next' ...</code></td>
+<td>Qwen3-Next is not supported yet; use a Qwen3.5 / Qwen3.6 file.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<p><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_112113Z_runtime-qwen35_632b2e8/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-12-01_112113Z_runtime-qwen35_632b2e8</code></a>: 7 of 7.</p>
+<p>Regression of the converter and runtime with the real-model test included: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_145006Z_runtime_632b2e8/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_145006Z_runtime_632b2e8</code></a>, 931 passed, 0 failed.</p>
+<ul>
+<li><strong>Real Qwen3.5-0.8B:</strong>
+<ul>
+<li>&quot;The capital of France is&quot; gives &quot; Paris.&quot;;</li>
+<li>chat &quot;17 + 25&quot; gives &quot;42&quot;;</li>
+<li>reset and fresh states are identical;</li>
+<li>the last-token logits match an independent float64 NumPy implementation of the Hugging Face formulas to 1e-5 (largest logit 14.85; <code>artifacts/qwen35_ref.py</code>).</li>
+</ul>
+</li>
+<li><strong>Synthetic <code>qwen35</code> / <code>qwen35moe</code>:</strong>
+<ul>
+<li>layer kinds are right and the nextn block is left out;</li>
+<li>the fused and separate layouts give identical logits;</li>
+<li>compiled and direct loads agree;</li>
+<li>the state carries context.</li>
+</ul>
+</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/native-qwen35.md"><code>docs/features/native-qwen35.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/native-production-backends.html"><span>Previous</span>Native production backends</a><a class="pager-next" href="../../reference/features/native-training.html"><span>Next</span>Native training: LoRA adapters trained inside NEXUS</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l3"><a href="#gated-deltanet-layer-gdn_step">Gated DeltaNet layer (gdn_step)</a></li><li class="toc-l3"><a href="#gated-attention">Gated attention</a></li><li class="toc-l3"><a href="#conversion">Conversion</a></li><li class="toc-l3"><a href="#moe-qwen35moe">MoE (qwen35moe)</a></li><li class="toc-l3"><a href="#other-pieces">Other pieces</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

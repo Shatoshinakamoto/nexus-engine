@@ -1,0 +1,700 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tauri.conf.json: claude-rust window and security settings · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="tauri.conf.json: claude-rust window and security settings">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<details class="side-group" open><summary>Configuration <span class="count">13</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/ci-workflow.html">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/claude-desktop-json.html">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/network-training.html">network-training.json: network training policy</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/swarm-json.html">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html" aria-current="page">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/configuration/index.html">Configuration</a><span class="sep">/</span><span>tauri.conf.json: claude-rust window and security settings</span></p>
+<article class="content prose">
+<h1 id="tauriconfjson-claude-rust-window-and-security-settings"><code>tauri.conf.json</code>: claude-rust window and security settings</h1>
+<p>The Tauri 2 configuration of <a href="../features/claude-desktop.html">claude-rust</a>, the Rust variant of the redesigned NEXUS
+Desktop app. It decides where the interface comes from, the Content-Security-Policy and response headers of the
+window, which capability the window gets, and the app's name and identifier.</p>
+<h2 id="location-format-and-loading">Location, format and loading</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/src-tauri/tauri.conf.json" rel="noopener noreferrer" class="src-link"><code>claude-rust/src-tauri/tauri.conf.json</code></a></td>
+<td>every platform</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/src-tauri/tauri.windows.conf.json" rel="noopener noreferrer" class="src-link"><code>claude-rust/src-tauri/tauri.windows.conf.json</code></a></td>
+<td>Windows builds only: the window's CSP with Tauri's Windows IPC origin</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Format:</strong> JSON, checked against Tauri's schema (<code>$schema</code>, for editors). JSON has no comments, so every key is
+described on this page.</li>
+<li><strong>Read when the app is built, never when it runs.</strong> <code>tauri-build</code> (in <code>src-tauri/build.rs</code>) and
+<code>tauri::generate_context!()</code> read the files and compile the values into the program. A change takes effect
+with the next <code>cargo build</code>; cargo reruns the build script when the files change. The installed app does not
+read these files, so they cannot be edited to change a built app.</li>
+<li><strong>Load order</strong> (later wins), merged with JSON Merge Patch (RFC 7396): objects are merged key by key; strings,
+numbers, booleans and arrays replace the earlier value whole; <code>null</code> removes a key.
+<ol>
+<li><code>tauri.conf.json</code>.</li>
+<li><code>tauri.&lt;platform&gt;.conf.json</code> for the platform being built: <code>tauri.linux.conf.json</code>, <code>tauri.windows.conf.json</code>
+or <code>tauri.macos.conf.json</code> (Tauri also reads <code>.json5</code> and <code>Tauri.&lt;platform&gt;.toml</code> spellings). Only the Windows
+file exists.</li>
+<li>The <code>TAURI_CONFIG</code> environment variable of the build (a JSON object; the Tauri CLI sets it for
+<code>tauri build --config</code>). Release builds must run without it: see <a href="#security-impact">Security impact</a>.</li>
+</ol>
+</li>
+<li><strong>Checked by:</strong> the unit tests in <code>src-tauri/src/main.rs</code> (<code>the_window_gets_the_shared_strict_csp</code>,
+<code>the_window_may_call_one_command_and_listen_for_events</code>, <code>release_builds_accept_no_dev_server</code>), the CSP tests in
+<code>core/src/csp.rs</code> and <code>core/tests/parity.rs</code>, and the end-to-end test
+(<a href="../commands/claude-rust.html#end-to-end-test"><code>tests/e2e/tauri-smoke.mjs</code></a>), which reads the headers the running
+app actually sends and probes what the page can reach.</li>
+<li><strong>Secrets:</strong> none. No key here holds or may hold a secret: the files are committed and compiled into the
+program. API keys live in the OS key store (Settings › Keys).</li>
+</ul>
+<h2 id="keys-of-tauriconfjson">Keys of <code>tauri.conf.json</code></h2>
+<p>&quot;Tauri default&quot; is what Tauri 2.12.7 uses when the key is left out.</p>
+<h3 id="top-level">Top level</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Value</th>
+<th>Tauri default</th>
+<th>Allowed</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>$schema</code></td>
+<td>string</td>
+<td><code>https://schema.tauri.app/config/2</code></td>
+<td>none</td>
+<td>a URL</td>
+<td>no</td>
+<td>Editor validation only; no effect on the build.</td>
+</tr>
+<tr>
+<td><code>productName</code></td>
+<td>string</td>
+<td><code>NEXUS Desktop</code></td>
+<td>the crate name</td>
+<td></td>
+<td>no</td>
+<td>The app's name in package metadata, the macOS menu and, later, installers (plan PR 5). The window title is set in code (<code>PRODUCT_NAME</code> in <code>core/src/paths.rs</code>).</td>
+</tr>
+<tr>
+<td><code>identifier</code></td>
+<td>string</td>
+<td><code>dev.nexusengine.nexus-desktop</code></td>
+<td>none</td>
+<td>reverse-DNS: letters, digits, <code>-</code> and <code>.</code></td>
+<td>yes</td>
+<td>Names the data folder (<code>dev.nexusengine.nexus-desktop</code> under <code>$XDG_DATA_HOME</code> or <code>~/.local/share</code> on Linux, <code>~/Library/Application Support</code> on macOS, <code>%APPDATA%</code> on Windows), the OS key store entries, the single-instance lock and the macOS bundle id. Must equal <code>BUNDLE_ID</code> in <code>core/src/paths.rs</code> (unit test). Changing it moves the data folder and the keys: settings, vault and activity log are no longer found. It was changed once, on 2026-11-24, from <code>dev.nexusengine.claude-rust</code> (unreleased preview) to the final <code>dev.nexusengine.nexus-desktop</code> (owner's decision, plan section 11.2 step N2); the first-run wizard imports the preview's settings file.</td>
+</tr>
+<tr>
+<td><code>mainBinaryName</code></td>
+<td>string</td>
+<td><code>nexus-desktop</code></td>
+<td>the crate name (<code>claude-rust</code>)</td>
+<td>letters, digits and <code>-</code></td>
+<td>no</td>
+<td>The program name inside installers: <code>/usr/bin/nexus-desktop</code> from the deb and rpm, <code>nexus-desktop.exe</code> on Windows. <code>cargo build</code> still writes <code>target/&lt;profile&gt;/claude-rust</code>. Set on 2026-11-24 with the final name (plan section 11.2, step N2).</td>
+</tr>
+<tr>
+<td><code>version</code></td>
+<td></td>
+<td>not set</td>
+<td>the crate version</td>
+<td></td>
+<td>no</td>
+<td>Taken from <code>claude-rust/Cargo.toml</code> (<code>0.1.0</code>).</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="build"><code>build</code></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Value</th>
+<th>Tauri default</th>
+<th>Allowed</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>build.frontendDist</code></td>
+<td>string</td>
+<td><code>../../claude-ui/dist</code></td>
+<td>none</td>
+<td>a folder (Tauri also accepts a URL: never use one)</td>
+<td>yes</td>
+<td>The shared interface, embedded into the program at compile time by the <code>custom-protocol</code> feature (on by default). Run <code>npm run build</code> in <code>claude-ui/</code> first.</td>
+</tr>
+<tr>
+<td><code>build.devUrl</code></td>
+<td>string</td>
+<td><code>http://127.0.0.1:5173</code></td>
+<td>none</td>
+<td>a loopback URL</td>
+<td>no</td>
+<td>Loaded instead of the embedded files only by development builds (<code>--no-default-features</code>). Must match <code>DEV_ORIGIN</code> in <code>src-tauri/src/main.rs</code>, the one extra origin the bridge, navigation and download rules accept, and only in those builds. Release builds ignore it.</td>
+</tr>
+<tr>
+<td><code>build.beforeDevCommand</code>, <code>build.beforeBuildCommand</code></td>
+<td>string</td>
+<td>not set</td>
+<td>none</td>
+<td></td>
+<td>no</td>
+<td>Left out on purpose: the Tauri CLI would run them through a shell. The interface is built as its own step, so no hidden command runs during a build.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="app"><code>app</code></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Value</th>
+<th>Tauri default</th>
+<th>Allowed</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>app.windows</code></td>
+<td>array</td>
+<td><code>[]</code></td>
+<td><code>[]</code></td>
+<td>must stay <code>[]</code></td>
+<td>no</td>
+<td>The window is created in code (<code>src-tauri/src/window.rs</code>) with its navigation, new-window, download and permission guards. A window listed here would be created by Tauri without them (unit test).</td>
+</tr>
+<tr>
+<td><code>app.withGlobalTauri</code></td>
+<td>boolean</td>
+<td><code>false</code></td>
+<td><code>false</code></td>
+<td></td>
+<td>no</td>
+<td>No <code>window.__TAURI__</code> object: the interface imports the two functions it uses (<code>invoke</code>, <code>listen</code>) from its own bundle, so Tauri's API is not on the page's global scope (end-to-end check).</td>
+</tr>
+<tr>
+<td><code>app.macOSPrivateApi</code></td>
+<td>boolean</td>
+<td><code>false</code></td>
+<td><code>false</code></td>
+<td></td>
+<td>no</td>
+<td>No effect from Tauri 2.12.1 on (Tauri now always enables the transparent-background API it controlled). Kept <code>false</code> so an older Tauri would not turn it on.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="appsecurity"><code>app.security</code></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Value</th>
+<th>Tauri default</th>
+<th>Allowed</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>csp</code></td>
+<td>string</td>
+<td>the policy in <a href="#the-windows-csp">The window's CSP</a></td>
+<td>none (no policy)</td>
+<td></td>
+<td>yes</td>
+<td>Sent as the <code>Content-Security-Policy</code> header with every response of the app's own protocol (<code>tauri://localhost</code>; <code>http://tauri.localhost</code> on Windows). Tauri adds <code>'sha256-…'</code> sources for the scripts it injects itself.</td>
+</tr>
+<tr>
+<td><code>devCsp</code></td>
+<td>string</td>
+<td>the same policy</td>
+<td>none</td>
+<td></td>
+<td>no</td>
+<td>The policy of development builds; kept identical, so the dev server runs under the same rules.</td>
+</tr>
+<tr>
+<td><code>freezePrototype</code></td>
+<td>boolean</td>
+<td><code>true</code></td>
+<td><code>false</code></td>
+<td></td>
+<td>no</td>
+<td>Runs <code>Object.freeze(Object.prototype)</code> before any page script in every web view, so injected code cannot add to or replace shared prototypes, including those Tauri's IPC uses (CWE-1321).</td>
+</tr>
+<tr>
+<td><code>dangerousDisableAssetCspModification</code></td>
+<td>boolean or list of directives</td>
+<td><code>false</code></td>
+<td><code>false</code></td>
+<td>keep <code>false</code></td>
+<td>no</td>
+<td>With <code>false</code>, Tauri hashes the page's own scripts and styles into the policy at build time. <code>true</code> (or a list) removes that, so a later change would only work by loosening the policy.</td>
+</tr>
+<tr>
+<td><code>assetProtocol.enable</code></td>
+<td>boolean</td>
+<td><code>false</code></td>
+<td><code>false</code></td>
+<td>keep <code>false</code></td>
+<td>no</td>
+<td>No <code>asset://</code> protocol, so the page cannot read files from disk (CWE-22, CWE-552). <code>assetProtocol.scope</code> is not set.</td>
+</tr>
+<tr>
+<td><code>pattern.use</code></td>
+<td>string</td>
+<td><code>brownfield</code></td>
+<td><code>brownfield</code></td>
+<td><code>brownfield</code>, <code>isolation</code></td>
+<td>no</td>
+<td>The page calls Rust directly. The isolation pattern (a sandboxed frame that inspects every IPC message first) is not used; see <a href="#accepted-risks">Accepted risks</a>.</td>
+</tr>
+<tr>
+<td><code>capabilities</code></td>
+<td>list of capability identifiers</td>
+<td><code>[&quot;main&quot;]</code></td>
+<td><code>[]</code>, which enables every file in <code>capabilities/</code></td>
+<td></td>
+<td>no</td>
+<td>Only the listed capability is active; another file placed in <code>capabilities/</code> is ignored until it is listed here (and the unit test fails). The capability itself: <a href="../files/claude-rust-capabilities.html">claude-rust capabilities</a>.</td>
+</tr>
+<tr>
+<td><code>headers</code></td>
+<td>object</td>
+<td>four headers, below</td>
+<td>none</td>
+<td>Tauri's fixed list of header names</td>
+<td>no</td>
+<td>Extra headers on every response of the app's protocol.</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>app.security.headers</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Header</th>
+<th>Value</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Cross-Origin-Opener-Policy</code></td>
+<td><code>same-origin</code></td>
+<td>No page of another origin keeps a handle to the app's window.</td>
+</tr>
+<tr>
+<td><code>Cross-Origin-Resource-Policy</code></td>
+<td><code>same-origin</code></td>
+<td>No other origin may load the app's files.</td>
+</tr>
+<tr>
+<td><code>X-Content-Type-Options</code></td>
+<td><code>nosniff</code></td>
+<td>Files are used only as the type they are served with (CWE-430).</td>
+</tr>
+<tr>
+<td><code>Permissions-Policy</code></td>
+<td><code>camera=(), microphone=(), geolocation=(), usb=(), serial=(), hid=(), bluetooth=(), payment=()</code></td>
+<td>These browser features are off for the page; the window also refuses every permission request in code (<code>window.rs</code>).</td>
+</tr>
+</tbody>
+</table></div>
+<p>Tauri accepts only a fixed set of header names here: these four, <code>Cross-Origin-Embedder-Policy</code>, the
+<code>Access-Control-*</code> names, <code>Service-Worker-Allowed</code>, <code>Timing-Allow-Origin</code> and <code>Tauri-Custom-Header</code>.</p>
+<h3 id="bundle"><code>bundle</code></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Value</th>
+<th>Tauri default</th>
+<th>Allowed</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bundle.active</code></td>
+<td>boolean</td>
+<td><code>false</code></td>
+<td><code>false</code></td>
+<td></td>
+<td>no</td>
+<td>No installers yet (plan PR 5); <code>cargo build</code> builds the program only.</td>
+</tr>
+<tr>
+<td><code>bundle.icon</code></td>
+<td>list of paths</td>
+<td>the six files in <code>src-tauri/icons/</code></td>
+<td>none</td>
+<td></td>
+<td>no</td>
+<td>The window icon and, on Windows, the program's icon resource (from <code>icon.ico</code>). Rendered from <code>icons/icon.svg</code> by <code>scripts/render-icons.mjs</code>, whose <code>--check</code> fails when a file differs.</td>
+</tr>
+<tr>
+<td><code>plugins.updater</code></td>
+<td>object</td>
+<td>absent</td>
+<td>absent</td>
+<td><code>pubkey</code> (minisign public key), <code>endpoints</code> (https only), <code>requireSignedVersion: true</code></td>
+<td>no</td>
+<td>Not in the committed file. <code>scripts/package.mjs --update-pubkey --update-endpoint</code> adds it at package time, and only then is the updater plugin registered (<code>src-tauri/src/updates.rs</code> <code>configured</code>). The app also refuses it, and so has no updater, when an endpoint is not https or carries credentials, <code>requireSignedVersion</code> is off, or <code>dangerousInsecureTransportProtocol</code>, <code>dangerousAcceptInvalidCerts</code>, <code>dangerousAcceptInvalidHostnames</code> or <code>allowDowngrades</code> is set (CWE-319, CWE-295, CWE-757). Added 2026-11-24, plan section 10.4.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="the-windows-csp">The window's CSP</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Directive</th>
+<th>Value</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>default-src</code></td>
+<td><code>'self'</code></td>
+<td>Anything not listed below comes only from the app's own files.</td>
+</tr>
+<tr>
+<td><code>script-src</code></td>
+<td><code>'self'</code> (plus Tauri's hashes)</td>
+<td>No inline script, no <code>eval</code>, no remote script (CWE-79, CWE-95).</td>
+</tr>
+<tr>
+<td><code>style-src</code></td>
+<td><code>'self'</code></td>
+<td>No inline or remote styles.</td>
+</tr>
+<tr>
+<td><code>img-src</code></td>
+<td><code>'self' data:</code></td>
+<td>The app's images and <code>data:</code> images (icons drawn by the interface).</td>
+</tr>
+<tr>
+<td><code>font-src</code></td>
+<td><code>'self'</code></td>
+<td>Bundled fonts only.</td>
+</tr>
+<tr>
+<td><code>connect-src</code></td>
+<td><code>'self' ipc:</code> (Windows: <code>'self' ipc: http://ipc.localhost</code>)</td>
+<td>The page can talk only to Tauri's IPC; services, the internet and the model catalog are reached through the bridge in Rust (CWE-918).</td>
+</tr>
+<tr>
+<td><code>object-src</code>, <code>frame-src</code>, <code>worker-src</code></td>
+<td><code>'none'</code></td>
+<td>No plugins, frames or workers.</td>
+</tr>
+<tr>
+<td><code>base-uri</code>, <code>form-action</code></td>
+<td><code>'none'</code></td>
+<td>No <code>&lt;base&gt;</code> changes and no form posts.</td>
+</tr>
+<tr>
+<td><code>frame-ancestors</code></td>
+<td><code>'none'</code></td>
+<td>No page can frame the app (CWE-1021); this works because Tauri sends the policy as a header.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The text comes from one place: claude-ui <code>src/shared/csp.ts</code> (<code>STRICT_CSP_HEADER</code>, which claude-electron sends)
+and its Rust copy <code>core/src/csp.rs</code> (<code>tauri_csp_header(windows)</code>); the tests fail when either file here differs.</p>
+<h2 id="tauriwindowsconfjson"><code>tauri.windows.conf.json</code></h2>
+<p>It sets only <code>app.security.csp</code> and <code>devCsp</code>: the same policy with <code>http://ipc.localhost</code> added to <code>connect-src</code>.</p>
+<ul>
+<li><strong>Why only on Windows:</strong> WebView2 cannot send requests to custom URL schemes, so on Windows Tauri serves its IPC
+at <code>http://ipc.localhost</code> and answers those requests inside the app; they never reach the network. On Linux
+and macOS the IPC uses the <code>ipc:</code> scheme, and an <code>http://ipc.localhost</code> source would only let the page send
+requests to whatever listens on port 80 of the loopback address, where the system resolves <code>*.localhost</code> names
+there. So it is left out on those platforms (CWE-918; found and fixed on 2026-11-23, see the
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/SECURITY-LOG.md" rel="noopener noreferrer" class="src-link">security log</a>).</li>
+<li><strong>Why the whole policy is repeated:</strong> a merge patch replaces strings whole, so the file must hold the full
+policy. The unit test checks that it equals <code>tauri_csp_header(true)</code> and that the file changes nothing else.</li>
+</ul>
+<h2 id="security-impact">Security impact</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Secure value</th>
+<th>What goes wrong otherwise</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>build.frontendDist</code></td>
+<td>a local folder</td>
+<td>A URL would load a remote page into a window that can call the bridge.</td>
+<td>CWE-494, CWE-829, NIST SI-7</td>
+</tr>
+<tr>
+<td><code>build.devUrl</code></td>
+<td>a loopback URL</td>
+<td>Development builds would load a page from another machine. Release builds never use it.</td>
+<td>CWE-829</td>
+</tr>
+<tr>
+<td><code>app.windows</code></td>
+<td><code>[]</code></td>
+<td>A window from the configuration has no navigation, download or permission guards.</td>
+<td>CWE-601, OWASP ASVS V14.5</td>
+</tr>
+<tr>
+<td><code>app.withGlobalTauri</code></td>
+<td><code>false</code></td>
+<td>Tauri's API on the global scope is easier for injected code to reach.</td>
+<td>NIST CM-7</td>
+</tr>
+<tr>
+<td><code>app.security.csp</code>, <code>devCsp</code></td>
+<td>the strict policy</td>
+<td>Any loosening (inline script, <code>eval</code>, remote origins) lets an injected script run and call the bridge.</td>
+<td>CWE-79, OWASP ASVS V14.4.3, NIST SC-18</td>
+</tr>
+<tr>
+<td><code>freezePrototype</code></td>
+<td><code>true</code></td>
+<td>Prototype pollution can change how Tauri's IPC or the interface behaves.</td>
+<td>CWE-1321</td>
+</tr>
+<tr>
+<td><code>dangerousDisableAssetCspModification</code></td>
+<td><code>false</code></td>
+<td>Tauri's script hashes are dropped; the policy has to be loosened to keep working.</td>
+<td>CWE-79</td>
+</tr>
+<tr>
+<td><code>assetProtocol.enable</code></td>
+<td><code>false</code></td>
+<td>The page can read files on disk through <code>asset://</code>.</td>
+<td>CWE-22, CWE-552</td>
+</tr>
+<tr>
+<td><code>pattern.use</code></td>
+<td><code>brownfield</code> (accepted) or <code>isolation</code></td>
+<td>See <a href="#accepted-risks">Accepted risks</a>.</td>
+<td>NIST SC-39</td>
+</tr>
+<tr>
+<td><code>capabilities</code></td>
+<td><code>[&quot;main&quot;]</code></td>
+<td>Another capability file would be enabled just by being added to the folder.</td>
+<td>NIST AC-6, CM-7</td>
+</tr>
+<tr>
+<td><code>headers</code></td>
+<td>as listed</td>
+<td>Other windows could keep a handle to the app or embed its files; type sniffing.</td>
+<td>CWE-1021, CWE-430</td>
+</tr>
+<tr>
+<td><code>TAURI_CONFIG</code> (build environment)</td>
+<td>unset</td>
+<td>Any key above, the CSP included, can be replaced at build time without a change to the files.</td>
+<td>NIST CM-5, SSDF PS.1</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="annotated-example">Annotated example</h2>
+<p>The committed file, with comments added for reading. JSON allows no comments, so this copy is not a valid
+configuration file; the real file is the same without the comments.</p>
+<div class="code" data-lang="jsonc" data-title="jsonc"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;$schema&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;https://schema.tauri.app/config/2&quot;</span><span class="hljs-punctuation">,</span>        <span class="hljs-comment">// editors only</span>
+  <span class="hljs-attr">&quot;productName&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;NEXUS Desktop&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;identifier&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;dev.nexusengine.nexus-desktop&quot;</span><span class="hljs-punctuation">,</span>          <span class="hljs-comment">// data folder, key store, single-instance lock</span>
+  <span class="hljs-attr">&quot;mainBinaryName&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;nexus-desktop&quot;</span><span class="hljs-punctuation">,</span>                      <span class="hljs-comment">// installed program name (/usr/bin/nexus-desktop)</span>
+  <span class="hljs-attr">&quot;build&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">&quot;frontendDist&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;../../claude-ui/dist&quot;</span><span class="hljs-punctuation">,</span>               <span class="hljs-comment">// embedded at compile time; never a URL</span>
+    <span class="hljs-attr">&quot;devUrl&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;http://127.0.0.1:5173&quot;</span>                     <span class="hljs-comment">// development builds only; loopback only</span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;app&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">&quot;windows&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>                                        <span class="hljs-comment">// the window is made in code, with its guards</span>
+    <span class="hljs-attr">&quot;withGlobalTauri&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span>                             <span class="hljs-comment">// no window.__TAURI__</span>
+    <span class="hljs-attr">&quot;macOSPrivateApi&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span>                             <span class="hljs-comment">// no effect from Tauri 2.12.1 on</span>
+    <span class="hljs-attr">&quot;security&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">&quot;csp&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;default-src &#x27;self&#x27;; script-src &#x27;self&#x27;; ...; connect-src &#x27;self&#x27; ipc:; ...; frame-ancestors &#x27;none&#x27;&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;devCsp&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;(the same policy)&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;freezePrototype&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>                            <span class="hljs-comment">// Object.prototype frozen before page scripts</span>
+      <span class="hljs-attr">&quot;dangerousDisableAssetCspModification&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span>      <span class="hljs-comment">// keep Tauri&#x27;s script hashes</span>
+      <span class="hljs-attr">&quot;assetProtocol&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;enable&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>               <span class="hljs-comment">// the page cannot read files</span>
+      <span class="hljs-attr">&quot;pattern&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;use&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;brownfield&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>                 <span class="hljs-comment">// no isolation frame (accepted risk)</span>
+      <span class="hljs-attr">&quot;capabilities&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;main&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>                           <span class="hljs-comment">// only capabilities/main.json</span>
+      <span class="hljs-attr">&quot;headers&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+        <span class="hljs-attr">&quot;Cross-Origin-Opener-Policy&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;same-origin&quot;</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;Cross-Origin-Resource-Policy&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;same-origin&quot;</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;X-Content-Type-Options&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;nosniff&quot;</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;Permissions-Policy&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;camera=(), microphone=(), geolocation=(), usb=(), serial=(), hid=(), bluetooth=(), payment=()&quot;</span>
+      <span class="hljs-punctuation">}</span>
+    <span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;bundle&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">&quot;active&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span>                                      <span class="hljs-comment">// no installers yet (plan PR 5)</span>
+    <span class="hljs-attr">&quot;icon&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;icons/icon.png&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;icons/32x32.png&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;icons/128x128.png&quot;</span><span class="hljs-punctuation">,</span>
+             <span class="hljs-string">&quot;icons/128x128@2x.png&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;icons/icon.icns&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;icons/icon.ico&quot;</span><span class="hljs-punctuation">]</span>
+  <span class="hljs-punctuation">}</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<h2 id="how-to-change-a-setting">How to change a setting</h2>
+<ol>
+<li>For the CSP, change claude-ui <code>src/shared/csp.ts</code> and <code>core/src/csp.rs</code> first, then copy the header text into
+<code>csp</code> and <code>devCsp</code> of both files. For any other key, edit <code>tauri.conf.json</code> (or the Windows file for a
+Windows-only change).</li>
+<li>Run <code>cargo test -p claude-rust</code> in <code>claude-rust/</code> (the configuration tests) and <code>cargo build -p claude-rust</code>.</li>
+<li>Run the end-to-end test on Linux; it reads the headers the app sends.</li>
+<li>Update this page, the <a href="../project/changelog.html">changelog</a> and, for any key in the security tables, the
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/SECURITY-LOG.md" rel="noopener noreferrer" class="src-link">security log</a>.</li>
+<li>The project owner approves in a reviewed pull request. A change that loosens the CSP, adds a header source,
+turns on the asset protocol or adds a capability needs a written reason in the pull request.</li>
+</ol>
+<h2 id="accepted-risks">Accepted risks</h2>
+<ul>
+<li><strong>No isolation pattern.</strong> Tauri's isolation pattern runs a separate script in a sandboxed frame that can inspect
+and refuse every IPC message before it reaches Rust; it defends against a compromised script inside the page.
+It is not used because every script of the page comes from claude-ui's locked, reviewed bundle, the policy
+allows no other script, and the one command (<code>bridge_call</code>) already refuses unknown methods and checks every
+payload in Rust (deny by default), so an isolation script would repeat those checks in JavaScript. Revisit if
+the page ever loads third-party or remote code.</li>
+<li><strong><code>TAURI_CONFIG</code> at build time.</strong> The build environment can replace any key. Mitigation: build releases with the
+variable unset (<code>env -u TAURI_CONFIG cargo build -p claude-rust --release</code>); the end-to-end test checks the
+headers the built app sends on Linux. <code>TODO(security):</code> the packaging step (plan PR 5) refuses to build when it
+is set.</li>
+<li><strong><code>http://ipc.localhost</code> on Windows.</strong> Needed by WebView2 for Tauri's IPC. The requests are answered inside the
+app; the page still cannot reach the network or other loopback services (the CSP has no other source).</li>
+<li><strong><code>data:</code> images.</strong> Allowed for icons the interface draws. Images cannot run script.</li>
+</ul>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Build stops with &quot;failed to resolve the capabilities&quot;</td>
+<td>A permission name in <code>capabilities/main.json</code> is wrong; tauri-build names the closest match.</td>
+</tr>
+<tr>
+<td>Build stops because <code>frontendDist</code> is missing, or the window is blank</td>
+<td>Build the interface first: <code>npm ci &amp;&amp; npm run build</code> in <code>claude-ui/</code>.</td>
+</tr>
+<tr>
+<td>A blank window or refused IPC on Windows only</td>
+<td><code>tauri.windows.conf.json</code> is missing or its policy lacks <code>http://ipc.localhost</code>; the unit test names the difference.</td>
+</tr>
+<tr>
+<td>The built app sends a different policy than the files</td>
+<td><code>TAURI_CONFIG</code> was set during the build. Unset it and build again (the build script reruns when it changes).</td>
+</tr>
+<tr>
+<td>A page error about the policy in a development build</td>
+<td>Something in the interface needs a source the policy does not allow. Change the interface; loosening the policy needs the review in step 5.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="test-evidence">Test evidence</h2>
+<p>The configuration tests and the end-to-end header checks are archived in
+<a href="../project/test-history-archive.html"><code>HistoryTest/</code></a>; the runs are listed on the
+<a href="../features/claude-desktop.html#8-test-evidence">feature page</a>. The configuration tests read both files on every
+platform; at 6845144 they pass on Linux
+(<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_192911Z_claude-rust_6845144/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_192911Z_claude-rust_6845144</code></a>) and on Windows
+(<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_193003Z_claude-rust_6845144-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_193003Z_claude-rust_6845144-2</code></a>), and the
+end-to-end test checks the headers the built app sends on Linux
+(<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_193243Z_claude-rust_6845144/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_193243Z_claude-rust_6845144</code></a>).</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/configuration/claude-rust-tauri-conf.md"><code>docs/configuration/claude-rust-tauri-conf.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/configuration/swarm-json.html"><span>Previous</span>swarm.json</a><span></span></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#location-format-and-loading">Location, format and loading</a></li><li class="toc-l2"><a href="#keys-of-tauriconfjson">Keys of tauri.conf.json</a></li><li class="toc-l3"><a href="#top-level">Top level</a></li><li class="toc-l3"><a href="#build">build</a></li><li class="toc-l3"><a href="#app">app</a></li><li class="toc-l3"><a href="#appsecurity">app.security</a></li><li class="toc-l3"><a href="#bundle">bundle</a></li><li class="toc-l2"><a href="#the-windows-csp">The window's CSP</a></li><li class="toc-l2"><a href="#tauriwindowsconfjson">tauri.windows.conf.json</a></li><li class="toc-l2"><a href="#security-impact">Security impact</a></li><li class="toc-l2"><a href="#annotated-example">Annotated example</a></li><li class="toc-l2"><a href="#how-to-change-a-setting">How to change a setting</a></li><li class="toc-l2"><a href="#accepted-risks">Accepted risks</a></li><li class="toc-l2"><a href="#troubleshooting">Troubleshooting</a></li><li class="toc-l2"><a href="#test-evidence">Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

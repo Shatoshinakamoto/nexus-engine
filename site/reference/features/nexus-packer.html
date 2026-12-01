@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feature Documentation: Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber (crates/nexus-packer) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Feature Documentation: Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber (crates/nexus-packer)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">56</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/nexus-packer.html" aria-current="page">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Feature Documentation: Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber (crates/nexus-packer)</span></p>
+<article class="content prose">
+<h1 id="feature-documentation-context-packer-kv-prefix-stabilizer--working-memory-scrubber-cratesnexus-packer">Feature Documentation: Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber (<code>crates/nexus-packer</code>)</h1>
+<ul>
+<li><strong>Feature IDs</strong>: <code>F-06</code> (Token-Budgeted Context Packer &amp; KV-Prefix Stabilizer), <code>F-07</code> (<code>capability.find</code>), <code>F-08</code> (<code>artifact.query</code>), <code>F-09</code> (<code>memory.recall</code>), <code>F-10</code> (<code>task.update</code> &amp; Working Memory Scrubber)</li>
+<li><strong>Milestone</strong>: M1 (<code>sub_orch_m1_r1</code>)</li>
+<li><strong>Crate Path</strong>: <code>crates/nexus-packer</code></li>
+</ul>
+<hr>
+<h2 id="1-overview">1. Overview</h2>
+<p><code>crates/nexus-packer</code> solves <strong>Unstructured History &amp; Reasoning Drift</strong> (<code>00_NEXUS</code> §2–3, <code>01_NEXUS</code> §2, §4.1–4.4). In conventional agent loops, every intermediate tool call, failed attempt, and verbose observation remains in the rolling message array, invalidating the LLM's KV cache whenever early turns are truncated and burying critical variables, file paths, and constraints.</p>
+<p><code>nexus-packer</code> enforces three architectural guarantees:</p>
+<ol>
+<li><strong>Deterministic 6-Section KV-Prefix Stabilizer (<code>EC-08</code>)</strong>: Locks static and slowly changing sections (<code>[SYSTEM_INSTRUCTIONS]</code>, <code>[GOAL_AND_CONSTRAINTS]</code>, <code>[STABLE_TASK_GRAPH_SLICE]</code>) at the top of every prompt and verifies byte-level prefix stability via a SHA-256 <code>prefix_hash</code>.</li>
+<li><strong>Active Working Memory Budgeter (~500 Words)</strong>: Caps <code>[DYNAMIC_WORKING_MEMORY]</code> to <code>~500</code> words (<code>~650</code> tokens) while extracting and pinning high-signal identifiers, file paths, numbers, inline code blocks, and latest errors in <code>[PRESERVED_SIGNALS]</code>.</li>
+<li><strong>Working Memory Scrubber (<code>scrub_subgoal</code>, <code>EC-05</code>) &amp; 4 Built-In Virtual Tools</strong>: Collapses completed subgoals into a <code>Fact</code> node in <code>task_nodes</code> (requiring a non-empty <code>provenance_id</code>) and flushes intermediate turns after the graph transaction commits. A non-empty provenance pointer is not proof of fact accuracy or authorization.</li>
+</ol>
+<hr>
+<h2 id="2-how-it-works">2. How It Works</h2>
+<h3 id="6-section-prompt-layout--scrubber-data-flow">6-Section Prompt Layout &amp; Scrubber Data Flow</h3>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/9abd05aea3bc0a8d-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/9abd05aea3bc0a8d-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/9abd05aea3bc0a8d-light.svg" title="Open the diagram at full size"><img src="../../diagrams/9abd05aea3bc0a8d-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<h3 id="built-in-virtual-tools-contextpackerexecute_virtual_tool">Built-In Virtual Tools (<code>ContextPacker::execute_virtual_tool</code>)</h3>
+<ol>
+<li><strong><code>capability.find({ &quot;description&quot;: &quot;...&quot;, &quot;top_k&quot;: 5 })</code></strong>: Routes query against <code>tool_cards</code> in <code>NexusStore</code> and mounts matching <code>full_schema_json</code> schemas for subsequent turns (also triggered automatically by <code>NEED_CAPABILITY: &lt;tag&gt;</code>).</li>
+<li><strong><code>artifact.query({ &quot;artifact_id&quot;: &quot;...&quot;, &quot;query&quot;: &quot;...&quot; })</code></strong>: Delegates to <code>Airlock::query_artifact</code> to extract lines, JSONPath values, sections, or regex matches.</li>
+<li><strong><code>memory.recall({ &quot;query&quot;: &quot;...&quot;, &quot;budget_tokens&quot;: 256 })</code></strong>: Delegates to session-filtered <code>NexusStore::recall_memories</code> for hybrid BM25 + vector recall within token budget. Zero budget returns no memories. Prompt packing uses the same session filter. Neither path falls back to store-wide memory; reuse the same session for continuity. Explicit authorized cross-session sharing is not implemented.</li>
+<li><strong><code>task.update({ &quot;subgoal_id&quot;: &quot;...&quot;, &quot;status&quot;: &quot;completed&quot;, &quot;distilled_summary&quot;: &quot;...&quot;, &quot;provenance_id&quot;: &quot;...&quot; })</code></strong>: Updates <code>task_nodes</code> and triggers <code>scrub_subgoal</code> when <code>status == &quot;completed&quot;</code>. The subgoal, linked-node pruning, fact and edge are committed together; a collision or storage failure rolls back and preserves working-memory turns. Node IDs are global and cannot change session or type. Session IDs are not authentication.</li>
+</ol>
+<hr>
+<h2 id="3-how-it-is-secure">3. How It Is Secure</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat / Weakness</th>
+<th>Security Control Applied</th>
+<th>Governing Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Missing provenance pointer</strong> on a completed fact</td>
+<td><code>scrub_subgoal</code> requires a non-empty <code>provenance_id</code>, failing with <code>PackerError::MissingProvenance</code>. The proxy separately checks whether an artifact or task node exists; neither check establishes ownership or truth.</td>
+<td><code>CWE-345</code>, <code>NIST SP 800-53 AU-10</code></td>
+</tr>
+<tr>
+<td><strong>KV-Cache Prefix Tampering / Drift</strong></td>
+<td>Computes FIPS 140-3 SHA-256 <code>prefix_hash</code> (<code>sha2::Sha256</code>) over Sections 1–3 (<code>EC-08</code>).</td>
+<td><code>FIPS 140-3</code>, <code>NIST SP 800-53 SC-13</code></td>
+</tr>
+<tr>
+<td><strong>Invalid Task Status / Tool Dispatch</strong></td>
+<td>Validates <code>status</code> against <code>ALLOWED_TASK_STATUSES</code> (<code>active</code>, <code>completed</code>, <code>pruned</code>, <code>failed</code>) and rejects unknown virtual tool names with <code>PackerError::UnknownVirtualTool</code>.</td>
+<td><code>CWE-20</code>, <code>OWASP ASVS L2 V5.1</code></td>
+</tr>
+<tr>
+<td><strong>Context Window Exhaustion</strong></td>
+<td>Enforces <code>working_memory_word_budget</code> (<code>500</code> words) and <code>working_memory_token_budget</code> (<code>650</code> tokens) on every <code>push_turn</code> and <code>pack_prompt</code>.</td>
+<td><code>CWE-400</code></td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="4-how-to-use-it">4. How to Use It</h2>
+<h3 id="build--run-unit-tests">Build &amp; Run Unit Tests</h3>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cargo <span class="hljs-built_in">test</span> -p nexus-packer</code></pre></div>
+<h3 id="rust-example">Rust Example</h3>
+<div class="code" data-lang="rust" data-title="rust"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">use</span> nexus_airlock::Airlock;
+<span class="hljs-keyword">use</span> nexus_packer::ContextPacker;
+<span class="hljs-keyword">use</span> nexus_store::{NexusStore, TaskNode};
+<span class="hljs-keyword">use</span> serde_json::json;
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">Result</span>&lt;(), <span class="hljs-type">Box</span>&lt;<span class="hljs-keyword">dyn</span> std::error::Error&gt;&gt; {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">store</span> = NexusStore::<span class="hljs-title function_ invoke__">open_in_memory</span>()?;
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">airlock</span> = Airlock::<span class="hljs-title function_ invoke__">new</span>();
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">packer</span> = ContextPacker::<span class="hljs-title function_ invoke__">default</span>();
+
+    store.<span class="hljs-title function_ invoke__">upsert_task_node</span>(&amp;TaskNode {
+        id: <span class="hljs-string">&quot;goal-1&quot;</span>.<span class="hljs-title function_ invoke__">to_string</span>(),
+        session_id: <span class="hljs-string">&quot;sess-1&quot;</span>.<span class="hljs-title function_ invoke__">to_string</span>(),
+        node_type: <span class="hljs-string">&quot;Goal&quot;</span>.<span class="hljs-title function_ invoke__">to_string</span>(),
+        status: <span class="hljs-string">&quot;active&quot;</span>.<span class="hljs-title function_ invoke__">to_string</span>(),
+        summary: <span class="hljs-string">&quot;Inspect service port configuration&quot;</span>.<span class="hljs-title function_ invoke__">to_string</span>(),
+        provenance_id: <span class="hljs-literal">None</span>,
+    })?;
+
+    packer.<span class="hljs-title function_ invoke__">push_message</span>(<span class="hljs-string">&quot;t1&quot;</span>, <span class="hljs-string">&quot;assistant&quot;</span>, <span class="hljs-string">&quot;Checking port in config.toml&quot;</span>, <span class="hljs-title function_ invoke__">Some</span>(<span class="hljs-string">&quot;sub-1&quot;</span>.<span class="hljs-title function_ invoke__">into</span>()));
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">packed1</span> = packer.<span class="hljs-title function_ invoke__">pack_prompt</span>(<span class="hljs-string">&quot;sess-1&quot;</span>, <span class="hljs-string">&quot;check config&quot;</span>, &amp;store)?;
+
+    <span class="hljs-comment">// Complete sub-1 with mandatory provenance_id</span>
+    packer.<span class="hljs-title function_ invoke__">execute_virtual_tool</span>(
+        <span class="hljs-string">&quot;sess-1&quot;</span>,
+        <span class="hljs-string">&quot;task.update&quot;</span>,
+        &amp;json!({
+            <span class="hljs-string">&quot;subgoal_id&quot;</span>: <span class="hljs-string">&quot;sub-1&quot;</span>,
+            <span class="hljs-string">&quot;status&quot;</span>: <span class="hljs-string">&quot;completed&quot;</span>,
+            <span class="hljs-string">&quot;distilled_summary&quot;</span>: <span class="hljs-string">&quot;Service listens on 127.0.0.1:11435&quot;</span>,
+            <span class="hljs-string">&quot;provenance_id&quot;</span>: <span class="hljs-string">&quot;artifact:sha256-01&quot;</span>
+        }),
+        &amp;store,
+        &amp;airlock,
+        <span class="hljs-number">1000</span>,
+    )?;
+
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">packed2</span> = packer.<span class="hljs-title function_ invoke__">pack_prompt</span>(<span class="hljs-string">&quot;sess-1&quot;</span>, <span class="hljs-string">&quot;next step&quot;</span>, &amp;store)?;
+    <span class="hljs-built_in">assert!</span>(!packed1.prefix_hash.<span class="hljs-title function_ invoke__">is_empty</span>());
+    <span class="hljs-built_in">assert!</span>(packed2.stable_task_graph_slice.<span class="hljs-title function_ invoke__">contains</span>(<span class="hljs-string">&quot;fact:sub-1&quot;</span>));
+    <span class="hljs-title function_ invoke__">Ok</span>(())
+}</code></pre></div>
+<hr>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Crate</th>
+<th>Pinned Version</th>
+<th>Purpose</th>
+<th>CVE Check Status &amp; Date</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>nexus-store</code></td>
+<td><code>0.1.0</code> (workspace)</td>
+<td>Task State Graph, Episodic Memory recall, and ToolCard routing</td>
+<td>Internal crate</td>
+</tr>
+<tr>
+<td><code>nexus-airlock</code></td>
+<td><code>0.1.0</code> (workspace)</td>
+<td>Token estimation and <code>artifact.query</code> delegation</td>
+<td>Internal crate</td>
+</tr>
+<tr>
+<td><code>sha2</code> / <code>hex</code></td>
+<td><code>0.10.9</code> / <code>0.4.3</code></td>
+<td>SHA-256 <code>prefix_hash</code> computation</td>
+<td>Checked 2026-11-18; 0 known CVEs</td>
+</tr>
+<tr>
+<td><code>serde</code> / <code>serde_json</code></td>
+<td><code>1.0.229</code> / <code>1.0.154</code></td>
+<td>Virtual tool schema and response serialization</td>
+<td>Checked 2026-11-18; 0 known CVEs</td>
+</tr>
+<tr>
+<td><code>regex</code></td>
+<td><code>1.13.2</code></td>
+<td>Linear-time token pattern utilities</td>
+<td>Checked 2026-11-18; 0 known CVEs</td>
+</tr>
+<tr>
+<td><code>thiserror</code></td>
+<td><code>1.0.69</code></td>
+<td>Structured <code>PackerError</code> derivation</td>
+<td>Checked 2026-11-18; 0 known CVEs</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="6-limitations--known-risks">6. Limitations &amp; Known Risks</h2>
+<ol>
+<li><strong>Preserved Signals Capacity</strong>: When many turns are pruned from Working Memory, <code>[PRESERVED_SIGNALS]</code> retains up to 40% of the word budget in high-signal identifiers/paths/numbers, trimming the oldest signals first if exceeded. Long-term facts should be promoted to the Task State Graph via <code>task.update</code>.</li>
+</ol>
+<hr>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<ul>
+<li><strong><code>PackerError::MissingProvenance(subgoal_id)</code></strong>: <code>task.update</code> with <code>status == &quot;completed&quot;</code> or <code>scrub_subgoal</code> was called with an empty <code>provenance_id</code>. Supply a valid <code>artifact_id</code> or <code>memory_id</code>.</li>
+<li><strong><code>PackerError::InvalidTaskStatus(status)</code></strong>: <code>status</code> must be one of <code>&quot;active&quot;</code>, <code>&quot;completed&quot;</code>, <code>&quot;pruned&quot;</code>, or <code>&quot;failed&quot;</code>.</li>
+<li><strong><code>PackerError::UnknownVirtualTool(name)</code></strong>: Only <code>&quot;capability.find&quot;</code>, <code>&quot;artifact.query&quot;</code>, <code>&quot;memory.recall&quot;</code>, and <code>&quot;task.update&quot;</code> are handled by <code>execute_virtual_tool</code>.</li>
+</ul>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li>The packer crate's unit tests (11 <code>#[test]</code> cases in <code>crates/nexus-packer/src/</code>) pin the token-budgeted context packer and KV-prefix stabilizer: the ~500-word active Working Memory budget, the deterministic prefix order (<code>System Instructions -&gt; Goal/Constraints -&gt; Stable Task Graph Slice -&gt; Episodic Concepts -&gt; Top-k Tool Cards -&gt; Working Memory</code>), the <code>capability.find</code> virtual tool and the <code>task.update</code> working-memory scrubber (F-06/F-07/F-10, <code>M1</code>).</li>
+<li>Run with <code>cargo test -p nexus-packer</code>; the full workspace suite is the release gate.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/nexus-packer.md"><code>docs/features/nexus-packer.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/compressed-updates.html"><span>Previous</span>Compressed .nxu transport and round deltas</a><a class="pager-next" href="../../reference/features/nexus-airlock.html"><span>Next</span>Data Airlock Interceptor &amp; Query Engine</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How It Works</a></li><li class="toc-l3"><a href="#6-section-prompt-layout--scrubber-data-flow">6-Section Prompt Layout &amp; Scrubber Data Flow</a></li><li class="toc-l3"><a href="#built-in-virtual-tools-contextpackerexecute_virtual_tool">Built-In Virtual Tools (ContextPacker::execute_virtual_tool)</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How It Is Secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to Use It</a></li><li class="toc-l3"><a href="#build--run-unit-tests">Build &amp; Run Unit Tests</a></li><li class="toc-l3"><a href="#rust-example">Rust Example</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations--known-risks">6. Limitations &amp; Known Risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

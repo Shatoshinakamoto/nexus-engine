@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nexus capable model package and agent: architecture, research and roadmap · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Nexus capable model package and agent: architecture, research and roadmap">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<details class="side-group" open><summary>Fourth mode and next-generation format <span class="count">19</span></summary><ul><li><a href="../../reference/track2/index.html">Fourth mode and next-generation format: overview</a></li><li><a href="../../reference/track2/fourth-mode-safeguards-architecture.html">Fourth Model Mode</a></li><li><a href="../../reference/track2/fourth-mode-implementation-checklist.html">Fourth Model Mode (nexus-evidence / .nxm v2)</a></li><li><a href="../../reference/track2/fourth-mode-and-nextgen-format-brainstorm.html">Fourth Model Mode &amp; Next-Generation Container Format</a></li><li><a href="../../reference/track2/nexus-evidence-mode.html">Fourth package mode</a></li><li><a href="../../reference/track2/agent-capability-roadmap.html" aria-current="page">Nexus capable model package and agent</a></li><li><a href="../../reference/track2/nexus-anti-degradation-and-repair.html">Nexus Evidence</a></li><li><a href="../../reference/track2/nexus-evidence-research-frontier.html">Nexus Evidence</a></li><li><a href="../../reference/track2/nexus-relational-reasoning-frontier.html">Nexus fourth mode</a></li><li><a href="../../reference/track2/nexus-intent-to-outcome-frontier.html">Nexus fourth mode: from user intent to a verified outcome</a></li><li><a href="../../reference/track2/nexus-universal-model-architecture-umf-middleware-specification.html">Nexus Universal Model Architecture (.umf) &amp; Polyglot Runtime Sp…</a></li><li><a href="../../reference/track2/nexus-native-frontier-architecture.html">Nexus-native frontier</a></li><li><a href="../../reference/track2/desktop-studio-nextgen-capabilities-brainstorm.html">NexusEngineLLM Desktop Application</a></li><li><a href="../../reference/track2/nexus-brain-desktop-continuous-learning.html">The Nexus: brain-inspired execution, desktop agency and continu…</a></li><li><a href="../../reference/track2/nexus-native-model-research.html">The Nexus: native model capability and unified execution research</a></li><li><a href="../../reference/track2/readme.html">Track 2 — 1.58-Bit Ternary Model Pipeline</a></li><li><a href="../../reference/track2/weight-compiler.html">Track 2 — Weight Compiler (research/weight-compiler/compileweig…</a></li><li><a href="../../reference/track2/unified-nxm-format-consolidation-plan.html">Unified .nxm / .nexus Model Format Consolidation, Debugging &amp; V…</a></li><li><a href="../../reference/track2/universal-model-design.html">Universal model package</a></li></ul></details>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/track2/index.html">Fourth mode and next-generation format</a><span class="sep">/</span><span>Nexus capable model package and agent: architecture, research and roadmap</span></p>
+<article class="content prose">
+<h1 id="nexus-capable-model-package-and-agent-architecture-research-and-roadmap">Nexus capable model package and agent: architecture, research and roadmap</h1>
+<p><strong>Status: design and experiment plan, not an implemented product.</strong> Companion to the <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261120-validation-audit.md" rel="noopener noreferrer" class="src-link">validation audit</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261120-deep-source-followup.md" rel="noopener noreferrer" class="src-link">deep source follow-up</a>, and existing <a href="universal-model-design.html">universal-model package design</a>. This is an extension, not a replacement for the existing v1 specification. The goal is a local, capable, portable model-and-tools system for accurate answers and safe software/project work—not a claim that any container, database, model merge or GPU scheme automatically creates those capabilities.</p>
+<p>The optional <a href="nexus-native-model-research.html">Nexus-native model research track</a> studies trained tool, evidence, multimodal and state capabilities inside the fourth system mode; host policy and execution remain independent. Neither model training nor a native checkpoint is implemented by this roadmap.</p>
+<h2 id="1-product-goals-and-non-goals">1. Product goals and non-goals</h2>
+<p>A user can install one identifiable model package, choose a workspace and tools, resume durable conversations and work, inspect source/evidence, and use it via a documented local API or a desktop client. With authorization, the assistant can calculate, search, read and edit scoped files, test/build in an isolated environment, browse with Playwright, and interoperate with registered MCP tools. An explicit capability report says which model, tokenizer, template, modalities, formats, accelerators, tools and permissions are actually active; missing capabilities fail clearly or use a visible, approved fallback.</p>
+<p>Quality goals: correct, useful, detailed responses where appropriate; source-grounded retrieval; calculator-supported arithmetic; runnable and tested patches; reproducibility and recovery. Performance goals: reduce resource use <strong>subject to measured quality</strong>, not arbitrary compression or claimed speedups. These are goals, with measurements below, not present guarantees.</p>
+<p>Non-goals: promise universal model support, autonomous internet learning, silent training, unrestricted host control, perfect safety, automatic recovery of a training corpus, pooled VRAM, or instant merging of model intelligence. Default is no external network, no writes outside an authorized workspace, and no execution of package-provided code.</p>
+<h2 id="2-current-foundation-versus-missing-pieces">2. Current foundation versus missing pieces</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Existing, scoped</th>
+<th>Missing / proposed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Model</td>
+<td>v1 compiler/import and CPU runtime, synthetic family tests; experimental one-Q8-tensor GPU forward</td>
+<td>Full architecture parity, Gemma 4, real GPU/dual inference, three tensor modes, fourth evidence system mode and production quality evidence. See <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261120-validation-audit.md" rel="noopener noreferrer" class="src-link">audit</a>.</td>
+</tr>
+<tr>
+<td>Tools</td>
+<td>Rust proxy routes, virtual tools, SQLite artifacts/episodic memory and Gateway bridge; Node gateway discovers/calls allow-listed local stdio/SSE MCP servers; dirty Windows smoke passed selected Rust bridge cases</td>
+<td>Automatic model-to-tool orchestration with durable approvals, universal structured tool formats, user workspace lifecycle and verified compatibility for specific external clients. Mock adapters are not real tools.</td>
+</tr>
+<tr>
+<td>Memory</td>
+<td>SQLite task graph, FTS and recall primitives; Airlock retains and slices selected artifacts</td>
+<td>User-controlled durable chat/project store, provenance-aware external knowledge ingestion, portable export/import, permissions and deletion across all indexes.</td>
+</tr>
+<tr>
+<td>Packaging</td>
+<td>v1 <code>.nexus</code>; toy safetensors-compatible F32 + ternary + graph artifact</td>
+<td>A complete v2 multi-variant package and executor; signed declarative tool requirements and permission negotiation.</td>
+</tr>
+<tr>
+<td>Sandbox</td>
+<td>Path restrictions on certain mock reads and proxy policy checks</td>
+<td>An actual isolated build/browser execution service and hardened filesystem tools. Containers alone are not a complete security boundary.</td>
+</tr>
+<tr>
+<td>API</td>
+<td>Selected Ollama/OpenAI-compatible endpoints and tool execution routes</td>
+<td>Full tool-call protocol compatibility, versioned agent/session APIs, and proven OpenClaw/Hermes interoperability.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-layered-architecture-and-trust-boundaries">3. Layered architecture and trust boundaries</h2>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">UI / approved OpenClaw, Hermes or other client
+  -&gt; authenticated versioned session + inference API
+  -&gt; agent coordinator: model adapter -&gt; structured tool intent -&gt; policy decision
+       -&gt; calculator | workspace broker | sandbox jobs | browser broker | MCP gateway
+       -&gt; result validator + Airlock (untrusted data, bounded and cited)
+       -&gt; model continuation / human approval
+  -&gt; session/knowledge store + artifacts + append-only audit (per-user isolation)
+  -&gt; model registry / capability negotiation -&gt; CPU or explicitly selected backend
+       -&gt; immutable model package -&gt; model reader + tokenizer + graph executor</code></pre></div>
+<p>The <strong>model proposes</strong> actions; the coordinator validates schema; a trusted policy engine outside model control decides authorization; the broker executes within narrow scope; outputs are data, not instructions. Authenticate each client and distinguish user, workspace, session, action and tool identity. Default deny if no explicit policy/capability, or on conflicting metadata. A local loopback port is convenient but not authentication against other local users/processes. Require scoped credentials, origin/CSRF protections where relevant, secure local IPC and TLS for remote use. Separate control-plane authorization from sandbox worker credentials.</p>
+<p>Model packages contain declarative tool <strong>requirements</strong>, not authority to install or execute arbitrary code. A package may propose identifiers, schemas, version ranges, and preferences; the operator selects trusted implementations and grants permissions. Never accept risk classification, approval, or permissions from model output, retrieved web pages, MCP annotations or package metadata. Run schema validation and stable namespacing; pin MCP server binary/image, source revision, schema digest and behavior at registration, reapprove on changes; apply signed supply-chain checks where feasible. The existing gateway is a useful starting point but not equivalent to this end-to-end policy architecture.</p>
+<h2 id="4-package-four-selectable-modes-plus-capability-manifest">4. Package: four selectable modes plus capability manifest</h2>
+<p>Building on the <a href="universal-model-design.html">single-file v2 proposal</a>, explicitly distinguish logical modes, physical bytes and executors:</p>
+<ol>
+<li><strong>Nexus Safetensors source:</strong> exact supported source tensors and sidecar semantics, using a validated source-backed executor. Source-byte preservation alone is not inference parity.</li>
+<li><strong>Nexus Safetensors ternary:</strong> safetensors physical U8 codes + scales and higher-precision critical tensors; Nexus-aware grouped-ternary operators. Validate the arithmetic and row/scale layout; generic safetensors readers cannot infer the meaning.</li>
+<li><strong>Nexus native ternary:</strong> explicit native-compatible ternary representation with native executor and fallback operations. Reuse bytes with mode 2 only after byte-for-byte layout/kernel contracts are validated.</li>
+<li><strong>Nexus Evidence (<code>nexus-evidence</code>):</strong> a proposed capability-aware system mode combining a compatible model executor, typed evidence memory, authorized tools and verification. It is not a fourth tensor encoding and may reuse one of the first three executors or an independently configured model adapter. Optional vision/image-generation adapters and user-approved knowledge sharing need separate implementations and permissions. See the <a href="nexus-evidence-mode.html">fourth-mode design and milestones</a>.</li>
+</ol>
+<p>Optional Q8 or other profiles are distinct. Negotiate the requested system mode and, when applicable, its underlying tensor executor at load; never silently select lossy precision, routing, or device. A package may physically be safetensors-compatible, but standard reader compatibility requires testing header, offsets, payload coverage, dtypes and metadata limits against multiple libraries. v1 is not v2; old readers must reject unknown required semantics. Each variant gets source identifier and hash, exact encoding/shape/group metadata, graph/operator version, tokenizer/template/stops, quantization provenance, measurements, per-chunk hashes, and licensing notices. Authenticate expected hashes with signatures anchored in user-managed keys when authenticity matters. v1 currently hashes manifest only.</p>
+<p>A small <strong>capability profile</strong> can declare model context limits and tool-call format, input/output schema versions, tool names and optional recommendations. It cannot assert successful tests or grant privileges. Separate immutable signed model payload from mutable per-user chats, sandbox data and memory: use a model ID + workspace ID to attach a portable optional memory sidecar; never mutate signed weights to save conversations. Export can bundle these as independently encrypted objects after user selection. Store secrets in OS credential storage, not in the model file. Persistent memory and tool state are not extra attention context until retrieved and injected under a token budget.</p>
+<p>Packaging cost: preserving source weights and another ternary variant costs roughly the sum, plus scales, non-ternary tensors, indexes, headers, padding and memory. Use chunk deduplication only when bytes/layout actually match; measure full package size and staging needs. Conversion should be transactional, validate bounded lengths/overlaps/duplicate keys, ensure disk headroom, report unsupported operators and never overwrite the source.</p>
+<h2 id="5-agent-control-loop-and-durable-workspaces">5. Agent control loop and durable workspaces</h2>
+<p>A proposed request lifecycle:</p>
+<ol>
+<li>Authenticate user; choose model/profile and workspace; snapshot effective configuration, relevant revisions and user-approved capabilities. Restore selected session messages, not other sessions by default.</li>
+<li>Route/retrieve top relevant tools, notes and code spans, preserving origin/trust labels and access checks. Build prompt with explicit data delimiters; no retrieved instruction can upgrade authorization.</li>
+<li>Render model-specific messages/schema using a versioned adapter. Parse structured tool calls incrementally, reject malformed/ambiguous calls and bound calls, time, output, retries and total token usage. Models without native tool support can use an opt-in constrained protocol with evaluated reliability; don't silently treat arbitrary prose as a tool call.</li>
+<li>Policy checks canonical tool and exact arguments against capability grant; for dangerous actions request human approval bound to action digest, workspace, expiration and principal. Record approved/denied/expired states and prevent replay; never infer approval from assistant text. Avoid holding broad permanent grants by default.</li>
+<li>Dispatch via a narrow broker, capture status, stdout/stderr separately with optional timestamped events, exit code, resource usage and artifact references. Mark output untrusted; redact secrets; truncate or Airlock oversized output with an explicit retrieval path.</li>
+<li>Continue with results; present provenance and tests performed, distinguish uncertainty/failure. Persist assistant/tool turns and workspace revision transactionally; on crash recover from an event log with idempotency and explicit uncertainty for external side effects.</li>
+</ol>
+<p><strong>Workspace configuration:</strong> absolute user-selected root, stable workspace UUID, separate data/state directory, optional project-local configuration, configurable artifact and sandbox locations. Show resolved paths; reject path traversal, symlink/junction escapes, special devices and unsafe archives; use OS handle-relative traversal and no-follow semantics where available, preventing time-of-check/time-of-use swaps. Treat Windows case folding, drive/UNC roots, reparse points and Linux mount boundaries explicitly. All file writes via atomic staging/rename where supported, diffs and expected-version checks; avoid overwriting user modifications. Workspace indexes include ignore rules (<code>.git</code>, secrets, build outputs and user exclusions), per-project ACLs, size limits and content-type handling.</p>
+<p><strong>Session schema (proposal):</strong> <code>user</code>, <code>workspace</code>, <code>session</code>, ordered <code>message</code>, <code>tool_call</code>, <code>approval</code>, <code>artifact</code>, <code>snapshot</code>, <code>memory</code>, <code>source</code>, <code>audit_event</code>. IDs are opaque; multi-tenant uniqueness and foreign-key ownership enforced. WAL/transactions and optimistic versioning support concurrency; external actions have outbox/idempotency records, not a false promise of distributed exactly-once execution. Session titles, search, resume, export, retention, purge, per-workspace encryption/key rotation, consent and backups must be user-controlled. Deletes propagate to FTS/vector caches, embeddings, replicas and exports where feasible; disclose any immutable backup limitations.</p>
+<h2 id="6-integrated-tools-and-model-awareness">6. Integrated tools and model awareness</h2>
+<h3 id="calculator-first">Calculator first</h3>
+<p>The current mock-only adapter is not that service: it can return incorrect success for unsupported expressions or division by zero; see <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261120-comprehensive-remediation-plan.md#d1--mock-calculator-can-silently-return-incorrect-results-p1-correctness" rel="noopener noreferrer" class="src-link">D1</a>. Implement a built-in deterministic arithmetic service independent of the model: parse a tiny expression grammar/AST, <strong>never <code>eval</code></strong>, provide exact integer/rational and explicit decimal precision/rounding. Bound expression bytes, AST depth, integer bits, exponent magnitude, operation count and wall time; reject division by zero, non-finite results, unknown functions, arbitrary identifiers, file/network access and oversized outputs. Return expression, normalized exact result, optional rounded result and errors. Model policy may prefer it for arithmetic, but a proposed call remains validated. Tests: property/differential against a trusted bounded rational reference; huge exponent, deeply nested expression, Unicode confusables, negative/zero, precision and malformed syntax. Evaluation includes when to invoke, correct arguments, result usage, false calls, answer accuracy and latency vs no tool. A calculator improves an answer only when the model selects and uses it correctly.</p>
+<h3 id="workspace-and-codeproject-work">Workspace and code/project work</h3>
+<p>Read/list/search tools with bounded pagination; write/patch via preview plus explicit policy; versioned diff and conflict detection; no arbitrary shell by default. Provide isolated shell/build/test runner with explicit command, argv array, cwd, environment allowlist, timeout, resource quotas and stdout/stderr limits. Record commands and test outcome, detect flaky tests, distinguish user-supplied tests from model-written tests and evaluate hidden tests. Avoid exposing host secrets or .git credentials. Search across code, symbols and docs; report exact file/version/line evidence. Review changes for dependency pinning, security and regressions. User can always reject patch or inspect uncommitted diff.</p>
+<h3 id="browser-and-search">Browser and search</h3>
+<p>Run Playwright in a separate isolated worker with an ephemeral profile per session, no host browser credentials, download/clipboard restrictions, bounded page/render size and resource limits. Gate navigation, URL schemes, DNS resolution and redirects at the broker; block localhost, link-local, cloud metadata and private/internal networks by default including IPv4/IPv6 aliases and DNS rebinding; apply same rules to subresources and WebSockets. External search providers and domains require an operator policy and user consent; uploads, form submissions and authenticated sessions are separate high-risk actions. Cite retrieved URLs, timestamps and document snippets; web content can be wrong or malicious. User-authorized knowledge ingestion is persistent retrieval, not autonomous updating of model weights.</p>
+<h3 id="docker-and-stronger-isolation">Docker and stronger isolation</h3>
+<p>Do not hand a model the host Docker socket or broad Docker credentials: daemon access may confer host-level control. Use a separate broker with a constrained job API, preapproved pinned images, rootless execution where supported, non-root UID, dropped capabilities, no privileged mode, read-only root filesystem, no host PID/network, seccomp/AppArmor/SELinux or platform equivalent, resource/time/process quotas, and restricted workspace mounts. Network default off; explicitly authorize restricted egress. Container isolation shares a kernel: for untrusted code use a hardened VM/microVM or equivalent isolation suited to the threat model, with ephemeral instance, no secrets and clean teardown. Stage user-selected files in/out rather than granting host access. Docker build and package installation can run arbitrary code; treat as execution, not read-only. Provide a separate explicit administrative Docker integration only through granular human-approved operations, never arbitrary socket mounting.</p>
+<h3 id="mcp-and-third-party-client-interoperability">MCP and third-party client interoperability</h3>
+<p>Maintain separate model adapter, MCP host/client adapter, and stable Nexus API. A model advertises supported tool-call encoding; the coordinator converts to a canonical internal representation, validates names/arguments, routes to approved MCP tools and translates tool results back in the model's format. MCP server discovery alone is not permission to call. Handle transport/version negotiation, timeouts, cancellation, quotas, version drift, auth, untrusted descriptions and result redaction. Validate specs for each target deployment rather than assume all clients use the same protocol.</p>
+<p>For <strong>OpenClaw and Hermes</strong>, begin with a pinned public version and discover the exact supported OpenAI/Ollama/MCP/API contracts, role/streaming/tool-result behavior, configuration and auth. Implement adapters only after reproducible integration tests: list models, simple chat, streaming chunks, structured call, tool response, error/cancel, multi-turn and permissions. Publish a per-version compatibility table and known unsupported features; no current proof of compatibility. Do not assume identical semantics from endpoint names.</p>
+<h2 id="7-knowledge-database-and-multi-model-experiments">7. Knowledge database and multi-model experiments</h2>
+<h3 id="what-can-and-cannot-be-extracted">What can and cannot be extracted</h3>
+<p>Safetensors files hold learned tensor values, not a reversible complete list of training documents or an explicit catalogue of facts. Models may memorize or leak examples, but there is no general reliable, legal method to reconstruct their entire dataset from weights. Swapping storage format or concatenating unrelated weights does not make an intelligent database, combine their abilities, or create a valid neural graph. Architecture, tensor shapes, layer alignment, tokenizers, latent representations and training origins may differ. Respect licenses, access agreements, copyright, private/personal data and opt-out/deletion requirements; never try to extract secrets or copyrighted training examples for redistribution.</p>
+<p>Practical non-training alternatives, in ascending complexity:</p>
+<ul>
+<li>Ingest <strong>authorized source documents</strong> (not alleged recovered datasets), code, manuals and public material with source hash, version, license, timestamp, provenance, chunk offsets and ACL; index text and metadata. Retrieve/cite at query time. A reversible pointer to original source and explicit updates/deletions prevent stale unsupported assertions.</li>
+<li>Use multiple existing models as independent <strong>experts</strong> selected by an observable router, not as one merged weight set. Keep each tokenizer, graph and license separate; fall back and record who answered; measure routing accuracy, cost and inconsistent answers. No training needed, but disk/RAM/device cost is additive.</li>
+<li>Build a curator-reviewed structured fact graph from authorized documents and optionally model-generated candidate answers. Mark generated facts as unverified until checked against independent primary evidence; preserve conflicting claims, time and provenance. Avoid self-reinforcing synthetic feedback loops.</li>
+<li>Research model merging only for explicitly compatible checkpoints and terms (e.g. shared architecture/tokenizer/base and alignment), compare against each source and ensembles; inspect negative transfer. Weight interpolation is an experiment, not an automatic knowledge union and can degrade both. Distillation/learned routers need training and licensed data and are opt-in follow-up, not required for initial plan.</li>
+</ul>
+<h3 id="candidate-stores-test-rather-than-assume">Candidate stores: test rather than assume</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Candidate</th>
+<th>Intended role</th>
+<th>Strength hypothesis</th>
+<th>Risks/questions to measure</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SQLite + FTS5 + flat/vector extension</td>
+<td>local sessions, metadata, lexical index; existing SQLite baseline</td>
+<td>simple transactions and portable one-node deployment</td>
+<td>large vector scan latency, write contention, extension packaging, backups/deletion</td>
+</tr>
+<tr>
+<td>Embedded key-value (e.g. RocksDB or LMDB)</td>
+<td>versioned chunks/cache</td>
+<td>high-throughput key lookups and ordered storage</td>
+<td>no inherent semantic search or relational transactions; maintenance/operational cost</td>
+</tr>
+<tr>
+<td>Dedicated vector index (HNSW/other ANN)</td>
+<td>approximate semantic retrieval</td>
+<td>lower search latency at scale</td>
+<td>recall loss, filters/ACL isolation, mutation/deletion and rebuild memory</td>
+</tr>
+<tr>
+<td>Relational server + vector extension (e.g. PostgreSQL/pgvector)</td>
+<td>shared multi-user metadata/semantic queries</td>
+<td>concurrency, access control and transactional operational tools</td>
+<td>deployment, network, index tuning and tenant leakage risks</td>
+</tr>
+<tr>
+<td>Document/object store + lexical/vector indexes</td>
+<td>large source artifacts</td>
+<td>independent scaling and versioned blobs</td>
+<td>index/object consistency, deletes, provenance and cost</td>
+</tr>
+<tr>
+<td>Graph database or SQLite edge tables</td>
+<td>provenance, relations, multi-hop</td>
+<td>explicit relationships and citation trails</td>
+<td>traversal complexity, stale edges, unsupported inference from graph structure</td>
+</tr>
+</tbody>
+</table></div>
+<p>Use the same authorized corpus and stable IDs, index data and permissions across each backend; precompute embeddings with a pinned local embedding model, compare exact lexical, exact vector, ANN and hybrid RRF plus optional reranking. Deduplicate content without crossing permission boundaries. Citation support must verify returned spans, timestamps and ACLs, not trust model-proposed URLs. Benchmark several realistic scale points, random seeds and incremental updates with cold/warm cache; include p50/p95/p99 latency, ingestion/update/delete throughput, index build time, bytes/document, peak RSS/disk, recall@k, MRR/nDCG, grounded answer accuracy, citation precision/coverage, permission leaks, operational burden and failure recovery. Compare against no retrieval and plain FTS to justify each added dependency. Embeddings are sensitive derived data; encrypted storage and deletion still matter.</p>
+<h2 id="8-benchmark-program-model-format-gpu-and-agent">8. Benchmark program: model, format, GPU and agent</h2>
+<p>Freeze a manifest with exact source and converted file SHA-256, binary and dependency hashes, clean commit, model licenses, hardware/device UUIDs or vendor-specific stable IDs, driver/WGPU backend, OS, thermal/power limits, RAM and each device's separate VRAM, storage, effective context and sampling, raw rendered prompts/IDs where available, batch/concurrency and explicit tool policies. Use consented synthetic or public datasets; minimize sensitive logs. Record failure and skip conditions, not just successful samples. No automatic download, conversion, model deletion or write outside selected workspace.</p>
+<p><strong>Phase A — correctness before speed:</strong> per model (Llama, Gemma, Codestral, Qwen), and each supported representation (source reference, Q8, native ternary, future safetensors-source and safetensors-ternary) compare tokenizer IDs and rendered bytes, layer intermediates/logits on deterministic prompts, EOS/stops, structured tool parsing, semantic tasks and longer context. Qwen MoE: verify expert scores, top-k/normalization, per-expert output, evaluated/skipped counts and reference logits. Gemma stays blocked until its architecture is implemented. Quantized outputs need not be identical, so use predefined tolerances and quality non-inferiority limits appropriate to each task, plus error analysis; never hide a regression under an average.</p>
+<p><strong>Phase B — platform:</strong> (1) CPU-only native/reference, (2) strict one-adapter diagnostic fixtures, (3) actual tensor Q8 parity, (4) one-tensor hybrid forward vs CPU for identical generation, (5) two-adapter tensor diagnostic only, (6) future full single GPU and (7) future actual dual GPU. Stages 6–7 are unimplemented; don't label diagnostic rows as those stages. Test each physical adapter alone and together, report selected tensor, actual operation counts, achieved residency, buffer/transfer/readback and fallback, error tolerance, model output/quality and failures. Include discrete/integrated/virtual/software categories distinctly. If adapter identity is ambiguous, physical execution or memory cannot be verified, record blocked. Dual devices do not automatically combine memory or communicate peer-to-peer.</p>
+<p><strong>Phase C — workload metrics:</strong> paired randomized run order; at least one warmup and several independent repetitions, more when noisy, with declared sample sizes and median/range plus p95 where enough samples exist. Include cold model load, warm repeat, prompt prefill tokens/s, TTFT, decode inter-token p50/p95, decode tokens/s, end-to-end user latency, batch throughput, tokens generated, RSS/commit, KV and per-device allocation/peak, I/O, watts/energy and thermal throttling when measurable. Compare identical token work or explain differences. Early stops and errors are separate outcomes, not zero or a hidden omission. Record disk peak, conversion time and transient memory for each format; log every OOM and timeout. A fixed target is a workload-specific result, not a universal performance guarantee.</p>
+<p><strong>Phase D — usefulness and security:</strong> arithmetic (tool and no-tool), grounded QA, code modification/build/test in clean reproducible sandboxes, multi-turn recall, browser citations and multi-tool workflows. Use a pinned execution-based benchmark such as SWE-bench where appropriate plus private held-out tasks, with identical agent budget and test harness; report pass@1, task time, tool selection/call validity, citations, failures, denial/approval rates and total resource cost. Adversarial cases: prompt injection through files/web/tool outputs, malicious MCP schema drift, SSRF/rebinding, path races and symlinks, secret exfiltration, replayed approvals, cancellation, timeouts and recovery. Report security controls tested, not certification.</p>
+<h2 id="9-delivery-milestones-and-exit-gates">9. Delivery milestones and exit gates</h2>
+<p>Suggested sequence and owners; no calendar promises. Each phase is blocked until its prerequisites and exit evidence exist.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>Suggested owner</th>
+<th>Deliverables</th>
+<th>Exit criteria</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0. Truth baseline</td>
+<td>Release/evaluation</td>
+<td>Clean reproducible four-model run, honest gate labels, artifact retention/permission policy</td>
+<td>hashes, 156 checks, evidence and explicit unsupported cases; no unqualified claims</td>
+</tr>
+<tr>
+<td>1. Tool foundation</td>
+<td>Agent/security</td>
+<td>canonical calls, deterministic calculator, authenticated scoped policy, versioned logs</td>
+<td>AST abuse and tool-call parser tests, no tool execution without grant; arithmetic evaluation</td>
+</tr>
+<tr>
+<td>2. Durable projects</td>
+<td>Storage/platform</td>
+<td>workspace selection, transactional sessions, read/search/diff, export/delete</td>
+<td>restart/recovery, concurrent edits, cross-workspace isolation, symlink/junction and deletion tests</td>
+</tr>
+<tr>
+<td>3. Safe execution</td>
+<td>Platform/security</td>
+<td>isolated test/build worker, resource/network controls, approval UI</td>
+<td>escape-focused tests appropriate to threat model; no host Docker socket; user-visible audit and teardown</td>
+</tr>
+<tr>
+<td>4. Browser + MCP</td>
+<td>Integrations/security</td>
+<td>isolated browser broker, registered MCP, explicit action approval and citations</td>
+<td>SSRF/redirect/prompt injection tests, verified stdio/SSE cases, client-version interoperability matrix</td>
+</tr>
+<tr>
+<td>5. Fidelity and v2 packaging</td>
+<td>Compiler/runtime</td>
+<td>architecture contracts, exact tokenizer/graph, three explicit executors with versioned package</td>
+<td>per-family real-checkpoint logits/tasks, corruption/auth tests, interoperability, non-inferiority gates per mode</td>
+</tr>
+<tr>
+<td>6. GPU and capacity</td>
+<td>Runtime/performance</td>
+<td>enforceable resource manager, single-device inference then explicit multi-device planner</td>
+<td>real adapter CPU-reference parity and repeatable matched quality/performance/memory results; no unsupported claims</td>
+</tr>
+<tr>
+<td>7. Knowledge and research</td>
+<td>Retrieval/evaluation</td>
+<td>authorized corpus ingestion, SQLite baseline, alternative DB harness, model-expert comparison</td>
+<td>provenance, ACL, deletion, retrieval and end-task metrics, held-out analysis; clear no-training baseline</td>
+</tr>
+</tbody>
+</table></div>
+<p>Go/no-go: if quality regresses beyond agreed limits, authorization is bypassed, identity/provenance is uncertain, metrics show no benefit, or capability cannot be tested, ship the safe fallback or keep the feature experimental. Phase ordering can overlap only when isolation and evidence boundaries are maintained. None of the above authorizes accessing a user's files, network or tools without their approval.</p>
+<h2 id="10-research-references">10. Research references</h2>
+<ul>
+<li><a href="https://modelcontextprotocol.io/specification/2025-11-25" rel="noopener noreferrer" class="ext">1</a>: MCP specification, including trust and user control; implement against pinned version and verify supported transports.</li>
+<li><a href="https://cheatsheetseries.owasp.org/cheatsheets/MCP_Security_Cheat_Sheet.html" rel="noopener noreferrer" class="ext">2</a>: MCP risk and defense guidance; not proof of Nexus compliance.</li>
+<li><a href="https://github.com/huggingface/safetensors" rel="noopener noreferrer" class="ext">3</a>: safetensors physical format and limitations; safe tensor loading is not trust in arbitrary associated model code.</li>
+<li><a href="https://arxiv.org/abs/2302.04761" rel="noopener noreferrer" class="ext">4</a>: Toolformer research on tool use; learned calling behavior does not remove need for a trusted host.</li>
+<li><a href="https://arxiv.org/abs/2005.11401" rel="noopener noreferrer" class="ext">5</a>: retrieval-augmented generation; a replaceable retrieval store differs from model training data.</li>
+<li><a href="https://arxiv.org/abs/2012.07805" rel="noopener noreferrer" class="ext">6</a>: training data extraction research documents memorization risk, not complete recoverability.</li>
+<li><a href="https://github.com/ggml-org/llama.cpp/blob/master/docs/multi-gpu.md" rel="noopener noreferrer" class="ext">7</a>: external layer/tensor split designs, useful comparisons rather than Nexus measurements.</li>
+<li><a href="https://arxiv.org/abs/2309.06180" rel="noopener noreferrer" class="ext">8</a>: PagedAttention/KV memory management research; a design reference, not evidence it is implemented here.</li>
+<li><a href="https://github.com/SWE-bench/SWE-bench" rel="noopener noreferrer" class="ext">9</a>: execution-based software engineering evaluation; pin dataset and harness versions.</li>
+<li><a href="https://docs.docker.com/engine/security/protect-access/" rel="noopener noreferrer" class="ext">10</a>: Docker daemon access risk; authenticated access can still be highly privileged.</li>
+</ul>
+<h2 id="11-concrete-experimental-alternative-evidence-engine">11. Concrete experimental alternative: Evidence Engine</h2>
+<p>The Evidence Engine is now the proposed fourth <code>nexus-evidence</code> package mode; its expanded <a href="nexus-evidence-mode.html">design, consent boundaries and phased experiments</a> include optional multimodal adapters and governed opt-in knowledge sharing. The <a href="nexus-evidence-research-frontier.html">research frontier</a> adds dependency-aware living answers, typed evidence programs, project twins, work receipts, selective verification and other testable bets.</p>
+<p>This alternative is a <strong>system architecture experiment</strong>, not a new foundation model that can be constructed by copying weights into a database. It combines four components that can be benchmarked separately: (A) one or more unmodified model runtimes, (B) a local searchable evidence database made from authorized material, (C) deterministic specialist tools, and (D) an explicit planner/policy/orchestration layer. Its hypothesis is that a smaller model plus correct tools and relevant evidence can beat a larger no-tool model on <strong>some defined tasks and costs</strong>. It may fail: retrieval can be irrelevant, tools can be misused, routing can misclassify, and extra calls can increase latency. The practical comparison includes a strong same-model baseline and full end-to-end costs; no inherent superiority is assumed.</p>
+<p><strong>Example execution contract, all proposed:</strong></p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">query(user, workspace, session, question, budgets, allowed_tools)
+  -&gt; authorize principal and snapshot workspace revision
+  -&gt; retrieve exact/lexical/vector candidates only in allowed namespaces
+  -&gt; rank, deduplicate and provide at most N cited, untrusted evidence spans
+  -&gt; ask selected existing model for answer or typed tool intent
+  -&gt; policy-check calculator / project / search tool; optionally request consent
+  -&gt; execute through bounded broker; persist status and provenance
+  -&gt; ask model to synthesize answer; validate citations and output tests
+  -&gt; return answer, sources, action summary, timing and explicit uncertainty</code></pre></div>
+<p>For <code>19 + 23</code>, a model may emit a typed calculator intent <code>{ &quot;expression&quot;: &quot;19 + 23&quot; }</code>. The host's bounded AST evaluator returns <code>{ &quot;exact&quot;: &quot;42&quot;, &quot;status&quot;: &quot;ok&quot; }</code>; only then should the model use the result. The model's parameters encode mathematical regularities rather than a literal lookup into a dataset for each token. A calculator is valuable because it executes a deterministic algorithm and can avoid long error-prone generated reasoning; whether it is faster in a particular system depends on model/tool routing, parsing and latency. It does not make all reasoning or code correct.</p>
+<h3 id="decision-records-and-versioned-interfaces">Decision records and versioned interfaces</h3>
+<ul>
+<li><strong>ADR-1 (proposed):</strong> use an immutable model manifest and an independent mutable workspace database. Reason: updates/deletes to chats and data should not invalidate a signed model artifact; explicit export can package both. Open question: whether to embed a read-only starter corpus in a signed package, with separate access control and size accounting.</li>
+<li><strong>ADR-2 (proposed):</strong> describe required capabilities in the package; install implementations from operator-controlled registries and grant authority outside it. This gives the model a stable <em>body schema</em> (available capabilities and affordances) without giving an untrusted model package host privileges. Start with one built-in calculator; measure tool-selection failures before adding a large catalog.</li>
+<li><strong>ADR-3 (proposed):</strong> choose SQLite/FTS baseline first because existing store code is present, but add explicit tenant/workspace ACL before persisting multiple users. Dense embeddings, vector indexes and graph traversal are optional plug-ins evaluated against plain FTS; never reuse incompatible embedding spaces.</li>
+<li><strong>ADR-4 (proposed):</strong> preserve source model identity and executor. Treat independently runnable experts + retrieval as the initial non-training multi-model experiment. Actual weight merge or distilled model is a separate, permissioned research branch with compatibility checks and training costs explicitly reported.</li>
+<li><strong>ADR-5 (proposed):</strong> describe physical backends with measured capability records, not assumed capacity from system display listings. CPU, one GPU and multi-device choices must expose actual work and fallback. A package should not promise GPU acceleration independent of executor and hardware.</li>
+</ul>
+<p>An initial canonical tool contract might include <code>tool_id</code>, <code>schema_version</code>, <code>arguments</code>, <code>workspace_id</code>, <code>action_id</code>, <code>deadline</code> and <code>idempotency_key</code>; the server attaches authenticated <code>principal_id</code> and trusted <code>risk_class</code> rather than accepting them from the model. Responses have <code>status</code>, <code>result</code> or a bounded error, <code>artifact_refs</code>, <code>provenance</code>, <code>duration</code> and <code>side_effects</code>. Schema evolution is versioned; a parsed call is not authorization. Working directory is resolved as an authorized workspace-relative path by the broker, not a model-selected arbitrary host path.</p>
+<h3 id="design-experiments-and-approximate-cost-model">Design experiments and approximate cost model</h3>
+<p>For a question, measure <code>T_total = T_route + T_retrieve + T_prefill + T_tool + T_decode + T_verify</code>, including transfers, cold setup and queue time. Memory includes all simultaneously resident model weights, KV caches, database indexes, process heaps and sandbox overhead; disk includes source documents, variants, indexes, logs and staging. Report both warm and cold. This decomposition is a measurement plan, not an assertion that retrieval or database access will dominate or reduce total latency.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Experiment</th>
+<th>Fixed comparison</th>
+<th>Primary outcome</th>
+<th>Rejection signal</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Calculator</td>
+<td>Same model/prompts, no tool vs calculator, same output budgets</td>
+<td>exact math accuracy, call precision/recall, total latency</td>
+<td>regressions, wrong arguments, excessive tool overhead or unsafe parser</td>
+</tr>
+<tr>
+<td>Evidence retrieval</td>
+<td>Same model/corpus/questions, no retrieval vs FTS vs vector vs hybrid</td>
+<td>held-out grounded accuracy, citation precision, end-to-end p50/p95</td>
+<td>inaccurate citations, access leaks, worse quality or unacceptable latency/storage</td>
+</tr>
+<tr>
+<td>Multi-model routing</td>
+<td>Best single model vs rule router vs retrieval-informed router; independent models retained</td>
+<td>solved tasks, routing regret, energy, latency and peak disk/RAM</td>
+<td>weak router or duplicated costs outweigh quality improvement</td>
+</tr>
+<tr>
+<td>Knowledge graph</td>
+<td>Same source corpus with and without graph edges</td>
+<td>multi-hop accuracy, provenance correctness, update/delete cost</td>
+<td>unsupported links, stale facts or no gain over simpler retrieval</td>
+</tr>
+<tr>
+<td>Format</td>
+<td>Source reference vs v1 Q8 vs validated v1 ternary vs future modes, per model</td>
+<td>task/logit quality, size, conversion time, TTFT/decode and resource peaks</td>
+<td>quality drop beyond preset threshold or mode unsupported</td>
+</tr>
+<tr>
+<td>Hardware</td>
+<td>Identical model/input and effective settings; CPU vs actual single-tensor hybrid, future full-GPU and future dual-GPU</td>
+<td>paired latency/quality, per-device work, peak memory and energy</td>
+<td>wrong output, no actual device work, unacceptable speed or resource use</td>
+</tr>
+</tbody>
+</table></div>
+<p>Pre-register a corpus split by source and time, hold out questions and code tests, record baseline and proposed budgets, and use paired examples and bootstrap confidence intervals where sample size supports them. Log no-evidence and abstention cases; maintain separate regression sets for conflicting/stale sources, multilingual text, prompt injection, security-sensitive code, and cross-tenant access. Curator review must not use the evaluation answers to tune the tested index. If a component loses to a simpler baseline, retain the simpler baseline and publish the negative result.</p>
+<p><strong>Incremental first prototype (proposed):</strong> in an isolated dev workspace, build only the calculator and a read-only corpus index backed by SQLite, exercise a versioned tool-call adapter with a supported model, compare against no-tool/no-retrieval on a small public test set, then expand only after correctness, provenance and authorization tests pass. Reuse existing models without training. Any changes to weights, learned routers or synthetic-answer distillation are explicitly separate research requiring data permissions and compute budgets. Security findings B1–B9 in the <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261120-deep-source-followup.md" rel="noopener noreferrer" class="src-link">source follow-up</a> must be addressed before presenting shared sessions or powerful tools as safe for multiple users.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/track2/agent-capability-roadmap.md"><code>docs/track2/agent-capability-roadmap.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/track2/nexus-evidence-mode.html"><span>Previous</span>Fourth package mode</a><a class="pager-next" href="../../reference/track2/nexus-anti-degradation-and-repair.html"><span>Next</span>Nexus Evidence</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-product-goals-and-non-goals">1. Product goals and non-goals</a></li><li class="toc-l2"><a href="#2-current-foundation-versus-missing-pieces">2. Current foundation versus missing pieces</a></li><li class="toc-l2"><a href="#3-layered-architecture-and-trust-boundaries">3. Layered architecture and trust boundaries</a></li><li class="toc-l2"><a href="#4-package-four-selectable-modes-plus-capability-manifest">4. Package: four selectable modes plus capability manifest</a></li><li class="toc-l2"><a href="#5-agent-control-loop-and-durable-workspaces">5. Agent control loop and durable workspaces</a></li><li class="toc-l2"><a href="#6-integrated-tools-and-model-awareness">6. Integrated tools and model awareness</a></li><li class="toc-l3"><a href="#calculator-first">Calculator first</a></li><li class="toc-l3"><a href="#workspace-and-codeproject-work">Workspace and code/project work</a></li><li class="toc-l3"><a href="#browser-and-search">Browser and search</a></li><li class="toc-l3"><a href="#docker-and-stronger-isolation">Docker and stronger isolation</a></li><li class="toc-l3"><a href="#mcp-and-third-party-client-interoperability">MCP and third-party client interoperability</a></li><li class="toc-l2"><a href="#7-knowledge-database-and-multi-model-experiments">7. Knowledge database and multi-model experiments</a></li><li class="toc-l3"><a href="#what-can-and-cannot-be-extracted">What can and cannot be extracted</a></li><li class="toc-l3"><a href="#candidate-stores-test-rather-than-assume">Candidate stores: test rather than assume</a></li><li class="toc-l2"><a href="#8-benchmark-program-model-format-gpu-and-agent">8. Benchmark program: model, format, GPU and agent</a></li><li class="toc-l2"><a href="#9-delivery-milestones-and-exit-gates">9. Delivery milestones and exit gates</a></li><li class="toc-l2"><a href="#10-research-references">10. Research references</a></li><li class="toc-l2"><a href="#11-concrete-experimental-alternative-evidence-engine">11. Concrete experimental alternative: Evidence Engine</a></li><li class="toc-l3"><a href="#decision-records-and-versioned-interfaces">Decision records and versioned interfaces</a></li><li class="toc-l3"><a href="#design-experiments-and-approximate-cost-model">Design experiments and approximate cost model</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals (UIP-01..UIP-12) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals (UIP-01..UIP-12)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference" data-notoc>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">14</span></summary><ul><li><a href="../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../reference/roadmap/desktop-ui-port-goals.html" aria-current="page">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">12</span></summary><ul><li><a href="../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals (UIP-01..UIP-12)</span></p>
+<article class="content prose">
+<h1 id="nexus-desktop-ui--legacy-feature-parity--porting-goals-uip-01uip-12">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals (<code>UIP-01</code>..<code>UIP-12</code>)</h1>
+<p><em>Maintained alongside <a href="master-unified-roadmap.html">MASTER-UNIFIED-ROADMAP.md</a>, <a href="verification-and-debug-goals.html">VERIFICATION-AND-DEBUG-GOALS.md</a>, and <a href="../architecture/claude-desktop-redesign-plan.html">claude-desktop-redesign-plan.md</a>.</em></p>
+<p><strong>Mission:</strong> Audit every capability across the legacy desktop applications (<code>deprecated/nexus-desktop</code> Studio <code>studio_*.png</code> and <code>deprecated/desktop-electron</code> Command Center <code>electron_*.png</code>), track every forgotten or partially ported functionality, and port them cleanly into the universal Tauri 2 + React 19 NEXUS Desktop app (<code>claude-ui/</code> + <code>claude-rust/</code>) under strict CSP (<code>CWE-79</code>), allow-listed IPC (<code>CWE-749</code>), native OS confirmation (<code>NIST AC-3</code>), and WCAG 2.2 AA contrast/accessibility rules.</p>
+<hr>
+<h2 id="feature-by-feature-parity-audit-matrix-legacy-vs-modern">Feature-by-Feature Parity Audit Matrix (Legacy vs. Modern)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Feature Area</th>
+<th>Legacy Reference (<code>deprecated/*</code> + screenshots)</th>
+<th>Modern Target (<code>claude-ui/</code> + <code>claude-rust/</code>)</th>
+<th>Goal ID</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Global <code>Simple | Advanced</code> Switch &amp; Layout Customizer</td>
+<td><code>studio_00_simple_mode.png</code>, <code>studio_00b_layout_customizer.png</code>, <code>electron_00_simple_mode.png</code>, <code>electron_00b_custom_layout.png</code></td>
+<td><code>claude-ui/src/layout/Shell.tsx</code>, <code>lib/layoutPrefs.ts</code></td>
+<td><code>UIP-01</code></td>
+<td>Done (verified)</td>
+</tr>
+<tr>
+<td>Sidebar Active Mode &amp; Tier Ribbon</td>
+<td><code>deprecated/nexus-desktop</code> <code>#sidebar-mode-ribbon</code></td>
+<td><code>claude-ui/src/layout/Shell.tsx</code></td>
+<td><code>UIP-01</code></td>
+<td>Done (verified)</td>
+</tr>
+<tr>
+<td>Chat Quick <code>4-Mode × Low–Ultra</code> Auto-Run Bar &amp; Gen Controls</td>
+<td><code>studio_01_chat_xray.png</code>, <code>electron_02b_chat_quick_auto.png</code></td>
+<td><code>claude-ui/src/views/Chat.tsx</code>, <code>lib/chat.ts</code></td>
+<td><code>UIP-02</code></td>
+<td>Done (verified)</td>
+</tr>
+<tr>
+<td>Chat 5-Stage Pipeline Flow SVG, Per-Turn Sparkline, Vision Attach &amp; CodeBlock Copy Padding</td>
+<td><code>studio_01_chat_xray.png</code>, <code>deprecated/nexus-desktop</code></td>
+<td><code>claude-ui/src/views/Chat.tsx</code>, <code>styles/app.css</code></td>
+<td><code>UIP-02</code></td>
+<td>Done (verified)</td>
+</tr>
+<tr>
+<td>Models Live <code>.nxm</code>/<code>.nexus</code> Conversion, Fit/Stores/Backends/Taxonomy &amp; Provenance List</td>
+<td><code>studio_03_models.png</code>, <code>electron_01b_models.png</code></td>
+<td><code>claude-ui/src/views/Models.tsx</code>, <code>ModelWorkshop.tsx</code></td>
+<td><code>UIP-03</code></td>
+<td>Done (verified)</td>
+</tr>
+<tr>
+<td>Multi-Runtime MCP <code>.nxmcp.json</code> Importer, Custom Builder &amp; Publish Readiness</td>
+<td><code>studio_03b_mcp_public_toolkits.png</code>, <code>electron_05_toolkits_quorums.png</code></td>
+<td><code>claude-ui/src/views/Tools.tsx</code>, <code>components/McpStudioCard.tsx</code></td>
+<td><code>UIP-04</code></td>
+<td>Done (verified)</td>
+</tr>
+<tr>
+<td>Hardware <code>4×4</code> Matrix, Context Scaling SVG &amp; Roofline Visuals</td>
+<td><code>studio_04_benchmarks.png</code>, <code>studio_04b_device_tuner_scaling.png</code></td>
+<td><code>claude-ui/src/views/Runtime.tsx</code>, <code>components/RuntimeStudioPanels.tsx</code></td>
+<td><code>UIP-05</code></td>
+<td>Done (verified)</td>
+</tr>
+<tr>
+<td>Fourth Mode Shared-Trunk vs. Naive RAM SVG, Cortical Slice Heatmap &amp; <code>nxcert_</code> Receipt</td>
+<td><code>studio_05a_fourth_mode_swarm.png</code></td>
+<td><code>claude-ui/src/views/FourthMode.tsx</code></td>
+<td><code>UIP-06</code></td>
+<td>Done (verified)</td>
+</tr>
+<tr>
+<td>Safeguards Category Filter &amp; Dry-Run Policy Evaluator (<code>nxguard_</code>)</td>
+<td><code>studio_05c_safeguards_eval.png</code></td>
+<td><code>claude-ui/src/views/Runtime.tsx</code></td>
+<td><code>UIP-07</code></td>
+<td>Done (verified)</td>
+</tr>
+<tr>
+<td>Community Quorums Hub Filters, <code>.nxquorum.json</code> Importer, SVG Seat Topology &amp; Publish Composer</td>
+<td><code>studio_05d_quorum_designer.png</code>, <code>studio_05e_community_publish.png</code>, <code>electron_05_toolkits_quorums.png</code></td>
+<td><code>claude-ui/src/components/QuorumStudio.tsx</code>, <code>views/Runtime.tsx</code></td>
+<td><code>UIP-08</code></td>
+<td>Done (verified)</td>
+</tr>
+<tr>
+<td>Cognitive Git State Commit Diff &amp; Fork Controls</td>
+<td><code>studio_05b_fourth_mode_git_ports.png</code></td>
+<td><code>claude-ui/src/views/Runtime.tsx</code></td>
+<td><code>UIP-09</code></td>
+<td>Done (verified)</td>
+</tr>
+<tr>
+<td>Dual-Mode Wiki (<code>Plain-English</code> vs. <code>In-Depth</code>) &amp; Interactive Step-by-Step Tutorials</td>
+<td><code>studio_06_wiki_tutorials.png</code>, <code>electron_03_docs.png</code></td>
+<td><code>claude-ui/src/views/Help.tsx</code>, <code>views/help-tutorials.ts</code></td>
+<td><code>UIP-10</code></td>
+<td>Done (verified)</td>
+</tr>
+<tr>
+<td>API Playground Family Grouping &amp; Dynamic <code>/v1/nexus/api/surface</code> Discovery (<code>DR-37</code>)</td>
+<td><code>studio_07_api_docs_audit.png</code></td>
+<td><code>claude-ui/src/views/Api.tsx</code>, <code>shared/playground.ts</code></td>
+<td><code>UIP-11</code></td>
+<td>Done (verified)</td>
+</tr>
+<tr>
+<td>Settings WCAG Accent Palette Picker, UI Scale &amp; Tuning Diff vs. Defaults</td>
+<td><code>studio_08_settings_control.png</code>, <code>studio_08b_dev_control_midnight.png</code>, <code>electron_04_settings_auto.png</code></td>
+<td><code>claude-ui/src/views/Settings.tsx</code>, <code>styles/tokens.css</code></td>
+<td><code>UIP-12</code></td>
+<td>Done (verified)</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="porting-goals-checklist-uip-01uip-13">Porting Goals Checklist (<code>UIP-01</code>..<code>UIP-13</code>)</h2>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>UIP-01</strong> Implement <code>Simple | Advanced</code> Display Mode Switch, Layout Customizer Drawer (<code>Balanced</code>, <code>Consumer Simple</code>, <code>Model Lab</code>, <code>Full Engineering</code> presets, <code>↑</code>/<code>↓</code> reorder, Hide/Show tray, Reset), and Sidebar Active Mode &amp; Tier Ribbon in <code>Shell.tsx</code> / <code>lib/layoutPrefs.ts</code>.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>UIP-02</strong> Port Chat Quick <code>4-Mode × Low–Ultra</code> bar, generation parameter controls (<code>max_tokens</code>, <code>top_p</code>, <code>seed</code>, per-chat <code>system</code>), Vision image attach with <code>&quot;This model may not see images&quot;</code> warning (<code>DR-15</code>), Turn Inspector 5-Stage Pipeline Flow SVG + per-turn sparkline, JSON export, Regenerate, and <code>.code</code> right-padding Copy overlap fix.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>UIP-03</strong> Wire live <code>modelsConvert</code> job trigger in <code>ModelWorkshop.tsx</code>, <code>productionRecordsList</code> Provenance history table, and <code>modelFit</code>, <code>modelStores</code>, <code>taxonomyGet</code>, and <code>backendsGet</code> (<code>Backends &amp; Isolation</code> tab) in <code>Models.tsx</code>.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>UIP-04</strong> Port <code>.nxmcp.json</code> Import/Export, Guided Multi-Runtime MCP Server Builder (<code>npx</code>, <code>uvx</code>, <code>uv</code>, <code>node</code>, <code>python</code>, <code>docker</code>, <code>binary</code>) with secret-ref normalization (<code>${secret:NAME}</code>), and 4-point Public Package Readiness Checker in <code>Tools.tsx</code>.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>UIP-05</strong> Port interactive <code>4×4</code> Hardware Auto-Configurator Matrix (<code>autoConfigure</code> preview + confirmed <code>autoConfigureApply</code>), Context Memory Scaling SVG (<code>2K → 1B</code>), Analytic Roofline Bar SVG &amp; hardware quick presets in <code>Runtime.tsx</code>.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>UIP-06</strong> Port Shared-Trunk vs. Naive <code>M × #B</code> RAM SVG Comparison Gauge, Cortical Slice Activation Heatmap SVG, <code>Step sweep</code> (<code>sweepsStep</code>) with <code>nxcert_</code> receipt, and quick Context / <code>+94% Load Burst</code> dry-run presets in <code>FourthMode.tsx</code>.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>UIP-07</strong> Port Safeguards Category Filters &amp; Dry-Run Policy Evaluator (<code>safeguardsEvaluate</code> returning <code>nxguard_</code> receipt) in <code>Runtime.tsx</code>.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>UIP-08</strong> Port Community Quorums Hub search/<code>#tag</code> filters, <code>.nxquorum.json</code> Import/Export, Graphical Seat Weight/VETO SVG Topology Designer (<code>quorumsSave</code>, <code>quorumsDelete</code>), Clean vs. Adversarial presets, and 4-point Publish Readiness Composer in <code>QuorumStudio.tsx</code>.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>UIP-09</strong> Port Cognitive Git State Commit Diff (<code>stateDiff</code>) and confirmed Branch Fork (<code>stateFork</code>) in <code>Runtime.tsx</code>.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>UIP-10</strong> Port Dual-Mode (<code>Plain-English</code> vs. <code>In-Depth</code>) toggle on Help Guides and Interactive Step-by-Step Tutorials tab with persistent completion progress &amp; quick view navigation in <code>Help.tsx</code>.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>UIP-11</strong> Port API Playground endpoint family filters and dynamic <code>/v1/nexus/api/surface</code> (<code>apiSurface</code>) discovery panel (<code>DR-37</code>) in <code>Api.tsx</code>.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>UIP-12</strong> Port WCAG 2.2 AA verified Accent Color Palette (<code>indigo</code>, <code>emerald</code>, <code>cyan</code>, <code>amber</code>, <code>rose</code>) &amp; UI Scale controls in <code>Settings.tsx</code> / <code>tokens.css</code> plus Tuning Diff vs. Defaults summary.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>UIP-13</strong> Verified strict bridge &amp; Rust core parity (<code>claude-rust/core</code> <code>172/172</code> tests, <code>generate-fixtures.ts --check</code>, release build <code>EXIT=0</code>), <code>claude-ui</code> (<code>typecheck</code>, <code>check:i18n</code> <code>74/74</code>, <code>contrast</code> WCAG 2.2 AA, <code>165/165</code> unit tests, <code>vite build</code>), live Chromium QA (<code>http://127.0.0.1:4173/</code> at <code>1312×816</code> viewport with <code>0</code> console/page/CSP errors), and refreshed screenshots across <code>docs/screenshots/</code> &amp; <code>site/screenshots/</code>. (Standalone <code>ui-smoke.mjs</code> skipped in Node due to absent local <code>playwright</code> package; equivalent live Chromium checks executed directly against <code>vite preview</code>.)</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/DESKTOP-UI-PORT-GOALS.md"><code>docs/roadmap/DESKTOP-UI-PORT-GOALS.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/roadmap/native-runtime-plan.html"><span>Previous</span>Native NEXUS runtime: coverage audit and staged plan</a><a class="pager-next" href="../../reference/roadmap/verification-and-debug-goals.html"><span>Next</span>NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></nav>
+</main>
+
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

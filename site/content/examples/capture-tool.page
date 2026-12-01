@@ -1,0 +1,39 @@
+---
+title: "Node: record real transcripts (capture.mjs)"
+description: "The tool that recorded every 'recorded from a real run' block on this site: sends a fixed plan of requests to a loopback engine and saves what came back."
+group: Scripts
+order: 30
+---
+# Node: record real transcripts (`capture.mjs`)
+
+Every grey block on this site marked **recorded from a real run** was written by this script. It sends a fixed list
+of requests to a NEXUS runtime on `127.0.0.1:11436` (and the proxy on `:11435` when one runs), and saves each request
+and response as `site/content/transcripts/<id>.json` with the date, the engine commit, the model, the status and the
+time taken. The site build reads those files; nothing is typed in by hand.
+
+```sh
+NEXUS_DIRECT_LOAD=1 nexus-runtime serve --models-dir ~/models/qwen2.5-0.5b-instruct-gguf &
+node site/tools/capture.mjs --model qwen2.5-0.5b-instruct-q4_k_m        # record the whole plan
+node site/tools/capture.mjs --only inject-chat,chat-stream               # record two entries again
+node site/tools/capture.mjs --dry-run                                    # list the plan, send nothing
+node site/tools/build.mjs                                                # rebuild the site with them
+```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--only id1,id2` | all | Record only these plan entries |
+| `--model NAME` | first model of `GET /v1/models` | Chat model |
+| `--embed-model NAME` | same as `--model` | Model for `/v1/embeddings` |
+| `--dry-run` | off | Print the plan and exit |
+
+Exit codes: `0` every entry answered 2xx; `1` at least one did not (the others are still written); `2` no engine or
+bad argument. Full reference: [`docs/commands/site-tools.md`](../reference/commands/site-tools.html).
+
+:::secure What it will not record
+No management-token route is in the plan and no `Authorization` header is ever sent, so no secret can end up in a
+transcript. Absolute local paths are replaced by `<models>/file` or `<local path>`. A body shortened for display (an
+embedding vector, a very long stream) carries a `note` saying exactly what was cut, and the page shows that note.
+:::
+
+```gen source path=site/tools/capture.mjs lang=javascript
+```

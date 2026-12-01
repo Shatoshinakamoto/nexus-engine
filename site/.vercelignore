@@ -1,0 +1,10 @@
+# Files the public site does not need at run time. Vercel uploads everything else in site/.
+# The builder and its dependencies (build time only).
+tools
+# Page sources and recorded transcripts: they are already rendered into the HTML.
+content
+# The list of generated files is a build aid.
+.generated.json
+README.md
+diagrams/*.failed
+diagrams/.style-version

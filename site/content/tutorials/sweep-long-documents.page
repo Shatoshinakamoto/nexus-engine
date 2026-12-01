@@ -1,0 +1,85 @@
+---
+title: Answer questions over long documents
+description: Use /v1/nexus/sweep/run to read a document in slices, accept only grounded answers, continue an incremental sweep, and pick the right mode.
+group: Run and shape models
+order: 10
+---
+# Answer questions over long documents
+
+A model can only read a limited amount of text at once (its context window), and small models get worse long before
+that limit. A **sweep** reads a long document in slices and stops when it finds an answer it can prove from the text.
+
+:::plain In plain English
+Instead of handing the model a whole book, the runtime hands it two pages at a time and asks: "Is the answer here?
+If so, copy the sentence that shows it." The runtime then checks that the copied sentence is really on those pages.
+If it is, that is the answer. If the model makes something up, the check fails and the answer is not used.
+:::
+
+::::step Run a sweep
+```live POST runtime /v1/nexus/sweep/run id=sweep-until-answered
+{
+  "model": "qwen2.5-0.5b-instruct-q4_k_m",
+  "question": "What time does the Oslo office close on Fridays?",
+  "text": "…the handbook text…",
+  "slice_chars": 400,
+  "options": { "mode": "until_answered", "order": "ranked", "slices_per_cycle": 2, "max_cycles": 6 }
+}
+```
+
+The handbook text is in the [sweep example](../examples/sweep.html) and in `site/tools/capture.mjs`.
+::::
+
+::::step Read the report
+| Field | Meaning |
+|---|---|
+| `status` | `answered`, `exhausted` (every slice read, no grounded answer), `cycle_limit`, or `in_progress` (incremental) |
+| `answer` | `{text, evidence, slice_id, cycle, confirmed, votes}` when a grounded answer was accepted |
+| `unverified_candidate` | An answer whose quote was **not** found in the text; never used as the answer |
+| `cycles[]` | Per cycle: slices shown, outcome (`grounded`, `ungrounded`, `confirm_failed`, `not_found`, `unparsed`), tokens, time |
+| `coverage` | Share of slices read so far |
+| `state` | Send it back to continue (incremental mode); it is bound to the question and text by SHA-256 |
+| `resolved.sources` | For each option, whether it came from the request, the runtime settings, the model file or the default |
+::::
+
+::::step Our result, honestly
+With Qwen2.5 0.5B the ranking put the Oslo slice first, but the model answered `NOT FOUND` for every slice. The
+sweep reported `exhausted`, `answer: null`, and no unverified guess: 3 cycles, 850 prompt tokens, 23.2 s. The q8_0
+version of the same model and one slice per cycle gave the same result. A grounded sweep turns a weak model's
+failure into "not found" instead of a wrong time.
+
+With Llama 3.1 8B on the owner's PC, the same design answered 4 of 4 benchmark questions in the first cycle with no
+wrong stops, using 32–47% of the prompt tokens of reading everything at once
+([sweep modes, section 8](../reference/features/sweep-modes.html)).
+::::
+
+::::step Continue an incremental sweep
+In `incremental` mode each call runs one cycle and returns `state`. Send the same question and text with that state
+to run the next cycle; the page does this when you press **Continue**:
+
+```gen source path=site/examples/apps/sweep/app.js from=90 to=135 lang=javascript
+```
+
+Our page run made two incremental calls: cycle 0 read `text#2, text#3`, cycle 1 read `text#0, text#1`, coverage 80%,
+still `in_progress`.
+::::
+
+## Which mode to use
+
+| Mode | Stops early | Use it when |
+|---|---|---|
+| `until_answered` | yes, at the first grounded answer | One fact somewhere in the document (most questions) |
+| `incremental` | you decide after each cycle | A user interface that shows progress, or a budget per call |
+| `cycles` | after N cycles, majority vote | A fixed cost per question |
+| `full` | no, reads everything, majority vote | Questions whose answer may appear several times, audits |
+
+:::math Cost of an early stop
+With $S$ slices, $k$ slices per cycle and the answer in the slice ranked at position $r$ (from 1), `until_answered`
+runs $\lceil r / k \rceil$ cycles instead of $\lceil S / k \rceil$. Ranked order tries to make $r$ small: slices are
+sorted by their BM25 score against the question,
+
+$$\text{BM25}(q, s) = \sum_{t \in q} \text{IDF}(t)\,\frac{f(t,s)\,(k_1+1)}{f(t,s) + k_1\left(1 - b + b\,\frac{|s|}{\overline{|s|}}\right)}$$
+
+where $f(t,s)$ is how often term $t$ appears in slice $s$, with $k_1 = 1.2$ and $b = 0.75$ (`bm25_scores` in `crates/nexus-runtime/src/sweep_exec.rs`).
+:::
+
+See it animated: [Visual Lab: sweep modes](../lab/sweep-modes.html).

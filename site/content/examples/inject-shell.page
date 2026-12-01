@@ -1,0 +1,48 @@
+---
+title: "Shell: inject into a running answer with curl"
+description: "A bash + curl script that opens an injectable stream, reads the session id, injects a message after 3 seconds and prints the NDJSON."
+group: Scripts
+order: 20
+---
+# Shell: inject into a running answer with curl
+
+The [mid-prompt injection](../tutorials/mid-prompt-injection.html) protocol from a terminal: two `curl` calls and a
+`grep`.
+
+```sh
+./site/examples/scripts/inject.sh                                   # first listed model, default message
+./site/examples/scripts/inject.sh qwen2.5-0.5b-instruct-q4_k_m "Stop. Say only the word DONE."
+NEXUS_BASE=http://localhost:11436 ./site/examples/scripts/inject.sh
+```
+
+## What happened when we ran it
+
+```text
+session: 1e9a6b643a6b2a0d916f248987dfed1b
+inject: {"queued_tokens":16}
+{"done":false,"message":{"content":"","role":"assistant"},"model":"qwen2.5-0.5b-instruct-q4_k_m","nexus_inject_url":"/v1/nexus/sessions/1e9a6b643a6b2a0d916f248987dfed1b/inject","nexus_session":"1e9a6b643a6b2a0d916f248987dfed1b"}
+{"done":false,"message":{"content":"1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\nDONE","role":"assistant"},"model":"qwen2.5-0.5b-instruct-q4_k_m"}
+{"done":true,"done_reason":"stop","eval_count":25,"message":{"content":"","role":"assistant"},"model":"qwen2.5-0.5b-instruct-q4_k_m","nexus_injections_applied":[24],"prompt_eval_count":44,"total_duration":3784650165}
+```
+
+The model counted to 11, the injected turn entered after token 24, and the model answered `DONE`. (The session id
+shown belonged to a stream that has ended; it no longer works.)
+
+## Arguments and environment
+
+| Name | Kind | Default | Meaning |
+|---|---|---|---|
+| `$1` MODEL | argument | first model of `GET /v1/models` | Model to run |
+| `$2` MESSAGE | argument | `Stop counting. Say DONE.` | Text to inject |
+| `NEXUS_BASE` | environment | `http://127.0.0.1:11436` | Runtime address; must match `^http://(127.0.0.1|localhost):port$` |
+
+Exit codes: `0` done, `1` no session id or the runtime refused, `2` bad `NEXUS_BASE`.
+
+:::secure Security
+`set -euo pipefail`, every variable quoted, `mktemp` for the stream file with a cleanup `trap`, bounded `curl
+--max-time`, a loopback-only address check, and the session id is matched against `^[0-9a-f]{32}$` before it goes
+into a URL. The JSON escaping covers quotes and backslashes only; for arbitrary text use a JSON tool such as `jq`.
+:::
+
+```gen source path=site/examples/scripts/inject.sh lang=bash
+```

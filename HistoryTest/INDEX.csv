@@ -985,10 +985,18 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_153922Z_claude-rust-mpi-undo_e1964e5,2026-12-01T15:39:22Z,claude-rust-mpi-undo,e1964e5,,cloud container,pass,186,0,0,claude-rust-core tests with chat.undo and rollback events
 2026-12-01_153926Z_claude-ui-mpi-undo-unit_e1964e5,2026-12-01T15:39:26Z,claude-ui-mpi-undo-unit,e1964e5,,cloud container,pass,212,0,0,claude-ui tests and typecheck with Undo added message
 2026-12-01_154408Z_runtime-cube_4187498,2026-12-01T15:44:08Z,runtime-cube,4187498,claude/project-thread-60hfpv,cloud container,pass,1097,0,7,nexus-runtime full suite with RCR-14 KV telemetry
+2026-12-01_154742Z_site_4dd58e5,2026-12-01T15:47:42Z,site,4dd58e5,claude/project-thread-b7tykl,cloud container,pass,,,,Example web apps and a live API panel against a real NEXUS runtime (Chromium)
+2026-12-01_154839Z_site_4dd58e5,2026-12-01T15:48:39Z,site,4dd58e5,claude/project-thread-b7tykl,cloud container,pass,,,,"Example scripts (stream_chat.py, inject.sh) against a real NEXUS runtime"
+2026-12-01_154851Z_site_4dd58e5,2026-12-01T15:48:51Z,site,4dd58e5,claude/project-thread-b7tykl,cloud container,pass,,,,"Site build and pre-publication check (links, CSP policy, privacy, structure, headers)"
+2026-12-01_155144Z_security-scan_4dd58e5,2026-12-01T15:51:44Z,security-scan,4dd58e5,claude/project-thread-b7tykl,cloud container,pass,,,,Site dependency scan: osv-scanner and npm audit over site/tools/package-lock.json
+2026-12-01_155249Z_security-scan_4dd58e5,2026-12-01T15:52:49Z,security-scan,4dd58e5,claude/project-thread-b7tykl,cloud container,pass,,,,Secret scan: gitleaks over the branch commits and the built site
+2026-12-01_155827Z_site_0abba69,2026-12-01T15:58:27Z,site,0abba69,,cloud container,pass,,,,Site build and link check after merging main
+2026-12-01_155941Z_site_0abba69,2026-12-01T15:59:41Z,site,0abba69,,cloud container,pass,,,,"Example apps and live panel against a real runtime, after merging main"
 2026-12-01_160040Z_runtime-cube_2d137b9,2026-12-01T16:00:40Z,runtime-cube,2d137b9,claude/project-thread-60hfpv,cloud container,pass,6,0,,Batched MoE experts on parallel threads: bit-identity and speed (Granite 3 MoE 1B)
 2026-12-01_160041Z_runtime-cube_2d137b9,2026-12-01T16:00:41Z,runtime-cube,2d137b9,claude/project-thread-60hfpv,cloud container,pass,1097,0,7,nexus-runtime full suite with parallel batched MoE experts
 2026-12-01_161610Z_runtime-cube_76f0b7d,2026-12-01T16:16:10Z,runtime-cube,76f0b7d,,cloud container,pass,1097,0,7,nexus-runtime full suite after RCR-13 serving gauges
 2026-12-01_161614Z_claude-ui_76f0b7d,2026-12-01T16:16:14Z,claude-ui,76f0b7d,,cloud container,pass,224,0,0,claude-ui unit tests with RCR-13 Sessions tab
 2026-12-01_161637Z_runtime-cube_76f0b7d,2026-12-01T16:16:37Z,runtime-cube,76f0b7d,,cloud container,pass,1,0,,RCR-13 live /api/ps capture from nexus-runtime serve
 2026-12-01_161645Z_claude-ui_76f0b7d,2026-12-01T16:16:45Z,claude-ui,76f0b7d,,cloud container,pass,,,,claude-ui smoke with RCR-13 Sessions tab
+2026-12-01_185148Z_site_04519e9,2026-12-01T18:51:48Z,site,04519e9,,cloud container,pass,,,,Site build and link check before merging PR #437
 2026-12-01_185710Z_runtime_2077e43,2026-12-01T18:57:10Z,runtime,2077e43,,cloud container,pass,1100,0,7,OGEC-6b merge head after RCR-6/13/14: full nexus-runtime suite

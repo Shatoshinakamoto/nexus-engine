@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>external-signing.mjs - check installers signed by SignPath · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="external-signing.mjs - check installers signed by SignPath">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<details class="side-group" open><summary>Commands <span class="count">53</span></summary><ul><li><a href="../../reference/commands/index.html">Commands: overview</a></li><li><a href="../../reference/commands/advisory-scan.html">advisory-scan.py — lockfile advisory, KEV and secret scan</a></li><li><a href="../../reference/commands/build-gateway-bundle.html">build-gateway-bundle - bundle the MCP gateway for the desktop apps</a></li><li><a href="../../reference/commands/claude-rust.html">claude-rust - build, test and start NEXUS Desktop (Rust and Tau…</a></li><li><a href="../../reference/commands/fido-signing-key.html">claude-rust/scripts/fido-signing-key.py</a></li><li><a href="../../reference/commands/claude-rust-package.html">claude-rust/scripts/package.mjs - make the Tauri variant's inst…</a></li><li><a href="../../reference/commands/claude-ui.html">claude-ui - build and test the shared NEXUS Desktop interface</a></li><li><a href="../../reference/commands/p2p-runtime-parity-gate.html">Command Reference</a></li><li><a href="../../reference/commands/benchmark-http.html">Command reference: local HTTP inference measurements</a></li><li><a href="../../reference/commands/benchmark-native.html">Command reference: native CPU measurements</a></li><li><a href="../../reference/commands/baseline-runner.html">Command Reference: nexus-benchmark (baseline-runner)</a></li><li><a href="../../reference/commands/nexus-cli.html">Command Reference: nexus-cli</a></li><li><a href="../../reference/commands/nexus-ir.html">Command Reference: nexus-ir</a></li><li><a href="../../reference/commands/nexus-proxy.html">Command Reference: nexus-proxy</a></li><li><a href="../../reference/commands/nexus-ternary.html">Command Reference: nexus-ternary</a></li><li><a href="../../reference/commands/cube-bench-report.html">Command reference: Rubik's Cube benchmark matrix</a></li><li><a href="../../reference/commands/conformance-suite.html">conformance-suite.py</a></li><li><a href="../../reference/commands/external-signing.html" aria-current="page">external-signing.mjs - check installers signed by SignPath</a></li><li><a href="../../reference/commands/nexus-ollama-big-model.html">nexus-ollama slice-plan, slice-run, slice-fuse and --root</a></li><li><a href="../../reference/commands/generations.html">nexus-runtime generations: stored adapter generations</a></li><li><a href="../../reference/commands/grow.html">nexus-runtime grow and nexus-runtime grow-scan</a></li><li><a href="../../reference/commands/growth-limits.html">nexus-runtime growth-limits</a></li><li><a href="../../reference/commands/network-training.html">nexus-runtime network-training</a></li><li><a href="../../reference/commands/nxn.html">nexus-runtime nxn</a></li><li><a href="../../reference/commands/passive.html">nexus-runtime passive: passive (background) training</a></li><li><a href="../../reference/commands/retrieval-defaults.html">nexus-runtime retrieval-defaults</a></li><li><a href="../../reference/commands/retrieval-settings.html">nexus-runtime retrieval-settings</a></li><li><a href="../../reference/commands/swarm.html">nexus-runtime swarm</a></li><li><a href="../../reference/commands/sweep.html">nexus-runtime sweep</a></li><li><a href="../../reference/commands/train-lora.html">nexus-runtime train-lora and run --adapter</a></li><li><a href="../../reference/commands/update.html">nexus-runtime update</a></li><li><a href="../../reference/commands/nexus-stuns.html">nexus-stuns</a></li><li><a href="../../reference/commands/desktop-scripts.html">Root desktop commands - npm run desktop:test, make desktop and …</a></li><li><a href="../../reference/commands/build-all.html">scripts/build-all.py - build every binary and the desktop insta…</a></li><li><a href="../../reference/commands/desktop-sbom.html">scripts/desktop-sbom.mjs - SBOM for a NEXUS Desktop installer</a></li><li><a href="../../reference/commands/docs-tests.html">scripts/docs-tests.py - run the documentation tests directly</a></li><li><a href="../../reference/commands/gen-container-token.html">scripts/gen-container-token.sh</a></li><li><a href="../../reference/commands/history-test.html">scripts/historytest.py - record and check test runs in HistoryT…</a></li><li><a href="../../reference/commands/fetch-models.html">scripts/real/fetchmodels.py</a></li><li><a href="../../reference/commands/fetch-wikitext-eval.html">scripts/real/fetchwikitexteval.py</a></li><li><a href="../../reference/commands/script-sweep.html">scripts/script-sweep.py - run every offline-safe script and che…</a></li><li><a href="../../reference/commands/unx-fetch-headers.html">scripts/unx-fetch-headers.py - header-only fixtures for the str…</a></li><li><a href="../../reference/commands/unx-plan-check.html">scripts/unx-plan-check.py - consistency check for the unified .…</a></li><li><a href="../../reference/commands/unx-qa02-evaluate.html">scripts/unx-qa02-evaluate.py - tagger accuracy report over the …</a></li><li><a href="../../reference/commands/verify-registry-attestations.html">scripts/verify-registry-attestations.py - cryptographic attesta…</a></li><li><a href="../../reference/commands/win-real-run.html">scripts/win/: Windows real-run test commands</a></li><li><a href="../../reference/commands/site-tools.html">Site tools</a></li><li><a href="../../reference/commands/real-run-production-tests.html">tests/real/production/.py - real-run checks for production, med…</a></li><li><a href="../../reference/commands/verify-api15-decision.html">verify-api15-decision.py</a></li><li><a href="../../reference/commands/verify-con08-matrix.html">verify-con08-matrix.py</a></li><li><a href="../../reference/commands/verify-dsk08-requirements.html">verify-dsk08-requirements</a></li><li><a href="../../reference/commands/verify-qa01-corpus.html">verify-qa01-corpus.py</a></li><li><a href="../../reference/commands/voice-clone-worker.html">Voice-cloning worker scripts (scripts/workers/voiceclone/)</a></li></ul></details>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/commands/index.html">Commands</a><span class="sep">/</span><span>external-signing.mjs - check installers signed by SignPath</span></p>
+<article class="content prose">
+<h1 id="external-signingmjs---check-installers-signed-by-signpath"><code>external-signing.mjs</code> - check installers signed by SignPath</h1>
+<p><code>claude-rust/scripts/external-signing.mjs</code>, added 2026-11-24. It is the last step of the <code>windows-signpath</code> job in
+<code>.github/workflows/claude-desktop.yml</code> (<a href="../features/signpath-signing.html">feature page</a>): SignPath signs the MSI after
+<code>package.mjs</code> built it, so this script checks the signed MSI and writes a <code>package-manifest.json</code> and <code>SHA256SUMS</code>
+that match it.</p>
+<h2 id="synopsis">Synopsis</h2>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">node claude-rust/scripts/external-signing.mjs version
+node claude-rust/scripts/external-signing.mjs inspect --msi &lt;absolute path&gt;
+node claude-rust/scripts/external-signing.mjs verify --unsigned &lt;dir&gt; --signed &lt;dir&gt; --out &lt;dir&gt;
+     (--publisher &lt;name&gt; [--thumbprint &lt;40 hex&gt;] | --test-signing)</code></pre></div>
+<p>Privileges: an ordinary user. <code>msiexec /a</code> (administrative install) only copies files out of the MSI into a folder of
+your choice; it installs and registers nothing, so no administrator rights are needed.</p>
+<h2 id="commands-and-options">Commands and options</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Command / option</th>
+<th>Argument</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>version</code></td>
+<td>none</td>
+<td></td>
+<td>Prints <code>[workspace.package] version</code> of <code>claude-rust/Cargo.toml</code>; refuses anything but x.y.z.</td>
+</tr>
+<tr>
+<td><code>inspect</code></td>
+<td><code>--msi &lt;absolute path&gt;</code></td>
+<td></td>
+<td>Windows only. Prints JSON: the files inside the MSI, the version and signature of each program the checks look at, the MSI's summary information (title, subject, author, keywords), the database's table names; and checks that exporting the database twice gives the same result. Judges nothing; use it on a real build to confirm the artifact configuration's paths and to read the values for an MSI restriction.</td>
+</tr>
+<tr>
+<td><code>verify</code></td>
+<td></td>
+<td></td>
+<td>Windows only. Checks and writes the signed build (below).</td>
+</tr>
+<tr>
+<td><code>--unsigned</code></td>
+<td>absolute folder</td>
+<td>required</td>
+<td><code>package.mjs</code>'s output: <code>package-manifest.json</code>, the MSI, the SBOM.</td>
+</tr>
+<tr>
+<td><code>--signed</code></td>
+<td>absolute folder</td>
+<td>required</td>
+<td>What SignPath returned; must hold exactly the MSI files of the manifest and nothing else.</td>
+</tr>
+<tr>
+<td><code>--out</code></td>
+<td>absolute folder</td>
+<td>required</td>
+<td>New or empty folder for the result; nothing is overwritten.</td>
+</tr>
+<tr>
+<td><code>--publisher</code></td>
+<td>text, 2 to 128 letters, digits, spaces and <code>.,&amp;()'-</code></td>
+<td>required unless <code>--test-signing</code></td>
+<td>Expected common name (CN) of the signer, compared exactly, for example <code>SignPath Foundation</code>.</td>
+</tr>
+<tr>
+<td><code>--thumbprint</code></td>
+<td>40 hex</td>
+<td>none</td>
+<td>Also pins the signing certificate.</td>
+</tr>
+<tr>
+<td><code>--test-signing</code></td>
+<td>none (a flag)</td>
+<td>off</td>
+<td>For SignPath's test-signing policy: only an intact signature is required (Valid, UnknownError or NotTrusted); the trust, publisher, timestamp and self-issued checks are skipped; one certificate for all files; the file, database and version checks still run. Writes <code>&quot;signed&quot;: false</code>, <code>&quot;testSigned&quot;: true</code>. Not allowed with <code>--publisher</code> or <code>--thumbprint</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Security of the options: <code>--publisher</code> and <code>--thumbprint</code> decide what is trusted, so they come from repository
+variables set by the owner (<code>SIGNPATH_PUBLISHER</code>, <code>SIGNPATH_CERT_THUMBPRINT</code>), not from the signing service.
+<code>--test-signing</code> can never produce a manifest that says <code>&quot;signed&quot;: true</code>.</p>
+<h2 id="what-verify-checks-fails-closed">What <code>verify</code> checks (fails closed)</h2>
+<ol>
+<li>The manifest is for Windows, unsigned (<code>&quot;signed&quot;: false</code>), has no update packages, lists only MSI installers with
+plain names and hashes, and the unsigned MSI and SBOM still match their hashes. Each MSI is first copied into a
+private work folder and hashed; every later check, and the copy into <code>--out</code>, uses that copy.</li>
+<li>Each signed MSI: Authenticode status Valid, timestamped, signer CN = <code>--publisher</code> (and the thumbprint when given),
+not self-issued.</li>
+<li>Both MSI files are unpacked with <code>msiexec /a</code>. The file lists must be equal; <code>nexus-desktop.exe</code>,
+<code>bin/nexus-proxy.exe</code> and <code>bin/nexus-runtime.exe</code> must each appear once and be changed (signed); every other file,
+including <code>gateway/nexus-gateway.exe</code>, must be byte-identical. Only the administrative image's copy of the package
+itself (at the image root) is left out.</li>
+<li>Both MSI databases are exported table by table (WindowsInstaller COM, read-only) and must be identical, except the
+signature tables (<code>MsiDigitalSignature</code>, <code>MsiDigitalCertificate</code>) and the <code>FileSize</code> of the three signed programs in
+the <code>File</code> table. This covers custom actions, registry rows, sequences and embedded binaries. Not compared: the
+summary information and the embedded cabinet stream (its files are compared in step 3).</li>
+<li>Each of the three programs: the same signature rules as the MSI, product name <code>NEXUS Desktop</code>, product version =
+the manifest's version.</li>
+<li>The copies in <code>--out</code> are hashed again before the manifest is written. The manifest's <code>resources</code> and <code>services</code>
+entries of the two signed service programs get their signed hashes, with the build's hash kept as
+<code>unsignedSha256</code>.</li>
+</ol>
+<p>Other <code>.exe</code> and <code>.dll</code> files left unsigned are listed in the manifest's <code>unsignedContents</code>.</p>
+<h2 id="environment-exit-codes-and-output">Environment, exit codes and output</h2>
+<ul>
+<li>Reads <code>RUNNER_TEMP</code> (GitHub Actions) for its work folder when set and absolute, else the system temp folder. It
+removes the work folder when done. PowerShell is started without <code>PSModulePath</code> (see
+<a href="claude-rust-package.html"><code>claude-rust-package.md</code></a>).</li>
+<li>Exit code 0 on success; 1 with one line <code>external-signing: &lt;reason&gt;</code> on any failure (a failed <code>msiexec /a</code> also
+prints the end of its log first). After a failure, do not use <code>--out</code>.</li>
+<li>Output in <code>--out</code>: the signed MSI files, the SBOM, <code>package-manifest.json</code>, <code>SHA256SUMS</code>. The manifest adds
+<code>signing</code> (<code>service</code>, <code>test</code>, <code>publisher</code>, <code>thumbprint</code>, <code>pinnedThumbprint</code>), <code>signatures</code> (one per checked file),
+<code>unsignedContents</code>, <code>testSigned</code>, and per installer <code>unsignedSha256</code>, with <code>bytes</code> and <code>sha256</code> of the signed file.</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<div class="code" data-lang="powershell" data-title="powershell"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Basic: the version the CI job passes to SignPath</span>
+node claude<span class="hljs-literal">-rust</span>/scripts/external<span class="hljs-literal">-signing</span>.mjs version
+
+<span class="hljs-comment"># Look inside a built MSI (paths, versions, summary information)</span>
+node claude<span class="hljs-literal">-rust</span>/scripts/external<span class="hljs-literal">-signing</span>.mjs inspect <span class="hljs-literal">--msi</span> C:\b\unsigned\nexus<span class="hljs-literal">-desktop_0</span>.<span class="hljs-number">1.0</span>_x64_en<span class="hljs-literal">-US</span>.msi
+
+<span class="hljs-comment"># Common (release run, as in the workflow)</span>
+node claude<span class="hljs-literal">-rust</span>/scripts/external<span class="hljs-literal">-signing</span>.mjs verify <span class="hljs-literal">--unsigned</span> <span class="hljs-variable">$env:RUNNER_TEMP</span>\unsigned `
+  <span class="hljs-literal">--signed</span> <span class="hljs-variable">$env:RUNNER_TEMP</span>\signed <span class="hljs-literal">--out</span> <span class="hljs-variable">$env:RUNNER_TEMP</span>\<span class="hljs-built_in">out-signed</span> <span class="hljs-literal">--publisher</span> <span class="hljs-string">&quot;SignPath Foundation&quot;</span>
+
+<span class="hljs-comment"># Advanced: pin the certificate as well</span>
+node claude<span class="hljs-literal">-rust</span>/scripts/external<span class="hljs-literal">-signing</span>.mjs verify <span class="hljs-literal">--unsigned</span> C:\b\unsigned <span class="hljs-literal">--signed</span> C:\b\signed `
+  <span class="hljs-literal">--out</span> C:\b\out <span class="hljs-literal">--publisher</span> <span class="hljs-string">&quot;SignPath Foundation&quot;</span> <span class="hljs-literal">--thumbprint</span> <span class="hljs-number">0123456789</span>ABCDEF0123456789ABCDEF01234567
+
+<span class="hljs-comment"># Test-signing policy</span>
+node claude<span class="hljs-literal">-rust</span>/scripts/external<span class="hljs-literal">-signing</span>.mjs verify <span class="hljs-literal">--unsigned</span> C:\b\unsigned <span class="hljs-literal">--signed</span> C:\b\signed `
+  <span class="hljs-literal">--out</span> C:\b\out <span class="hljs-literal">--test-signing</span></code></pre></div>
+<p>Paths given to <code>msiexec</code> may not contain spaces, quotes or semicolons (msiexec parses <code>TARGETDIR=</code> itself).</p>
+<h2 id="tests">Tests</h2>
+<p><code>npm --prefix claude-rust test</code> runs <code>claude-rust/tests/scripts/external-signing.test.mjs</code> with the other packaging
+tests (any platform). The Windows-only parts run in the CI job.</p>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<p>See <a href="../features/signpath-signing.html"><code>signpath-signing.md</code></a> section 7.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/commands/external-signing.md"><code>docs/commands/external-signing.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/commands/conformance-suite.html"><span>Previous</span>conformance-suite.py</a><a class="pager-next" href="../../reference/commands/nexus-ollama-big-model.html"><span>Next</span>nexus-ollama slice-plan, slice-run, slice-fuse and --root</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#synopsis">Synopsis</a></li><li class="toc-l2"><a href="#commands-and-options">Commands and options</a></li><li class="toc-l2"><a href="#what-verify-checks-fails-closed">What verify checks (fails closed)</a></li><li class="toc-l2"><a href="#environment-exit-codes-and-output">Environment, exit codes and output</a></li><li class="toc-l2"><a href="#examples">Examples</a></li><li class="toc-l2"><a href="#tests">Tests</a></li><li class="toc-l2"><a href="#troubleshooting">Troubleshooting</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+---
+title: "Peer swarm: discovery, NAT and slice exchange"
+description: How NEXUS nodes find each other after consent, learn their public address with NEXUS's own STUN, open authenticated QUIC sessions and swap verified model slices rarest first.
+group: Networks and training
+order: 10
+scene: peer-swarm
+ref: docs/features/peer-swarm.md, docs/roadmap/PEER-SWARM-PLAN.md, docs/configuration/swarm-json.md, docs/commands/swarm.md
+api: /v1/nexus/swarm
+---
+# Peer swarm: discovery, NAT and slice exchange
+
+```lab peer-swarm
+```
+
+:::plain In plain words
+Big models are big downloads. If other NEXUS users nearby, or on the internet, already have the same model, you can
+fetch pieces of it from several of them at once, like a torrent, and check every piece against a fingerprint so
+nobody can slip you a tampered copy. None of this happens until you switch it on and accept the consent text, and
+one kill switch stops all of it.
+:::
+
+## The steps and what protects each one
+
+| Step | What happens | Protection |
+|---|---|---|
+| Consent | `swarm.json` switches stay off until the current consent text is accepted; a kill switch overrides everything | default install sends nothing |
+| Public address | RFC 8489 STUN Binding from the one UDP socket the swarm will use, to two NEXUS STUN servers | answer only from the server asked, same transaction id, public address; ≤ 4 sends, 8 s |
+| LAN discovery | signed advert to `239.255.78.83:37478`, TTL 1, every 30 s | Ed25519 signature, ≤ 600 s validity, increasing sequence number (replay) |
+| Rendezvous | register own advert, look up a swarm id | rendezvous key pinned as `<node id>@host:port`; nodes register only themselves |
+| Sessions | QUIC + TLS 1.3 with raw public keys (RFC 7250) | the dialer pins the key from the signed advert; no certificate authority |
+| Manifest | slices as byte ranges + SHA-256, covering every byte | accepted only if it hashes to the requested swarm id |
+| Slices | rarest first, one peer per slice, 1 MiB chunks | each slice hashed before it leaves the partial folder; 3 bad slices ban a peer |
+| Publish | whole-file SHA-256, then hard link to the final name | never overwrites; `max_disk_mb` bounds a run |
+
+## Why rarest first
+
+If slice $i$ is held by $h_i$ reachable peers, downloading in increasing $h_i$ order fetches first the slices that
+would be lost if one peer left. In the scene, with all three peers reachable slices 0-3 and 8-11 have $h_i = 2$
+and slices 4-7 have $h_i = 3$; when node D cannot be reached, the first two groups drop to $h_i = 1$, and taking
+them first is what keeps the download completable.
+
+## The swarm id
+
+$$
+\text{swarm\_id} = \operatorname{SHA\text{-}256}\big(\texttt{NEXUS-SWARM-V1\textbackslash nswarm\textbackslash n} \,\|\, \text{base} \,\|\, \text{manifest digest}\big)
+$$
+
+Every node that holds the same files and slices them with the same swarm-wide slice size derives the same id;
+changing one byte, or the slice size, starts a different swarm.
+
+```gen consts names=SWARM_SLICE_BYTES file=crates/nexus-runtime/src/swarm_manifest.rs
+```
+
+```gen routes prefix=/v1/nexus/swarm
+```
+
+:::honest Status
+`SWM-1` to `SWM-9` and `SWM-15` are done: STUN, the NEXUS STUN and rendezvous server, signed adverts, manifests,
+settings and consent, QUIC sessions, LAN discovery, slice exchange and the manager inside `nexus-runtime serve`.
+Not done: the relay for peers that cannot be hole-punched (`SWM-12`), the desktop Swarm view (`SWM-10`), sliced
+inference across peers (`SWM-11`) and the dual cloud + PC verification with a real model swarm (`SWM-13`). The
+peers, addresses and 12-slice model in the scene are examples; real slices are 64 MiB.
+:::
+
+## Related scenes
+
+```gen lab-list group=Networks and training
+```

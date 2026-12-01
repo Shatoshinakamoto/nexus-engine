@@ -54,11 +54,11 @@ flowchart LR
   UI[Chat / Workshop] -->|chat.start| P[nexus-proxy]
   P -->|model listed by runtime| RT[nexus-runtime /api/chat]
   P -->|other models| OL[Ollama /api/chat]
-  UI -->|loraTrain (confirmed)| RT2[POST /v1/nexus/jobs/lora-train]
+  UI -->|"loraTrain (confirmed)"| RT2[POST /v1/nexus/jobs/lora-train]
   RT2 --> J[native job runner: re-validate, digest, LoraTrain]
   J --> X[signed .nxu in the job folder]
   UI -->|updateInspect| I[POST /v1/nexus/updates/inspect]
-  UI -->|adapterSet (confirmed)| A[POST /v1/nexus/adapters: verify then set_adapter]
+  UI -->|"adapterSet (confirmed)"| A[POST /v1/nexus/adapters: verify then set_adapter]
 ```
 
 | Piece | Role |

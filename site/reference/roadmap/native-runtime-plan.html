@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Native NEXUS runtime: coverage audit and staged plan · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Native NEXUS runtime: coverage audit and staged plan">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">14</span></summary><ul><li><a href="../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../reference/roadmap/native-runtime-plan.html" aria-current="page">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">12</span></summary><ul><li><a href="../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>Native NEXUS runtime: coverage audit and staged plan</span></p>
+<article class="content prose">
+<h1 id="native-nexus-runtime-coverage-audit-and-staged-plan">Native NEXUS runtime: coverage audit and staged plan</h1>
+<p>Started 2026-11-30 at the owner's request: every capability the project tests must run <strong>inside NEXUS</strong>
+(<code>nexus-runtime</code>, in-process Rust), not through Ollama or llama.cpp. Running a converted <code>.nxm</code> / <code>.nexus</code> file in
+Ollama or llama.cpp proves only that the file is well formed; it is not evidence that NEXUS can run the model.
+From this plan on, a capability counts as done only when a <strong>native NEXUS run on a real model file</strong> is archived in
+<code>HistoryTest/</code>.</p>
+<p>Loading models from other file formats (GGUF, safetensors, Ollama, LM Studio) without converting them is planned
+separately in the <a href="native-format-loading-plan.html">native format loading plan</a> (<code>NFL-*</code>); this plan owns the
+architectures those files contain.</p>
+<p>Rule IDs: <code>NRT-&lt;stage&gt;</code> (one per stage). Status words: <strong>native</strong> (runs in-process on real weights, archived run),
+<strong>partial</strong> (native but a known gap), <strong>contract only</strong> (validation and shapes, no model math), <strong>external</strong>
+(runs in a separate non-NEXUS process), <strong>refused</strong> (named refusal), <strong>none</strong>.</p>
+<h2 id="1-audit-what-the-runtime-really-does-today-read-from-the-code-2026-11-30">1. Audit: what the runtime really does today (read from the code, 2026-11-30)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Modality / model type</th>
+<th>Status</th>
+<th>Where</th>
+<th>What is real, what is missing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Text, dense transformer (Llama, Qwen 2/2.5/3, Mistral, Phi-3/4, Gemma 1/2/3, Gemma 4 12B/31B, Granite 3, GLM-4, gpt-oss)</td>
+<td><strong>native</strong></td>
+<td><code>engine.rs</code>, <code>nexus-ollama/arch.rs</code></td>
+<td>Full forward pass on <code>.nexus</code> v1 (q4_0, q8_0, f16, ternary). Batched forward only for plain Llama-style layers; Gemma/Phi run token by token.</td>
+</tr>
+<tr>
+<td>Text, sparse MoE (Mixtral, Qwen3-MoE, gpt-oss, grown MoE)</td>
+<td><strong>native</strong></td>
+<td><code>engine.rs</code> <code>run_sparse_moe_block</code></td>
+<td>True top-k, plus DeepSeek routing (softmax or sigmoid, selection bias, groups, scale; <code>NRT-3</code>).</td>
+</tr>
+<tr>
+<td>Text, DeepSeek-V2/V3 multi-head latent attention</td>
+<td><strong>native</strong> (<code>NRT-3</code>)</td>
+<td><code>engine.rs</code> <code>run_mla_attention_block</code>, <a href="../features/native-deepseek.html">feature page</a></td>
+<td>Absorbed MLA, latent-only cache; DeepSeek-Coder-V2-Lite answers natively and matches an independent reference. The 671B (fused Q4_0, 9-shard GGUF, loaded directly) answers natively on the owner's PC. LoRA training native since <code>NRT-3b</code>.</td>
+</tr>
+<tr>
+<td>Text, SSM / hybrid (Mamba, Mamba-2, Granite 4 hybrid)</td>
+<td><strong>native</strong></td>
+<td><code>engine.rs</code></td>
+<td>Missing: LFM2 short-conv, Qwen3-Next (grouped <code>ssm_ba</code>). Qwen3.5 / Qwen3.6 Gated DeltaNet native since 2026-12-01 (<a href="../features/native-qwen35.html">native-qwen35.md</a>).</td>
+</tr>
+<tr>
+<td>Gemma 4 E2B/E4B (per-layer embeddings), Gemma 4 26B MoE, shared-KV layers</td>
+<td><strong>refused</strong></td>
+<td><code>arch.rs</code></td>
+<td>Named refusals; need per-layer embedding inputs and shared KV.</td>
+</tr>
+<tr>
+<td>Vision-language (Gemma 3, Qwen3-VL, Ministral 3)</td>
+<td><strong>native for Gemma 3</strong> (since NRT-1), none for the others</td>
+<td><code>vision.rs</code> is contract only; <code>embed_rerank.rs</code> only counts image parts</td>
+<td>No vision encoder, no image decode in chat, no way to feed embeddings into the text model. Stage 1 closes this for Gemma 3.</td>
+</tr>
+<tr>
+<td>Embeddings (<code>/v1/embeddings</code>)</td>
+<td><strong>native for EmbeddingGemma / Qwen3-Embedding</strong> (since NRT-2), none for BERT</td>
+<td><code>engine.rs</code> <code>embed_text</code>, <code>embed_rerank.rs</code></td>
+<td>Full forward pass, pooling, dense, L2. BERT / nomic-bert / ModernBERT still refused at convert (<code>NRT-2b</code>); chat models still answer with the token-row mean.</td>
+</tr>
+<tr>
+<td>Rerank</td>
+<td><strong>partial, weak</strong></td>
+<td><code>embed_rerank.rs</code></td>
+<td>Cosine over the same mean-pooled token rows. No cross-encoder.</td>
+</tr>
+<tr>
+<td>Training (LoRA on a frozen base)</td>
+<td><strong>native for dense Llama / Mistral / Qwen 2-3 / Granite</strong> (since NRT-9) and <strong>DeepSeek-V2/V3</strong> (since NRT-3b)</td>
+<td><code>lora_train.rs</code>, <code>lora_overlay.rs</code></td>
+<td>Trainer equals the engine's forward; adapters signed as <code>.nxu</code> and applied by the engine. Models larger than RAM train slice-swept (since NRT-10). Missing: other MoE families and Gemma layers, a 671B training run, multi-peer pipelines, the server loading adapters, DP.</td>
+</tr>
+<tr>
+<td>Tool / function calling</td>
+<td><strong>native</strong> (text level)</td>
+<td><code>tool_calls.rs</code></td>
+<td>Prompt block, bounded parser, allowlist and JSON checks. Works with any chat model the engine runs; quality depends on the model's tool template (Qwen, Llama 3.x, gpt-oss Harmony). No per-family native tool templates yet.</td>
+</tr>
+<tr>
+<td>Diffusion text-to-image, image-to-image (SD-Turbo)</td>
+<td><strong>native</strong></td>
+<td><code>image_diffusion_candle.rs</code></td>
+<td>Real on CPU via candle. Missing: SDXL, SD 1.5 full-step schedulers, FLUX, LoRA on diffusers, <code>.nxm</code> packing of diffusers folders.</td>
+</tr>
+<tr>
+<td>Image classification (ViT safety model)</td>
+<td><strong>native</strong></td>
+<td><code>media_safety_models.rs</code></td>
+<td>candle ViT.</td>
+</tr>
+<tr>
+<td>Speech-to-text (Whisper)</td>
+<td><strong>native</strong></td>
+<td><code>speech_asr_candle.rs</code></td>
+<td>candle Whisper tiny/base/small.</td>
+</tr>
+<tr>
+<td>Voice activity</td>
+<td><strong>native</strong></td>
+<td><code>speech_vad.rs</code></td>
+<td></td>
+</tr>
+<tr>
+<td>Text-to-speech (Piper)</td>
+<td><strong>external</strong></td>
+<td><code>speech_tts_worker.rs</code></td>
+<td>Separate GPL process by design (licence), not in-process.</td>
+</tr>
+<tr>
+<td>Voice cloning (kNN-VC)</td>
+<td><strong>external</strong></td>
+<td><code>voice_clone_worker.rs</code></td>
+<td>Python/torch worker.</td>
+</tr>
+<tr>
+<td>Text-to-music (MusicGen small)</td>
+<td><strong>native</strong></td>
+<td><code>audio_musicgen_candle.rs</code></td>
+<td>candle.</td>
+</tr>
+<tr>
+<td>Audio-in / video-in LLMs</td>
+<td><strong>contract only</strong></td>
+<td><code>av.rs</code></td>
+<td>No audio encoder feeding a text model.</td>
+</tr>
+<tr>
+<td>Text classification (DistilBERT)</td>
+<td><strong>native</strong></td>
+<td><code>media_safety_models.rs</code></td>
+<td>candle.</td>
+</tr>
+<tr>
+<td>GPU</td>
+<td><strong>partial</strong></td>
+<td><code>gpu_inference.rs</code></td>
+<td>One Q8 tensor offload via wgpu, experimental. Everything else CPU.</td>
+</tr>
+<tr>
+<td>Convert: native <code>.nxm</code> v2</td>
+<td><strong>partial</strong></td>
+<td><code>compile_nxm_v2.rs</code></td>
+<td>Holds the model several times in RAM (real run F5); 600B-class models go through linked GGUF composites instead.</td>
+</tr>
+<tr>
+<td>Dequantisation</td>
+<td><strong>partial</strong></td>
+<td><code>nexus-ternary-kernels</code></td>
+<td>Scalar dequant on load and for f16; no SIMD path.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-staged-plan">2. Staged plan</h2>
+<p>Each stage is one or more small PRs, merged lowest number first after local tests. Each stage closes only with a
+native run on a real model archived in <code>HistoryTest/runs/</code>. The Status column (added 2026-12-01 so the master roadmap
+census can count these stages) summarises the progress log in section 4; the log holds the run links.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Goal</th>
+<th>Done when</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NRT-1</code> Vision: Gemma 3</td>
+<td>SigLIP encoder + Gemma 3 projector in-process; PNG/JPEG image parts in <code>/v1/chat/completions</code> and <code>/api/chat</code>; image embeddings fed into the text model with bidirectional attention over the image block; vision tensors carried in <code>.nexus</code> (Ollama projector layer or <code>--mmproj</code>).</td>
+<td>Gemma 3 4B <code>.nexus</code> describes real test pictures correctly, native, archived.</td>
+<td>part done 2026-11-30: Gemma 3 with PNG input is native (archived run); JPEG input and pan-and-scan open</td>
+</tr>
+<tr>
+<td><code>NRT-2</code> Real embeddings</td>
+<td>Encoder-only forward (BERT / nomic-bert / embeddinggemma / Qwen3-Embedding pooling) instead of mean token rows; converter stops refusing those GGUFs and tags them <code>feature-extraction</code>.</td>
+<td>Cosine ranking on a fixed retrieval set beats the old mean-row baseline, native, archived.</td>
+<td>part done 2026-11-30: EmbeddingGemma and Qwen3-Embedding native (archived run); BERT family (<code>NRT-2b</code>) open</td>
+</tr>
+<tr>
+<td><code>NRT-3</code> Missing text architectures</td>
+<td>DeepSeek-V2/V3 MLA (DeepSeek-Coder-V2 Lite first, then the 671B through sliced loads), LFM2 short-conv, Gemma 4 E2B/E4B and 26B MoE, Qwen3.5 Gated DeltaNet.</td>
+<td>Each family answers a fixed question set correctly, native, archived.</td>
+<td>part done: DeepSeek-V2/V3 MLA and MoE native (2026-11-30), 671B answers on the owner's PC (2026-12-01), Qwen3.5 Gated DeltaNet native (2026-12-01, 0.8B logits match a float64 reference to 1e-5; <code>qwen35moe</code> on synthetic files, real 35B on the PC next); LFM2 and Gemma 4 E-series / 26B MoE open</td>
+</tr>
+<tr>
+<td><code>NRT-4</code> Speed and scale</td>
+<td>SIMD dequant and q4/q8 matvec, batched forward for Gemma/Phi variants, streaming <code>.nxm</code> v2 compile (fix F5).</td>
+<td>Measured tokens/s and peak RSS before/after; 70B-class compile within RAM budget.</td>
+<td>planned</td>
+</tr>
+<tr>
+<td><code>NRT-5</code> Vision: more families</td>
+<td>Qwen2.5-VL / Qwen3-VL (dynamic resolution, M-RoPE), Ministral 3 / Pixtral, LLaVA-style CLIP projectors.</td>
+<td>Same picture set, native, archived per family.</td>
+<td>planned</td>
+</tr>
+<tr>
+<td><code>NRT-6</code> Tool templates</td>
+<td>Per-family native tool-call rendering and parsing (Llama 3.x JSON, Qwen <code>&lt;tool_call&gt;</code>, Mistral <code>[TOOL_CALLS]</code>, Harmony) with a real multi-turn tool loop test.</td>
+<td>Tool-call success rate on a fixed task set per family, native, archived.</td>
+<td>planned</td>
+</tr>
+<tr>
+<td><code>NRT-7</code> Diffusion breadth</td>
+<td>SD 1.5 / SDXL schedulers and LoRA on candle; diffusers folders as <code>.nxm</code> components.</td>
+<td>Fixed-seed pictures plus the safety gate, native, archived.</td>
+<td>part done 2026-12-01: SD 2.1-base multi-step (DDIM, UniPC, guidance, negative prompt, step hook) native and wired into the image routes (<a href="../features/native-multistep-diffusion.html">feature page</a>); SD 1.5 is off the licence allow-list and candle's SDXL lacks the add-embedding step, so those and LoRA remain</td>
+</tr>
+<tr>
+<td><code>NRT-8</code> Audio-in LLMs</td>
+<td>Whisper-encoder style audio towers into a text model (Gemma 3n / Qwen2-Audio class).</td>
+<td>Spoken-question test set, native, archived.</td>
+<td>planned</td>
+</tr>
+<tr>
+<td><code>NRT-9</code> Native training: backward pass</td>
+<td>Backward pass through the native engine's own layers (embeddings, attention with RoPE / GQA, RMSNorm, SwiGLU / GELU MLP, MoE router) for a frozen quantised base plus trainable LoRA adapters in f32; AdamW; gradient checks against finite differences. This is the kernel the network training plan's <code>NT-07</code> builds on.</td>
+<td>Loss falls on a real small model (Qwen 2.5 0.5B class) and the adapter changes its answers on a held-out set, native, archived.</td>
+<td>part done: dense models (2026-11-30) and DeepSeek-V2/V3 (<code>NRT-3b</code>) train natively (archived runs); other MoE families and Gemma layers open</td>
+</tr>
+<tr>
+<td><code>NRT-10</code> Slice-swept training</td>
+<td>Training that never holds the whole model: the base is read slice by slice (the same sliced loads and sweep budget as inference), activations are checkpointed at slice edges and recomputed in the backward sweep, and a RAM / time budget stops or shrinks a step before it overloads the machine. Peers can hold different slices (pipeline stages) so a 600B-class base is trained by several machines together.</td>
+<td>Adapter training on a model larger than free RAM, with measured peak RSS under the budget; then a two-node pipeline run in the lab, native, archived.</td>
+<td>part done 2026-11-30: one machine (Qwen 2.5 7B under a 2.8 GB heap, archived run); the two-node pipeline run is open</td>
+</tr>
+<tr>
+<td><code>NRT-11</code> Adapter export and compression hand-off</td>
+<td>Trained adapters leave the runtime as signed <code>.nxu</code> updates through <code>nxu::build_update</code>, with target names that pass <code>nxu::is_allowed_target</code> (DeepSeek MLA names <code>q_a_proj</code>, <code>q_b_proj</code>, <code>kv_a_proj_with_mqa</code>, <code>kv_b_proj</code> once the network plan adds them). The staged lossless compression itself (byte planes, delta against the last round, one pure-Rust entropy coder with decompression-bomb caps) is built by the network training plan on the wire side; this stage supplies real adapter updates to measure it on.</td>
+<td>A real adapter from <code>NRT-9</code> / <code>NRT-10</code> signs, verifies and loads back bit-exact; sizes handed to the network plan, archived.</td>
+<td>part done: <code>train-lora</code> and the passive trainer write signed <code>.nxu</code> updates through <code>nxu::build_update</code>; the bit-exact load-back and size hand-off run is not archived under this id yet (open)</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="training-notes-added-2026-11-30-at-the-owners-request">Training notes (added 2026-11-30 at the owner's request)</h3>
+<p>The owner asked for real, live training of 600B-class models over the STUN peer network, with layered lossless
+compression and safe execution through dynamic slice sweeping. What is realistic, stated plainly so the plan does not
+over-promise:</p>
+<ul>
+<li><strong>What can be trained:</strong> adapters (LoRA) on a frozen 600B base, sliced across machines, are feasible. Full-weight
+training of a 600B model over the internet is not: one step moves terabytes of gradients and optimiser state, far
+beyond home links, and compression cannot close a gap of that size. The plan therefore trains adapters and keeps the
+base frozen and quantised.</li>
+<li><strong>Where the time goes:</strong> in pipeline training across peers each micro-batch crosses every slice boundary twice
+(activations forward, gradients back), so latency, not bandwidth, sets the speed. Large micro-batches and several
+in flight at once hide it; the sweep budget sets how many a machine can hold.</li>
+<li><strong>Layered compression:</strong> running the same lossless coder twice gains almost nothing, because the first pass already
+removes the redundancy it can see. The gain comes from different stages in a row: first reshape the data so it is
+predictable (byte planes of the floats, deltas against the last shared version), then entropy-code it once. The
+network training plan builds that codec on the wire side; <code>NRT-11</code> hands it real adapters. Lossy steps (lower rank, quantisation of updates) are separate, opt-in, and belong to the
+aggregation rules of the network plan.</li>
+<li><strong>Safety:</strong> training uses the same slice sweep, RAM / disk budgets and growth caps as inference; a step that would
+pass the budget is refused before it starts, and a user request preempts background training (already the rule for
+the passive trainer).</li>
+<li><strong>Division of work</strong> (agreed with the network training thread 2026-11-30): this plan owns the runtime pieces
+(backward pass, slice-swept training, <code>.nxu</code> export). The wire side (lossless transport compression, delta
+encoding, STUN reach, peer roles, <code>.nxu</code> format, aggregation, consent) is the
+<a href="network-training-roadmap.html">network training roadmap</a> (<code>NT-07</code>, <code>NT-08</code> and later).</li>
+</ul>
+<p>Owner follow-ups queued after this plan: desktop app end to end on the native runtime; benchmarks of the desktop's
+incremental sweep and the other new execution modes; hardening plus full desktop test runs in the cloud and on the
+owner's PC.</p>
+<h2 id="3-security">3. Security</h2>
+<ul>
+<li>All model files and all request bodies (images included) are untrusted input. Every new decoder and encoder
+validates sizes and shapes before allocating (CWE-20, CWE-400, CWE-409, CWE-190), refuses unknown layouts by name
+rather than computing something else (CWE-754), and never echoes paths or user text into errors (CWE-209).</li>
+<li>No new code path executes model content; weights are data (GGUF, safetensors, <code>.nexus</code>), never pickle (CWE-502).</li>
+<li>New third-party crates are pinned exactly and checked against OSV / RustSec before they are added (CLAUDE.md §2).</li>
+</ul>
+<h2 id="4-progress-log">4. Progress log</h2>
+<ul>
+<li>2026-11-30: audit written; <code>NRT-1</code> started (converter half handed over from the &quot;Replace mock features&quot; thread).</li>
+<li>2026-11-30: <code>NRT-1</code> done for Gemma 3 (PNG): real run <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_071932Z_runtime-vision_d81e3f5/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_071932Z_runtime-vision_d81e3f5</code></a>, 6 passed. JPEG input and pan-and-scan remain open. Feature page: <a href="../features/native-vision.html"><code>features/native-vision.md</code></a>.</li>
+<li>2026-11-30: <code>NRT-2</code> done for decoder-family embedders (EmbeddingGemma, Qwen3-Embedding): real run <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_074833Z_runtime-embeddings_4bf28a3/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_074833Z_runtime-embeddings_4bf28a3</code></a>, recall@1 1.0 for both vs 0.6875 for the old baseline. BERT family (<code>NRT-2b</code>) remains. Feature page: <a href="../features/native-embeddings.html"><code>features/native-embeddings.md</code></a>.</li>
+<li>2026-11-30: <code>NRT-9</code> to <code>NRT-11</code> added at the owner's request: native training (backward pass, LoRA), slice-swept training for models larger than RAM or split across peers, and adapter export as <code>.nxu</code>; the staged lossless compression codec is built by the network training plan.</li>
+<li>2026-11-30: <code>NRT-9</code> done for dense models: real run <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_090328Z_runtime-training_b9bae9a/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_090328Z_runtime-training_b9bae9a</code></a>, Qwen 2.5 0.5B learns a new fact natively and keeps unrelated knowledge (replay rows needed; the run without them is archived as a fail). Feature page: <a href="../features/native-training.html"><code>features/native-training.md</code></a>.</li>
+<li>2026-11-30: <code>NRT-10</code> done for dense models on one machine: real run <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_094931Z_runtime-training_1860ed7/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_094931Z_runtime-training_1860ed7</code></a>, Qwen 2.5 7B (29 GB as resident f32) trained on a 15 GB machine at 2.8 GB heap with the same results as resident training. Multi-peer pipelines wait for the network plan's transport; the 600B DeepSeek needs MLA and MoE in the trainer (<code>NRT-3</code>).</li>
+<li>2026-11-30: <code>NRT-3</code> DeepSeek part done for inference: real run <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_111150Z_runtime-deepseek_50a3439/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_111150Z_runtime-deepseek_50a3439</code></a>, DeepSeek-Coder-V2-Lite (16B MoE, MLA) answers five fixed checks natively; native logits equal the candle-transformers DeepSeek-V2 reference within 1e-6 of the logit range (20/20 positions); the DeepSeek pre-tokenizer matches the Hugging Face ids on 15 texts. Earlier runs with too-short answer limits are kept with notes. Next: DeepSeek in the trainer, then the 671B on the owner's PC. <a href="../features/native-deepseek.html">Feature page</a>.</li>
+<li>2026-11-30: <code>NRT-3b</code> DeepSeek in the trainer: MLA (expanded form) and DeepSeek MoE (engine routing, differentiable weights, shared experts adapted, routed experts frozen and read on demand). Exactness <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_210731Z_runtime-deepseek-train_dac2058/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_210731Z_runtime-deepseek-train_dac2058</code></a>: trainer equals the engine on synthetic V2 / V3 and on the real Coder-V2-Lite cut (4.6e-5 of a 39.5 logit range, 19/19 tokens). Real training on DeepSeek-Coder-V2-Lite, swept under 4000 MiB (peak heap 3.1 GB): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_224241Z_runtime-deepseek-train_dac2058/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_224241Z_runtime-deepseek-train_dac2058</code></a>, held-out loss 2.79 -&gt; 0.079, 3 of 4 held-out answers give the exact fact, the 4th says &quot;The blue otter represents NEXUS.&quot; (no name), France kept; 5 of 6 checks, recorded as fail. Adapter rank 8: 6.9 M parameters, 13.8 MB BF16.</li>
+<li>2026-12-01: the 671B DeepSeek-V3 generates natively on the owner's PC, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_001000Z_runtime-deepseek-671b_d7a2639/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_001000Z_runtime-deepseek-671b_d7a2639</code></a>: the fused Q4_0 split GGUF (9 shards, 377.8 GB) loads directly with all 45,395 tensors in place, and answers Paris and 144; 141 to 172 s to the first token (prefill about 11 s per prompt token from disk), 9 to 12 s per token after, 2 GB private memory. Next for this model: faster prefill (batched MLA, <code>NRT-4</code>), and a 671B LoRA step.</li>
+<li>2026-12-01: 671B prefill from disk, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_144858Z_runtime-deepseek-671b_169dfa6/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_144858Z_runtime-deepseek-671b_169dfa6</code></a>: a parallel page-in prefetch made it slower (472 s vs 346 s batched to the first token), and batched stays slower than token by token on a model larger than RAM. Prefetch is now opt-in and such models prefill token by token. Faster 671B prefill needs fewer bytes read (expert caching across layers, or keeping hot experts resident), not more readers.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/NATIVE-RUNTIME-PLAN.md"><code>docs/roadmap/NATIVE-RUNTIME-PLAN.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/roadmap/native-format-loading-plan.html"><span>Previous</span>Native loading of other model formats</a><a class="pager-next" href="../../reference/roadmap/desktop-ui-port-goals.html"><span>Next</span>NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-audit-what-the-runtime-really-does-today-read-from-the-code-2026-11-30">1. Audit: what the runtime really does today (read from the code, 2026-11-30)</a></li><li class="toc-l2"><a href="#2-staged-plan">2. Staged plan</a></li><li class="toc-l3"><a href="#training-notes-added-2026-11-30-at-the-owners-request">Training notes (added 2026-11-30 at the owner's request)</a></li><li class="toc-l2"><a href="#3-security">3. Security</a></li><li class="toc-l2"><a href="#4-progress-log">4. Progress log</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

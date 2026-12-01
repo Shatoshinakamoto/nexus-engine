@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Command Reference: nexus-proxy · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Command Reference: nexus-proxy">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<details class="side-group" open><summary>Commands <span class="count">53</span></summary><ul><li><a href="../../reference/commands/index.html">Commands: overview</a></li><li><a href="../../reference/commands/advisory-scan.html">advisory-scan.py — lockfile advisory, KEV and secret scan</a></li><li><a href="../../reference/commands/build-gateway-bundle.html">build-gateway-bundle - bundle the MCP gateway for the desktop apps</a></li><li><a href="../../reference/commands/claude-rust.html">claude-rust - build, test and start NEXUS Desktop (Rust and Tau…</a></li><li><a href="../../reference/commands/fido-signing-key.html">claude-rust/scripts/fido-signing-key.py</a></li><li><a href="../../reference/commands/claude-rust-package.html">claude-rust/scripts/package.mjs - make the Tauri variant's inst…</a></li><li><a href="../../reference/commands/claude-ui.html">claude-ui - build and test the shared NEXUS Desktop interface</a></li><li><a href="../../reference/commands/p2p-runtime-parity-gate.html">Command Reference</a></li><li><a href="../../reference/commands/benchmark-http.html">Command reference: local HTTP inference measurements</a></li><li><a href="../../reference/commands/benchmark-native.html">Command reference: native CPU measurements</a></li><li><a href="../../reference/commands/baseline-runner.html">Command Reference: nexus-benchmark (baseline-runner)</a></li><li><a href="../../reference/commands/nexus-cli.html">Command Reference: nexus-cli</a></li><li><a href="../../reference/commands/nexus-ir.html">Command Reference: nexus-ir</a></li><li><a href="../../reference/commands/nexus-proxy.html" aria-current="page">Command Reference: nexus-proxy</a></li><li><a href="../../reference/commands/nexus-ternary.html">Command Reference: nexus-ternary</a></li><li><a href="../../reference/commands/cube-bench-report.html">Command reference: Rubik's Cube benchmark matrix</a></li><li><a href="../../reference/commands/conformance-suite.html">conformance-suite.py</a></li><li><a href="../../reference/commands/external-signing.html">external-signing.mjs - check installers signed by SignPath</a></li><li><a href="../../reference/commands/nexus-ollama-big-model.html">nexus-ollama slice-plan, slice-run, slice-fuse and --root</a></li><li><a href="../../reference/commands/generations.html">nexus-runtime generations: stored adapter generations</a></li><li><a href="../../reference/commands/grow.html">nexus-runtime grow and nexus-runtime grow-scan</a></li><li><a href="../../reference/commands/growth-limits.html">nexus-runtime growth-limits</a></li><li><a href="../../reference/commands/network-training.html">nexus-runtime network-training</a></li><li><a href="../../reference/commands/nxn.html">nexus-runtime nxn</a></li><li><a href="../../reference/commands/passive.html">nexus-runtime passive: passive (background) training</a></li><li><a href="../../reference/commands/retrieval-defaults.html">nexus-runtime retrieval-defaults</a></li><li><a href="../../reference/commands/retrieval-settings.html">nexus-runtime retrieval-settings</a></li><li><a href="../../reference/commands/swarm.html">nexus-runtime swarm</a></li><li><a href="../../reference/commands/sweep.html">nexus-runtime sweep</a></li><li><a href="../../reference/commands/train-lora.html">nexus-runtime train-lora and run --adapter</a></li><li><a href="../../reference/commands/update.html">nexus-runtime update</a></li><li><a href="../../reference/commands/nexus-stuns.html">nexus-stuns</a></li><li><a href="../../reference/commands/desktop-scripts.html">Root desktop commands - npm run desktop:test, make desktop and …</a></li><li><a href="../../reference/commands/build-all.html">scripts/build-all.py - build every binary and the desktop insta…</a></li><li><a href="../../reference/commands/desktop-sbom.html">scripts/desktop-sbom.mjs - SBOM for a NEXUS Desktop installer</a></li><li><a href="../../reference/commands/docs-tests.html">scripts/docs-tests.py - run the documentation tests directly</a></li><li><a href="../../reference/commands/gen-container-token.html">scripts/gen-container-token.sh</a></li><li><a href="../../reference/commands/history-test.html">scripts/historytest.py - record and check test runs in HistoryT…</a></li><li><a href="../../reference/commands/fetch-models.html">scripts/real/fetchmodels.py</a></li><li><a href="../../reference/commands/fetch-wikitext-eval.html">scripts/real/fetchwikitexteval.py</a></li><li><a href="../../reference/commands/script-sweep.html">scripts/script-sweep.py - run every offline-safe script and che…</a></li><li><a href="../../reference/commands/unx-fetch-headers.html">scripts/unx-fetch-headers.py - header-only fixtures for the str…</a></li><li><a href="../../reference/commands/unx-plan-check.html">scripts/unx-plan-check.py - consistency check for the unified .…</a></li><li><a href="../../reference/commands/unx-qa02-evaluate.html">scripts/unx-qa02-evaluate.py - tagger accuracy report over the …</a></li><li><a href="../../reference/commands/verify-registry-attestations.html">scripts/verify-registry-attestations.py - cryptographic attesta…</a></li><li><a href="../../reference/commands/win-real-run.html">scripts/win/: Windows real-run test commands</a></li><li><a href="../../reference/commands/site-tools.html">Site tools</a></li><li><a href="../../reference/commands/real-run-production-tests.html">tests/real/production/.py - real-run checks for production, med…</a></li><li><a href="../../reference/commands/verify-api15-decision.html">verify-api15-decision.py</a></li><li><a href="../../reference/commands/verify-con08-matrix.html">verify-con08-matrix.py</a></li><li><a href="../../reference/commands/verify-dsk08-requirements.html">verify-dsk08-requirements</a></li><li><a href="../../reference/commands/verify-qa01-corpus.html">verify-qa01-corpus.py</a></li><li><a href="../../reference/commands/voice-clone-worker.html">Voice-cloning worker scripts (scripts/workers/voiceclone/)</a></li></ul></details>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/commands/index.html">Commands</a><span class="sep">/</span><span>Command Reference: nexus-proxy</span></p>
+<article class="content prose">
+<h1 id="command-reference-nexus-proxy">Command Reference: <code>nexus-proxy</code></h1>
+<ul>
+<li><strong>Command Path</strong>: <code>target/debug/nexus-proxy</code> or <code>target/release/nexus-proxy</code></li>
+<li><strong>Governing Standard</strong>: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/CLAUDE.md" rel="noopener noreferrer" class="src-link"><code>CLAUDE.md</code></a> §5 (Command Documentation)</li>
+</ul>
+<hr>
+<h2 id="synopsis">Synopsis</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-proxy [options]</code></pre></div>
+<h2 id="description">Description</h2>
+<p>High-performance Rust Axum reverse proxy connecting frontends and client tools to upstream Ollama with Data Airlock, hybrid tool routing, caching, and verifier enforcement.</p>
+<h2 id="options">Options</h2>
+<ul>
+<li><code>--host &lt;ip&gt;</code>: Local interface address to bind to (default: <code>127.0.0.1</code>).</li>
+<li><code>--port &lt;u16&gt;</code>: TCP port to listen on (default: <code>11435</code>).</li>
+<li><code>--ollama-url &lt;url&gt;</code>: Target upstream Ollama service URL (default: <code>http://127.0.0.1:11434</code>).</li>
+<li><code>--runtime-url &lt;url&gt;</code> (<strong>added 2026-11-30</strong>): optional second upstream, the native NEXUS runtime (for example <code>http://127.0.0.1:11436</code>). Chat, generate and <code>/api/show</code> requests for a model the runtime lists in its <code>/api/tags</code> go to the runtime; every other model still goes to <code>--ollama-url</code>. <code>/api/tags</code> then lists both (runtime models first, each marked <code>&quot;nexus_upstream&quot;: &quot;runtime&quot;</code> or <code>&quot;ollama&quot;</code>), and still lists the runtime's models when Ollama is down. Same checks as <code>--ollama-url</code>: HTTP(S), no credentials, query or fragment, loopback unless <code>NEXUS_ALLOW_REMOTE_OLLAMA=1</code>. The runtime's catalog is cached 5 s, read with a 3 s timeout, at most 4 MiB and 2,048 names. Unset (the default) keeps the single-upstream behaviour exactly. NEXUS Desktop sets it whenever the runtime service is enabled.</li>
+<li><code>--db-path &lt;path&gt;</code>: SQLite database file (default: <code>./nexus_state.db</code>).</li>
+<li><code>--token-budget &lt;usize&gt;</code>: Active Working Memory token budget (default: <code>2048</code>).</li>
+<li><code>--airlock-threshold &lt;usize&gt;</code>: Token threshold for tool output interception (default: <code>250</code>).</li>
+<li><code>--top-k-tools &lt;usize&gt;</code>: Number of ToolCards injected per turn (default: <code>5</code>).</li>
+<li><code>--mock-ollama[=true|false]</code>: Enables the deterministic mock Ollama engine for headless testing without a GPU. A bare <code>--mock-ollama</code> means <code>true</code>.</li>
+<li><code>--profile p2p-ai</code>: P2P-AI node backend profile (token required, node routes only, fresh session per request, limits); see <a href="../features/p2p-ai-profile.html"><code>features/p2p-ai-profile.md</code></a>. Off by default.</li>
+<li><code>--p2p-token-file &lt;path&gt;</code>: file with the profile's bearer token (at least 32 bytes; a regular file, not a link). Required with <code>--profile p2p-ai</code>. <strong>Never pass the token itself on the command line.</strong></li>
+<li><code>--p2p-max-body-bytes &lt;u64&gt;</code> (default 4194304, 1024 to 67108864), <code>--p2p-max-tokens &lt;u64&gt;</code> (default 4096, 1 to 131072), <code>--p2p-max-concurrent &lt;u64&gt;</code> (default 8, 1 to 256): the profile's limits.</li>
+</ul>
+<p><strong>Changed 2026-11-24:</strong> <code>--host</code> must be a loopback address (<code>127.0.0.1</code>, <code>::1</code>, <code>localhost</code>) unless <code>--profile p2p-ai</code> is on with a token file; anything else stops the proxy at start (NIST SC-7). Before, any address was accepted without authentication.</p>
+<p>Each option maps to an environment variable (flags win):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Environment variable</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--host</code></td>
+<td><code>NEXUS_PROXY_HOST</code></td>
+</tr>
+<tr>
+<td><code>--port</code></td>
+<td><code>NEXUS_PROXY_PORT</code></td>
+</tr>
+<tr>
+<td><code>--ollama-url</code></td>
+<td><code>NEXUS_OLLAMA_URL</code></td>
+</tr>
+<tr>
+<td><code>--runtime-url</code></td>
+<td><code>NEXUS_RUNTIME_URL</code> (empty means unset)</td>
+</tr>
+<tr>
+<td><code>--db-path</code></td>
+<td><code>NEXUS_DB_PATH</code></td>
+</tr>
+<tr>
+<td><code>--token-budget</code></td>
+<td><code>NEXUS_TOKEN_BUDGET</code></td>
+</tr>
+<tr>
+<td><code>--airlock-threshold</code></td>
+<td><code>NEXUS_AIRLOCK_THRESHOLD</code></td>
+</tr>
+<tr>
+<td><code>--top-k-tools</code></td>
+<td><code>NEXUS_TOP_K_TOOLS</code></td>
+</tr>
+<tr>
+<td><code>--mock-ollama</code></td>
+<td><code>NEXUS_MOCK_OLLAMA</code> (<code>1/0/true/false</code>)</td>
+</tr>
+<tr>
+<td><code>--profile</code></td>
+<td><code>NEXUS_PROFILE</code></td>
+</tr>
+<tr>
+<td><code>--p2p-token-file</code></td>
+<td><code>NEXUS_P2P_TOKEN_FILE</code></td>
+</tr>
+<tr>
+<td><code>--p2p-max-body-bytes</code></td>
+<td><code>NEXUS_P2P_MAX_BODY_BYTES</code></td>
+</tr>
+<tr>
+<td><code>--p2p-max-tokens</code></td>
+<td><code>NEXUS_P2P_MAX_TOKENS</code></td>
+</tr>
+<tr>
+<td><code>--p2p-max-concurrent</code></td>
+<td><code>NEXUS_P2P_MAX_CONCURRENT</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Also read: <code>NEXUS_UPSTREAM_TIMEOUT_SECS</code> (whole-request timeout towards the upstream in seconds, 1 to 3600, default 30; raise it for a slow CPU runtime, because the proxy packs several hundred tokens around each prompt; an invalid value stops the start), <code>NEXUS_FS_ROOT</code> (process-wide folder of the built-in file tools), <code>NEXUS_FS_ALLOWED_PARENTS</code> (folders under which <code>POST /nexus/sessions/fs-root</code> may set a per-session folder; unset means the route refuses).</p>
+<h2 id="examples">Examples</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Mock mode, ephemeral database</span>
+nexus-proxy --mock-ollama --db-path /tmp/nexus.db
+
+<span class="hljs-comment"># Real Ollama on another host, exposed to a container network: only with the P2P-AI profile and its token</span>
+NEXUS_PROXY_HOST=0.0.0.0 NEXUS_OLLAMA_URL=http://ollama:11434 \
+  nexus-proxy --db-path /data/nexus_state.db --profile p2p-ai --p2p-token-file /run/secrets/nexus-p2p-token
+
+<span class="hljs-comment"># Confirm configuration</span>
+curl -s localhost:11435/health</code></pre></div>
+<h2 id="http-surface">HTTP surface</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET</td>
+<td><code>/health</code></td>
+<td>Liveness (<code>{&quot;status&quot;:&quot;ok&quot;,&quot;service&quot;:&quot;nexus-proxy&quot;,&quot;version&quot;:&quot;&lt;crate version&gt;&quot;,&quot;api_version&quot;:1,&quot;build&quot;:&quot;&lt;NEXUS_BUILD_COMMIT or unknown&gt;&quot;}</code>; SIGTERM or Ctrl-C stops it gracefully (in-flight requests finish, exit 0))</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/nexus/state/summary</code></td>
+<td>Row counts for the five core tables</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/nexus/airlock/ingest</code></td>
+<td>Archive a payload; returns Concept Map when intercepted</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/nexus/tools/execute</code></td>
+<td>Run a tool through verifier → cache → airlock</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/nexus/workflows/execute</code></td>
+<td>Declarative multi-step workflow with pause semantics</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/chat</code></td>
+<td>Ollama chat (<code>stream=true</code> yields NDJSON)</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/v1/chat/completions</code></td>
+<td>OpenAI-shaped chat: a labeled synthetic fixture in mock mode (<code>stream=true</code> yields SSE + <code>[DONE]</code>); in live mode forwarded to <code>&lt;ollama-url&gt;/v1/chat/completions</code>, HTTP 502 on upstream failure</td>
+</tr>
+<tr>
+<td>POST</td>
+<td><code>/api/embed</code></td>
+<td>Forwards live embeddings or returns 502; mock mode returns labeled 64-dim feature hashes</td>
+</tr>
+<tr>
+<td>GET</td>
+<td><code>/api/tags</code></td>
+<td>Live upstream catalogue or 502; labeled fixture in mock mode</td>
+</tr>
+</tbody>
+</table></div>
+<p>Mock catalogs carry <code>nexus_execution_mode: &quot;mock&quot;</code>. Live <code>/api/tags</code> requires an upstream JSON object with an array-valued <code>models</code> field; this is not proof of accurate model metadata.</p>
+<p>Mock embeddings carry <code>nexus_execution_mode: &quot;mock&quot;</code> and <code>nexus_embedding_kind: &quot;deterministic-feature-hash-64&quot;</code>; they must not be mixed with live indexes. Live <code>/api/embed</code> validates vector count and shape, but does not establish model identity or vector quality.</p>
+<p>Mock <code>/api/chat</code> responses carry <code>x-nexus-execution-mode: mock</code> and <code>nexus_execution_mode: &quot;mock&quot;</code> in JSON and NDJSON events. Mock OpenAI responses carry the same header and JSON/SSE field. Use <code>/api/chat</code> for live upstream Ollama chat. The separate native runtime has its own endpoints.</p>
+<p>Errors are structured JSON (<code>{&quot;error&quot;: &quot;...&quot;, &quot;status&quot;: &lt;code&gt;}</code>) and never
+include stack backtraces.</p>
+<h3 id="tool-output-archival-failures">Tool output archival failures</h3>
+<p>If Airlock cannot archive an intercepted tool result, the local pipeline returns
+<code>success: false</code> (HTTP 200), the live Gateway tool route returns HTTP 500, and a
+workflow stops at the failed step. The tool has already executed and may have
+caused a side effect; reconcile it before retrying. The proxy does not provide a
+durable unknown-outcome record or automatic reconciliation. Direct Airlock
+ingestion returns a sanitized HTTP 500 if archival fails.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/commands/nexus-proxy.md"><code>docs/commands/nexus-proxy.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/commands/nexus-ir.html"><span>Previous</span>Command Reference: nexus-ir</a><a class="pager-next" href="../../reference/commands/nexus-ternary.html"><span>Next</span>Command Reference: nexus-ternary</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#synopsis">Synopsis</a></li><li class="toc-l2"><a href="#description">Description</a></li><li class="toc-l2"><a href="#options">Options</a></li><li class="toc-l2"><a href="#examples">Examples</a></li><li class="toc-l2"><a href="#http-surface">HTTP surface</a></li><li class="toc-l3"><a href="#tool-output-archival-failures">Tool output archival failures</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

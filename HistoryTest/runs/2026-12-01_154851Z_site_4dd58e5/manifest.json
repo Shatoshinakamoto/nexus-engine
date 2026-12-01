@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fb2a0751ea4cb439d5fd62b2f72ea1aba5f379992f109e0dcb53e01ac0f47323",
+   "size": 1704
+  },
+  "command.txt": {
+   "sha256": "7fe8bcb4814ebb930c4f3538537487d2dbdf1e5b365cbec7a917eb97762c0c5e",
+   "size": 126
+  },
+  "environment.md": {
+   "sha256": "b6b186686c6a18a356bdac2e0d461e91975b9ad79969cf1d2db47f9166a30ef1",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "625d73fb3b839cd75ec4b65b2b31b22d285cafee31a05c36c47b7026a98c5893",
+   "size": 472
+  },
+  "results/summary.txt": {
+   "sha256": "d6bee0875485d4e19bffd051a2a5c75e2e042bf4d8deff96d97c9d2183033d9e",
+   "size": 285
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bb81566f018cf01afd89af2c9b593a7ed6e5607ec073cbd647ed125d0b2982cc",
+  "run_id": "2026-12-01_154839Z_site_4dd58e5"
+ },
+ "run": {
+  "area": "site",
+  "branch_or_pr": "claude/project-thread-b7tykl",
+  "collected_utc": "",
+  "commit": "4dd58e5d20ab602905ed5b6882ffa31873ca018d",
+  "count_unit": "",
+  "date_utc": "2026-12-01T15:48:51Z",
+  "dirty": true,
+  "duration_s": 62.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_154851Z_site_4dd58e5",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Rebuild the public NEXUS website",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Site build and pre-publication check (links, CSP policy, privacy, structure, headers)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

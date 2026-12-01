@@ -1,0 +1,15 @@
+{
+ "id": "chat-stream",
+ "target": "runtime",
+ "method": "POST",
+ "path": "/v1/chat/completions",
+ "route": "/v1/chat/completions",
+ "model": "qwen2.5-0.5b-instruct-q4_k_m",
+ "recorded_at": "2026-12-01T15:20:33Z",
+ "commit": "0b7c3a04",
+ "request_body": "{\n  \"model\": \"qwen2.5-0.5b-instruct-q4_k_m\",\n  \"stream\": true,\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Name three primary colours, comma separated.\"\n    }\n  ],\n  \"max_tokens\": 24,\n  \"temperature\": 0\n}",
+ "status": 200,
+ "ms": 1330,
+ "stream": true,
+ "body_text": "data: {\"choices\":[{\"delta\":{\"content\":\"Red, Yellow, Blue\",\"role\":\"assistant\"},\"finish_reason\":null,\"index\":0}],\"created\":1796138433,\"id\":\"chatcmpl-nexus-1796138433\",\"model\":\"qwen2.5-0.5b-instruct-q4_k_m\",\"object\":\"chat.completion.chunk\"}\n\ndata: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\",\"index\":0}],\"created\":1796138433,\"id\":\"chatcmpl-nexus-1796138433\",\"model\":\"qwen2.5-0.5b-instruct-q4_k_m\",\"object\":\"chat.completion.chunk\"}\n\ndata: [DONE]\n\n"
+}

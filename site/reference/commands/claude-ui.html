@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>claude-ui - build and test the shared NEXUS Desktop interface · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="claude-ui - build and test the shared NEXUS Desktop interface">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<details class="side-group" open><summary>Commands <span class="count">53</span></summary><ul><li><a href="../../reference/commands/index.html">Commands: overview</a></li><li><a href="../../reference/commands/advisory-scan.html">advisory-scan.py — lockfile advisory, KEV and secret scan</a></li><li><a href="../../reference/commands/build-gateway-bundle.html">build-gateway-bundle - bundle the MCP gateway for the desktop apps</a></li><li><a href="../../reference/commands/claude-rust.html">claude-rust - build, test and start NEXUS Desktop (Rust and Tau…</a></li><li><a href="../../reference/commands/fido-signing-key.html">claude-rust/scripts/fido-signing-key.py</a></li><li><a href="../../reference/commands/claude-rust-package.html">claude-rust/scripts/package.mjs - make the Tauri variant's inst…</a></li><li><a href="../../reference/commands/claude-ui.html" aria-current="page">claude-ui - build and test the shared NEXUS Desktop interface</a></li><li><a href="../../reference/commands/p2p-runtime-parity-gate.html">Command Reference</a></li><li><a href="../../reference/commands/benchmark-http.html">Command reference: local HTTP inference measurements</a></li><li><a href="../../reference/commands/benchmark-native.html">Command reference: native CPU measurements</a></li><li><a href="../../reference/commands/baseline-runner.html">Command Reference: nexus-benchmark (baseline-runner)</a></li><li><a href="../../reference/commands/nexus-cli.html">Command Reference: nexus-cli</a></li><li><a href="../../reference/commands/nexus-ir.html">Command Reference: nexus-ir</a></li><li><a href="../../reference/commands/nexus-proxy.html">Command Reference: nexus-proxy</a></li><li><a href="../../reference/commands/nexus-ternary.html">Command Reference: nexus-ternary</a></li><li><a href="../../reference/commands/cube-bench-report.html">Command reference: Rubik's Cube benchmark matrix</a></li><li><a href="../../reference/commands/conformance-suite.html">conformance-suite.py</a></li><li><a href="../../reference/commands/external-signing.html">external-signing.mjs - check installers signed by SignPath</a></li><li><a href="../../reference/commands/nexus-ollama-big-model.html">nexus-ollama slice-plan, slice-run, slice-fuse and --root</a></li><li><a href="../../reference/commands/generations.html">nexus-runtime generations: stored adapter generations</a></li><li><a href="../../reference/commands/grow.html">nexus-runtime grow and nexus-runtime grow-scan</a></li><li><a href="../../reference/commands/growth-limits.html">nexus-runtime growth-limits</a></li><li><a href="../../reference/commands/network-training.html">nexus-runtime network-training</a></li><li><a href="../../reference/commands/nxn.html">nexus-runtime nxn</a></li><li><a href="../../reference/commands/passive.html">nexus-runtime passive: passive (background) training</a></li><li><a href="../../reference/commands/retrieval-defaults.html">nexus-runtime retrieval-defaults</a></li><li><a href="../../reference/commands/retrieval-settings.html">nexus-runtime retrieval-settings</a></li><li><a href="../../reference/commands/swarm.html">nexus-runtime swarm</a></li><li><a href="../../reference/commands/sweep.html">nexus-runtime sweep</a></li><li><a href="../../reference/commands/train-lora.html">nexus-runtime train-lora and run --adapter</a></li><li><a href="../../reference/commands/update.html">nexus-runtime update</a></li><li><a href="../../reference/commands/nexus-stuns.html">nexus-stuns</a></li><li><a href="../../reference/commands/desktop-scripts.html">Root desktop commands - npm run desktop:test, make desktop and …</a></li><li><a href="../../reference/commands/build-all.html">scripts/build-all.py - build every binary and the desktop insta…</a></li><li><a href="../../reference/commands/desktop-sbom.html">scripts/desktop-sbom.mjs - SBOM for a NEXUS Desktop installer</a></li><li><a href="../../reference/commands/docs-tests.html">scripts/docs-tests.py - run the documentation tests directly</a></li><li><a href="../../reference/commands/gen-container-token.html">scripts/gen-container-token.sh</a></li><li><a href="../../reference/commands/history-test.html">scripts/historytest.py - record and check test runs in HistoryT…</a></li><li><a href="../../reference/commands/fetch-models.html">scripts/real/fetchmodels.py</a></li><li><a href="../../reference/commands/fetch-wikitext-eval.html">scripts/real/fetchwikitexteval.py</a></li><li><a href="../../reference/commands/script-sweep.html">scripts/script-sweep.py - run every offline-safe script and che…</a></li><li><a href="../../reference/commands/unx-fetch-headers.html">scripts/unx-fetch-headers.py - header-only fixtures for the str…</a></li><li><a href="../../reference/commands/unx-plan-check.html">scripts/unx-plan-check.py - consistency check for the unified .…</a></li><li><a href="../../reference/commands/unx-qa02-evaluate.html">scripts/unx-qa02-evaluate.py - tagger accuracy report over the …</a></li><li><a href="../../reference/commands/verify-registry-attestations.html">scripts/verify-registry-attestations.py - cryptographic attesta…</a></li><li><a href="../../reference/commands/win-real-run.html">scripts/win/: Windows real-run test commands</a></li><li><a href="../../reference/commands/site-tools.html">Site tools</a></li><li><a href="../../reference/commands/real-run-production-tests.html">tests/real/production/.py - real-run checks for production, med…</a></li><li><a href="../../reference/commands/verify-api15-decision.html">verify-api15-decision.py</a></li><li><a href="../../reference/commands/verify-con08-matrix.html">verify-con08-matrix.py</a></li><li><a href="../../reference/commands/verify-dsk08-requirements.html">verify-dsk08-requirements</a></li><li><a href="../../reference/commands/verify-qa01-corpus.html">verify-qa01-corpus.py</a></li><li><a href="../../reference/commands/voice-clone-worker.html">Voice-cloning worker scripts (scripts/workers/voiceclone/)</a></li></ul></details>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/commands/index.html">Commands</a><span class="sep">/</span><span>claude-ui - build and test the shared NEXUS Desktop interface</span></p>
+<article class="content prose">
+<h1 id="claude-ui---build-and-test-the-shared-nexus-desktop-interface"><code>claude-ui</code> - build and test the shared NEXUS Desktop interface</h1>
+<p><strong>Purpose.</strong> The npm scripts in <code>claude-ui/package.json</code> build the React interface that both redesigned desktop apps
+show (<code>claude-rust/</code>; the Electron shell was removed on 2026-11-24), type check and test it, and run it in a browser for
+development with a demo bridge (made-up data, a &quot;Demo data&quot; banner, nothing reaches a real service). Feature page:
+<a href="../features/claude-desktop.html"><code>docs/features/claude-desktop.md</code></a>.</p>
+<p><strong>Synopsis.</strong></p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cd claude-ui
+npm ci
+npm run dev                              # http://127.0.0.1:5173, demo bridge
+npm run build                            # type check, then build into dist/
+npm run typecheck
+npm test
+npm run preview                          # serve dist/ on http://127.0.0.1:4173
+npm run ui-smoke [-- --out &lt;folder&gt;] [-- --shots]
+npm run contrast</code></pre></div>
+<p><strong>Privileges.</strong> An ordinary user. No root, no network once <code>npm ci</code> has installed the pinned packages. The dev and
+preview servers bind to 127.0.0.1 only and fail when their port is taken (<code>strictPort</code>), so they are never reachable
+from other machines and never move to a surprise port. Node.js 22.5 or newer.</p>
+<h2 id="scripts">Scripts</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Script</th>
+<th>Runs</th>
+<th>What it does</th>
+<th>Exit code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dev</code></td>
+<td><code>vite</code></td>
+<td>Development server on <code>127.0.0.1:5173</code> with hot reload and the demo bridge. It may read files outside <code>claude-ui/</code> only from <code>docs/</code> (help pages) and <code>registry/</code> (toolkit registry). SECURITY-WARNING: INSECURE — DEV ONLY: this server alone uses a relaxed Content-Security-Policy that allows inline scripts and styles, because hot reload needs them. That policy is never written into <code>dist/</code>.</td>
+<td>0 on Ctrl+C, non-zero when the port is taken</td>
+</tr>
+<tr>
+<td><code>build</code></td>
+<td><code>npm run typecheck &amp;&amp; vite build</code></td>
+<td>Builds <code>dist/</code> with relative asset paths (so the same files load from Tauri's protocol and the preview server), no source maps, and the strict CSP written into <code>index.html</code>. The build fails when <code>index.html</code> lost its CSP placeholder.</td>
+<td>0 when built</td>
+</tr>
+<tr>
+<td><code>typecheck</code></td>
+<td><code>tsc -p tsconfig.json --noEmit</code></td>
+<td>Strict TypeScript check. Writes nothing.</td>
+<td>0 clean</td>
+</tr>
+<tr>
+<td><code>test</code></td>
+<td><code>tsx --import ./tests/support/register.mjs --test tests/*.test.ts</code></td>
+<td>The unit tests (Node's test runner): settings validation, the endpoint table, the stream parser, redaction, catalog normalising, audit hashing, the settings diff, links, Markdown rendering, launch plans, views and the bridge contract. <code>register.mjs</code> adds the <code>?raw</code> import that bundled help pages use.</td>
+<td>0 when all pass, 1 otherwise</td>
+</tr>
+<tr>
+<td><code>preview</code></td>
+<td><code>vite preview --host 127.0.0.1 --port 4173 --strictPort</code></td>
+<td>Serves the built <code>dist/</code> with its real strict CSP. Run <code>build</code> first.</td>
+<td>0 on Ctrl+C</td>
+</tr>
+<tr>
+<td><code>ui-smoke</code></td>
+<td><code>node tests/ui-smoke.mjs</code></td>
+<td>Browser smoke test of <code>dist/</code> with Playwright's Chromium against the demo bridge. See <a href="#ui-smoke-test">UI smoke test</a>.</td>
+<td>0 when every check passed, 1 otherwise</td>
+</tr>
+<tr>
+<td><code>contrast</code></td>
+<td><code>node scripts/contrast-check.mjs</code></td>
+<td>Checks WCAG 2.2 contrast for every text and background token pair in <code>src/styles/tokens.css</code>, light and dark: 4.5:1 for text (SC 1.4.3), 3:1 for focus rings, status dots and switch tracks (SC 1.4.11). Prints a table.</td>
+<td>0 when every pair passes, 1 otherwise</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>dist/</code> and <code>node_modules/</code> are git-ignored.</p>
+<h2 id="ui-smoke-test">UI smoke test</h2>
+<p><code>npm run build &amp;&amp; node tests/ui-smoke.mjs [--out &lt;folder&gt;] [--shots]</code></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type, default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--out &lt;folder&gt;</code></td>
+<td>path; default a new temporary folder</td>
+<td>Where <code>report.json</code> (and screenshots) go.</td>
+</tr>
+<tr>
+<td><code>--shots</code></td>
+<td>flag, off</td>
+<td>Also saves one screenshot per view and theme.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The test starts <code>vite preview</code> on 127.0.0.1:4173 itself and stops it at the end. It opens every view (Home, Chat,
+Models, Tools, Workflows, Memory, Runtime, Activity, Help, Settings) in the light and dark themes, drives the main
+flows (a chat reply, the runtime tabs, the audit check, help links, a settings draft) and the first-run setup
+wizard, and fails on any console error, page error, CSP violation, or serious or critical axe-core finding (WCAG 2.2
+A and AA rules). axe-core runs through the DevTools protocol, so the page keeps its real strict CSP during the test.
+It needs the Playwright package and its Chromium (<code>require(&quot;playwright&quot;)</code> must resolve).</p>
+<p>The wizard flows, in both themes, each in a fresh browser context (<code>?first-run</code> makes the demo bridge start like a
+fresh install):</p>
+<ul>
+<li><strong>Finish</strong>: every step with axe and the focus on its heading (WCAG 2.4.3); the NEXUS Studio import with the
+engine-state switch (off until turned on); &quot;Check and use&quot; on a found program; the <code>llama3.2:1b</code> download becoming
+the default model; both privacy switches off; the Done list marking the program and the engine state file as
+asking first; Finish opening a chat with that model and the proxy running.</li>
+<li><strong>Skip</strong> at a 560-pixel window: the Studio preview fits without sideways scrolling, the Skip dialog passes axe,
+and skipping lands on Home with nothing imported and the proxy started.</li>
+<li><strong>Opened again</strong> from Home: after taking the Studio settings, &quot;Close setup&quot; asks first and &quot;Close without saving&quot;
+leaves the settings as they were.</li>
+</ul>
+<p>With <code>--shots</code> the wizard steps are saved as <code>&lt;theme&gt;-setup-&lt;step&gt;.png</code> and the narrow window as
+<code>&lt;theme&gt;-setup-narrow.png</code>.</p>
+<h2 id="third-party-commands-used">Third-party commands used</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Command and flags</th>
+<th>What the flags do</th>
+<th>Link</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>npm ci</code></td>
+<td>Installs exactly what <code>package-lock.json</code> pins, with integrity hashes.</td>
+<td><a href="https://docs.npmjs.com/cli/commands/npm-ci" rel="noopener noreferrer" class="ext">npm ci</a></td>
+</tr>
+<tr>
+<td><code>vite</code> / <code>vite build</code> / <code>vite preview --host 127.0.0.1 --port 4173 --strictPort</code></td>
+<td><code>--host</code> is the address to bind (keep it 127.0.0.1: <code>0.0.0.0</code> or <code>--host</code> without a value would expose the server to the network); <code>--port</code> the port; <code>--strictPort</code> fails instead of trying the next port.</td>
+<td><a href="https://vite.dev/guide/cli" rel="noopener noreferrer" class="ext">Vite CLI</a></td>
+</tr>
+<tr>
+<td><code>tsc -p tsconfig.json --noEmit</code></td>
+<td>Project file; check only.</td>
+<td><a href="https://www.typescriptlang.org/docs/handbook/compiler-options.html" rel="noopener noreferrer" class="ext">tsc options</a></td>
+</tr>
+<tr>
+<td><code>tsx --import &lt;file&gt; --test &lt;files&gt;</code></td>
+<td><code>--import</code> loads a module before the tests (the <code>?raw</code> hooks); <code>--test</code> runs Node's test runner.</td>
+<td><a href="https://tsx.is/" rel="noopener noreferrer" class="ext">tsx</a>, <a href="https://nodejs.org/api/test.html" rel="noopener noreferrer" class="ext">Node test runner</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="examples">Examples</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Basic: work on the interface in a browser with demo data.</span>
+<span class="hljs-built_in">cd</span> claude-ui &amp;&amp; npm ci &amp;&amp; npm run dev
+
+<span class="hljs-comment"># Common: checks before a commit.</span>
+npm run typecheck &amp;&amp; npm <span class="hljs-built_in">test</span> &amp;&amp; npm run contrast
+
+<span class="hljs-comment"># Advanced: build, then the browser smoke test with screenshots, archived in HistoryTest.</span>
+npm run build
+OUT=<span class="hljs-string">&quot;<span class="hljs-subst">$(mktemp -d)</span>&quot;</span>
+node tests/ui-smoke.mjs --out <span class="hljs-string">&quot;<span class="hljs-variable">$OUT</span>&quot;</span> --shots
+python3 ../scripts/history_test.py add --area claude-ui --kind e2e --title <span class="hljs-string">&quot;UI smoke test&quot;</span> \
+  --verdict pass --results <span class="hljs-string">&quot;<span class="hljs-variable">$OUT</span>/report.json&quot;</span> --artifact <span class="hljs-string">&quot;<span class="hljs-variable">$OUT</span>&quot;</span> --what <span class="hljs-string">&quot;...&quot;</span> --how <span class="hljs-string">&quot;...&quot;</span></code></pre></div>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Port 5173 is in use</code> or <code>Port 4173 is in use</code></td>
+<td>Another dev or preview server runs. Stop it; the port does not move on purpose.</td>
+</tr>
+<tr>
+<td><code>index.html lost its CSP placeholder</code></td>
+<td><code>__NEXUS_CSP__</code> was removed from <code>index.html</code>. Put it back in the CSP meta tag.</td>
+</tr>
+<tr>
+<td>The page shows &quot;Demo data&quot; in an app</td>
+<td>The app did not provide its bridge (for example the preload script is missing). Rebuild the app.</td>
+</tr>
+<tr>
+<td><code>Cannot find module 'playwright'</code></td>
+<td>Install Playwright for the smoke test, or run it where Playwright is installed.</td>
+</tr>
+</tbody>
+</table></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/commands/claude-ui.md"><code>docs/commands/claude-ui.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/commands/claude-rust-package.html"><span>Previous</span>claude-rust/scripts/package.mjs - make the Tauri variant's inst…</a><a class="pager-next" href="../../reference/commands/p2p-runtime-parity-gate.html"><span>Next</span>Command Reference</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#scripts">Scripts</a></li><li class="toc-l2"><a href="#ui-smoke-test">UI smoke test</a></li><li class="toc-l2"><a href="#third-party-commands-used">Third-party commands used</a></li><li class="toc-l2"><a href="#examples">Examples</a></li><li class="toc-l2"><a href="#troubleshooting">Troubleshooting</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

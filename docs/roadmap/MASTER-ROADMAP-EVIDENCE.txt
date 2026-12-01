@@ -164,7 +164,7 @@ UNX-DSK-08 | code cited, no passed test named: needs: hardware | named passed te
 UNX-DSK-09 | code cited, no passed test named: needs: review | named passed tests=0 | cited files found=1/1
 UNX-SEC-01 | no file or test identified | named passed tests=0 | cited files found=0/0
 UNX-SEC-02 | code cited, no passed test named: needs: real model | named passed tests=0 | cited files found=3/4
-UNX-SEC-03 | code cited, no passed test named: needs: live service | named passed tests=0 | cited files found=1/1
+UNX-SEC-03 | code cited, no passed test named: needs: other platform, owner action, live service | named passed tests=0 | cited files found=1/1
 UNX-SEC-04 | documents or data only | named passed tests=0 | cited files found=1/1
 UNX-SEC-05 | no file or test identified | named passed tests=0 | cited files found=0/0
 UNX-SEC-06 | documents or data only | named passed tests=0 | cited files found=1/1

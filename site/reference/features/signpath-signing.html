@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SignPath signing of the Windows installer · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="SignPath signing of the Windows installer">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">56</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/signpath-signing.html" aria-current="page">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>SignPath signing of the Windows installer</span></p>
+<article class="content prose">
+<h1 id="signpath-signing-of-the-windows-installer">SignPath signing of the Windows installer</h1>
+<p>Added 2026-11-24 (desktop plan section 10.4; owner's choice of SignPath Foundation for free public releases). Status:
+<strong>prepared, not active.</strong> It needs a public repository, an accepted SignPath Foundation application and the owner's
+settings in GitHub and SignPath (see <a href="#what-only-the-owner-can-do">What only the owner can do</a>).</p>
+<h2 id="1-overview">1. Overview</h2>
+<p>A self-signed installer shows &quot;Unknown publisher&quot; on every computer but the owner's. SignPath Foundation lends
+open-source projects a code-signing certificate issued to &quot;SignPath Foundation&quot; at no cost, on two conditions that
+matter here: the files must be built from the public source by a CI system SignPath can check, and a person must
+approve every release. This feature adds that path for NEXUS Desktop's Windows MSI installer:</p>
+<ul>
+<li>a job <code>windows-signpath</code> in <code>.github/workflows/claude-desktop.yml</code> that builds the MSI unsigned, sends it to
+SignPath, waits for the signed MSI and checks it;</li>
+<li>the SignPath artifact configuration, kept in the repository at <code>claude-rust/signpath/artifact-configuration.xml</code>
+(<a href="../files/signpath-artifact-configuration.html">file page</a>);</li>
+<li><code>claude-rust/scripts/external-signing.mjs</code> (<a href="../commands/external-signing.html">command page</a>), which checks what
+came back and writes a truthful <code>package-manifest.json</code> and <code>SHA256SUMS</code>;</li>
+<li>a Windows version resource for <code>nexus-proxy.exe</code> and <code>nexus-runtime.exe</code> (<code>scripts/build/windows_version_resource.rs</code>,
+used by each crate's <code>build.rs</code>), because SignPath signs only programs whose product name and version match;</li>
+<li>the &quot;Code signing policy&quot; section in the top-level <code>README.md</code> and an application draft,
+<a href="../release/signpath-application.html"><code>docs/release/signpath-application.md</code></a>.</li>
+</ul>
+<p>The local signing methods (<a href="../commands/claude-rust-package.html"><code>claude-rust-package.md</code></a>, self-signed and FIDO-locked
+key) are unchanged and remain the way to sign builds made on the owner's PC.</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/9ded2945f55200ff-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/9ded2945f55200ff-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/9ded2945f55200ff-light.svg" title="Open the diagram at full size"><img src="../../diagrams/9ded2945f55200ff-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<ol>
+<li><strong>Version.</strong> <code>external-signing.mjs version</code> reads <code>claude-rust/Cargo.toml</code> <code>[workspace.package] version</code>
+(x.y.z only). A tag run must be on <code>desktop-v&lt;that version&gt;</code>. The version is exported as
+<code>NEXUS_PRODUCT_VERSION</code>, so the service programs carry the same product version as the app.</li>
+<li><strong>Build.</strong> The services are built with their version resource, then <code>package.mjs --bundles msi --services target/release</code> builds the MSI without any signing setting.</li>
+<li><strong>Submit.</strong> <code>actions/upload-artifact</code> stores the MSI (zipped, kept one day) and returns its artifact id; the
+SignPath action (<code>signpath/github-action-submit-signing-request</code>, v3.2, pinned to commit
+<code>a2c5b60d9c75f073142b653c354b632eedce097b</code>) submits it. A tag run uses the release-signing policy; a manual run
+uses the test-signing policy.</li>
+<li><strong>Sign.</strong> SignPath checks the run's origin, waits for an approver when the policy asks for one (the job waits up
+to two hours), then signs inside out according to the artifact configuration. The bundled MCP gateway
+(<code>gateway/nexus-gateway.exe</code>) is a Node.js single executable; SignPath's terms say upstream binaries must not be
+signed with the project's certificate, so it is left unsigned.</li>
+<li><strong>Check.</strong> <code>external-signing.mjs verify</code> unpacks the unsigned and the signed MSI with an administrative install
+(<code>msiexec /a</code>, files only), and requires:
+<ul>
+<li>the MSI and each of the three programs: status Valid, a timestamp, signer common name exactly
+<code>SIGNPATH_PUBLISHER</code> (and the pinned thumbprint when <code>SIGNPATH_CERT_THUMBPRINT</code> is set), not self-issued;</li>
+<li>the three programs: product name <code>NEXUS Desktop</code>, product version = the build's version;</li>
+<li>the same file list in both, the three programs changed (signed), every other file byte-identical, and the
+gateway unchanged;</li>
+<li>the same installer database (every table exported and compared, so custom actions, registry rows, sequences and
+embedded binaries cannot change), apart from the signature tables and the signed programs' file sizes.
+Each MSI is copied into a private folder and hashed before any check, and only that copy is used.
+It then writes the signed MSI, the SBOM, a new <code>package-manifest.json</code> (<code>&quot;signed&quot;: true</code>, <code>&quot;selfSigned&quot;: false</code>,
+a <code>signing</code> record, one <code>signatures</code> entry per checked file, <code>unsignedContents</code>, the signed hashes of the two
+service programs in <code>resources</code> and <code>services</code>, and <code>unsignedSha256</code> wherever a hash changed) and <code>SHA256SUMS</code>.</li>
+</ul>
+</li>
+<li><strong>Keep.</strong> The result is kept as the workflow artifact <code>claude-desktop-windows-signed</code> for 14 days. A test-signed
+run is kept as <code>claude-desktop-windows-TEST-SIGNED-not-for-release</code>, and its manifest says <code>&quot;signed&quot;: false</code>,
+<code>&quot;testSigned&quot;: true</code>. Publishing a GitHub release stays a manual step.</li>
+</ol>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<p><strong>Threat model (STRIDE, short).</strong> Assets: SignPath Foundation's certificate (through our API token) and the users who
+trust a signed installer. Attacker inputs: a pull request that changes build scripts or the workflow, a stolen API
+token, a compromised third-party action, and whatever the signing service returns.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A fork or pull request gets a signed build</td>
+<td>The workflow runs only on <code>workflow_dispatch</code> and <code>desktop-v*</code> tags, never on pull requests; the job runs only when <code>SIGNPATH_ENABLED</code> is <code>true</code>.</td>
+<td>NIST SP 800-53 AC-6, CWE-284</td>
+</tr>
+<tr>
+<td>The API token leaks or is used by any run</td>
+<td>It is a secret of the <code>signpath</code> environment with required reviewers and a deployment rule (tags <code>desktop-v*</code> and <code>main</code>), used only in the SignPath step; the SignPath CI user has only the submitter role.</td>
+<td>NIST IA-5, AC-6; CWE-522</td>
+</tr>
+<tr>
+<td>Something not built from the public source is signed</td>
+<td>SignPath's origin verification (repository, branch, commit, GitHub-hosted runner) and a manual approval of every release request; build scripts and CI files are reviewed like code.</td>
+<td>SignPath Foundation terms; NIST SP 800-218 PS.2</td>
+</tr>
+<tr>
+<td>A different program is signed, or one is skipped</td>
+<td>The artifact configuration names each program; every path must match exactly one file; product name and version restrictions.</td>
+<td>CWE-345</td>
+</tr>
+<tr>
+<td>The service returns something else</td>
+<td><code>verify</code> refuses anything but Valid, timestamped signatures by the exact publisher, compares the unpacked files and the exported installer database, and refuses added, removed or changed files, tables or rows.</td>
+<td>CWE-347, CWE-345, CWE-494</td>
+</tr>
+<tr>
+<td>The file checked is not the file kept</td>
+<td>Each MSI is copied to a private folder and hashed first; checks and the output use only that copy.</td>
+<td>CWE-367</td>
+</tr>
+<tr>
+<td>A look-alike publisher name</td>
+<td>The common name is parsed as one value (quoted commas do not split it) and compared exactly; an optional thumbprint pin.</td>
+<td>CWE-295</td>
+</tr>
+<tr>
+<td>A moved tag in an action</td>
+<td>Every action, including SignPath's, is pinned to a full commit SHA.</td>
+<td>SLSA, NIST SP 800-161, CWE-829</td>
+</tr>
+<tr>
+<td>Script injection through settings</td>
+<td><code>vars</code> reach scripts only through <code>env</code>; the version is checked to be x.y.z; the version resource escapes its strings.</td>
+<td>CWE-78, CWE-94</td>
+</tr>
+<tr>
+<td>A stale update signature</td>
+<td>Builds with update packages are refused by <code>verify</code> (their minisign <code>.sig</code> would not match the signed MSI).</td>
+<td>CWE-347</td>
+</tr>
+<tr>
+<td>Signed files that cannot be traced</td>
+<td>The manifest records the publisher, thumbprints, each file's status and both the unsigned and signed hashes.</td>
+<td>NIST AU-10</td>
+</tr>
+</tbody>
+</table></div>
+<p>Writing this code does not make the project SignPath-approved or compliant with any standard; SignPath decides on
+the application, and formal compliance needs an assessment.</p>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<h3 id="what-only-the-owner-can-do">What only the owner can do</h3>
+<ol>
+<li><strong>Make the repository public</strong> (GitHub &gt; Settings &gt; General &gt; Danger Zone &gt; Change visibility). SignPath
+Foundation signs only open-source projects with public source, and origin verification needs the public build.
+Before doing so, check that nothing private is in the history; the HistoryTest archive is redacted, but the
+repository also holds planning documents (<code>*.docx</code>, <code>*.pdf</code>, <code>chatlogs.md</code>) worth reviewing first.</li>
+<li><strong>Turn on two-factor authentication</strong> for GitHub and, later, SignPath (required by the terms).</li>
+<li><strong>Publish a first release</strong> of NEXUS Desktop (unsigned) on GitHub Releases, with a download page that describes
+what the program does and links the &quot;Code signing policy&quot; (the terms require the project to be released and
+documented already).</li>
+<li><strong>Apply</strong> at <a href="https://signpath.org/apply" rel="noopener noreferrer" class="ext">https://signpath.org/apply</a> using <a href="../release/signpath-application.html"><code>docs/release/signpath-application.md</code></a>.
+SignPath asks for public references showing the project's reputation; a new project may be asked for more or
+declined.</li>
+<li><strong>In SignPath, once accepted:</strong> create the project, a CI user with the submitter role (its API token goes to
+GitHub only), the GitHub trusted build system, an artifact configuration with the content of
+<code>claude-rust/signpath/artifact-configuration.xml</code>, a <code>test-signing</code> and a <code>release-signing</code> policy (release:
+approval by the owner, allowed branch <code>main</code> and tags <code>desktop-v*</code>).</li>
+<li><strong>In GitHub</strong> (Settings &gt; Environments &gt; New environment <code>signpath</code>): required reviewer = the owner, deployment
+branches and tags = <code>main</code> and <code>desktop-v*</code>, secret <code>SIGNPATH_API_TOKEN</code>. Then repository variables (Settings &gt;
+Secrets and variables &gt; Actions &gt; Variables):</li>
+</ol>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Example</th>
+<th>Required</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SIGNPATH_ENABLED</code></td>
+<td><code>true</code></td>
+<td>yes</td>
+<td>Turns the job on; anything else leaves it off.</td>
+</tr>
+<tr>
+<td><code>SIGNPATH_ORGANIZATION_ID</code></td>
+<td>a UUID from SignPath</td>
+<td>yes</td>
+<td>SignPath organization.</td>
+</tr>
+<tr>
+<td><code>SIGNPATH_PROJECT_SLUG</code></td>
+<td><code>nexus-desktop</code></td>
+<td>yes</td>
+<td>SignPath project.</td>
+</tr>
+<tr>
+<td><code>SIGNPATH_RELEASE_POLICY_SLUG</code></td>
+<td><code>release-signing</code></td>
+<td>yes</td>
+<td>Policy for tag runs.</td>
+</tr>
+<tr>
+<td><code>SIGNPATH_TEST_POLICY_SLUG</code></td>
+<td><code>test-signing</code></td>
+<td>yes</td>
+<td>Policy for manual runs.</td>
+</tr>
+<tr>
+<td><code>SIGNPATH_ARTIFACT_CONFIGURATION_SLUG</code></td>
+<td><code>msi</code></td>
+<td>yes</td>
+<td>Which artifact configuration (the one made from <code>artifact-configuration.xml</code>).</td>
+</tr>
+<tr>
+<td><code>SIGNPATH_PUBLISHER</code></td>
+<td><code>SignPath Foundation</code></td>
+<td>yes for tag runs</td>
+<td>Expected signer common name; read it from the certificate SignPath shows.</td>
+</tr>
+<tr>
+<td><code>SIGNPATH_CERT_THUMBPRINT</code></td>
+<td>40 hex</td>
+<td>no</td>
+<td>Pins the release certificate; update it when SignPath renews the certificate.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="running-it">Running it</h3>
+<ul>
+<li><strong>Test run:</strong> Actions &gt; &quot;claude-desktop installers&quot; &gt; Run workflow (on <code>main</code>). The <code>windows-signpath</code> job asks the
+environment reviewer to approve, builds, submits under the test policy and keeps a <code>TEST-SIGNED-not-for-release</code>
+artifact. Use it to check the artifact configuration's paths and the version restrictions.</li>
+<li><strong>Release:</strong> set the version in <code>claude-rust/Cargo.toml</code> and the root <code>Cargo.toml</code> if needed, merge, then push the
+tag <code>desktop-v&lt;version&gt;</code>. Approve the job in GitHub, then the signing request in SignPath. Download
+<code>claude-desktop-windows-signed</code>, check it with <code>sha256sum -c SHA256SUMS</code> (or <code>Get-FileHash</code>), and attach the MSI,
+SBOM, manifest and <code>SHA256SUMS</code> to the GitHub release.</li>
+</ul>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Version</th>
+<th>Purpose</th>
+<th>CVE check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>signpath/github-action-submit-signing-request</code></td>
+<td>v3.2, commit <code>a2c5b60d9c75f073142b653c354b632eedce097b</code> (2026-11-20)</td>
+<td>Submits the request, waits, downloads the result. Runs on Node 24 inside the runner.</td>
+<td>OSV (which carries the GitHub Advisory Database's GitHub Actions entries) queried 2026-11-24 under both spellings of the name: no advisory. The libraries bundled inside its <code>index.js</code> were not scanned separately. v3.2 only shortened the polling interval against v3.1 (SignPath changelog; <code>git diff v3.1 v3.2</code>). It is four days old; v3.1 (2026-11-18) is the fallback.</td>
+</tr>
+<tr>
+<td>msiexec, Windows PowerShell 5.1</td>
+<td>part of Windows Server 2025</td>
+<td>Unpacking and reading signatures</td>
+<td>Covered by Windows updates on the GitHub-hosted image.</td>
+</tr>
+<tr>
+<td>rc.exe</td>
+<td>Windows SDK on the runner</td>
+<td>Compiles the version resource</td>
+<td>Same.</td>
+</tr>
+</tbody>
+</table></div>
+<p>No new npm or crate dependency: <code>external-signing.mjs</code> uses Node.js built-ins, the version resource uses the Rust
+standard library.</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li><strong>Only the MSI is signed.</strong> SignPath can sign inside MSI files but not inside NSIS installers, so the NSIS installer
+of the <code>windows</code> job stays unsigned. Signing it would need a second round (sign the programs, then bundle them with
+<code>tauri bundle --no-binary-patching</code>), not built yet.</li>
+<li><strong>The gateway program is unsigned</strong> inside the signed MSI. SignPath's terms allow unsigned upstream binaries in a
+signed package today but say this may change. Ask SignPath (see the application draft) whether the Node.js single
+executable may be signed as the project's own program.</li>
+<li><strong>Paths inside the MSI</strong> (<code>**/nexus-desktop.exe</code> and so on) follow SignPath's documented wildcard rules. A real build
+on the owner's PC (2026-11-24, <code>external-signing.mjs inspect</code>) has the programs at <code>PFiles/NEXUS Desktop/...</code>,
+each once, with product name <code>NEXUS Desktop</code> and version 0.1.0, and summary subject <code>NEXUS Desktop</code>, author
+<code>NEXUS Engine</code>; whether SignPath reads the paths the same way is confirmed only by the first test-signing run.</li>
+<li><strong>Not compared after signing:</strong> the MSI's summary information and the embedded cabinet as a stream (its files are
+compared one by one).</li>
+<li><strong>The version resource of the service programs</strong> was built on the owner's PC (2026-11-24): both programs report
+product name <code>NEXUS Desktop</code>, version 0.1.0 and their own file name. The CI runner's build is first checked by the
+first SignPath run.</li>
+<li><strong>Update packages are refused.</strong> In-app updates (minisign) in CI need the owner's update key and a re-signing step
+after Authenticode; until then a signed build has no update package.</li>
+<li><strong>Reputation.</strong> SignPath Foundation may ask for more public references or decline; SmartScreen reputation for a new
+certificate also takes time to build. The certificate type (OV or EV) is not stated by SignPath Foundation.</li>
+<li><strong>Publisher name.</strong> Signed files show &quot;SignPath Foundation&quot;, not the project's name.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The job does not appear</td>
+<td><code>SIGNPATH_ENABLED</code> is not <code>true</code>.</td>
+</tr>
+<tr>
+<td><code>tag desktop-v… is not desktop-v&lt;version&gt;</code></td>
+<td>The tag and <code>claude-rust/Cargo.toml</code> disagree; fix one and push a new tag.</td>
+</tr>
+<tr>
+<td>SignPath: origin verification failed</td>
+<td>Run from <code>main</code> or a <code>desktop-v*</code> tag, on a GitHub-hosted runner; check the trusted build system in SignPath.</td>
+</tr>
+<tr>
+<td>SignPath: a path matched 0 files</td>
+<td>The MSI layout differs from the artifact configuration; look at the request's file list in SignPath and change the path in <code>artifact-configuration.xml</code> through a pull request.</td>
+</tr>
+<tr>
+<td>SignPath: product version does not match</td>
+<td>A program lacks the version resource (rc.exe not found when building) or has another version; check the build log for the <code>rc.exe ... not found</code> warning.</td>
+</tr>
+<tr>
+<td><code>the signature is UnknownError, not Valid</code></td>
+<td>A test-signing result was checked as a release, or the root is not trusted on the runner.</td>
+</tr>
+<tr>
+<td><code>signed by &quot;…&quot;, not &quot;SignPath Foundation&quot;</code></td>
+<td><code>SIGNPATH_PUBLISHER</code> does not match the certificate's common name.</td>
+</tr>
+<tr>
+<td><code>programs that should have been signed are unchanged</code></td>
+<td>The artifact configuration does not sign that program.</td>
+</tr>
+<tr>
+<td><code>the build has update packages</code></td>
+<td>Remove the updater settings for this job (re-signing is not supported yet).</td>
+</tr>
+<tr>
+<td>The step waits until it times out</td>
+<td>Nobody approved the request in SignPath within two hours; run again.</td>
+</tr>
+<tr>
+<td><code>set SIGNPATH_RELEASE_POLICY_SLUG and SIGNPATH_PUBLISHER</code></td>
+<td>A tag run is missing a release setting; add the repository variable.</td>
+</tr>
+<tr>
+<td><code>the installer database differs: …</code></td>
+<td>The returned MSI's tables differ from the build's; do not use it, and look at the named tables.</td>
+</tr>
+<tr>
+<td><code>msiexec /a failed …</code></td>
+<td>The end of msiexec's log is printed above the message; error 1618 means another installation was running, so run again.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li>Cloud, unit tests: packaging scripts with <code>external-signing.mjs</code> 27 of 27 (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_192646Z_claude-rust_1dcb0b2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_192646Z_claude-rust_1dcb0b2</code></a>, again after the PC fix
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_193846Z_claude-rust_5ed70c8/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_193846Z_claude-rust_5ed70c8</code></a>); version-resource code 3 of 3 (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_192646Z_proxy_1dcb0b2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_192646Z_proxy_1dcb0b2</code></a>).</li>
+<li>Owner's PC, partial (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_192824Z_claude-rust_1dcb0b2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_192824Z_claude-rust_1dcb0b2</code></a>): version resources correct on both service programs, unsigned MSI built,
+<code>inspect</code> read its layout and summary information, the database export is repeatable; one test expected POSIX
+paths (fixed in 5ed70c8).</li>
+<li>Scans: OSV for the SignPath action <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_192745Z_security-scan_1dcb0b2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_192745Z_security-scan_1dcb0b2</code></a>; hidden characters, gitleaks, ignore list, archive check
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_192715Z_security-scan_1dcb0b2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_192715Z_security-scan_1dcb0b2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_192715Z_security-scan_1dcb0b2-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_192715Z_security-scan_1dcb0b2-2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_192716Z_security-scan_1dcb0b2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_192716Z_security-scan_1dcb0b2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_192731Z_history-test_1dcb0b2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_192731Z_history-test_1dcb0b2</code></a>.</li>
+<li>Not yet run: the job itself and <code>verify</code> on a really signed MSI (both need the owner's SignPath setup).</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/signpath-signing.md"><code>docs/features/signpath-signing.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/serving-runtime.html"><span>Previous</span>Serving runtime</a><a class="pager-next" href="../../reference/features/sweep-modes.html"><span>Next</span>Sweep modes and configurable retrieval</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l3"><a href="#what-only-the-owner-can-do">What only the owner can do</a></li><li class="toc-l3"><a href="#running-it">Running it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

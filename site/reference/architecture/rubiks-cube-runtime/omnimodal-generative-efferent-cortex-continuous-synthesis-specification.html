@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>05: Omnimodal Generative Efferent Cortex (OGEC) &amp; Unified Media Synthesis Specification · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="05: Omnimodal Generative Efferent Cortex (OGEC) &amp; Unified Media Synthesis Specification">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script src="../../../assets/theme.js"></script>
+</head>
+<body data-root="../../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../../learn/index.html">Learn</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Examples</a><a href="../../../lab/index.html">Visual Lab</a><a href="../../../api/index.html">API</a><a href="../../../reference/index.html" aria-current="true">Reference</a><a href="../../../roadmap/index.html">Roadmap</a><a href="../../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../../reference/files/index.html">Files and formats (22)</a>
+<details class="side-group" open><summary>Architecture <span class="count">6</span></summary><ul><li><a href="../../../reference/architecture/index.html">Architecture: overview</a></li><li><a href="../../../reference/architecture/chat-template-and-tool-call-rendering.html">Decision record</a></li><li><a href="../../../reference/architecture/claude-desktop-redesign-plan.html">NEXUS Desktop redesign plan</a></li><li><a href="../../../reference/architecture/p2p-ai-universal-sandbox-and-flows.html">NEXUS Engine and the P2P-AI universal sandbox, per-OS copies an…</a></li><li><a href="../../../reference/architecture/p2p-ai-porting-and-orchestration-plan.html">P2P-AI Porting, Bundling &amp; Unified Desktop Orchestration Plan</a></li><li><a href="../../../reference/architecture/network-training-design.html">Passive training and opt-in public network training</a></li></ul></details>
+<details class="side-group" open><summary>Architecture / rubiks cube runtime <span class="count">8</span></summary><ul><li><a href="../../../reference/architecture/rubiks-cube-runtime/01-rubiks-cube-execution-architecture.html">01: Rubik's Cube Dynamic Tensor Slicing &amp; Cyclic Execution Arch…</a></li><li><a href="../../../reference/architecture/rubiks-cube-runtime/02-nexus-engine-integration-blueprint.html">02: nexus-engine Integration Blueprint &amp; Runtime Specification</a></li><li><a href="../../../reference/architecture/rubiks-cube-runtime/03-evolutionary-roadmap-and-topologies.html">03: Evolutionary Roadmap &amp; Advanced Cube Topologies</a></li><li><a href="../../../reference/architecture/rubiks-cube-runtime/nexus-neuro-synaptic-omnimodal-runtime-nxn-format-specification.html">04: The Nexus Neuro-Synaptic Runtime (NNSR) &amp; .nxn Model Format…</a></li><li><a href="../../../reference/architecture/rubiks-cube-runtime/omnimodal-generative-efferent-cortex-continuous-synthesis-specification.html" aria-current="page">05: Omnimodal Generative Efferent Cortex (OGEC) &amp; Unified Media…</a></li><li><a href="../../../reference/architecture/rubiks-cube-runtime/rubik-s-cube-execution-architecture-tensor-slicing-theory.html">Architecture Specification</a></li><li><a href="../../../reference/architecture/rubiks-cube-runtime/nexus-engine-integration-blueprint-core-algorithms.html">Engineering Blueprint</a></li><li><a href="../../../reference/architecture/rubiks-cube-runtime/evolutionary-roadmap-advanced-cube-topologies.html">Evolutionary Roadmap</a></li></ul></details>
+<a class="side-link" href="../../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../../reference/architecture/index.html">Architecture</a><span class="sep">/</span><span>05: Omnimodal Generative Efferent Cortex (OGEC) &amp; Unified Media Synthesis Specification</span></p>
+<article class="content prose">
+<h1 id="05-omnimodal-generative-efferent-cortex-ogec--unified-media-synthesis-specification">05: Omnimodal Generative Efferent Cortex (OGEC) &amp; Unified Media Synthesis Specification</h1>
+<p><strong>Target Repository:</strong> <code>Shatoshinakamoto/nexus-engine</code><br>
+<strong>Recommended Location:</strong> <code>docs/architecture/rubiks-cube-runtime/05_OMNIMODAL_GENERATIVE_EFFERENT_CORTEX_AND_SYNTHESIS.md</code><br>
+<strong>Foundation Layers:</strong> Rubik's Cube Dynamic Tensor Slicing (<code>01</code>–<code>03</code>) + <strong>NNSR</strong> (Nexus Neuro-Synaptic Runtime) + <strong>NNSC</strong> (<code>.nxn</code> Nexus Neuro-Synaptic Container) (<code>04</code>)<br>
+<strong>Core Thesis:</strong> Enabling a single resident model inside <code>nexus-engine</code> to natively synthesize <strong>high-fidelity Video, Images, Audio/Voice, and Text/Actions</strong> concurrently from the same shared cortical workspace—using <strong>Sparse Predictive Flow-Matching, Spiking Neural Codecs, and Zero-Copy Slice Recycling</strong> rather than bloated separate diffusion/vocoder pipelines.</p>
+<hr>
+<h2 id="1-architectural-shift-from-discrete-token-decoders-to-continuous-efferent-synthesis">1. Architectural Shift: From Discrete Token Decoders to Continuous Efferent Synthesis</h2>
+<h3 id="11-why-traditional-multimodal-generation-fails-on-consumer--edge-hardware">1.1 Why Traditional Multimodal Generation Fails on Consumer &amp; Edge Hardware</h3>
+<p>In current AI systems, generating text, images, audio, and video requires chaining disconnected heavy models:</p>
+<ul>
+<li><strong>Text:</strong> Autoregressive Transformer (<code>7B–70B</code> params)</li>
+<li><strong>Images:</strong> Separate Latent Diffusion / DiT Transformer (<code>2B–12B</code> params) + Heavy VAE Decoder</li>
+<li><strong>Video:</strong> Massive 3D Spatio-Temporal Diffusion Model (<code>5B–30B</code> params) re-denoising every pixel across every frame</li>
+<li><strong>Audio/Voice:</strong> Separate AR Acoustic Token Model + Neural Vocoder (<code>HiFi-GAN</code> / <code>EnCodec</code>)</li>
+</ul>
+<p>Running these simultaneously multiplies RAM/VRAM by <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mo>×</mo><mtext>–</mtext><mn>6</mn><mo>×</mo></mrow><annotation encoding="application/x-tex">4\times–6\times</annotation></semantics></math></span> and introduces massive serialization latency between modalities.</p>
+<h3 id="12-the-nexus-efferent-cortex-solution">1.2 The Nexus Efferent Cortex Solution</h3>
+<p>In the biological brain, the <strong>Association Cortex</strong> forms a unified semantic/spatio-temporal representation (an intent, scene, melody, or spoken thought) and projects efferent action potentials down to specialized <strong>Motor &amp; Sensory Synthesis Cortices</strong> (Broca's area / vocal tract motor control, visual imagery pathways, motor execution) in real time.</p>
+<p>Scaffolding directly onto the <strong>NNSR</strong> and <strong>NNSC (<code>.nxn</code>)</strong>, <code>nexus-engine</code> introduces the <strong>Omnimodal Generative Efferent Cortex (OGEC)</strong>:</p>
+<ol>
+<li><strong>Unified Latent-Spike Workspace:</strong> The shared Rubik's Cube weight lattice generates compact <strong>Intent &amp; Spatio-Temporal State Vectors (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Z</mi><mtext>assoc</mtext></msub></mrow><annotation encoding="application/x-tex">Z_{\text{assoc}}</annotation></semantics></math></span>)</strong> once.</li>
+<li><strong>Modality-Specific Efferent Motor Columns:</strong> Lightweight, memory-mapped <code>.nxn</code> synthesis columns project <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Z</mi><mtext>assoc</mtext></msub></mrow><annotation encoding="application/x-tex">Z_{\text{assoc}}</annotation></semantics></math></span> directly into <strong>Image Latents</strong>, <strong>Temporal Video Deltas</strong>, <strong>Acoustic Waveform Spikes</strong>, or <strong>Text Tokens</strong> on demand.</li>
+<li><strong>Zero-Waste Predictive Synthesis:</strong> Instead of running 50 dense diffusion steps over an entire image or video frame, OGEC uses <strong>Rectified Flow-Matching (1–4 steps)</strong> combined with <strong>Predictive Coding Delta Masks</strong>—computing <strong>0 FLOPs</strong> on static backgrounds, silent audio intervals, and unchanged spatial patches.</li>
+</ol>
+<hr>
+<h2 id="2-end-to-end-omnimodal-generation-flow-diagram">2. End-to-End Omnimodal Generation Flow Diagram</h2>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">====================================================================================================
+       NEXUS OMNIMODAL GENERATIVE EFFERENT CORTEX (OGEC) — BUILT ON NNSR &amp; NNSC (.nxn)
+====================================================================================================
+
+  [ ASSOCIATION CORTEX (Shared Rubik's Cube Stationary Weight Lattice) ]
+   * Unified Semantic, Spatial, Temporal &amp; Causal Reasoning State (Z_assoc)
+   * Emits Efferent Spike Triggers + Modality Routing Headers to Thalamus
+                                         │
+                                         ▼
+┌──────────────────────────────────────────────────────────────────────────────────────────────────┐
+│  EFFERENT THALAMIC DISPATCHER (Zero-Copy Slice Binder &amp; Salience Arbiter)                        │
+│   * Reads Efferent Modality Flags: [ TEXT | IMAGE | VIDEO | AUDIO | TOOL ]                       │
+│   * Binds active Rubik's Cube X/Z Slices ONLY to triggered Efferent Motor Columns                │
+│   * Unselected Modalities stay cold in mmap (0 RAM/VRAM overhead, 0 Compute Cycles)              │
+└───────┬────────────────────┬────────────────────┬────────────────────┬───────────────────────────┘
+        │                    │                    │                    │
+        ▼                    ▼                    ▼                    ▼
+┌───────────────┐  ┌───────────────────┐  ┌───────────────────┐  ┌───────────────────────┐
+│ LINGUISTIC    │  │ VISUAL / SPATIAL  │  │ TEMPORAL VIDEO    │  │ ACOUSTIC / VOCAL      │
+│ MOTOR COLUMN  │  │ EFFERENT COLUMN   │  │ DELTA COLUMN      │  │ EFFERENT COLUMN       │
+├───────────────┤  ├───────────────────┤  ├───────────────────┤  ├───────────────────────┤
+│ * Discrete    │  │ * Sparse Rectified│  │ * Predictive Flow │  │ * Streaming Spike-    │
+│   Vocabulary  │  │   Flow-Matching   │  │   Warping + Delta │  │   Codec Synthesis     │
+│   Projection  │  │   (1–4 Steps)     │  │   Inpainting      │  │   (24kHz/48kHz PCM)   │
+│ * Direct      │  │ * Salience-Gated  │  │ * Skips Static BG │  │ * Real-Time Prosody &amp; │
+│   Token Out   │  │   Patch Refinement│  │   Patches (0 FLOP)│  │   Full-Duplex Barge-In│
+└───────┬───────┘  └─────────┬─────────┘  └─────────┬─────────┘  └───────────┬───────────┘
+        │                    │                      │                        │
+        ▼                    ▼                      ▼                        ▼
+  [Text Stream]      [Zero-Copy Image]     [Streaming Video]        [Low-Latency Audio]
+                     [Tile Ring Buffer]    [Frame Delta Bus]        [Ring Output Buffer]</code></pre></div>
+<hr>
+<h2 id="3-modality-specific-synthesis-mechanics-zero-waste-algorithms">3. Modality-Specific Synthesis Mechanics (Zero-Waste Algorithms)</h2>
+<h3 id="31-image-synthesis-salience-gated-sparse-flow-matching">3.1 Image Synthesis: Salience-Gated Sparse Flow-Matching</h3>
+<p>Instead of heavy 30–50 step DDPM diffusion across all latent patches:</p>
+<ul>
+<li><strong>1–4 Step Rectified Flow:</strong> The Visual Efferent Column learns straight-line velocity trajectories <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mi>θ</mi></msub><mo stretchy="false">(</mo><msub><mi>x</mi><mi>t</mi></msub><mo separator="true">,</mo><mi>t</mi><mo separator="true">,</mo><msub><mi>Z</mi><mtext>assoc</mtext></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">v_\theta(x_t, t, Z_{\text{assoc}})</annotation></semantics></math></span> from Gaussian noise <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">x_0</annotation></semantics></math></span> to clean image latents <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">x_1</annotation></semantics></math></span> in <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn></mrow><annotation encoding="application/x-tex">1</annotation></semantics></math></span> to <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn></mrow><annotation encoding="application/x-tex">4</annotation></semantics></math></span> Rubik's Cube slice sweeps.</li>
+<li><strong>Lateral Inhibition Patch Pruning:</strong> During steps <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mn>2</mn></msub><mo>…</mo><msub><mi>t</mi><mn>4</mn></msub></mrow><annotation encoding="application/x-tex">t_2 \dots t_4</annotation></semantics></math></span>, patches whose velocity norm <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">∥</mi><msub><mi>v</mi><mi>θ</mi></msub><mo stretchy="false">(</mo><msub><mi>x</mi><mi>t</mi></msub><mo stretchy="false">)</mo><mo>−</mo><msub><mi>v</mi><mi>θ</mi></msub><mo stretchy="false">(</mo><msub><mi>x</mi><mrow><mi>t</mi><mo>−</mo><mn>1</mn></mrow></msub><mo stretchy="false">)</mo><msub><mi mathvariant="normal">∥</mi><mn>2</mn></msub><mo>&lt;</mo><msub><mi>τ</mi><mtext>vis</mtext></msub></mrow><annotation encoding="application/x-tex">\Vert v_\theta(x_t) - v_\theta(x_{t-1}) \Vert_2 &lt; \tau_{\text{vis}}</annotation></semantics></math></span> (e.g., flat skies, smooth walls) lock early and freeze—concentrating <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>100</mn><mi mathvariant="normal">%</mi></mrow><annotation encoding="application/x-tex">100\%</annotation></semantics></math></span> of compute on high-frequency edges, faces, text, and fine details.</li>
+<li><strong>Tiled Micro-VAE Decoding:</strong> Decodes image latents in cache-resident <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>64</mn><mo>×</mo><mn>64</mn></mrow><annotation encoding="application/x-tex">64 \times 64</annotation></semantics></math></span> spatial tiles directly into the output framebuffer without allocating massive full-resolution intermediate activation tensors.</li>
+</ul>
+<h3 id="32-video-synthesis-predictive-spatio-temporal-delta-synthesis">3.2 Video Synthesis: Predictive Spatio-Temporal Delta Synthesis</h3>
+<p>Generating video by running full image synthesis 24–60 times per second is computationally wasteful because <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>&gt;</mo><mn>85</mn><mi mathvariant="normal">%</mi></mrow><annotation encoding="application/x-tex">&gt;85\%</annotation></semantics></math></span> of pixels remain predictable between consecutive frames <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">F_t</annotation></semantics></math></span> and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub></mrow><annotation encoding="application/x-tex">F_{t+1}</annotation></semantics></math></span>.</p>
+<ul>
+<li><strong>Keyframes vs. Predictive Delta Frames (<code>I-Slice</code> / <code>P-Slice</code>):</strong>
+<ol>
+<li><strong>Anchor Frame ($F_0$):</strong> Synthesized via full Visual Efferent Column sweep.</li>
+<li><strong>Predictive Motion &amp; Surprise Mask (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub></mrow><annotation encoding="application/x-tex">F_{t+1}</annotation></semantics></math></span>):</strong> The Temporal Video Column predicts optical flow / latent shift <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi>F</mi><mo>^</mo></mover><mrow><mi>t</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>=</mo><mi mathvariant="script">W</mi><mo stretchy="false">(</mo><msub><mi>F</mi><mi>t</mi></msub><mo separator="true">,</mo><mi mathvariant="normal">Δ</mi><msub><mi>m</mi><mi>t</mi></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\hat{F}_{t+1} = \mathcal{W}(F_t, \Delta m_t)</annotation></semantics></math></span> using ultra-lightweight motion vectors.</li>
+<li><strong>Spike-Triggered Residual Refinement:</strong> Only latent patches where semantic change or occlusion creates a prediction error <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ϵ</mi><mtext>spatial</mtext></msub><mo>&gt;</mo><msub><mi>τ</mi><mtext>vid</mtext></msub></mrow><annotation encoding="application/x-tex">\epsilon_{\text{spatial}} &gt; \tau_{\text{vid}}</annotation></semantics></math></span> trigger full cortical slice refinement.</li>
+</ol>
+</li>
+<li><strong>Result:</strong> Real-time video generation using roughly the same compute budget as static image generation, synchronized natively with audio and text streams.</li>
+</ul>
+<h3 id="33-audio--voice-synthesis-streaming-spike-codec--prosody-control">3.3 Audio &amp; Voice Synthesis: Streaming Spike-Codec &amp; Prosody Control</h3>
+<ul>
+<li><strong>Continuous Neural Audio Latents:</strong> Rather than generating thousands of slow discrete audio tokens per second, the Acoustic Efferent Column emits compact <strong>25Hz–50Hz Prosody &amp; Spectral Spike Frames</strong> conditioned directly on <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Z</mi><mtext>assoc</mtext></msub></mrow><annotation encoding="application/x-tex">Z_{\text{assoc}}</annotation></semantics></math></span> (capturing emotion, pacing, breath, and speaker identity).</li>
+<li><strong>Myelinated Streaming Vocoder:</strong> A fused, cache-resident causal conv/state-space vocoder converts each 20ms frame directly into PCM waveform samples in <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>&lt;</mo><mn>0.8</mn><mtext>ms</mtext></mrow><annotation encoding="application/x-tex">&lt;0.8\text{ms}</annotation></semantics></math></span> on CPU or GPU.</li>
+<li><strong>Instant Barge-In / Interrupt:</strong> Because audio is synthesized in 20ms slice increments, if the user speaks mid-sentence, the <strong>Thalamic Router</strong> triggers a Safe Mutation Window on the very next 20ms tick—halting speech generation immediately without flushing giant audio buffers.</li>
+</ul>
+<h3 id="34-synchronized-cross-modal-binding-audio-visual-text-lockstep">3.4 Synchronized Cross-Modal Binding (Audio-Visual-Text Lockstep)</h3>
+<p>Because all Efferent Columns pull from the exact same <strong>Temporal Clock Tick</strong> inside the Rubik's Cube scheduler:</p>
+<ul>
+<li>Spoken phonemes in the <strong>Acoustic Column</strong> and lip/facial motion vectors in the <strong>Temporal Video Column</strong> share the exact same <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Z</mi><mtext>assoc</mtext></msub><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">Z_{\text{assoc}}(t)</annotation></semantics></math></span> latent slice—guaranteeing <strong>native lip-sync, sound-effect alignment, and narrated visual storytelling</strong> with zero post-hoc alignment models.</li>
+</ul>
+<hr>
+<h2 id="4-extending-the-nnsc-nxn-file-format-for-generative-media">4. Extending the NNSC (<code>.nxn</code>) File Format for Generative Media</h2>
+<p>To store generative visual, video, and acoustic synthesis weights alongside spiking thresholds and STDP plasticity without bloating base text models, <code>.nxn</code> introduces <strong>Section 7: Efferent Motor &amp; Synthesis Columns</strong> and <strong>Modular External Shard Mounting</strong>.</p>
+<h3 id="41-updated-nxn-binary-layout-v11-omnimodal-generative-extension">4.1 Updated <code>.nxn</code> Binary Layout (<code>v1.1</code> Omnimodal Generative Extension)</h3>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">+-----------------------------------------------------------------------------------+
+| OFFSET   | SIZE    | FIELD NAME              | DESCRIPTION                        |
++-----------------------------------------------------------------------------------+
+| 0x0000   | 8 B     | magic                   | ASCII "NXN\x01\x01\x00\x00\x00"     |
+| 0x0008   | 8 B     | capability_flags        | TEXT | VISION | AUDIO | VIDEO | GEN|
+| ...      | ...     | (Sections 1–6 Header)   | (See 04_NEXUS_NEURO_SYNAPTIC...)   |
+| 0x0050   | 8 B     | efferent_table_offset   | Ptr to Efferent Motor Column Table |
+| 0x0058   | 8 B     | codec_arena_offset      | Ptr to Lightweight Tile/Audio Codecs|
+| 0x0060   | 32 B    | reserved_padding        | 64-byte alignment padding          |
++-----------------------------------------------------------------------------------+
+| SECTIONS 1–6: Cortical Map, Thresholds, Predictors, Myelin, STDP, Base Weights    |
++-----------------------------------------------------------------------------------+
+| SECTION 7: EFFERENT MOTOR COLUMNS (Flow-Matching Velocity, Video Delta, Acoustic) |
+| SECTION 8: MICRO-CODEC ARENA (Tiled Visual Decoder &amp; Causal Streaming Audio Synth)|
++-----------------------------------------------------------------------------------+</code></pre></div>
+<h3 id="42-modular-nxn-shard-mounting-zero-bloat-deployment">4.2 Modular <code>.nxn</code> Shard Mounting (Zero-Bloat Deployment)</h3>
+<p>Users who only need text do not pay the RAM/disk cost of video synthesis, while omnimodal users mount <code>.nxn</code> shards dynamically into the same runtime:</p>
+<ul>
+<li><code>base-core.nxn</code>: Shared Association Cortex + Linguistic Column + STDP Plasticity (<code>100%</code> resident).</li>
+<li><code>efferent-vision.nxn</code>: Visual Flow-Matching Column + Tiled Micro-Decoder (<code>mmap</code> mounted on demand when image/video generation triggers).</li>
+<li><code>efferent-audio.nxn</code>: Streaming Acoustic Column + Causal Vocoder (<code>mmap</code> mounted on demand when voice/audio generation triggers).</li>
+</ul>
+<hr>
+<h2 id="5-memory--compute-efficiency-guarantees-ogec-vs-traditional-pipelines">5. Memory &amp; Compute Efficiency Guarantees (OGEC vs. Traditional Pipelines)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th class="ta-left">Metric</th>
+<th class="ta-left">Traditional Multimodal Stack (LLM + DiT + Video + TTS)</th>
+<th class="ta-left"><code>nexus-engine</code> (NNSR + NNSC <code>.nxn</code> + OGEC)</th>
+<th class="ta-left">Engineering Mechanism</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="ta-left"><strong>Idle Modality Memory Cost</strong></td>
+<td class="ta-left">All models resident in VRAM/RAM simultaneously</td>
+<td class="ta-left"><strong>0 Bytes Active RAM</strong> (<code>mmap</code> cold pages)</td>
+<td class="ta-left">On-demand Efferent Column mounting + <code>MADV_DONTNEED</code>.</td>
+</tr>
+<tr>
+<td class="ta-left"><strong>Image Generation Steps</strong></td>
+<td class="ta-left">25–50 dense full-resolution steps</td>
+<td class="ta-left"><strong>1–4 sparse flow steps</strong> + patch locking</td>
+<td class="ta-left">Rectified Flow-Matching + Lateral Inhibition pruning.</td>
+</tr>
+<tr>
+<td class="ta-left"><strong>Video Generation Compute</strong></td>
+<td class="ta-left"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><msub><mi>N</mi><mtext>frames</mtext></msub><mo>×</mo><mtext>FullFrame</mtext><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(N_{\text{frames}} \times \text{FullFrame})</annotation></semantics></math></span></td>
+<td class="ta-left"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mn>1</mn><mtext> Anchor</mtext><mo>+</mo><mo>∑</mo><mtext>DeltaPatches</mtext><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(1 \text{ Anchor} + \sum \text{DeltaPatches})</annotation></semantics></math></span></td>
+<td class="ta-left">Predictive Coding motion warping + surprise-only refinement.</td>
+</tr>
+<tr>
+<td class="ta-left"><strong>Audio First-Byte Latency</strong></td>
+<td class="ta-left"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>250</mn><mtext>ms–</mtext><mn>1200</mn><mtext>ms</mtext></mrow><annotation encoding="application/x-tex">250\text{ms}–1200\text{ms}</annotation></semantics></math></span> (full sentence/chunk buffering)</td>
+<td class="ta-left"><strong><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>&lt;</mo><mn>15</mn><mtext>ms</mtext></mrow><annotation encoding="application/x-tex">&lt; 15\text{ms}</annotation></semantics></math></span></strong> (single 20ms spike frame)</td>
+<td class="ta-left">Causal myelinated streaming vocoder tied to Rubik's slice tick.</td>
+</tr>
+<tr>
+<td class="ta-left"><strong>Cross-Modal Sync</strong></td>
+<td class="ta-left">Separate post-processing alignment models</td>
+<td class="ta-left"><strong>Native single-clock lockstep</strong></td>
+<td class="ta-left">Shared <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Z</mi><mtext>assoc</mtext></msub><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">Z_{\text{assoc}}(t)</annotation></semantics></math></span> state vector across all efferent slices.</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="6-developer-implementation-roadmap-for-ogec-nexus-engine">6. Developer Implementation Roadmap for OGEC (<code>nexus-engine</code>)</h2>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><strong>Phase A — Unified Efferent Ring Buffers:</strong> Add lock-free zero-copy output rings (<code>ImageTileRing</code>, <code>VideoDeltaRing</code>, <code>AudioPcmRing</code>) alongside <code>TokenOutRing</code> in the <code>nexus-engine</code> runtime I/O layer.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><strong>Phase B — <code>.nxn</code> v1.1 Efferent Header &amp; Dynamic Shard Mounter:</strong> Extend the <code>.nxn</code> parser to load Sections 7 &amp; 8 and support hot-mounting modular <code>efferent-*.nxn</code> shards without interrupting active text sessions.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><strong>Phase C — Streaming Acoustic Efferent Column:</strong> Implement the 25Hz–50Hz latent spike-to-PCM causal vocoder path with Safe Mutation Window barge-in cancellation.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><strong>Phase D — Salience-Gated Visual Flow-Matching Kernel:</strong> Implement 1–4 step rectified flow slice execution with early patch freezing (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">∥</mi><mi mathvariant="normal">Δ</mi><mi>v</mi><msub><mi mathvariant="normal">∥</mi><mn>2</mn></msub><mo>&lt;</mo><msub><mi>τ</mi><mtext>vis</mtext></msub></mrow><annotation encoding="application/x-tex">\Vert \Delta v \Vert_2 &lt; \tau_{\text{vis}}</annotation></semantics></math></span>) and tiled spatial decoding.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><strong>Phase E — Predictive Video Delta Synthesis:</strong> Add optical-flow latent warping and surprise-masked cortical slice refinement for real-time streaming video generation.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md"><code>docs/architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../../reference/architecture/rubiks-cube-runtime/nexus-neuro-synaptic-omnimodal-runtime-nxn-format-specification.html"><span>Previous</span>04: The Nexus Neuro-Synaptic Runtime (NNSR) &amp; .nxn Model Format…</a><a class="pager-next" href="../../../reference/architecture/rubiks-cube-runtime/rubik-s-cube-execution-architecture-tensor-slicing-theory.html"><span>Next</span>Architecture Specification</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-architectural-shift-from-discrete-token-decoders-to-continuous-efferent-synthesis">1. Architectural Shift: From Discrete Token Decoders to Continuous Efferent Synthesis</a></li><li class="toc-l3"><a href="#11-why-traditional-multimodal-generation-fails-on-consumer--edge-hardware">1.1 Why Traditional Multimodal Generation Fails on Consumer &amp; Edge Hardware</a></li><li class="toc-l3"><a href="#12-the-nexus-efferent-cortex-solution">1.2 The Nexus Efferent Cortex Solution</a></li><li class="toc-l2"><a href="#2-end-to-end-omnimodal-generation-flow-diagram">2. End-to-End Omnimodal Generation Flow Diagram</a></li><li class="toc-l2"><a href="#3-modality-specific-synthesis-mechanics-zero-waste-algorithms">3. Modality-Specific Synthesis Mechanics (Zero-Waste Algorithms)</a></li><li class="toc-l3"><a href="#31-image-synthesis-salience-gated-sparse-flow-matching">3.1 Image Synthesis: Salience-Gated Sparse Flow-Matching</a></li><li class="toc-l3"><a href="#32-video-synthesis-predictive-spatio-temporal-delta-synthesis">3.2 Video Synthesis: Predictive Spatio-Temporal Delta Synthesis</a></li><li class="toc-l3"><a href="#33-audio--voice-synthesis-streaming-spike-codec--prosody-control">3.3 Audio &amp; Voice Synthesis: Streaming Spike-Codec &amp; Prosody Control</a></li><li class="toc-l3"><a href="#34-synchronized-cross-modal-binding-audio-visual-text-lockstep">3.4 Synchronized Cross-Modal Binding (Audio-Visual-Text Lockstep)</a></li><li class="toc-l2"><a href="#4-extending-the-nnsc-nxn-file-format-for-generative-media">4. Extending the NNSC (.nxn) File Format for Generative Media</a></li><li class="toc-l3"><a href="#41-updated-nxn-binary-layout-v11-omnimodal-generative-extension">4.1 Updated .nxn Binary Layout (v1.1 Omnimodal Generative Extension)</a></li><li class="toc-l3"><a href="#42-modular-nxn-shard-mounting-zero-bloat-deployment">4.2 Modular .nxn Shard Mounting (Zero-Bloat Deployment)</a></li><li class="toc-l2"><a href="#5-memory--compute-efficiency-guarantees-ogec-vs-traditional-pipelines">5. Memory &amp; Compute Efficiency Guarantees (OGEC vs. Traditional Pipelines)</a></li><li class="toc-l2"><a href="#6-developer-implementation-roadmap-for-ogec-nexus-engine">6. Developer Implementation Roadmap for OGEC (nexus-engine)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../../learn/index.html">Guides</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Example apps</a><a href="../../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../../api/index.html">HTTP API</a><a href="../../../reference/index.html">Documentation</a><a href="../../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../../roadmap/index.html">Roadmap and status</a><a href="../../../reference/project/changelog.html">Changelog</a><a href="../../../gallery/index.html">Screenshots</a><a href="../../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../../assets/site.js"></script>
+</body>
+</html>

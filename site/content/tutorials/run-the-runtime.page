@@ -1,0 +1,96 @@
+---
+title: Start the NEXUS runtime
+description: Build or install the runtime, point it at a folder with a GGUF model, start it, and check it answers.
+group: First steps
+order: 10
+---
+# Start the NEXUS runtime
+
+By the end you will have the NEXUS runtime listening on `http://127.0.0.1:11436` and serving a model you downloaded,
+with no conversion step.
+
+:::plain In plain English
+The runtime is the program that actually runs AI models. It reads model files from one folder, and answers questions
+over HTTP, the same way websites talk to servers. It only listens on your own computer unless you change that.
+:::
+
+::::step Get the runtime
+Build it from the repository (Rust 1.89 or newer, the workspace `rust-version`):
+
+```sh
+git clone https://github.com/Shatoshinakamoto/nexus-engine.git
+cd nexus-engine
+cargo build --release -p nexus-runtime --bin nexus-runtime
+./target/release/nexus-runtime --help
+```
+
+On a 4-core cloud machine the release build took about 6 minutes from a cold cache. The result is one binary
+(about 57 MB) at `target/release/nexus-runtime`.
+::::
+
+::::step Put a model in a folder
+Any GGUF chat model works. This tutorial uses Qwen2.5 0.5B Instruct (about 400 MB at q4_k_m), small enough for any
+laptop:
+
+```text
+~/models/qwen2.5-0.5b-instruct-gguf/
+├── qwen2.5-0.5b-instruct-q4_k_m.gguf
+└── qwen2.5-0.5b-instruct-q8_0.gguf
+```
+
+The runtime's own formats (`.nexus`, `.nxm`) are faster to load and carry signatures; GGUF and Hugging Face
+safetensors folders load directly when **direct loading** is on (next step). See
+[Visual Lab: direct loading](../lab/direct-loading.html) for what happens to each tensor.
+::::
+
+::::step Start it
+```sh
+NEXUS_DIRECT_LOAD=1 ./target/release/nexus-runtime serve --models-dir ~/models/qwen2.5-0.5b-instruct-gguf
+```
+
+You should see:
+
+```text
+[nexus-runtime] listening on http://127.0.0.1:11436 (models_dir=<models>)
+```
+
+| Flag | Default | What it does |
+|---|---|---|
+| `--models-dir` | `./models` | Folder the runtime reads models from. Nothing outside it is opened; links that point outside are refused. |
+| `--host` | `127.0.0.1` | Address to listen on. Keep loopback; other addresses are refused unless a profile allows them (NIST SC-7). |
+| `--port` | `11436` | TCP port. |
+| `--ram-budget-mb` | none | RAM budget for layer tiering on big models. |
+| `NEXUS_DIRECT_LOAD=1` | off | Lets the runtime serve GGUF / safetensors files in the folder without converting them. |
+
+Every subcommand is listed by `nexus-runtime --help`; the [command reference](../reference/index.html) has a page per command.
+::::
+
+::::step Check that it answers
+```live GET runtime /health id=runtime-health
+```
+
+```live GET runtime /v1/models id=runtime-models
+```
+
+Each GGUF file is listed as its own model, named after the file. `nexus_direct.source: "gguf"` says it is served
+through direct loading.
+::::
+
+::::step See the direct-loading settings
+```live GET runtime /v1/nexus/direct-load id=direct-load-settings
+```
+
+`transcode: "q8_0"` means tensor types the native kernels do not run directly (such as q4_k) are converted to q8_0
+in RAM when the model loads; the file on disk is never changed. Changing these settings is a management route
+(`POST`; refused from other origins, and it needs the token when `NEXUS_MANAGEMENT_TOKEN` is set).
+::::
+
+## Troubleshooting
+
+| You see | Do this |
+|---|---|
+| `Address already in use` | Another runtime is running; stop it or use `--port 11446`. |
+| `/v1/models` lists nothing | The folder has no model files the runtime recognises, or direct loading is off for GGUF files. |
+| The first request is slow | The model loads on first use. Later requests reuse it. |
+
+Next: [Your first chat request](first-chat.html).

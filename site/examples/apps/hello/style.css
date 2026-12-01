@@ -1,0 +1,38 @@
+/*
+ * NEXUS example apps: shared look (copied into each app so every folder stands alone).
+ * Purpose: plain, readable styling with no web fonts and no external loads, so the
+ * page works under the strict CSP the site sends (style-src 'self'; CWE-829).
+ * Light and dark follow the visitor's system setting.
+ */
+:root { --bg:#fbfbfa; --fg:#1d1f22; --muted:#5d636b; --line:#d9dcdf; --card:#fff; --accent:#2557d6; --ok:#17803d; --bad:#b42318; --code:#f2f3f5; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#14161a; --fg:#e7e9ec; --muted:#9aa1aa; --line:#2c3037; --card:#1b1e23; --accent:#7aa2ff; --ok:#4cc27a; --bad:#ff7b72; --code:#22262c; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 1.6rem; margin: 0 0 4px; }
+p.lead { color: var(--muted); margin: 0 0 20px; }
+fieldset { border: 1px solid var(--line); border-radius: 10px; background: var(--card); padding: 14px 16px; margin: 0 0 16px; }
+legend { font-weight: 600; padding: 0 6px; }
+label { display: block; font-size: .9rem; color: var(--muted); margin: 8px 0 4px; }
+input, select, textarea, button { font: inherit; color: inherit; }
+input, select, textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+textarea { min-height: 90px; resize: vertical; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+.row > * { flex: 1 1 180px; }
+button { padding: 8px 16px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer; flex: 0 0 auto; }
+button.secondary { background: transparent; color: var(--accent); }
+button:disabled { opacity: .5; cursor: not-allowed; }
+.status { font-size: .9rem; color: var(--muted); margin: 8px 0 0; min-height: 1.4em; }
+.status.ok { color: var(--ok); }
+.status.bad { color: var(--bad); }
+.out { white-space: pre-wrap; word-break: break-word; background: var(--code); border-radius: 8px; padding: 12px; min-height: 3em; margin: 10px 0 0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .9rem; }
+.reply { white-space: pre-wrap; word-break: break-word; border-left: 3px solid var(--accent); padding: 6px 12px; margin: 10px 0 0; min-height: 2em; }
+.inj { color: var(--accent); font-weight: 600; }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; margin: 10px 0 0; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bar { height: 8px; background: var(--accent); border-radius: 4px; }
+small, .muted { color: var(--muted); }
+code { background: var(--code); padding: 1px 4px; border-radius: 4px; font-size: .9em; }

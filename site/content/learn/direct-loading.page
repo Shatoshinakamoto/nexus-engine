@@ -1,0 +1,88 @@
+---
+title: Running GGUF, safetensors, Ollama and LM Studio models directly
+description: How the native runtime opens models in other formats without converting them - zero-copy tensors, one-time transcoding, split sets - and the controls that keep a hostile file harmless.
+group: Model files and formats
+order: 20
+---
+# Running GGUF, safetensors, Ollama and LM Studio models directly
+
+:::plain In plain English
+You probably already have models: GGUF files you downloaded, models installed in Ollama or LM Studio, or a Hugging
+Face folder. NEXUS can run them as they are, in its own engine, without making a converted copy first and without
+starting Ollama or llama.cpp. Where the file's number format is one NEXUS computes with directly, the model is used
+straight from the file; otherwise NEXUS converts those parts once, in memory, when it loads.
+:::
+
+Turn it on with `NEXUS_DIRECT_LOAD=1` (or the desktop setting), then the runtime lists:
+
+| Source | Where it looks | Name you use |
+|---|---|---|
+| GGUF files | directly inside `--models-dir` | the file name without `.gguf`, e.g. `qwen2.5-0.5b-instruct-q4_k_m` |
+| Split GGUF sets (`-00001-of-0000N.gguf`) | `--models-dir` | the set name, once, with the size of all shards |
+| Hugging Face safetensors folders | `--models-dir` | the folder name |
+| Ollama models | `OLLAMA_MODELS` or `~/.ollama/models` | `ollama--qwen2.5--0.5b` |
+| LM Studio models | `LMSTUDIO_MODELS` or `~/.lmstudio/models` | `lmstudio--publisher__repo__file.gguf` |
+
+Our runtime listed both Qwen files as models with `nexus_direct.source: "gguf"`:
+
+```gen transcript id=runtime-models
+```
+
+## What happens to each tensor
+
+```mermaid alt="Direct loading decision per tensor"
+flowchart LR
+    F[(.gguf / safetensors)] --> H[bounds-checked header parse]
+    H --> C[the converter's per-tensor loop]
+    C --> T{tensor type}
+    T -->|F32, F16, Q8_0, Q4_0| Z[zero-copy view of the read-only memory map]
+    T -->|Q4_K_M and other K-quants, IQ4, BF16, MXFP4, fused tensors| X[decode and re-encode once into RAM, Q8_0 by default]
+    Z --> N[NexusFile over regions: mapped files + RAM buffers]
+    X --> N
+    N --> E[NexusEngine: the same code as a converted .nexus]
+```
+
+The direct loader reuses the converter's loop (`compiler::emit_gguf`, `emit_safetensors`) with a different sink, so a
+directly loaded model has the same tensor names, layer graph, tokenizer, chat template and refusals as a converted
+file.
+
+:::math What transcoding costs
+A Q4_K_M weight takes about 4.5 to 5 bits; transcoded to Q8_0 it takes 8.5 bits (34 bytes per 32 weights). For a model with $P$
+parameters in K-quant tensors the RAM cost is about
+
+$$P \times \frac{34}{32}\ \text{bytes} \approx 1.06\,P\ \text{bytes},$$
+
+so a 0.5B model costs about 0.5 GB and a 671B model about 710 GB (about 380 GB with `transcode: "q4_0"`, at
+18 bytes per 32 weights). Neither fits a 96 GB machine, which is why the 671B model runs from a Q4_0 or Q8_0 set
+(zero-copy). Choose `transcode: "q4_0"` to halve the cost at some loss of precision, and
+set `max_transcoded_mb` to refuse a load that would exceed your RAM.
+:::
+
+## Settings
+
+```gen transcript id=direct-load-settings
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `enabled` | off (on with `NEXUS_DIRECT_LOAD=1`) | Serve foreign-format files at all |
+| `transcode` | `q8_0` | Target for types the kernels do not run: `q8_0`, `q4_0` or `f16` |
+| `max_transcoded_mb` | none | Refuse a load whose transcoded bytes would exceed this |
+| `ollama`, `lmstudio` | on | List models from those folders |
+| `verify_ollama_digest` | off | Check an Ollama blob's SHA-256 against its content address before loading |
+
+Changing them is `POST /v1/nexus/direct-load`, a management route (local origins only, plus the token when
+`NEXUS_MANAGEMENT_TOKEN` is set); the desktop asks you to confirm.
+
+## How it is secure
+
+| Threat | Control | Standard |
+|---|---|---|
+| A hostile file makes the reader read out of bounds | Bounds-checked readers; every borrowed range checked when recorded, when the file is built and on every read | CWE-125, CWE-190 |
+| An HTTP model name opens an arbitrary file | Names are matched against the listing and never joined into a path; links pointing outside the folder are neither listed nor loaded | CWE-22, CWE-59 |
+| The file changes between parse and map | The mapped length must equal the parsed length | CWE-367 |
+| Pickle code execution | `.bin` / `.pt` files are never loaded in-process | CWE-502 |
+| A load needs more RAM than the machine has | Optional cap on transcoded bytes, checked before each allocation | CWE-400 |
+
+Animated walk-through: [Visual Lab: direct loading](../lab/direct-loading.html). Full feature page:
+[direct model loading](../reference/features/direct-model-loading.html).

@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXUS Desktop on the native NEXUS runtime: chat, LoRA training, adapters, growth, passive training, .nxu tools and memory budget · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="NEXUS Desktop on the native NEXUS runtime: chat, LoRA training, adapters, growth, passive training, .nxu tools and memory budget">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">56</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html" aria-current="page">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>NEXUS Desktop on the native NEXUS runtime: chat, LoRA training, adapters, growth, passive training, .nxu tools and memory budget</span></p>
+<article class="content prose">
+<h1 id="nexus-desktop-on-the-native-nexus-runtime-chat-lora-training-adapters-growth-passive-training-nxu-tools-and-memory-budget">NEXUS Desktop on the native NEXUS runtime: chat, LoRA training, adapters, growth, passive training, <code>.nxu</code> tools and memory budget</h1>
+<p><em>Added 2026-11-30 (owner request in the &quot;Bring all new features into the desktop app&quot; thread). Code:
+<code>crates/nexus-proxy/src/upstream.rs</code>, <code>crates/nexus-proxy/src/routes/{chat,tags}.rs</code>,
+<code>crates/nexus-runtime/src/lora_job.rs</code>, <code>crates/nexus-runtime/src/native_work.rs</code> (<code>LoraTrain</code>),
+<code>crates/nexus-runtime/src/server/desktop_routes.rs</code>, <code>claude-rust/core/src/{launch,config,endpoints,describe,methods}.rs</code>,
+<code>claude-ui/src/shared/{launch,config,endpoints}.ts</code>, <code>claude-ui/src/views/ModelWorkshop.tsx</code> (Train LoRA).
+Extended the same day with model growth (<code>NativeWork::Grow</code>, <code>POST /v1/nexus/grow/scan</code>, <code>POST /v1/nexus/jobs/grow</code>,
+<code>claude-ui/src/lib/growPlan.ts</code>, Workshop &quot;Grow&quot;), the &quot;Passive training&quot; Workshop step and the runtime memory budget
+in Settings (<code>claude-ui/src/lib/runtimeLoad.ts</code>). Then with the <code>.nxu</code> tools: verify an update against a model
+(<code>POST /v1/nexus/updates/verify</code>) and combine updates (<code>NativeWork::Aggregate</code>, <code>POST /v1/nexus/jobs/aggregate</code>,
+<code>crates/nexus-runtime/src/aggregate_job.rs</code> shared with <code>update aggregate</code>, <code>claude-ui/src/lib/nxuTools.ts</code>, Workshop
+&quot;Updates (.nxu)&quot;).</em></p>
+<h2 id="1-overview">1. Overview</h2>
+<p>Before this change the desktop app could convert models to <code>.nexus</code> but could not <em>use</em> the native runtime the way
+the command line can:</p>
+<ul>
+<li><strong>Chat</strong> only reached Ollama: the proxy had one upstream (<code>--ollama-url</code>), so models served by the native runtime
+never appeared in Chat.</li>
+<li><strong>LoRA training</strong> (<code>nexus-runtime train-lora</code>, NRT-9/NRT-10), <strong>adapters</strong> (<code>run --adapter</code>) and <strong><code>.nxu</code>
+inspection</strong> (<code>update inspect</code>) were command-line only.</li>
+</ul>
+<p>Now:</p>
+<ul>
+<li>The proxy has an optional second upstream, the native runtime (<code>--runtime-url</code>). Chat, generate and model details
+for a model the runtime lists go to the runtime; every other model still goes to Ollama. The desktop app passes the
+flag whenever its runtime service is enabled, so runtime models show up in Chat next to Ollama's.</li>
+<li><strong>Models › Model Workshop › Train LoRA</strong> runs native LoRA training as a runtime job with every option of the
+command: rank, alpha, learning rate, steps, batch, which projections, slice-swept training, a memory budget,
+export precision and update lifetime, plus optional held-out data. The job can be watched and cancelled.</li>
+<li>The signed <code>.nxu</code> result can be <strong>inspected</strong> and <strong>installed as the model's chat adapter</strong> (and removed).</li>
+<li><strong>Model Workshop › Grow</strong> does what <code>nexus-runtime grow-scan</code> and <code>grow</code> do: scan the models folder (plus any
+folders you name, Ollama and LM Studio) for models that can grow together, then grow one by <strong>depth</strong> (layer
+ranges, with a one-click depth up-scaling recipe), <strong>widen</strong> (weighted FFN sources) or <strong>MoE</strong> (experts, experts per
+token). The grow runs as a runtime job under your growth limits; the grown <code>.gguf</code> lands in the models folder,
+ready for Convert.</li>
+<li><strong>Model Workshop › Passive training</strong> shows the background trainer (scheduler on or off, idle time, policy) and
+each listed model's runs and kept generations, and turns a listed model on or off.</li>
+<li><strong>Model Workshop › Updates (.nxu)</strong> does what <code>nexus-runtime update verify</code>, <code>update inspect</code> and <code>update aggregate</code>
+do for <code>.nexus</code> models: check a signed update against the model (every verifier check, nothing installed), read its
+signed manifest, and combine updates received from others (an inbox folder and/or listed files, plus optionally
+your own update as the trusted direction) with a robust method (trimmed mean, median or Multi-Krum) into one new
+update signed with this computer's key. The combined update installs as a chat adapter like a trained one.</li>
+<li><strong>Settings › Services › NEXUS runtime › Memory budget for model layers</strong> sets <code>nexus-runtime serve --ram-budget-mb</code>: at most that much of a model stays in memory and the other layers are read as needed, so models
+larger than memory can still answer (slower). It is stored as one of the runtime's extra arguments.</li>
+</ul>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/64d8b6507198cdd1-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/64d8b6507198cdd1-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/64d8b6507198cdd1-light.svg" title="Open the diagram at full size"><img src="../../diagrams/64d8b6507198cdd1-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>upstream.rs</code></td>
+<td>Reads the runtime's <code>/api/tags</code> (3 s timeout, 4 MiB, 2,048 names, cached 5 s), picks the upstream per model (<code>qwen</code> and <code>qwen:latest</code> match), merges catalogs (runtime first, entries marked <code>nexus_upstream</code>).</td>
+</tr>
+<tr>
+<td><code>launch.rs</code> / <code>launch.ts</code></td>
+<td>Add <code>--runtime-url http://127.0.0.1:&lt;runtime port&gt;</code> to the proxy while <code>services.runtime.enabled</code>; the flag is reserved.</td>
+</tr>
+<tr>
+<td><code>lora_job.rs</code></td>
+<td>The training steps of <code>train-lora</code> as a library function with a stop hook: range checks, memory budget first (resident or slice-swept), train, sign with the node key, self-verify, write.</td>
+</tr>
+<tr>
+<td><code>native_work.rs</code> <code>LoraTrain</code></td>
+<td>A native job op: inputs <code>.nexus</code> + <code>.jsonl</code> (+ held-out <code>.jsonl</code>), output <code>.nxu</code>, gate &quot;held-out (or training) loss did not get worse by more than 5 %&quot;, production record with the data as datasets.</td>
+</tr>
+<tr>
+<td><code>desktop_routes.rs</code></td>
+<td><code>POST /v1/nexus/jobs/lora-train</code> (resolve, digest, size caps, submit), <code>GET/POST /v1/nexus/adapters</code>, <code>POST /v1/nexus/updates/inspect</code>.</td>
+</tr>
+<tr>
+<td>Bridge actions</td>
+<td><code>loraTrain</code>, <code>adaptersList</code>, <code>adapterSet</code>, <code>updateInspect</code> (runtime endpoint table, both shells, parity fixtures).</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="runtime-routes">Runtime routes</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Body</th>
+<th>Answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST /v1/nexus/jobs/lora-train</code></td>
+<td><code>model</code> (models-folder name or absolute <code>.nexus</code>), <code>data</code>, <code>eval?</code> (absolute <code>.jsonl</code>), <code>output_name</code>, <code>rank</code> 1-64 (8), <code>alpha</code> 0-1024 (16), <code>lr</code> 0-1 (0.001), <code>steps</code> 1-100,000 (100), <code>batch</code> 1-64 (4), <code>roles[]</code> (all), <code>seed</code> (1), <code>sweep</code> (false), <code>max_resident_mb?</code>, <code>export_dtype</code> bf16/f16/f32, <code>lifetime_hours</code> 1-720 (168), <code>caps?</code>, <code>confirmed</code></td>
+<td>202 <code>{job, caps}</code>; poll <code>GET /v1/nexus/jobs/:id</code>, result <code>GET /v1/nexus/jobs/:id/result</code> (<code>report</code>: losses, eval losses, mode, trainable parameters, <code>update_id</code>)</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/adapters</code></td>
+<td>none</td>
+<td><code>{models: [{model, adapter, has_adapter}]}</code> for loaded models</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/adapters</code></td>
+<td><code>model</code> (models-folder name) and <code>job_id</code> or <code>path</code> (absolute <code>.nxu</code>); neither removes</td>
+<td><code>{ok, model, adapter}</code></td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/updates/inspect</code></td>
+<td><code>job_id</code> or <code>path</code></td>
+<td>signed manifest, key id, tensor count (not checked against a base)</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/grow/scan</code></td>
+<td><code>paths[]</code> (absolute, at most 64), <code>target_b</code> 0-100,000 (0), <code>ollama</code> (false), <code>lmstudio</code> (false)</td>
+<td><code>{models, groups, skipped}</code> as <code>grow-scan</code> prints; the models folder is always scanned (4 levels, links not followed, 4,096 files)</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/jobs/grow</code></td>
+<td><code>plan</code> (the <code>grow --plan</code> JSON; model paths absolute GGUF files or Ollama blobs), <code>output_name</code>, <code>max_output_gib</code> 1-2048 (2048), <code>publish</code> (true), <code>confirmed</code></td>
+<td>202 <code>{job, caps}</code>; result <code>report</code> (parameters before and after, layers, experts, kinship, notes) and <code>published</code></td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/training/passive</code>, <code>POST</code> <code>{id, enabled}</code>, <code>GET /v1/nexus/training/runs</code></td>
+<td>(existing NT-03b routes)</td>
+<td>used by the Passive training step</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/updates/verify</code></td>
+<td><code>model</code> (models-folder name or absolute <code>.nexus</code>), <code>job_id</code> or <code>path</code> (absolute <code>.nxu</code>), <code>max_rel_norm</code> above 0 to 1 (0.05); unknown keys refused</td>
+<td><code>{ok, base_arch, max_rel_norm, update: {update_id, key_id, manifest, rel_norms}}</code>; 422 with the verifier's reason code</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/jobs/aggregate</code></td>
+<td><code>model</code>, <code>updates[]</code> (absolute <code>.nxu</code>, at most 256), <code>inbox?</code> (absolute folder; its <code>*.nxu</code> regular files, one level), <code>reference?</code> (absolute <code>.nxu</code>), <code>method</code> trimmed-mean/median/multi-krum, <code>trim</code> 0 to below 0.5 (0.2), <code>krum_f</code> (1), <code>rank</code> 1-64 (8), <code>min_updates</code> 3+ (3), <code>max_rel_norm?</code>, <code>output_name</code>, <code>confirmed</code>; unknown keys refused</td>
+<td>202 <code>{job, caps, skipped}</code> (inbox entries left out: links, folders, oversized); result <code>report</code>: method, rank, <code>inputs</code>, <code>counted</code>, contributions, <code>refused_files</code> (name + reason code), the verified output</td>
+</tr>
+</tbody>
+</table></div>
+<p>All of them are management routes (token + local origin). Bridge actions: <code>growScan</code>, <code>growStart</code> (sensitive),
+<code>passiveGet</code>, <code>passiveSet</code> (sensitive), <code>passiveRuns</code>, <code>updateVerify</code>, <code>aggregateStart</code> (sensitive: it signs with this
+computer's key).</p>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<p>Threat model: a compromised page or local process tries to point chat at another host, train on or read arbitrary
+files, exhaust memory, or install an adapter that changes answers without the person knowing.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Control</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The client names a model; only the two operator-configured upstreams, validated at start (HTTP(S), no credentials/query/fragment, loopback unless <code>NEXUS_ALLOW_REMOTE_OLLAMA=1</code>), can be chosen. <code>--runtime-url</code> is reserved in the desktop config.</td>
+<td>CWE-918, OWASP API7, NIST SC-7</td>
+</tr>
+<tr>
+<td>Runtime catalog: streamed size cap, entry cap, printable bounded names, short timeout, offline switch honoured; a failing runtime falls back to Ollama.</td>
+<td>CWE-20, CWE-400, CWE-770, NIST SC-5</td>
+</tr>
+<tr>
+<td>Training and adapter install are sensitive actions: native confirmation bound to the exact request, audit entry; the runtime also needs <code>confirmed: true</code>.</td>
+<td>NIST AC-3, AU-2, UNX-SR-24</td>
+</tr>
+<tr>
+<td>Paths: models resolve inside the models folder (canonicalised) or as absolute regular <code>.nexus</code> files; data <code>.jsonl</code>, updates <code>.nxu</code>; no <code>..</code>, no links, size caps; the runner re-validates and re-hashes every input against its declared digest.</td>
+<td>CWE-22, CWE-59, CWE-345</td>
+</tr>
+<tr>
+<td>Bounded work: every number range-checked before any file is read; memory budget checked before weights are dequantised (refused when even one layer does not fit); stop hook (cancel, 24 h wall cap) polled between steps; growth limits and free-disk floor apply.</td>
+<td>CWE-400, CWE-770</td>
+</tr>
+<tr>
+<td>The update is signed with the node's own key, must pass the node's own verifier before it is written, and is verified again (signature, validity window, base digest, norm cap) against the exact base before an adapter is installed.</td>
+<td>CWE-345, CWE-347</td>
+</tr>
+<tr>
+<td>Grow: the plan is range-checked in the page (<code>growPlan.ts</code>) and again by the runtime before any file is read; every model is validated (regular GGUF or Ollama blob, no link, no <code>..</code>) and hashed; the job swaps the plan's paths for the runner's validated inputs; the output size is capped before writing; growth limits (parameters, storage, free-disk floor) apply inside the job; <code>confirmed</code> and a native confirmation are required. The scan only reads headers under absolute paths without <code>..</code>, does not follow links and is bounded.</td>
+<td>CWE-20, CWE-22, CWE-59, CWE-345, CWE-400</td>
+</tr>
+<tr>
+<td><code>.nxu</code> tools: every update is untrusted; it is read with the size cap checked first and links refused, and must pass the full verifier against the exact model (signature, validity window, body hash, base hash, shapes, norm cap) before it can count. The combination bounds how far a minority can pull the result (norm clipping, trimmed mean / median / Multi-Krum, one update per signing key). The result is signed with the node key and re-verified before it is written. The command line and the job share one code path (<code>aggregate_job.rs</code>). The norm cap cannot be raised above 1; the method is an allow-list.</td>
+<td>CWE-20, CWE-59, CWE-345, CWE-347, CWE-400, NIST SI-7</td>
+</tr>
+<tr>
+<td>Passive training over HTTP can only turn a model that is already listed on or off; adding a model (and its file paths) stays a local command.</td>
+<td>CWE-22, least privilege (NIST AC-6)</td>
+</tr>
+<tr>
+<td>Memory budget: plain digits only, 256 MiB to 16 TiB; it is an ordinary runtime argument, not a reserved flag, so it cannot change where the service listens, and changing arguments asks for confirmation.</td>
+<td>CWE-20</td>
+</tr>
+<tr>
+<td>Errors are fixed texts or verifier codes; no internals.</td>
+<td>CWE-209</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<ol>
+<li>
+<p>Start NEXUS Desktop with the runtime (Home, or Settings › Services). Put <code>.nexus</code> models in the runtime's models
+folder (Convert with Output &quot;.nexus&quot; does this).</p>
+</li>
+<li>
+<p><strong>Chat:</strong> the runtime's models appear in the model list. Pick one and chat.</p>
+</li>
+<li>
+<p><strong>Train:</strong> Models › Model Workshop › <strong>Train LoRA</strong>. Choose the model, give the full path of a <code>.jsonl</code> file with
+lines like <code>{&quot;prompt&quot;: &quot;What is NEXUS?&quot;, &quot;answer&quot;: &quot;A local AI engine.&quot;}</code> (and optionally held-out data), set the
+options, <strong>Start training</strong>, confirm. Watch the job; a finished job shows the losses and whether it was kept.</p>
+</li>
+<li>
+<p><strong>Inspect update</strong> shows the signed manifest. <strong>Use in chat</strong> installs the adapter on that model (confirm);
+<strong>Remove</strong> under &quot;Chat adapters on loaded models&quot; takes it off.</p>
+</li>
+<li>
+<p><strong>Grow:</strong> Models › Model Workshop › <strong>Grow</strong>. Press <strong>Scan</strong> (add folders, Ollama or LM Studio if you like; set a
+target size to see how many experts reach it). Pick the method and the base. For depth, type how many layers to
+keep and press <strong>Fill layer ranges</strong> (24 layers and 18 kept give 36), or add ranges by hand. For MoE, <strong>Use as MoE
+experts</strong> on a group fills the experts. Name the output, set the disk cap, <strong>Grow model</strong>, confirm. The grown
+<code>.gguf</code> is placed in the models folder; convert it to <code>.nexus</code> to chat with it (train it first: a grown model
+answers like its sources until trained).</p>
+</li>
+<li>
+<p><strong>Passive training:</strong> Models › Model Workshop › <strong>Passive training</strong>. Add a model once on the command line
+(<code>nexus-runtime passive enable ID --base BASE.safetensors --dataset DATA.jsonl</code>); then turn it on or off here.</p>
+</li>
+<li>
+<p><strong>Updates (.nxu):</strong> Models › Model Workshop › <strong>Updates (.nxu)</strong>. Choose the model. To check one update, type its
+full path and press <strong>Verify against model</strong> (every check) or <strong>Inspect</strong> (signed manifest only). To combine,
+name an inbox folder and/or list <code>.nxu</code> files (one per line, at least 3 updates), optionally your own update as the
+reference, pick the method, rank and output name, <strong>Combine updates</strong>, confirm. The result lists how many counted
+and which files were refused and why; <strong>Use in chat</strong> installs it (confirm).</p>
+</li>
+<li>
+<p><strong>Memory budget:</strong> Settings › Services › NEXUS runtime › <strong>Memory budget for model layers (MiB)</strong>, for example
+<code>8192</code>; empty loads whole models. It applies at the next runtime start.</p>
+</li>
+</ol>
+<p>Command-line equivalent: <code>nexus-runtime train-lora --model m.nexus --data train.jsonl --out a.nxu</code>,
+<code>nexus-runtime run --model m.nexus --adapter a.nxu</code>, <code>nexus-runtime grow-scan</code>, <code>nexus-runtime grow --plan p.json --out g.gguf</code>, <code>nexus-runtime update verify|inspect|aggregate</code>, <code>nexus-runtime passive</code>, <code>nexus-runtime serve --ram-budget-mb 8192</code>.</p>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<p>No new crates or npm packages; <code>reqwest</code>, <code>serde_json</code>, <code>sha2</code>, <code>candle</code> (trainer) are already pinned. Covered by
+the existing <code>cargo audit</code> / <code>npm audit</code> records in <code>docs/SECURITY-LOG.md</code>; no version changed (2026-11-30).</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li>An adapter lives in the loaded engine: it is gone after a runtime restart (install it again). One adapter per
+model; it applies to every chat with that model.</li>
+<li>Adapters need a model in the runtime's models folder (by name); training also accepts an absolute <code>.nexus</code> path.</li>
+<li>Training data is picked by typing its full path (the Browse dialogs only offer model files).</li>
+<li>A too-high learning rate makes a change the verifier refuses (<code>norm_too_large</code>); the job then fails with that hint.</li>
+<li>If the runtime and Ollama both serve a model with the same name, the runtime's copy wins.</li>
+<li>Grow from the desktop takes plain GGUF files and Ollama blobs; <code>nxm:</code> component sources and <code>--into</code> a <code>.nxm</code>
+composite stay command-line only (they need a component store and approved roots). MoE router initialisation from
+tokens is not offered in the page (random router only).</li>
+<li>Passive training: models are added on the command line; the page only turns them on or off.</li>
+<li><code>.nxu</code> tools in the desktop work on <code>.nexus</code> models. <code>update sign</code> (from a safetensors adapter), <code>pack</code> / <code>unpack</code>
+(wire compression for the network) and verifying against a <code>.safetensors</code> base stay command-line only: the desktop
+makes updates by training (Train LoRA) or combining, and has no network transport yet.</li>
+<li>Combining needs updates from at least three different signing keys: updates you trained yourself all carry this
+computer's key, so only the newest of them counts (Sybil rule). Updates file paths are typed (the Browse dialogs only
+offer model files).</li>
+<li>The memory budget applies to whole-model loading in <code>serve</code>; the experimental single-tensor GPU offload of <code>run</code>
+(<code>--gpu-q8-tensor</code>) is not offered in the desktop.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Runtime models missing in Chat</td>
+<td>The runtime service is off or was disabled when the proxy started; start it and restart the proxy.</td>
+</tr>
+<tr>
+<td>&quot;LoRA training and adapters need a .nexus model&quot;</td>
+<td>Convert the model with Output &quot;.nexus&quot; first.</td>
+</tr>
+<tr>
+<td>&quot;data file: input path must be absolute&quot;</td>
+<td>Give the full path of the <code>.jsonl</code>.</td>
+</tr>
+<tr>
+<td>Browse folder… shows an empty list and a typed path does nothing</td>
+<td>Older builds opened the GTK chooser in &quot;Recent&quot;; it now opens in your home folder. Type the path after Ctrl+L.</td>
+</tr>
+<tr>
+<td>Grow refused: &quot;a segment needs from &lt; to&quot; / &quot;depth needs 1..=64 segments&quot;</td>
+<td>Fix the layer ranges; scan first so the layer count is known.</td>
+</tr>
+<tr>
+<td>Grow refused by the growth limits</td>
+<td>The grown model would pass your parameter or disk cap, or leave too little free space: raise the limits in Growth limits or grow less.</td>
+</tr>
+<tr>
+<td>Grow: &quot;sources must match the base&quot;</td>
+<td>Only models of the same architecture, width and tokenizer grow together; use a group from the scan.</td>
+</tr>
+<tr>
+<td>Passive training shows no models</td>
+<td>None is listed yet: add one with <code>nexus-runtime passive enable</code>.</td>
+</tr>
+<tr>
+<td>Job fails with <code>norm_too_large</code></td>
+<td>Lower the learning rate or the number of steps.</td>
+</tr>
+<tr>
+<td>Combine fails: &quot;not enough updates to aggregate&quot;</td>
+<td>Too many inputs were refused (see <code>refused_files</code>) or came from the same key; add updates from other people or lower &quot;fewest counted&quot; (3 is the minimum).</td>
+</tr>
+<tr>
+<td>Verify: <code>wrong_base</code></td>
+<td>The update was made for another model file (another conversion or quantisation); use the exact <code>.nexus</code> it names.</td>
+</tr>
+<tr>
+<td>Verify: <code>expired</code> / <code>not_yet_valid</code></td>
+<td>The update's validity window has passed (or the clocks differ); ask for a fresh update.</td>
+</tr>
+<tr>
+<td>&quot;Held&quot; after training</td>
+<td>The held-out loss got worse; use more data, fewer steps or a lower rate.</td>
+</tr>
+<tr>
+<td>&quot;one layer plus the LM head needs about N MiB&quot;</td>
+<td>The memory budget is below one layer; raise it.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li>Unit tests: <code>upstream.rs</code> (catalog sanitising, merge), <code>routes/chat.rs</code> (per-model routing), <code>routes/tags.rs</code>
+(merged catalog, Ollama outage), <code>lora_job.rs</code> (ranges, no overwrite), <code>desktop_routes.rs</code> (model references),
+<code>claude-rust/core/src/launch.rs</code> (flag only with the runtime enabled, reserved).</li>
+<li>End-to-end: <code>crates/nexus-runtime/tests/desktop_routes.rs</code> starts <code>nexus-runtime serve</code> on a synthetic <code>.nexus</code>,
+trains over HTTP, inspects, installs, chats, removes.</li>
+<li>Evidence: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_121007Z_claude-ui_bf92461/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_121007Z_claude-ui_bf92461</code></a> (193 passed), <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_121016Z_claude-rust_bf92461/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_121016Z_claude-rust_bf92461</code></a> (183 passed), <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_121021Z_proxy_bf92461/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_121021Z_proxy_bf92461</code></a> (62 passed), <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_121039Z_runtime_bf92461/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_121039Z_runtime_bf92461</code></a> (727 passed, incl. the HTTP end-to-end test). Real-window click-through on the native runtime with Qwen2.5 0.5B (no Ollama): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_123103Z_desktop-native_c020320/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_123103Z_desktop-native_c020320</code></a> (6 of 6 passed: Browse folder, Convert, Chat, Train LoRA + adapter in chat, Merge, view tour). Runs 1-6 before it (<code>2026-11-30_123054Z_desktop-native_c020320</code> to <code>-6</code>) failed: run 1 found the folder dialog bug fixed in <code>dialog.rs</code>; runs 2-6 were harness selector faults.</li>
+<li>Grow, passive training and memory budget: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_190942Z_runtime_8c84868/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_190942Z_runtime_8c84868</code></a> (31 passed, incl. <code>grow_scan_lists_a_model_and_a_grow_job_publishes_a_deeper_one</code>), <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_190729Z_claude-ui_8c84868/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_190729Z_claude-ui_8c84868</code></a> (198 passed), <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_190741Z_claude-rust_8c84868/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_190741Z_claude-rust_8c84868</code></a>, and the real-window click-through <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_191057Z_desktop-native_8c84868/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_191057Z_desktop-native_8c84868</code></a> (7 of 7 passed: Grow made a 26-layer model from the 24-layer Qwen 0.5B and placed it in the models folder).</li>
+<li><code>.nxu</code> tools: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_194622Z_runtime_5e96ea5/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_194622Z_runtime_5e96ea5</code></a> (49 passed, incl. <code>updates_verify_against_a_model_and_an_aggregate_job_combines_them</code> and the aggregate regression test), <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_192853Z_claude-ui_8431094/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_192853Z_claude-ui_8431094</code></a> (UI suite incl. <code>desktop-nxu-tools.test.ts</code>), <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_192902Z_claude-rust_8431094/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_192902Z_claude-rust_8431094</code></a> (shell suite, parity fixtures), <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_194900Z_desktop-native_5e96ea5/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_194900Z_desktop-native_5e96ea5</code></a> (real-window click-through, 8 of 8 passed incl. Updates: Verified, Combined 3 of 4 updates, junk refused, used in chat). Earlier failing runs kept as evidence: <code>2026-11-30_192843Z_desktop-native_7581436</code> (Combine button), <code>2026-11-30_193445Z_desktop-native_8431094</code> and <code>2026-11-30_194618Z_desktop-native_79a46e8</code> (element cap, see Fixed). Regression on Linux after the Windows harness change: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_195442Z_desktop-native_bd58fb6/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_195442Z_desktop-native_bd58fb6</code></a> (8 of 8). <strong>Owner's Windows 11 PC</strong> (WebView2, model on the A: drive): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_200856Z_desktop-native_bd58fb6/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_200856Z_desktop-native_bd58fb6</code></a> (8 of 8; the Windows folder picker is not driven).</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/desktop-native-runtime.md"><code>docs/features/desktop-native-runtime.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/claude-desktop.html"><span>Previous</span>NEXUS Desktop (redesign): the Tauri app and its interface</a><a class="pager-next" href="../../reference/features/nexus-detect.html"><span>Next</span>nexus-detect</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l3"><a href="#runtime-routes">Runtime routes</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

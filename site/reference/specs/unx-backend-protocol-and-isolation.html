@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UNX Isolated Backend Protocol &amp; Platform Isolation Spike (UNX-RUN-01, UNX-RUN-21, UNX-SEC-01) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="UNX Isolated Backend Protocol &amp; Platform Isolation Spike (UNX-RUN-01, UNX-RUN-21, UNX-SEC-01)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<details class="side-group" open><summary>Specifications <span class="count">9</span></summary><ul><li><a href="../../reference/specs/index.html">Specifications: overview</a></li><li><a href="../../reference/specs/nexus-format.html">.nexus v1 Binary Model Container Specification</a></li><li><a href="../../reference/specs/01-nexus-architecture-and-tech-stack-spec.html">NEXUS Engine</a></li><li><a href="../../reference/specs/00-nexus-master-context-and-handoff-guide.html">NEXUS Engine: Master Context &amp; AI Handoff Guide</a></li><li><a href="../../reference/specs/02-nexus-roadmap-and-task-backlog.html">NEXUS Engine: Master Roadmap &amp; Actionable Task Backlog</a></li><li><a href="../../reference/specs/unx-composite-container-v2-1.html">UNX Composite .nxm v2.1 Container Specification</a></li><li><a href="../../reference/specs/unx-backend-protocol-and-isolation.html" aria-current="page">UNX Isolated Backend Protocol &amp; Platform Isolation Spike</a></li><li><a href="../../reference/specs/unx-model-production.html">UNX Model Production, Canonical Dataset &amp; Modification Record S…</a></li><li><a href="../../reference/specs/unx-tag-record.html">UNX Tag Record &amp; Taxonomy Versioning Specification</a></li></ul></details>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/specs/index.html">Specifications</a><span class="sep">/</span><span>UNX Isolated Backend Protocol &amp; Platform Isolation Spike (UNX-RUN-01, UNX-RUN-21, UNX-SEC-01)</span></p>
+<article class="content prose">
+<h1 id="unx-isolated-backend-protocol--platform-isolation-spike-unx-run-01-unx-run-21-unx-sec-01">UNX Isolated Backend Protocol &amp; Platform Isolation Spike (<code>UNX-RUN-01</code>, <code>UNX-RUN-21</code>, <code>UNX-SEC-01</code>)</h1>
+<p><strong>Status:</strong> Merged <code>UNX-P0</code> initial specification &amp; measured isolation spike (2026-11-24; protocol finalised at <code>UNX-P3</code> gate).</p>
+<p><strong>Owner decisions applied:</strong> <code>UNX-D3</code> (isolated helper backends first), <code>UNX-D6</code> (bundle permissive native engines only; others user-installed), <code>UNX-D11</code> &amp; <code>UNX-D13</code> (production tools run headless and isolated).</p>
+<hr>
+<h2 id="1-architecture--transport-unx-run-01-unx-sr-07">1. Architecture &amp; Transport (<code>UNX-RUN-01</code>, <code>UNX-SR-07</code>)</h2>
+<p>Foreign inference engines (<code>llama.cpp</code>, <code>whisper.cpp</code>, <code>sherpa-onnx</code>, <code>stable-diffusion.cpp</code>, <code>ONNX Runtime</code>) and production tools (<code>TRL/PEFT</code>, <code>mergekit</code>, <code>kohya</code>) never link into <code>nexus-runtime</code> or <code>nexus-proxy</code> in-process (<code>UNX-SR-07</code>). They run as short-lived or supervised child processes communicating over <strong>length-prefixed JSON-RPC 2.0 on inherited anonymous pipes (<code>stdin</code>/<code>stdout</code>)</strong> (no TCP/HTTP listening port exposed on any interface).</p>
+<ul>
+<li><strong>Framing:</strong> <code>u32</code> little-endian byte length (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>≤</mo><mi>N</mi><mo>≤</mo><mn>16</mn><mo separator="true">,</mo><mn>777</mn><mo separator="true">,</mo><mn>216</mn></mrow><annotation encoding="application/x-tex">1 \le N \le 16,777,216</annotation></semantics></math></span>) followed by <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> bytes of UTF-8 JSON (strictly parsed, no object deserialisation / pickle, <code>CWE-502</code>).</li>
+<li><strong>Binary payload channel:</strong> Model weights and media tensors cross the boundary via <strong>inherited read-only file descriptors (<code>O_RDONLY</code>) / Windows <code>FILE_GENERIC_READ</code> handles</strong> with explicit <code>(fd_index, byte_offset, byte_len, sha256)</code> descriptors (<code>UNX-SR-19</code>), or sealed <code>memfd</code> / anonymous shared-memory handles for generated images/audio — never filesystem paths that a backend reopens (<code>CWE-367</code>).</li>
+<li><strong>Binary verification before <code>execve</code>:</strong> Every bundled helper binary is verified against its pinned SHA-256 digest on the open executable FD (<code>fexecve</code> on Linux where available) before start (<code>UNX-SR-07</code>, <code>UNX-SR-15</code>).</li>
+</ul>
+<hr>
+<h2 id="2-core-rpc-methods--limits">2. Core RPC Methods &amp; Limits</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Direction</th>
+<th>Request Summary</th>
+<th>Response Summary</th>
+<th>Bounds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>unx.handshake</code></td>
+<td>Supervisor <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>→</mo></mrow><annotation encoding="application/x-tex">\to</annotation></semantics></math></span> Helper</td>
+<td><code>{protocol_version: 1, offline: true, max_ram_bytes, max_vram_bytes}</code></td>
+<td><code>{backend_id, version, license, supported_tasks[], supported_architectures[], environmental_features[]}</code></td>
+<td><code>5 s</code> timeout; <code>64 KiB</code> max</td>
+</tr>
+<tr>
+<td><code>unx.preflight</code></td>
+<td>Supervisor <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>→</mo></mrow><annotation encoding="application/x-tex">\to</annotation></semantics></math></span> Helper</td>
+<td><code>{arch, encoding, total_bytes, roles[], header_summary}</code></td>
+<td><code>{verdict: &quot;can-load&quot; | &quot;cannot-load&quot; | &quot;unknown&quot;, estimated_ram_bytes, estimated_vram_bytes, reason?}</code></td>
+<td>Must not load full weights (<code>UNX-RUN-22</code>); <code>2 s</code> timeout</td>
+</tr>
+<tr>
+<td><code>unx.load</code></td>
+<td>Supervisor <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>→</mo></mrow><annotation encoding="application/x-tex">\to</annotation></semantics></math></span> Helper</td>
+<td><code>{component_id, fd_table: [{slot, byte_offset, byte_len, sha256}]}</code></td>
+<td><code>{handle_id, resident_ram_bytes, resident_vram_bytes}</code></td>
+<td><code>120 s</code> timeout</td>
+</tr>
+<tr>
+<td><code>unx.invoke</code></td>
+<td>Supervisor <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>→</mo></mrow><annotation encoding="application/x-tex">\to</annotation></semantics></math></span> Helper</td>
+<td><code>{handle_id, task, params, input_refs[], seed, timeout_ms}</code></td>
+<td>Stream of <code>unx.progress</code> notifications + final <code>{output_refs[], usage, generation_record}</code></td>
+<td>Per-task wall-clock &amp; output byte caps</td>
+</tr>
+<tr>
+<td><code>unx.probe</code></td>
+<td>Supervisor <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>→</mo></mrow><annotation encoding="application/x-tex">\to</annotation></semantics></math></span> Helper</td>
+<td><code>{handle_id, task, fixed_seed: 42}</code></td>
+<td><code>{passed: bool, output_sha256, latency_ms}</code></td>
+<td>1 token / 1 step / 1 s audio (<code>UNX-DET-11</code>)</td>
+</tr>
+<tr>
+<td><code>unx.cancel</code> / <code>unx.unload</code></td>
+<td>Supervisor <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>→</mo></mrow><annotation encoding="application/x-tex">\to</annotation></semantics></math></span> Helper</td>
+<td><code>{request_id}</code> / <code>{handle_id}</code></td>
+<td><code>{ok: true}</code></td>
+<td>SIGKILL fallback after <code>3 s</code> grace</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="21-parent-death--orphan-guarantees-unx-run-24">2.1 Parent-Death &amp; Orphan Guarantees (<code>UNX-RUN-24</code>)</h3>
+<ul>
+<li><strong>Linux:</strong> <code>prctl(PR_SET_PDEATHSIG, SIGKILL)</code> in <code>pre_exec</code> + dedicated process group (<code>setpgid(0, 0)</code>).</li>
+<li><strong>Windows:</strong> Job Object configured with <code>JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE</code> + <code>JOB_OBJECT_LIMIT_ACTIVE_PROCESS</code> + <code>JOB_OBJECT_LIMIT_JOB_MEMORY</code>.</li>
+</ul>
+<hr>
+<h2 id="3-measured-platform-isolation-feasibility-spike-unx-run-21">3. Measured Platform Isolation Feasibility Spike (<code>UNX-RUN-21</code>)</h2>
+<p>Executed on <strong>2026-11-24</strong> on Linux <code>6.18.57</code> (<code>x86_64</code>) and compared against Windows 11 Job Object / AppContainer primitives so <code>UNX-P1</code> and <code>UNX-P3</code> rely on empirically verified kernel behaviour rather than assumptions.</p>
+<h3 id="31-empirical-findings-on-linux-2026-11-24-r">3.1 Empirical Findings on Linux (<code>2026-11-24</code> <strong>[R]</strong>)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Mechanism Tested</th>
+<th>Result on Linux <code>6.18.57</code> (<code>x86_64</code>)</th>
+<th>Security Takeaway for <code>UNX-P1</code> / <code>UNX-P3</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>unshare -Urn</code> (<code>CLONE_NEWUSER | CLONE_NEWNET</code>)</td>
+<td><strong>Works (<code>rc = 0</code>)</strong>: outbound <code>socket.create_connection(('1.1.1.1', 80))</code> fails immediately with <code>OSError: [Errno 101] Network is unreachable</code></td>
+<td>Strong primary network isolation when unprivileged user namespaces are enabled (<code>UNX-SEC-13</code>). Note: Ubuntu 24.04 desktops with <code>apparmor_restrict_unprivileged_userns=1</code> require a fallback when unsigned.</td>
+</tr>
+<tr>
+<td><code>RLIMIT_FSIZE = (0, 0)</code> alone</td>
+<td><strong>Insufficient alone</strong>: <code>open(path, O_CREAT | O_WRONLY)</code> still creates a <strong>0-byte file</strong> on disk before buffered writes trigger <code>SIGXFSZ</code></td>
+<td>Never rely on <code>RLIMIT_FSIZE=0</code> as a read-only filesystem control.</td>
+</tr>
+<tr>
+<td>Landlock LSM (<code>syscall 444..446</code>)</td>
+<td><strong>Kernel-config dependent (<code>ENOSYS</code>, <code>errno = 38</code> on this kernel)</strong>: container/VM kernels without <code>CONFIG_SECURITY_LANDLOCK=y</code> return <code>ENOSYS</code></td>
+<td>Use Landlock opportunistically when <code>abi &gt;= 1</code>, never as the sole filesystem barrier.</td>
+</tr>
+<tr>
+<td><strong><code>PR_SET_NO_NEW_PRIVS</code> + <code>seccomp-bpf</code> (<code>AUDIT_ARCH_X86_64</code>) + pre-opened <code>O_RDONLY</code> FD</strong></td>
+<td><strong>Works everywhere (<code>rc = 0</code>)</strong>: child reads <code>b'GGUF'</code> from inherited <code>ro_fd</code> via <code>pread()</code>, while <code>openat(&quot;/etc/passwd&quot;)</code> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>→</mo></mrow><annotation encoding="application/x-tex">\to</annotation></semantics></math></span> <code>EACCES (13)</code>, <code>openat(&quot;*.w&quot;, O_CREAT)</code> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>→</mo></mrow><annotation encoding="application/x-tex">\to</annotation></semantics></math></span> <code>EACCES (13)</code>, and <code>socket(AF_INET)</code> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>→</mo></mrow><annotation encoding="application/x-tex">\to</annotation></semantics></math></span> <code>EACCES (13)</code></td>
+<td><strong>Selected <code>UNX-P1</code> CPU parser helper profile on Linux</strong> (enforced in <code>tests/test_unx_p0_specifications.py</code>): zero userns or Landlock kernel requirement, zero network, zero extra file opens, and <code>UNX-SR-19</code> single-handle reads!</td>
+</tr>
+<tr>
+<td>GPU device access under isolation (<code>/dev/dri/renderD*</code>, <code>/dev/nvidia*</code>)</td>
+<td>On GPU hosts, Vulkan/WGPU/CUDA user-space ICDs require opening <code>/dev/dri/renderD128</code> + shared libraries before dropping <code>openat</code>, or running inside <code>bwrap</code> / mount namespace binding only <code>/usr</code>, <code>/lib*</code>, <code>/dev/dri</code>, and the read-only model FD</td>
+<td>GPU inference helpers (<code>UNX-P3</code>) enter network isolation (<code>CLONE_NEWNET</code> + <code>seccomp</code> blocking <code>AF_INET</code>/<code>AF_INET6</code> <code>socket</code>/<code>connect</code>) <strong>before</strong> <code>execve</code>, and confine filesystem paths via mount namespace (<code>CLONE_NEWNS</code>) or Landlock where <code>abi &gt;= 1</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="32-platform-support-matrix-ready-for-unx-p1--unx-p3">3.2 Platform Support Matrix Ready for <code>UNX-P1</code> &amp; <code>UNX-P3</code></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Profile</th>
+<th>Linux (<code>x86_64</code> / <code>aarch64</code>)</th>
+<th>Windows 10/11 (<code>x86_64</code> / <code>ARM64</code>)</th>
+<th>macOS (<code>arm64</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>CPU Parser / Sandbox Converter (<code>UNX-P1</code> / <code>UNX-P2</code>)</strong></td>
+<td>Pre-opened <code>O_RDONLY</code> input FD (+ single <code>O_RDWR</code> output FD for converter), <code>PR_SET_NO_NEW_PRIVS</code>, <code>PR_SET_PDEATHSIG(SIGKILL)</code>, <code>RLIMIT_AS</code> + <code>RLIMIT_CPU</code>, <code>seccomp-bpf</code> blocking <code>socket</code>/<code>connect</code>/<code>openat</code>/<code>unlinkat</code>/<code>execve</code> (+ <code>CLONE_NEWUSER | CLONE_NEWNET</code> when permitted)</td>
+<td>Job Object (<code>KILL_ON_JOB_CLOSE</code>, <code>JOB_MEMORY</code>, <code>ACTIVE_PROCESS = 1</code>, <code>UI_RESTRICTIONS</code>) + Restricted Token / Low-Integrity AppContainer SID with zero network capabilities (<code>internetClient</code> omitted) and explicit handle inheritance (<code>bInheritHandles</code> allow-list)</td>
+<td>Inherited FDs + <code>setrlimit</code> + <code>sandbox-exec</code> (<code>(version 1)(deny default)</code> allowing process execution and inherited FD I/O only; note Apple deprecation warning tracked per release)</td>
+</tr>
+<tr>
+<td><strong>GPU Inference / Production Helper (<code>UNX-P3</code> / <code>UNX-P9</code>)</strong></td>
+<td><code>PR_SET_NO_NEW_PRIVS</code>, <code>PR_SET_PDEATHSIG</code>, <code>seccomp-bpf</code> blocking <code>AF_INET</code>/<code>AF_INET6</code> <code>socket</code>/<code>connect</code>/<code>bind</code>, cgroup v2 / <code>RLIMIT</code> memory &amp; wall-clock watchdog, read-only model FDs, isolated job scratch dir</td>
+<td>Job Object (<code>KILL_ON_JOB_CLOSE</code>, <code>JOB_MEMORY</code>) + Windows Filtering Platform / AppContainer no-network token + DACL-confined job directory; GPU DXGI/Vulkan adapter access verified compatible with Restricted Token</td>
+<td>Separate unprivileged helper process with <code>seccomp</code>-equivalent network deny, Metal access, and read-only store handles</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="4-threat-model-review-unx-sec-01">4. Threat-Model Review (<code>UNX-SEC-01</code>)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>STRIDE Threat</th>
+<th>Attack Vector</th>
+<th>Mitigating Control in Spec</th>
+<th>Standard / Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Elevation of Privilege (RCE in parser/engine)</strong></td>
+<td>Malicious GGUF/ONNX/pickle triggers buffer overflow or code execution inside helper</td>
+<td>Helper holds zero ambient filesystem or network rights (<code>seccomp-bpf</code> / Restricted Token); crash or <code>SIGSYS</code> terminates helper without affecting <code>nexus-runtime</code></td>
+<td><code>UNX-SR-01</code>, <code>UNX-SR-07</code>, <code>CWE-250</code>, <code>NIST SP 800-53 SC-39</code></td>
+</tr>
+<tr>
+<td><strong>Tampering (TOCTOU File Swap)</strong></td>
+<td>External process mutates model file between digest check and engine load</td>
+<td>Runtime opens regular file once, verifies digest on that handle, and passes read-only FD/clone to helper (<code>UNX-SR-19</code>)</td>
+<td><code>UNX-SR-19</code>, <code>CWE-367</code></td>
+</tr>
+<tr>
+<td><strong>Information Disclosure (Exfiltration)</strong></td>
+<td>Compromised Python training/conversion tool attempts to phone home or read <code>~/.ssh</code></td>
+<td><code>AF_INET</code>/<code>AF_INET6</code> blocked at syscall/token layer (<code>UNX-SEC-13</code>, <code>UNX-SR-24</code>); telemetry env vars disabled; home/credential folders inaccessible</td>
+<td><code>UNX-SR-12</code>, <code>UNX-SR-24</code>, <code>CWE-200</code>, <code>NIST SP 800-53 SC-7</code></td>
+</tr>
+<tr>
+<td><strong>Denial of Service (Orphan / Memory Bomb)</strong></td>
+<td>Runaway generation or crashed parent leaves zombie GPU helpers</td>
+<td><code>PR_SET_PDEATHSIG(SIGKILL)</code> / <code>JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE</code>, startup orphan sweep, <code>16 MiB</code> IPC frame cap, and supervisor memory/temperature watchdog</td>
+<td><code>UNX-SR-03</code>, <code>UNX-RUN-24</code>, <code>CWE-400</code></td>
+</tr>
+</tbody>
+</table></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/specs/unx-backend-protocol-and-isolation.md"><code>docs/specs/unx-backend-protocol-and-isolation.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/specs/unx-composite-container-v2-1.html"><span>Previous</span>UNX Composite .nxm v2.1 Container Specification</a><a class="pager-next" href="../../reference/specs/unx-model-production.html"><span>Next</span>UNX Model Production, Canonical Dataset &amp; Modification Record S…</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-architecture--transport-unx-run-01-unx-sr-07">1. Architecture &amp; Transport (UNX-RUN-01, UNX-SR-07)</a></li><li class="toc-l2"><a href="#2-core-rpc-methods--limits">2. Core RPC Methods &amp; Limits</a></li><li class="toc-l3"><a href="#21-parent-death--orphan-guarantees-unx-run-24">2.1 Parent-Death &amp; Orphan Guarantees (UNX-RUN-24)</a></li><li class="toc-l2"><a href="#3-measured-platform-isolation-feasibility-spike-unx-run-21">3. Measured Platform Isolation Feasibility Spike (UNX-RUN-21)</a></li><li class="toc-l3"><a href="#31-empirical-findings-on-linux-2026-11-24-r">3.1 Empirical Findings on Linux (2026-11-24 [R])</a></li><li class="toc-l3"><a href="#32-platform-support-matrix-ready-for-unx-p1--unx-p3">3.2 Platform Support Matrix Ready for UNX-P1 &amp; UNX-P3</a></li><li class="toc-l2"><a href="#4-threat-model-review-unx-sec-01">4. Threat-Model Review (UNX-SEC-01)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

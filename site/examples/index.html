@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Examples · NEXUS Engine</title>
+<meta name="description" content="Real web pages and scripts that call a running NEXUS engine. Full source, how to run them, and what they returned when we ran them.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Examples">
+<meta property="og:description" content="Real web pages and scripts that call a running NEXUS engine. Full source, how to run them, and what they returned when we ran them.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="examples">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html" aria-current="true">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Examples <span class="count">1</span></summary><ul><li><a href="../examples/index.html" aria-current="page">Overview</a></li></ul></details>
+<details class="side-group" open><summary>Web pages that call the engine <span class="count">5</span></summary><ul><li><a href="../examples/hello.html">"Hello: list models and ask one question"</a></li><li><a href="../examples/chat-stream.html">"Streaming chat window"</a></li><li><a href="../examples/mid-prompt-inject.html">"Change the question mid-answer"</a></li><li><a href="../examples/semantic-search.html">"Search notes by meaning"</a></li><li><a href="../examples/sweep.html">"Sweep a long document"</a></li></ul></details>
+<details class="side-group" open><summary>Scripts <span class="count">3</span></summary><ul><li><a href="../examples/stream-chat-python.html">"Python: stream a chat answer"</a></li><li><a href="../examples/inject-shell.html">"Shell: inject into a running answer with curl"</a></li><li><a href="../examples/capture-tool.html">"Node: record real transcripts (capture.mjs)"</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../examples/index.html">Examples</a></p>
+<article class="content prose">
+<h1 id="examples">Examples</h1>
+<p>Every example here is a real program that talks to a real NEXUS runtime over HTTP. There is no mock engine and no
+&quot;demo mode&quot;: if no engine is running, the page says so. Each page shows the complete source (read from the
+repository when this site was built), how to run it on your computer, and what it returned when we ran it against
+the runtime serving Qwen2.5 0.5B Instruct on a 4-core cloud machine.</p>
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>These are small web pages you can copy. Each one is a single <code>index.html</code> with one JavaScript file. Start the NEXUS
+runtime, serve the folder from your own computer, open the page, and it works. Read the code: it is short, every
+step is commented, and it uses nothing but the browser.</p>
+</div></aside>
+<h2 id="web-pages-that-call-the-engine">Web pages that call the engine</h2>
+<div class="cards"><a class="card" href="hello.html"><span class="card-title">"Hello: list models and ask one question"</span><span class="card-text">"The smallest real web page for NEXUS: two fetch() calls, GET /v1/models and POST /v1/chat/completions."</span></a><a class="card" href="chat-stream.html"><span class="card-title">"Streaming chat window"</span><span class="card-text">"A chat page that reads Server-Sent Events from /v1/chat/completions with fetch() and a ReadableStream, keeps the conversation, and can stop mid-answer."</span></a><a class="card" href="mid-prompt-inject.html"><span class="card-title">"Change the question mid-answer"</span><span class="card-text">"Starts a streamed answer with nexus_inject, then posts a correction to /v1/nexus/sessions/{id}/inject while the model is still writing."</span></a><a class="card" href="semantic-search.html"><span class="card-title">"Search notes by meaning"</span><span class="card-text">"Embeds your notes with /v1/embeddings, embeds a question, and ranks the notes by cosine similarity, all on your computer."</span></a><a class="card" href="sweep.html"><span class="card-title">"Sweep a long document"</span><span class="card-text">"Calls /v1/nexus/sweep/run to answer a question over a document in slices, with grounded answers, incremental mode and a per-cycle report."</span></a></div><h2 id="scripts">Scripts</h2>
+<div class="cards"><a class="card" href="stream-chat-python.html"><span class="card-title">"Python: stream a chat answer"</span><span class="card-text">"A standard-library-only Python script that streams /v1/chat/completions, with loopback-only address checks and terminal-safe output."</span></a><a class="card" href="inject-shell.html"><span class="card-title">"Shell: inject into a running answer with curl"</span><span class="card-text">"A bash + curl script that opens an injectable stream, reads the session id, injects a message after 3 seconds and prints the NDJSON."</span></a><a class="card" href="capture-tool.html"><span class="card-title">"Node: record real transcripts (capture.mjs)"</span><span class="card-text">"The tool that recorded every 'recorded from a real run' block on this site: sends a fixed plan of requests to a loopback engine and saves what came back."</span></a></div><h2 id="how-to-run-any-of-the-web-pages">How to run any of the web pages</h2>
+<ol>
+<li>
+<p>Start the runtime with a model folder. A GGUF file works directly when direct loading is on:</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">NEXUS_DIRECT_LOAD=1 nexus-runtime serve --models-dir ~/models/qwen2.5-0.5b-instruct-gguf
+<span class="hljs-comment"># [nexus-runtime] listening on http://127.0.0.1:11436</span></code></pre></div>
+</li>
+<li>
+<p>Serve the example folder from your own computer. Any static server works; it must listen on <code>127.0.0.1</code> or
+<code>localhost</code>:</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">cd</span> site/examples/apps/hello
+python3 -m http.server 8080 --<span class="hljs-built_in">bind</span> 127.0.0.1</code></pre></div>
+<p>Or serve the whole site with the same security headers production uses: <code>node site/tools/serve.mjs --port 8080</code>,
+then open <code>http://127.0.0.1:8080/examples/apps/hello/</code>.</p>
+</li>
+<li>
+<p>Open <code>http://127.0.0.1:8080/</code> in a browser.</p>
+</li>
+</ol>
+<aside class="callout secure"><p class="callout-title">Why the page must be served from your computer</p><div class="callout-body">
+<p>The runtime answers browser pages only from <code>http://localhost:&lt;port&gt;</code> and <code>http://127.0.0.1:&lt;port&gt;</code> origins (its CORS
+allow-list, NIST SC-7). A page on the public internet, including the copy of these examples on this website, cannot
+read your engine's answers, so a website you visit cannot quietly use your models or read your files. A page opened
+straight from disk (<code>file://</code>) has the origin <code>null</code> and is refused too. Each example checks this when it opens and
+tells you what to do.</p>
+</div></aside>
+<h2 id="what-all-the-examples-have-in-common">What all the examples have in common</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>How the examples follow it</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Talk only to this computer</td>
+<td>The engine address must be <code>http://127.0.0.1:&lt;port&gt;</code> or <code>http://localhost:&lt;port&gt;</code>; anything else is refused before a request is made</td>
+<td>CWE-918, NIST SC-7</td>
+</tr>
+<tr>
+<td>Model output is untrusted text</td>
+<td>Written with <code>textContent</code> or text nodes, never <code>innerHTML</code></td>
+<td>CWE-79, OWASP A03</td>
+</tr>
+<tr>
+<td>No inline code</td>
+<td>One external <code>app.js</code> and <code>style.css</code>, so the strict content security policy (<code>script-src 'self'</code>) holds</td>
+<td>ASVS V14.4</td>
+</tr>
+<tr>
+<td>Nothing hangs forever</td>
+<td>Every request has a timeout (<code>AbortController</code> / <code>AbortSignal.timeout</code>); streams have a Stop button</td>
+<td>CWE-400</td>
+</tr>
+<tr>
+<td>Inputs are bounded</td>
+<td>Prompt and document lengths are capped in the page and again by the runtime</td>
+<td>CWE-20, CWE-400</td>
+</tr>
+<tr>
+<td>No secrets</td>
+<td>The chat, embedding and sweep routes need no token on loopback; the examples store nothing</td>
+<td>CWE-798</td>
+</tr>
+</tbody>
+</table></div>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><span></span><a class="pager-next" href="../examples/hello.html"><span>Next</span>"Hello: list models and ask one question"</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#web-pages-that-call-the-engine">Web pages that call the engine</a></li><li class="toc-l2"><a href="#scripts">Scripts</a></li><li class="toc-l2"><a href="#how-to-run-any-of-the-web-pages">How to run any of the web pages</a></li><li class="toc-l2"><a href="#what-all-the-examples-have-in-common">What all the examples have in common</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../roadmap/index.html">Roadmap and status</a><a href="../reference/project/changelog.html">Changelog</a><a href="../gallery/index.html">Screenshots</a><a href="../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>

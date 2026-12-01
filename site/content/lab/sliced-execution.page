@@ -1,0 +1,91 @@
+---
+title: Layer-sliced execution
+description: Follow a prompt through a model cut into layer slices, see the KV cache fill page by page and the weight pages in RAM change with every slice.
+group: Running big models
+order: 20
+scene: sliced-execution
+ref: docs/features/rubiks-cube-runtime.md
+---
+# Layer-sliced execution
+
+```lab sliced-execution
+```
+
+:::plain In plain words
+A language model is a stack of layers. NEXUS can cut that stack into a few **slices** and push a batch of tokens
+(a **tile**) through one slice at a time, stopping between slices. Stopping does not change the answer, because
+every layer only needs two things: the running vector of each token (the *residual stream*) and its own memory of
+earlier tokens (its part of the *KV cache*). Being able to stop between slices is what lets NEXUS rotate many
+conversations through one copy of the weights, inject new text in the middle of a reply, and, later, run models
+that do not fit in memory.
+:::
+
+## What you are looking at
+
+- **The 24 thin plates** are the layers of a Qwen2.5-0.5B-sized model, left to right. Blue frames group them into
+  slices; the slice that is running glows.
+- **The purple cubes above** are the tile: one cube per token, each a vector of 896 numbers. That vector is the only
+  thing that moves from one slice to the next.
+- **The cubes under each layer** are that layer's KV cache pages. The engine stores keys and values in fixed pages
+  of 16 tokens (`KV_PAGE_TOKENS`), so a page fills (cyan) and then a new one starts (green when full). Pages are per
+  session: two conversations never share a writable page.
+- **The column on the right** is RAM holding weights. When a slice runs, its weight pages are the ones being read.
+  In *Model fits in RAM* the file is memory-mapped once and pages stay cached, so the second pass reads nothing new.
+  Switch to *Larger than RAM* to see the planned behaviour where only two slices fit and the oldest is dropped.
+
+## The calls, in order
+
+| Step | Function (`crates/nexus-runtime/src/cube.rs`) | What happens |
+|---|---|---|
+| Plan | `plan_layer_slices(engine, n)` | Cuts layers `0..L` into `n` contiguous ranges of about equal weight bytes, from manifest sizes only. |
+| Begin | `cube_begin(states, items)` | Validates the batch exactly like `forward_batch` and builds each item's residual from its token embedding. |
+| Advance | `cube_advance(states, tile, slice)` | Runs the tile through one slice; slices must be visited in order, and each one only once. |
+| Finish | `cube_finish(states, tile)` | Output norm and LM head for the items that want logits. |
+
+The slicing rule cuts after layer $i$ when the running byte sum reaches the next target, while always leaving at
+least one layer for every slice still to come:
+
+$$
+\text{target}_m = \frac{\sum_{l=0}^{L-1} b_l}{n}\,(m+1), \qquad
+\text{cut after } i \iff \sum_{l=\text{start}}^{i} b_l \ \ge\ \text{target}_m \ \text{ and } \ L-(i+1) \ge n-m-1 .
+$$
+
+### Why cutting is exact
+
+Layer $l$ computes
+
+$$
+h^{(l+1)} = h^{(l)} + \operatorname{Attn}_l\!\big(\operatorname{Norm}(h^{(l)}),\ \text{KV}_l\big)
+\;\; \text{then} \;\;
+h^{(l+1)} \mathrel{+}= \operatorname{FFN}_l\!\big(\operatorname{Norm}(h^{(l+1)})\big)
+$$
+
+It reads only $h^{(l)}$ and its own cache $\text{KV}_l$. Running layers $0..a$ and later $a..L$ performs the same
+operations on the same values in the same order, so the logits are bit-identical to an uncut pass. The repository
+test `tests/cube_slices.rs` checks exactly that for dense, MoE, Mamba and hybrid models.
+
+### The sizes in the panel
+
+For this model shape (2 key/value heads of 64 dimensions, f32 cache):
+
+$$
+\text{KV per token per layer} = 2 \times (2 \times 64) \times 4\ \text{B} = 1\ \text{KiB}, \qquad
+\text{residual per token} = 896 \times 4\ \text{B} = 3.5\ \text{KiB}.
+$$
+
+So a 12-token prompt hands only 42 KiB from one slice to the next, while each slice reads about 95 MB of weights.
+That ratio is why moving tokens to the weights (not weights to the tokens) is the right way round, and why one
+read of a slice can serve many sessions at once.
+
+```gen consts names=MAX_LAYER_SLICES file=crates/nexus-runtime/src/cube.rs
+```
+
+```gen consts names=KV_PAGE_TOKENS file=crates/nexus-runtime/src/engine.rs
+```
+
+:::honest Status
+`plan_layer_slices`, `cube_begin`, `cube_advance` and `cube_finish` are implemented and tested (RCR-1). On one CPU
+slicing adds no speed by itself; the gains come from the scheduler serving many sessions per weight read
+([the cube scheduler](rubiks-cube.html)) and, later, from serving models larger than RAM (RCR-7, planned). See the
+[roadmap](../roadmap/tasks.html#plan-rcr) for each task's status.
+:::

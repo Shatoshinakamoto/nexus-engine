@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Native production backends: merge, LoRA merge, quantise, train, fine-tune · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Native production backends: merge, LoRA merge, quantise, train, fine-tune">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">56</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html" aria-current="page">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Native production backends: merge, LoRA merge, quantise, train, fine-tune</span></p>
+<article class="content prose">
+<h1 id="native-production-backends-merge-lora-merge-quantise-train-fine-tune">Native production backends: merge, LoRA merge, quantise, train, fine-tune</h1>
+<h2 id="1-overview">1. Overview</h2>
+<p>Until 2026-11-28 the engine accepted merge, quantise and training jobs and then ended them as <code>failed</code> with &quot;no
+reviewed production backend is available in this build&quot;. The <code>produce_*</code> functions that looked like a backend wrote a
+small JSON file and attached constant scores (finding <code>RRB-W3-01</code> / F1 in
+<a href="../qa/real-run/w3-merge.html"><code>qa/real-run/w3-merge.md</code></a>). This feature replaces that with <strong>real compute inside
+<code>nexus-runtime</code></strong>, on the bundled tool <code>nexus-native 0.1.0</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Op</th>
+<th>What it does</th>
+<th>Public reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>merge</code></td>
+<td><code>linear</code>, <code>slerp</code>, <code>ties</code>, <code>dare</code> (DARE-linear) of two same-architecture <code>.safetensors</code> checkpoints (TIES and DARE take a base as a third input)</td>
+<td>mergekit method definitions; the NumPy oracle <code>research/merge-reference/merge_reference.py</code></td>
+</tr>
+<tr>
+<td><code>fuse</code></td>
+<td><code>linear</code>, <code>ties</code>, <code>dare</code> of <strong>2 to 8</strong> models with one weight each, <code>slerp</code> of two; inputs all <code>.safetensors</code> (single file or sharded <code>*.safetensors.index.json</code>) or all GGUF (<code>.gguf</code> files and Ollama <code>sha256-*</code> blobs, any type the bundled dequantiser reads, e.g. Q4_K_M, Q8_0, F16); output in the same family. Route: <code>POST /v1/nexus/jobs/fuse</code> (added 2026-11-29, mock audit MA-05/MA-11)</td>
+<td>mergekit method definitions; with two models the arithmetic is the <code>merge</code> op's, tensor for tensor</td>
+</tr>
+<tr>
+<td><code>lora-merge</code></td>
+<td>folds a PEFT-style LoRA adapter into its base, <code>W' = W + scale * (alpha / r) * B A</code></td>
+<td>Hugging Face PEFT <code>merge_and_unload</code></td>
+</tr>
+<tr>
+<td><code>quantize</code></td>
+<td><code>f16</code>, <code>q8_0</code>, <code>q4_0</code>, <code>ternary-hybrid</code>, <code>ternary-all</code> through the bundled compiler, then the <code>UNX-QA-12</code> fidelity gate</td>
+<td>llama.cpp ggml Q8_0 / Q4_0 block layouts</td>
+</tr>
+<tr>
+<td><code>train</code></td>
+<td>trains a small one-hidden-layer ReLU classifier on a numeric JSONL dataset</td>
+<td>PyTorch <code>nn.Linear</code>, cross-entropy, SGD with momentum</td>
+</tr>
+<tr>
+<td><code>fine-tune</code></td>
+<td>trains a LoRA adapter (PEFT key names) on a frozen base MLP; the adapter can then be folded back with <code>lora-merge</code></td>
+<td>PEFT LoRA (A random, B zero)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Every result is <strong>measured</strong>, then <strong>gated</strong>. A merge that is far from its parents, a quantisation below its
+threshold, a training run that does not beat the majority-class baseline, or an adapter that does not fit its base
+fails the job, removes the output and leaves no production record. Nothing is a constant.</p>
+<p><strong>Scope, stated plainly.</strong> <code>train</code> and <code>fine-tune</code> are a small CPU trainer for classifier heads and study-sized
+models (the W3 digits-study class). They are not an LLM fine-tuner; LLM-scale training stays with the reviewed
+user-installed tools (TRL / PEFT / unsloth) on <code>POST /v1/nexus/jobs/production</code>. The mergekit-only methods (<code>nuslerp</code>, <code>della</code>, <code>breadcrumbs</code>, <code>model-stock</code>, <code>arcee-fusion</code>,
+<code>passthrough</code>, <code>dare-ties</code>, <code>task-arithmetic</code>) are not implemented natively: the native merger refuses them
+(<code>method-not-supported-by-native-backend</code>) rather than approximate them.</p>
+<p><strong>Connector training (<code>UNX-RUN-34</code>, added 2026-11-28).</strong> <code>connector_native.rs</code> trains a projector (two-layer ReLU
+MLP, <code>multi_modal_projector.linear_1/2</code> tensor names) or an adapter (low-rank <code>scale * B (A x)</code>, PEFT <code>lora_A</code> /
+<code>lora_B</code> names) on the CPU from precomputed pairs, one <code>{&quot;x&quot;: [encoder feature], &quot;t&quot;: [target embedding]}</code> per line.
+It does not run the encoder or the language model: both are bound to the connector by digest, the real digest must
+equal the declared one, and both must be valid safetensors. The gate measures held-out mean cosine (every fifth
+row): it must be at least 0.5 (a caller can only raise it with <code>min_cosine</code>), improve on the untrained start and beat
+the constant mean-target baseline by 0.05, otherwise the job fails and the output is removed.</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/f2678fa7110bc596-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/f2678fa7110bc596-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/f2678fa7110bc596-light.svg" title="Open the diagram at full size"><img src="../../diagrams/f2678fa7110bc596-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>crates/nexus-runtime/src/native_io.rs</code></td>
+<td>validated input paths, F32/F16/BF16 codecs, cosine, deterministic streaming <code>.safetensors</code> writer that hashes what it writes</td>
+</tr>
+<tr>
+<td><code>merge_native.rs</code></td>
+<td>the four merge kernels and a NumPy-compatible PCG64 generator for the DARE mask</td>
+</tr>
+<tr>
+<td><code>lora_native.rs</code></td>
+<td>PEFT adapter folding with f64 accumulation and a measured agreement with the exact result</td>
+</tr>
+<tr>
+<td><code>quantize_native.rs</code></td>
+<td>wraps the bundled <code>nexus-ollama</code> compiler, reads its measured fidelity, applies the gate, writes the lineage entry</td>
+</tr>
+<tr>
+<td><code>train_native.rs</code></td>
+<td>dataset loader, seeded MLP trainer, LoRA fine-tune, held-out evaluation</td>
+</tr>
+<tr>
+<td><code>native_work.rs</code></td>
+<td>the <code>NativeJob</code> work order, the runner, the gates, the production record and <code>result.json</code></td>
+</tr>
+<tr>
+<td><code>production_job.rs</code></td>
+<td><code>submit_production_job_with</code> attaches a work order to the existing production job; the runner dispatches to <code>native_work</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Routes</strong> (all management routes: the token and origin rules of <code>UNX-API-06</code> / <code>UNX-API-16</code> apply):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST /v1/nexus/jobs/native</code></td>
+<td>start any native job. Body: <code>job</code> (<code>{&quot;work&quot;: {&quot;op&quot;: ..., ...}, &quot;parent_licenses&quot;: [...]}</code>), <code>recipe_blob_sha256</code>, <code>input_digests</code> (SHA-256 of each input file, in the order the op lists them), <code>output_name</code>, optional <code>caps</code>, <code>device</code>, <code>confirmed</code></td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/jobs/merge</code></td>
+<td>with <code>&quot;backend&quot;: &quot;nexus-native&quot;</code> and optional <code>native</code> options (<code>t</code>, <code>density</code>, <code>drop</code>, <code>seed</code>, <code>min_mean_cosine</code>, <code>base_model_path</code>, <code>base_model_digest</code>, <code>parent_licenses</code>); <code>&quot;backend&quot;: &quot;mergekit&quot;</code> still refuses honestly because mergekit is a user-installed external tool</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/jobs/quant-convert</code></td>
+<td>with a <code>native</code> object (<code>local_source_path</code>, <code>policy</code>, <code>group_size</code>, <code>min_mean_cosine</code>, <code>accept_low_fidelity</code>)</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/jobs/:job_id</code></td>
+<td>the job record (state, progress, fixed error)</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/jobs/:job_id/result</code></td>
+<td><code>result.json</code>: the measured report, the gate verdict and, for a passed job, the validated production record</td>
+</tr>
+</tbody>
+</table></div>
+<p>Output lands in <code>&lt;models_dir&gt;/production-jobs/&lt;job id&gt;/&lt;output_name&gt;.safetensors</code> (<code>.nexus</code> for <code>quantize</code>) next to
+<code>result.json</code>. Cancel removes the whole folder.</p>
+<p><strong>Quality gates.</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Op</th>
+<th>Measured</th>
+<th>Gate (passes when)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>merge</code></td>
+<td>mean cosine of the written weights to each parent over every tensor with 2 or more dimensions; count of non-finite values</td>
+<td>the lower of the two means is at least <code>0.90</code> (a caller may only raise this) and nothing is non-finite. W3 measured 0.9990 for a good merge of base and instruct and 0.0005 for random weights.</td>
+</tr>
+<tr>
+<td><code>lora-merge</code></td>
+<td>cosine of the written tensor to the exact f64 <code>W + delta</code>, largest relative error, <code>delta / W</code> norm ratio</td>
+<td>mean cosine at least <code>0.99999</code>, nothing non-finite, every adapter module merged</td>
+</tr>
+<tr>
+<td><code>quantize</code></td>
+<td>the compiler's per-tensor cosine and MSE, compression ratio</td>
+<td>the registry threshold of the policy in <code>registry/unx-fidelity-thresholds.json</code> (<code>q8_0</code> 0.999, <code>q4_0</code> 0.98, <code>ternary-*</code> 0.98; <code>f16</code> is lossless / not applicable); a caller may only raise it; a hold may be accepted explicitly and is then recorded as <code>hold-accepted</code> with <code>user_accepted_below_threshold: true</code></td>
+</tr>
+<tr>
+<td><code>train</code></td>
+<td>held-out loss and accuracy before and after, majority-class baseline</td>
+<td>loss falls and accuracy beats the baseline</td>
+</tr>
+<tr>
+<td><code>fine-tune</code></td>
+<td>held-out loss and accuracy of the frozen base alone and with the adapter</td>
+<td>loss falls and accuracy does not drop by more than 0.02</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Compatibility with the NumPy oracle.</strong> The Rust merger is arithmetic-compatible with
+<code>research/merge-reference/merge_reference.py</code> (NumPy 2 promotion rules): the output files are <strong>byte-identical</strong> for
+all four methods in F32 and BF16 (header, order, metadata and rounding included). The DARE mask uses NumPy's
+<code>default_rng</code> stream (SeedSequence and PCG64 XSL-RR, reimplemented and unit-tested against NumPy values).</p>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<p>Threat model: the operator-supplied paths, the digests and the checkpoint / dataset bytes are untrusted; the job runs
+on the user's machine with their rights.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Path traversal, symlink and device-file tricks in input paths</td>
+<td>absolute path, no <code>..</code>, no NUL, regular non-symlink file, required extension, size cap; re-checked when the job runs; output opened with <code>create_new</code> inside the job folder</td>
+<td>CWE-22, CWE-59, ASVS V12</td>
+</tr>
+<tr>
+<td>A file swapped after submit, or a wrong digest on the record</td>
+<td>the runner hashes every input and refuses a mismatch (<code>input-digest-mismatch</code>)</td>
+<td>CWE-345, NIST SI-7</td>
+</tr>
+<tr>
+<td>Malformed or hostile safetensors</td>
+<td>only the bounds-checked <code>nexus-ollama</code> reader is used; shapes are checked against byte lengths; unsupported dtypes and sharded inputs are refused</td>
+<td>CWE-125, CWE-190, CWE-20</td>
+</tr>
+<tr>
+<td>A merge of unlike architectures half-applied</td>
+<td>name sets, shapes and dtypes must match exactly, else refusal before writing; adapters with an unknown key, a missing half or a wrong shape are refused</td>
+<td>CWE-20</td>
+</tr>
+<tr>
+<td>Fabricated quality numbers</td>
+<td>every score is computed from the written bytes; a hold removes the output and writes no record; the older <code>produce_*</code> scaffolds stay test-only and are marked <code>SECURITY-WARNING</code></td>
+<td>CWE-345, UNX-QA-10, UNX-QA-12</td>
+</tr>
+<tr>
+<td>Resource exhaustion</td>
+<td>disk cap bounds the output, a memory pre-check uses the largest tensor, a compute budget caps training, the stop callback polls cancel and the wall-time cap; one tensor is resident at a time</td>
+<td>CWE-400, UNX-SR-24, NIST SC-5</td>
+</tr>
+<tr>
+<td>Unattended or model-initiated jobs</td>
+<td><code>confirmed: true</code> is required; the tool must be the pinned <code>nexus-native 0.1.0</code> bundled build</td>
+<td>UNX-SR-24, UNX-SEC-19, NIST CM-7</td>
+</tr>
+<tr>
+<td>Leaking local paths</td>
+<td>job errors are fixed strings; <code>result.json</code>, the record and responses carry digests and numbers only; the work order (which holds paths) is never serialised into a response</td>
+<td>CWE-200, CWE-209, UNX-SR-11</td>
+</tr>
+<tr>
+<td>Pickle checkpoints</td>
+<td>only <code>.safetensors</code> is read or written; resume from a checkpoint is not accepted by the native backends</td>
+<td>CWE-502, UNX-D18</td>
+</tr>
+<tr>
+<td>Licence loss</td>
+<td>parent licences default to <code>NOASSERTION</code>, which the record builder turns into the conservative <code>unknown-license</code> flag; pass <code>parent_licenses</code> to record real ones</td>
+<td>UNX-LEG-01</td>
+</tr>
+</tbody>
+</table></div>
+<p>The consent switch for voice and face data (D10) applies to the media production routes, not to these numeric and
+weight-space ops; the child-safety rule stays locked. Records name a dataset by digest and mark it
+<code>private_data: false</code>; flag personal data yourself before training on it.</p>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<p>Merge two fine-tunes of one base with TIES (the management token is only needed when one is configured):</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">A=/models/a.safetensors; B=/models/b.safetensors; BASE=/models/base.safetensors
+curl -s -X POST http://127.0.0.1:11436/v1/nexus/jobs/native -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> -d <span class="hljs-string">&quot;{
+  \&quot;job\&quot;: {\&quot;work\&quot;: {\&quot;op\&quot;: \&quot;merge\&quot;, \&quot;method\&quot;: \&quot;ties\&quot;, \&quot;input_paths\&quot;: [\&quot;<span class="hljs-variable">$A</span>\&quot;, \&quot;<span class="hljs-variable">$B</span>\&quot;, \&quot;<span class="hljs-variable">$BASE</span>\&quot;],
+                     \&quot;t\&quot;: 0.5, \&quot;density\&quot;: 0.5}},
+  \&quot;recipe_blob_sha256\&quot;: \&quot;<span class="hljs-subst">$(printf recipe | sha256sum | cut -d&#x27; &#x27; -f1)</span>\&quot;,
+  \&quot;input_digests\&quot;: [\&quot;<span class="hljs-subst">$(sha256sum $A | cut -d&#x27; &#x27; -f1)</span>\&quot;, \&quot;<span class="hljs-subst">$(sha256sum $B | cut -d&#x27; &#x27; -f1)</span>\&quot;, \&quot;<span class="hljs-subst">$(sha256sum $BASE | cut -d&#x27; &#x27; -f1)</span>\&quot;],
+  \&quot;output_name\&quot;: \&quot;merged\&quot;, \&quot;confirmed\&quot;: true}&quot;</span>
+curl -s http://127.0.0.1:11436/v1/nexus/jobs/&lt;job <span class="hljs-built_in">id</span>&gt;          <span class="hljs-comment"># state</span>
+curl -s http://127.0.0.1:11436/v1/nexus/jobs/&lt;job <span class="hljs-built_in">id</span>&gt;/result   <span class="hljs-comment"># numbers, gate, production record</span></code></pre></div>
+<p>Other ops, same envelope (only the <code>work</code> object changes):</p>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;op&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;lora-merge&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;base_path&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;/models/base.safetensors&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;adapter_path&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;/models/adapter.safetensors&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;alpha&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">16</span><span class="hljs-punctuation">}</span>
+<span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;op&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;quantize&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;source_path&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;/models/m/model.safetensors&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;policy&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;q8_0&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;min_mean_cosine&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.9995</span><span class="hljs-punctuation">}</span>
+<span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;op&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;train&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;dataset_path&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;/data/blobs.jsonl&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;hidden&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">32</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;epochs&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">30</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;lr&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.05</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;batch&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">32</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;seed&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">}</span>
+<span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;op&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;fine-tune&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;base_path&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;/jobs/.../mlp.safetensors&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;dataset_path&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;/data/task2.jsonl&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;rank&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">4</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;alpha&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">8</span><span class="hljs-punctuation">}</span></code></pre></div>
+<p>Connector training goes through the connector route with a native work order (the <code>backend</code> field is kept for the
+user-installed route and is not used by the native one). The kind in <code>native</code> must equal <code>connector_kind</code>:</p>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">POST /v1/nexus/jobs/connector
+<span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;backend&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;connector-peft&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;connector_kind&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;projector&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;encoder_digest&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;&lt;sha256&gt;&quot;</span><span class="hljs-punctuation">,</span>
+ <span class="hljs-attr">&quot;language_model_digest&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;&lt;sha256&gt;&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;dataset_digest&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;&lt;sha256&gt;&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;recipe_blob_sha256&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;&lt;sha256&gt;&quot;</span><span class="hljs-punctuation">,</span>
+ <span class="hljs-attr">&quot;output_name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;conn&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;confirmed&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+ <span class="hljs-attr">&quot;native&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;op&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;connector&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;connector_kind&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;projector&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;encoder_path&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;/models/enc.safetensors&quot;</span><span class="hljs-punctuation">,</span>
+            <span class="hljs-attr">&quot;language_model_path&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;/models/lm.safetensors&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;dataset_path&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;/data/pairs.jsonl&quot;</span><span class="hljs-punctuation">,</span>
+            <span class="hljs-attr">&quot;hidden&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">256</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;epochs&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">40</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;lr&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.05</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;batch&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">32</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;seed&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">}</span></code></pre></div>
+<p>The same work object also works on <code>POST /v1/nexus/jobs/native</code> (digests <code>[encoder, language model, dataset]</code>).
+Limits: 50,000 rows, 2,048 input and 2,048 output dimensions, 64 MiB dataset.</p>
+<p>Input digests go in the order the op lists them: merge <code>[a, b, (base)]</code>, lora-merge <code>[base, adapter]</code>, quantize
+<code>[source]</code>, train <code>[dataset]</code>, fine-tune <code>[base, dataset]</code>. A dataset is JSONL, one <code>{&quot;x&quot;: [numbers], &quot;y&quot;: class}</code> per
+line (at most 200,000 rows, 4,096 features, 256 classes). <code>quantize</code> needs <code>config.json</code> beside the source.</p>
+<p>Limits and defaults: <code>caps</code> default to 4 GiB disk, 8 GiB memory, one hour; training is limited to about 3e10
+multiply-adds. Hyper-parameters are range-checked and out-of-range values are refused with HTTP 422.</p>
+<h2 id="4a-fuse-added-2026-11-29">4a. Fuse (added 2026-11-29)</h2>
+<p>The desktop Model Workshop's &quot;Fuse &amp; merge&quot; step used to print a JSON recipe marked <code>planned</code> and never called the
+runtime (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/qa/mock-audit-2026-11-29.md" rel="noopener noreferrer" class="src-link">audit</a> MA-05). <code>fuse_native.rs</code> and <code>POST /v1/nexus/jobs/fuse</code> make it real,
+and the Workshop now submits the job (bridge action <code>modelsFuse</code>, confirmed natively), polls it (<code>jobGet</code>, <code>jobResult</code>) and
+offers &quot;Convert to .nxm&quot; for the published model (evidence
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-29_052545Z_workshop-real_8c2f38b/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-29_052545Z_workshop-real_8c2f38b</code></a>).</p>
+<p><strong>How it works.</strong> The route resolves each model (a file name in the models folder, or an absolute path to the
+person's own local file), computes a content digest of every input (for a sharded model: the index plus every shard),
+sizes the caps from the models, and submits a native <code>fuse</code> job. The runner re-hashes every byte, refuses unlike
+architectures before writing, reads one tensor of every model at a time (dequantising GGUF blocks to <code>f32</code>), fuses it,
+rounds it to the output type and measures the cosine of the written tensor to every parent. Output:</p>
+<ul>
+<li>safetensors in: one <code>.safetensors</code> with the first model's dtypes; published as a folder <code>&lt;models&gt;/&lt;output_name&gt;/</code>
+holding <code>model.safetensors</code> plus the first model's <code>config.json</code>, tokenizer and generation files (an allow-list of
+eight names), so the convert job can turn it into <code>.nxm</code>;</li>
+<li>GGUF in: a GGUF v3 file with the first model's metadata and tokenizer, matrices F16 and vectors F32,
+<code>general.file_type</code> = mostly-F16 and <code>nexus.fuse.method</code>; published as <code>&lt;models&gt;/&lt;output_name&gt;.gguf</code>.</li>
+</ul>
+<p>Publishing uses a hard link (or a copy across volumes) and never replaces an existing name; the result then says
+<code>published.ok: false</code>. The production record names every parent digest with relation <code>merge</code>.</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -s -X POST http://127.0.0.1:11436/v1/nexus/jobs/fuse -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> \
+  -H <span class="hljs-string">&quot;authorization: Bearer <span class="hljs-variable">$NEXUS_MANAGEMENT_TOKEN</span>&quot;</span> -d <span class="hljs-string">&#x27;{
+  &quot;method&quot;: &quot;linear&quot;, &quot;models&quot;: [&quot;llama-a.gguf&quot;, &quot;llama-b.gguf&quot;, &quot;llama-c.gguf&quot;], &quot;weights&quot;: [0.5, 0.3, 0.2],
+  &quot;output_name&quot;: &quot;llama-fused&quot;, &quot;confirmed&quot;: true}&#x27;</span>
+<span class="hljs-comment"># then convert the published file to .nxm:</span>
+curl -s -X POST http://127.0.0.1:11436/v1/nexus/jobs/convert -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> \
+  -H <span class="hljs-string">&quot;authorization: Bearer <span class="hljs-variable">$NEXUS_MANAGEMENT_TOKEN</span>&quot;</span> -d <span class="hljs-string">&#x27;{&quot;source&quot;: &quot;llama-fused.gguf&quot;, &quot;output_name&quot;: &quot;llama-fused.nxm&quot;,
+  &quot;policy&quot;: &quot;q8_0&quot;, &quot;format&quot;: &quot;nxm-v2&quot;}&#x27;</span></code></pre></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>method</code></td>
+<td>string</td>
+<td>required</td>
+<td><code>linear</code>, <code>slerp</code>, <code>ties</code>, <code>dare</code></td>
+<td>fuse method</td>
+</tr>
+<tr>
+<td><code>models</code></td>
+<td>string[]</td>
+<td>required</td>
+<td>2..=8 (SLERP: 2)</td>
+<td>file names in the models folder or absolute paths</td>
+</tr>
+<tr>
+<td><code>weights</code></td>
+<td>number[]</td>
+<td>required</td>
+<td>one per model, each 0..=1, sum 1</td>
+<td>weight of each model (SLERP: <code>t</code> is the second weight)</td>
+</tr>
+<tr>
+<td><code>base</code></td>
+<td>string</td>
+<td>none</td>
+<td>required for <code>ties</code>/<code>dare</code>, refused otherwise</td>
+<td>the common base model</td>
+</tr>
+<tr>
+<td><code>output_name</code></td>
+<td>string</td>
+<td>required</td>
+<td>the job name rules</td>
+<td>output name (no extension)</td>
+</tr>
+<tr>
+<td><code>publish</code></td>
+<td>bool</td>
+<td><code>true</code></td>
+<td></td>
+<td>place the result in the models folder</td>
+</tr>
+<tr>
+<td><code>density</code> / <code>drop</code> / <code>seed</code></td>
+<td>number</td>
+<td>0.5 / 0.3 / 0</td>
+<td>(0,1] / [0,1) / u64</td>
+<td>TIES and DARE parameters</td>
+</tr>
+<tr>
+<td><code>min_mean_cosine</code></td>
+<td>number</td>
+<td>none</td>
+<td>0..=1</td>
+<td>raises the 0.90 merge gate (never lowers it)</td>
+</tr>
+<tr>
+<td><code>parent_licenses</code></td>
+<td>string[]</td>
+<td><code>NOASSERTION</code></td>
+<td>SPDX ids</td>
+<td>licences recorded for the parents</td>
+</tr>
+<tr>
+<td><code>caps</code></td>
+<td>object</td>
+<td>sized from the models</td>
+<td><code>ProductionCaps</code> bounds</td>
+<td>explicit caps</td>
+</tr>
+<tr>
+<td><code>confirmed</code></td>
+<td>bool</td>
+<td><code>false</code></td>
+<td>must be <code>true</code></td>
+<td>explicit user action (<code>UNX-SR-24</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Caps.</strong> Without <code>caps</code> the route sizes them from the models instead of the generic 4 GiB disk / 8 GiB memory /
+1 hour defaults, which refused ordinary 7B-class merges (MA-12): disk = output estimate (the largest model; four times
+that for GGUF, whose matrices become F16) + 1 GiB, memory = largest tensor x 4 bytes x (models + 4) + 1 GiB (at least
+8 GiB), wall time 24 hours. Every value stays inside the <code>ProductionCaps</code> bounds (1 TiB, 24 h), and the memory
+pre-check still refuses a job that would not fit its cap.</p>
+<p><strong>Security.</strong> Model references: a bare name must resolve inside the models folder after canonicalisation (CWE-22);
+an absolute path must be a regular, non-symlinked file with an allowed suffix or an Ollama GGUF blob (CWE-59).
+Every shard byte is bound to the declared digest (CWE-345). Weights, counts and method combinations are range-checked
+(CWE-20). The output size is computed before writing and checked against the disk cap; output files are created with
+<code>create_new</code> and renamed into place (CWE-400, CWE-59). Model files are only read by the bounds-checked readers;
+nothing is executed (CWE-502). NIST SP 800-53 SI-10, SI-7, AC-3.</p>
+<p><strong>Limits.</strong> Peak memory is one <code>f32</code> copy of the largest tensor per model plus three; a 600B-class fuse needs a
+machine with that much RAM per tensor (not per model) and disk for an F16 output. Inputs must be the same
+architecture (same tensor names and shapes); cross-architecture or cross-tokenizer fusion is not done and is refused.
+GGUF types the dequantiser cannot read (<code>IQ1_*</code>, <code>IQ2_*</code>, <code>IQ3_*</code>) are refused with their type name. The quality
+gate is weight-space only; perplexity and task behaviour are not measured.</p>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Version</th>
+<th>Purpose</th>
+<th>CVE check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>nexus-ollama</code> (workspace crate)</td>
+<td>0.1.0</td>
+<td>bounds-checked safetensors reader, f16/bf16 conversion, compiler</td>
+<td>in-tree</td>
+</tr>
+<tr>
+<td><code>sha2</code>, <code>serde_json</code>, <code>tokio</code> (already in the lock file)</td>
+<td>as locked</td>
+<td>digests, JSON, blocking worker</td>
+<td>no new crate was added; no live advisory lookup was run for this change (no new dependency to look up)</td>
+</tr>
+<tr>
+<td>NumPy (test oracle only, not shipped)</td>
+<td>2.5.3</td>
+<td>byte-parity reference</td>
+<td>not shipped; no lookup</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li>Merge methods: four of the twelve in the vocabulary; the rest refuse. Merges are weight-space only: perplexity and
+task behaviour are not measured (<code>not_measured</code> says so in every record); the cosine gate catches broken merges, not
+poor ones.</li>
+<li>Memory: a tensor is decoded to <code>f32</code> whole, so peak memory is about ten copies of the largest tensor.</li>
+<li>Training is single-threaded <code>f32</code>. Output is byte-identical on the same build and platform; <code>exp</code> comes from the
+platform's libm, so bytes may differ across platforms.</li>
+<li><code>train</code> / <code>fine-tune</code> do not resume from a checkpoint; a job with <code>resume_from</code> is not run by the native tool.</li>
+<li>The quantiser is the existing <code>nexus-ollama</code> compiler, so its limits apply (the architectures it knows; a missing
+<code>config.json</code> is refused). Post-training ternary of SmolLM2 is held by the gate (mean cosine 0.879); it needs QAT.</li>
+<li>A symlinked parent directory of an input is not detected (the file itself must not be a symlink).</li>
+<li>Connector training learns from precomputed feature/target pairs; it does not extract features with the encoder or
+score the connected model end to end (<code>not_measured</code> says so). The <code>produce_connector</code> function in
+<code>connector_training.rs</code> remains a labelled test scaffold and is not reachable from any route.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>the native job was refused: native-input-refused</code> (422)</td>
+<td>a path is relative, has <code>..</code>, is a symlink, has the wrong extension, does not exist, or is over the size cap</td>
+</tr>
+<tr>
+<td><code>native-input-digest-count-mismatch</code></td>
+<td>the digest list does not match the op's input list (see the order above)</td>
+</tr>
+<tr>
+<td>job failed <code>input-digest-mismatch</code></td>
+<td>the file changed or the digest was computed for another file</td>
+</tr>
+<tr>
+<td>job failed <code>tensor name sets differ: refusing to merge unlike architectures</code></td>
+<td>the checkpoints are not the same architecture</td>
+</tr>
+<tr>
+<td>job failed with <code>... mean cosine similarity of 0.7183, below the 0.9000 threshold</code></td>
+<td>the gate held the merge or quantisation; read <code>result.json</code> for the numbers, choose related parents, or for <code>quantize</code> pass <code>accept_low_fidelity: true</code> to accept and record it</td>
+</tr>
+<tr>
+<td>job failed <code>a config.json next to the source is required</code></td>
+<td>put the model's <code>config.json</code> beside the <code>.safetensors</code> file</td>
+</tr>
+<tr>
+<td>job failed <code>training diverged</code></td>
+<td>lower <code>lr</code>; gradients are clipped at norm 5 but a very large <code>lr</code> still diverges</td>
+</tr>
+<tr>
+<td>job failed <code>the training budget exceeds the compute cap</code></td>
+<td>reduce epochs, hidden size or rows</td>
+</tr>
+<tr>
+<td><code>memory-cap-exceeded</code></td>
+<td>raise <code>caps.memory_mb</code> or merge smaller checkpoints</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_153706Z_native-backends_3d44f22/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-11-28_153706Z_native-backends_3d44f22</code></a>:
+14 passed, 0 failed, 0 skipped. Highlights (from <code>logs/output.log</code>): all 12 synthetic merges (F32 and BF16 x linear,
+slerp, two TIES, two DARE) byte-identical to the NumPy oracle; all 4 methods on real SmolLM2-135M +
+SmolLM2-135M-Instruct byte-identical to the oracle (mean cosine to the parents 0.9991 linear, 0.9966 / 0.9998 TIES);
+quantisation read-back of the written file matches W3's earlier numbers (f16 1.000000, q8_0 0.999984, q4_0 0.996017,
+ternary-hybrid 0.879274, held by the gate); unrelated random models fail the merge gate (cosine 0.718); LoRA merge
+equals the exact f64 result (F32 5.9e-8 max error); train, fine-tune and LoRA merge chain end to end.</li>
+<li>Unit tests: <code>merge_native</code> (PCG64 equals NumPy values), <code>lora_native</code>, <code>train_native</code>, <code>native_work</code>.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_162114Z_native-backends_f1cd8bb/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-11-28_162114Z_native-backends_f1cd8bb</code></a>: connector training, 19 passed (4 unit, 15
+integration): projector and adapter reach held-out cosine 0.995 and 0.99998 against a 0.02 constant baseline,
+unrelated targets are held and removed, a caller floor of 1.0 fails the job, output is deterministic, hostile
+datasets, wrong digests, non-safetensors parents and a mismatched kind are refused.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_162011Z_e2e_f1cd8bb/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-11-28_162011Z_e2e_f1cd8bb</code></a>:
+the opaque-box E2E suite, 234 of 234. Its earlier run
+(<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_161847Z_e2e_f1cd8bb/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_161847Z_e2e_f1cd8bb</code></a>, 220 of 234)
+found two source headers without a standards citation, a Windows-path literal and missing Python dependencies;
+all were fixed.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_162052Z_security-scan_f1cd8bb/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-11-28_162052Z_security-scan_f1cd8bb</code></a>:
+<code>cargo audit</code> (RustSec, 1571 advisories, 377 crates): 0 vulnerabilities, 1 warning (<code>paste</code> 1.0.15 unmaintained,
+RUSTSEC-2024-0436, transitive, no fix available).</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-29_050711Z_fuse_02de684/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-11-29_050711Z_fuse_02de684</code></a>:
+fuse route tests 4/4 (three-way linear value for value, two-way equal to the <code>merge</code> kernels for slerp/ties/dare,
+mixed Q4_0/Q8_0/F16/F32 GGUF plus an Ollama blob fused and converted to <code>.nxm</code>, refusals), <code>native_backends</code> 18/18,
+runtime unit tests 624 passed, nexus-ollama 49 passed.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-29_050828Z_fuse-real_02de684/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-11-29_050828Z_fuse-real_02de684</code></a>:
+real SmolLM2-135M models, 22/22 checks. Instruct Q8_0 + Q4_K_M GGUF fused (cosine 0.99975 to each parent),
+converted to <code>.nxm</code> and asked &quot;What is the capital of France?&quot;: &quot;The capital of France is Paris.&quot; Instruct + base
+safetensors fused with linear and SLERP, published with their sidecars, converted and chatted (&quot;The capital of
+France is Paris. It is a city located in the northern part of the country...&quot;).</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/native-production-backends.md"><code>docs/features/native-production-backends.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/nexus-ollama.html"><span>Previous</span>Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a><a class="pager-next" href="../../reference/features/native-qwen35.html"><span>Next</span>Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#4a-fuse-added-2026-11-29">4a. Fuse (added 2026-11-29)</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

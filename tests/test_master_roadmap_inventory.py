@@ -67,6 +67,48 @@ class InventoryTests(unittest.TestCase):
         self.assertIn('SOURCE_PARTIAL_UNCHECKED_OR_UNMARKED = 4', totals)
         self.assertIn('INDEPENDENTLY_VERIFIED = 1', totals)
 
+    def test_feature_plan_status_cells_are_read_conservatively(self):
+        """Feature-plan rows (NRT, NFL, RCR, NNS, OGEC, MPI, SWM, NT, SWP) count with their own status."""
+        f = inventory.feature_state
+        self.assertEqual(f('**done** (PR #360)'), 'source-claims-done')
+        self.assertEqual(f('`[x]` codec; the partial folder is the quarantine'), 'source-claims-done')
+        self.assertEqual(f('`[~]` transport half done'), 'source-partial')
+        self.assertEqual(f('`[ ]` research'), 'source-unchecked')
+        self.assertEqual(f('done: session API; other chat templates open'), 'source-partial')
+        self.assertEqual(f('part 1 done (#361)'), 'source-partial')
+        self.assertEqual(f('fixtures done; real run on the PC'), 'source-partial')
+        self.assertEqual(f('blocked on `NRT-7`'), 'source-unchecked')
+        self.assertEqual(f('Planned'), 'source-unchecked')
+        self.assertEqual(f(''), 'source-unmarked')
+        self.assertEqual(f('see the notes'), 'source-unmarked')
+
+    def test_feature_plan_rows_use_the_status_column_and_skip_goals(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            plan = root / 'docs/roadmap/SWEEP-MODES-ROADMAP.md'
+            plan.parent.mkdir(parents=True)
+            plan.write_text(
+                '| Id | Task | Status | Notes |\n|---|---|---|---|\n'
+                '| SWP-01 | full mode | Done | done later is only a note |\n'
+                '| SWP-C3 | composites | Planned | needs work |\n'
+                '| SWP-G1 | a goal row, not a task | Done | |\n'
+                '\n| Id | Task |\n|---|---|\n| SWP-99 | table with no status column |\n'
+                '```\n| SWP-77 | inside a code fence | Done | |\n```\n', encoding='utf-8')
+            items = inventory.extract(root, [Path('docs/roadmap/SWEEP-MODES-ROADMAP.md')])
+            got = {i.key: i.state for i in items if i.kind == inventory.FEATURE_PLAN_KIND}
+            self.assertEqual(got, {'SWP-01': 'source-claims-done', 'SWP-C3': 'source-unchecked',
+                                   'SWP-99': 'source-unmarked'})
+
+    def test_every_registered_feature_plan_is_counted_in_the_live_inventory(self):
+        items = inventory.extract(ROOT, inventory.reachable(ROOT))
+        rows = [i for i in items if i.kind == inventory.FEATURE_PLAN_KIND]
+        self.assertEqual({i.source for i in rows}, set(inventory.FEATURE_PLANS))
+        keys = {i.key for i in rows}
+        for expected in ('NRT-1', 'NFL-1', 'RCR-1', 'NNS-6', 'OGEC-4', 'MPI-5', 'SWM-9', 'NT-13', 'SWP-C1'):
+            self.assertIn(expected, keys)
+        self.assertFalse({k for k in keys if '-G' in k or '-D' in k or '-SR' in k or '-M' in k})
+        self.assertFalse(any(i.audit for i in rows))   # a status cell is never verification
+
     def test_unknown_status_fails_instead_of_miscounting(self):
         item = inventory.Item('test', 'x', 1, 'one', 'one', 'invented')
         with self.assertRaisesRegex(ValueError, 'unknown inventory states'):

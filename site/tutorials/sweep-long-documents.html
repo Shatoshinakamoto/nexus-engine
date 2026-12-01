@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Answer questions over long documents · NEXUS Engine</title>
+<meta name="description" content="Use /v1/nexus/sweep/run to read a document in slices, accept only grounded answers, continue an incremental sweep, and pick the right mode.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Answer questions over long documents">
+<meta property="og:description" content="Use /v1/nexus/sweep/run to read a document in slices, accept only grounded answers, continue an incremental sweep, and pick the right mode.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="tutorials">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html" aria-current="true">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Tutorials <span class="count">1</span></summary><ul><li><a href="../tutorials/index.html">Overview</a></li></ul></details>
+<details class="side-group" open><summary>First steps <span class="count">2</span></summary><ul><li><a href="../tutorials/run-the-runtime.html">Start the NEXUS runtime</a></li><li><a href="../tutorials/first-chat.html">Your first chat request</a></li></ul></details>
+<details class="side-group" open><summary>Build with the API <span class="count">4</span></summary><ul><li><a href="../tutorials/web-page-hello.html">Your first web page that calls NEXUS</a></li><li><a href="../tutorials/streaming-chat.html">Stream answers into a web page</a></li><li><a href="../tutorials/mid-prompt-injection.html">Change the question mid-answer</a></li><li><a href="../tutorials/semantic-search.html">Search by meaning with embeddings</a></li></ul></details>
+<details class="side-group" open><summary>Run and shape models <span class="count">1</span></summary><ul><li><a href="../tutorials/sweep-long-documents.html" aria-current="page">Answer questions over long documents</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../tutorials/index.html">Tutorials</a><span class="sep">/</span><span>Run and shape models</span><span class="sep">/</span><span>Answer questions over long documents</span></p>
+<article class="content prose">
+<h1 id="answer-questions-over-long-documents">Answer questions over long documents</h1>
+<p>A model can only read a limited amount of text at once (its context window), and small models get worse long before
+that limit. A <strong>sweep</strong> reads a long document in slices and stops when it finds an answer it can prove from the text.</p>
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>Instead of handing the model a whole book, the runtime hands it two pages at a time and asks: &quot;Is the answer here?
+If so, copy the sentence that shows it.&quot; The runtime then checks that the copied sentence is really on those pages.
+If it is, that is the answer. If the model makes something up, the check fails and the answer is not used.</p>
+</div></aside>
+<section class="step" id="step-1" data-step="1"><h3 class="step-title"><span class="step-num">1</span>Run a sweep<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/nexus/sweep/run&quot;,&quot;id&quot;:&quot;sweep-until-answered&quot;,&quot;stream&quot;:false,&quot;token&quot;:false,&quot;body&quot;:&quot;{\n  \&quot;model\&quot;: \&quot;qwen2.5-0.5b-instruct-q4_k_m\&quot;,\n  \&quot;question\&quot;: \&quot;What time does the Oslo office close on Fridays?\&quot;,\n  \&quot;text\&quot;: \&quot;…the handbook text…\&quot;,\n  \&quot;slice_chars\&quot;: 400,\n  \&quot;options\&quot;: { \&quot;mode\&quot;: \&quot;until_answered\&quot;, \&quot;order\&quot;: \&quot;ranked\&quot;, \&quot;slices_per_cycle\&quot;: 2, \&quot;max_cycles\&quot;: 6 }\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/nexus/sweep/run" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="8">{
+  "model": "qwen2.5-0.5b-instruct-q4_k_m",
+  "question": "What time does the Oslo office close on Fridays?",
+  "text": "…the handbook text…",
+  "slice_chars": 400,
+  "options": { "mode": "until_answered", "order": "ranked", "slices_per_cycle": 2, "max_cycles": 6 }
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="recorded"><p class="live-meta">Recorded 2026-12-01T15:20:48Z · engine commit 0b7c3a04 · model qwen2.5-0.5b-instruct-q4_k_m · HTTP 200 in 23236 ms</p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;model&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q4_k_m&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;report&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">&quot;answer&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;coverage&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;cycles&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+      <span class="hljs-punctuation">{</span>
+        <span class="hljs-attr">&quot;cycle&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;generated_tokens&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">2</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;ms&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">9113.568951</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;outcome&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;not_found&quot;</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;prompt_tokens&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">336</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;raw&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;NOT FOUND&quot;</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;slice_ids&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+          <span class="hljs-string">&quot;text#2&quot;</span><span class="hljs-punctuation">,</span>
+          <span class="hljs-string">&quot;text#3&quot;</span>
+        <span class="hljs-punctuation">]</span>
+      <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-punctuation">{</span>
+        <span class="hljs-attr">&quot;cycle&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;generated_tokens&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">2</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;ms&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">8112.233688</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;outcome&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;not_found&quot;</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;prompt_tokens&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">294</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;raw&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;NOT FOUND&quot;</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;slice_ids&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+          <span class="hljs-string">&quot;text#0&quot;</span><span class="hljs-punctuation">,</span>
+          <span class="hljs-string">&quot;text#1&quot;</span>
+        <span class="hljs-punctuation">]</span>
+      <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-punctuation">{</span>
+        <span class="hljs-attr">&quot;cycle&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">2</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;generated_tokens&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">2</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;ms&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">5999.451524</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;outcome&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;not_found&quot;</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;prompt_tokens&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">220</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;raw&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;NOT FOUND&quot;</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;slice_ids&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+          <span class="hljs-string">&quot;text#4&quot;</span>
+        <span class="hljs-punctuation">]</span>
+      <span class="hljs-punctuation">}</span>
+    <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;generated_tokens_total&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">6</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;options&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">&quot;carry_notes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;confirm&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;cycles&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;max_cycles&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">6</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;max_new_tokens&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">160</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;max_prompt_tokens&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;mode&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;until_answered&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;order&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;ranked&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;schedule&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;fixed&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;slices_per_cycle&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">2</span>
+    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;prompt_tokens_total&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">850</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;slices_total&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">5</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;slices_visited&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">5</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;state&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">&quot;answer&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;corpus_sha256&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;ffa5b578e47e6cacfe27646db5d2f3384ca4437c8c41d7386ddfc99f130bf002&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;cycles_done&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">3</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;next&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">5</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;notes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;order&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+        <span class="hljs-number">2</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-number">3</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-number">0</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-number">4</span>
+      <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;question_sha256&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;40cb03695d7734a0a37304510db6544a779c2fd098532dc67d1a5ba8e525baab&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;status&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;exhausted&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;version&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span>
+    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;status&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;exhausted&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;total_ms&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">23230.363812</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;unverified_candidate&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;resolved&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">&quot;model_defaults_note&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;model_defaults_used&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;sources&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">&quot;carry_notes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;default&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;confirm&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;default&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;cycles&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;default&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;max_cycles&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;request&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;max_new_tokens&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;default&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;max_prompt_tokens&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;default&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;mode&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;request&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;order&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;request&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;schedule&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;default&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;slices_per_cycle&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;request&quot;</span>
+    <span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">}</span>
+<span class="hljs-punctuation">}</span></code></pre></div><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<p>The handbook text is in the <a href="../examples/sweep.html">sweep example</a> and in <code>site/tools/capture.mjs</code>.</p>
+</div></section>
+<section class="step" id="step-2" data-step="2"><h3 class="step-title"><span class="step-num">2</span>Read the report<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>status</code></td>
+<td><code>answered</code>, <code>exhausted</code> (every slice read, no grounded answer), <code>cycle_limit</code>, or <code>in_progress</code> (incremental)</td>
+</tr>
+<tr>
+<td><code>answer</code></td>
+<td><code>{text, evidence, slice_id, cycle, confirmed, votes}</code> when a grounded answer was accepted</td>
+</tr>
+<tr>
+<td><code>unverified_candidate</code></td>
+<td>An answer whose quote was <strong>not</strong> found in the text; never used as the answer</td>
+</tr>
+<tr>
+<td><code>cycles[]</code></td>
+<td>Per cycle: slices shown, outcome (<code>grounded</code>, <code>ungrounded</code>, <code>confirm_failed</code>, <code>not_found</code>, <code>unparsed</code>), tokens, time</td>
+</tr>
+<tr>
+<td><code>coverage</code></td>
+<td>Share of slices read so far</td>
+</tr>
+<tr>
+<td><code>state</code></td>
+<td>Send it back to continue (incremental mode); it is bound to the question and text by SHA-256</td>
+</tr>
+<tr>
+<td><code>resolved.sources</code></td>
+<td>For each option, whether it came from the request, the runtime settings, the model file or the default</td>
+</tr>
+</tbody>
+</table></div>
+</div></section>
+<section class="step" id="step-3" data-step="3"><h3 class="step-title"><span class="step-num">3</span>Our result, honestly<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>With Qwen2.5 0.5B the ranking put the Oslo slice first, but the model answered <code>NOT FOUND</code> for every slice. The
+sweep reported <code>exhausted</code>, <code>answer: null</code>, and no unverified guess: 3 cycles, 850 prompt tokens, 23.2 s. The q8_0
+version of the same model and one slice per cycle gave the same result. A grounded sweep turns a weak model's
+failure into &quot;not found&quot; instead of a wrong time.</p>
+<p>With Llama 3.1 8B on the owner's PC, the same design answered 4 of 4 benchmark questions in the first cycle with no
+wrong stops, using 32–47% of the prompt tokens of reading everything at once
+(<a href="../reference/features/sweep-modes.html">sweep modes, section 8</a>).</p>
+</div></section>
+<section class="step" id="step-4" data-step="4"><h3 class="step-title"><span class="step-num">4</span>Continue an incremental sweep<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>In <code>incremental</code> mode each call runs one cycle and returns <code>state</code>. Send the same question and text with that state
+to run the next cycle; the page does this when you press <strong>Continue</strong>:</p>
+<div class="code code-file" data-lang="javascript" data-title="examples/apps/sweep/app.js"><div class="code-title">examples/apps/sweep/app.js <span class="muted">lines 90 to 135</span></div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment">/** Runs one sweep call; `state` continues an incremental sweep. */</span>
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">run</span>(<span class="hljs-params">state</span>) {
+  <span class="hljs-keyword">let</span> base;
+  <span class="hljs-keyword">try</span> { base = <span class="hljs-title function_">checkedBase</span>($(<span class="hljs-string">&#x27;base&#x27;</span>).<span class="hljs-property">value</span>); } <span class="hljs-keyword">catch</span> (e) { <span class="hljs-title function_">say</span>(e.<span class="hljs-property">message</span>, <span class="hljs-string">&#x27;bad&#x27;</span>); <span class="hljs-keyword">return</span>; }
+  <span class="hljs-keyword">const</span> text = $(<span class="hljs-string">&#x27;doc&#x27;</span>).<span class="hljs-property">value</span>.<span class="hljs-title function_">slice</span>(<span class="hljs-number">0</span>, <span class="hljs-number">200000</span>); <span class="hljs-comment">// SECURITY: size cap (CWE-400)</span>
+  <span class="hljs-keyword">const</span> body = {
+    <span class="hljs-attr">model</span>: $(<span class="hljs-string">&#x27;model&#x27;</span>).<span class="hljs-property">value</span>,
+    <span class="hljs-attr">question</span>: $(<span class="hljs-string">&#x27;question&#x27;</span>).<span class="hljs-property">value</span>.<span class="hljs-title function_">trim</span>().<span class="hljs-title function_">slice</span>(<span class="hljs-number">0</span>, <span class="hljs-number">1000</span>),
+    text,
+    <span class="hljs-attr">slice_chars</span>: <span class="hljs-title function_">int</span>(<span class="hljs-string">&#x27;sliceChars&#x27;</span>, <span class="hljs-number">200</span>, <span class="hljs-number">16000</span>, <span class="hljs-number">400</span>),
+    <span class="hljs-attr">options</span>: {
+      <span class="hljs-attr">mode</span>: <span class="hljs-title function_">pick</span>(<span class="hljs-string">&#x27;mode&#x27;</span>, <span class="hljs-variable constant_">MODES</span>),
+      <span class="hljs-attr">order</span>: <span class="hljs-title function_">pick</span>(<span class="hljs-string">&#x27;order&#x27;</span>, <span class="hljs-variable constant_">ORDERS</span>),
+      <span class="hljs-attr">slices_per_cycle</span>: <span class="hljs-title function_">int</span>(<span class="hljs-string">&#x27;perCycle&#x27;</span>, <span class="hljs-number">1</span>, <span class="hljs-number">64</span>, <span class="hljs-number">2</span>),
+      <span class="hljs-attr">max_cycles</span>: <span class="hljs-title function_">int</span>(<span class="hljs-string">&#x27;maxCycles&#x27;</span>, <span class="hljs-number">1</span>, <span class="hljs-number">64</span>, <span class="hljs-number">6</span>),
+    },
+  };
+  <span class="hljs-keyword">if</span> (state) body.<span class="hljs-property">state</span> = state;
+  <span class="hljs-keyword">else</span> cycleRows = [];
+  $(<span class="hljs-string">&#x27;run&#x27;</span>).<span class="hljs-property">disabled</span> = <span class="hljs-literal">true</span>;
+  $(<span class="hljs-string">&#x27;cont&#x27;</span>).<span class="hljs-property">disabled</span> = <span class="hljs-literal">true</span>;
+  <span class="hljs-title function_">say</span>(<span class="hljs-string">&#x27;Sweeping… (the first request also loads the model)&#x27;</span>);
+  <span class="hljs-keyword">try</span> {
+    <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${base}</span>/v1/nexus/sweep/run`</span>, {
+      <span class="hljs-attr">method</span>: <span class="hljs-string">&#x27;POST&#x27;</span>,
+      <span class="hljs-attr">headers</span>: { <span class="hljs-string">&#x27;Content-Type&#x27;</span>: <span class="hljs-string">&#x27;application/json&#x27;</span> },
+      <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>(body),
+      <span class="hljs-attr">signal</span>: <span class="hljs-title class_">AbortSignal</span>.<span class="hljs-title function_">timeout</span>(<span class="hljs-number">600000</span>), <span class="hljs-comment">// SECURITY: bounded wait (CWE-400)</span>
+    });
+    <span class="hljs-keyword">const</span> raw = <span class="hljs-keyword">await</span> res.<span class="hljs-title function_">text</span>();
+    <span class="hljs-keyword">if</span> (!res.<span class="hljs-property">ok</span>) <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`HTTP <span class="hljs-subst">${res.status}</span>: <span class="hljs-subst">${raw.slice(<span class="hljs-number">0</span>, <span class="hljs-number">300</span>)}</span>`</span>);
+    <span class="hljs-keyword">const</span> data = <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">parse</span>(raw);
+    <span class="hljs-title function_">render</span>(data);
+    lastState = data.<span class="hljs-property">report</span>.<span class="hljs-property">state</span>;
+    <span class="hljs-keyword">const</span> more = body.<span class="hljs-property">options</span>.<span class="hljs-property">mode</span> === <span class="hljs-string">&#x27;incremental&#x27;</span> &amp;&amp; data.<span class="hljs-property">report</span>.<span class="hljs-property">status</span> === <span class="hljs-string">&#x27;in_progress&#x27;</span>;
+    $(<span class="hljs-string">&#x27;cont&#x27;</span>).<span class="hljs-property">disabled</span> = !more;
+    <span class="hljs-title function_">say</span>(more ? <span class="hljs-string">&#x27;One cycle done. Press Continue to run the next.&#x27;</span> : <span class="hljs-string">`Finished: <span class="hljs-subst">${data.report.status}</span>.`</span>, <span class="hljs-string">&#x27;ok&#x27;</span>);
+  } <span class="hljs-keyword">catch</span> (e) {
+    <span class="hljs-title function_">say</span>(e <span class="hljs-keyword">instanceof</span> <span class="hljs-title class_">TypeError</span> ? <span class="hljs-string">&#x27;Could not reach the runtime.&#x27;</span> : (e.<span class="hljs-property">name</span> === <span class="hljs-string">&#x27;TimeoutError&#x27;</span> ? <span class="hljs-string">&#x27;Timed out.&#x27;</span> : e.<span class="hljs-property">message</span>), <span class="hljs-string">&#x27;bad&#x27;</span>);
+  } <span class="hljs-keyword">finally</span> {
+    $(<span class="hljs-string">&#x27;run&#x27;</span>).<span class="hljs-property">disabled</span> = <span class="hljs-literal">false</span>;
+  }
+}
+
+$(<span class="hljs-string">&#x27;run&#x27;</span>).<span class="hljs-title function_">addEventListener</span>(<span class="hljs-string">&#x27;click&#x27;</span>, <span class="hljs-function">() =&gt;</span> <span class="hljs-title function_">run</span>(<span class="hljs-literal">null</span>));
+$(<span class="hljs-string">&#x27;cont&#x27;</span>).<span class="hljs-title function_">addEventListener</span>(<span class="hljs-string">&#x27;click&#x27;</span>, <span class="hljs-function">() =&gt;</span> <span class="hljs-title function_">run</span>(lastState));</code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/site/examples/apps/sweep/app.js#L90-L135"><code>site/examples/apps/sweep/app.js</code></a>, read at build time.</p>
+<p>Our page run made two incremental calls: cycle 0 read <code>text#2, text#3</code>, cycle 1 read <code>text#0, text#1</code>, coverage 80%,
+still <code>in_progress</code>.</p>
+</div></section>
+<h2 id="which-mode-to-use">Which mode to use</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Stops early</th>
+<th>Use it when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>until_answered</code></td>
+<td>yes, at the first grounded answer</td>
+<td>One fact somewhere in the document (most questions)</td>
+</tr>
+<tr>
+<td><code>incremental</code></td>
+<td>you decide after each cycle</td>
+<td>A user interface that shows progress, or a budget per call</td>
+</tr>
+<tr>
+<td><code>cycles</code></td>
+<td>after N cycles, majority vote</td>
+<td>A fixed cost per question</td>
+</tr>
+<tr>
+<td><code>full</code></td>
+<td>no, reads everything, majority vote</td>
+<td>Questions whose answer may appear several times, audits</td>
+</tr>
+</tbody>
+</table></div>
+<aside class="callout formula"><p class="callout-title">Cost of an early stop</p><div class="callout-body">
+<p>With <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi></mrow><annotation encoding="application/x-tex">S</annotation></semantics></math></span> slices, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> slices per cycle and the answer in the slice ranked at position <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi></mrow><annotation encoding="application/x-tex">r</annotation></semantics></math></span> (from 1), <code>until_answered</code>
+runs <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">⌈</mo><mi>r</mi><mi mathvariant="normal">/</mi><mi>k</mi><mo stretchy="false">⌉</mo></mrow><annotation encoding="application/x-tex">\lceil r / k \rceil</annotation></semantics></math></span> cycles instead of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">⌈</mo><mi>S</mi><mi mathvariant="normal">/</mi><mi>k</mi><mo stretchy="false">⌉</mo></mrow><annotation encoding="application/x-tex">\lceil S / k \rceil</annotation></semantics></math></span>. Ranked order tries to make <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi></mrow><annotation encoding="application/x-tex">r</annotation></semantics></math></span> small: slices are
+sorted by their BM25 score against the question,</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>BM25</mtext><mo stretchy="false">(</mo><mi>q</mi><mo separator="true">,</mo><mi>s</mi><mo stretchy="false">)</mo><mo>=</mo><munder><mo>∑</mo><mrow><mi>t</mi><mo>∈</mo><mi>q</mi></mrow></munder><mtext>IDF</mtext><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mtext> </mtext><mfrac><mrow><mi>f</mi><mo stretchy="false">(</mo><mi>t</mi><mo separator="true">,</mo><mi>s</mi><mo stretchy="false">)</mo><mtext> </mtext><mo stretchy="false">(</mo><msub><mi>k</mi><mn>1</mn></msub><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><mrow><mi>f</mi><mo stretchy="false">(</mo><mi>t</mi><mo separator="true">,</mo><mi>s</mi><mo stretchy="false">)</mo><mo>+</mo><msub><mi>k</mi><mn>1</mn></msub><mrow><mo fence="true">(</mo><mn>1</mn><mo>−</mo><mi>b</mi><mo>+</mo><mi>b</mi><mtext> </mtext><mfrac><mrow><mi mathvariant="normal">∣</mi><mi>s</mi><mi mathvariant="normal">∣</mi></mrow><mover accent="true"><mrow><mi mathvariant="normal">∣</mi><mi>s</mi><mi mathvariant="normal">∣</mi></mrow><mo stretchy="true">‾</mo></mover></mfrac><mo fence="true">)</mo></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">\text{BM25}(q, s) = \sum_{t \in q} \text{IDF}(t)\,\frac{f(t,s)\,(k_1+1)}{f(t,s) + k_1\left(1 - b + b\,\frac{|s|}{\overline{|s|}}\right)}</annotation></semantics></math></span></div>
+<p>where <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo stretchy="false">(</mo><mi>t</mi><mo separator="true">,</mo><mi>s</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">f(t,s)</annotation></semantics></math></span> is how often term <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span> appears in slice <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi></mrow><annotation encoding="application/x-tex">s</annotation></semantics></math></span>, with <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mn>1</mn></msub><mo>=</mo><mn>1.2</mn></mrow><annotation encoding="application/x-tex">k_1 = 1.2</annotation></semantics></math></span> and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi><mo>=</mo><mn>0.75</mn></mrow><annotation encoding="application/x-tex">b = 0.75</annotation></semantics></math></span> (<code>bm25_scores</code> in <code>crates/nexus-runtime/src/sweep_exec.rs</code>).</p>
+</div></aside>
+<p>See it animated: <a href="../lab/sweep-modes.html">Visual Lab: sweep modes</a>.</p>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../tutorials/semantic-search.html"><span>Previous</span>Search by meaning with embeddings</a><span></span></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l3"><a href="#step-1">1. Run a sweep</a></li><li class="toc-l3"><a href="#step-2">2. Read the report</a></li><li class="toc-l3"><a href="#step-3">3. Our result, honestly</a></li><li class="toc-l3"><a href="#step-4">4. Continue an incremental sweep</a></li><li class="toc-l2"><a href="#which-mode-to-use">Which mode to use</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../roadmap/index.html">Roadmap and status</a><a href="../reference/project/changelog.html">Changelog</a><a href="../gallery/index.html">Screenshots</a><a href="../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+<script type="module" src="../assets/live.js"></script>
+</body>
+</html>

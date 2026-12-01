@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="wide">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tool calls, MCP gateway and the sandbox · NEXUS Engine</title>
+<meta name="description" content="Follow a tool call from the model&#39;s output through the verifier, failure memory, cache, MCP gateway approvals, the servers and the airlock, and see which code runs in which sandbox.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Tool calls, MCP gateway and the sandbox">
+<meta property="og:description" content="Follow a tool call from the model&#39;s output through the verifier, failure memory, cache, MCP gateway approvals, the servers and the airlock, and see which code runs in which sandbox.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="lab" data-noside data-notoc>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html" aria-current="true">Visual Lab</a><a href="../api/index.html">API</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+
+<main id="main" class="main">
+
+<p class="crumbs"><a href="../lab/index.html">Visual Lab</a><span class="sep">/</span><span>Routing, tools and the sandbox</span><span class="sep">/</span><span>Tool calls, MCP gateway and the sandbox</span></p>
+<article class="content prose">
+<h1 id="tool-calls-mcp-gateway-and-the-sandbox">Tool calls, MCP gateway and the sandbox</h1>
+<div class="page-meta"><p class="meta-links"><a class="pill" href="../reference/features/mcp-gateway.html">Full reference: TypeScript MCP Gateway</a><a class="pill" href="../reference/features/p2p-flows-and-tool-calling.html">Full reference: P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a><a class="pill" href="../reference/features/p2p-ai-profile.html">Full reference: P2P-AI profile of nexus-proxy and nexus-runtime</a><a class="pill" href="../api/proxy.html#family-nexus-tools">API routes: Tool routing and execution</a></p></div>
+
+<div class="lab-embed" data-lab-scene="tool-pipeline"><noscript><p class="muted">This interactive 3D scene needs JavaScript and WebGL.</p></noscript></div>
+<aside class="callout plain"><p class="callout-title">In plain words</p><div class="callout-body">
+<p>A model cannot touch your files or run programs by itself. It can only <strong>write a request</strong>: &quot;please run
+<code>read_file</code> on <code>docs/README.md</code>&quot;. NEXUS reads that request and passes it through a row of checkpoints. Is this
+tool on the list the app offered? How risky is it, according to the operator (never according to the request)?
+Did the exact same call just fail? Do we already have the answer? Does the owner need to say yes first? Only then
+does a separate program, an <strong>MCP server</strong>, do the work. If the answer is huge, NEXUS files it away and hands the
+model a short summary with a reference number, so a 50-page log does not flood the model's memory.</p>
+</div></aside>
+<h2 id="the-stages-in-the-order-the-code-runs-them">The stages, in the order the code runs them</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Stage</th>
+<th>Where</th>
+<th>What it checks or does</th>
+<th>When it stops the call</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Extraction</td>
+<td>runtime, <code>tool_calls.rs</code></td>
+<td>The model's text is scanned for <code>&lt;tool_call&gt;{…}&lt;/tool_call&gt;</code> blocks (linear scan, no regex) or a bare JSON call. A call counts only if its <code>name</code> is one of the request's declared <code>tools</code> (at most 64) and its <code>arguments</code> is a JSON object; at most 16 calls per turn.</td>
+<td>An undeclared name or bad arguments: nothing is returned as a call, the text stays assistant content.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Verifier</td>
+<td>proxy, <code>verifier.rs</code></td>
+<td>The side-effect level (<code>readonly</code>, <code>write</code>, <code>destructive</code>) comes from the server-owned policy: <code>NEXUS_MCP_TOOL_POLICIES</code> when a gateway is configured, else the registered ToolCard, else built-in name rules. <strong>Unknown tools are destructive.</strong> Risk fields in the request JSON are ignored. Then the arguments are validated against the tool's JSON Schema.</td>
+<td><code>write</code> or <code>destructive</code> without an exact-name operator grant in <code>NEXUS_ALLOW_WRITE_TOOLS</code> / <code>NEXUS_ALLOW_DESTRUCTIVE_TOOLS</code>; schema violations.</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Failure memory</td>
+<td>proxy, <code>failure_memory.rs</code></td>
+<td>Keyed by session, tool and the SHA-256 of the canonical arguments; at most 4,096 records.</td>
+<td>With the loop guard on, an identical call that already failed: &quot;Blocked by failure memory: repeated broken call detected&quot;.</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Idempotency</td>
+<td>proxy</td>
+<td>Durable idempotency is not implemented, so it is never pretended.</td>
+<td>A <code>write</code>/<code>destructive</code> call that carries <code>idempotency_key</code> is refused before anything runs.</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Readonly cache</td>
+<td>proxy, <code>cache.rs</code></td>
+<td>Readonly, non-virtual calls with the same canonical arguments within the TTL (default 60 s, at most 1,024 entries). A cached archived result is used only if its artifact still exists.</td>
+<td>A hit answers with <code>cache_hit: true</code>; the server is not called.</td>
+</tr>
+<tr>
+<td>6a</td>
+<td>Virtual tools</td>
+<td>proxy</td>
+<td><code>capability.find</code>, <code>artifact.query</code>, <code>memory.recall</code>, <code>task.update</code> run inside the proxy against its own store. Never cached (they must read current state), not airlocked.</td>
+<td>Their own argument checks (for example the regex size limits of <code>artifact.query</code>).</td>
+</tr>
+<tr>
+<td>6b</td>
+<td>MCP gateway</td>
+<td><code>packages/mcp-gateway</code></td>
+<td>Bearer token, exact <code>server:tool</code> registry id, allow-list, bounded argument validation, schema fingerprint pins, sliding-window rate limit, at most 64 calls in flight, 256 KiB request and 1 MiB response limits.</td>
+<td>Not registered, not allowed, pinned schema changed, or held for the owner.</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Owner approval</td>
+<td>gateway <code>approvals.ts</code> + NEXUS Desktop</td>
+<td>A tool marked &quot;ask the owner&quot; is not run: HTTP 202 with a 128-bit random approval id, bound to the SHA-256 of server, tool and canonical arguments; at most 16 pending, 5-minute expiry, one use.</td>
+<td>Until the owner approves with the approver token (a different secret from the caller's).</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Airlock</td>
+<td><code>nexus-airlock</code></td>
+<td>Outputs over the token threshold (default 250) are archived in SQLite with a TTL; the model gets a ~30-token concept map and the artifact id.</td>
+<td>Never stops a call; if archiving fails after the tool ran, the proxy says so instead of returning raw output.</td>
+</tr>
+</tbody>
+</table></div>
+<div class="table-wrap"><table class="fields"><thead><tr><th>Constant</th><th>Value in the code</th><th>Meaning (from the source comment)</th><th>File</th></tr></thead><tbody><tr><td><code>MAX_TOOL_DEFS</code></td><td><code>64</code></td><td>Maximum tool definitions accepted on a single <code>/v1/chat/completions</code> call (<code>CWE-400</code>).</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/tool_calls.rs#L25"><code>nexus-runtime/src/tool_calls.rs</code></a></td></tr><tr><td><code>MAX_TOOL_CALLS_PER_TURN</code></td><td><code>16</code></td><td>Maximum tool calls extracted from a single assistant turn (<code>CWE-400</code>).</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/tool_calls.rs#L27"><code>nexus-runtime/src/tool_calls.rs</code></a></td></tr></tbody></table></div>
+<div class="table-wrap"><table class="fields"><thead><tr><th>Constant</th><th>Value in the code</th><th>Meaning (from the source comment)</th><th>File</th></tr></thead><tbody><tr><td><code>DEFAULT_AIRLOCK_THRESHOLD</code></td><td><code>250</code></td><td>Default token threshold above which MCP tool outputs are intercepted by the Data Airlock (<code>&gt; 250</code> tokens intercepted; <code>&lt;= 250</code> tokens passed through).</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-airlock/src/lib.rs#L68"><code>nexus-airlock/src/lib.rs</code></a></td></tr><tr><td><code>MAX_REGEX_SIZE_BYTES</code></td><td><code>256 * 1024</code></td><td>Maximum compiled NFA/DFA size in bytes permitted for user/model-supplied <code>regex:</code> queries to prevent ReDoS memory exhaustion (<code>CWE-1333</code>).</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-airlock/src/lib.rs#L72"><code>nexus-airlock/src/lib.rs</code></a></td></tr><tr><td><code>MAX_REGEX_PATTERN_LEN</code></td><td><code>1024</code></td><td>Maximum length in bytes of a raw <code>regex:</code> pattern string (<code>CWE-20</code>).</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-airlock/src/lib.rs#L75"><code>nexus-airlock/src/lib.rs</code></a></td></tr></tbody></table></div>
+<div class="table-wrap"><table class="fields"><thead><tr><th>Field</th><th>Rust type</th><th></th><th>Meaning (from the source comment)</th></tr></thead><tbody><tr><td><code>tool_call_id</code></td><td><code class="ty">Option&lt;String&gt;</code></td><td><span class="chip">optional</span></td><td></td></tr><tr><td><code>session_id</code></td><td><code class="ty">Option&lt;String&gt;</code></td><td><span class="chip">optional</span></td><td></td></tr><tr><td><code>tool_name</code></td><td><code class="ty">String</code></td><td><span class="chip chip-req">required</span></td><td></td></tr><tr><td><code>args</code></td><td><code class="ty">Value</code></td><td><span class="chip">optional</span></td><td></td></tr><tr><td><code>side_effect_level</code></td><td><code class="ty">Option&lt;String&gt;</code></td><td><span class="chip">optional</span></td><td></td></tr><tr><td><code>idempotency_key</code></td><td><code class="ty">Option&lt;String&gt;</code></td><td><span class="chip">optional</span></td><td></td></tr><tr><td><code>server_version</code></td><td><code class="ty">Option&lt;String&gt;</code></td><td><span class="chip">optional</span></td><td></td></tr><tr><td><code>approved</code></td><td><code class="ty">Option&lt;bool&gt;</code></td><td><span class="chip">optional</span></td><td></td></tr><tr><td><code>allow_write</code></td><td><code class="ty">Option&lt;bool&gt;</code></td><td><span class="chip">optional</span></td><td></td></tr><tr><td><code>allow_destructive</code></td><td><code class="ty">Option&lt;bool&gt;</code></td><td><span class="chip">optional</span></td><td></td></tr><tr><td><code>ttl</code></td><td><code class="ty">Option&lt;i64&gt;</code></td><td><span class="chip">optional</span></td><td></td></tr><tr><td><code>mock_output</code></td><td><code class="ty">Option&lt;String&gt;</code></td><td><span class="chip">optional</span></td><td></td></tr><tr><td><code>simulate_failure</code></td><td><code class="ty">Option&lt;bool&gt;</code></td><td><span class="chip">optional</span></td><td></td></tr><tr><td><code>approval_id</code></td><td><code class="ty">Option&lt;String&gt;</code></td><td><span class="chip">optional</span></td><td>Owner approval id from the MCP gateway (32 hex characters), sent again with a call that the gateway held for approval (backend idea 11). Ignored by local tools.</td></tr></tbody></table></div><p class="src-note">Read from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-proxy/src/executor.rs#L30"><code>crates/nexus-proxy/src/executor.rs</code></a>, <code>struct ToolExecuteRequest</code>.</p><h2 id="the-airlock-as-numbers">The airlock, as numbers</h2>
+<p>Let <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span> be the output size in tokens and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi></mrow><annotation encoding="application/x-tex">\theta</annotation></semantics></math></span> the threshold. The model receives</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>returned</mtext><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><mrow><mo fence="true">{</mo><mtable rowspacing="0.36em" columnalign="left left" columnspacing="1em"><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mi>t</mi></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mi>t</mi><mo>≤</mo><mi>θ</mi></mrow></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mo>≈</mo><mn>30</mn><mtext> tokens (concept map)</mtext><mo>+</mo><mtext>artifact id</mtext></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mi>t</mi><mo>&gt;</mo><mi>θ</mi></mrow></mstyle></mtd></mtr></mtable></mrow></mrow><annotation encoding="application/x-tex">\text{returned}(t) = \begin{cases} t &amp; t \le \theta \\ \approx 30 \text{ tokens (concept map)} + \text{artifact id} &amp; t &gt; \theta \end{cases}</annotation></semantics></math></span></div>
+<p>so for a 3,100-token build log with <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mo>=</mo><mn>250</mn></mrow><annotation encoding="application/x-tex">\theta = 250</annotation></semantics></math></span> the context saves about <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3,100</mn><mo>−</mo><mn>30</mn><mo>=</mo><mn>3,070</mn></mrow><annotation encoding="application/x-tex">3{,}100 - 30 = 3{,}070</annotation></semantics></math></span> tokens, and the
+model can read exactly the part it needs with <code>artifact.query</code> (<code>lines</code>, <code>jsonpath</code>, <code>section</code> or a regex with a
+1,024-character pattern limit over at most 256 KiB). Whether that improves an answer depends on the task; it is a
+context-budget mechanism, not a quality claim.</p>
+<h2 id="asking-for-an-approval-step-by-step">Asking for an approval, step by step</h2>
+<figure class="diagram"><a class="only-dark" href="../diagrams/e497da64241dec92-dark.svg" title="Open the diagram at full size"><img src="../diagrams/e497da64241dec92-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../diagrams/e497da64241dec92-light.svg" title="Open the diagram at full size"><img src="../diagrams/e497da64241dec92-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<h2 id="where-code-runs-and-how-it-is-contained">Where code runs, and how it is contained</h2>
+<p>The honest split: different parts of the stack run untrusted work, and each has its own containment. Not every
+part is in an OS sandbox.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>What runs</th>
+<th>Where</th>
+<th>Containment today</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The model's tool request</td>
+<td>runtime</td>
+<td>Only parsed, never executed; names checked against declared tools.</td>
+</tr>
+<tr>
+<td>Virtual tools</td>
+<td>proxy process</td>
+<td>Run in-process against the proxy's own SQLite store with per-tool argument limits.</td>
+</tr>
+<tr>
+<td>MCP servers (stdio)</td>
+<td>child processes of the gateway</td>
+<td>Environment allow-list (only <code>PATH</code>, <code>HOME</code>, temp and locale variables are inherited, never the full parent environment), stderr dropped, bounded read buffers, allow-list and approvals in front. <strong>No OS sandbox is applied to MCP servers by NEXUS.</strong> Run untrusted servers inside a container or VM.</td>
+</tr>
+<tr>
+<td>PyTorch converter (S2)</td>
+<td>child of the runtime</td>
+<td>Linux: seccomp-cBPF (network and exec denied), <code>PR_SET_NO_NEW_PRIVS</code>, <code>PR_SET_PDEATHSIG</code>, <code>RLIMIT_AS</code>/<code>CPU</code>/<code>FSIZE</code>/<code>NOFILE</code>, a best-effort user and network namespace, a cleared environment, fd-only data flow. Windows: an AppContainer with no capabilities inside a Job Object (no network, ACL-limited files, one process, memory and CPU limits).</td>
+</tr>
+<tr>
+<td>Helper processes (<code>cpu-parser</code>, <code>gpu-helper</code>)</td>
+<td>supervisor children</td>
+<td>Enforced on Linux x86_64; on other platforms a requested profile <strong>refuses to spawn</strong> rather than run unhardened. Declared profiles for all three platforms on <code>GET /v1/nexus/isolation</code>. macOS (<code>sandbox-exec</code> deny-default) is declared, not enforced.</td>
+</tr>
+<tr>
+<td>P2P-AI workspace copies (<code>universal</code>, <code>linux</code>, <code>windows</code>, <code>macos</code>, <code>gateway</code>)</td>
+<td>P2P-AI, a separate project</td>
+<td>NEXUS maps their tool names exactly (<code>linux.build.run</code> ↔ <code>linux.build:run</code>) and filters a request's tools by flow stage; the copies' own sandboxing is P2P-AI's.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="the-proxy-routes-involved">The proxy routes involved</h3>
+<div class="table-wrap"><table class="fields routes-table"><thead><tr><th>Method</th><th>Path on the proxy (port 11435)</th><th>Access</th><th>What it does</th></tr></thead><tbody><tr><td><span class="verb verb-get">GET</span></td><td><a href="../api/proxy.html#get-nexus-failures"><code>/nexus/failures</code></a></td><td><span class="chip">open on loopback</span></td><td><code>GET /nexus/failures</code> handler returning Failure Memory records.</td></tr><tr><td><span class="verb verb-post">POST</span></td><td><a href="../api/proxy.html#post-nexus-failures-clear"><code>/nexus/failures/clear</code></a></td><td><span class="chip">open on loopback</span></td><td><code>POST /nexus/failures/clear</code> handler resetting Failure Memory blocks (all or session-scoped).</td></tr><tr><td><span class="verb verb-post">POST</span></td><td><a href="../api/proxy.html#post-nexus-airlock-ingest"><code>/nexus/airlock/ingest</code></a></td><td><span class="chip">open on loopback</span></td><td><code>POST /nexus/airlock/ingest</code> handler.</td></tr><tr><td><span class="verb verb-post">POST</span></td><td><a href="../api/proxy.html#post-nexus-airlock-query"><code>/nexus/airlock/query</code></a></td><td><span class="chip">open on loopback</span></td><td><code>POST /nexus/airlock/query</code> handler executing bounded structural slices (<code>lines:</code>, <code>jsonpath:</code>, <code>section:</code>, <code>regex:</code>).</td></tr><tr><td><span class="verb verb-get">GET</span></td><td><a href="../api/proxy.html#get-nexus-artifacts"><code>/nexus/artifacts</code></a></td><td><span class="chip">open on loopback</span></td><td><code>GET /nexus/artifacts</code> handler returning lightweight metadata rows without raw BLOBs (<code>CWE-400</code>).</td></tr><tr><td><span class="verb verb-get">GET</span></td><td><a href="../api/proxy.html#get-nexus-tools"><code>/nexus/tools</code></a></td><td><span class="chip">open on loopback</span></td><td><code>GET /nexus/tools</code> handler listing all registered ToolCards cleanly.</td></tr><tr><td><span class="verb verb-get">GET</span></td><td><a href="../api/proxy.html#get-nexus-tools-route"><code>/nexus/tools/route</code></a></td><td><span class="chip">open on loopback</span></td><td><code>GET /nexus/tools/route</code> handler running hybrid BM25 + semantic ToolCard routing.</td></tr><tr><td><span class="verb verb-post">POST</span></td><td><a href="../api/proxy.html#post-nexus-tools-execute"><code>/nexus/tools/execute</code></a></td><td><span class="chip">open on loopback</span></td><td><code>POST /nexus/tools/execute</code> handler.</td></tr><tr><td><span class="verb verb-post">POST</span></td><td><a href="../api/proxy.html#post-nexus-workflows-execute"><code>/nexus/workflows/execute</code></a></td><td><span class="chip">open on loopback</span></td><td><code>POST /nexus/workflows/execute</code> handler.</td></tr></tbody></table></div>
+<aside class="callout honest"><p class="callout-title">Status</p><div class="callout-body">
+<ul>
+<li>The proxy pipeline, failure memory, cache, airlock and gateway approvals are implemented with unit and
+integration tests. The tool names, arguments and output sizes in the scene are examples.</li>
+<li>Without a configured gateway and with <code>NEXUS_MOCK_TOOLS</code> off, non-virtual calls are refused with
+&quot;No live MCP Gateway is configured and mock tool execution is disabled&quot;. The scene's second mode shows this.</li>
+<li>Secret redaction in the gateway is pattern based; it is not a guarantee that every secret is removed.</li>
+</ul>
+</div></aside>
+<h2 id="related-scenes">Related scenes</h2>
+<div class="cards lab-cards"></div>
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../lab/capability-router.html"><span>Previous</span>Capability router</a><a class="pager-next" href="../lab/file-formats.html"><span>Next</span>NEXUS file formats</a></nav>
+</main>
+
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../roadmap/index.html">Roadmap and status</a><a href="../reference/project/changelog.html">Changelog</a><a href="../gallery/index.html">Screenshots</a><a href="../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+<script type="module" src="../assets/lab/boot.js"></script>
+</body>
+</html>
