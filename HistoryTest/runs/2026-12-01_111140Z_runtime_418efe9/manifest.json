@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "38ca74526dd7526bb7c445162296d19793851521cc1c501983d409df8c496582",
+   "size": 1581
+  },
+  "command.txt": {
+   "sha256": "18cd58abda336a2fa9f6c67bd42dc7e123ecbc20c8fb32d1c94daeb3cbfebb5e",
+   "size": 115
+  },
+  "environment.md": {
+   "sha256": "244cf313631f439fb432c7864b175cc53551144a44c57f884121bce0ae760cfa",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "7dd6c6ed89f0b6f1dcea25ea41e4d7cbe0575135cef33dc03659ef82f10e4364",
+   "size": 91333
+  },
+  "results/summary.txt": {
+   "sha256": "1e7612ca1be3fa88a56d9d08153b8015d0b723d50281b534fd414b8ae21d3113",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6322c9d641263629f1b50d9ad25dc89e57b93b97c42c5ea51694c8bab4efd1b4",
+  "run_id": "2026-12-01_110116Z_runtime_e853349"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "418efe992653e4c048c102160d803ef74d0a9055",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T11:11:40Z",
+  "dirty": false,
+  "duration_s": 717.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_111140Z_runtime_418efe9",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1051,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 33
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime full suite on the third OGEC-6b merge head (after RCR rollback landed)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

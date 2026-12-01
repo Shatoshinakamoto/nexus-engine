@@ -912,3 +912,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_105156Z_generations_ae1388a,2026-12-01T10:51:56Z,generations,ae1388a,claude/project-thread-ys5ujq,cloud container,pass,13,0,0,NT-05 generations and adapter tests after merging main (RCR-5 part 3 adapter changes)
 2026-12-01_105504Z_runtime-cube_95c6738,2026-12-01T10:55:04Z,runtime-cube,95c6738,claude/project-thread-60hfpv,cloud container,pass,1043,0,6,"RCR-6: session checkpoints, rollback and fork, full runtime suite"
 2026-12-01_110116Z_runtime_e853349,2026-12-01T11:01:16Z,runtime,e853349,,cloud container,pass,1047,0,6,nexus-runtime full suite on the second OGEC-6b merge head (after RCR-5 adapters landed)
+2026-12-01_111140Z_runtime_418efe9,2026-12-01T11:11:40Z,runtime,418efe9,,cloud container,pass,1051,0,6,nexus-runtime full suite on the third OGEC-6b merge head (after RCR rollback landed)
