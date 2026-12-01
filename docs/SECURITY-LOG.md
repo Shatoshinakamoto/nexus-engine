@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Injectable proxy streams: bounded total and idle time instead of the 30 s request timeout (MPI-12)
+- **Type:** patch (availability) + hardening
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-400
+- **Severity:** not applicable (functional failure: replies cut after 30 s)
+- **Affected:** `crates/nexus-proxy/src/routes/inject.rs` (native and restart streams)
+- **What changed:** the upstream `/api/chat` of an injectable stream gets a 4 h total timeout (`STREAM_MAX`, same as the P2P-AI profile client) instead of the client's whole-request timeout; the response head must arrive within 300 s and the stream is dropped after 300 s without a chunk (`STREAM_IDLE`). Other proxy requests keep `NEXUS_UPSTREAM_TIMEOUT_SECS`.
+- **Why it is secure now:** every wait stays bounded (CWE-400, NIST SC-5): a stalled upstream is dropped by the idle limit, a runaway one by the total cap, and a client that goes away still closes the upstream stream.
+- **Verification:** see the proxy test run in the CHANGELOG entry; the failing PC run is [`2026-12-01_144751Z_desktop-mpi-window_a1e7081`](../HistoryTest/runs/2026-12-01_144751Z_desktop-mpi-window_a1e7081/RUN.md).
+
 ## 2026-12-01 — Bounded picture injection over HTTP; DeepSeek-V2 turn rendering (MPI-2, MPI-3)
 - **Type:** hardening (new input path) + patch (chat format)
 - **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-74, CWE-400, CWE-409
