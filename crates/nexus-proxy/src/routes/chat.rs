@@ -2085,7 +2085,13 @@ mod tests {
         )
         .await;
         assert_eq!(text.status(), StatusCode::BAD_REQUEST);
-        let r = crate::routes::inject::inject_handler(State(st.clone()), axum::extract::Path(sid.clone()), inject_body("stop")).await;
+        // MPI-3: pictures are bounded (one per turn) and only for user turns.
+        for bad in [json!({"content": "x", "images": ["QUJD", "QUJD"]}), json!({"content": "x", "as": "text", "images": ["QUJD"]})] {
+            let r = crate::routes::inject::inject_handler(State(st.clone()), axum::extract::Path(sid.clone()), Json(serde_json::from_value(bad).unwrap())).await;
+            assert_eq!(r.status(), StatusCode::BAD_REQUEST);
+        }
+        let with_picture = Json(serde_json::from_value(json!({"content": "stop", "images": ["QUJD"]})).unwrap());
+        let r = crate::routes::inject::inject_handler(State(st.clone()), axum::extract::Path(sid.clone()), with_picture).await;
         assert_eq!(r.status(), StatusCode::ACCEPTED);
         read_until(&mut body, &mut buf, &mut seen, |_| false).await;
         assert!(seen.iter().any(|v| v["nexus_injected"]["mode"] == "restart"), "{seen:?}");
@@ -2098,7 +2104,8 @@ mod tests {
         assert_eq!(reqs.len(), 2);
         let msgs = reqs[1]["messages"].as_array().unwrap();
         let n = msgs.len();
-        assert_eq!(msgs[n - 1], json!({"role": "user", "content": "stop"}));
+        // The picture rides on the re-prompted user turn in Ollama's own `images` field.
+        assert_eq!(msgs[n - 1], json!({"role": "user", "content": "stop", "images": ["QUJD"]}));
         assert_eq!(msgs[n - 2]["role"], "assistant");
         assert!(msgs[n - 2]["content"].as_str().unwrap().starts_with("1, "));
         assert!(reqs[1].get("nexus_inject").is_none());

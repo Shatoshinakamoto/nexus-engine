@@ -173,3 +173,102 @@ fn real_vision_model_reads_an_injected_picture() {
     eprintln!("MPI-IMAGE-REAL after={text:?}");
     assert!(text.to_ascii_lowercase().contains("red"), "the model did not read the injected picture: {text:?}");
 }
+
+/// MPI-3 over HTTP, engine side: a picture turn queued on the request's `Injector` (the mailbox the HTTP route and
+/// the batching scheduler use) is applied exactly like `GenSession::inject_tokens_with_images` at the same point.
+#[test]
+fn injector_carries_picture_spans_like_the_session() {
+    let (engine, _s) = engine("injector");
+    let p = params(10);
+    let delta: Vec<u32> = vec![6, 1, 1, 2, 8];
+    let span = || ImageSpan { start: 1, embeds: vec![soft(&engine, 11, 12), soft(&engine, 13, 2)] };
+    let injector = engine.new_injector();
+    injector.inject_with_images(&delta, vec![span()]).unwrap();
+    let mut got = Vec::new();
+    engine
+        .generate_injectable("hello there", &p, &injector, |t, _| {
+            got.push(t);
+            true
+        })
+        .unwrap();
+    assert_eq!(injector.applied_at(), vec![0]);
+
+    let ids = engine.prompt_token_ids("hello there").unwrap();
+    let mut s = engine.begin_session(ids, &p, SpecOptions::off()).unwrap();
+    s.prefill(usize::MAX).unwrap();
+    s.inject_tokens_with_images(&delta, vec![span()]).unwrap();
+    let want = run(&mut s, 10);
+    assert!(!got.is_empty());
+    assert_eq!(got, want, "the mailbox must carry the picture span unchanged");
+
+    // Spans that do not fit the ids are refused before anything is queued.
+    let bad = engine.new_injector();
+    assert!(bad.inject_with_images(&delta, vec![ImageSpan { start: 4, embeds: vec![vec![0.1; 4]; 2] }]).is_err());
+    assert!(bad.inject_with_images(&delta, vec![ImageSpan { start: 0, embeds: vec![] }]).is_err());
+    assert_eq!(bad.pending(), 0);
+}
+
+/// Real vision model over HTTP: a red picture is added to a running `/api/chat` stream through
+/// `POST /v1/nexus/sessions/{id}/inject` with `images`, and the model names the colour.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn real_vision_model_reads_a_picture_injected_over_http() {
+    let Ok(path) = std::env::var("NEXUS_REAL_VISION_MODEL") else {
+        eprintln!("SKIP: NEXUS_REAL_VISION_MODEL not set");
+        return;
+    };
+    let path = PathBuf::from(path);
+    let models = path.parent().unwrap().to_path_buf();
+    let name = path.file_stem().unwrap().to_string_lossy().to_string();
+    let state = std::sync::Arc::new(nexus_runtime::RuntimeAppState::new(&models, None));
+    let app = nexus_runtime::build_router(state);
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let client = reqwest::Client::new();
+    let mut resp = client
+        .post(format!("{base}/api/chat"))
+        .json(&serde_json::json!({
+            "model": name, "stream": true, "nexus_inject": true,
+            "options": {"num_predict": 80, "temperature": 0},
+            "messages": [{"role": "user", "content": "Count from 1 to 50, one number per line."}]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), 200);
+    let mut text = String::new();
+    while !text.contains('\n') {
+        text.push_str(&String::from_utf8_lossy(&resp.chunk().await.unwrap().expect("first line")));
+    }
+    let first: serde_json::Value = serde_json::from_str(text.lines().next().unwrap()).unwrap();
+    let sid = first["nexus_session"].as_str().expect("session").to_string();
+    // A plain red 64x64 PNG.
+    let side = 64u32;
+    let rgb: Vec<u8> = (0..side * side).flat_map(|_| [220u8, 20, 20]).collect();
+    let png = nexus_runtime::image_diffusion_candle::encode_png_rgb(&rgb, side, side).unwrap();
+    let b64 = nexus_runtime::image_produce::base64_encode(&png);
+    let inj = client
+        .post(format!("{base}/v1/nexus/sessions/{sid}/inject"))
+        .json(&serde_json::json!({
+            "content": "Stop counting. What colour is this picture? Answer in one word.",
+            "images": [b64]
+        }))
+        .send()
+        .await
+        .unwrap();
+    let st = inj.status();
+    let inj_body: serde_json::Value = inj.json().await.unwrap();
+    assert_eq!(st, 202, "{inj_body}");
+    assert_eq!(inj_body["images"], 1);
+    while let Some(c) = resp.chunk().await.unwrap() {
+        text.push_str(&String::from_utf8_lossy(&c));
+    }
+    let lines: Vec<serde_json::Value> = text.lines().filter_map(|l| serde_json::from_str(l).ok()).collect();
+    let last = lines.last().unwrap();
+    let applied = last["nexus_injections_applied"].as_array().expect("applied list");
+    assert_eq!(applied.len(), 1, "{last}");
+    let at = applied[0].as_u64().unwrap() as usize;
+    let all: String = lines.iter().filter_map(|v| v["message"]["content"].as_str()).collect();
+    eprintln!("MPI-IMAGE-HTTP applied_at={at} answer={all:?}");
+    assert!(all.to_ascii_lowercase().contains("red"), "the model did not read the injected picture: {all:?}");
+}

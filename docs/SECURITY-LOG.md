@@ -11,6 +11,14 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** integrity before use (CWE-345, CWE-347, NIST SI-7); bomb and flood bounds (CWE-409, CWE-400, CWE-770, CWE-294, NIST SC-5); data-only updates (CWE-502); privacy rule for sharing (CWE-359, NT-06); deny by default and authenticated changes (NIST AC-3, CM-7, CWE-306); fixed codes in status and logs (CWE-117, CWE-532).
 - **Accepted risk:** DP claims are the signer's word; Sybil resistance (reputation, new-key caps) is NT-10.
 - **Verification:** [`2026-12-01_111907Z_network-training_ad9b3cb`](../HistoryTest/runs/2026-12-01_111907Z_network-training_ad9b3cb/RUN.md) (24 passed, including the two-node swarm lab and the poisoning test); [`2026-12-01_112130Z_runtime_ad9b3cb`](../HistoryTest/runs/2026-12-01_112130Z_runtime_ad9b3cb/RUN.md) (986 passed, 6 ignored, including all `nexus-swarm` tests).
+## 2026-12-01 — Bounded picture injection over HTTP; DeepSeek-V2 turn rendering (MPI-2, MPI-3)
+- **Type:** hardening (new input path) + patch (chat format)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-74, CWE-400, CWE-409
+- **Severity:** not applicable
+- **Affected:** `crates/nexus-runtime/src/inject_routes.rs`, `serving.rs`, `mid_prompt.rs`, `engine.rs`, `tokenizer.rs`; `crates/nexus-proxy/src/routes/inject.rs`, `server.rs`
+- **What changed:** the inject route accepts at most one picture, only on a user turn, only for a vision model, checked before decoding; decoding uses the chat-picture limits (`vision_input`, size-capped base64 and pixel limits); the vision encoder runs on a blocking worker; ids and picture span are queued as one entry under one lock (range, size and mailbox caps as before), and the session re-checks every span. The proxy caps the count and each picture's size (4 MiB, the runtime's text-route cap) and raises its inject-route body limit to match. DeepSeek-V2 chats now render with the model's own format; content is encoded as text and BOS/EOS are inserted only by id.
+- **Why it is secure now:** input validation and bounded resources at a new trust boundary (CWE-20, CWE-400, CWE-409, ASVS V5.1, V12.1); no forged turn markers (CWE-74, OWASP LLM01); a session with a picture is never offered to the prefix cache (CWE-200).
+- **Verification:** [`2026-12-01_110749Z_runtime-mpi-image-http_062489a`](../HistoryTest/runs/2026-12-01_110749Z_runtime-mpi-image-http_062489a/RUN.md), [`2026-12-01_110525Z_proxy-mpi-image_062489a`](../HistoryTest/runs/2026-12-01_110525Z_proxy-mpi-image_062489a/RUN.md), [`2026-12-01_110515Z_runtime-mpi-real-deepseek_062489a`](../HistoryTest/runs/2026-12-01_110515Z_runtime-mpi-real-deepseek_062489a/RUN.md), [`2026-12-01_111133Z_runtime-mpi-regress_062489a`](../HistoryTest/runs/2026-12-01_111133Z_runtime-mpi-regress_062489a/RUN.md), [`2026-12-01_111113Z_runtime-lib_062489a`](../HistoryTest/runs/2026-12-01_111113Z_runtime-lib_062489a/RUN.md).
 
 ## 2026-12-01 — Adapter generations: verified, hash-pinned, applied at load (NT-05)
 - **Type:** hardening (new persistent input path with fail-closed checks)
@@ -21,6 +29,16 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** integrity and authenticity before use (CWE-345, CWE-347, CWE-353, CWE-494, NIST SI-7); path containment (CWE-22, CWE-59); input validation (CWE-20, ASVS V5.1); resource limits (CWE-400, NIST SC-5); authenticated management (CWE-306, NIST AC-3); fail closed (CWE-636); no paths or secrets in logs (CWE-532, NIST AU-9).
 - **Accepted risk:** whoever can write the models folder can replace the model and the store together; the checks stop accidental and partial changes, not a local administrator.
 - **Verification:** `cargo test --release -p nexus-runtime --lib adapter_generations` (3 passed) and `--test adapter_generations_http` (2 passed) in [`2026-12-01_104427Z_generations_e620ac2`](../HistoryTest/runs/2026-12-01_104427Z_generations_e620ac2/RUN.md); full lib, bins and adapter / desktop-route integration tests, 891 passed, in [`2026-12-01_104701Z_runtime_e620ac2`](../HistoryTest/runs/2026-12-01_104701Z_runtime_e620ac2/RUN.md).
+
+## 2026-12-01 — Session checkpoints cannot cross models or leak between branches (RCR-6)
+- **Type:** hardening (new session API)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-664, CWE-200
+- **Severity:** not applicable
+- **Affected:** `crates/nexus-runtime/src/engine.rs` (`GenSession::checkpoint`, `rollback`, `fork`, `SessionCheckpoint`)
+- **What changed:** a session can be saved and restored or forked. `rollback` refuses a checkpoint made by a session of another engine; checkpoints and forks share KV pages copy-on-write, so later tokens of one branch never appear in another.
+- **Why it is secure now:** cross-model grafting fails closed (CWE-664); copy-on-write pages keep branches' contents apart (CWE-200), the same mechanism the prefix cache already relies on.
+- **Verification:** `tests/cube_rollback.rs` (rollback, fork isolation, cross-model refusal); [`2026-12-01_105504Z_runtime-cube_95c6738`](../HistoryTest/runs/2026-12-01_105504Z_runtime-cube_95c6738/RUN.md) (1043 passed, 0 failed).
+
 ## 2026-12-01 — Predicted-neuron FFN modes with bounded predictor memory (NNS-5)
 - **Type:** hardening (new code designed fail-closed)
 - **CVE / CWE / advisory:** none; CWE-400, CWE-190, CWE-125, CWE-362, CWE-20

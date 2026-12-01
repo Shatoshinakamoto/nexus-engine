@@ -1,0 +1,11 @@
+id: 2026-12-01_105358Z_runtime-mpi-real-deepseek_4488bba
+verdict: fail
+verdict_reason: The command ended with exit code 101.
+passed: 0
+failed: 1
+skipped: 0
+count_unit: tests
+exit_code: 101
+duration_s: 2.9
+commit: 4488bba6753511f35709cf651cd23eb4b3483ede
+machine: cloud
