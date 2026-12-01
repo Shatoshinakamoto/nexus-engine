@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - P2P-AI adverts with `offers` and `tls_pin_sha256`; P2P-AI credited
+
+### Fixed
+- `nexus-p2p-profile::verify_p2p_advert` refused every P2P-AI gateway advert carrying the new signed fields `offers` or
+  `tls_pin_sha256` (P2P-AI ADR-037) with `bad_shape`. It now accepts exactly their shapes and exposes
+  `VerifiedP2pAdvert::offers_sandbox` and `tls_pin_sha256`; `tests/advert_fields_vectors.rs` replays P2P-AI's shared
+  vectors. See [features/p2p-ai-profile.md](features/p2p-ai-profile.md).
+
+### Added
+- `CREDITS.md` section 4 names P2P-AI and the test data copied from it.
+
 ## 2026-12-01 - Native streaming text-to-speech (OGEC-6)
 
 ### Added

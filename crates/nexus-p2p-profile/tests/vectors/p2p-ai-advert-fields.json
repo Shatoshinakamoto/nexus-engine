@@ -1,0 +1,64 @@
+{
+ "now": 1800000100,
+ "advert_offers": "{\"contact\":\"\",\"endpoints\":{\"api\":\"https://gw.example.org/\",\"attach\":\"https://gw.example.org:8090/\",\"probe\":\"https://gw.example.org/v1/probe\"},\"enrollment\":\"approval\",\"expires_at\":1800003600,\"gateway_id\":\"fe812c12f3ab4ce6ac5db69ac352f906cb1b11ef\",\"hub_public_key\":\"\",\"hub_url\":\"\",\"issued_at\":1800000000,\"node_gateway_id\":\"gw-1\",\"node_public_key\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"offers\":{\"sandbox\":true},\"offers_public\":false,\"public_key\":\"6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw=\",\"seq\":4,\"sig\":\"mF4bXT8en2OxRirAsp72tVGONv0ACOL7NSNpUykJi1RT2kY7XBjzE48cQFCh5H55HAWmvFNYOla4Ax0t/YIFBg==\",\"summary\":{\"models\":[\"llama3.2:1b\"],\"nodes\":{\"private\":0,\"public\":2,\"trusted\":1},\"region\":\"eu\"},\"terms_url\":\"\",\"v\":1}",
+ "advert_offers_refused": [
+  {
+   "name": "offers_not_object",
+   "error": "bad_shape",
+   "text": "{\"contact\":\"\",\"endpoints\":{\"api\":\"https://gw.example.org/\",\"attach\":\"https://gw.example.org:8090/\",\"probe\":\"https://gw.example.org/v1/probe\"},\"enrollment\":\"approval\",\"expires_at\":1800003600,\"gateway_id\":\"fe812c12f3ab4ce6ac5db69ac352f906cb1b11ef\",\"hub_public_key\":\"\",\"hub_url\":\"\",\"issued_at\":1800000000,\"node_gateway_id\":\"gw-1\",\"node_public_key\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"offers\":true,\"offers_public\":false,\"public_key\":\"6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw=\",\"seq\":4,\"sig\":\"R+AHjClS4hqDJ3H2D+AP5cfkK60uxMinuyl1n03/b2HX9dksuooaB0XhFNOM5Nf4GQI5ryQIufYanvOE20DLAw==\",\"summary\":{\"models\":[\"llama3.2:1b\"],\"nodes\":{\"private\":0,\"public\":2,\"trusted\":1},\"region\":\"eu\"},\"terms_url\":\"\",\"v\":1}"
+  },
+  {
+   "name": "offers_empty",
+   "error": "bad_shape",
+   "text": "{\"contact\":\"\",\"endpoints\":{\"api\":\"https://gw.example.org/\",\"attach\":\"https://gw.example.org:8090/\",\"probe\":\"https://gw.example.org/v1/probe\"},\"enrollment\":\"approval\",\"expires_at\":1800003600,\"gateway_id\":\"fe812c12f3ab4ce6ac5db69ac352f906cb1b11ef\",\"hub_public_key\":\"\",\"hub_url\":\"\",\"issued_at\":1800000000,\"node_gateway_id\":\"gw-1\",\"node_public_key\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"offers\":{},\"offers_public\":false,\"public_key\":\"6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw=\",\"seq\":4,\"sig\":\"Bnj86Avi+yjaFoMOIgw/jpwLu+60ea/pF2hAvJMgzHwYJNge2L/egUzLmAjSxAD2il6zHH0n7T33lPZFkRVWDA==\",\"summary\":{\"models\":[\"llama3.2:1b\"],\"nodes\":{\"private\":0,\"public\":2,\"trusted\":1},\"region\":\"eu\"},\"terms_url\":\"\",\"v\":1}"
+  },
+  {
+   "name": "offers_sandbox_not_bool",
+   "error": "bad_shape",
+   "text": "{\"contact\":\"\",\"endpoints\":{\"api\":\"https://gw.example.org/\",\"attach\":\"https://gw.example.org:8090/\",\"probe\":\"https://gw.example.org/v1/probe\"},\"enrollment\":\"approval\",\"expires_at\":1800003600,\"gateway_id\":\"fe812c12f3ab4ce6ac5db69ac352f906cb1b11ef\",\"hub_public_key\":\"\",\"hub_url\":\"\",\"issued_at\":1800000000,\"node_gateway_id\":\"gw-1\",\"node_public_key\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"offers\":{\"sandbox\":\"yes\"},\"offers_public\":false,\"public_key\":\"6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw=\",\"seq\":4,\"sig\":\"0aX8eMG61Ly2Gqowtik+WDcUYIO3o24eeIN+LzmD3s7gUEoWmPPw0u8GWDvAXze14++sivRGQq3BN7PAlp7BDg==\",\"summary\":{\"models\":[\"llama3.2:1b\"],\"nodes\":{\"private\":0,\"public\":2,\"trusted\":1},\"region\":\"eu\"},\"terms_url\":\"\",\"v\":1}"
+  },
+  {
+   "name": "offers_unknown_key",
+   "error": "bad_shape",
+   "text": "{\"contact\":\"\",\"endpoints\":{\"api\":\"https://gw.example.org/\",\"attach\":\"https://gw.example.org:8090/\",\"probe\":\"https://gw.example.org/v1/probe\"},\"enrollment\":\"approval\",\"expires_at\":1800003600,\"gateway_id\":\"fe812c12f3ab4ce6ac5db69ac352f906cb1b11ef\",\"hub_public_key\":\"\",\"hub_url\":\"\",\"issued_at\":1800000000,\"node_gateway_id\":\"gw-1\",\"node_public_key\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"offers\":{\"gpu\":true,\"sandbox\":true},\"offers_public\":false,\"public_key\":\"6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw=\",\"seq\":4,\"sig\":\"upw6ToGBsV+HljCEI3dvDmkEq9rUefDN/LuxSEJKBZWHpwgRlvk2s5U3WMG+n0tHYjrcHuHBNhchPRJiYhqpBA==\",\"summary\":{\"models\":[\"llama3.2:1b\"],\"nodes\":{\"private\":0,\"public\":2,\"trusted\":1},\"region\":\"eu\"},\"terms_url\":\"\",\"v\":1}"
+  },
+  {
+   "name": "offers_array",
+   "error": "bad_shape",
+   "text": "{\"contact\":\"\",\"endpoints\":{\"api\":\"https://gw.example.org/\",\"attach\":\"https://gw.example.org:8090/\",\"probe\":\"https://gw.example.org/v1/probe\"},\"enrollment\":\"approval\",\"expires_at\":1800003600,\"gateway_id\":\"fe812c12f3ab4ce6ac5db69ac352f906cb1b11ef\",\"hub_public_key\":\"\",\"hub_url\":\"\",\"issued_at\":1800000000,\"node_gateway_id\":\"gw-1\",\"node_public_key\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"offers\":[\"sandbox\"],\"offers_public\":false,\"public_key\":\"6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw=\",\"seq\":4,\"sig\":\"crZnNapF+SY7x+62fs4veyiw0uqPkpBVuXQmwyYkLdWnBNEBtgqLkrgQ8SGOp1BxZ67BMW6nTGeUn4S4fQpfDQ==\",\"summary\":{\"models\":[\"llama3.2:1b\"],\"nodes\":{\"private\":0,\"public\":2,\"trusted\":1},\"region\":\"eu\"},\"terms_url\":\"\",\"v\":1}"
+  }
+ ],
+ "advert_tls_pin": "{\"contact\":\"\",\"endpoints\":{\"api\":\"https://gw.example.org/\",\"attach\":\"https://gw.example.org:8090/\",\"probe\":\"https://gw.example.org/v1/probe\"},\"enrollment\":\"approval\",\"expires_at\":1800003600,\"gateway_id\":\"fe812c12f3ab4ce6ac5db69ac352f906cb1b11ef\",\"hub_public_key\":\"\",\"hub_url\":\"\",\"issued_at\":1800000000,\"node_gateway_id\":\"gw-1\",\"node_public_key\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"offers\":{\"sandbox\":true},\"offers_public\":false,\"public_key\":\"6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw=\",\"seq\":5,\"sig\":\"4JrRKFR3JGjdv1Lo7yP1R8LZI8R+Ufak+1vqADGGLOFUiE5+BatoZ66DLlRUQLFceuxjIpgbJDG8zxuEhsNrAw==\",\"summary\":{\"models\":[\"llama3.2:1b\"],\"nodes\":{\"private\":0,\"public\":2,\"trusted\":1},\"region\":\"eu\"},\"terms_url\":\"\",\"tls_pin_sha256\":\"abababababababababababababababababababababababababababababababab\",\"v\":1}",
+ "advert_tls_pin_refused": [
+  {
+   "name": "pin_uppercase",
+   "error": "bad_shape",
+   "text": "{\"contact\":\"\",\"endpoints\":{\"api\":\"https://gw.example.org/\",\"attach\":\"https://gw.example.org:8090/\",\"probe\":\"https://gw.example.org/v1/probe\"},\"enrollment\":\"approval\",\"expires_at\":1800003600,\"gateway_id\":\"fe812c12f3ab4ce6ac5db69ac352f906cb1b11ef\",\"hub_public_key\":\"\",\"hub_url\":\"\",\"issued_at\":1800000000,\"node_gateway_id\":\"gw-1\",\"node_public_key\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"offers\":{\"sandbox\":true},\"offers_public\":false,\"public_key\":\"6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw=\",\"seq\":5,\"sig\":\"t8WVtjg007GY5xw5dn06UFLWK/5k/7ZblUpYfQGTEwZCvTjeZ6smkRapQeOevFLg45Ny556EkcR3BJLRjsStDQ==\",\"summary\":{\"models\":[\"llama3.2:1b\"],\"nodes\":{\"private\":0,\"public\":2,\"trusted\":1},\"region\":\"eu\"},\"terms_url\":\"\",\"tls_pin_sha256\":\"ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB\",\"v\":1}"
+  },
+  {
+   "name": "pin_short",
+   "error": "bad_shape",
+   "text": "{\"contact\":\"\",\"endpoints\":{\"api\":\"https://gw.example.org/\",\"attach\":\"https://gw.example.org:8090/\",\"probe\":\"https://gw.example.org/v1/probe\"},\"enrollment\":\"approval\",\"expires_at\":1800003600,\"gateway_id\":\"fe812c12f3ab4ce6ac5db69ac352f906cb1b11ef\",\"hub_public_key\":\"\",\"hub_url\":\"\",\"issued_at\":1800000000,\"node_gateway_id\":\"gw-1\",\"node_public_key\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"offers\":{\"sandbox\":true},\"offers_public\":false,\"public_key\":\"6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw=\",\"seq\":5,\"sig\":\"zEcjjl8YDCak4dHZ6QtHzp+M+S1qjkO+lxhYA1h11aOkR8yOAKzPXyEicnSoKPWfY1B0RjEreIxQPLOBi77tBw==\",\"summary\":{\"models\":[\"llama3.2:1b\"],\"nodes\":{\"private\":0,\"public\":2,\"trusted\":1},\"region\":\"eu\"},\"terms_url\":\"\",\"tls_pin_sha256\":\"ababababababababababababababababababababababababababababababab\",\"v\":1}"
+  },
+  {
+   "name": "pin_long",
+   "error": "bad_shape",
+   "text": "{\"contact\":\"\",\"endpoints\":{\"api\":\"https://gw.example.org/\",\"attach\":\"https://gw.example.org:8090/\",\"probe\":\"https://gw.example.org/v1/probe\"},\"enrollment\":\"approval\",\"expires_at\":1800003600,\"gateway_id\":\"fe812c12f3ab4ce6ac5db69ac352f906cb1b11ef\",\"hub_public_key\":\"\",\"hub_url\":\"\",\"issued_at\":1800000000,\"node_gateway_id\":\"gw-1\",\"node_public_key\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"offers\":{\"sandbox\":true},\"offers_public\":false,\"public_key\":\"6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw=\",\"seq\":5,\"sig\":\"U7k/vWeMBLWCH9vKXXJlby14zztrUnLEjkpv6nddKf5GqqpJUsfF4Y45iI3GAG83vP0v1toQOncfHtpuvzTrAg==\",\"summary\":{\"models\":[\"llama3.2:1b\"],\"nodes\":{\"private\":0,\"public\":2,\"trusted\":1},\"region\":\"eu\"},\"terms_url\":\"\",\"tls_pin_sha256\":\"ababababababababababababababababababababababababababababababababab\",\"v\":1}"
+  },
+  {
+   "name": "pin_not_hex",
+   "error": "bad_shape",
+   "text": "{\"contact\":\"\",\"endpoints\":{\"api\":\"https://gw.example.org/\",\"attach\":\"https://gw.example.org:8090/\",\"probe\":\"https://gw.example.org/v1/probe\"},\"enrollment\":\"approval\",\"expires_at\":1800003600,\"gateway_id\":\"fe812c12f3ab4ce6ac5db69ac352f906cb1b11ef\",\"hub_public_key\":\"\",\"hub_url\":\"\",\"issued_at\":1800000000,\"node_gateway_id\":\"gw-1\",\"node_public_key\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"offers\":{\"sandbox\":true},\"offers_public\":false,\"public_key\":\"6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw=\",\"seq\":5,\"sig\":\"gPP+it9Mv3b3+OJX+RdRX5jz7FTmZCrKryLpE6oTp3aeycW8ax93soZfAHLjBEHpBHolXZzOEvnPLsiOPB3uAg==\",\"summary\":{\"models\":[\"llama3.2:1b\"],\"nodes\":{\"private\":0,\"public\":2,\"trusted\":1},\"region\":\"eu\"},\"terms_url\":\"\",\"tls_pin_sha256\":\"zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz\",\"v\":1}"
+  },
+  {
+   "name": "pin_empty",
+   "error": "bad_shape",
+   "text": "{\"contact\":\"\",\"endpoints\":{\"api\":\"https://gw.example.org/\",\"attach\":\"https://gw.example.org:8090/\",\"probe\":\"https://gw.example.org/v1/probe\"},\"enrollment\":\"approval\",\"expires_at\":1800003600,\"gateway_id\":\"fe812c12f3ab4ce6ac5db69ac352f906cb1b11ef\",\"hub_public_key\":\"\",\"hub_url\":\"\",\"issued_at\":1800000000,\"node_gateway_id\":\"gw-1\",\"node_public_key\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"offers\":{\"sandbox\":true},\"offers_public\":false,\"public_key\":\"6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw=\",\"seq\":5,\"sig\":\"pguPYOqtnqQfgkE98Ft8pOHOd5XnD0rNtB7jy+qQiSK6JfX0RO24jaas6VVXGs0KyVI2lZmCSfobxytZij89Dw==\",\"summary\":{\"models\":[\"llama3.2:1b\"],\"nodes\":{\"private\":0,\"public\":2,\"trusted\":1},\"region\":\"eu\"},\"terms_url\":\"\",\"tls_pin_sha256\":\"\",\"v\":1}"
+  },
+  {
+   "name": "pin_not_string",
+   "error": "bad_shape",
+   "text": "{\"contact\":\"\",\"endpoints\":{\"api\":\"https://gw.example.org/\",\"attach\":\"https://gw.example.org:8090/\",\"probe\":\"https://gw.example.org/v1/probe\"},\"enrollment\":\"approval\",\"expires_at\":1800003600,\"gateway_id\":\"fe812c12f3ab4ce6ac5db69ac352f906cb1b11ef\",\"hub_public_key\":\"\",\"hub_url\":\"\",\"issued_at\":1800000000,\"node_gateway_id\":\"gw-1\",\"node_public_key\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"offers\":{\"sandbox\":true},\"offers_public\":false,\"public_key\":\"6kpsY+KcUgq+9VB7Ey7F+ZVHdq6+vnuSQh7qaRRG0iw=\",\"seq\":5,\"sig\":\"0mRN7VFp3aEq0gIv1vIV9c4hDP4UJm5reYBXwSXaQUUZlPOkPMx2Y2ASuB8cg1yAEKSopjqjs1Fm59GVoMb4Dw==\",\"summary\":{\"models\":[\"llama3.2:1b\"],\"nodes\":{\"private\":0,\"public\":2,\"trusted\":1},\"region\":\"eu\"},\"terms_url\":\"\",\"tls_pin_sha256\":1,\"v\":1}"
+  }
+ ]
+}
