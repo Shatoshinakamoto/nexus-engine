@@ -160,10 +160,13 @@ runs.
 | 2026-12-01 15:00:54 | proxy | `61776bc` | pass | [OGEC-6b merge head: nexus-proxy tests after MPI-12 merge](runs/2026-12-01_150054Z_proxy_61776bc/RUN.md) |
 | 2026-12-01 14:57:26 | proxy-mpi-stream-real | `353a60d` | pass | [Real proxy + native runtime: an injected reply runs past the 30 s upstream timeout](runs/2026-12-01_145726Z_proxy-mpi-stream-real_353a60d/RUN.md) |
 | 2026-12-01 14:55:33 | proxy-mpi-stream | `353a60d` | pass | [nexus-proxy library tests after the injectable-stream timeout fix](runs/2026-12-01_145533Z_proxy-mpi-stream_353a60d/RUN.md) |
+| 2026-12-01 14:52:02 | network-training | `7857456` | pass | [NT-08 tests after the publish change and merging main](runs/2026-12-01_145202Z_network-training_7857456/RUN.md) |
 | 2026-12-01 14:48:20 | runtime-cube | `82b4e9f` | pass | [nexus-runtime full suite with RCR-8 after rebase on main](runs/2026-12-01_144820Z_runtime-cube_82b4e9f/RUN.md) |
 | 2026-12-01 14:47:51 | desktop-mpi-window | `a1e7081` | fail | [MPI-12 Add to answer in the real NEXUS Desktop window on Windows, re-run with the hardened check](runs/2026-12-01_144751Z_desktop-mpi-window_a1e7081/RUN.md) |
 | 2026-12-01 14:45:33 | runtime | `6b29dc6` | fail | [nexus-runtime full suite on the fourth OGEC-6b merge head](runs/2026-12-01_144533Z_runtime_6b29dc6/RUN.md) |
+| 2026-12-01 11:21:30 | runtime | `ad9b3cb` | pass | [Full nexus-runtime lib/bin tests and adapter, desktop-route, swarm, network training integration tests with NT-08](runs/2026-12-01_112130Z_runtime_ad9b3cb/RUN.md) |
 | 2026-12-01 11:20:40 | desktop-mpi-window | `4488bba` | fail | [MPI-12 Add to answer in the real NEXUS Desktop window on Windows (--mpi-only)](runs/2026-12-01_112040Z_desktop-mpi-window_4488bba/RUN.md) |
+| 2026-12-01 11:19:07 | network-training | `ad9b3cb` | pass | [NT-08 network training: quarantine, strikes, rounds, poisoning, two-node swarm lab](runs/2026-12-01_111907Z_network-training_ad9b3cb/RUN.md) |
 | 2026-12-01 11:18:24 | runtime-cube | `93bb610` | pass | [nexus-runtime full test suite with RCR-8 early-exit drafts](runs/2026-12-01_111824Z_runtime-cube_93bb610/RUN.md) |
 | 2026-12-01 11:18:18 | runtime-cube | `93bb610` | pass | [RCR-8 early-exit self-speculation on real models (Qwen 2.5 0.5B, Gemma 2 2B, Granite 3 MoE)](runs/2026-12-01_111818Z_runtime-cube_93bb610/RUN.md) |
 | 2026-12-01 11:11:40 | runtime | `418efe9` | pass | [nexus-runtime full suite on the third OGEC-6b merge head (after RCR rollback landed)](runs/2026-12-01_111140Z_runtime_418efe9/RUN.md) |

@@ -1,0 +1,39 @@
+    Finished `release` profile [optimized] target(s) in 0.32s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-028b9e39363c7163)
+
+running 23 tests
+test adapter_generations::tests::tampering_a_changed_base_and_bad_input_are_refused ... ok
+test aggregate::tests::clipping_caps_every_update_at_the_median_norm ... ok
+test aggregate::tests::every_method_stays_near_the_honest_mean_with_30_percent_bad_updates ... ok
+test aggregate::tests::expert_slices_from_different_peers_are_combined_per_target ... ok
+test aggregate::tests::factored_inner_products_match_the_dense_ones ... ok
+test aggregate::tests::factored_path_equals_the_dense_path_for_multi_krum ... ok
+test adapter_generations::tests::generations_add_enable_chain_and_delete_without_touching_the_base ... ok
+test aggregate::tests::factored_trimmed_mean_and_median_drop_the_crafted_updates_and_trust_works ... ok
+test aggregate::tests::many_small_targets_over_the_round_cap_go_factored ... ok
+test aggregate::tests::multi_krum_drops_the_crafted_updates ... ok
+test aggregate::tests::one_update_per_peer_and_odd_shapes_do_not_count ... ok
+test aggregate::tests::refuses_small_rounds_bad_params_and_oversize_rounds ... ok
+test aggregate::tests::refactor_recovers_a_low_rank_matrix_and_is_deterministic ... ok
+test aggregate::tests::stacked_svd_is_exact_when_the_rank_fits ... ok
+test aggregate::tests::weighted_median_and_trim_helpers ... ok
+test aggregate::tests::trust_weighting_drops_updates_against_the_trusted_direction ... ok
+test network_training::tests::a_round_merges_robustly_links_rounds_and_stores_a_disabled_generation ... ok
+test network_training::tests::policy_is_off_by_default_and_range_checked ... ok
+test network_training::tests::a_poisoning_minority_cannot_drag_the_round ... ok
+test speech::tests::batch_scoring_aggregates_and_names_caps ... ok
+test network_training::tests::quarantine_accepts_honest_updates_and_strikes_only_provable_misbehaviour ... ok
+test adapter_generations::tests::growth_storage_cap_and_count_limit_bound_the_store ... ok
+test aggregate::tests::a_600b_sized_target_is_combined_without_dense_matrices ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 808 filtered out; finished in 0.46s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 2m 21s
+     Running tests/network_training_lab.rs (target/release/deps/network_training_lab-2f5e674f133d63c2)
+
+running 1 test
+test two_nodes_exchange_verify_merge_and_share_over_the_swarm ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.81s
+

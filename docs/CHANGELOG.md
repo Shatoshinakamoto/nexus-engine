@@ -18,6 +18,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - [`2026-12-01_094709Z_runtime-ogec_eae11a7`](../HistoryTest/runs/2026-12-01_094709Z_runtime-ogec_eae11a7/RUN.md), [`2026-12-01_100038Z_runtime-ogec_e0162b9`](../HistoryTest/runs/2026-12-01_100038Z_runtime-ogec_e0162b9/RUN.md) (failed all-Q8 attempt), [`2026-12-01_103738Z_runtime-ogec_6496fdb`](../HistoryTest/runs/2026-12-01_103738Z_runtime-ogec_6496fdb/RUN.md), [`2026-12-01_104409Z_runtime-ogec_aa4ae27`](../HistoryTest/runs/2026-12-01_104409Z_runtime-ogec_aa4ae27/RUN.md) (19 of 19 live), [`2026-12-01_104408Z_runtime-ogec_aa4ae27`](../HistoryTest/runs/2026-12-01_104408Z_runtime-ogec_aa4ae27/RUN.md).
+## 2026-12-01 - Network training over the peer swarm (NT-08, training half)
+
+### Added
+- `crates/nexus-runtime/src/network_training.rs`: per-model quarantine inbox for updates received on the swarm topic of a base model (`.nxz` decode with bomb caps, full `.nxu` verify against the local base with `require_dp` and the 5 % norm cap, one per signer, four per sending node, replay list); strikes the sending node only for provable faults; robust rounds signed by this node, linked to the previous round and stored as disabled adapter generations; opt-in publishing of merged rounds and the local enabled generation; serve loop; `GET/POST /v1/nexus/network/training`; CLI `nexus-runtime network-training status|enable|disable`; `network-training.json`.
+- `swarm_node::with_manager` (short calls on the running swarm manager).
+- `tests/network_training_lab.rs`: two real swarm managers exchange, verify, merge and share updates ([run](../HistoryTest/runs/2026-12-01_111907Z_network-training_ad9b3cb/RUN.md)).
+
+### Changed
+- `update aggregate` and the aggregate job: the combined update carries a DP claim (the largest input ε and clip norm) when every input has one; `aggregate_job::combine_updates_linked` sets the signed parent.
 ## 2026-12-01 - Long desktop replies no longer cut at 30 s (MPI-12)
 
 ### Fixed
