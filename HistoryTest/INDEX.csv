@@ -859,3 +859,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_073523Z_swarm_d009259,2026-12-01T07:35:23Z,swarm,d009259,,cloud container,pass,,,,"SWM-4 fuzz_swarm_manifest: manifest decode + have-maps, 300 s libFuzzer"
 2026-12-01_074500Z_runtime-nns-moe-pc_be95632,2026-12-01T07:45:00Z,runtime-nns-moe-pc,be95632,,user PC (Windows),pass,1,0,0,NNS-2 / NNS-3 on gpt-oss-20b (owner's PC)
 2026-12-01_075715Z_swarm_b3b8878,2026-12-01T07:57:15Z,swarm,b3b8878,claude/project-thread-u4polm,cloud container,pass,47,0,0,"SWM-5 swarm settings, consent, kill switch, routes and CLI"
+2026-12-01_085153Z_runtime-nns-moe-real_babcc61,2026-12-01T08:51:53Z,runtime-nns-moe-real,babcc61,,cloud container,pass,,,,"NNS-3: expert mass over 1,024 tokens of WikiText-2 test, Granite 4.0 H Tiny (Q8_0)"
+2026-12-01_090935Z_claude-ui_babcc61,2026-12-01T09:09:35Z,claude-ui,babcc61,claude/project-thread-d4u7oq,cloud container,pass,393,0,1,"NNS-13 desktop Speed tab: claude-ui tests, type-check, parity fixtures and claude-rust core"
+2026-12-01_090935Z_runtime-nns_babcc61,2026-12-01T09:09:35Z,runtime-nns,babcc61,claude/project-thread-d4u7oq,cloud container,pass,878,0,6,"NNS-13 runtime routes: lib, NNS, server integration and P2P profile tests"
+2026-12-01_101500Z_runtime-nns-moe-pc_babcc61,2026-12-01T10:15:00Z,runtime-nns-moe-pc,babcc61,claude/project-thread-d4u7oq,user PC (Windows),partial,0,1,,"Qwen3-Coder-30B-A3B expert mass over 1,024 WikiText-2 tokens (PC)"

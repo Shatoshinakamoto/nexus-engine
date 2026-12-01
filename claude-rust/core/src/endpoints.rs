@@ -414,6 +414,10 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
                 ],
             )),
         ),
+        // Neuro-Synaptic settings (NNS-13). SECURITY: documented keys only (CWE-20, CWE-915); `neuroSet` is a
+        // sensitive action and the runtime checks every value again.
+        "neuroGet" => EndpointCall::get("/v1/nexus/neuro"),
+        "neuroSet" => EndpointCall::post("/v1/nexus/neuro/set", Value::Object(pick_keys(&o, &["model", "gate", "expert_mass"]))),
         "jobGet" | "jobResult" => {
             let id = units_lossy(&param(o.get("job_id"), ""));
             // SECURITY: a job id is one path segment of the runtime's own shape; anything else is refused (CWE-22).

@@ -4,7 +4,8 @@
  *          label because the latest full validation passed 79 of 156 checks (2026-11-21). Tabs: Overview (health,
  *          hardware, current settings, suggested settings per tier, format self-test), Device tuner (dry run, then
  *          apply), Governor (settings and a what-if check), Retrieval (sweep modes and retrieval settings,
- *          RuntimeRetrieval.tsx), Safeguards (profiles and switches), Quorums
+ *          RuntimeRetrieval.tsx), Speed (Neuro-Synaptic gate and expert mass per loaded model, RuntimeNeuro.tsx,
+ *          NNS-13), Safeguards (profiles and switches), Quorums
  *          (simulated deliberation), P2P peers (add, remove, plan) and State commits (plan §5.4 Runtime, P45).
  * Inputs: runtime `/health`, `/v1/nexus/{runtime/config, tune-for-device, governor/*, safeguards*, quorums*,
  *         distributed/sweep/*, format/verify, state/commits}` through the bridge. Shapes were checked against a
@@ -30,6 +31,7 @@ import { act, asLoad, useBridge } from "../lib/bridge-context";
 import { toast, useApp, useAsync } from "../lib/store";
 import { LINKS } from "../shared/links";
 import { Retrieval } from "./RuntimeRetrieval";
+import { Neuro } from "./RuntimeNeuro";
 import { DirectLoadPanel } from "../components/DirectLoad";
 
 /* ------------------------------------------------------------------ shapes (nexus-runtime 0.1.0) */
@@ -1341,7 +1343,7 @@ function Commits() {
 
 /* ------------------------------------------------------------------ view */
 
-type RuntimeTab = "overview" | "formats" | "tuner" | "governor" | "retrieval" | "safeguards" | "quorums" | "peers" | "commits";
+type RuntimeTab = "overview" | "formats" | "tuner" | "governor" | "retrieval" | "speed" | "safeguards" | "quorums" | "peers" | "commits";
 
 export function RuntimeView() {
   const bridge = useBridge();
@@ -1356,6 +1358,7 @@ export function RuntimeView() {
       { value: "tuner" as const, label: "Device tuner" },
       { value: "governor" as const, label: "Governor" },
       { value: "retrieval" as const, label: "Retrieval" },
+      { value: "speed" as const, label: "Speed" },
       { value: "safeguards" as const, label: "Safeguards" },
       { value: "quorums" as const, label: "Quorums" },
       { value: "peers" as const, label: "P2P peers" },
@@ -1369,6 +1372,7 @@ export function RuntimeView() {
     tuner: () => <Tuner />,
     governor: () => <Governor />,
     retrieval: () => <Retrieval />,
+    speed: () => <Neuro />,
     safeguards: () => <Safeguards />,
     quorums: () => <Quorums />,
     peers: () => <Peers />,

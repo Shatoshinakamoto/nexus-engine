@@ -1,0 +1,11 @@
+id: 2026-12-01_090935Z_claude-ui_babcc61
+verdict: pass
+verdict_reason: not recorded
+passed: 393
+failed: 0
+skipped: 1
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: babcc61d406d68321015351a203a6a175188145b
+machine: cloud

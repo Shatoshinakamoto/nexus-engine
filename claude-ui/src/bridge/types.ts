@@ -164,6 +164,9 @@ export const RUNTIME_ACTIONS = [
   // Desktop parity (owner 2026-11-30): verify a `.nxu` update against a model; combine updates (aggregate job).
   "updateVerify",
   "aggregateStart",
+  // Neuro-Synaptic settings (NNS-13): show and change a loaded model's activation gate and expert mass.
+  "neuroGet",
+  "neuroSet",
 ] as const;
 export type RuntimeAction = (typeof RUNTIME_ACTIONS)[number];
 
@@ -214,6 +217,8 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "passiveSet",
   // Combining updates signs a new update with this computer's key.
   "aggregateStart",
+  // Changing a gate or expert mass changes every later answer of that model.
+  "neuroSet",
 ];
 
 /**

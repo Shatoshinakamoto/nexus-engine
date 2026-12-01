@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ecd62ef5f7d2eb0a5f2caab6ef86b65a400f0707d109d8a9f8548deac92e85e6",
+   "size": 1901
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "bf3db7697e54f52b2b8a45f3fd9fc5b57b01da440d1d0f1dc46d0c04c3827bab",
+   "size": 128
+  },
+  "logs/ui-test.log": {
+   "sha256": "d9231c3f5744139dab1c1121941d7e3d1553857f6a9092587e4fb73ff64d9872",
+   "size": 42355
+  },
+  "results/summary.txt": {
+   "sha256": "a095e1ecac7f53658bf2a12c1ad5f12ee09df68cb01db024a22d385247d681c1",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "29afd6454553cc6c70ac5841443b1fa77401a08c4f00119557f08e1b76010033",
+  "run_id": "2026-12-01_101500Z_runtime-nns-moe-pc_babcc61"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "collected_utc": "2026-12-01T09:09:36Z",
+  "commit": "babcc61d406d68321015351a203a6a175188145b",
+  "count_unit": "",
+  "date_utc": "2026-12-01T09:09:35Z",
+  "dirty": true,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_090935Z_claude-ui_babcc61",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 393,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NNS-13 desktop settings",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-13 desktop Speed tab: claude-ui tests, type-check, parity fixtures and claude-rust core",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

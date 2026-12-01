@@ -1,0 +1,5 @@
+[nexus-runtime] loaded 'sha256-1194192cf2a187eb02722edcc3f77b11d21f537048ce04b67ccf8ba78863006a' directly (gguf-direct): 241 of 18867 tensors used in place, 30924 MiB transcoded into RAM
+       off: ppl 6.893  1256.9 ms/token  copies 0 MiB
+thread 'real_moe_model_gate_table' panicked at library\std\src\thread\scoped.rs:206:46:
+failed to spawn thread: Os { code: 1455, kind: Uncategorized, message: "The paging file is too small for this operation to complete." }
+test result: FAILED. 0 passed; 1 failed

@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Neuro-Synaptic settings over HTTP and in the desktop (NNS-13)
+- **Type:** hardening (new management route designed fail-closed)
+- **CVE / CWE / advisory:** none; CWE-306, CWE-20, CWE-22, CWE-915, CWE-117, CWE-79
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/server.rs` (routes, management prefix `/v1/nexus/neuro/`), `neuro_gate.rs` (`GateMode::setting`), `claude-ui` (endpoints, types, mock, `RuntimeNeuro.tsx`, `lib/neuro.ts`), `claude-rust/core` (endpoints, methods, describe)
+- **What changed:** a token-guarded POST route changes a loaded model's activation gate and expert mass. It accepts only `model`, `gate` and `expert_mass` (unknown fields refused), checks the model name with the shared allow-list and looks it up among loaded engines only (no file is opened), parses the gate with the strict `NEXUS_NNS_GATE` grammar (the internal `calibrate` mode is not accepted), validates the mass, and only then applies both; the change is written to the log with the name escaped. The GET route returns numbers and setting text only. Both shells forward only the three keys; `neuroSet` is a sensitive action confirmed in a native dialog and audited. Neither route is in the P2P-AI profile allow-list.
+- **Why it is secure now:** management authentication (NIST AC-3, CWE-306), input validation before any change (NIST SI-10, CWE-20, `NNS-SR-2`), no path from request data (CWE-22), mass-assignment prevention (CWE-915), audit (NIST AU-2, AU-3, CWE-117), React text rendering only (CWE-79).
+- **Verification:** `tests/nns_server.rs` (refused without or with a wrong token; eight bad bodies change nothing), `claude-ui/tests/neuro.test.ts`; runtime 878 passed [`2026-12-01_090935Z_runtime-nns_babcc61`](../HistoryTest/runs/2026-12-01_090935Z_runtime-nns_babcc61/RUN.md), desktop 393 passed [`2026-12-01_090935Z_claude-ui_babcc61`](../HistoryTest/runs/2026-12-01_090935Z_claude-ui_babcc61/RUN.md).
+
 ## 2026-12-01 — Swarm opt-in consent, peer scope and kill switch (SWM-5)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-306, CWE-915, CWE-20, CWE-1188, CWE-200
