@@ -778,3 +778,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-30_234603Z_runtime-cube_ad9a327,2026-11-30T23:46:03Z,runtime-cube,ad9a327,claude/project-thread-60hfpv,cloud container,pass,814,0,6,RCR-4 part 3 after rebase on main (NRT-3b merged)
 2026-11-30_235509Z_runtime_80b9b6c,2026-11-30T23:55:09Z,runtime,80b9b6c,,cloud container,pass,876,0,3,Split GGUF sets in the direct loader and converter
 2026-11-30_235727Z_runtime_80b9b6c,2026-11-30T23:57:27Z,runtime,80b9b6c,,cloud container,pass,60,0,3,runtime_integration after split GGUF support
+2026-11-30_235931Z_runtime_f9599a1,2026-11-30T23:59:31Z,runtime,f9599a1,,cloud container,pass,832,0,3,Split GGUF sets after rebase on main (ed5151c)
