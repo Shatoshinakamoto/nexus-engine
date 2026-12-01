@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Rubik's Cube runtime: benchmark report and KV telemetry (RCR-14)
+
+### Added
+- `serve_bench` example (served path: tok/s, per GB, TTFT, inter-token, injection and undo latency, KV use) and `benchmarks/cube_bench_report.sh` (matrix plus slice auto-tune); [command page](commands/cube-bench-report.md).
+- Scheduler telemetry in `/api/ps`: KV pages used / peak / total, tokens held, fragmentation (last tick and average).
+- [Report](reports/20261201-rubiks-cube-benchmarks.md): cloud [`2026-12-01_153845Z_runtime-cube_a179ac3`](../HistoryTest/runs/2026-12-01_153845Z_runtime-cube_a179ac3/RUN.md), PC [`2026-12-01_153100Z_runtime-cube_a179ac3`](../HistoryTest/runs/2026-12-01_153100Z_runtime-cube_a179ac3/RUN.md).
+
 ## 2026-12-01 - Undo an added message in the desktop chat; proxy relays undo (RCR-6 follow-up, MPI-12)
 
 ### Added

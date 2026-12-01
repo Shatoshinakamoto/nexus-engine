@@ -14,6 +14,7 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | [`docs/track2/README.md`](./track2/README.md) | Track 2 end-to-end pipeline with a runnable five-minute walkthrough. |
 | [`docs/track2/weight-compiler.md`](./track2/weight-compiler.md) | Weight compiler CLI, manifest schema, calibration metrics, and failure modes. |
 | [`docs/track2/universal-model-design.md`](./track2/universal-model-design.md) | Proposed safetensors-compatible mixed-precision package, semantic graph and bounded sparse execution roadmap. |
+| [`docs/reports/20261201-rubiks-cube-benchmarks.md`](./reports/20261201-rubiks-cube-benchmarks.md) | Rubik's Cube runtime benchmarks: served path at 1/4/8/12 sessions, injection and undo latency, KV fragmentation, slice counts (cloud and PC). |
 | [`docs/reports/20261121-050658-validation-followup.md`](./reports/20261121-050658-validation-followup.md) | Latest completed Windows bundle: model failures, comparison with the previous run, GPU evidence and conversion reproducibility. |
 | [`docs/reports/20261120-full-log-gpu-format-review.md`](./reports/20261120-full-log-gpu-format-review.md) | Consolidated nine-bundle failure history, source risks, per-model GPU/hybrid status, benchmarks and format readiness. |
 | [`docs/reports/20261120-remediation-brainstorm-and-build-plan.md`](./reports/20261120-remediation-brainstorm-and-build-plan.md) | Proposed prioritized fixes, GPU and format architecture options, acceptance tests and additional research ideas. |
@@ -208,6 +209,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/commands/baseline-runner.md`](./commands/baseline-runner.md) | Execution guide for the synthetic `baseline-runner` demonstration. |
 | [`docs/commands/benchmark-http.md`](./commands/benchmark-http.md) | Opt-in repeated local HTTP chat measurements, failure handling and interpretation limits. |
 | [`docs/commands/benchmark-native.md`](./commands/benchmark-native.md) | Repeated native CPU measurements, rotated variant order and evidence limits. |
+| [`docs/commands/cube-bench-report.md`](./commands/cube-bench-report.md) | Rubik's Cube benchmark matrix script (`benchmarks/cube_bench_report.sh`, `serve_bench`, `cube_bench`). |
 | [`docs/commands/fetch-models.md`](./commands/fetch-models.md) | Pinned, digest-checked downloader for the real-run test models (`scripts/real/fetch_models.py`). |
 | [`docs/commands/fetch-wikitext-eval.md`](./commands/fetch-wikitext-eval.md) | Held-out WikiText-2 text for the Neuro-Synaptic perplexity tables (`scripts/real/fetch_wikitext_eval.py`). |
 | [`docs/commands/nexus-proxy.md`](./commands/nexus-proxy.md) | Execution flags and endpoints for `nexus-proxy` reverse proxy server. |
