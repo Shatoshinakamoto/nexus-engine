@@ -213,6 +213,8 @@ pub struct RuntimeAppState {
     pub dialect_adapters: RwLock<std::collections::BTreeSet<String>>,
     /// Streamed chats open for mid-generation injection (RCR-4 part 3); bounded, in memory only.
     pub inject_sessions: crate::inject_routes::InjectRegistry,
+    /// MPI-8 / MPI-9: music and speech streams open for edits (`POST /v1/nexus/media/{id}/inject`).
+    pub media_inject: crate::media_inject::MediaInjectRegistry,
     /// Published speech measurement reports (`UNX-QA-04`); bounded, in
     /// memory only, validated to carry hardware and settings.
     pub speech_reports: RwLock<crate::speech_measure::ReportStore>,
@@ -426,6 +428,7 @@ impl RuntimeAppState {
             documents: RwLock::new(crate::documents::DocumentIndex::default()),
             dialect_adapters: RwLock::new(std::collections::BTreeSet::new()),
             inject_sessions: crate::inject_routes::InjectRegistry::default(),
+            media_inject: crate::media_inject::MediaInjectRegistry::default(),
             speech_reports: RwLock::new(crate::speech_measure::ReportStore::default()),
             media_safety: RwLock::new(crate::media_safeguards::MediaSafetyState::new()),
             production_consent: RwLock::new(
@@ -1170,6 +1173,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/sessions/:id/inject",
             post(crate::inject_routes::handle_session_inject),
+        )
+        // MPI-8 / MPI-9: edit a running music or speech stream (capability id from the stream's start line).
+        .route(
+            "/v1/nexus/media/:id/inject",
+            post(crate::media_inject::handle_media_inject),
         )
         .route("/api/show", post(crate::unx_routes::handle_api_show))
         .route("/api/chat", post(handle_api_chat))
@@ -6547,6 +6555,9 @@ async fn handle_openai_image_generations(
 #[derive(Debug, Deserialize)]
 struct MediaGenerationRequest {
     task: Option<String>,
+    /// MPI-8: a streamed music request may ask to be open for prompt edits (`/v1/nexus/media/{id}/inject`).
+    #[serde(default)]
+    nexus_inject: bool,
     prompt: Option<String>,
     #[serde(default)]
     negative_prompt: Option<String>,
@@ -6665,7 +6676,14 @@ async fn handle_audio_generate_post(
         temperature: req.temperature.unwrap_or(1.0) as f32,
         top_k: req.top_k.unwrap_or(250) as usize,
         consent_id: req.consent_id.clone(),
+        nexus_inject: false,
     };
+    // MPI-8: edits need the streamed route; the flag is refused here instead of being ignored (CWE-20).
+    if req.nexus_inject {
+        return Err(ApiError(RuntimeError::InvalidInput(
+            "nexus_inject needs /v1/nexus/audio/generate/stream".into(),
+        )));
+    }
     media_generation_refusal_response(req)?;
     if real {
         if let Some(done) = crate::audio_produce::produce_audio(&state, areq).await {
@@ -6714,6 +6732,7 @@ async fn handle_audio_generate_stream_post(
         temperature: req.temperature.unwrap_or(1.0) as f32,
         top_k: req.top_k.unwrap_or(250) as usize,
         consent_id: req.consent_id.clone(),
+        nexus_inject: req.nexus_inject,
     };
     media_generation_refusal_response(req)?;
     if real {
