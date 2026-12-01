@@ -161,6 +161,11 @@ runs.
 | 2026-12-01 06:43:34 | swarm | `3cf2674` | pass | [SWM-1 on the owner's PC: nexus-swarm tests and real public STUN probe](runs/2026-12-01_064334Z_swarm_3cf2674/RUN.md) |
 | 2026-12-01 06:37:55 | swarm | `b6f3af3` | fail | [SWM-1 real public STUN probe from the cloud container](runs/2026-12-01_063755Z_swarm_b6f3af3/RUN.md) |
 | 2026-12-01 06:37:47 | swarm | `b6f3af3` | pass | [SWM-1 NEXUS STUN codec, client and responder: unit + loopback integration tests](runs/2026-12-01_063747Z_swarm_b6f3af3/RUN.md) |
+| 2026-12-01 06:32:01 | runtime-nns | `3d8a5d9` | pass | [NNS synthetic suites on the second merge head of PR #393](runs/2026-12-01_063201Z_runtime-nns_3d8a5d9/RUN.md) |
+| 2026-12-01 06:27:21 | runtime-nns | `a083c46` | pass | [Merge-head tests: NNS suites plus MPI families with the gate on MoE](runs/2026-12-01_062721Z_runtime-nns_a083c46/RUN.md) |
+| 2026-12-01 06:24:24 | runtime-nns | `57c1a4d` | pass | [Synthetic tests: MoE gating, .nxn auto-loading, nxn unit tests, recovery tests](runs/2026-12-01_062424Z_runtime-nns_57c1a4d/RUN.md) |
+| 2026-12-01 06:24:24 | runtime-nns-moe-real | `57c1a4d` | partial | [NNS-2: sffn / sdown gate inside MoE experts on Granite 4.0 H Tiny (Q8_0)](runs/2026-12-01_062424Z_runtime-nns-moe-real_57c1a4d/RUN.md) |
+| 2026-12-01 06:14:44 | runtime-nns-recover-real | `57c1a4d` | partial | [NNS-1e: top-64 distillation on WikiText-2, Qwen2.5 0.5B sffn=0.5 (stopped at 112k of 150k tokens)](runs/2026-12-01_061444Z_runtime-nns-recover-real_57c1a4d/RUN.md) |
 | 2026-12-01 05:33:13 | p2p-profile | `e697b99` | pass | [nexus-p2p-profile tests + clippy with P2P-AI advert fields](runs/2026-12-01_053313Z_p2p-profile_e697b99/RUN.md) |
 | 2026-12-01 04:20:28 | runtime | `c8db65f` | pass | [nexus-runtime full suite on the OGEC-6 merge head (after merging main)](runs/2026-12-01_042028Z_runtime_c8db65f/RUN.md) |
 | 2026-12-01 04:14:21 | runtime | `3ef6fe3` | pass | [nexus-runtime full suite with OGEC-6 (native TTS), live Parler engine test enabled](runs/2026-12-01_041421Z_runtime_3ef6fe3/RUN.md) |

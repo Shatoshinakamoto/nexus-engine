@@ -1,0 +1,48 @@
+    Finished `release` profile [optimized] target(s) in 0.20s
+     Running tests/nns_recover.rs (target/release/deps/nns_recover-96e8353edfb277cc)
+
+running 1 test
+test real_model_corpus_recovery has been running for over 60 seconds
+                       dense: ppl 19.650 / 28.903 / 23.292 / 43.576
+                    sffn=0.5: ppl 29.497 / 39.475 / 38.859 / 80.883
+window     0/1171  loss 2.4262  8s
+window    25/1171  loss 3.0043  235s
+window    50/1171  loss 2.8426  531s
+window    75/1171  loss 3.0915  796s
+window   100/1171  loss 2.4844  998s
+window   125/1171  loss 2.5557  1162s
+window   150/1171  loss 2.5687  1317s
+window   175/1171  loss 2.1324  1476s
+window   200/1171  loss 2.7551  1643s
+window   225/1171  loss 2.4181  1806s
+window   250/1171  loss 2.6505  1973s
+window   275/1171  loss 2.7182  2128s
+      gated + adapter @37504: ppl 28.681 / 40.935 / 37.002 / 74.484
+      dense + adapter @37504: ppl 20.332 / 31.902 / 26.548 / 50.523
+window   300/1171  loss 2.4791  2497s
+window   325/1171  loss 2.7631  2657s
+window   350/1171  loss 2.7795  2816s
+window   375/1171  loss 2.4539  2980s
+window   400/1171  loss 2.5404  3143s
+window   425/1171  loss 2.4162  3304s
+window   450/1171  loss 3.1038  3463s
+window   475/1171  loss 2.2635  3617s
+window   500/1171  loss 2.6270  3783s
+window   525/1171  loss 2.8714  3940s
+window   550/1171  loss 2.6606  4098s
+window   575/1171  loss 1.8993  4264s
+      gated + adapter @75008: ppl 23.535 / 34.960 / 36.382 / 69.929
+      dense + adapter @75008: ppl 19.931 / 30.822 / 26.073 / 48.769
+window   600/1171  loss 2.4824  4672s
+window   625/1171  loss 2.4666  4846s
+window   650/1171  loss 2.6690  5024s
+window   675/1171  loss 2.3139  5202s
+window   700/1171  loss 2.7737  5374s
+window   725/1171  loss 2.3884  5547s
+window   750/1171  loss 2.6511  5708s
+window   775/1171  loss 2.3843  5866s
+window   800/1171  loss 2.9155  6030s
+window   825/1171  loss 2.1038  6198s
+window   850/1171  loss 2.1885  6364s
+window   875/1171  loss 2.2032  6530s
+     gated + adapter @112512: ppl 25.599 / 36.506 / 39.115 / 68.737

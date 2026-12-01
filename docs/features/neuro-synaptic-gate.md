@@ -1,4 +1,4 @@
-# Neuro-Synaptic activation gate (`NNS-0`, `NNS-1`, `NNS-1b`, `NNS-1c`, `NNS-1d`)
+# Neuro-Synaptic activation gate (`NNS-0`, `NNS-1`, `NNS-1b` to `NNS-1e`, `NNS-2`)
 
 ## 1. Overview
 
@@ -114,12 +114,18 @@ No new third-party dependencies. Uses `nexus-ternary-kernels` and `nexus-ollama`
 - `sdown` / `sffn` cost 7 to 15 % perplexity on Phi-4-mini, and per-layer calibration (`profile`) does not reduce
   that at equal sparsity. Training with the gate on (`NNS-1d`) recovers part of it: a rank-8 adapter distilled from
   the dense model on 3,260 tokens took Qwen2.5 0.5B at `sffn=0.5` from 29.50 to 25.29 perplexity (dense 19.65). The
-  adapter also slightly worsens the dense model (20.42), so it is meant only for use with the gate on. A larger
-  training run is needed before a recovery adapter is worth shipping (plan section 7.6).
+  adapter also slightly worsens the dense model (20.42), so it is meant only for use with the gate on. A larger run
+  over 112k WikiText tokens (`NNS-1e`) plateaued at 16 to 61 % of the gap, so a small adapter cannot make 50 %
+  sparsity free on this model (plan section 7.7).
 - `profile` mode has no environment loader yet: profiles are installed through the API (the signed `.nxn` file is
   `NNS-6`). They also hold an extra copy of each gated projection in RAM (about 1.06 bytes per weight)
   and re-quantise it along the other axis (with nothing dropped, Qwen2.5 0.5B moves from 19.65 to 19.69).
-- Only dense FFNs on the token-by-token path; MoE experts, attention projections and batched prefill are not gated.
+- Token-by-token path only: dense FFNs and, since `NNS-2`, the routed and shared experts of MoE layers (`sffn`,
+  `sdown`, `ekeep` and profile keeps; the block modes `keep=` / `tau=` stay dense-only). Attention projections and
+  batched prefill are not gated. On Granite 4.0 H Tiny the MoE gate costs +2 to +6 % perplexity but gives almost no
+  speed-up and holds about 5 GiB of sparse copies (plan section 7.8).
+- The sparse copies of all projections are capped at 6 GiB per engine (CWE-400); projections past the cap run the
+  dense kernel on the sparsified input (same output, no speed-up). `NexusEngine::input_major_bytes()` reports the use.
 - Measured on one small model so far; larger models may tolerate more sparsity and must be measured before a level is
   suggested (the `.nxn` profile, `NNS-6`, will record safe levels per model).
 
@@ -149,4 +155,6 @@ No new third-party dependencies. Uses `nexus-ternary-kernels` and `nexus-ollama`
   [`2026-12-01_034018Z_runtime-nns-recover_ad68407`](../../HistoryTest/runs/2026-12-01_034018Z_runtime-nns-recover_ad68407/RUN.md) (with the LoRA trainer suites, 15 passed). Real recovery runs on Qwen2.5 0.5B:
   cross-entropy (overfit) [`2026-12-01_034049Z_runtime-nns-recover-real_80ca98d`](../../HistoryTest/runs/2026-12-01_034049Z_runtime-nns-recover-real_80ca98d/RUN.md), distillation 64 steps [`2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-2`](../../HistoryTest/runs/2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-2/RUN.md), 192 steps
   [`2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-3`](../../HistoryTest/runs/2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-3/RUN.md). Plan section 7.6.
+- `NNS-1e` corpus distillation, stopped at 112.5k tokens: [`2026-12-01_061444Z_runtime-nns-recover-real_57c1a4d`](../../HistoryTest/runs/2026-12-01_061444Z_runtime-nns-recover-real_57c1a4d/RUN.md). `NNS-2` on Granite 4.0 H Tiny:
+  [`2026-12-01_062424Z_runtime-nns-moe-real_57c1a4d`](../../HistoryTest/runs/2026-12-01_062424Z_runtime-nns-moe-real_57c1a4d/RUN.md); synthetic MoE, auto-load and recovery tests, 21 passed: [`2026-12-01_062424Z_runtime-nns_57c1a4d`](../../HistoryTest/runs/2026-12-01_062424Z_runtime-nns_57c1a4d/RUN.md).
 - `NNS-1c` unit and synthetic tests on the merge head, 23 passed: [`2026-12-01_004410Z_runtime_e4a68cf`](../../HistoryTest/runs/2026-12-01_004410Z_runtime_e4a68cf/RUN.md).
