@@ -5,7 +5,8 @@
 //          as `/v1/chat/completions` (RCR-4 part 3): the first NDJSON line carries a private session id, injections
 //          go to `POST /v1/nexus/sessions/{id}/inject`, the final line lists where they entered, and the id stops
 //          working when the stream ends. Also checks that the serial raw-prompt path applies an injection exactly
-//          like a longer prompt.
+//          like a longer prompt. MPI-4: a streamed `/v1/chat/completions` request with tools takes injections too
+//          (the tool turn is buffered, so the session id comes first and the turn at the end).
 // Inputs/Outputs: a synthetic model compiled into a scratch directory under CARGO_TARGET_TMPDIR (removed on drop),
 //                 a server on 127.0.0.1 with an OS-assigned port. No network beyond loopback, no real weights.
 // Security controls exercised: flag refused without streaming (CWE-20), capability id closed with its stream
@@ -176,3 +177,83 @@ fn raw_prompt_injection_equals_a_longer_prompt() {
     }
     assert_eq!(got, want);
 }
+
+/// SSE `data:` payloads of an OpenAI-shaped stream (`[DONE]` dropped).
+fn sse(body: &str) -> Vec<serde_json::Value> {
+    body.lines()
+        .filter_map(|l| l.strip_prefix("data:"))
+        .filter_map(|d| serde_json::from_str(d.trim()).ok())
+        .collect()
+}
+
+/// MPI-4: a tool-enabled stream opens an injection session before the buffered turn, the final chunk lists where
+/// injections entered, and the id closes with the stream. Without streaming the flag is still refused.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn tool_enabled_stream_takes_injections() {
+    let s = scratch("tools");
+    let base = serve(&s.0).await;
+    let client = reqwest::Client::new();
+    let tools = serde_json::json!([{
+        "type": "function",
+        "function": {"name": "get_weather", "description": "Weather for a city",
+                     "parameters": {"type": "object", "properties": {"city": {"type": "string"}}, "required": ["city"]}}
+    }]);
+    let mut resp = client
+        .post(format!("{base}/v1/chat/completions"))
+        .json(&serde_json::json!({
+            "model": "tiny",
+            "messages": [{"role": "user", "content": "weather in Paris?"}],
+            "tools": tools,
+            "stream": true,
+            "max_tokens": 200,
+            "temperature": 0.0,
+            "nexus_inject": true
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), 200);
+    let mut text = String::new();
+    while sse(&text).is_empty() {
+        let chunk = resp.chunk().await.unwrap().expect("stream ended early");
+        text.push_str(&String::from_utf8_lossy(&chunk));
+    }
+    let first = sse(&text).into_iter().next().unwrap();
+    let sid = first["nexus_session"].as_str().expect("nexus_session in the first chunk").to_string();
+    assert_eq!(sid.len(), 32);
+    let inj = client
+        .post(format!("{base}/v1/nexus/sessions/{sid}/inject"))
+        .json(&serde_json::json!({ "content": "use Berlin instead", "as": "text" }))
+        .send()
+        .await
+        .unwrap();
+    let st = inj.status().as_u16();
+    assert!(st == 202 || st == 404, "unexpected status {st}");
+    while let Some(chunk) = resp.chunk().await.unwrap() {
+        text.push_str(&String::from_utf8_lossy(&chunk));
+    }
+    assert!(text.contains("[DONE]"));
+    let all = sse(&text);
+    let last = all.last().expect("final chunk");
+    assert!(last["choices"][0]["finish_reason"].is_string(), "last chunk ends the turn: {last}");
+    let applied = last["nexus_injections_applied"].as_array().expect("applied list on the last chunk");
+    assert!(applied.len() <= usize::from(st == 202));
+    let after = client
+        .post(format!("{base}/v1/nexus/sessions/{sid}/inject"))
+        .json(&serde_json::json!({ "content": "again", "as": "text" }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(after.status(), 404, "id must close with its stream");
+    let r = client
+        .post(format!("{base}/v1/chat/completions"))
+        .json(&serde_json::json!({
+            "model": "tiny", "messages": [{"role": "user", "content": "hi"}],
+            "tools": tools, "stream": false, "nexus_inject": true
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(r.status(), 400, "nexus_inject without streaming is refused");
+}
+
