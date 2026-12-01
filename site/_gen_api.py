@@ -12,8 +12,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ROUTE_RE = re.compile(r'\.route\(\s*"([^"]+)"\s*,\s*(get|post|put|delete)\(')
 
+import subprocess
+
+def _main_text(rel):
+    """Read a file from origin/main via git so the route inventory always
+    reflects the latest committed source (the working tree may be behind)."""
+    return subprocess.check_output(
+        ["git", "-C", str(ROOT), "show", f"origin/main:{rel}"], text=True)
+
 def routes(rel):
-    return sorted(set((m.group(2).upper(), m.group(1)) for m in ROUTE_RE.finditer((ROOT / rel).read_text())))
+    return sorted(set((m.group(2).upper(), m.group(1)) for m in ROUTE_RE.finditer(_main_text(rel))))
 
 proxy = routes("crates/nexus-proxy/src/server.rs")
 runtime = routes("crates/nexus-runtime/src/server.rs")

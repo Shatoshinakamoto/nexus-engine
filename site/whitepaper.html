@@ -38,7 +38,7 @@
         <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span class="sep">/</span><span>Whitepaper</span></nav>
         <h1>Research whitepaper: scope, capabilities & the work done</h1>
         <p class="lede">A complete account of what NEXUS Engine is, what it can do today, and the research it pursues — across agent middleware, model tooling, the unified .nxm roadmap and the long-horizon NXLLM goals. Every claim is labelled as implemented code, a declared contract, planning, or a measured outcome.</p>
-        <div class="tagline-row"><span class="tag ">31 features</span><span class="tag subtle">228 routes</span><span class="tag subtle">191 UNX rows</span><span class="tag subtle">2 tracks + unified plan</span></div>
+        <div class="tagline-row"><span class="tag ">47 feature specs</span><span class="tag subtle">270 routes</span><span class="tag subtle">158 task IDs</span><span class="tag subtle">2 tracks + unified plan</span></div>
       </div>
     </section>
     <section class="section">
@@ -51,6 +51,7 @@
           <li><a href="#fourth">Fourth mode &amp; swarms</a></li>
           <li><a href="#desktop">Desktop &amp; interfaces</a></li>
           <li><a href="#capmap">The complete capability map</a></li>
+          <li><a href="#formulas">Key formulas at a glance</a></li>
           <li><a href="#research">Research &amp; long horizon</a></li>
           <li><a href="#evidence">Evidence philosophy</a></li>
         </ul></aside>
@@ -249,6 +250,55 @@
             code, some are contracts awaiting an isolated backend or hardware, and some are research directions.
             The <a class="link" href="status.html">status ledger</a> labels every capability with its evidence
             level so you never mistake a code path for a proven outcome.</p></div></div>
+
+          <h2 id="formulas">Key formulas at a glance</h2>
+          <p>The capability map above names the techniques; this is the mathematics behind the most important of
+          them, collected for reference. Each formula is implemented in the tree and gated in CI; where a technique
+          is a research direction the entry says so.</p>
+          <div class="grid two">
+            <div class="card"><h3>Ternary quantisation</h3>
+              <p>Weights collapse to a ternary set scaled by the block's absolute mean:</p>
+              <pre><code>q(w) = clamp(round(w / α), {-1, 0, +1}) · α,   α = mean(|W|)</code></pre>
+              <p>1.58 bits per weight; zero-skipping kernels skip the stored zeros.</p></div>
+            <div class="card"><h3>Hybrid routing score</h3>
+              <p>A ToolCard's score is BM25 keyword relevance plus cosine similarity of its capability vector:</p>
+              <pre><code>score = BM25(q, D) + cos(q̂, c)
+cos(a, b) = a·b / (|a| · |b|)</code></pre>
+              <p>The top 1–5 cards are injected, often cutting tokens ~90%.</p></div>
+            <div class="card"><h3>LoRA adaptation</h3>
+              <p>A low-rank correction added to a frozen weight matrix:</p>
+              <pre><code>W' = W + scale · (α / r) · B · A
+A ∈ ℝ^(r×k),  B ∈ ℝ^(v×r)</code></pre>
+              <p>Only <em>A</em> and <em>B</em> are trained; removing the adapter restores <em>W</em> exactly.</p></div>
+            <div class="card"><h3>Speculative decoding acceptance</h3>
+              <p>A draft token is accepted with probability that preserves the exact target distribution:</p>
+              <pre><code>accept  = min(1, p_target / p_draft)
+residual = (p_target − p_draft)₊</code></pre>
+              <p>Rejected tokens are resampled from the residual, so no quality is lost.</p></div>
+            <div class="card"><h3>Model merging</h3>
+              <p>Four blending methods for same-architecture weights:</p>
+              <pre><code>linear : w₁·W₁ + w₂·W₂
+slerp  : spherical interpolation
+ties   : sign-weighted, renormalised
+dare   : drop + rescale survivors</code></pre>
+              <p>TIES and DARE take a base as a third input.</p></div>
+            <div class="card"><h3>Robust aggregation</h3>
+              <p>Per-target clipping to the median norm and cosine trust weighting:</p>
+              <pre><code>clip(x) = x · min(1, median_norm / |x|)
+trust = max(0, cos(own_dir, reference_dir))</code></pre>
+              <p>A minority of bad updates cannot pull the merged result far.</p></div>
+            <div class="card"><h3>STUN mapped address</h3>
+              <p>The server echoes the observed address XORed with the transaction id:</p>
+              <pre><code>mapped = attribute_value XOR transaction_id</code></pre>
+              <p>The client recovers its public address from the XOR-MAPPED-ADDRESS attribute.</p></div>
+            <div class="card"><h3>Activation gate</h3>
+              <p>Threshold firing keeps an activation only above the energy threshold; widening sums scaled FFNs:</p>
+              <pre><code>keep_i = |h_i| &gt; τ
+wide FFN(x) = Σ_s w_s · FFN_s(x)</code></pre>
+              <p>Block-sparse kernels read only the kept blocks.</p></div>
+          </div>
+          <p class="section-note">These are the equations the engine implements. The full derivations, trade-offs and
+          measured numbers are in the <a class="link" href="architecture.html#science">architecture's science section</a>.</p>
 
           <h2 id="research">Research &amp; the long horizon</h2>
           <p>The NXLLM roadmap sets the long-horizon goals that the code and roadmap overlap with:</p>

@@ -148,3 +148,14 @@ serve a previous document; use a cache-busting query when checking.
 - **Tutorials** grew from 17 to **22**, adding streaming chat, async jobs, coverage-certified sweeps, tool execution &amp; gating, and a full API walkthrough — all interactive with follow-along steps and try-it panels.
 - **Styles** gained a `.plain` style for plain-English summary lines in capability cards.
 - Regenerate with `python3 _gen_pages.py` and `python3 _gen_api.py`.
+
+## Full-stack science & capability expansion (2026-11-26, third pass)
+
+- **Architecture** gained *The native model science & algorithms* — deep math and diagrams for the Neuro-Synaptic activation gate, native DeepSeek (MLA/MoE), native embeddings/vision/LoRA, big-model slicing, model growth (depth/widen/MoE), the omnimodal cortex, Cogentic, robust aggregation, compressed updates, and the middleware math (BM25, ternary, speculative decoding, STUN).
+- **Whitepaper** gained *Key formulas at a glance* — the core equations in a visual reference card.
+- **Index** gained a layered stack visual and updated stats (47 feature specs, 158 task IDs).
+- **Wiki** gained 12 new capability cards, a Configuration reference (per-feature knobs), and 22 new glossary terms.
+- **Tutorials** grew from 22 to **28**: Neuro-Synaptic gate, native vision/embeddings, big-model slicing & growth, sweep modes, Cogentic, robust aggregation.
+- **API generator** now reads routes from `origin/main`, so the route inventory always reflects the latest source (still 270 routes, 0 missing descriptions).
+- **Status** page updated to list the new native-science and peering capabilities.
+- Regenerate with `python3 _gen_pages.py` and `python3 _gen_api.py`.

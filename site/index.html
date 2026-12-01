@@ -78,7 +78,8 @@
           <p>Reviewed against repository snapshot <code>ef32b84</code> (current <code>main</code>). The figures below are source-level facts, not measured production claims.</p></div>
         <div class="stat-strip">
           <div class="stat"><strong>270</strong><span>HTTP routes across the proxy (37) and native runtime (233)</span></div>
-          <div class="stat"><strong>38</strong><span>documented features spanning middleware, tools and model research</span></div>
+          <div class="stat"><strong>47</strong><span>feature specification documents spanning middleware, tools, the native model science and peering</span></div>
+          <div class="stat"><strong>158</strong><span>planned task IDs across the NNS, NRT, CG, OGEC, NT, SWM, MPI and RCR groups</span></div>
           <div class="stat"><strong>191</strong><span>UNX unified-roadmap task rows, every one carrying an evidence marker</span></div>
           <div class="stat"><strong>18</strong><span>owner decisions (UNX-D1..D18) all answered</span></div>
           <div class="stat"><strong>13</strong><span>developer CLI commands</span></div>
@@ -89,6 +90,8 @@
             <ul class="checks">
               <li>Track 1 agent middleware: proxy, context packer, Data Airlock, SQLite state, hybrid tool router, MCP gateway and CLI</li>
               <li>Track 2 model research: GGUF/SafeTensors inspection, ternary quantisation, <code>.nexus</code>/<code>.nxm</code> containers, native runtime</li>
+              <li>Native model science: Neuro-Synaptic activation gate, DeepSeek MLA/MoE, native embeddings, vision &amp; LoRA training, big-model slicing, model growth, the omnimodal cortex and Cogentic proof orchestration</li>
+              <li>Peering science: robust <code>.nxu</code> aggregation, bit-exact <code>.nxz</code> compression, STUN discovery and signed swarm adverts</li>
               <li>The full Universal NXM plan: inspect-and-tag, signed composites, capability status, job records, production provenance</li>
               <li>NEXUS Desktop — the default Tauri 2 + React app with 16 views, parity fixtures and a gated approvals inbox</li>
             </ul>
@@ -130,6 +133,16 @@
           local platform. Below is the complete surface, grouped by what it does, with a plain-English summary
           and the detail behind it. Nothing here is a promise of measured performance — every item states whether
           it is implemented in source, a contract awaiting a backend, or a research direction.</p></div>
+          <div class="flow stack-visual" role="img" aria-label="The NEXUS stack from top to bottom: surface layer, middleware layer, platform layer, model layer, peering layer, desktop layer">
+            <div class="flow-row stack-col">
+              <div class="node done"><strong>Surface layer</strong><span>HTTP · CLI · desktop bridge · 270 routes</span></div>
+              <div class="node done"><strong>Middleware layer</strong><span>tool routing · airlock · packing · provenance · cache</span></div>
+              <div class="node proxy"><strong>Platform layer</strong><span>supervisor · jobs · SQLite state · retrieval · training · sweeps</span></div>
+              <div class="node proxy"><strong>Model layer</strong><span>inspect · convert · quantise · native runtime · slicing · growth</span></div>
+              <div class="node client"><strong>Peering layer</strong><span>STUN · adverts · capability gate · aggregation · P2P-AI</span></div>
+              <div class="node client"><strong>Desktop layer</strong><span>NEXUS Desktop · 16 views · approvals · audit</span></div>
+            </div>
+          </div>
         <div class="grid two">
           <div class="card"><h3>Agent middleware</h3><div class="plain">In plain terms: the front door and traffic controller for AI agents.</div>
             <p>The Rust proxy (<code>nexus-proxy</code>, <code>:11435</code>) sits between an agent and its model

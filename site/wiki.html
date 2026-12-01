@@ -47,6 +47,7 @@
           <li><a href="#components">Components</a></li>
           <li><a href="#capabilities">Capability index</a></li>
           <li><a href="#matrix">Full-stack capability matrix</a></li>
+          <li><a href="#config">Configuration reference</a></li>
           <li><a href="#formats">Formats &amp; containers</a></li>
           <li><a href="#phases">Roadmap phases</a></li>
           <li><a href="#desktop">Desktop concepts</a></li>
@@ -95,6 +96,18 @@
             <div class="mini"><h4>Swarm &amp; STUN</h4><p>NEXUS's own STUN stack, node identity, signed adverts and a capability gate for automatic peering and model-slice swarms.</p></div>
             <div class="mini"><h4>P2P-AI profile</h4><p>An opt-in gate that makes a service a model backend for a P2P-AI node: bearer tokens, fresh sessions, deny-by-default routes.</p></div>
             <div class="mini"><h4>Flow traces &amp; tool calling</h4><p>OpenAI tool calling on the runtime, deterministic flow orchestration, multi-copy trace viewing and speculative decoding.</p></div>
+            <div class="mini"><h4>Neuro-Synaptic gate</h4><p>Threshold firing and lateral inhibition drop the weakest activations before the down projection; block-sparse kernels read only active blocks; calibration lives in a signed <code>.nxn</code> sidecar.</p></div>
+            <div class="mini"><h4>Native DeepSeek</h4><p>Multi-head latent attention (MLA) and mixture-of-experts run natively, covering the DeepSeek-V2/V3/R1 layouts with a real forward pass.</p></div>
+            <div class="mini"><h4>Native embeddings, vision &amp; training</h4><p>Real embedding, SigLIP vision and LoRA-trained models run in-process; adapters are signed <code>.nxu</code> updates applied at inference.</p></div>
+            <div class="mini"><h4>Big-model slicing</h4><p>Shard sets, forward-ordered slice plans, dynamic RAM-budgeted slicing and chunk-by-chunk sliced fusing for models far larger than RAM.</p></div>
+            <div class="mini"><h4>Model growth</h4><p>Depth up-scaling, Net2Net widening and sparse MoE up-cycling grow a model's parameter count using three published techniques.</p></div>
+            <div class="mini"><h4>Omnimodal cortex</h4><p>Tiled and tiny VAE decoding, a patch-convergence profiler, and streaming music/speech generation from one resident model.</p></div>
+            <div class="mini"><h4>Cogentic</h4><p>A deterministic proof-discovery orchestrator: dual adversarial verification, a verified ledger, exclusions and content-derived receipts.</p></div>
+            <div class="mini"><h4>Robust aggregation</h4><p>Combines many <code>.nxu</code> updates into one with median-norm clipping and cosine trust weights, so bad updates cannot dominate.</p></div>
+            <div class="mini"><h4>Compressed updates</h4><p>Bit-exact <code>.nxz</code> transport and round-delta sending so 600B-class updates fit home connections.</p></div>
+            <div class="mini"><h4>Sweep modes &amp; retrieval</h4><p>Configurable sweep strategies (sweep-till-answered, cycle-bounded, incremental) and retrieval settings for models and runtimes.</p></div>
+            <div class="mini"><h4>Mid-prompt injection</h4><p>Add a message while the model is still writing; it reads it at the next step and continues without discarding what was written.</p></div>
+            <div class="mini"><h4>Growth limits</h4><p>User-settable maximum parameter count, disk usage and free-space floor that refuse growth before anything is written.</p></div>
             <div class="mini"><h4>Desktop</h4><p>16-view Tauri 2 + React app, first-run wizard, approvals inbox, offline mode, installers.</p></div>
           </div>
 
@@ -146,6 +159,43 @@
           <p class="section-note">The shipped NEXUS Desktop (<code>claude-ui/</code> + <code>claude-rust/</code>) is the
           current replacement for the deprecated F-27/F-29/F-30/F-31 surfaces — it ports their capabilities into a
           single 16-view Tauri 2 + React app. See the <a class="link" href="screenshots.html">screenshot gallery</a>.</p>
+
+          <h2 id="config">Configuration reference</h2>
+          <p>Every capability has knobs. This is the configuration surface for each feature area — what you can
+          set, where you set it (policy file, environment variable, CLI flag, or desktop), and the default. Setting
+          a value that would violate a cap is refused <em>before</em> anything is written, so the engine never
+          silently overruns a limit.</p>
+          <div class="callout tip"><div><h3>In plain terms</h3>
+            <p>This is the "settings panel" for the whole engine, collected in one place. Each row is a feature and
+            the knobs you can turn for it — like telling the engine "cap my model at 600 billion parameters" or
+            "use the sweep-till-answered strategy" or "turn the activation gate on with this calibrated profile."
+            You can set each knob in a config file, an environment variable, a command-line flag, or the desktop app,
+            and the engine checks every limit up front so it can't quietly break a rule.</p></div></div>
+          <table class="table"><thead><tr><th>Feature</th><th>Configuration</th><th>Where you set it</th><th>Default</th></tr></thead><tbody>
+            <tr><td>Proxy middleware</td><td>upstream mode (mock/real), top-k tools, airlock token budget, cache &amp; failure memory toggles, live tuning.</td><td>policy file, env vars, <code>/nexus/config</code></td><td>mock upstream, top_k 5, airlock 250 tokens</td></tr>
+            <tr><td>Tool routing</td><td>top-k injection count, capability tags, hybrid weighting, allow-lists, permission levels.</td><td>policy file, MCP gateway config</td><td>top 1–5 ToolCards</td></tr>
+            <tr><td>Sweep</td><td>mode (sweep-till-answered / cycle-bounded / incremental), slice window, stop criteria, coverage threshold.</td><td><code>sweep</code> command, retrieval-settings, desktop</td><td>sweep-till-answered</td></tr>
+            <tr><td>Retrieval</td><td>sources (FTS5 / vector), hybrid toggle, top-k, per-model and per-runtime defaults.</td><td><code>retrieval-settings</code> / <code>retrieval-defaults</code>, desktop</td><td>fts5 + vector, top_k 5</td></tr>
+            <tr><td>Direct-load (NFL-1)</td><td>enable/disable, allowed file types, management token.</td><td>management token, runtime flags</td><td>off</td></tr>
+            <tr><td>Supervisor</td><td>which helpers to supervise, start/stop/sweep policy, conformance checks.</td><td><code>/v1/nexus/supervisor</code>, backend catalog</td><td>per helper</td></tr>
+            <tr><td>Passive training</td><td>scheduler (idle), policy on/off, which models, growth submission.</td><td><code>/v1/nexus/training/passive</code>, desktop</td><td>idle, off</td></tr>
+            <tr><td>Growth limits</td><td>max_parameters, max_storage_bytes, min_free_disk_bytes.</td><td>policy file, env vars, CLI flags, desktop (Model Workshop)</td><td>no cap, no cap, 10 GiB free</td></tr>
+            <tr><td>Neuro-Synaptic gate</td><td>gate mode (off / keep / tau / ekeep), block width, threshold τ, per-layer keeps from a <code>.nxn</code> profile.</td><td><code>nxn profile</code>, runtime flags</td><td>off (opt-in)</td></tr>
+            <tr><td>Big-model slicing</td><td>RAM budget, slice cut floor, dynamic-slicing toggle, fusing method (linear / SLERP).</td><td><code>slices/configure</code>, CLI flags</td><td>budget from free RAM, 1 MiB floor</td></tr>
+            <tr><td>Model growth</td><td>method (depth / widen / moe), sources, output architecture, expert count.</td><td><code>grow</code> command, <code>/v1/nexus/grow/*</code></td><td>per method</td></tr>
+            <tr><td>Model merging</td><td>merge/fuse method (linear / slerp / ties / dare), base, weights.</td><td><code>nexus-native merge/fuse</code>, <code>/v1/nexus/jobs/fuse</code></td><td>per method</td></tr>
+            <tr><td>Quantisation</td><td>target (f16 / q8_0 / q4_0 / ternary-hybrid / ternary-all), fidelity gate.</td><td>compiler flags, <code>quantize</code></td><td>per target</td></tr>
+            <tr><td>Swarm peering</td><td>capability switches (share.slices, run.engine.*, train.*, …), peer scope (Trusted / All), STUN server list.</td><td>capability switches, config</td><td>all off (opt-in)</td></tr>
+            <tr><td>P2P-AI profile</td><td>enable <code>--profile p2p-ai</code>, token file, body/token/concurrent caps, allowed routes.</td><td>env vars, CLI flags</td><td>off</td></tr>
+            <tr><td>Robust aggregation</td><td>min-updates threshold, median-norm clip, trust reference, per-key newest-wins.</td><td><code>update aggregate</code>, policy</td><td>median clip, equal weights</td></tr>
+            <tr><td>Compressed updates</td><td>pack/unpack, round-delta vs full, previous-round selection.</td><td><code>update pack</code> / <code>update unpack</code></td><td>round-delta</td></tr>
+            <tr><td>Cogentic</td><td>round budget (1–64), prover slots (1–16), directions (1–16), caps on ledger/records/notes.</td><td><code>POST /v1/nexus/cogentic</code></td><td>bounded, fail-closed</td></tr>
+            <tr><td>Mid-prompt injection</td><td>enable <code>nexus_inject</code>, supported chat templates.</td><td>runtime flags, request flag</td><td>template-dependent</td></tr>
+            <tr><td>Production &amp; safeguards</td><td>consent policy, provenance marks, EU export format, locked core.</td><td>policy, <code>/v1/nexus/safeguards</code></td><td>locked core on</td></tr>
+          </tbody></table>
+          <p class="section-note">Each knob is enforced at the point of use: a value that would exceed a cap, bind a
+          non-loopback address without the required profile, or enable a capability without its opt-in is refused
+          with a named reason. The full per-route contract is in the <a class="link" href="api.html">API reference</a>.</p>
 
           <h2 id="formats">Formats &amp; containers</h2>
           <dl class="glossary">
@@ -202,6 +252,30 @@
             <div class="gloss-item"><dt>Ternary quantisation</dt><dd>1.58-bit (−1, 0, +1) weight packing, with Absmean round-to-nearest and zero-skipping kernels.</dd></div>
             <div class="gloss-item"><dt>ToolCard</dt><dd>The compact, capability-tagged record a tool is compiled into for routing and injection.</dd></div>
             <div class="gloss-item"><dt>Working memory</dt><dd>The ~500-word budgeted context the packer maintains, with a deterministic six-section prefix.</dd></div>
+            <div class="gloss-item"><dt>.nxn</dt><dd>A signed sidecar profile recording the calibrated per-layer keep fractions and suggested gate level of a model's activation gate, plus the perplexities it was measured at. It suggests; it never forces the gate on.</dd></div>
+            <div class="gloss-item"><dt>.nxu</dt><dd>A signed, verified model update (a low-rank adapter delta) that can be applied to a base model or shared across a network.</dd></div>
+            <div class="gloss-item"><dt>.nxz</dt><dd>The bit-exact compressed transport format for <code>.nxu</code> updates, with round-delta sending so only the difference from the previous round travels.</dd></div>
+            <div class="gloss-item"><dt>Absmean</dt><dd>The absolute mean of a weight block, <code>mean(|W|)</code>; the scale factor <em>α</em> for ternary quantisation to {−α, 0, +α}.</dd></div>
+            <div class="gloss-item"><dt>BM25</dt><dd>A keyword-relevance ranking function used in hybrid tool routing; scores a term by frequency, document length and an inverse-document-frequency weight.</dd></div>
+            <div class="gloss-item"><dt>Cogentic</dt><dd>A deterministic proof-discovery orchestrator that runs prover/verifier rounds, accepting a draft only when two independent adversarial verdicts both pass.</dd></div>
+            <div class="gloss-item"><dt>DARE</dt><dd>A model-merge method: drop some weights and rescale the survivors to keep the total magnitude.</dd></div>
+            <div class="gloss-item"><dt>Depth growth</dt><dd>Growing a model by stacking layer ranges from one or more same-architecture models (SOLAR/Kim 2023); not function-preserving without continued pre-training.</dd></div>
+            <div class="gloss-item"><dt>Lateral inhibition</dt><dd>A gate mechanism where a strong activation suppresses its weaker neighbours, sharpening the surviving signal.</dd></div>
+            <div class="gloss-item"><dt>LoRA</dt><dd>Low-rank adaptation: a trainable correction <code>W' = W + scale·(α/r)·B·A</code> added to a frozen weight matrix, with only <em>A</em> and <em>B</em> trained.</dd></div>
+            <div class="gloss-item"><dt>MLA</dt><dd>Multi-head latent attention: DeepSeek's compression of the per-head key/value pair into a single low-rank latent, cutting the KV cache.</dd></div>
+            <div class="gloss-item"><dt>MoE</dt><dd>Mixture-of-Experts: each layer's FFN becomes <em>E</em> expert networks plus a router selecting the top-<em>k</em> per token.</dd></div>
+            <div class="gloss-item"><dt>Net2Net</dt><dd>Width-growth technique (Chen et al. 2016): concatenate FFN neurons with per-source weights so the new FFN computes <code>Σ w_s·FFN_s(x)</code>.</dd></div>
+            <div class="gloss-item"><dt>Neuro-Synaptic gate</dt><dd>The opt-in activation filter that drops weak activations before the down projection via threshold firing and lateral inhibition, with block-sparse kernels.</dd></div>
+            <div class="gloss-item"><dt>Mid-prompt injection</dt><dd>Adding a message while a model is still generating; it reads the new message at its next step and continues without discarding what was written.</dd></div>
+            <div class="gloss-item"><dt>Patch freezing</dt><dd>In few-step samplers, skipping work on output patches that have stopped changing; measured by the patch-convergence profiler.</dd></div>
+            <div class="gloss-item"><dt>SLERP</dt><dd>Spherical linear interpolation: a model-merge method that interpolates between two weight directions on the unit sphere.</dd></div>
+            <div class="gloss-item"><dt>SigLIP</dt><dd>The vision encoder run in-process by native vision, producing the image embeddings fed into a multimodal text engine.</dd></div>
+            <div class="gloss-item"><dt>Slice plan</dt><dd>The forward-ordered grouping of a large model's tensors (head, core, experts, tail) into slices that fit a RAM budget.</dd></div>
+            <div class="gloss-item"><dt>Sparse up-cycling</dt><dd>MoE growth technique (Komatsuzaki et al. 2023): replace a dense FFN with expert FFNs plus a router.</dd></div>
+            <div class="gloss-item"><dt>TIES</dt><dd>A model-merge method: combine sign-weighted weights and renormalise, keeping the merged magnitude bounded.</dd></div>
+            <div class="gloss-item"><dt>Threshold firing</dt><dd>The gate mechanism that keeps an activation only if <code>|h_i| &gt; τ</code>, zeroing everything below the energy threshold.</dd></div>
+            <div class="gloss-item"><dt>Trust weight</dt><dd>In robust aggregation, <code>max(0, cosine(own direction, reference))</code>; how much an update is trusted based on how it aligns with a reference direction.</dd></div>
+            <div class="gloss-item"><dt>Widen growth</dt><dd>Growing a model by widening each layer's FFN via Net2Net concatenation; function-preserving for repeats with weights summing to 1.</dd></div>
           </dl>
         </div>
       </div>

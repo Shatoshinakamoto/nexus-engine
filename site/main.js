@@ -225,6 +225,73 @@
           '<span class="k">body</span>: { <span class="s">"status"</span>: <span class="s">"ok"</span>, <span class="s">"service"</span>: <span class="s">"nexus-proxy"</span> }',
       };
     },
+
+    // Neuro-Synaptic activation gate — energy histogram + block-sparse down
+    nnsgate: () => {
+      return {
+        ok: true,
+        body:
+          '<span class="k">mode</span>: <span class="s">"ekeep"</span> (element-level, sdown/sffn)<br>' +
+          '<span class="k">block_width</span>: <span class="s">32</span> · <span class="k">threshold</span>: <span class="s">τ from energy histogram</span><br>' +
+          '<span class="k">kept</span>: <span class="s">~41%</span> of activations · <span class="k">gated projection</span>: <span class="s">~2× faster</span><br>' +
+          '<span class="k">kernels</span>: <span class="s">Q8_0, Q4_0, F16, F32</span> (read active blocks only)',
+      };
+    },
+    // Native vision — SigLIP + Gemma 3 projector
+    vision: () => {
+      return {
+        ok: true,
+        body:
+          '<span class="k">input</span>: <span class="s">PNG 896×896</span> (bounded decode, bilinear)<br>' +
+          '<span class="k">encoder</span>: <span class="s">SigLIP</span> + <span class="s">Gemma 3 multimodal projector</span><br>' +
+          '<span class="k">soft tokens</span>: <span class="s">injected into the native text engine</span><br>' +
+          '<span class="k">stack</span>: <span class="s">Rust · CPU · in-process</span> (no Ollama/llama.cpp)',
+      };
+    },
+    // Big-model slicing — slice plan + dynamic loading
+    slicing: () => {
+      return {
+        ok: true,
+        body:
+          '<span class="k">shard_set</span>: <span class="s">*-00001-of-0000N.gguf</span> (one tensor index)<br>' +
+          '<span class="k">slice_plan</span>: <span class="s">head → core → experts → tail</span> (forward order)<br>' +
+          '<span class="k">dynamic</span>: <span class="s">budget re-derived from free RAM; cut to 1 MiB</span><br>' +
+          '<span class="k">verify</span>: <span class="s">SHA-256 · non-finite check · coverage sweep</span>',
+      };
+    },
+    // Sweep modes — configurable strategies
+    sweepmodes: () => {
+      return {
+        ok: true,
+        body:
+          '<span class="k">mode</span>: <span class="s">"sweep-till-answered"</span> (others: cycle-bounded, incremental)<br>' +
+          '<span class="k">slices</span>: <span class="s">window of slices per cycle</span><br>' +
+          '<span class="k">stop</span>: <span class="s">runtime decides from the reply</span><br>' +
+          '<span class="k">certificate</span>: <span class="s">nxcert_ coverage</span>',
+      };
+    },
+    // Cogentic — dual verification + ledger
+    cogentic: () => {
+      return {
+        ok: true,
+        body:
+          '<span class="k">session</span>: <span class="s">bounded problem, round budget 1..64</span><br>' +
+          '<span class="k">verify</span>: <span class="s">2 adversarial verdicts per draft (individual + cross-draft)</span><br>' +
+          '<span class="k">ledger</span>: <span class="s">promoted lemmas, deduped by normalised statement</span><br>' +
+          '<span class="k">receipt</span>: <span class="s">cgl_&lt;24 hex&gt; binding session, attempt, statement, round</span>',
+      };
+    },
+    // Robust aggregation — median-norm clipping + trust weights
+    aggregate: () => {
+      return {
+        ok: true,
+        body:
+          '<span class="k">inputs</span>: <span class="s">folder of .nxu updates (untrusted)</span><br>' +
+          '<span class="k">clip</span>: <span class="s">each target to median norm across holders</span><br>' +
+          '<span class="k">trust</span>: <span class="s">max(0, cosine(own, reference))</span> or equal weights<br>' +
+          '<span class="k">output</span>: <span class="s">one update per signing key, newest wins</span>',
+      };
+    },
   };
 
   window.__nexusPlayground = (method, route, body) => {

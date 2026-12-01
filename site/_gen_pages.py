@@ -142,7 +142,8 @@ index_body = """
           <p>Reviewed against repository snapshot <code>ef32b84</code> (current <code>main</code>). The figures below are source-level facts, not measured production claims.</p></div>
         <div class="stat-strip">
           <div class="stat"><strong>270</strong><span>HTTP routes across the proxy (37) and native runtime (233)</span></div>
-          <div class="stat"><strong>38</strong><span>documented features spanning middleware, tools and model research</span></div>
+          <div class="stat"><strong>47</strong><span>feature specification documents spanning middleware, tools, the native model science and peering</span></div>
+          <div class="stat"><strong>158</strong><span>planned task IDs across the NNS, NRT, CG, OGEC, NT, SWM, MPI and RCR groups</span></div>
           <div class="stat"><strong>191</strong><span>UNX unified-roadmap task rows, every one carrying an evidence marker</span></div>
           <div class="stat"><strong>18</strong><span>owner decisions (UNX-D1..D18) all answered</span></div>
           <div class="stat"><strong>13</strong><span>developer CLI commands</span></div>
@@ -153,6 +154,8 @@ index_body = """
             <ul class="checks">
               <li>Track 1 agent middleware: proxy, context packer, Data Airlock, SQLite state, hybrid tool router, MCP gateway and CLI</li>
               <li>Track 2 model research: GGUF/SafeTensors inspection, ternary quantisation, <code>.nexus</code>/<code>.nxm</code> containers, native runtime</li>
+              <li>Native model science: Neuro-Synaptic activation gate, DeepSeek MLA/MoE, native embeddings, vision &amp; LoRA training, big-model slicing, model growth, the omnimodal cortex and Cogentic proof orchestration</li>
+              <li>Peering science: robust <code>.nxu</code> aggregation, bit-exact <code>.nxz</code> compression, STUN discovery and signed swarm adverts</li>
               <li>The full Universal NXM plan: inspect-and-tag, signed composites, capability status, job records, production provenance</li>
               <li>NEXUS Desktop — the default Tauri 2 + React app with 16 views, parity fixtures and a gated approvals inbox</li>
             </ul>
@@ -194,6 +197,16 @@ index_body = """
           local platform. Below is the complete surface, grouped by what it does, with a plain-English summary
           and the detail behind it. Nothing here is a promise of measured performance — every item states whether
           it is implemented in source, a contract awaiting a backend, or a research direction.</p></div>
+          <div class="flow stack-visual" role="img" aria-label="The NEXUS stack from top to bottom: surface layer, middleware layer, platform layer, model layer, peering layer, desktop layer">
+            <div class="flow-row stack-col">
+              <div class="node done"><strong>Surface layer</strong><span>HTTP · CLI · desktop bridge · 270 routes</span></div>
+              <div class="node done"><strong>Middleware layer</strong><span>tool routing · airlock · packing · provenance · cache</span></div>
+              <div class="node proxy"><strong>Platform layer</strong><span>supervisor · jobs · SQLite state · retrieval · training · sweeps</span></div>
+              <div class="node proxy"><strong>Model layer</strong><span>inspect · convert · quantise · native runtime · slicing · growth</span></div>
+              <div class="node client"><strong>Peering layer</strong><span>STUN · adverts · capability gate · aggregation · P2P-AI</span></div>
+              <div class="node client"><strong>Desktop layer</strong><span>NEXUS Desktop · 16 views · approvals · audit</span></div>
+            </div>
+          </div>
         <div class="grid two">
           <div class="card"><h3>Agent middleware</h3><div class="plain">In plain terms: the front door and traffic controller for AI agents.</div>
             <p>The Rust proxy (<code>nexus-proxy</code>, <code>:11435</code>) sits between an agent and its model
@@ -373,7 +386,7 @@ python research/weight-compiler/compile_weights.py \\
 # =====================================================================
 whitepaper_body = hero("Whitepaper", "Research whitepaper: scope, capabilities & the work done",
     "A complete account of what NEXUS Engine is, what it can do today, and the research it pursues — across agent middleware, model tooling, the unified .nxm roadmap and the long-horizon NXLLM goals. Every claim is labelled as implemented code, a declared contract, planning, or a measured outcome.",
-    [("31 features", ""), ("228 routes", "subtle"), ("191 UNX rows", "subtle"), ("2 tracks + unified plan", "subtle")]) + """
+    [("47 feature specs", ""), ("270 routes", "subtle"), ("158 task IDs", "subtle"), ("2 tracks + unified plan", "subtle")]) + """
     <section class="section">
       <div class="wrap docs-layout">
         <aside class="docs-toc" aria-label="Whitepaper contents"><h4>Contents</h4><ul>
@@ -384,6 +397,7 @@ whitepaper_body = hero("Whitepaper", "Research whitepaper: scope, capabilities &
           <li><a href="#fourth">Fourth mode &amp; swarms</a></li>
           <li><a href="#desktop">Desktop &amp; interfaces</a></li>
           <li><a href="#capmap">The complete capability map</a></li>
+          <li><a href="#formulas">Key formulas at a glance</a></li>
           <li><a href="#research">Research &amp; long horizon</a></li>
           <li><a href="#evidence">Evidence philosophy</a></li>
         </ul></aside>
@@ -583,6 +597,55 @@ whitepaper_body = hero("Whitepaper", "Research whitepaper: scope, capabilities &
             The <a class="link" href="status.html">status ledger</a> labels every capability with its evidence
             level so you never mistake a code path for a proven outcome.</p></div></div>
 
+          <h2 id="formulas">Key formulas at a glance</h2>
+          <p>The capability map above names the techniques; this is the mathematics behind the most important of
+          them, collected for reference. Each formula is implemented in the tree and gated in CI; where a technique
+          is a research direction the entry says so.</p>
+          <div class="grid two">
+            <div class="card"><h3>Ternary quantisation</h3>
+              <p>Weights collapse to a ternary set scaled by the block's absolute mean:</p>
+              <pre><code>q(w) = clamp(round(w / α), {-1, 0, +1}) · α,   α = mean(|W|)</code></pre>
+              <p>1.58 bits per weight; zero-skipping kernels skip the stored zeros.</p></div>
+            <div class="card"><h3>Hybrid routing score</h3>
+              <p>A ToolCard's score is BM25 keyword relevance plus cosine similarity of its capability vector:</p>
+              <pre><code>score = BM25(q, D) + cos(q̂, c)
+cos(a, b) = a·b / (|a| · |b|)</code></pre>
+              <p>The top 1–5 cards are injected, often cutting tokens ~90%.</p></div>
+            <div class="card"><h3>LoRA adaptation</h3>
+              <p>A low-rank correction added to a frozen weight matrix:</p>
+              <pre><code>W' = W + scale · (α / r) · B · A
+A ∈ ℝ^(r×k),  B ∈ ℝ^(v×r)</code></pre>
+              <p>Only <em>A</em> and <em>B</em> are trained; removing the adapter restores <em>W</em> exactly.</p></div>
+            <div class="card"><h3>Speculative decoding acceptance</h3>
+              <p>A draft token is accepted with probability that preserves the exact target distribution:</p>
+              <pre><code>accept  = min(1, p_target / p_draft)
+residual = (p_target − p_draft)₊</code></pre>
+              <p>Rejected tokens are resampled from the residual, so no quality is lost.</p></div>
+            <div class="card"><h3>Model merging</h3>
+              <p>Four blending methods for same-architecture weights:</p>
+              <pre><code>linear : w₁·W₁ + w₂·W₂
+slerp  : spherical interpolation
+ties   : sign-weighted, renormalised
+dare   : drop + rescale survivors</code></pre>
+              <p>TIES and DARE take a base as a third input.</p></div>
+            <div class="card"><h3>Robust aggregation</h3>
+              <p>Per-target clipping to the median norm and cosine trust weighting:</p>
+              <pre><code>clip(x) = x · min(1, median_norm / |x|)
+trust = max(0, cos(own_dir, reference_dir))</code></pre>
+              <p>A minority of bad updates cannot pull the merged result far.</p></div>
+            <div class="card"><h3>STUN mapped address</h3>
+              <p>The server echoes the observed address XORed with the transaction id:</p>
+              <pre><code>mapped = attribute_value XOR transaction_id</code></pre>
+              <p>The client recovers its public address from the XOR-MAPPED-ADDRESS attribute.</p></div>
+            <div class="card"><h3>Activation gate</h3>
+              <p>Threshold firing keeps an activation only above the energy threshold; widening sums scaled FFNs:</p>
+              <pre><code>keep_i = |h_i| &gt; τ
+wide FFN(x) = Σ_s w_s · FFN_s(x)</code></pre>
+              <p>Block-sparse kernels read only the kept blocks.</p></div>
+          </div>
+          <p class="section-note">These are the equations the engine implements. The full derivations, trade-offs and
+          measured numbers are in the <a class="link" href="architecture.html#science">architecture's science section</a>.</p>
+
           <h2 id="research">Research &amp; the long horizon</h2>
           <p>The NXLLM roadmap sets the long-horizon goals that the code and roadmap overlap with:</p>
           <ul>
@@ -629,6 +692,9 @@ arch_body = hero("Architecture", "Architecture & tech stack",
           <li><a href="#stack">Tech stack</a></li>
           <li><a href="#track1">Track 1 stack</a></li>
           <li><a href="#track2">Track 2 stack</a></li>
+          <li><a href="#runtime-surfaces">Runtime surfaces</a></li>
+          <li><a href="#swarm">Swarm &amp; peering</a></li>
+          <li><a href="#science">The native model science</a></li>
           <li><a href="#desktop">Desktop apps</a></li>
           <li><a href="#deploy">Deployment</a></li>
           <li><a href="#security">Security model</a></li>
@@ -791,6 +857,283 @@ arch_body = hero("Architecture", "Architecture & tech stack",
           STUN tests, advert vectors). Real multi-node hole punching, relayed sharing and QUIC peer sessions are
           planned in later SWM tasks and are not yet executed end-to-end. See the <a class="link" href="status.html">status ledger</a>.</p>
 
+          <h2 id="science">The native model science &amp; algorithms</h2>
+          <p>The capabilities above are the surfaces. This section is the <strong>science underneath them</strong>:
+          the actual algorithms, the mathematics, and what was measured. NEXUS is a research project, so the
+          engine implements real techniques — ternary sparsity, multi-head latent attention, low-rank adaptation,
+          model merging, growth, slice-swept execution — and documents the trade-offs honestly rather than
+          summarising them away. Every formula here corresponds to code in the tree; where a number is a measured
+          result it is labelled as such, and where a technique is planned but not yet measured it is labelled that
+          way too.</p>
+          <div class="callout tip"><div><h3>In plain terms</h3>
+            <p>Think of the engine as a workshop where each tool has a real, documented reason for existing and a
+            real calculation behind it. This section is the workshop manual: it shows the actual math — how a
+            neural layer is made sparse, how two models are blended, how a model grows larger, how attention
+            compresses — so you can understand <em>why</em> each capability behaves the way it does, not just that
+            it exists.</p></div></div>
+
+          <h3 id="science-nns">The Neuro-Synaptic activation gate</h3>
+          <p>The <strong>Neuro-Synaptic runtime</strong> (task group <code>NNS-*</code>) makes the dense feed-forward
+          block do less work. After a block computes its SwiGLU / GeGLU intermediate activation
+          <em>h</em>, the gate drops the weakest parts of it before the down projection, so the next matmul touches
+          fewer values. Two mechanisms from the design document drive this:</p>
+          <ul>
+            <li><strong>Threshold firing</strong> — an element <em>h_i</em> is kept only if its energy exceeds a
+              threshold <em>τ</em>: <code>keep_i = |h_i| &gt; τ</code>. Elements below <em>τ</em> are zeroed, so the
+              down projection multiplies only the kept rows.</li>
+            <li><strong>Lateral inhibition</strong> — within a group, a strong activation suppresses its weaker
+              neighbours, sharpening the surviving signal so the dropped mass carries the least information.</li>
+          </ul>
+          <p>The gate has two forms. The <strong>block-structured</strong> form selects 32-wide blocks (a whole
+          block is kept or zeroed), and the <strong>element-level</strong> form (<code>NNS-1b</code>, modes
+          <code>sdown</code> and <code>sffn</code>) zeros the smallest individual elements. An <strong>energy
+          histogram</strong> profiler measures how sparse a real model's activations actually are, so the threshold
+          is chosen from measurement rather than guessed. Block-sparse kernels (Q8_0, Q4_0, F16, F32) read only
+          the listed active blocks, so the savings are real in the matmul, not just in the mask.</p>
+          <div class="flow" role="img" aria-label="Neuro-Synaptic gate flow: gate and up projections through SwiGLU, then profile, gate mode, block mask, down projection">
+            <div class="flow-row">
+              <div class="node client"><strong>gate_proj, up_proj</strong><span>dense input</span></div><div class="arrow" aria-hidden="true">→</div>
+              <div class="node proxy"><strong>SwiGLU/GeGLU</strong><span>intermediate h</span></div><div class="arrow" aria-hidden="true">→</div>
+              <div class="node done"><strong>profile</strong><span>energy histogram</span></div><div class="arrow" aria-hidden="true">→</div>
+              <div class="node done"><strong>gate</strong><span>threshold/block-mask</span></div><div class="arrow" aria-hidden="true">→</div>
+              <div class="node done"><strong>block-sparse down</strong><span>only active blocks</span></div>
+            </div>
+          </div>
+          <p><strong>Measured (implemented, measured on Phi-4-mini):</strong> the element-level form with input-major
+          weight copies makes gated projections close to <strong>2× faster</strong> and whole tokens
+          <strong>8–15% faster</strong>, at a perplexity cost of <strong>7–15%</strong>. It is therefore an
+          <strong>opt-in trade-off</strong>, off by default, until per-layer calibration (<code>NNS-1c</code>) lands.
+          The gate's calibration and the suggested level are recorded in a signed <code>.nxn</code> sidecar (see
+          below) — it <em>suggests</em> but never forces the gate on.</p>
+          <div class="callout"><div><h3>Status</h3>
+            <p>Implemented in source (<code>crates/nexus-runtime/src/neuro_gate.rs</code>,
+            <code>crates/nexus-ternary-kernels/src/block_sparse.rs</code>) with the numbers above measured on
+            Phi-4-mini. The <code>.nxn</code> profile format is implemented; per-layer calibration automation is
+            the next step.</p></div></div>
+
+          <h3 id="science-deepseek">Native DeepSeek: multi-head latent attention &amp; MoE</h3>
+          <p>NEXUS runs the <strong>DeepSeek-V2 family natively</strong> (task <code>NRT-3</code>): DeepSeek-Coder-V2-Lite
+          and DeepSeek-V2-Lite (16B, 2.4B active), with the same code path covering the full DeepSeek-V2 (236B)
+          and the DeepSeek-V3 / R1 671B layout. Two techniques make this possible:</p>
+          <ul>
+            <li><strong>Multi-head latent attention (MLA)</strong> — instead of storing a separate key and value
+              projection per head, DeepSeek compresses the KV pair into a single low-rank latent vector
+              <em>c_t = W_kc · k_t</em> (and analogously for values), shared across heads. Attention then operates
+              on this compressed latent, drastically cutting the KV cache that grows with sequence length. The
+              runtime reconstructs the full per-head keys and values from the latent on the fly.</li>
+            <li><strong>Mixture-of-Experts (MoE)</strong> — each layer's FFN is replaced by <em>E</em> expert
+              networks plus a router that selects the top-<em>k</em> experts per token. Only the routed experts
+              compute, so a 671B-parameter model activates only ~2.4B–37B per token.</li>
+          </ul>
+          <p>Before this, the converter mapped no DeepSeek attention tensor and DeepSeek <code>.nxm</code> files
+          could be built and fused but never generate text inside NEXUS. Running them in llama.cpp or Ollama does
+          not count. The DeepSeek-MLA layout adapter (see big-model slicing) also rebuilds the older
+          <code>attn_kv_b</code> layout exactly from the newer <code>attn_k_b</code> + <code>attn_v_b</code>, so two
+          DeepSeek models of one architecture can be fused even when their GGUF layouts differ.</p>
+          <div class="callout"><div><h3>Status</h3>
+            <p>Implemented in source. The other <code>NRT-3</code> families (LFM2, Gemma 4 E-series and MoE,
+            Qwen3.5) and DeepSeek LoRA training are the next steps.</p></div></div>
+
+          <h3 id="science-native-family">Native embeddings, vision &amp; training</h3>
+          <p>The native engine runs real specialised models, not just chat:</p>
+          <ul>
+            <li><strong>Embeddings (<code>NRT-2</code>)</strong> — <code>/v1/embeddings</code> and Ollama
+              <code>/api/embed</code> run EmbeddingGemma (300M) and Qwen3-Embedding (0.6B) through the full native
+              forward pass, then <strong>pool, project and normalise</strong> the way the model card specifies.
+              Previously NEXUS answered with the mean of the chat model's input-token rows (no layers run).</li>
+            <li><strong>Vision (<code>NRT-1</code>)</strong> — a Gemma 3 model with its vision projector reads
+              pictures natively: the <strong>SigLIP</strong> vision encoder and the Gemma 3 multimodal projector run
+              in-process (Rust, CPU), and the resulting soft tokens enter the native text engine directly. No
+              Ollama, llama.cpp or Python is involved.</li>
+            <li><strong>Training (<code>NRT-9</code>, <code>NRT-10</code>)</strong> — <code>nexus-runtime train-lora</code>
+              trains a <strong>low-rank adapter (LoRA)</strong> on a frozen <code>.nexus</code> base in-process
+              (Rust, CPU, candle autodiff), signs it as a <code>.nxu</code> update, and <code>run --adapter</code>
+              applies it in the native engine. The base is never modified.</li>
+          </ul>
+          <div class="callout tip"><div><h3>The LoRA math, in plain terms</h3>
+            <p>Instead of changing every weight of a frozen model, LoRA adds a tiny, trainable correction. For a
+            weight matrix <em>W</em>, the adapted weight is
+            <code>W' = W + scale · (α / r) · B·A</code>, where <em>A</em> is a small <em>r × k</em> matrix,
+            <em>B</em> is a <em>v × r</em> matrix, <em>r</em> is the rank (often 8–64), and <em>α/r</em> is the
+            scaling. Only <em>A</em> and <em>B</em> are trained — a few thousand parameters instead of millions —
+            yet the adapter can redirect the model's behaviour, and removing it restores the base exactly.</p></div></div>
+          <div class="callout"><div><h3>Status</h3>
+            <p>Embeddings, vision and LoRA training are implemented in source. BERT-family embedders, cross-encoder
+            rerankers, and other vision families are the next stages.</p></div></div>
+
+          <h3 id="science-slicing">Big-model slicing, dynamic slicing &amp; sliced fusing</h3>
+          <p>The "slice swarm" planner assumes ~2.25 bits per weight and never opens a weight file, so it cannot
+          tell whether a real model loads. <strong>Big-model slicing</strong> does the real thing for models far
+          larger than RAM:</p>
+          <ul>
+            <li><strong>Shard sets</strong> — a split GGUF (<code>*-00001-of-0000N.gguf</code>) or the linked GGUF
+              component of a <code>.nxm</code> v2.1 composite is opened as one model with one tensor index.</li>
+            <li><strong>Slice plans</strong> — tensors are grouped in forward order: <code>head</code>, then per
+              layer a <code>core</code> slice and MoE expert groups (the experts, gate, up and down weights of the
+              same experts — exactly what a router asks for), then <code>tail</code>. Oversized tensors are cut on
+              row or expert boundaries.</li>
+            <li><strong>Sliced loading</strong> — every slice is read into an owned buffer under a RAM budget,
+              SHA-256 hashed, decoded, and checked for non-finite values, with sweeps that verify full coverage and
+              byte-identical reads.</li>
+            <li><strong>Dynamic slicing</strong> — the budget is re-derived from measured free RAM before every
+              admission; a slice that no longer fits is cut in two at run time (down to 1 MiB) and waits a bounded
+              time for memory to return.</li>
+            <li><strong>Sliced fusing</strong> — two same-architecture models are merged (linear or SLERP) chunk by
+              chunk and re-quantised, so fusing two 400 GB models needs only a few GB of RAM.</li>
+            <li><strong>MXFP4</strong> — gpt-oss weights (GGUF type 39) decode through the shared quantisation path.</li>
+          </ul>
+          <div class="flow" role="img" aria-label="Big-model slicing flow: shard set into forward-ordered slices, loaded under a RAM budget with SHA-256 and coverage checks">
+            <div class="flow-row">
+              <div class="node client"><strong>shard set</strong><span>one tensor index</span></div><div class="arrow" aria-hidden="true">→</div>
+              <div class="node proxy"><strong>slice plan</strong><span>head · core · experts · tail</span></div><div class="arrow" aria-hidden="true">→</div>
+              <div class="node done"><strong>sliced load</strong><span>RAM budget · SHA-256</span></div><div class="arrow" aria-hidden="true">→</div>
+              <div class="node done"><strong>dynamic cut</strong><span>split to 1 MiB if needed</span></div><div class="arrow" aria-hidden="true">→</div>
+              <div class="node done"><strong>coverage verify</strong><span>byte-identical read</span></div>
+            </div>
+          </div>
+          <div class="callout"><div><h3>Status</h3>
+            <p>Implemented in source (<code>crates/nexus-ollama/src/big_model.rs</code>) with a documented real run
+            on a 671B model. This is the engine that makes the swarm's "share slices" capability physically
+            possible.</p></div></div>
+
+          <h3 id="science-growth">Model growth: depth, widen &amp; MoE up-cycling</h3>
+          <p>Fusing blends same-shape models and keeps the parameter count; <strong>growing</strong> writes a
+          <em>bigger</em> model. Three published techniques are implemented (task <code>grow</code>):</p>
+          <ul>
+            <li><strong>Depth</strong> — the output layers become a list of layer ranges taken from one or more
+              models of one architecture and width. This is <strong>depth up-scaling</strong> (Kim et al. 2023,
+              SOLAR 10.7B). It is <em>not</em> function-preserving: stacked layers change the function and need
+              continued pre-training.</li>
+            <li><strong>Widen</strong> — each layer's FFN becomes the concatenation of the FFN neurons of several
+              same-shape models, with each source's down projection scaled by a weight, so the new FFN computes
+              <code>sum_s w_s · FFN_s(x)</code>. This is <strong>Net2Net width growth</strong> (Chen et al. 2016),
+              function-preserving when the models are repeats with weights summing to 1.</li>
+            <li><strong>MoE</strong> — each layer's FFN is replaced by <em>E</em> experts (the FFNs of <em>E</em>
+              dense same-shape models) plus a router, producing a Mixtral-style <code>llama</code> MoE or
+              <code>qwen3moe</code>. This is <strong>sparse up-cycling</strong> (Komatsuzaki et al. 2023),
+              function-preserving when every expert is the base (normalised top-k weights sum to 1).</li>
+          </ul>
+          <div class="flow" role="img" aria-label="Model growth flow: base models through depth, widen or MoE growth into a larger model">
+            <div class="flow-row">
+              <div class="node client"><strong>base models</strong><span>same architecture</span></div><div class="arrow" aria-hidden="true">→</div>
+              <div class="node proxy"><strong>depth</strong><span>stack layer ranges</span></div><div class="arrow" aria-hidden="true">→</div>
+              <div class="node done"><strong>widen</strong><span>Σ w_s·FFN_s(x)</span></div><div class="arrow" aria-hidden="true">→</div>
+              <div class="node done"><strong>moe</strong><span>E experts + router</span></div><div class="arrow" aria-hidden="true">→</div>
+              <div class="node done"><strong>larger model</strong><span>bigger parameter count</span></div>
+            </div>
+          </div>
+          <div class="callout"><div><h3>Status</h3>
+            <p>All three growth methods are implemented in source. Whether a grown model retains useful quality is
+            a research question that needs measured pre-training — the functions are honest about which methods are
+            function-preserving and which are not.</p></div></div>
+
+          <h3 id="science-ogec">The omnimodal generative cortex</h3>
+          <p>The owner's <strong>OGEC</strong> spec asks for one resident model that drives light output heads for
+          pictures, video, audio and text, with few diffusion steps and skipped work on parts of the output that
+          stopped changing. The first measured pieces:</p>
+          <ul>
+            <li><strong>OGEC-1 — tiled &amp; tiny decoding</strong> — decoding Stable-Diffusion latents to pixels
+              three ways: the full KL VAE, the same VAE over <strong>overlapping tiles</strong> (peak memory follows
+              the tile, not the picture), and the <strong>TAESD tiny decoder</strong> (~1.2M parameters), so a small
+              machine can decode large pictures and stream cheap previews.</li>
+            <li><strong>OGEC-2 — patch-convergence profiler</strong> — a per-patch convergence profiler for
+              few-step samplers, measuring the spec's "lateral inhibition patch freezing" claim on real SD-Turbo
+              runs before any kernel is built for it.</li>
+            <li><strong>OGEC-4 — streaming music &amp; speech</strong> — <code>MusicGen::generate_streaming</code>
+              hands out audio in chunks while later frames are still being generated, with a sample-offset timestamp
+              on each chunk and cancel between chunks.</li>
+          </ul>
+          <div class="callout"><div><h3>Status</h3>
+            <p>OGEC-1, OGEC-2 and OGEC-4 are implemented in source with the decoding and streaming paths measured.
+            The full omnimodal cortex (one model driving all modalities) is the long-horizon goal.</p></div></div>
+
+          <h3 id="science-cogentic">Cogentic: proof-discovery orchestration</h3>
+          <p>The <strong>Cogentic harness</strong> (<code>CG-01</code>) brings a 2026 Google Research
+          proof-discovery architecture into NEXUS as a deterministic <strong>orchestration kernel</strong>. It is
+          deliberately <em>not</em> a mathematician — it performs no derivations and makes no model calls. Provers
+          and verifiers are the operator's own agents, submitting attempts and verdicts through
+          <code>POST /v1/nexus/cogentic</code>. NEXUS supplies the mechanisable part: the state machine, the ledger
+          discipline, and the receipts.</p>
+          <div class="flow" role="img" aria-label="Cogentic flow: session create, plan round, record attempts, dual verify, close round with ledger and receipts">
+            <div class="flow-row">
+              <div class="node client"><strong>create session</strong><span>problem + budget</span></div><div class="arrow" aria-hidden="true">→</div>
+              <div class="node proxy"><strong>plan round</strong><span>assign prover slots</span></div><div class="arrow" aria-hidden="true">→</div>
+              <div class="node done"><strong>record attempts</strong><span>method, fragments</span></div><div class="arrow" aria-hidden="true">→</div>
+              <div class="node done"><strong>dual verify</strong><span>2 adversarial verdicts</span></div><div class="arrow" aria-hidden="true">→</div>
+              <div class="node done"><strong>ledger + receipts</strong><span>promoted lemmas</span></div>
+            </div>
+          </div>
+          <p>The security model is the point: a draft is accepted <strong>only when two independent adversarial
+          verdicts both pass</strong> (one per draft plus a side-by-side cross-draft verdict). Verified counterexamples
+          become <strong>exclusions</strong> so later rounds do not revisit them, and every promoted lemma carries a
+          <code>cgl_&lt;24 hex&gt;</code> receipt binding session, attempt, statement and round. It is bounded
+          (8 live sessions, capped ledger/records) and offline by construction.</p>
+          <div class="callout"><div><h3>Status</h3>
+            <p>Implemented in source with unit tests; the browser Research view mirrors the same rules offline. The
+            actual proofs come from the operator's agents — the kernel is the honest, mechanisable discipline.</p></div></div>
+
+          <h3 id="science-network">Network training science: aggregation &amp; compressed updates</h3>
+          <p>When many people share small model updates (<code>.nxu</code> files), some may be broken or harmful.
+          The <strong>robust aggregator</strong> (task <code>NT-04</code>) combines a folder of updates into one
+          new update for your own copy, so a minority of bad updates cannot pull the result far. Each node
+          aggregates for itself — there is no central server and no global model.</p>
+          <ul>
+            <li><strong>Verified deltas</strong> — every <code>.nxu</code> is checked (signature, base, shapes, norm
+              cap) before it is used; refused files are recorded with a reason code.</li>
+            <li><strong>Dense effective delta</strong> — after the full verifier, each update is expanded to a dense
+              delta of the form <code>α/r · B·A</code> (the LoRA shape), size-capped.</li>
+            <li><strong>Median-norm clipping</strong> — each target is clipped to the <em>median</em> norm across the
+              holders, so a single outlier update cannot dominate.</li>
+            <li><strong>Trust weights</strong> — if a reference direction is given, a trust weight is
+              <code>max(0, cosine(own direction, reference))</code>; otherwise equal weights are used.</li>
+          </ul>
+          <div class="flow" role="img" aria-label="Robust aggregation flow: inbox of updates through verification, dense delta, median clip and trust weighting to one update">
+            <div class="flow-row">
+              <div class="node client"><strong>inbox</strong><span>untrusted .nxu</span></div><div class="arrow" aria-hidden="true">→</div>
+              <div class="node proxy"><strong>verify</strong><span>signature, base, shapes, norm</span></div><div class="arrow" aria-hidden="true">→</div>
+              <div class="node done"><strong>dense delta</strong><span>α/r · B·A</span></div><div class="arrow" aria-hidden="true">→</div>
+              <div class="node done"><strong>median clip</strong><span>per target</span></div><div class="arrow" aria-hidden="true">→</div>
+              <div class="node done"><strong>trust weight</strong><span>one update, newest wins</span></div>
+            </div>
+          </div>
+          <p><strong>Compressed updates</strong> (<code>NT-13</code>) make shared updates for 600B-class models
+          practical over home connections. The <code>.nxz</code> codec is bit-exact, and the biggest saving comes
+          from sending only the <strong>difference from the previous round</strong> rather than the full file each
+          time.</p>
+          <div class="callout"><div><h3>Status</h3>
+            <p>The aggregator library and the <code>.nxz</code> codec are implemented in source with fuzzing. The
+            network that fills the inbox, backdoor canaries, and the desktop view are the next network-training
+            tasks — the aggregation math itself is built and tested against fixtures.</p></div></div>
+
+          <h3 id="science-middleware-math">The math behind the middleware</h3>
+          <p>The middleware is not hand-waving either; its core operations have precise definitions:</p>
+          <ul>
+            <li><strong>Hybrid tool routing</strong> — each ToolCard is scored by <strong>BM25</strong> keyword
+              relevance plus <strong>cosine similarity</strong> of its capability vector to the query. BM25 scores a
+              term <em>t</em> in document <em>D</em> as
+              <code>IDF(t) · (f · (k1+1)) / (f + k1·(1 - b + b·|D|/avgdl))</code> (<em>f</em> is term frequency,
+              <em>|D|/avgdl</em> normalises for document length), and cosine is
+              <code>a·b / (|a|·|b|)</code>. The top 1–5 ToolCards are injected — often a ~90% token reduction versus
+              listing every tool.</li>
+            <li><strong>Ternary quantisation</strong> — weights are quantised to a ternary set
+              <code>{-α, 0, +α}</code> where <em>α</em> is the <strong>absolute mean (absmean)</strong> of the
+              block, i.e. <code>α = mean(|W|)</code>. This 1.58-bit representation is what makes the ternary kernels
+              and the <code>.nexus</code> container compact.</li>
+            <li><strong>Speculative decoding</strong> — a draft model proposes tokens that the target model
+              verifies. A draft token is accepted with probability
+              <code>min(1, p_target / p_draft)</code>, with the residual mass
+              <code>(p_target − p_draft)_+</code> resampled, so the accepted sequence provably follows the exact
+              target distribution — no quality loss from the draft.</li>
+            <li><strong>STUN address discovery</strong> — the client asks a STUN server for its observed address;
+              the server echoes it in an <strong>XOR-MAPPED-ADDRESS</strong> attribute, where the address is XORed
+              with the transaction id, so the client recovers its public address as
+              <code>mapped = attr ^ transaction_id</code>.</li>
+          </ul>
+          <div class="callout"><div><h3>Status</h3>
+            <p>All four are implemented in source. BM25/cosine routing, ternary quantisation and STUN are measured
+            in the middleware and kernel suites; speculative decoding is implemented with the exact
+            draft-verify sampler and is gated in CI.</p></div></div>
+
           <h2 id="desktop">Desktop apps</h2>
           <p><strong>NEXUS Desktop</strong> is a Tauri 2 app: a Rust core (<code>claude-rust/core</code>) that
           supervises the loopback services and a React renderer (<code>claude-ui/</code>) with 16 views. The
@@ -838,6 +1181,7 @@ wiki_body = hero("Wiki", "Wiki & concepts",
           <li><a href="#components">Components</a></li>
           <li><a href="#capabilities">Capability index</a></li>
           <li><a href="#matrix">Full-stack capability matrix</a></li>
+          <li><a href="#config">Configuration reference</a></li>
           <li><a href="#formats">Formats &amp; containers</a></li>
           <li><a href="#phases">Roadmap phases</a></li>
           <li><a href="#desktop">Desktop concepts</a></li>
@@ -886,6 +1230,18 @@ wiki_body = hero("Wiki", "Wiki & concepts",
             <div class="mini"><h4>Swarm &amp; STUN</h4><p>NEXUS's own STUN stack, node identity, signed adverts and a capability gate for automatic peering and model-slice swarms.</p></div>
             <div class="mini"><h4>P2P-AI profile</h4><p>An opt-in gate that makes a service a model backend for a P2P-AI node: bearer tokens, fresh sessions, deny-by-default routes.</p></div>
             <div class="mini"><h4>Flow traces &amp; tool calling</h4><p>OpenAI tool calling on the runtime, deterministic flow orchestration, multi-copy trace viewing and speculative decoding.</p></div>
+            <div class="mini"><h4>Neuro-Synaptic gate</h4><p>Threshold firing and lateral inhibition drop the weakest activations before the down projection; block-sparse kernels read only active blocks; calibration lives in a signed <code>.nxn</code> sidecar.</p></div>
+            <div class="mini"><h4>Native DeepSeek</h4><p>Multi-head latent attention (MLA) and mixture-of-experts run natively, covering the DeepSeek-V2/V3/R1 layouts with a real forward pass.</p></div>
+            <div class="mini"><h4>Native embeddings, vision &amp; training</h4><p>Real embedding, SigLIP vision and LoRA-trained models run in-process; adapters are signed <code>.nxu</code> updates applied at inference.</p></div>
+            <div class="mini"><h4>Big-model slicing</h4><p>Shard sets, forward-ordered slice plans, dynamic RAM-budgeted slicing and chunk-by-chunk sliced fusing for models far larger than RAM.</p></div>
+            <div class="mini"><h4>Model growth</h4><p>Depth up-scaling, Net2Net widening and sparse MoE up-cycling grow a model's parameter count using three published techniques.</p></div>
+            <div class="mini"><h4>Omnimodal cortex</h4><p>Tiled and tiny VAE decoding, a patch-convergence profiler, and streaming music/speech generation from one resident model.</p></div>
+            <div class="mini"><h4>Cogentic</h4><p>A deterministic proof-discovery orchestrator: dual adversarial verification, a verified ledger, exclusions and content-derived receipts.</p></div>
+            <div class="mini"><h4>Robust aggregation</h4><p>Combines many <code>.nxu</code> updates into one with median-norm clipping and cosine trust weights, so bad updates cannot dominate.</p></div>
+            <div class="mini"><h4>Compressed updates</h4><p>Bit-exact <code>.nxz</code> transport and round-delta sending so 600B-class updates fit home connections.</p></div>
+            <div class="mini"><h4>Sweep modes &amp; retrieval</h4><p>Configurable sweep strategies (sweep-till-answered, cycle-bounded, incremental) and retrieval settings for models and runtimes.</p></div>
+            <div class="mini"><h4>Mid-prompt injection</h4><p>Add a message while the model is still writing; it reads it at the next step and continues without discarding what was written.</p></div>
+            <div class="mini"><h4>Growth limits</h4><p>User-settable maximum parameter count, disk usage and free-space floor that refuse growth before anything is written.</p></div>
             <div class="mini"><h4>Desktop</h4><p>16-view Tauri 2 + React app, first-run wizard, approvals inbox, offline mode, installers.</p></div>
           </div>
 
@@ -937,6 +1293,43 @@ wiki_body = hero("Wiki", "Wiki & concepts",
           <p class="section-note">The shipped NEXUS Desktop (<code>claude-ui/</code> + <code>claude-rust/</code>) is the
           current replacement for the deprecated F-27/F-29/F-30/F-31 surfaces — it ports their capabilities into a
           single 16-view Tauri 2 + React app. See the <a class="link" href="screenshots.html">screenshot gallery</a>.</p>
+
+          <h2 id="config">Configuration reference</h2>
+          <p>Every capability has knobs. This is the configuration surface for each feature area — what you can
+          set, where you set it (policy file, environment variable, CLI flag, or desktop), and the default. Setting
+          a value that would violate a cap is refused <em>before</em> anything is written, so the engine never
+          silently overruns a limit.</p>
+          <div class="callout tip"><div><h3>In plain terms</h3>
+            <p>This is the "settings panel" for the whole engine, collected in one place. Each row is a feature and
+            the knobs you can turn for it — like telling the engine "cap my model at 600 billion parameters" or
+            "use the sweep-till-answered strategy" or "turn the activation gate on with this calibrated profile."
+            You can set each knob in a config file, an environment variable, a command-line flag, or the desktop app,
+            and the engine checks every limit up front so it can't quietly break a rule.</p></div></div>
+          <table class="table"><thead><tr><th>Feature</th><th>Configuration</th><th>Where you set it</th><th>Default</th></tr></thead><tbody>
+            <tr><td>Proxy middleware</td><td>upstream mode (mock/real), top-k tools, airlock token budget, cache &amp; failure memory toggles, live tuning.</td><td>policy file, env vars, <code>/nexus/config</code></td><td>mock upstream, top_k 5, airlock 250 tokens</td></tr>
+            <tr><td>Tool routing</td><td>top-k injection count, capability tags, hybrid weighting, allow-lists, permission levels.</td><td>policy file, MCP gateway config</td><td>top 1–5 ToolCards</td></tr>
+            <tr><td>Sweep</td><td>mode (sweep-till-answered / cycle-bounded / incremental), slice window, stop criteria, coverage threshold.</td><td><code>sweep</code> command, retrieval-settings, desktop</td><td>sweep-till-answered</td></tr>
+            <tr><td>Retrieval</td><td>sources (FTS5 / vector), hybrid toggle, top-k, per-model and per-runtime defaults.</td><td><code>retrieval-settings</code> / <code>retrieval-defaults</code>, desktop</td><td>fts5 + vector, top_k 5</td></tr>
+            <tr><td>Direct-load (NFL-1)</td><td>enable/disable, allowed file types, management token.</td><td>management token, runtime flags</td><td>off</td></tr>
+            <tr><td>Supervisor</td><td>which helpers to supervise, start/stop/sweep policy, conformance checks.</td><td><code>/v1/nexus/supervisor</code>, backend catalog</td><td>per helper</td></tr>
+            <tr><td>Passive training</td><td>scheduler (idle), policy on/off, which models, growth submission.</td><td><code>/v1/nexus/training/passive</code>, desktop</td><td>idle, off</td></tr>
+            <tr><td>Growth limits</td><td>max_parameters, max_storage_bytes, min_free_disk_bytes.</td><td>policy file, env vars, CLI flags, desktop (Model Workshop)</td><td>no cap, no cap, 10 GiB free</td></tr>
+            <tr><td>Neuro-Synaptic gate</td><td>gate mode (off / keep / tau / ekeep), block width, threshold τ, per-layer keeps from a <code>.nxn</code> profile.</td><td><code>nxn profile</code>, runtime flags</td><td>off (opt-in)</td></tr>
+            <tr><td>Big-model slicing</td><td>RAM budget, slice cut floor, dynamic-slicing toggle, fusing method (linear / SLERP).</td><td><code>slices/configure</code>, CLI flags</td><td>budget from free RAM, 1 MiB floor</td></tr>
+            <tr><td>Model growth</td><td>method (depth / widen / moe), sources, output architecture, expert count.</td><td><code>grow</code> command, <code>/v1/nexus/grow/*</code></td><td>per method</td></tr>
+            <tr><td>Model merging</td><td>merge/fuse method (linear / slerp / ties / dare), base, weights.</td><td><code>nexus-native merge/fuse</code>, <code>/v1/nexus/jobs/fuse</code></td><td>per method</td></tr>
+            <tr><td>Quantisation</td><td>target (f16 / q8_0 / q4_0 / ternary-hybrid / ternary-all), fidelity gate.</td><td>compiler flags, <code>quantize</code></td><td>per target</td></tr>
+            <tr><td>Swarm peering</td><td>capability switches (share.slices, run.engine.*, train.*, …), peer scope (Trusted / All), STUN server list.</td><td>capability switches, config</td><td>all off (opt-in)</td></tr>
+            <tr><td>P2P-AI profile</td><td>enable <code>--profile p2p-ai</code>, token file, body/token/concurrent caps, allowed routes.</td><td>env vars, CLI flags</td><td>off</td></tr>
+            <tr><td>Robust aggregation</td><td>min-updates threshold, median-norm clip, trust reference, per-key newest-wins.</td><td><code>update aggregate</code>, policy</td><td>median clip, equal weights</td></tr>
+            <tr><td>Compressed updates</td><td>pack/unpack, round-delta vs full, previous-round selection.</td><td><code>update pack</code> / <code>update unpack</code></td><td>round-delta</td></tr>
+            <tr><td>Cogentic</td><td>round budget (1–64), prover slots (1–16), directions (1–16), caps on ledger/records/notes.</td><td><code>POST /v1/nexus/cogentic</code></td><td>bounded, fail-closed</td></tr>
+            <tr><td>Mid-prompt injection</td><td>enable <code>nexus_inject</code>, supported chat templates.</td><td>runtime flags, request flag</td><td>template-dependent</td></tr>
+            <tr><td>Production &amp; safeguards</td><td>consent policy, provenance marks, EU export format, locked core.</td><td>policy, <code>/v1/nexus/safeguards</code></td><td>locked core on</td></tr>
+          </tbody></table>
+          <p class="section-note">Each knob is enforced at the point of use: a value that would exceed a cap, bind a
+          non-loopback address without the required profile, or enable a capability without its opt-in is refused
+          with a named reason. The full per-route contract is in the <a class="link" href="api.html">API reference</a>.</p>
 
           <h2 id="formats">Formats &amp; containers</h2>
           <dl class="glossary">
@@ -993,6 +1386,30 @@ wiki_body = hero("Wiki", "Wiki & concepts",
             <div class="gloss-item"><dt>Ternary quantisation</dt><dd>1.58-bit (−1, 0, +1) weight packing, with Absmean round-to-nearest and zero-skipping kernels.</dd></div>
             <div class="gloss-item"><dt>ToolCard</dt><dd>The compact, capability-tagged record a tool is compiled into for routing and injection.</dd></div>
             <div class="gloss-item"><dt>Working memory</dt><dd>The ~500-word budgeted context the packer maintains, with a deterministic six-section prefix.</dd></div>
+            <div class="gloss-item"><dt>.nxn</dt><dd>A signed sidecar profile recording the calibrated per-layer keep fractions and suggested gate level of a model's activation gate, plus the perplexities it was measured at. It suggests; it never forces the gate on.</dd></div>
+            <div class="gloss-item"><dt>.nxu</dt><dd>A signed, verified model update (a low-rank adapter delta) that can be applied to a base model or shared across a network.</dd></div>
+            <div class="gloss-item"><dt>.nxz</dt><dd>The bit-exact compressed transport format for <code>.nxu</code> updates, with round-delta sending so only the difference from the previous round travels.</dd></div>
+            <div class="gloss-item"><dt>Absmean</dt><dd>The absolute mean of a weight block, <code>mean(|W|)</code>; the scale factor <em>α</em> for ternary quantisation to {−α, 0, +α}.</dd></div>
+            <div class="gloss-item"><dt>BM25</dt><dd>A keyword-relevance ranking function used in hybrid tool routing; scores a term by frequency, document length and an inverse-document-frequency weight.</dd></div>
+            <div class="gloss-item"><dt>Cogentic</dt><dd>A deterministic proof-discovery orchestrator that runs prover/verifier rounds, accepting a draft only when two independent adversarial verdicts both pass.</dd></div>
+            <div class="gloss-item"><dt>DARE</dt><dd>A model-merge method: drop some weights and rescale the survivors to keep the total magnitude.</dd></div>
+            <div class="gloss-item"><dt>Depth growth</dt><dd>Growing a model by stacking layer ranges from one or more same-architecture models (SOLAR/Kim 2023); not function-preserving without continued pre-training.</dd></div>
+            <div class="gloss-item"><dt>Lateral inhibition</dt><dd>A gate mechanism where a strong activation suppresses its weaker neighbours, sharpening the surviving signal.</dd></div>
+            <div class="gloss-item"><dt>LoRA</dt><dd>Low-rank adaptation: a trainable correction <code>W' = W + scale·(α/r)·B·A</code> added to a frozen weight matrix, with only <em>A</em> and <em>B</em> trained.</dd></div>
+            <div class="gloss-item"><dt>MLA</dt><dd>Multi-head latent attention: DeepSeek's compression of the per-head key/value pair into a single low-rank latent, cutting the KV cache.</dd></div>
+            <div class="gloss-item"><dt>MoE</dt><dd>Mixture-of-Experts: each layer's FFN becomes <em>E</em> expert networks plus a router selecting the top-<em>k</em> per token.</dd></div>
+            <div class="gloss-item"><dt>Net2Net</dt><dd>Width-growth technique (Chen et al. 2016): concatenate FFN neurons with per-source weights so the new FFN computes <code>Σ w_s·FFN_s(x)</code>.</dd></div>
+            <div class="gloss-item"><dt>Neuro-Synaptic gate</dt><dd>The opt-in activation filter that drops weak activations before the down projection via threshold firing and lateral inhibition, with block-sparse kernels.</dd></div>
+            <div class="gloss-item"><dt>Mid-prompt injection</dt><dd>Adding a message while a model is still generating; it reads the new message at its next step and continues without discarding what was written.</dd></div>
+            <div class="gloss-item"><dt>Patch freezing</dt><dd>In few-step samplers, skipping work on output patches that have stopped changing; measured by the patch-convergence profiler.</dd></div>
+            <div class="gloss-item"><dt>SLERP</dt><dd>Spherical linear interpolation: a model-merge method that interpolates between two weight directions on the unit sphere.</dd></div>
+            <div class="gloss-item"><dt>SigLIP</dt><dd>The vision encoder run in-process by native vision, producing the image embeddings fed into a multimodal text engine.</dd></div>
+            <div class="gloss-item"><dt>Slice plan</dt><dd>The forward-ordered grouping of a large model's tensors (head, core, experts, tail) into slices that fit a RAM budget.</dd></div>
+            <div class="gloss-item"><dt>Sparse up-cycling</dt><dd>MoE growth technique (Komatsuzaki et al. 2023): replace a dense FFN with expert FFNs plus a router.</dd></div>
+            <div class="gloss-item"><dt>TIES</dt><dd>A model-merge method: combine sign-weighted weights and renormalise, keeping the merged magnitude bounded.</dd></div>
+            <div class="gloss-item"><dt>Threshold firing</dt><dd>The gate mechanism that keeps an activation only if <code>|h_i| &gt; τ</code>, zeroing everything below the energy threshold.</dd></div>
+            <div class="gloss-item"><dt>Trust weight</dt><dd>In robust aggregation, <code>max(0, cosine(own direction, reference))</code>; how much an update is trusted based on how it aligns with a reference direction.</dd></div>
+            <div class="gloss-item"><dt>Widen growth</dt><dd>Growing a model by widening each layer's FFN via Net2Net concatenation; function-preserving for repeats with weights summing to 1.</dd></div>
           </dl>
         </div>
       </div>
@@ -1006,7 +1423,7 @@ wiki_body = hero("Wiki", "Wiki & concepts",
 # =====================================================================
 tut_body = hero("Tutorials", "Tutorials",
     "Professional, interactive, follow-along guides for the full NEXUS Engine stack: running the proxy, connecting from a web app, wiring MCP tools, the Data Airlock, model inspection and conversion, the desktop, jobs, benchmarking and production safeguards. Mark steps complete to track your progress — your checklist is saved in this browser. Each tutorial states what is proven and what still needs a real backend or hardware.",
-    [("22 tutorials", ""), ("interactive", "subtle"), ("progress saved", "subtle")]) + """
+    [("28 tutorials", ""), ("interactive", "subtle"), ("progress saved", "subtle")]) + """
     <section class="section">
       <div class="wrap" data-tutorial="nexus-tutorials">
         <div class="tut-progress">
@@ -1039,6 +1456,12 @@ tut_body = hero("Tutorials", "Tutorials",
           <a class="doc-card" href="#t-sweep-tut"><span>20 / SWEEP</span><strong>Coverage-certified sweep</strong><small>Cut a corpus, prove coverage →</small></a>
           <a class="doc-card" href="#t-tools-tut"><span>21 / TOOLS</span><strong>Tool execution &amp; gating</strong><small>Run a routed tool safely →</small></a>
           <a class="doc-card" href="#t-api-walk"><span>22 / API</span><strong>Full API walkthrough</strong><small>Drive the playground →</small></a>
+          <a class="doc-card" href="#t-nns"><span>23 / SCIENCE</span><strong>Neuro-Synaptic gate</strong><small>Make activations sparse →</small></a>
+          <a class="doc-card" href="#t-vision"><span>24 / SCIENCE</span><strong>Native vision &amp; embeddings</strong><small>See &amp; embed in-process →</small></a>
+          <a class="doc-card" href="#t-slicing"><span>25 / SCIENCE</span><strong>Big-model slicing &amp; growth</strong><small>Run &amp; grow huge models →</small></a>
+          <a class="doc-card" href="#t-sweepmodes"><span>26 / SCIENCE</span><strong>Sweep modes &amp; retrieval</strong><small>Configure sweep strategies →</small></a>
+          <a class="doc-card" href="#t-cogentic"><span>27 / SCIENCE</span><strong>Cogentic proofs</strong><small>Orchestrate proof discovery →</small></a>
+          <a class="doc-card" href="#t-aggregate"><span>28 / SCIENCE</span><strong>Robust aggregation</strong><small>Merge shared updates safely →</small></a>
         </div>
 
         <div class="prose">
@@ -1791,8 +2214,194 @@ call(runtime, '/v1/nexus/sweep/run', { method: 'POST',
         </div>
         <p class="section-note">270 routes (37 proxy + 233 runtime) are documented with real descriptions. The playground's route picker lets you exercise any of them against a running engine.</p>
 
+        <h2 id="t-nns">Tutorial 23 — Use the Neuro-Synaptic activation gate</h2>
+        <p>The gate makes a feed-forward block do less work by dropping the weakest activations before the down
+        projection. It is an opt-in trade-off: measurably faster, with a measurable quality cost.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>A neural layer computes a big list of numbers (activations). Most of them are small and contribute
+          little. The <strong>activation gate</strong> is a filter that throws away the smallest ones before the
+          next multiplication, so the layer does far fewer operations. The catch: throwing away information has a
+          small cost in accuracy. So the gate is off by default, and you turn it on only when the speed win matters
+          more than the small quality loss — and the <code>.nxn</code> profile records the calibrated threshold that
+          keeps the loss acceptable.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Understand the two mechanisms</h3><p><strong>Threshold firing</strong> keeps an activation only if <code>|h_i| &gt; τ</code>; <strong>lateral inhibition</strong> lets a strong activation suppress weak neighbours, sharpening what survives.</p>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Profile the model</h3><p>The energy histogram measures how sparse the model's activations actually are, so <em>τ</em> is chosen from measurement, not guessed.</p>
+            <div class="tryit" data-tryit="nnsgate">
+              <div class="tryit-head"><span class="ti-label">Neuro-Synaptic gate · profile + block-sparse down · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Activation gate understood</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Choose a mode &amp; pay the cost</h3><p>Block-structured (32-wide blocks) or element-level (<code>ekeep</code>). Measured on Phi-4-mini: ~2× faster gated projections and 8–15% faster tokens at a 7–15% perplexity cost.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Trade-off understood</span></label></div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Load a calibrated .nxn profile</h3><p><code>nexus-runtime nxn profile</code> measures a model and writes a signed <code>.nxn</code> sidecar; <code>nxn inspect</code> verifies it. Loading installs the keeps but the gate stays off until you turn it on.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Neuro-Synaptic gate complete</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">Implemented in source with the numbers above measured on Phi-4-mini. Per-layer calibration automation is the next step.</p>
+
+        <h2 id="t-vision">Tutorial 24 — Run native vision &amp; embeddings</h2>
+        <p>NEXUS runs real specialised models in-process: a vision model that reads pictures and an embedding model
+        that turns text into vectors — no Ollama, llama.cpp or Python involved.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Usually, to let a program "see" an image or turn words into searchable numbers, you'd call a separate
+          tool like Ollama. NEXUS does it <strong>inside its own engine</strong>: the vision encoder and the text
+          model run in the same process, and the picture's "meaning" is converted into special tokens that flow
+          straight into the text engine. For embeddings, the same idea turns a sentence into a vector you can
+          compare for similarity — all computed natively, so there's no external dependency to install or keep
+          running.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Send a picture to native vision</h3><p>A Gemma 3 model with its vision projector reads a PNG: SigLIP encodes it, the projector turns it into soft tokens, and they enter the text engine.</p>
+            <div class="tryit" data-tryit="vision">
+              <div class="tryit-head"><span class="ti-label">Native vision · SigLIP + Gemma 3 projector · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Native vision understood</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Embed text natively</h3><p><code>POST /v1/embeddings</code> runs EmbeddingGemma or Qwen3-Embedding through the full forward pass, then pools, projects and normalises — real layers, not a mean of token rows.</p>
+            <pre><code>curl -s localhost:11436/v1/embeddings \
+  -d '{"model":"qwen3-embedding","input":"local-first AI"}'</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Use the vectors</h3><p>The returned vectors feed the hybrid retrieval system (FTS5 + cosine), so native embeddings power the engine's own search.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Native vision &amp; embeddings complete</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">Embeddings and vision are implemented in source. BERT-family embedders and other vision families are the next stages.</p>
+
+        <h2 id="t-slicing">Tutorial 25 — Slice &amp; grow huge models</h2>
+        <p>Models far larger than RAM are loaded in slices, and models can be grown larger using three published
+        techniques. This tutorial walks both.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>A 600-billion-parameter model won't fit in your computer's memory all at once.
+          <strong>Slicing</strong> opens it as one logical model but loads it in pieces (slices), reading each into
+          memory under a budget, checking it, and freeing it before loading the next. <strong>Growth</strong> does
+          the opposite of fusing: instead of blending two same-size models into one same-size model, it builds a
+          <em>bigger</em> model — by stacking extra layers (depth), widening the FFN (widen), or adding expert
+          networks (MoE).</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Build a slice plan</h3><p>Tensors are grouped in forward order: head, then per layer a core slice and MoE expert groups, then tail. Oversized tensors are cut on row or expert boundaries.</p>
+            <div class="tryit" data-tryit="slicing">
+              <div class="tryit-head"><span class="ti-label">Big-model slicing · slice plan + dynamic load · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Big-model slicing understood</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Dynamic slicing under a RAM budget</h3><p>The budget is re-derived from measured free RAM before every admission; a slice that no longer fits is cut in two at run time (down to 1 MiB) and waits for memory to return.</p>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Grow a model</h3><p>Three methods: <strong>depth</strong> (stack layer ranges, SOLAR/Kim 2023), <strong>widen</strong> (concat FFNs with weights <code>Σ w_s·FFN_s(x)</code>, Net2Net/Chen 2016), <strong>moe</strong> (replace FFN with experts + router, sparse up-cycling/Komatsuzaki 2023).</p>
+            <pre><code>nexus-runtime grow --method widen --sources a.nxm b.nxm --out grown.nxm</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Know what is preserved</h3><p>Widen is function-preserving when sources are repeats with weights summing to 1; MoE is preserved when every expert is the base. Depth never preserves the function — it needs continued pre-training.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Slicing &amp; growth complete</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">Slicing is implemented with a documented real run on a 671B model. Growth methods are implemented; whether a grown model retains quality is a measured research question.</p>
+
+        <h2 id="t-sweepmodes">Tutorial 26 — Configure sweep modes &amp; retrieval</h2>
+        <p>A sweep answers a question over text too big for one prompt by cutting it into slices and working through
+        them. Sweep modes let you choose the strategy, and retrieval settings tune the search.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Imagine reading a 500-page report to answer one question. <strong>Sweep-till-answered</strong> keeps
+          feeding the model windows of pages until it gives a confident answer; <strong>cycle-bounded</strong> reads
+          exactly N cycles and stops; <strong>incremental</strong> reads a bit, re-decides, and reads a bit more.
+          You pick the strategy based on whether you want speed or thoroughness, and you tune how the model searches
+          its memory (retrieval) to decide which slices matter most.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Pick a sweep mode</h3><p>Choose sweep-till-answered, cycle-bounded, or incremental. Each controls how the runtime decides to stop.</p>
+            <div class="tryit" data-tryit="sweepmodes">
+              <div class="tryit-head"><span class="ti-label">Sweep modes · strategy + certificate · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Sweep modes understood</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Configure retrieval</h3><p>Set sources (FTS5, vector), hybrid mode and top-k for models, the <code>.nxm</code> model and the runtime, via retrieval-settings routes or the desktop.</p>
+            <pre><code>curl -s localhost:11436/v1/nexus/retrieval/settings \
+  -d '{"sources":["fts5","vector"],"top_k":8,"hybrid":true}'</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Read the coverage certificate</h3><p>Whatever mode you choose, the answer carries an <code>nxcert_</code> coverage certificate recording how much of the corpus was processed.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Sweep modes &amp; retrieval complete</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">Sweep modes and configurable retrieval are implemented in source. Coverage depends on the indexed corpus.</p>
+
+        <h2 id="t-cogentic">Tutorial 27 — Orchestrate proof discovery with Cogentic</h2>
+        <p>Cogentic is a deterministic orchestration kernel for automated proof discovery: it runs rounds of provers
+        and verifiers, but never does the maths itself. It supplies the discipline: dual verification, a verified
+        ledger, and receipts.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Imagine a team trying to prove a hard theorem. Several people (provers) write candidate proofs; two
+          independent critics (verifiers) each check every draft, and a draft only counts if <strong>both</strong>
+          critics agree. A librarian (the auditor) files only the fragments that survived isolated re-checking into a
+          permanent ledger, each with a tamper-proof receipt. Dead ends are recorded so nobody wastes time retrying
+          them. NEXUS's Cogentic kernel is that organiser — it runs the rounds and enforces the rules; the actual
+          thinking is done by your own agents.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Create a session</h3><p>POST a bounded problem statement, a round budget (1–64), prover slots per round (1–16) and 1–16 research directions to <code>POST /v1/nexus/cogentic</code>.</p>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Run a round with dual verification</h3><p>Each prover attempt gets one adversarial verdict plus a side-by-side cross-draft verdict. A draft is accepted only when both pass.</p>
+            <div class="tryit" data-tryit="cogentic">
+              <div class="tryit-head"><span class="ti-label">POST /v1/nexus/cogentic · dual verify + ledger · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Cogentic orchestration understood</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Read the ledger &amp; receipts</h3><p>Only fragments that survive isolated re-checking are promoted, deduplicated by normalised statement, each with a <code>cgl_&lt;24 hex&gt;</code> receipt. Verified counterexamples become exclusions.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Cogentic complete</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">Implemented in source with unit tests; the browser Research view mirrors the rules offline. The proofs come from your agents — the kernel is the honest discipline.</p>
+
+        <h2 id="t-aggregate">Tutorial 28 — Aggregate shared model updates safely</h2>
+        <p>When many people share model updates, some may be broken or harmful. The robust aggregator combines a
+        folder of updates into one for your own copy, so a minority of bad updates cannot pull the result far.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Imagine ten people each hand you a small suggested change to a model. One or two might be wrong or
+          sneaky. Rather than taking any single suggestion, you <strong>combine all ten</strong> and lean on the
+          majority: you trim any single change that's too large (clip to the median), and you trust a change more
+          when it points the same way as a reference you trust. The result is one conservative update that a minority
+          of bad suggestions can't drag off course. NEXUS does this for each of your copies — there's no central
+          server and no single global model.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Verify every update</h3><p>Each <code>.nxu</code> is checked for signature, base, shapes and a norm cap before use; refused files are recorded with a reason code.</p>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Aggregate with median clipping &amp; trust</h3><p>Expand each to a dense delta, clip each target to the median norm across holders, and weight by <code>max(0, cosine(own, reference))</code> (or equal weights without a reference).</p>
+            <div class="tryit" data-tryit="aggregate">
+              <div class="tryit-head"><span class="ti-label">update aggregate · median clip + trust weights · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Robust aggregation understood</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Send it compactly</h3><p>Combine the result with <code>.nxz</code> compression and round-delta sending so a 600B-class update fits a home connection without losing a bit.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Aggregation &amp; compression complete</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">The aggregator and <code>.nxz</code> codec are implemented in source with fuzzing. The network that carries the updates is the next network-training task.</p>
+
         <div class="callout info"><div><h3>You finished the tutorials</h3>
-          <p>You have walked the full stack: middleware, web integration, streaming chat, tools and their gating, the airlock, model conversion, the desktop, jobs, measurement, sweeps, direct-load, the supervisor, training, production, the swarm/P2P peering layer, and the complete API surface. For the complete route-by-route reference, see the <a class="link" href="api.html">developer API</a>, and for a working client to copy, see the <a class="link" href="examples.html">interactive example</a>.</p></div></div>
+          <p>You have walked the full stack: middleware, web integration, streaming chat, tools and their gating, the airlock, model conversion, the desktop, jobs, measurement, sweeps, direct-load, the supervisor, training, production, the swarm/P2P peering layer, the complete API surface, and the native model science (Neuro-Synaptic gate, native vision/embeddings, big-model slicing, growth, Cogentic and robust aggregation). For the complete route-by-route reference, see the <a class="link" href="api.html">developer API</a>, and for a working client to copy, see the <a class="link" href="examples.html">interactive example</a>.</p></div></div>
         </div>
       </div>
     </section>
@@ -2070,6 +2679,13 @@ status_body = hero("Status", "Project status",
             <li>Declared metadata in Tag Records, the probe ledger with backend-version expiry, inert chat-template handling</li>
             <li>Composite integrity end to end: capability diffs on every ledger change, XOR parity that repairs a damaged extent, and honest lineage/fidelity reports</li>
             <li>Backend handshake and preflight (can-load / cannot-load / unknown), embedding-space identity, consent-gated Hub lookup</li>
+            <li>Native model science: Neuro-Synaptic activation gate with block-sparse kernels, DeepSeek MLA/MoE, native embeddings, SigLIP vision and in-process LoRA training</li>
+            <li>Big-model slicing (shard sets, dynamic RAM-budgeted slicing, sliced fusing, MXFP4) and model growth (depth / widen / MoE)</li>
+            <li>The omnimodal generative cortex: tiled and tiny VAE decoding, patch-convergence profiling, streaming music/speech</li>
+            <li>Cogentic proof-discovery orchestration with dual adversarial verification, a verified ledger and receipts</li>
+            <li>Robust <code>.nxu</code> aggregation (median-norm clipping, cosine trust weights) and bit-exact <code>.nxz</code> compression</li>
+            <li>Swarm peering: STUN discovery, signed adverts, capability switches and slice manifests (SWM-4)</li>
+            <li>Sweep modes, configurable retrieval, mid-prompt injection, growth limits and production-backend merge/quantise/train</li>
           </ul>
           <p>Code, fixture coverage and a real-model benchmark are different kinds of evidence. A checklist or receipt alone is not a demonstration of general capability.</p>
 
@@ -2081,6 +2697,8 @@ status_body = hero("Status", "Project status",
             <li>Practical chunked execution and compatible model composition</li>
             <li>Target-hardware, installer signing and multi-host validation</li>
             <li>Authenticated tenant isolation and durable side-effect handling</li>
+            <li>Measured quality of grown models and of gate-sparsified checkpoint fidelity beyond the Phi-4-mini reference</li>
+            <li>End-to-end multi-node swarm hole punching, relayed sharing and the network that carries <code>.nxu</code> updates</li>
           </ul>
           <p>Actual feasibility depends on architecture, memory, storage, software and workload; no arbitrary model-size or tokens-per-second claim follows from planning screens. <code>NOT_FEASIBLE_ON_THIS_PROFILE</code> is a current result, not a permanent conclusion about future algorithms or hardware.</p>
 

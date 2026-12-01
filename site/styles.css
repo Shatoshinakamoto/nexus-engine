@@ -204,6 +204,11 @@ h1 {
   background: rgba(11, 17, 30, 0.75); padding: 1.4rem; margin-bottom: 1rem;
 }
 .flow-row { display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; justify-content: center; }
+
+/* Vertical stack visual (layered architecture) */
+.stack-visual .flow-row { flex-direction: column; align-items: stretch; gap: 0.5rem; }
+.stack-visual .node { width: 100%; flex: 1 1 auto; }
+.stack-visual .arrow { transform: rotate(90deg); margin: 0.1rem 0; }
 .node {
   padding: 0.75rem 1.1rem; border-radius: 12px; border: 1px solid var(--line-2);
   background: var(--bg-2); font-size: 0.9rem; font-family: var(--mono);

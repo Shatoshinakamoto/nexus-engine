@@ -38,7 +38,7 @@
         <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span class="sep">/</span><span>Tutorials</span></nav>
         <h1>Tutorials</h1>
         <p class="lede">Professional, interactive, follow-along guides for the full NEXUS Engine stack: running the proxy, connecting from a web app, wiring MCP tools, the Data Airlock, model inspection and conversion, the desktop, jobs, benchmarking and production safeguards. Mark steps complete to track your progress — your checklist is saved in this browser. Each tutorial states what is proven and what still needs a real backend or hardware.</p>
-        <div class="tagline-row"><span class="tag ">22 tutorials</span><span class="tag subtle">interactive</span><span class="tag subtle">progress saved</span></div>
+        <div class="tagline-row"><span class="tag ">28 tutorials</span><span class="tag subtle">interactive</span><span class="tag subtle">progress saved</span></div>
       </div>
     </section>
     <section class="section">
@@ -73,6 +73,12 @@
           <a class="doc-card" href="#t-sweep-tut"><span>20 / SWEEP</span><strong>Coverage-certified sweep</strong><small>Cut a corpus, prove coverage →</small></a>
           <a class="doc-card" href="#t-tools-tut"><span>21 / TOOLS</span><strong>Tool execution &amp; gating</strong><small>Run a routed tool safely →</small></a>
           <a class="doc-card" href="#t-api-walk"><span>22 / API</span><strong>Full API walkthrough</strong><small>Drive the playground →</small></a>
+          <a class="doc-card" href="#t-nns"><span>23 / SCIENCE</span><strong>Neuro-Synaptic gate</strong><small>Make activations sparse →</small></a>
+          <a class="doc-card" href="#t-vision"><span>24 / SCIENCE</span><strong>Native vision &amp; embeddings</strong><small>See &amp; embed in-process →</small></a>
+          <a class="doc-card" href="#t-slicing"><span>25 / SCIENCE</span><strong>Big-model slicing &amp; growth</strong><small>Run &amp; grow huge models →</small></a>
+          <a class="doc-card" href="#t-sweepmodes"><span>26 / SCIENCE</span><strong>Sweep modes &amp; retrieval</strong><small>Configure sweep strategies →</small></a>
+          <a class="doc-card" href="#t-cogentic"><span>27 / SCIENCE</span><strong>Cogentic proofs</strong><small>Orchestrate proof discovery →</small></a>
+          <a class="doc-card" href="#t-aggregate"><span>28 / SCIENCE</span><strong>Robust aggregation</strong><small>Merge shared updates safely →</small></a>
         </div>
 
         <div class="prose">
@@ -824,8 +830,192 @@ call(runtime, '/v1/nexus/sweep/run', { method: 'POST',
         </div>
         <p class="section-note">270 routes (37 proxy + 233 runtime) are documented with real descriptions. The playground's route picker lets you exercise any of them against a running engine.</p>
 
+        <h2 id="t-nns">Tutorial 23 — Use the Neuro-Synaptic activation gate</h2>
+        <p>The gate makes a feed-forward block do less work by dropping the weakest activations before the down
+        projection. It is an opt-in trade-off: measurably faster, with a measurable quality cost.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>A neural layer computes a big list of numbers (activations). Most of them are small and contribute
+          little. The <strong>activation gate</strong> is a filter that throws away the smallest ones before the
+          next multiplication, so the layer does far fewer operations. The catch: throwing away information has a
+          small cost in accuracy. So the gate is off by default, and you turn it on only when the speed win matters
+          more than the small quality loss — and the <code>.nxn</code> profile records the calibrated threshold that
+          keeps the loss acceptable.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Understand the two mechanisms</h3><p><strong>Threshold firing</strong> keeps an activation only if <code>|h_i| &gt; τ</code>; <strong>lateral inhibition</strong> lets a strong activation suppress weak neighbours, sharpening what survives.</p>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Profile the model</h3><p>The energy histogram measures how sparse the model's activations actually are, so <em>τ</em> is chosen from measurement, not guessed.</p>
+            <div class="tryit" data-tryit="nnsgate">
+              <div class="tryit-head"><span class="ti-label">Neuro-Synaptic gate · profile + block-sparse down · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Activation gate understood</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Choose a mode &amp; pay the cost</h3><p>Block-structured (32-wide blocks) or element-level (<code>ekeep</code>). Measured on Phi-4-mini: ~2× faster gated projections and 8–15% faster tokens at a 7–15% perplexity cost.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Trade-off understood</span></label></div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Load a calibrated .nxn profile</h3><p><code>nexus-runtime nxn profile</code> measures a model and writes a signed <code>.nxn</code> sidecar; <code>nxn inspect</code> verifies it. Loading installs the keeps but the gate stays off until you turn it on.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Neuro-Synaptic gate complete</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">Implemented in source with the numbers above measured on Phi-4-mini. Per-layer calibration automation is the next step.</p>
+
+        <h2 id="t-vision">Tutorial 24 — Run native vision &amp; embeddings</h2>
+        <p>NEXUS runs real specialised models in-process: a vision model that reads pictures and an embedding model
+        that turns text into vectors — no Ollama, llama.cpp or Python involved.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Usually, to let a program "see" an image or turn words into searchable numbers, you'd call a separate
+          tool like Ollama. NEXUS does it <strong>inside its own engine</strong>: the vision encoder and the text
+          model run in the same process, and the picture's "meaning" is converted into special tokens that flow
+          straight into the text engine. For embeddings, the same idea turns a sentence into a vector you can
+          compare for similarity — all computed natively, so there's no external dependency to install or keep
+          running.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Send a picture to native vision</h3><p>A Gemma 3 model with its vision projector reads a PNG: SigLIP encodes it, the projector turns it into soft tokens, and they enter the text engine.</p>
+            <div class="tryit" data-tryit="vision">
+              <div class="tryit-head"><span class="ti-label">Native vision · SigLIP + Gemma 3 projector · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Native vision understood</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Embed text natively</h3><p><code>POST /v1/embeddings</code> runs EmbeddingGemma or Qwen3-Embedding through the full forward pass, then pools, projects and normalises — real layers, not a mean of token rows.</p>
+            <pre><code>curl -s localhost:11436/v1/embeddings   -d '{"model":"qwen3-embedding","input":"local-first AI"}'</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Use the vectors</h3><p>The returned vectors feed the hybrid retrieval system (FTS5 + cosine), so native embeddings power the engine's own search.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Native vision &amp; embeddings complete</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">Embeddings and vision are implemented in source. BERT-family embedders and other vision families are the next stages.</p>
+
+        <h2 id="t-slicing">Tutorial 25 — Slice &amp; grow huge models</h2>
+        <p>Models far larger than RAM are loaded in slices, and models can be grown larger using three published
+        techniques. This tutorial walks both.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>A 600-billion-parameter model won't fit in your computer's memory all at once.
+          <strong>Slicing</strong> opens it as one logical model but loads it in pieces (slices), reading each into
+          memory under a budget, checking it, and freeing it before loading the next. <strong>Growth</strong> does
+          the opposite of fusing: instead of blending two same-size models into one same-size model, it builds a
+          <em>bigger</em> model — by stacking extra layers (depth), widening the FFN (widen), or adding expert
+          networks (MoE).</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Build a slice plan</h3><p>Tensors are grouped in forward order: head, then per layer a core slice and MoE expert groups, then tail. Oversized tensors are cut on row or expert boundaries.</p>
+            <div class="tryit" data-tryit="slicing">
+              <div class="tryit-head"><span class="ti-label">Big-model slicing · slice plan + dynamic load · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Big-model slicing understood</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Dynamic slicing under a RAM budget</h3><p>The budget is re-derived from measured free RAM before every admission; a slice that no longer fits is cut in two at run time (down to 1 MiB) and waits for memory to return.</p>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Grow a model</h3><p>Three methods: <strong>depth</strong> (stack layer ranges, SOLAR/Kim 2023), <strong>widen</strong> (concat FFNs with weights <code>Σ w_s·FFN_s(x)</code>, Net2Net/Chen 2016), <strong>moe</strong> (replace FFN with experts + router, sparse up-cycling/Komatsuzaki 2023).</p>
+            <pre><code>nexus-runtime grow --method widen --sources a.nxm b.nxm --out grown.nxm</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Know what is preserved</h3><p>Widen is function-preserving when sources are repeats with weights summing to 1; MoE is preserved when every expert is the base. Depth never preserves the function — it needs continued pre-training.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Slicing &amp; growth complete</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">Slicing is implemented with a documented real run on a 671B model. Growth methods are implemented; whether a grown model retains quality is a measured research question.</p>
+
+        <h2 id="t-sweepmodes">Tutorial 26 — Configure sweep modes &amp; retrieval</h2>
+        <p>A sweep answers a question over text too big for one prompt by cutting it into slices and working through
+        them. Sweep modes let you choose the strategy, and retrieval settings tune the search.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Imagine reading a 500-page report to answer one question. <strong>Sweep-till-answered</strong> keeps
+          feeding the model windows of pages until it gives a confident answer; <strong>cycle-bounded</strong> reads
+          exactly N cycles and stops; <strong>incremental</strong> reads a bit, re-decides, and reads a bit more.
+          You pick the strategy based on whether you want speed or thoroughness, and you tune how the model searches
+          its memory (retrieval) to decide which slices matter most.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Pick a sweep mode</h3><p>Choose sweep-till-answered, cycle-bounded, or incremental. Each controls how the runtime decides to stop.</p>
+            <div class="tryit" data-tryit="sweepmodes">
+              <div class="tryit-head"><span class="ti-label">Sweep modes · strategy + certificate · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Sweep modes understood</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Configure retrieval</h3><p>Set sources (FTS5, vector), hybrid mode and top-k for models, the <code>.nxm</code> model and the runtime, via retrieval-settings routes or the desktop.</p>
+            <pre><code>curl -s localhost:11436/v1/nexus/retrieval/settings   -d '{"sources":["fts5","vector"],"top_k":8,"hybrid":true}'</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Read the coverage certificate</h3><p>Whatever mode you choose, the answer carries an <code>nxcert_</code> coverage certificate recording how much of the corpus was processed.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Sweep modes &amp; retrieval complete</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">Sweep modes and configurable retrieval are implemented in source. Coverage depends on the indexed corpus.</p>
+
+        <h2 id="t-cogentic">Tutorial 27 — Orchestrate proof discovery with Cogentic</h2>
+        <p>Cogentic is a deterministic orchestration kernel for automated proof discovery: it runs rounds of provers
+        and verifiers, but never does the maths itself. It supplies the discipline: dual verification, a verified
+        ledger, and receipts.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Imagine a team trying to prove a hard theorem. Several people (provers) write candidate proofs; two
+          independent critics (verifiers) each check every draft, and a draft only counts if <strong>both</strong>
+          critics agree. A librarian (the auditor) files only the fragments that survived isolated re-checking into a
+          permanent ledger, each with a tamper-proof receipt. Dead ends are recorded so nobody wastes time retrying
+          them. NEXUS's Cogentic kernel is that organiser — it runs the rounds and enforces the rules; the actual
+          thinking is done by your own agents.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Create a session</h3><p>POST a bounded problem statement, a round budget (1–64), prover slots per round (1–16) and 1–16 research directions to <code>POST /v1/nexus/cogentic</code>.</p>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Run a round with dual verification</h3><p>Each prover attempt gets one adversarial verdict plus a side-by-side cross-draft verdict. A draft is accepted only when both pass.</p>
+            <div class="tryit" data-tryit="cogentic">
+              <div class="tryit-head"><span class="ti-label">POST /v1/nexus/cogentic · dual verify + ledger · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Cogentic orchestration understood</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Read the ledger &amp; receipts</h3><p>Only fragments that survive isolated re-checking are promoted, deduplicated by normalised statement, each with a <code>cgl_&lt;24 hex&gt;</code> receipt. Verified counterexamples become exclusions.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Cogentic complete</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">Implemented in source with unit tests; the browser Research view mirrors the rules offline. The proofs come from your agents — the kernel is the honest discipline.</p>
+
+        <h2 id="t-aggregate">Tutorial 28 — Aggregate shared model updates safely</h2>
+        <p>When many people share model updates, some may be broken or harmful. The robust aggregator combines a
+        folder of updates into one for your own copy, so a minority of bad updates cannot pull the result far.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Imagine ten people each hand you a small suggested change to a model. One or two might be wrong or
+          sneaky. Rather than taking any single suggestion, you <strong>combine all ten</strong> and lean on the
+          majority: you trim any single change that's too large (clip to the median), and you trust a change more
+          when it points the same way as a reference you trust. The result is one conservative update that a minority
+          of bad suggestions can't drag off course. NEXUS does this for each of your copies — there's no central
+          server and no single global model.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Verify every update</h3><p>Each <code>.nxu</code> is checked for signature, base, shapes and a norm cap before use; refused files are recorded with a reason code.</p>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Aggregate with median clipping &amp; trust</h3><p>Expand each to a dense delta, clip each target to the median norm across holders, and weight by <code>max(0, cosine(own, reference))</code> (or equal weights without a reference).</p>
+            <div class="tryit" data-tryit="aggregate">
+              <div class="tryit-head"><span class="ti-label">update aggregate · median clip + trust weights · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Robust aggregation understood</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Send it compactly</h3><p>Combine the result with <code>.nxz</code> compression and round-delta sending so a 600B-class update fits a home connection without losing a bit.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Aggregation &amp; compression complete</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">The aggregator and <code>.nxz</code> codec are implemented in source with fuzzing. The network that carries the updates is the next network-training task.</p>
+
         <div class="callout info"><div><h3>You finished the tutorials</h3>
-          <p>You have walked the full stack: middleware, web integration, streaming chat, tools and their gating, the airlock, model conversion, the desktop, jobs, measurement, sweeps, direct-load, the supervisor, training, production, the swarm/P2P peering layer, and the complete API surface. For the complete route-by-route reference, see the <a class="link" href="api.html">developer API</a>, and for a working client to copy, see the <a class="link" href="examples.html">interactive example</a>.</p></div></div>
+          <p>You have walked the full stack: middleware, web integration, streaming chat, tools and their gating, the airlock, model conversion, the desktop, jobs, measurement, sweeps, direct-load, the supervisor, training, production, the swarm/P2P peering layer, the complete API surface, and the native model science (Neuro-Synaptic gate, native vision/embeddings, big-model slicing, growth, Cogentic and robust aggregation). For the complete route-by-route reference, see the <a class="link" href="api.html">developer API</a>, and for a working client to copy, see the <a class="link" href="examples.html">interactive example</a>.</p></div></div>
         </div>
       </div>
     </section>
