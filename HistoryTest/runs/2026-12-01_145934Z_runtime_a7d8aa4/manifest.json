@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ab18eb9bf73ef9fdb6a9b00e818b24ae45ac3a73363aa8387ecca80e006cf57d",
+   "size": 1602
+  },
+  "command.txt": {
+   "sha256": "18cd58abda336a2fa9f6c67bd42dc7e123ecbc20c8fb32d1c94daeb3cbfebb5e",
+   "size": 115
+  },
+  "environment.md": {
+   "sha256": "2be5c9fd92ec51a122c2d57e72faa9d4c455c40ded71843a88d651828f87a25d",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "a135b3e686d7cd266790104cd9229285604b7f271b6ee03db3b11c3e780f9053",
+   "size": 92191
+  },
+  "results/summary.txt": {
+   "sha256": "df6529650262d486b70c51bb4244f50a20a724f355d98145e33393e6f454fe35",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1a276b76d609de92bf72f839ef1b09b76e0e495af0580a904d9de4b461390b85",
+  "run_id": "2026-12-01_144820Z_runtime-cube_82b4e9f"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a7d8aa489ee58e4c27b903a9c64661b83941e7b3",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T14:59:34Z",
+  "dirty": true,
+  "duration_s": 607.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_145934Z_runtime_a7d8aa4",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1059,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 34
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime full suite on the fifth OGEC-6b merge head (cube folding merged)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
