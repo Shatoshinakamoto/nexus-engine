@@ -889,3 +889,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_101500Z_runtime-nns-moe-pc_babcc61,2026-12-01T10:15:00Z,runtime-nns-moe-pc,babcc61,claude/project-thread-d4u7oq,user PC (Windows),partial,0,1,,"Qwen3-Coder-30B-A3B expert mass over 1,024 WikiText-2 tokens (PC)"
 2026-12-01_101545Z_runtime-mpi-image_74f67ae,2026-12-01T10:15:45Z,runtime-mpi-image,74f67ae,claude/project-thread-i2euww,cloud container,pass,3,0,0,Picture injected mid-answer: synthetic equality and real Gemma 3 4B
 2026-12-01_101714Z_runtime-cube_de9d944,2026-12-01T10:17:14Z,runtime-cube,de9d944,claude/project-thread-60hfpv,cloud container,pass,1017,0,6,"RCR-3 part 1: batched MoE and model variants, full runtime suite"
+2026-12-01_104202Z_runtime-deepseek_abf0abd,2026-12-01T10:42:02Z,runtime-deepseek,abf0abd,claude/project-thread-hn5ooy,cloud container,pass,6,0,0,"Batched MLA on main's batched MoE, with forced weight prefetch: bit-identity and Lite prefill speed"
