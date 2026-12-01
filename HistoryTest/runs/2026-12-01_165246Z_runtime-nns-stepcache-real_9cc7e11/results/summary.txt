@@ -1,0 +1,11 @@
+id: 2026-12-01_165246Z_runtime-nns-stepcache-real_9cc7e11
+verdict: pass
+verdict_reason: not recorded
+passed: 1
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 5014.0
+commit: 9cc7e110
+machine: cloud

@@ -920,6 +920,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_104026Z_desktop-e2e_18b4a02,2026-12-01T10:40:26Z,desktop-e2e,18b4a02,#417,cloud container,pass,14,0,0,Real-window desktop click-through after merging main (PR #417)
 2026-12-01_104124Z_claude-ui_d18a227,2026-12-01T10:41:24Z,claude-ui,d18a227,#417,cloud container,pass,217,0,0,"After merging main again: claude-ui tests and build, shell core tests, runtime build"
 2026-12-01_104202Z_runtime-deepseek_abf0abd,2026-12-01T10:42:02Z,runtime-deepseek,abf0abd,claude/project-thread-hn5ooy,cloud container,pass,6,0,0,"Batched MLA on main's batched MoE, with forced weight prefetch: bit-identity and Lite prefill speed"
+2026-12-01_104340Z_runtime-nns_a88726f,2026-12-01T10:43:40Z,runtime-nns,a88726f,414,cloud container,pass,907,0,6,NNS-5 tests on the merged head of PR #414
 2026-12-01_104408Z_runtime-ogec_aa4ae27,2026-12-01T10:44:08Z,runtime-ogec,aa4ae27,,cloud container,pass,1,0,0,OGEC-3 text clock: nexus_timestamps on four streamed text routes
 2026-12-01_104409Z_runtime-ogec_aa4ae27,2026-12-01T10:44:09Z,runtime-ogec,aa4ae27,,cloud container,pass,,,,OGEC-6b native speech over HTTP with Q8 decoder and 20:10:3 plan (rerun of the OGEC-6 live checks)
 2026-12-01_104427Z_generations_e620ac2,2026-12-01T10:44:27Z,generations,e620ac2,claude/project-thread-ys5ujq,cloud container,pass,5,0,0,"NT-05 adapter generations: store, auto-apply at load, routes, CLI"
@@ -947,12 +948,14 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_112113Z_runtime-qwen35_632b2e8,2026-12-01T11:21:13Z,runtime-qwen35,632b2e8,,cloud container,pass,7,0,0,"Qwen3.5-0.8B (Gated DeltaNet) native: answers, state reset, logits vs NumPy reference; synthetic layouts"
 2026-12-01_112130Z_runtime_ad9b3cb,2026-12-01T11:21:30Z,runtime,ad9b3cb,claude/project-thread-ys5ujq,cloud container,pass,986,0,6,"Full nexus-runtime lib/bin tests and adapter, desktop-route, swarm, network training integration tests with NT-08"
 2026-12-01_112231Z_runtime_632b2e8,2026-12-01T11:22:31Z,runtime,632b2e8,,cloud container,fail,,,,"Regression after Gated DeltaNet + NRT-7: nexus-ollama all tests, nexus-runtime lib + related integration tests"
+2026-12-01_112700Z_runtime-nns-moe-pc_babcc61,2026-12-01T11:27:00Z,runtime-nns-moe-pc,babcc61,claude/project-thread-d4u7oq,user PC (Windows),pass,1,0,,"Qwen3-Coder-30B-A3B expert mass over 1,024 WikiText-2 tokens (PC, re-run)"
 2026-12-01_144533Z_runtime_6b29dc6,2026-12-01T14:45:33Z,runtime,6b29dc6,,cloud container,fail,916,1,3,nexus-runtime full suite on the fourth OGEC-6b merge head
 2026-12-01_144751Z_desktop-mpi-window_a1e7081,2026-12-01T14:47:51Z,desktop-mpi-window,a1e7081,,user PC (Windows),fail,2,1,0,"MPI-12 Add to answer in the real NEXUS Desktop window on Windows, re-run with the hardened check"
 2026-12-01_144820Z_runtime-cube_82b4e9f,2026-12-01T14:48:20Z,runtime-cube,82b4e9f,claude/project-thread-60hfpv,cloud container,pass,1056,0,6,nexus-runtime full suite with RCR-8 after rebase on main
 2026-12-01_144858Z_runtime-deepseek-671b_169dfa6,2026-12-01T14:48:58Z,runtime-deepseek-671b,169dfa6,claude/project-thread-hn5ooy,user PC (Windows),fail,2,1,,"671B prefill A/B on the owner's PC: page-in prefetch on vs off, batched vs token by token"
 2026-12-01_145006Z_runtime_632b2e8,2026-12-01T14:50:06Z,runtime,632b2e8,,cloud container,pass,931,0,3,"Regression after Gated DeltaNet + prefetch opt-in: nexus-ollama all tests, nexus-runtime lib + related integration tests"
 2026-12-01_145202Z_network-training_7857456,2026-12-01T14:52:02Z,network-training,7857456,claude/project-thread-ys5ujq,cloud container,pass,29,0,0,NT-08 tests after the publish change and merging main
+2026-12-01_145211Z_claude-ui_dd9be6f,2026-12-01T14:52:11Z,claude-ui,dd9be6f,426,cloud container,pass,209,0,1,claude-ui tests after the Speed tab hint change
 2026-12-01_145226Z_desktop-e2e_aaa1e45,2026-12-01T14:52:26Z,desktop-e2e,aaa1e45,#417,cloud container,pass,14,0,,"Real-window desktop click-through with GPU safety (List GPUs runs nothing, Test GPUs confirmed)"
 2026-12-01_145349Z_runtime-diffusion_632b2e8,2026-12-01T14:53:49Z,runtime-diffusion,632b2e8,,cloud container,fail,,,,"Diffusion pre-step skip hook on real SD 2.1-base, plus image library tests"
 2026-12-01_145533Z_proxy-mpi-stream_353a60d,2026-12-01T14:55:33Z,proxy-mpi-stream,353a60d,,cloud container,pass,60,0,0,nexus-proxy library tests after the injectable-stream timeout fix
@@ -998,6 +1001,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_161614Z_claude-ui_76f0b7d,2026-12-01T16:16:14Z,claude-ui,76f0b7d,,cloud container,pass,224,0,0,claude-ui unit tests with RCR-13 Sessions tab
 2026-12-01_161637Z_runtime-cube_76f0b7d,2026-12-01T16:16:37Z,runtime-cube,76f0b7d,,cloud container,pass,1,0,,RCR-13 live /api/ps capture from nexus-runtime serve
 2026-12-01_161645Z_claude-ui_76f0b7d,2026-12-01T16:16:45Z,claude-ui,76f0b7d,,cloud container,pass,,,,claude-ui smoke with RCR-13 Sessions tab
+2026-12-01_165246Z_runtime-nns-stepcache-real_9cc7e11,2026-12-01T16:52:46Z,runtime-nns-stepcache-real,9cc7e11,claude/project-thread-d4u7oq,cloud container,pass,1,0,,"NNS-7 diffusion step cache on SD 2.1-base, 512 px, 20 DDIM steps"
+2026-12-01_165411Z_runtime-nns_9cc7e11,2026-12-01T16:54:11Z,runtime-nns,9cc7e11,claude/project-thread-d4u7oq,cloud container,pass,868,0,,NNS-7 regression: nexus-runtime lib and NNS / SD integration tests
 2026-12-01_185148Z_site_04519e9,2026-12-01T18:51:48Z,site,04519e9,,cloud container,pass,,,,Site build and link check before merging PR #437
 2026-12-01_185710Z_runtime_2077e43,2026-12-01T18:57:10Z,runtime,2077e43,,cloud container,pass,1100,0,7,OGEC-6b merge head after RCR-6/13/14: full nexus-runtime suite
 2026-12-01_191527Z_runtime-ogec_efb6a81,2026-12-01T19:15:27Z,runtime-ogec,efb6a81,,cloud container,pass,,,,"OGEC-5 barge-in: 20 trials, step cancel (Parler Q8, live VAD, 20 ms ticks)"

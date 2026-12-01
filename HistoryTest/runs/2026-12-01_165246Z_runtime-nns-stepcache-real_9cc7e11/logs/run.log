@@ -1,0 +1,30 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 1.29s
+     Running tests/nns_step_cache_real.rs (target/release/deps/nns_step_cache_real-325eafa2a38639b6)
+
+running 1 test
+test real_sd2_step_cache_table has been running for over 60 seconds
+prompt 0: off 436.0 s
+prompt 0:       every=2  272.9 s  skipped  8/20  PSNR 29.21 dB  MAD  5.80
+prompt 0:       every=3  214.2 s  skipped 11/20  PSNR 26.30 dB  MAD  8.49
+prompt 0:  adaptive=0.1  214.2 s  skipped 11/20  PSNR 33.22 dB  MAD  3.64
+prompt 0:  adaptive=0.2  193.3 s  skipped 12/20  PSNR 26.76 dB  MAD  8.25
+prompt 0:  adaptive=0.3  174.5 s  skipped 13/20  PSNR 22.36 dB  MAD 14.10
+prompt 1: off 432.0 s
+prompt 1:       every=2  278.6 s  skipped  8/20  PSNR 27.55 dB  MAD  6.66
+prompt 1:       every=3  219.0 s  skipped 11/20  PSNR 25.02 dB  MAD  9.45
+prompt 1:  adaptive=0.1  201.6 s  skipped 12/20  PSNR 24.75 dB  MAD 10.68
+prompt 1:  adaptive=0.2  178.5 s  skipped 13/20  PSNR 24.58 dB  MAD 10.90
+prompt 1:  adaptive=0.3  178.9 s  skipped 13/20  PSNR 24.58 dB  MAD 10.90
+prompt 2: off 436.6 s
+prompt 2:       every=2  284.4 s  skipped  8/20  PSNR 16.87 dB  MAD 24.22
+prompt 2:       every=3  217.9 s  skipped 11/20  PSNR 17.55 dB  MAD 22.70
+prompt 2:  adaptive=0.1  261.0 s  skipped  9/20  PSNR 19.23 dB  MAD 18.20
+prompt 2:  adaptive=0.2  201.1 s  skipped 12/20  PSNR 16.46 dB  MAD 27.84
+prompt 2:  adaptive=0.3  179.0 s  skipped 13/20  PSNR 15.93 dB  MAD 28.89
+NNS_STEP_CACHE {"guidance":7.5,"rows":[{"prompt":0,"seconds":435.954149216,"setting":"off","skipped":0},{"mean_abs_diff":5.79525883992513,"prompt":0,"psnr_db":29.214289112570206,"seconds":272.903575617,"setting":"every=2","skipped":8,"speedup":1.5974658750086494},{"mean_abs_diff":8.486462910970053,"prompt":0,"psnr_db":26.296132786506842,"seconds":214.210310298,"setting":"every=3","skipped":11,"speedup":2.03516884229111},{"mean_abs_diff":3.637908935546875,"prompt":0,"psnr_db":33.22169809234811,"seconds":214.242543458,"setting":"adaptive=0.1","skipped":11,"speedup":2.0348626476303213},{"mean_abs_diff":8.252698262532553,"prompt":0,"psnr_db":26.755957229304997,"seconds":193.325815806,"setting":"adaptive=0.2","skipped":12,"speedup":2.255022938340912},{"mean_abs_diff":14.100275675455729,"prompt":0,"psnr_db":22.35678201656345,"seconds":174.528631611,"setting":"adaptive=0.3","skipped":13,"speedup":2.497894730462799},{"prompt":1,"seconds":431.971456257,"setting":"off","skipped":0},{"mean_abs_diff":6.659071604410808,"prompt":1,"psnr_db":27.54867113500439,"seconds":278.601169067,"setting":"every=2","skipped":8,"speedup":1.5505012333710502},{"mean_abs_diff":9.44989267985026,"prompt":1,"psnr_db":25.019247952749577,"seconds":218.97513133,"setting":"every=3","skipped":11,"speedup":1.9726964136672223},{"mean_abs_diff":10.678812662760416,"prompt":1,"psnr_db":24.746561614865264,"seconds":201.586987139,"setting":"adaptive=0.1","skipped":12,"speedup":2.142853873594248},{"mean_abs_diff":10.895950317382812,"prompt":1,"psnr_db":24.579832393883628,"seconds":178.50242517,"setting":"adaptive=0.2","skipped":13,"speedup":2.41997527958292},{"mean_abs_diff":10.895950317382812,"prompt":1,"psnr_db":24.579832393883628,"seconds":178.864703095,"setting":"adaptive=0.3","skipped":13,"speedup":2.4150737891956693},{"prompt":2,"seconds":436.640626485,"setting":"off","skipped":0},{"mean_abs_diff":24.222930908203125,"prompt":2,"psnr_db":16.873156488295823,"seconds":284.414469546,"setting":"every=2","skipped":8,"speedup":1.5352264854245734},{"mean_abs_diff":22.701885223388672,"prompt":2,"psnr_db":17.55441837134338,"seconds":217.895133887,"setting":"every=3","skipped":11,"speedup":2.003902605330512},{"mean_abs_diff":18.195040384928387,"prompt":2,"psnr_db":19.23135645917479,"seconds":261.007311309,"setting":"adaptive=0.1","skipped":9,"speedup":1.6729057293267626},{"mean_abs_diff":27.838665008544922,"prompt":2,"psnr_db":16.458275359731218,"seconds":201.122664557,"setting":"adaptive=0.2","skipped":12,"speedup":2.1710165159494097},{"mean_abs_diff":28.8885981241862,"prompt":2,"psnr_db":15.92955082057423,"seconds":179.01052613,"setting":"adaptive=0.3","skipped":13,"speedup":2.43918967182916}],"scheduler":"ddim","side":512,"steps":20}
+test real_sd2_step_cache_table ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5014.49s
+
+exit=0

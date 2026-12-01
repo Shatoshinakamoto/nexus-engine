@@ -409,16 +409,23 @@ async fn run(
                     *slot = Some(SdPipeline::load(&dir)?);
                 }
                 let engine = slot.as_ref().ok_or("engine-missing")?;
-                let rgb = engine.generate(&SdRequest {
-                    prompt: &prompt,
-                    negative: &negative,
-                    width: w,
-                    height: h,
-                    steps: req_steps.unwrap_or(MULTISTEP_DEFAULT_STEPS),
-                    guidance,
-                    scheduler,
-                    seed,
-                })?;
+                // NNS-7 step cache: off unless NEXUS_NNS_STEP_CACHE turns it on (NNS-SR-1); `off` runs every step,
+                // exactly like `generate`. An invalid value leaves it off with a warning (NNS-SR-2).
+                let rgb = crate::neuro_step_cache::generate_cached(
+                    engine,
+                    &SdRequest {
+                        prompt: &prompt,
+                        negative: &negative,
+                        width: w,
+                        height: h,
+                        steps: req_steps.unwrap_or(MULTISTEP_DEFAULT_STEPS),
+                        guidance,
+                        scheduler,
+                        seed,
+                    },
+                    crate::neuro_step_cache::StepCacheMode::from_env(),
+                )?
+                .pixels;
                 Ok((rgb, engine.model_sha256.clone()))
             }
         }

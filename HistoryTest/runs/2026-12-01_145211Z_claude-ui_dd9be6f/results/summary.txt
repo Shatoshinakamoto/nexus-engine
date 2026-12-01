@@ -1,0 +1,11 @@
+id: 2026-12-01_145211Z_claude-ui_dd9be6f
+verdict: pass
+verdict_reason: not recorded
+passed: 209
+failed: 0
+skipped: 1
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: dd9be6fcadf7e8a4240b7d804f5782fd4adffcb0
+machine: cloud

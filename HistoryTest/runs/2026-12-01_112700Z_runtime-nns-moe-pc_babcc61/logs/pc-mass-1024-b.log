@@ -1,0 +1,8 @@
+running 1 test (real_moe_model_gate_table, -- --exact --nocapture)
+       off: ppl 6.893  1441.1 ms/token  copies 0 MiB
+  mass=0.95: ppl 6.872  1321.2 ms/token  experts run 6.1 %
+   mass=0.9: ppl 6.870  1037.2 ms/token  experts run 5.4 %
+   mass=0.8: ppl 6.877  1219.3 ms/token  experts run 4.5 %
+   mass=0.7: ppl 6.911   609.9 ms/token  experts run 3.6 %
+NNS_MOE {"rows":[{"copies_mib":0,"ms_per_token":1441.061362890625,"ppl":6.893097328391434,"setting":"off"},{"experts_evaluated":385549,"experts_skipped":5905907,"ms_per_token":1321.21986328125,"ppl":6.872455348375852,"setting":"mass=0.95"},{"experts_evaluated":339440,"experts_skipped":5952016,"ms_per_token":1037.2122464843749,"ppl":6.869533435738189,"setting":"mass=0.9"},{"experts_evaluated":280271,"experts_skipped":6011185,"ms_per_token":1219.3114024414062,"ppl":6.8768004338765145,"setting":"mass=0.8"},{"experts_evaluated":229277,"experts_skipped":6062179,"ms_per_token":609.8990529296875,"ppl":6.9108577198066605,"setting":"mass=0.7"}],"tokens":1024}
+test result: ok. 1 passed; 0 failed

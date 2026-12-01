@@ -2,6 +2,19 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Diffusion step cache setting is allow-listed and off by default (NNS-7)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20, CWE-400, CWE-200 (none assigned)
+- **Severity:** none (new opt-in feature; no vulnerability fixed)
+- **Affected:** `crates/nexus-runtime/src/neuro_step_cache.rs`, `image_produce.rs`
+- **What changed:** `NEXUS_NNS_STEP_CACHE` is parsed against an allow-list (`off`, `every=2..4`, `adaptive=0.01..1`, at
+  most 32 bytes, finite numbers only); an invalid value leaves the cache off with one warning. Per-request state keeps
+  one previous noise prediction (numbers only) and is dropped at the end of the request. Read only from the operator's
+  environment, never from a request body.
+- **Why it is secure now:** input validation (NIST SI-10), fail-safe default (NNS-SR-1/2), bounded resources (SC-6).
+- **Verification:** unit tests `neuro_step_cache::tests` (grammar refuses `every=1`, `every=5`, `adaptive=2`, `nan`,
+  over-long input); real run [`2026-12-01_165246Z_runtime-nns-stepcache-real_9cc7e11`](../HistoryTest/runs/2026-12-01_165246Z_runtime-nns-stepcache-real_9cc7e11/RUN.md).
+
 ## 2026-12-01 — Barge-in: speech engine stops before its next step (OGEC-5)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400, CWE-362, CWE-200

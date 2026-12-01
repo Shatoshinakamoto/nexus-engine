@@ -1,0 +1,11 @@
+id: 2026-12-01_165411Z_runtime-nns_9cc7e11
+verdict: pass
+verdict_reason: not recorded
+passed: 868
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 9cc7e110
+machine: cloud

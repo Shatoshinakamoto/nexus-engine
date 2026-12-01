@@ -89,7 +89,7 @@ function ModelCard({ m, onSaved }: { m: NeuroModelSettings; onSaved: () => void 
           <Field
             label="Expert mass"
             htmlFor={`ng-${m.model}-mass`}
-            hint={`Runs only the strongest routed experts until this share of the router weight is covered (${MIN_EXPERT_MASS} to 1; empty is off). Measured: 0.8 was 12 to 40% faster for a few percent higher perplexity.`}
+            hint={`Runs only the strongest routed experts until this share of the router weight is covered (${MIN_EXPERT_MASS} to 1; empty is off). Measured over 1,024 tokens: 0.8 costs under 3% perplexity on Granite and about nothing on Qwen3-30B; 0.7 ran Qwen3-30B about 2.4x faster for +0.3%.`}
           >
             <Input id={`ng-${m.model}-mass`} type="number" inputMode="decimal" step="0.05" placeholder="off" value={mass} onChange={(e) => setMass(e.target.value)} />
           </Field>

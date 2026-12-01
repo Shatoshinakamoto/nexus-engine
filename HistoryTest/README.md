@@ -164,6 +164,8 @@ runs.
 | 2026-12-01 19:15:27 | runtime-ogec | `efb6a81` | pass | [OGEC-5 barge-in: 20 trials, step cancel (Parler Q8, live VAD, 20 ms ticks)](runs/2026-12-01_191527Z_runtime-ogec_efb6a81/RUN.md) |
 | 2026-12-01 18:57:10 | runtime | `2077e43` | pass | [OGEC-6b merge head after RCR-6/13/14: full nexus-runtime suite](runs/2026-12-01_185710Z_runtime_2077e43/RUN.md) |
 | 2026-12-01 18:51:48 | site | `04519e9` | pass | [Site build and link check before merging PR #437](runs/2026-12-01_185148Z_site_04519e9/RUN.md) |
+| 2026-12-01 16:54:11 | runtime-nns | `9cc7e11` | pass | [NNS-7 regression: nexus-runtime lib and NNS / SD integration tests](runs/2026-12-01_165411Z_runtime-nns_9cc7e11/RUN.md) |
+| 2026-12-01 16:52:46 | runtime-nns-stepcache-real | `9cc7e11` | pass | [NNS-7 diffusion step cache on SD 2.1-base, 512 px, 20 DDIM steps](runs/2026-12-01_165246Z_runtime-nns-stepcache-real_9cc7e11/RUN.md) |
 | 2026-12-01 16:16:45 | claude-ui | `76f0b7d` | pass | [claude-ui smoke with RCR-13 Sessions tab](runs/2026-12-01_161645Z_claude-ui_76f0b7d/RUN.md) |
 | 2026-12-01 16:16:37 | runtime-cube | `76f0b7d` | pass | [RCR-13 live /api/ps capture from nexus-runtime serve](runs/2026-12-01_161637Z_runtime-cube_76f0b7d/RUN.md) |
 | 2026-12-01 16:16:14 | claude-ui | `76f0b7d` | pass | [claude-ui unit tests with RCR-13 Sessions tab](runs/2026-12-01_161614Z_claude-ui_76f0b7d/RUN.md) |
@@ -209,12 +211,14 @@ runs.
 | 2026-12-01 14:55:33 | proxy-mpi-stream | `353a60d` | pass | [nexus-proxy library tests after the injectable-stream timeout fix](runs/2026-12-01_145533Z_proxy-mpi-stream_353a60d/RUN.md) |
 | 2026-12-01 14:53:49 | runtime-diffusion | `632b2e8` | fail | [Diffusion pre-step skip hook on real SD 2.1-base, plus image library tests](runs/2026-12-01_145349Z_runtime-diffusion_632b2e8/RUN.md) |
 | 2026-12-01 14:52:26 | desktop-e2e | `aaa1e45` | pass | [Real-window desktop click-through with GPU safety (List GPUs runs nothing, Test GPUs confirmed)](runs/2026-12-01_145226Z_desktop-e2e_aaa1e45/RUN.md) |
+| 2026-12-01 14:52:11 | claude-ui | `dd9be6f` | pass | [claude-ui tests after the Speed tab hint change](runs/2026-12-01_145211Z_claude-ui_dd9be6f/RUN.md) |
 | 2026-12-01 14:52:02 | network-training | `7857456` | pass | [NT-08 tests after the publish change and merging main](runs/2026-12-01_145202Z_network-training_7857456/RUN.md) |
 | 2026-12-01 14:50:06 | runtime | `632b2e8` | pass | [Regression after Gated DeltaNet + prefetch opt-in: nexus-ollama all tests, nexus-runtime lib + related integration tests](runs/2026-12-01_145006Z_runtime_632b2e8/RUN.md) |
 | 2026-12-01 14:48:58 | runtime-deepseek-671b | `169dfa6` | fail | [671B prefill A/B on the owner's PC: page-in prefetch on vs off, batched vs token by token](runs/2026-12-01_144858Z_runtime-deepseek-671b_169dfa6/RUN.md) |
 | 2026-12-01 14:48:20 | runtime-cube | `82b4e9f` | pass | [nexus-runtime full suite with RCR-8 after rebase on main](runs/2026-12-01_144820Z_runtime-cube_82b4e9f/RUN.md) |
 | 2026-12-01 14:47:51 | desktop-mpi-window | `a1e7081` | fail | [MPI-12 Add to answer in the real NEXUS Desktop window on Windows, re-run with the hardened check](runs/2026-12-01_144751Z_desktop-mpi-window_a1e7081/RUN.md) |
 | 2026-12-01 14:45:33 | runtime | `6b29dc6` | fail | [nexus-runtime full suite on the fourth OGEC-6b merge head](runs/2026-12-01_144533Z_runtime_6b29dc6/RUN.md) |
+| 2026-12-01 11:27:00 | runtime-nns-moe-pc | `babcc61` | pass | [Qwen3-Coder-30B-A3B expert mass over 1,024 WikiText-2 tokens (PC, re-run)](runs/2026-12-01_112700Z_runtime-nns-moe-pc_babcc61/RUN.md) |
 | 2026-12-01 11:22:31 | runtime | `632b2e8` | fail | [Regression after Gated DeltaNet + NRT-7: nexus-ollama all tests, nexus-runtime lib + related integration tests](runs/2026-12-01_112231Z_runtime_632b2e8/RUN.md) |
 | 2026-12-01 11:21:30 | runtime | `ad9b3cb` | pass | [Full nexus-runtime lib/bin tests and adapter, desktop-route, swarm, network training integration tests with NT-08](runs/2026-12-01_112130Z_runtime_ad9b3cb/RUN.md) |
 | 2026-12-01 11:21:13 | runtime-qwen35 | `632b2e8` | pass | [Qwen3.5-0.8B (Gated DeltaNet) native: answers, state reset, logits vs NumPy reference; synthetic layouts](runs/2026-12-01_112113Z_runtime-qwen35_632b2e8/RUN.md) |
@@ -242,6 +246,7 @@ runs.
 | 2026-12-01 10:44:27 | generations | `e620ac2` | pass | [NT-05 adapter generations: store, auto-apply at load, routes, CLI](runs/2026-12-01_104427Z_generations_e620ac2/RUN.md) |
 | 2026-12-01 10:44:09 | runtime-ogec | `aa4ae27` | pass | [OGEC-6b native speech over HTTP with Q8 decoder and 20:10:3 plan (rerun of the OGEC-6 live checks)](runs/2026-12-01_104409Z_runtime-ogec_aa4ae27/RUN.md) |
 | 2026-12-01 10:44:08 | runtime-ogec | `aa4ae27` | pass | [OGEC-3 text clock: nexus_timestamps on four streamed text routes](runs/2026-12-01_104408Z_runtime-ogec_aa4ae27/RUN.md) |
+| 2026-12-01 10:43:40 | runtime-nns | `a88726f` | pass | [NNS-5 tests on the merged head of PR #414](runs/2026-12-01_104340Z_runtime-nns_a88726f/RUN.md) |
 | 2026-12-01 10:42:02 | runtime-deepseek | `abf0abd` | pass | [Batched MLA on main's batched MoE, with forced weight prefetch: bit-identity and Lite prefill speed](runs/2026-12-01_104202Z_runtime-deepseek_abf0abd/RUN.md) |
 | 2026-12-01 10:41:24 | claude-ui | `d18a227` | pass | [After merging main again: claude-ui tests and build, shell core tests, runtime build](runs/2026-12-01_104124Z_claude-ui_d18a227/RUN.md) |
 | 2026-12-01 10:40:26 | desktop-e2e | `18b4a02` | pass | [Real-window desktop click-through after merging main (PR #417)](runs/2026-12-01_104026Z_desktop-e2e_18b4a02/RUN.md) |

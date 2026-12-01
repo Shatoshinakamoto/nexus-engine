@@ -1,0 +1,1 @@
+NEXUS_REAL_SD2_DIR=<models>/sd/sd21-base NEXUS_SD2_OUT=<scratch>/png cargo test --release -p nexus-runtime --test nns_step_cache_real -- --nocapture

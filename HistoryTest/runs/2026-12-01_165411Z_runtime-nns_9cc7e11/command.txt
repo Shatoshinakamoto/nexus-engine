@@ -1,0 +1,1 @@
+cargo test --release -p nexus-runtime --lib --test nns_gate --test nns_moe --test nns_nxn --test nns_recover --test nns_reuse --test nns_server --test nns_step_cache_real --test sd_multistep_real
