@@ -59,6 +59,51 @@ pub const MAX_CHAT_IMAGES: usize = 8;
 const PREFILL_SUBCHUNK: usize = 64;
 
 /// `NEXUS_BATCHED_FORWARD=0` forces the one-token-at-a-time path (A/B measurements, bisecting); on by default.
+/// NRT-4 layer profiling (`NEXUS_LAYER_PROFILE=1`): wall time spent in attention, whole MoE blocks, the routed experts
+/// inside them, and dense FFNs, summed over the process, plus how many expert matvec passes ran.
+/// Off by default (one relaxed atomic load per block when off). Diagnostics only: holds no data, only counters.
+pub mod layer_profile {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    pub(crate) static ATTN_NS: AtomicU64 = AtomicU64::new(0);
+    pub(crate) static EXPERT_NS: AtomicU64 = AtomicU64::new(0);
+    pub(crate) static MOE_NS: AtomicU64 = AtomicU64::new(0);
+    pub(crate) static DENSE_NS: AtomicU64 = AtomicU64::new(0);
+    pub(crate) static EXPERT_PASSES: AtomicU64 = AtomicU64::new(0);
+
+    /// Whether profiling is on (read once).
+    pub fn enabled() -> bool {
+        static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        *ON.get_or_init(|| matches!(std::env::var("NEXUS_LAYER_PROFILE").as_deref(), Ok("1") | Ok("on")))
+    }
+
+    /// Starts a timer when profiling is on.
+    pub(crate) fn start() -> Option<std::time::Instant> {
+        enabled().then(std::time::Instant::now)
+    }
+
+    /// Adds the time since `t0` to `counter`.
+    pub(crate) fn add(counter: &AtomicU64, t0: Option<std::time::Instant>) {
+        if let Some(t) = t0 {
+            counter.fetch_add(t.elapsed().as_nanos() as u64, Ordering::Relaxed);
+        }
+    }
+
+    /// One line with the totals in seconds, or `None` when profiling is off.
+    pub fn report() -> Option<String> {
+        enabled().then(|| {
+            let s = |c: &AtomicU64| c.load(Ordering::Relaxed) as f64 / 1e9;
+            format!(
+                "layer_profile attention_s={:.2} moe_block_s={:.2} routed_experts_s={:.2} dense_ffn_s={:.2} expert_passes={}",
+                s(&ATTN_NS),
+                s(&MOE_NS),
+                s(&EXPERT_NS),
+                s(&DENSE_NS),
+                EXPERT_PASSES.load(Ordering::Relaxed)
+            )
+        })
+    }
+}
+
 pub fn batched_forward_enabled() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ON.get_or_init(|| {
@@ -1519,6 +1564,7 @@ impl NexusEngine {
         {
             match layer.kind {
                 LayerKind::AttentionMlp => {
+                    let t0 = layer_profile::start();
                     self.run_attention_block(
                         layer,
                         layer_pos,
@@ -1528,6 +1574,8 @@ impl NexusEngine {
                         &mut proj_buf,
                         state,
                     )?;
+                    layer_profile::add(&layer_profile::ATTN_NS, t0);
+                    let t0 = layer_profile::start();
                     self.run_dense_mlp_block(
                         layer,
                         hidden,
@@ -1535,8 +1583,10 @@ impl NexusEngine {
                         &mut proj_buf,
                         state,
                     )?;
+                    layer_profile::add(&layer_profile::DENSE_NS, t0);
                 }
                 LayerKind::AttentionMoe => {
+                    let t0 = layer_profile::start();
                     self.run_attention_block(
                         layer,
                         layer_pos,
@@ -1546,6 +1596,8 @@ impl NexusEngine {
                         &mut proj_buf,
                         state,
                     )?;
+                    layer_profile::add(&layer_profile::ATTN_NS, t0);
+                    let t0 = layer_profile::start();
                     self.run_sparse_moe_block(
                         layer,
                         hidden,
@@ -1553,6 +1605,7 @@ impl NexusEngine {
                         &mut proj_buf,
                         state,
                     )?;
+                    layer_profile::add(&layer_profile::MOE_NS, t0);
                 }
                 LayerKind::MambaSsm => {
                     self.run_mamba_ssm_block(
@@ -2265,6 +2318,7 @@ impl NexusEngine {
                 norms.push(nb);
             }
             let nrefs: Vec<&[f32]> = norms.iter().map(|v| v.as_slice()).collect();
+            let t_attn = layer_profile::start();
             if arch.variant.mla.is_some() {
                 // NRT-4: multi-head latent attention, projections batched, then each item in order (append, attend).
                 let which: Vec<usize> = items.iter().map(|it| it.state).collect();
@@ -2316,12 +2370,16 @@ impl NexusEngine {
                     }
                 }
             }
+            layer_profile::add(&layer_profile::ATTN_NS, t_attn);
             if layer.kind == LayerKind::AttentionMoe {
                 // NRT-4: sparse MoE, each selected expert read once for all the items that chose it.
+                let t0 = layer_profile::start();
                 self.moe_ffn_batch(layer, states, items, hidden, &ads)?;
+                layer_profile::add(&layer_profile::MOE_NS, t0);
                 continue;
             }
             // --- dense MLP block ---
+            let t_dense = layer_profile::start();
             let ffn_norm = self.get_norm(require_role(layer, "ffn_norm")?)?;
             let mut norms: Vec<Vec<f32>> = Vec::with_capacity(n);
             for h in hidden.iter() {
@@ -2346,6 +2404,7 @@ impl NexusEngine {
                     *a += *b;
                 }
             }
+            layer_profile::add(&layer_profile::DENSE_NS, t_dense);
         }
         Ok(())
     }
@@ -3146,6 +3205,8 @@ impl NexusEngine {
             }
             Ok(d)
         };
+        let t_experts = layer_profile::start();
+        layer_profile::EXPERT_PASSES.fetch_add(users.len() as u64, std::sync::atomic::Ordering::Relaxed);
         for (e, who) in &users {
             let gate = require_role(layer, &format!("expert.{e}.gate_proj"))?;
             let up = require_role(layer, &format!("expert.{e}.up_proj"))?;
@@ -3159,6 +3220,7 @@ impl NexusEngine {
                 outs[i][slot] = Some(o);
             }
         }
+        layer_profile::add(&layer_profile::EXPERT_NS, t_experts);
         let shared = match layer.tensors.get("shared.gate_proj") {
             Some(gate) => {
                 let up = require_role(layer, "shared.up_proj")?;
@@ -3248,6 +3310,8 @@ impl NexusEngine {
         });
 
         // TRUE sparse execution: inactive expert weight tensors are never touched!
+        let t_experts = layer_profile::start();
+        layer_profile::EXPERT_PASSES.fetch_add(selected.len() as u64, std::sync::atomic::Ordering::Relaxed);
         for (expert_idx, weight) in selected {
             let gate_role = format!("expert.{expert_idx}.gate_proj");
             let up_role = format!("expert.{expert_idx}.up_proj");
@@ -3285,6 +3349,7 @@ impl NexusEngine {
             }
         }
 
+        layer_profile::add(&layer_profile::EXPERT_NS, t_experts);
         // Shared expert (Granite 4 hybrid MoE): one dense SwiGLU over the same normed input, added unweighted.
         if let Some(gate_name) = layer.tensors.get("shared.gate_proj") {
             let up_name = require_role(layer, "shared.up_proj")?;
