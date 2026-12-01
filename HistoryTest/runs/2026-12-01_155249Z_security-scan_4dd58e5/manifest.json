@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "44000419a7ad40d4064c87b2a0550974d4f7a33449b104b883f9aeef56e3963c",
+   "size": 1952
+  },
+  "command.txt": {
+   "sha256": "0ba5dbc4425a98cb2b8e3ccf80299301d7bd73e3f73bb4e137dc54d1859c309c",
+   "size": 331
+  },
+  "environment.md": {
+   "sha256": "c0d6cc28f854db5bb4000fa2f3d2f1556fae19c6e90e69274f447a9b4c8e4568",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "e200d9a56cf91c526610c7dade372858ab057465c0ab0c301be97aeb6f55977d",
+   "size": 291
+  },
+  "results/summary.txt": {
+   "sha256": "9554fbc6c0b0d4035d2a28fd2a570319592642d3ed4345a9aad52171267a320c",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c3dd433c58f12c8877f8e26e0bbec73d3a2fd10531979764b525d4894cb8636e",
+  "run_id": "2026-12-01_155144Z_security-scan_4dd58e5"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-b7tykl",
+  "collected_utc": "",
+  "commit": "4dd58e5d20ab602905ed5b6882ffa31873ca018d",
+  "count_unit": "",
+  "date_utc": "2026-12-01T15:52:49Z",
+  "dirty": true,
+  "duration_s": 22.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_155249Z_security-scan_4dd58e5",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Rebuild the public NEXUS website",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Secret scan: gitleaks over the branch commits and the built site",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

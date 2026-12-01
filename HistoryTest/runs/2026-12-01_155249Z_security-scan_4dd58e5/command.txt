@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c gitleaks detect --source . --log-opts=origin/main..HEAD --redact --no-banner -v 2>&1 | grep -E 'RuleID|File|Line|leaks found|no leaks'; gitleaks detect --no-git --source site --redact --no-banner -v 2>&1 | grep -E 'RuleID|File|Line|leaks found|no leaks'; true

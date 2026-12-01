@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Public website: real-stack examples, recorded transcripts, publication rules
+- **Type:** hardening (new public content and example code)
+- **CVE / CWE / advisory:** none found. CWE-79, CWE-918, CWE-400, CWE-200, CWE-532, CWE-22, CWE-150
+- **Severity:** not applicable (no vulnerability fixed)
+- **Affected:** `site/examples/**`, `site/tools/capture.mjs`, `site/tools/lib/{gen,md}.mjs`, `site/content/**`
+- **What changed:** example apps validate the engine address against loopback before any request (CWE-918), render model output with `textContent` only (CWE-79), use timeouts and Stop buttons (CWE-400), and explain instead of failing when served from a non-local origin. The Python script strips terminal control characters from model output (CWE-150). The transcript recorder talks only to fixed loopback addresses, sends no `Authorization` header and records no management route (CWE-200), redacts local paths, and writes only allow-listed ids under `content/transcripts/` (CWE-22). Site docs state the management token behaviour as the code enforces it (optional `NEXUS_MANAGEMENT_TOKEN`; foreign origins always refused).
+- **Why it is secure now:** the public site still ships no inline code and no third-party script (CSP `script-src 'self'`), loads three.js from a pinned vendored copy, and cannot read a visitor's engine because the runtime's CORS allow-list answers only localhost origins (NIST SC-7). Publication stays allow-listed (`docs/files/site-publication-rules.md`).
+- **Dependencies:** osv-scanner 2.3.1 and npm audit over `site/tools/package-lock.json` (127 packages), 2026-12-01: 0 known vulnerabilities. Example apps and scripts have no dependencies.
+- **Verification:** [`2026-12-01_155144Z_security-scan_4dd58e5`](../HistoryTest/runs/2026-12-01_155144Z_security-scan_4dd58e5/RUN.md), [`2026-12-01_155249Z_security-scan_4dd58e5`](../HistoryTest/runs/2026-12-01_155249Z_security-scan_4dd58e5/RUN.md) (one false positive on a script name), [`2026-12-01_154851Z_site_4dd58e5`](../HistoryTest/runs/2026-12-01_154851Z_site_4dd58e5/RUN.md) (check.mjs: 0 problems), [`2026-12-01_154742Z_site_4dd58e5`](../HistoryTest/runs/2026-12-01_154742Z_site_4dd58e5/RUN.md), [`2026-12-01_154839Z_site_4dd58e5`](../HistoryTest/runs/2026-12-01_154839Z_site_4dd58e5/RUN.md).
+
 ## 2026-12-01 — Bounded picture injection over HTTP; DeepSeek-V2 turn rendering (MPI-2, MPI-3)
 - **Type:** hardening (new input path) + patch (chat format)
 - **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-74, CWE-400, CWE-409

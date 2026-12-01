@@ -106,4 +106,8 @@ The example apps and scripts have no dependencies (browser `fetch`, Python stand
 
 ## 8. Test evidence
 
-Runs are listed in [`CHANGELOG.md`](../CHANGELOG.md) under 2026-12-01 "Public website rebuilt".
+- Example apps and a live API panel against a real runtime, 7 of 7 checks: [`2026-12-01_154742Z_site_4dd58e5`](../../HistoryTest/runs/2026-12-01_154742Z_site_4dd58e5/RUN.md)
+- Example scripts against a real runtime: [`2026-12-01_154839Z_site_4dd58e5`](../../HistoryTest/runs/2026-12-01_154839Z_site_4dd58e5/RUN.md)
+- Build and pre-publication check, 0 problems: [`2026-12-01_154851Z_site_4dd58e5`](../../HistoryTest/runs/2026-12-01_154851Z_site_4dd58e5/RUN.md)
+- Dependency scan (osv-scanner, npm audit), 0 vulnerabilities: [`2026-12-01_155144Z_security-scan_4dd58e5`](../../HistoryTest/runs/2026-12-01_155144Z_security-scan_4dd58e5/RUN.md)
+- Secret scan (gitleaks), one reviewed false positive: [`2026-12-01_155249Z_security-scan_4dd58e5`](../../HistoryTest/runs/2026-12-01_155249Z_security-scan_4dd58e5/RUN.md)

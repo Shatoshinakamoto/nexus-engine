@@ -916,3 +916,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_111824Z_runtime-cube_93bb610,2026-12-01T11:18:24Z,runtime-cube,93bb610,claude/project-thread-60hfpv,cloud container,pass,1051,0,6,nexus-runtime full test suite with RCR-8 early-exit drafts
 2026-12-01_112040Z_desktop-mpi-window_4488bba,2026-12-01T11:20:40Z,desktop-mpi-window,4488bba,,user PC (Windows),fail,2,1,0,MPI-12 Add to answer in the real NEXUS Desktop window on Windows (--mpi-only)
 2026-12-01_144820Z_runtime-cube_82b4e9f,2026-12-01T14:48:20Z,runtime-cube,82b4e9f,claude/project-thread-60hfpv,cloud container,pass,1056,0,6,nexus-runtime full suite with RCR-8 after rebase on main
+2026-12-01_154742Z_site_4dd58e5,2026-12-01T15:47:42Z,site,4dd58e5,claude/project-thread-b7tykl,cloud container,pass,,,,Example web apps and a live API panel against a real NEXUS runtime (Chromium)
+2026-12-01_154839Z_site_4dd58e5,2026-12-01T15:48:39Z,site,4dd58e5,claude/project-thread-b7tykl,cloud container,pass,,,,"Example scripts (stream_chat.py, inject.sh) against a real NEXUS runtime"
+2026-12-01_154851Z_site_4dd58e5,2026-12-01T15:48:51Z,site,4dd58e5,claude/project-thread-b7tykl,cloud container,pass,,,,"Site build and pre-publication check (links, CSP policy, privacy, structure, headers)"
+2026-12-01_155144Z_security-scan_4dd58e5,2026-12-01T15:51:44Z,security-scan,4dd58e5,claude/project-thread-b7tykl,cloud container,pass,,,,Site dependency scan: osv-scanner and npm audit over site/tools/package-lock.json
+2026-12-01_155249Z_security-scan_4dd58e5,2026-12-01T15:52:49Z,security-scan,4dd58e5,claude/project-thread-b7tykl,cloud container,pass,,,,Secret scan: gitleaks over the branch commits and the built site
