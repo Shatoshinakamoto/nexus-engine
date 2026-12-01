@@ -71,6 +71,7 @@ experts are not gated yet (`NNS-2`).
 | Out-of-bounds reads in kernels | Shape, byte length and the active-block list (strictly increasing, in range) are checked before any loop; AVX2 runs only after runtime detection. | CWE-125, CWE-787, CWE-190 |
 | Data races | Each thread writes a disjoint output range; thread count bounded by `matvec_threads()`. | CWE-362, CWE-400 |
 | Information exposure | Counters hold block and element counts only, never activation values or prompts. | CWE-200 |
+| Unauthorised change over HTTP | `POST /v1/nexus/neuro/set` sits under the management prefix (token, same-origin); it changes only models already loaded (the name is a map key, never a path); the body refuses unknown fields; gate and mass are validated before either is applied; the change is logged with the model name escaped. The P2P-AI profile does not expose either route. | CWE-306, CWE-20, CWE-22, CWE-117, NIST AC-3, AU-3 |
 | Safety bypass | The gate changes only which activations the down projection reads; content gates, tool allowlists and media safeguards are untouched. | `NNS-SR-1` |
 
 ## 4. How to use it
@@ -95,6 +96,18 @@ Environment variables (read once when a model loads):
 |---|---|---|---|
 | `NEXUS_NNS_GATE` | `off`, `keep=<f>`, `tau=<f>`, `ekeep=<f>`, `sdown=<f>`, `sffn=<f>` | `off` | Gate mode; invalid values leave it off. |
 | `NEXUS_NNS_PROFILE` | `1` | unset | Records the block energy histogram on every dense FFN call. |
+
+Over HTTP and in the desktop (`NNS-13`): `GET /v1/nexus/neuro` returns `{"models":[{"model","gate","expert_mass",
+"moe","profile","sparse_copies_bytes"}]}` for the loaded models; `POST /v1/nexus/neuro/set` with
+`{"model":"qwen3-30b","gate":"sffn=0.5","expert_mass":0.8}` changes them (management token; a field left out keeps its
+value, `"expert_mass": null` turns it off). The desktop shows the same in Runtime → Speed. Changes last until the
+runtime restarts; use the environment variables for a lasting default.
+
+```bash
+curl -s http://127.0.0.1:11436/v1/nexus/neuro
+curl -s -X POST http://127.0.0.1:11436/v1/nexus/neuro/set -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" \
+  -H 'content-type: application/json' -d '{"model":"qwen3-30b","expert_mass":0.8}'
+```
 
 Training a recovery adapter (`NNS-1d`, research API): `LoraTrainer::set_ffn_sparsity(Some((keep, keep)))` makes the
 trainer run the same top-k FFN mask as `sffn=<keep>`, and `LoraTrainer::step_distill(ids, teacher)` trains on a
@@ -165,3 +178,5 @@ No new third-party dependencies. Uses `nexus-ternary-kernels` and `nexus-ollama`
 - `NNS-3` / `NNS-2` on the owner's PC: Qwen3-Coder-30B-A3B [`2026-12-01_065300Z_runtime-nns-moe-pc_be95632`](../../HistoryTest/runs/2026-12-01_065300Z_runtime-nns-moe-pc_be95632/RUN.md), gpt-oss-20b [`2026-12-01_074500Z_runtime-nns-moe-pc_be95632`](../../HistoryTest/runs/2026-12-01_074500Z_runtime-nns-moe-pc_be95632/RUN.md).
 - `NNS-3` expert mass on Granite 4.0 H Tiny: [`2026-12-01_065134Z_runtime-nns-moe-real_3f9161d`](../../HistoryTest/runs/2026-12-01_065134Z_runtime-nns-moe-real_3f9161d/RUN.md); tests: [`2026-12-01_065134Z_runtime-nns_3f9161d`](../../HistoryTest/runs/2026-12-01_065134Z_runtime-nns_3f9161d/RUN.md).
 - `NNS-1c` unit and synthetic tests on the merge head, 23 passed: [`2026-12-01_004410Z_runtime_e4a68cf`](../../HistoryTest/runs/2026-12-01_004410Z_runtime_e4a68cf/RUN.md).
+- `NNS-3` on 1,024 WikiText-2 tokens: Granite 4.0 H Tiny [`2026-12-01_085153Z_runtime-nns-moe-real_babcc61`](../../HistoryTest/runs/2026-12-01_085153Z_runtime-nns-moe-real_babcc61/RUN.md) (`mass=0.8` +2.6 %, 12 % faster); Qwen3-Coder-30B on the PC, baseline only (out of memory) [`2026-12-01_101500Z_runtime-nns-moe-pc_babcc61`](../../HistoryTest/runs/2026-12-01_101500Z_runtime-nns-moe-pc_babcc61/RUN.md).
+- `NNS-13` routes and desktop Speed tab: [`2026-12-01_090935Z_runtime-nns_babcc61`](../../HistoryTest/runs/2026-12-01_090935Z_runtime-nns_babcc61/RUN.md) (878 passed), [`2026-12-01_090935Z_claude-ui_babcc61`](../../HistoryTest/runs/2026-12-01_090935Z_claude-ui_babcc61/RUN.md) (393 passed).

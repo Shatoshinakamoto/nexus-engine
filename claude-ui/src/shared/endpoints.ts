@@ -266,6 +266,11 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
     path: "/v1/nexus/jobs/aggregate",
     body: pick(obj(b), ["model", "updates", "inbox", "reference", "method", "trim", "krum_f", "rank", "min_updates", "max_rel_norm", "output_name", "confirmed"]),
   }),
+  // Neuro-Synaptic settings (NNS-13): read every loaded model's activation gate, expert mass and `.nxn` profile; change
+  // one model's gate or expert mass. SECURITY: changing them is a SENSITIVE_RUNTIME_ACTION (native confirmation +
+  // audit); only the documented keys are forwarded (CWE-20, CWE-915) and the runtime checks every value again.
+  neuroGet: () => ({ method: "GET", path: "/v1/nexus/neuro" }),
+  neuroSet: (b) => ({ method: "POST", path: "/v1/nexus/neuro/set", body: pick(obj(b), ["model", "gate", "expert_mass"]) }),
 };
 
 /**

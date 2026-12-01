@@ -10,7 +10,9 @@
 //            - NNS-3 expert mass: off by default, `mass=1` is bit-identical, lower mass runs fewer experts and out-of-range
 //              values are refused.
 //          With `NEXUS_NNS_MOE_MODEL` set to a real MoE `.nexus`, `real_moe_model_gate_table` prints perplexity and
-//          milliseconds per token for off and several `sffn` / `sdown` levels (`NNS_MOE` JSON line, plan section 7.7).
+//          milliseconds per token for off and several `sffn` / `sdown` levels and expert masses (`NNS_MOE` JSON line,
+//          plan sections 7.8 and 7.9). `NEXUS_NNS_EVAL_FILE` / `NEXUS_NNS_EVAL_TOKENS` evaluate a longer text, and
+//          `NEXUS_NNS_MOE_ROWS=mass` runs only the off and expert-mass rows.
 // Trust boundaries: synthetic model files written to a per-test temporary folder; an optional local model file.
 // Security controls exercised: NNS-SR-1 (off by default), CWE-400 (cap on the sparse weight copies).
 // Dependencies: nexus_runtime, nexus_ollama (synthetic fixtures).
@@ -137,6 +139,32 @@ classes in languages and computing, and a small exhibition that changes every se
 the most popular service is still the simplest one: a warm room, good light, and a place where anyone can sit and \
 read without being asked to buy anything.";
 
+/// Largest evaluation text file read (CWE-400).
+const MAX_EVAL_BYTES: u64 = 1 << 20;
+
+/// Evaluation tokens: the built-in passage, or the first `NEXUS_NNS_EVAL_TOKENS` (default 1024, at most 8192) tokens
+/// of the plain-text file `NEXUS_NNS_EVAL_FILE` (one paragraph per line, e.g. from `scripts/real/fetch_wikitext_eval.py`).
+fn eval_ids(engine: &NexusEngine) -> Vec<u32> {
+    let Ok(file) = std::env::var("NEXUS_NNS_EVAL_FILE") else {
+        return engine.prompt_token_ids(PASSAGE).unwrap();
+    };
+    let want: usize = std::env::var("NEXUS_NNS_EVAL_TOKENS").ok().and_then(|v| v.parse().ok()).unwrap_or(1024);
+    assert!((2..=8192).contains(&want), "NEXUS_NNS_EVAL_TOKENS must be 2..=8192");
+    // SECURITY: size cap before reading the local text file (CWE-400).
+    assert!(std::fs::metadata(&file).unwrap().len() <= MAX_EVAL_BYTES, "evaluation file larger than 1 MiB");
+    let text = std::fs::read_to_string(&file).unwrap();
+    let mut ids = Vec::new();
+    for para in text.lines().filter(|l| !l.trim().is_empty()) {
+        ids.extend(engine.prompt_token_ids(para).unwrap());
+        if ids.len() >= want {
+            break;
+        }
+    }
+    ids.truncate(want);
+    assert!(ids.len() >= 2, "evaluation file gave too few tokens");
+    ids
+}
+
 /// Real MoE model: perplexity and speed for off and several gate levels. Each gated setting runs once untimed first
 /// so the input-major copies of the experts this text routes to are built outside the timing.
 #[test]
@@ -146,7 +174,9 @@ fn real_moe_model_gate_table() {
         return;
     };
     let engine = NexusEngine::load(&path, None).unwrap();
-    let ids = engine.prompt_token_ids(PASSAGE).unwrap();
+    let ids = eval_ids(&engine);
+    // `NEXUS_NNS_MOE_ROWS=mass` runs only the off row and the expert-mass rows (long texts on slow models).
+    let mass_only = std::env::var("NEXUS_NNS_MOE_ROWS").is_ok_and(|v| v.trim() == "mass");
     let mut rows = Vec::new();
     let modes = [
         ("off", None),
@@ -156,6 +186,9 @@ fn real_moe_model_gate_table() {
         ("sdown=0.5", Some(GateMode::SparseDown(0.5))),
     ];
     for (label, mode) in modes {
+        if mass_only && mode.is_some() {
+            continue;
+        }
         let gate = mode.map(|m| ActivationGate { mode: m, profile: false }).unwrap_or_default();
         engine.set_activation_gate(gate);
         if mode.is_some() {

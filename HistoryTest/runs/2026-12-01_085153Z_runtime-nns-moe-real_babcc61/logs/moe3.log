@@ -1,0 +1,15 @@
+    Finished `release` profile [optimized] target(s) in 0.19s
+     Running tests/nns_moe.rs (target/release/deps/nns_moe-452bb180eb1d01ef)
+
+running 1 test
+test real_moe_model_gate_table has been running for over 60 seconds
+       off: ppl 7.138  303.8 ms/token  copies 0 MiB
+ mass=0.95: ppl 7.159  303.8 ms/token  experts run 9.2 %
+  mass=0.9: ppl 7.164  289.5 ms/token  experts run 8.2 %
+  mass=0.8: ppl 7.325  267.0 ms/token  experts run 6.7 %
+  mass=0.7: ppl 7.305  258.2 ms/token  experts run 5.4 %
+NNS_MOE {"rows":[{"copies_mib":0,"ms_per_token":303.7795865058594,"ppl":7.138467502813385,"setting":"off"},{"experts_evaluated":242337,"experts_skipped":2379103,"ms_per_token":303.8205472333985,"ppl":7.158568068500908,"setting":"mass=0.95"},{"experts_evaluated":214105,"experts_skipped":2407335,"ms_per_token":289.50625287109375,"ppl":7.1640845288291555,"setting":"mass=0.9"},{"experts_evaluated":175236,"experts_skipped":2446204,"ms_per_token":266.9824381162109,"ppl":7.325438485777029,"setting":"mass=0.8"},{"experts_evaluated":142063,"experts_skipped":2479377,"ms_per_token":258.23257948535155,"ppl":7.304813696013622,"setting":"mass=0.7"}],"tokens":1024}
+test real_moe_model_gate_table ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 1667.85s
+

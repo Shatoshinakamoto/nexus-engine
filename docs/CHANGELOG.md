@@ -28,6 +28,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Evidence
 - [`2026-12-01_090814Z_swarm_3a9fd15`](../HistoryTest/runs/2026-12-01_090814Z_swarm_3a9fd15/RUN.md): 81 of 81 tests (manager labs, runtime end to end, all earlier swarm tests), clippy clean.
 
+## 2026-12-01 - Neuro-Synaptic settings in the desktop (NNS-13) and longer-text expert mass
+
+### Added
+- Runtime routes `GET /v1/nexus/neuro` (gate, expert mass, `.nxn` profile summary and sparse-copy bytes of every loaded
+  model) and `POST /v1/nexus/neuro/set` (management token; change one loaded model's gate and expert mass).
+  `GateMode::setting()` gives the text form of a gate mode.
+- Desktop Runtime → Speed tab (`claude-ui/src/views/RuntimeNeuro.tsx`, `lib/neuro.ts`); `neuroGet` / `neuroSet` in both
+  shells' endpoint tables, `neuroSet` a sensitive action with a native confirmation. Docs:
+  [`features/neuro-synaptic-gate.md`](features/neuro-synaptic-gate.md), plan section 7.10.
+
+### Evidence
+- Granite 4.0 H Tiny over 1,024 WikiText-2 tokens: `mass=0.8` +2.6 % perplexity, 12 % faster
+  [`2026-12-01_085153Z_runtime-nns-moe-real_babcc61`](../HistoryTest/runs/2026-12-01_085153Z_runtime-nns-moe-real_babcc61/RUN.md).
+  Qwen3-Coder-30B on the owner's PC: baseline only, the machine ran out of commit memory (partial)
+  [`2026-12-01_101500Z_runtime-nns-moe-pc_babcc61`](../HistoryTest/runs/2026-12-01_101500Z_runtime-nns-moe-pc_babcc61/RUN.md).
+- Tests: [`2026-12-01_090935Z_runtime-nns_babcc61`](../HistoryTest/runs/2026-12-01_090935Z_runtime-nns_babcc61/RUN.md) (878 passed),
+  [`2026-12-01_090935Z_claude-ui_babcc61`](../HistoryTest/runs/2026-12-01_090935Z_claude-ui_babcc61/RUN.md) (claude-ui, parity, claude-rust core: 393 passed).
+
 ## 2026-12-01 - Swarm discovery: LAN multicast, rendezvous and peer exchange (SWM-7)
 
 ### Added

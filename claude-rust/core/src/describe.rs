@@ -643,6 +643,17 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
             ],
             "Combine updates",
         ),
+        "neuroSet" => req(
+            act,
+            body,
+            quote_value(nullish_or(b.get("model"), Some(&s("model"))), 80),
+            "Change this model's Neuro-Synaptic settings?".into(),
+            vec![
+                "Skipping part of the model's work makes answers faster but can make them slightly worse. The change lasts until the runtime restarts.".into(),
+                format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+            ],
+            "Apply settings",
+        ),
         "passiveSet" => {
             let on = b.get("enabled").and_then(Value::as_bool).unwrap_or(false);
             req(

@@ -109,7 +109,7 @@ pub const PROXY_ACTIONS: [&str; 30] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 68] = [
+pub const RUNTIME_ACTIONS: [&str; 70] = [
     "health",
     "models",
     "safeguardsGet",
@@ -183,6 +183,9 @@ pub const RUNTIME_ACTIONS: [&str; 68] = [
     // Desktop parity (owner 2026-11-30): verify a `.nxu` against a model; combine updates (aggregate job).
     "updateVerify",
     "aggregateStart",
+    // Neuro-Synaptic settings (NNS-13): show and change a loaded model's activation gate and expert mass.
+    "neuroGet",
+    "neuroSet",
 ];
 
 /// Proxy actions that change state or run code: confirmed natively and audited.
@@ -198,7 +201,7 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 8] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 24] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 25] = [
     "safeguardsToggle",
     "safeguardsProfile",
     "governorSet",
@@ -223,6 +226,8 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 24] = [
     "growStart",
     "passiveSet",
     "aggregateStart",
+    // Changing a gate or expert mass changes every later answer of that model.
+    "neuroSet",
 ];
 
 /// Named slots of the encrypted vault.

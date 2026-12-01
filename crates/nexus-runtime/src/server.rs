@@ -837,6 +837,8 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/shutdown",
     // SECURITY: voice cloning speaks in a real person's voice; the owner's app only (UNX-SEC-18, CWE-306).
     "/v1/nexus/audio/voice-clone",
+    // SECURITY: changing a model's Neuro-Synaptic gate or expert mass changes every user's answers (NNS-13, CWE-306).
+    "/v1/nexus/neuro/",
     // SECURITY: the whole safeguard POST family (toggle, profile, evaluate) needs the management token (W5-F1).
     "/v1/nexus/safeguards/",
     "/v1/nexus/speculative/preview",
@@ -1840,6 +1842,9 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/distributed/grow",
             post(handle_v1_nexus_distributed_grow),
         )
+        // NNS-13: Neuro-Synaptic settings per loaded model (read: open; change: management token).
+        .route("/v1/nexus/neuro", get(handle_v1_nexus_neuro_get))
+        .route("/v1/nexus/neuro/set", post(handle_v1_nexus_neuro_set))
         .route("/v1/nexus/safeguards", get(handle_v1_nexus_safeguards_get))
         .route(
             "/v1/nexus/safeguards/toggle",
@@ -8541,6 +8546,102 @@ struct SafeguardToggleRequest {
     #[serde(default)]
     operator_note: Option<String>,
 }
+
+/// Neuro-Synaptic settings of one loaded model, as the desktop shows them (NNS-13). Numbers only: no prompts,
+/// paths or key material.
+fn neuro_settings_json(name: &str, eng: &NexusEngine) -> serde_json::Value {
+    let profile = eng.gate_profile().map(|p| {
+        let (mean_in, mean_down) = p.mean_keeps();
+        serde_json::json!({ "layers": p.layers.len(), "mean_in_keep": mean_in, "mean_down_keep": mean_down,
+            "eps": p.eps, "tokens": p.tokens })
+    });
+    let moe = eng.manifest().layers.iter().any(|l| l.tensors.contains_key("router"));
+    serde_json::json!({
+        "model": name,
+        "gate": eng.activation_gate().mode.setting(),
+        "expert_mass": eng.expert_mass(),
+        "moe": moe,
+        "profile": profile,
+        "sparse_copies_bytes": eng.input_major_bytes(),
+    })
+}
+
+/// `GET /v1/nexus/neuro`: the gate setting, expert mass and installed `.nxn` profile summary of every loaded model.
+async fn handle_v1_nexus_neuro_get(State(state): State<Arc<RuntimeAppState>>) -> Json<serde_json::Value> {
+    let guard = state.engines.read().await;
+    let mut names: Vec<&String> = guard.keys().collect();
+    names.sort();
+    let models: Vec<serde_json::Value> = names.into_iter().map(|n| neuro_settings_json(n, &guard[n])).collect();
+    Json(serde_json::json!({ "models": models }))
+}
+
+/// Body of `POST /v1/nexus/neuro/set`. Fields left out keep their value; `expert_mass: null` turns it off.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct NeuroSetRequest {
+    model: String,
+    #[serde(default)]
+    gate: Option<String>,
+    #[serde(default, deserialize_with = "deserialize_present_f32")]
+    expert_mass: Option<Option<f32>>,
+}
+
+/// Keeps "field absent" (`None`) apart from "field is null" (`Some(None)`).
+fn deserialize_present_f32<'de, D>(d: D) -> std::result::Result<Option<Option<f32>>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    Option::<f32>::deserialize(d).map(Some)
+}
+
+/// `POST /v1/nexus/neuro/set` (management token): changes one loaded model's gate and / or expert mass (NNS-13).
+///
+/// # Security
+/// Management-guarded (CWE-306). The model must be loaded (no path is ever opened here). The gate text goes through
+/// the same strict parser as `NEXUS_NNS_GATE` (32 characters, ranges checked, `calibrate` refused) and the expert
+/// mass through `set_expert_mass`; both are validated before anything changes, so a bad request changes nothing
+/// (CWE-20, NNS-SR-2). The change is logged with the model name escaped (CWE-117).
+async fn handle_v1_nexus_neuro_set(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<NeuroSetRequest>,
+) -> std::result::Result<Json<serde_json::Value>, ApiError> {
+    // SECURITY: same allow-list as every other model route; the name is only a map key here, never a path (CWE-20,
+    // CWE-22).
+    let clean = validate_model_name(&req.model)?;
+    let guard = state.engines.read().await;
+    let eng = guard
+        .get(&clean)
+        .ok_or_else(|| RuntimeError::InvalidInput("model is not loaded".into()))?
+        .clone();
+    drop(guard);
+    // Validate everything first, then apply.
+    let mode = match req.gate.as_deref() {
+        Some(t) => Some(crate::neuro_gate::ActivationGate::parse_mode(t)?),
+        None => None,
+    };
+    if let Some(Some(m)) = req.expert_mass {
+        if !(m.is_finite() && (crate::neuro_gate::MIN_EXPERT_MASS..=1.0).contains(&m)) {
+            return Err(RuntimeError::InvalidInput("expert mass must be between 0.5 and 1".into()).into());
+        }
+    }
+    if let Some(mode) = mode {
+        let mut g = eng.activation_gate();
+        g.mode = mode;
+        eng.set_activation_gate(g);
+    }
+    if let Some(mass) = req.expert_mass {
+        eng.set_expert_mass(mass)?;
+    }
+    // SECURITY: audit line; `{:?}` escapes control characters in the model name (CWE-117, NIST AU-3).
+    eprintln!(
+        "[nexus-runtime] audit: neuro settings changed for {:?}: gate {}, expert mass {:?}",
+        clean,
+        eng.activation_gate().mode.setting(),
+        eng.expert_mass()
+    );
+    Ok(Json(neuro_settings_json(&clean, &eng)))
+}
+
 
 async fn handle_v1_nexus_safeguards_toggle(
     State(state): State<Arc<RuntimeAppState>>,

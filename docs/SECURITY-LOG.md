@@ -11,6 +11,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** deny by default and fail secure (`SWM-D3`, NIST CM-7, SC-24); pinned keys (CWE-295, NIST IA-3); SSRF-style dialing limited (CWE-918, `SWM-SR-8`); resource limits (CWE-400, CWE-770); input allow-lists (CWE-20, CWE-22); least exposure (CWE-200, NIST AC-6); audit events (NIST AU-2). Accepted risk: strikes are forgotten on restart, so a liar can waste up to 64 MiB per strike per run.
 - **Verification:** `cargo test -p nexus-swarm`, `cargo test -p nexus-runtime --test swarm_routes`, `cargo test -p nexus-runtime --lib swarm_`: 81 of 81 passed; clippy clean on `nexus-swarm`; [`2026-12-01_090814Z_swarm_3a9fd15`](../HistoryTest/runs/2026-12-01_090814Z_swarm_3a9fd15/RUN.md).
 
+## 2026-12-01 — Neuro-Synaptic settings over HTTP and in the desktop (NNS-13)
+- **Type:** hardening (new management route designed fail-closed)
+- **CVE / CWE / advisory:** none; CWE-306, CWE-20, CWE-22, CWE-915, CWE-117, CWE-79
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/server.rs` (routes, management prefix `/v1/nexus/neuro/`), `neuro_gate.rs` (`GateMode::setting`), `claude-ui` (endpoints, types, mock, `RuntimeNeuro.tsx`, `lib/neuro.ts`), `claude-rust/core` (endpoints, methods, describe)
+- **What changed:** a token-guarded POST route changes a loaded model's activation gate and expert mass. It accepts only `model`, `gate` and `expert_mass` (unknown fields refused), checks the model name with the shared allow-list and looks it up among loaded engines only (no file is opened), parses the gate with the strict `NEXUS_NNS_GATE` grammar (the internal `calibrate` mode is not accepted), validates the mass, and only then applies both; the change is written to the log with the name escaped. The GET route returns numbers and setting text only. Both shells forward only the three keys; `neuroSet` is a sensitive action confirmed in a native dialog and audited. Neither route is in the P2P-AI profile allow-list.
+- **Why it is secure now:** management authentication (NIST AC-3, CWE-306), input validation before any change (NIST SI-10, CWE-20, `NNS-SR-2`), no path from request data (CWE-22), mass-assignment prevention (CWE-915), audit (NIST AU-2, AU-3, CWE-117), React text rendering only (CWE-79).
+- **Verification:** `tests/nns_server.rs` (refused without or with a wrong token; eight bad bodies change nothing), `claude-ui/tests/neuro.test.ts`; runtime 878 passed [`2026-12-01_090935Z_runtime-nns_babcc61`](../HistoryTest/runs/2026-12-01_090935Z_runtime-nns_babcc61/RUN.md), desktop 393 passed [`2026-12-01_090935Z_claude-ui_babcc61`](../HistoryTest/runs/2026-12-01_090935Z_claude-ui_babcc61/RUN.md).
+
 ## 2026-12-01 — Consent-gated discovery with verified adverts (SWM-7)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; socket2 0.6.5 checked on OSV 2026-12-01: no advisories. CWE-290, CWE-294, CWE-345, CWE-400, CWE-770

@@ -221,7 +221,7 @@ native run. "Depends" lists other tasks, `RCR-*` (Rubik's Cube plan) and `NRT-*`
 | `NNS-10` | Fast paths: prompt-lookup drafts in `speculative.rs`, fused hot-layer kernels. | `speculative.rs`, kernels | `RCR` cube folding (self-speculative) | Tokens/s with identical greedy output. | todo |
 | `NNS-11` | Video and streaming-audio delta reuse (patch-level, chunk-level) with measured tolerance. | `vision_input.rs`, `av.rs`, Mamba state | `NNS-4`, `NRT-5`, `NRT-8` | Quality versus saved compute on a fixed clip. | todo |
 | `NNS-12` | Plasticity research: three-factor Hebbian fast weights as a `.nxu` overlay, compared with LoRA (`NRT-9`). | `lora_overlay.rs`, new `neuro_plasticity.rs` | `NRT-9`, `NNS-6` | Held-out comparison archived; adopted only if it wins. | todo |
-| `NNS-13` | Desktop: show the gate level, measured speed/quality and the `.nxn` profile in the model settings next to the runtime / proxy choice. | `claude-ui` model settings | `NNS-1`, `NNS-6` | Desktop click-through run. | todo |
+| `NNS-13` | Desktop: show the gate level, measured speed/quality and the `.nxn` profile in the model settings next to the runtime / proxy choice. | `claude-ui` model settings | `NNS-1`, `NNS-6` | Desktop click-through run. | runtime routes and Speed tab done (section 7.10); click-through on a real desktop open |
 
 ### 7.1 First measurement (2026-11-30, Qwen2.5 0.5B Instruct Q8_0, native, 4 vCPU cloud)
 
@@ -453,6 +453,37 @@ so mass skips little. On both models the sparse expert copies hit the 6 GiB cap,
 kernel and gave no speed-up; `sdown=0.5` was 22 % faster on Qwen3-30B. Follow-ups: copies only for the experts a
 token stream actually uses, and a longer evaluation text. Two other local MoE models (Qwen3-Next, Qwen3.6-35B-A3B)
 were refused because the native runtime has no Gated DeltaNet layers yet.
+
+Longer text (1,024 tokens of the WikiText-2 test split, fetched by
+[`scripts/real/fetch_wikitext_eval.py`](../commands/fetch-wikitext-eval.md)). Granite 4.0 H Tiny, 4 vCPU cloud, run
+[`2026-12-01_085153Z_runtime-nns-moe-real_babcc61`](../../HistoryTest/runs/2026-12-01_085153Z_runtime-nns-moe-real_babcc61/RUN.md):
+
+| Expert mass | Perplexity | ms / token | Experts run (of 64) |
+|---|---|---|---|
+| off | 7.138 | 304 | 9.4 % |
+| 0.95 | 7.159 (+0.3 %) | 304 | 9.2 % |
+| 0.9 | 7.164 (+0.4 %) | 290 (-5 %) | 8.2 % |
+| 0.8 | 7.325 (+2.6 %) | 267 (-12 %) | 6.7 % |
+| 0.7 | 7.305 (+2.3 %) | 258 (-15 %) | 5.4 % |
+
+On the longer text the cost of `mass=0.8` drops from +5.8 % to +2.6 % on Granite. The same run on Qwen3-Coder-30B on
+the owner's PC measured only the baseline (perplexity 6.893, 1,257 ms/token) before Windows ran out of commit memory
+(a background process held about 81 GB), run
+[`2026-12-01_101500Z_runtime-nns-moe-pc_babcc61`](../../HistoryTest/runs/2026-12-01_101500Z_runtime-nns-moe-pc_babcc61/RUN.md)
+(partial). `mass=0.8` stays off by default until the Qwen3-30B rows are measured; the desktop Speed tab (7.10) names it
+as the measured choice.
+
+### 7.10 `NNS-13` desktop settings (2026-12-01)
+
+The runtime has two routes: `GET /v1/nexus/neuro` lists every loaded model's gate setting, expert mass, whether it is
+an MoE model, the installed `.nxn` profile summary and the bytes held by sparse weight copies; `POST
+/v1/nexus/neuro/set` (management token) changes one loaded model's gate and / or expert mass. Bad values are refused
+before anything changes, and the internal `calibrate` mode cannot be set. Changes last until the runtime restarts.
+The desktop shows them in Runtime → Speed (`claude-ui/src/views/RuntimeNeuro.tsx`); applying is a sensitive action
+with a native confirmation in the Rust shell. The routes are not part of the P2P-AI profile allow-list. Tests:
+[`2026-12-01_090935Z_runtime-nns_babcc61`](../../HistoryTest/runs/2026-12-01_090935Z_runtime-nns_babcc61/RUN.md),
+[`2026-12-01_090935Z_claude-ui_babcc61`](../../HistoryTest/runs/2026-12-01_090935Z_claude-ui_babcc61/RUN.md).
+Open: a click-through on a real desktop build with a loaded model.
 
 ## 8. Coordination
 
