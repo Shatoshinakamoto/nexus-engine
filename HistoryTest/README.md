@@ -159,10 +159,12 @@ runs.
 |---|---|---|---|---|
 | 2026-12-01 10:19:20 | runtime | `ab7940a` | pass | [Full nexus-runtime lib and bin tests with NT-06](runs/2026-12-01_101920Z_runtime_ab7940a/RUN.md) |
 | 2026-12-01 10:19:19 | dp | `ab7940a` | pass | [NT-06 DP tests, rerun after the test fix](runs/2026-12-01_101919Z_dp_ab7940a/RUN.md) |
+| 2026-12-01 10:17:14 | runtime-cube | `de9d944` | pass | [RCR-3 part 1: batched MoE and model variants, full runtime suite](runs/2026-12-01_101714Z_runtime-cube_de9d944/RUN.md) |
 | 2026-12-01 10:15:45 | runtime-mpi-image | `74f67ae` | pass | [Picture injected mid-answer: synthetic equality and real Gemma 3 4B](runs/2026-12-01_101545Z_runtime-mpi-image_74f67ae/RUN.md) |
 | 2026-12-01 10:15:00 | runtime-nns-moe-pc | `babcc61` | partial | [Qwen3-Coder-30B-A3B expert mass over 1,024 WikiText-2 tokens (PC)](runs/2026-12-01_101500Z_runtime-nns-moe-pc_babcc61/RUN.md) |
 | 2026-12-01 10:13:27 | dp | `04453c8` | fail | [NT-06 DP-SGD, accountant, passive privacy budget, dp_required verify](runs/2026-12-01_101327Z_dp_04453c8/RUN.md) |
 | 2026-12-01 10:13:09 | dp-accountant | `04453c8` | pass | [NT-06 RDP accountant vs Google dp-accounting 0.4.4 reference](runs/2026-12-01_101309Z_dp-accountant_04453c8/RUN.md) |
+| 2026-12-01 10:12:00 | runtime-cube | `de9d944` | pass | [RCR-3 real models: batched pass bit-identical, MoE tokens/s](runs/2026-12-01_101200Z_runtime-cube_de9d944/RUN.md) |
 | 2026-12-01 10:07:44 | swarm | `b4a28eb` | pass | [SWM-2 nexus-stuns static build runs unprivileged (UID 10001, no capabilities)](runs/2026-12-01_100744Z_swarm_b4a28eb/RUN.md) |
 | 2026-12-01 10:07:10 | swarm | `b4a28eb` | pass | [SWM-2 nexus-stuns: binary abuse tests, rendezvous mode, signed list, full nexus-swarm suite, clippy](runs/2026-12-01_100710Z_swarm_b4a28eb/RUN.md) |
 | 2026-12-01 10:03:19 | runtime-mpi-media | `2620250` | pass | [Media edits on real SD-Turbo, MusicGen small and Parler-TTS tiny](runs/2026-12-01_100319Z_runtime-mpi-media_2620250/RUN.md) |
