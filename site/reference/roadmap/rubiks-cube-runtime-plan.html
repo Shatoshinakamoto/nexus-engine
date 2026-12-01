@@ -329,7 +329,7 @@ first after local tests, and closes only with test evidence in <code>HistoryTest
 <td>Step 6</td>
 <td><code>claude-rust</code> / <code>claude-ui</code> settings and chat views, <code>server/desktop_routes.rs</code></td>
 <td>Click-through test on Windows and cloud.</td>
-<td>planned</td>
+<td>part 1 done (live session lanes, KV meter); settings open</td>
 </tr>
 <tr>
 <td><code>RCR-14</code></td>
@@ -370,10 +370,12 @@ first after local tests, and closes only with test evidence in <code>HistoryTest
 <li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>RCR-6: session checkpoints (<code>checkpoint</code>, <code>rollback</code>, <code>fork</code>), bit-identical continuation on attention, MoE, Mamba and hybrid models.</li>
 <li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>RCR-8: early-exit self-speculation (<code>SpecOptions::early_exit</code>), greedy output identical on Qwen 2.5 0.5B, Gemma 2 2B, Granite 3 MoE; acceptance up to 0.87 at exit 22/24, but no speed gain on CPU yet.</li>
 <li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>RCR-14: served-path benchmark (1/4/8/12 sessions, injection and undo latency, KV fragmentation) and slice axis 1/2/4/8 with auto-tune, cloud and PC.</li>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>RCR-2 follow-up: Granite 3 MoE ran 1.9x faster on the 8-slice ring than on the batched whole pass (cloud); check on the PC and larger MoE models, then wire the ring into serving for MoE or fix the batched MoE threading.</li>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>RCR-8: make verification cheaper than plain steps (batched verify of the draft through layers exit..L only, reusing the draft's lower-layer KV) so early exit can pay off.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>RCR-2 follow-up: Granite 3 MoE ran 1.9x faster on the 8-slice ring than on the batched whole pass; cause was serial expert work in the batched MoE pass. Experts now run on parallel threads: whole pass 15.7 to 28.7 tok/s, level with the ring, bit-identical.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>RCR-8: checked whether reusing the draft's lower layers in verification (verify only layers exit..L) would pay off. Not on these models: drafts accept only at deep exits (0.87 at 22/24 on Qwen, about 0 at half depth), and a deep-exit draft costs nearly a full step. Cost per round with exit 22/24 and 2 drafts: about 2.75 token-passes of drafting plus a short batched verify, for about 2.6 tokens kept, so at best break-even on CPU. A gain needs models trained for early exit (LayerSkip-style) or a GPU where batched verification is nearly free; parked until then.</li>
 <li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>RCR-6: undo over HTTP (<code>/v1/nexus/sessions/{id}/undo</code>, <code>nexus_rollback</code> stream notice) and inside the batching scheduler (checkpoints per request, KV rows returned).</li>
 <li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>RCR-6: undo in the desktop app and the middleware proxy (mid-prompt injection thread, PR #435).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>RCR-13 part 1: desktop <strong>Runtime &gt; Sessions</strong> tab: live session lanes (running of <code>max_running</code>), peak, finished, preempted, refused, injections, KV page use and fragmentation, polled from <code>/api/ps</code> every 2 s; the scheduler now reports <code>running</code> / <code>max_running</code> and zeroes its live gauges when idle. Parser checked against a real reply captured from <code>nexus-runtime serve</code>.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>RCR-13 part 2: cube settings (session cap, slice count, ring mode) in the runtime selector. Session cap is the only one serving reads today (<code>NEXUS_BATCH_MAX_RUNNING</code>); slice count and ring mode wait until serving uses the ring (section 3a says it should not on one CPU). Slice duty cycle waits for the same reason.</li>
 <li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>RCR-15: formats side proven by <code>directly_loaded_models_slice_like_compiled_ones</code> (GGUF and safetensors loaded directly slice bit-identically); Neuro-Synaptic thread confirmed 2026-12-01 that <code>.nxn</code> columns name half-open <code>[layer_start, layer_end)</code> ranges like <code>LayerSlice</code>, and its NNS-5 predicted mode falls back to dense for states with an adapter.</li>
 </ul>
 <h3 id="decisions-taken-owner-prefers-auto-decide-each-can-be-changed">Decisions taken (owner prefers auto-decide; each can be changed)</h3>
@@ -976,6 +978,18 @@ prefix pages are read-only (copy on write, existing).</li>
 <td>RCR-14</td>
 <td>Benchmark matrix: served path (Qwen 2.5 0.5B cloud 15.3 to 25.7 tok/s; Llama 3.2 1B PC 10.5 to 37.0 tok/s at 1 to 12 sessions), injection within 1-2 ticks, undo within about 1 tick, KV fragmentation about 14 %; whole pass fastest for dense models, 8-slice ring 1.9x faster for Granite 3 MoE. PC run found a one-bit corruption in an old model file (refused by the integrity check).</td>
 <td>cloud <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_153845Z_runtime-cube_a179ac3/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_153845Z_runtime-cube_a179ac3</code></a>; PC <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_153100Z_runtime-cube_a179ac3/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_153100Z_runtime-cube_a179ac3</code></a></td>
+</tr>
+<tr>
+<td>2026-12-01</td>
+<td>RCR-14 MoE</td>
+<td>Batched MoE experts on parallel threads (<code>SerialMatvecGuard</code> keeps each expert's matvecs on its thread): Granite 3 MoE whole pass 15.7 to 28.7 tok/s at 8 sessions, bit-identical, level with the 8-slice ring.</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_160040Z_runtime-cube_2d137b9/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_160040Z_runtime-cube_2d137b9</code></a>; full suite <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_160041Z_runtime-cube_2d137b9/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_160041Z_runtime-cube_2d137b9</code></a> (1097 passed, 0 failed)</td>
+</tr>
+<tr>
+<td>2026-12-01</td>
+<td>RCR-13 part 1</td>
+<td>Desktop Runtime &gt; Sessions tab (lanes, KV meter) on <code>/api/ps</code>; <code>running</code> / <code>max_running</code> gauges, zeroed when idle. Parser checked on a real reply (4 running, KV 20 of 4096 pages, then 0 when idle).</td>
+<td>live <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_161637Z_runtime-cube_76f0b7d/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_161637Z_runtime-cube_76f0b7d</code></a>; claude-ui <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_161614Z_claude-ui_76f0b7d/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_161614Z_claude-ui_76f0b7d</code></a> (224 passed); smoke <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_161645Z_claude-ui_76f0b7d/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_161645Z_claude-ui_76f0b7d</code></a> (225 passed); full suite <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_161610Z_runtime-cube_76f0b7d/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_161610Z_runtime-cube_76f0b7d</code></a> (1097 passed, 0 failed)</td>
 </tr>
 </tbody>
 </table></div>

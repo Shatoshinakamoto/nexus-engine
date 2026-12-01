@@ -12,6 +12,24 @@ This log records every security control, hardening change, vulnerability check, 
 - **Dependencies:** osv-scanner 2.3.1 and npm audit over `site/tools/package-lock.json` (127 packages), 2026-12-01: 0 known vulnerabilities. Example apps and scripts have no dependencies.
 - **Verification:** [`2026-12-01_155144Z_security-scan_4dd58e5`](../HistoryTest/runs/2026-12-01_155144Z_security-scan_4dd58e5/RUN.md), [`2026-12-01_155249Z_security-scan_4dd58e5`](../HistoryTest/runs/2026-12-01_155249Z_security-scan_4dd58e5/RUN.md) (one false positive on a script name), [`2026-12-01_154851Z_site_4dd58e5`](../HistoryTest/runs/2026-12-01_154851Z_site_4dd58e5/RUN.md) (check.mjs: 0 problems), [`2026-12-01_154742Z_site_4dd58e5`](../HistoryTest/runs/2026-12-01_154742Z_site_4dd58e5/RUN.md), [`2026-12-01_154839Z_site_4dd58e5`](../HistoryTest/runs/2026-12-01_154839Z_site_4dd58e5/RUN.md).
 
+## 2026-12-01 — Desktop Sessions tab reads runtime counters defensively (RCR-13)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-400, CWE-915, CWE-79
+- **Severity:** not applicable
+- **Affected:** `claude-ui/src/lib/sessions.ts`, `claude-ui/src/views/RuntimeSessions.tsx`, `crates/nexus-runtime/src/serving.rs` (two read-only gauges)
+- **What changed:** the desktop parses `/api/ps` through an allow-list of numeric fields: anything that is not a finite non-negative number becomes 0, unknown keys are ignored, the model list is capped at 64 rows and names at 200 characters, and text is rendered by React (escaped), never as HTML. The runtime adds counters only, no request content. While capturing the fixture, a symlinked model in the models folder was refused (`resolved model path escapes models_dir`), as designed.
+- **Why it is secure now:** input validation at the bridge boundary (CWE-20), bounded rendering (CWE-400), no mass assignment from replies (CWE-915), output encoding (CWE-79); symlink escape stays blocked (CWE-59).
+- **Verification:** `claude-ui/tests/sessions.test.ts` (hostile and real replies) in [`2026-12-01_161614Z_claude-ui_76f0b7d`](../HistoryTest/runs/2026-12-01_161614Z_claude-ui_76f0b7d/RUN.md); live capture [`2026-12-01_161637Z_runtime-cube_76f0b7d`](../HistoryTest/runs/2026-12-01_161637Z_runtime-cube_76f0b7d/RUN.md); full runtime suite [`2026-12-01_161610Z_runtime-cube_76f0b7d`](../HistoryTest/runs/2026-12-01_161610Z_runtime-cube_76f0b7d/RUN.md) (1097 passed, 0 failed).
+
+## 2026-12-01 — Parallel MoE experts with a bounded thread count
+- **Type:** hardening (performance change with bounds)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-400, CWE-362
+- **Severity:** not applicable
+- **Affected:** `crates/nexus-runtime/src/engine.rs` (`batch_moe_block`), `crates/nexus-runtime/src/lib.rs` (`SerialMatvecGuard`, `matvec_threads`)
+- **What changed:** experts of a batched MoE layer run on at most `matvec_threads()` scoped threads (itself capped at 16), and those threads run their matrix products unsharded, so the total thread count stays at the existing cap instead of multiplying. Scoped threads are joined before the layer returns; each writes only its own experts' outputs; a panicking worker becomes an error, not a crash.
+- **Why it is secure now:** bounded concurrency (CWE-400), no shared mutable state between workers (CWE-362), results unchanged (bit-identity tests).
+- **Verification:** `tests/cube_moe_batch.rs` incl. real Granite 3 MoE and Qwen; [`2026-12-01_160040Z_runtime-cube_2d137b9`](../HistoryTest/runs/2026-12-01_160040Z_runtime-cube_2d137b9/RUN.md); full suite [`2026-12-01_160041Z_runtime-cube_2d137b9`](../HistoryTest/runs/2026-12-01_160041Z_runtime-cube_2d137b9/RUN.md) (1097 passed, 0 failed).
+
 ## 2026-12-01 — Benchmark script without code splicing; integrity check caught a corrupted model (RCR-14)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (no new dependencies). CWE-78, CWE-94, CWE-20, CWE-354

@@ -447,6 +447,9 @@ pub struct BatchingStats {
     pub finished: AtomicU64,
     pub refused: AtomicU64,
     pub peak_running: AtomicU64,
+    /// RCR-13: requests being decoded or prefilled after the last tick, and the configured cap.
+    pub running: AtomicU64,
+    pub max_running: AtomicU64,
     /// Injections applied from callers' mailboxes (RCR-4).
     pub injected: AtomicU64,
     /// Logged injections re-applied after a recompute preemption (RCR-4).
@@ -493,6 +496,7 @@ impl BatchingStats {
         serde_json::json!({
             "admitted": g(&self.admitted), "preempted": g(&self.preempted), "finished": g(&self.finished),
             "refused": g(&self.refused), "peak_running": g(&self.peak_running),
+            "running": g(&self.running), "max_running": g(&self.max_running),
             "injected": g(&self.injected), "injections_replayed": g(&self.injections_replayed),
             "kv_pages_used": g(&self.kv_pages_used), "kv_pages_peak": g(&self.kv_pages_peak),
             "kv_pages_total": g(&self.kv_pages_total), "kv_tokens_held": g(&self.kv_tokens_held),
@@ -750,6 +754,7 @@ impl NexusEngine {
             BatchScheduler::new(cfg.batch_config(), cache).map_err(RuntimeError::InvalidInput)?;
         let (tx, rx) = channel::<Submission>();
         let stats = Arc::new(BatchingStats::default());
+        stats.max_running.store(cfg.max_running as u64, Ordering::Relaxed);
         let handle = BatchHandle {
             tx,
             next_id: AtomicU64::new(1),
@@ -780,6 +785,10 @@ fn scheduler_thread(
 ) {
     let mut pending: HashMap<String, Pending> = HashMap::new();
     loop {
+        // Idle: nothing runs and every sequence was released, so the live gauges read zero while waiting.
+        stats.running.store(0, Ordering::Relaxed);
+        stats.kv_pages_used.store(0, Ordering::Relaxed);
+        stats.kv_tokens_held.store(0, Ordering::Relaxed);
         // Idle: block without holding the engine so it can be dropped.
         let first = match rx.recv() {
             Ok(s) => s,
@@ -861,6 +870,7 @@ fn scheduler_thread(
             stats
                 .peak_running
                 .fetch_max(active.len() as u64, Ordering::Relaxed);
+            stats.running.store(active.len() as u64, Ordering::Relaxed);
             // RCR-14 telemetry: KV page use and fill after admission (cheap: one entry per running sequence).
             {
                 let kv = sched.cache_mut().stats();

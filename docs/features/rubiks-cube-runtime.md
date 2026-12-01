@@ -178,6 +178,15 @@ curl -s -X POST http://127.0.0.1:11434/v1/nexus/sessions/$SID/undo
 `benchmarks/cube_bench_report.sh` measures the served path and the slice axis and names the fastest slice count;
 results are in the [report](../reports/20261201-rubiks-cube-benchmarks.md).
 
+### Desktop Sessions tab (RCR-13 part 1)
+
+NEXUS Desktop has a **Runtime > Sessions** tab. Every 2 seconds it reads `/api/ps` through the proxy and shows, per
+loaded model, one lane per scheduler slot (busy or free), the peak, finished, preempted and refused counts, injections,
+and a KV page meter with fragmentation. `/api/ps` (`batching`) now also has `running` and `max_running`; the live
+gauges (`running`, `kv_pages_used`, `kv_tokens_held`) return to 0 when the scheduler goes idle, while peaks and totals
+stay. Models served without batching (or by Ollama) show a note instead of lanes. The parser (`claude-ui/src/lib/sessions.ts`)
+accepts only finite non-negative numbers, caps the list at 64 rows and model names at 200 characters.
+
 ### Cube folding: early-exit drafts (RCR-8)
 
 The model drafts its own next tokens with only its first layers and the shared LM head, then the full model checks
@@ -199,7 +208,7 @@ let spec = SpecOptions::early_exit(22, 2);   // exit layer (0 = 3/4 depth), toke
 - Measured (64 greedy tokens, 4 vCPU): output identical in all 18 runs. Acceptance at the deepest exit: Qwen 2.5
   0.5B 0.87 (exit 22/24), Gemma 2 2B 0.57 (24/26), Granite 3 MoE 0.42 (22/24); half-depth exits accept almost
   nothing. **No speed gain yet**: best case Qwen 10.56 vs 12.72 tok/s plain, because checking a draft here costs
-  as much as plain steps. It stays off by default; cheaper verification is a listed follow-up.
+  as much as plain steps. It stays off by default. Reusing the draft's lower layers in verification was analysed and would at best break even on these models, because only deep exits are accepted; a gain needs early-exit-trained models or a GPU (see the plan).
 - Evidence: [`2026-12-01_111818Z_runtime-cube_93bb610`](../../HistoryTest/runs/2026-12-01_111818Z_runtime-cube_93bb610/RUN.md).
 
 ### Per-session adapters (RCR-5)
@@ -378,6 +387,7 @@ unchanged by this feature.
 
 ## 8. Test evidence
 
+- Desktop Sessions tab (RCR-13 part 1): live capture [`2026-12-01_161637Z_runtime-cube_76f0b7d`](../../HistoryTest/runs/2026-12-01_161637Z_runtime-cube_76f0b7d/RUN.md); claude-ui [`2026-12-01_161614Z_claude-ui_76f0b7d`](../../HistoryTest/runs/2026-12-01_161614Z_claude-ui_76f0b7d/RUN.md) (224 passed, 0 failed); smoke [`2026-12-01_161645Z_claude-ui_76f0b7d`](../../HistoryTest/runs/2026-12-01_161645Z_claude-ui_76f0b7d/RUN.md) (225 passed, 0 failed); full runtime suite [`2026-12-01_161610Z_runtime-cube_76f0b7d`](../../HistoryTest/runs/2026-12-01_161610Z_runtime-cube_76f0b7d/RUN.md) (1097 passed, 0 failed).
 - KV telemetry, full runtime suite: [`2026-12-01_154408Z_runtime-cube_4187498`](../../HistoryTest/runs/2026-12-01_154408Z_runtime-cube_4187498/RUN.md) (1097 passed, 0 failed).
 - Benchmarks (RCR-14): [report](../reports/20261201-rubiks-cube-benchmarks.md); cloud [`2026-12-01_153845Z_runtime-cube_a179ac3`](../../HistoryTest/runs/2026-12-01_153845Z_runtime-cube_a179ac3/RUN.md), PC [`2026-12-01_153100Z_runtime-cube_a179ac3`](../../HistoryTest/runs/2026-12-01_153100Z_runtime-cube_a179ac3/RUN.md).
 - Undo (`tests/cube_undo.rs`: serial on dense, Mamba and hybrid; batched with siblings; dequeue, refusal, bound; HTTP 404s and undo URL; real Qwen 2.5 0.5B over HTTP): [`2026-12-01_150652Z_runtime-cube_0c08649`](../../HistoryTest/runs/2026-12-01_150652Z_runtime-cube_0c08649/RUN.md); full suite [`2026-12-01_150652Z_runtime-cube_0c08649-2`](../../HistoryTest/runs/2026-12-01_150652Z_runtime-cube_0c08649-2/RUN.md) (1062 passed, 0 failed); after merging main [`2026-12-01_151246Z_runtime-cube_e7aacc0`](../../HistoryTest/runs/2026-12-01_151246Z_runtime-cube_e7aacc0/RUN.md) (1067 passed, 0 failed).

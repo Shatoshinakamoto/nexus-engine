@@ -1,0 +1,11 @@
+id: 2026-12-01_161637Z_runtime-cube_76f0b7d
+verdict: pass
+verdict_reason: not recorded
+passed: 1
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 76f0b7ddaf8a488e678db5cb145a5bbe1694a968
+machine: cloud
