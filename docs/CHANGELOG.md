@@ -20,6 +20,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   [`2026-12-01_101412Z_runtime-nns-pred-real_c494395-2`](../HistoryTest/runs/2026-12-01_101412Z_runtime-nns-pred-real_c494395-2/RUN.md).
 
 
+## 2026-12-01 - Desktop click-through of mid-prompt injection (MPI-12)
+
+### Added
+- `claude-rust/core/examples/headless_bridge.rs`: test harness that runs the real desktop app core without a window and serves its one window command on loopback (INSECURE — DEV ONLY, throwaway data folder).
+- `claude-ui/tests/mpi-desktop-click.mjs`: drives the built UI against that harness and clicks **Add to answer** mid-reply ([run](../HistoryTest/runs/2026-12-01_103228Z_claude-ui-mpi-click_417301d/RUN.md)).
+
+### Fixed
+- The desktop shell never confirmed a live (native) injection: it waited for a `nexus_injected` line that only the proxy's restart mode sends. It now announces injections listed in the last line's `nexus_injections_applied`, once each, at most 64 per stream ([shell tests](../HistoryTest/runs/2026-12-01_103101Z_claude-rust_417301d/RUN.md)).
+
 ## 2026-12-01 - Differential privacy for training (NT-06)
 
 ### Added

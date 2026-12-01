@@ -1,0 +1,62 @@
+[
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_0cbf171df99b71f1",
+   "type": "meta",
+   "headers": {
+    "x-nexus-inject-mode": "native",
+    "x-nexus-prefix-hash": "0173c209f5825182425ce59e6be7e6f9b1287a2dc1f131e461706c1e69467b96",
+    "x-nexus-original-tokens": "203",
+    "x-nexus-packed-tokens": "558",
+    "x-nexus-tokens-saved": "0",
+    "x-nexus-vision-images-deduped": "0",
+    "x-nexus-execution-mode": "live"
+   }
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_0cbf171df99b71f1",
+   "type": "inject-ready",
+   "mode": "native"
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_0cbf171df99b71f1",
+   "type": "delta",
+   "content": "1 Hundred\n2 Twenty\n3 Thirty\n4 Forty\n5 Fifty\n6 Sixty\n7 Seventy\n8 Eighty\n"
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_0cbf171df99b71f1",
+   "type": "delta",
+   "content": "9 Ninety\n10 Hundred\n11 Hundred\n12 Hundred\n13 Hundred\n14 Hundred\n15 Hundred\n16 Hundred\n17 Hundred\n18 Hundred\n19 Ninety\n20 Hundred\n21 Hundred\n22 Hundred\n23 Hundred\n24 Hundred\n25 Hundred\n26 Hundred\n27 Hundred\n28 Hundred\n29 BANANA\n30 Hundred"
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_0cbf171df99b71f1",
+   "type": "injected",
+   "mode": "native"
+  }
+ },
+ {
+  "type": "chat",
+  "event": {
+   "streamId": "stream_0cbf171df99b71f1",
+   "type": "done",
+   "stats": {
+    "promptTokens": 618,
+    "completionTokens": 117,
+    "totalMs": 20289
+   }
+  }
+ }
+]

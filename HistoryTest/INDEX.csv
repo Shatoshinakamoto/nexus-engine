@@ -894,5 +894,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_101920Z_runtime_ab7940a,2026-12-01T10:19:20Z,runtime,ab7940a,claude/project-thread-ys5ujq,cloud container,pass,819,0,3,Full nexus-runtime lib and bin tests with NT-06
 2026-12-01_102231Z_runtime-nns_c199842,2026-12-01T10:22:31Z,runtime-nns,c199842,claude/project-thread-d4u7oq,cloud container,pass,895,0,6,NNS-5 runtime tests after merging main
 2026-12-01_102722Z_runtime-nns_ffbafc3,2026-12-01T10:27:22Z,runtime-nns,ffbafc3,414,cloud container,pass,895,0,6,NNS-5 runtime tests after merging main again (merge time)
+2026-12-01_103101Z_claude-rust_417301d,2026-12-01T10:31:01Z,claude-rust,417301d,claude/project-thread-i2euww,cloud container,pass,172,0,0,claude-rust core tests after the native-injection announcement (MPI-12)
 2026-12-01_103155Z_runtime-nns_cad580d,2026-12-01T10:31:55Z,runtime-nns,cad580d,414,cloud container,pass,901,0,6,NNS-5 runtime tests on main with PR #415 (batched gated FFN)
+2026-12-01_103228Z_claude-ui-mpi-click_417301d,2026-12-01T10:32:28Z,claude-ui-mpi-click,417301d,claude/project-thread-i2euww,cloud container,pass,,,,"Desktop click-through of mid-prompt injection (MPI-12), cloud"
 2026-12-01_103622Z_runtime-nns_c8c910d,2026-12-01T10:36:22Z,runtime-nns,c8c910d,414,cloud container,pass,838,0,3,NNS-5 tests on main with NT-06 (merge time)
