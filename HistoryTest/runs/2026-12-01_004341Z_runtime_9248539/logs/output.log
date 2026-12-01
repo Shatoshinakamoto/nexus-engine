@@ -1,0 +1,10 @@
+    Finished `release` profile [optimized] target(s) in 0.21s
+     Running tests/desktop_routes.rs (target/release/deps/desktop_routes-9c3b4d45364650b8)
+
+running 3 tests
+test grow_scan_lists_a_model_and_a_grow_job_publishes_a_deeper_one ... ok
+test updates_verify_against_a_model_and_an_aggregate_job_combines_them ... ok
+test lora_job_trains_inspects_and_installs_an_adapter_over_http ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
+

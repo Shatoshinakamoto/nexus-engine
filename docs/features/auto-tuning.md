@@ -98,8 +98,9 @@ No new crate: `serde` and `serde_json` (already in the workspace). CVE status: n
 - The norm-growth estimate takes the largest value seen, so it is cautious: one noisy run can keep the rate lower than
   needed. `passive tune --reset` clears it.
 - The tuner searches rate and rank; epochs, batch size and schedule stay as configured.
-- Passive training covers native MLP models today; LLM training uses the same tuner once the runtime trainer is wired
-  to it.
+- LLM training uses the same tuner through `nexus-runtime train-lora --lr auto` (profile per base SHA-256 under
+  `<config>/nexus/lora-tune/`; see [native training](native-training.md)). Three real runs on Qwen 2.5 0.5B are in
+  [`2026-12-01_003752Z_runtime-training_9248539`](../../HistoryTest/runs/2026-12-01_003752Z_runtime-training_9248539/RUN.md).
 
 ## 7. Troubleshooting
 

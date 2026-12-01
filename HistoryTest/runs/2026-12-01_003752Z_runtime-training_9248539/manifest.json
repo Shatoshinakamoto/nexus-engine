@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "106147d325999b4d2510ae88a02f1c8d291540d82efeabd2adc640431df555a7",
+   "size": 1840
+  },
+  "command.txt": {
+   "sha256": "3c8ddb6700e6d7a23ac31350a015ab1756d40121e59d2797d297c6928c54ed4f",
+   "size": 190
+  },
+  "environment.md": {
+   "sha256": "ef1186c33ffe21295e45a472f47f37809fb32ce0f033bcda51d360aa5ea90eab",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "1294f283221b52daa34223c432b43d5a6c0ad82a021412bc2f1c09599cd4a4a4",
+   "size": 1596
+  },
+  "results/summary.txt": {
+   "sha256": "4ee2c3252bcb7cb42763430223c9daf64ddb7a78364258fb28d8b865d79b6e04",
+   "size": 298
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ba3257cb18f5027ddd8016b42b1eb777df350de13a2990f2ee671e3505bff3ee",
+  "run_id": "2026-12-01_002858Z_auto-tune_fec8793"
+ },
+ "run": {
+  "area": "runtime-training",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "924853978fe1ff55988e14798b7aab063b6c12f1",
+  "count_unit": "",
+  "date_utc": "2026-12-01T00:37:52Z",
+  "dirty": false,
+  "duration_s": 162.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_003752Z_runtime-training_9248539",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build full native NEXUS runtime (train-lora --lr auto)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "train-lora --lr auto: three runs on Qwen 2.5 0.5B with one tuning profile",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

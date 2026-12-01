@@ -7,7 +7,7 @@ Train a LoRA adapter natively on a `.nexus` model and apply it at inference (`NR
 
 ```text
 nexus-runtime train-lora MODEL --data FILE.jsonl --out UPDATE.nxu [--eval FILE.jsonl] [--rank N] [--alpha A]
-                         [--lr LR] [--steps N] [--batch N] [--role ROLE]... [--seed N] [--key FILE]
+                         [--lr LR|auto] [--tune-profile FILE] [--steps N] [--batch N] [--role ROLE]... [--seed N] [--key FILE]
                          [--lifetime-hours H] [--sweep] [--max-resident-mb MB]
                          [--export-dtype bf16|f16|f32]
 nexus-runtime run MODEL --prompt TEXT [--chat] --adapter UPDATE.nxu [other run flags]
@@ -24,9 +24,10 @@ signing key. No network.
 | `--data` | path | required | JSONL, <= 16 MiB, <= 10,000 rows | Training rows `{"prompt": "...", "answer": "..."}` (exact fields). |
 | `--eval` | path | none | same format | Held-out rows; their mean loss is reported before and after. |
 | `--out` | path | required | must not exist | Signed `.nxu` update written here. |
-| `--rank` | integer | 8 | 1..=64 | LoRA rank `r`. |
-| `--alpha` | float | 16 | (0, 1024] | Scale: the update is `alpha / r * B A`. |
-| `--lr` | float | 0.001 | (0, 1] | AdamW learning rate (5e-4 was used in the archived run). |
+| `--rank` | integer | 8, or the tuner's choice with `--lr auto` | 1..=64 | LoRA rank `r`. A value given here is kept even with `--lr auto`. |
+| `--alpha` | float | 16, or the tuner's choice with `--lr auto` | (0, 1024] | Scale: the update is `alpha / r * B A`. A value given here is kept even with `--lr auto`. |
+| `--lr` | float or `auto` | 0.001 | (0, 1], or `auto` | AdamW learning rate (5e-4 was used in the archived run). `auto`: the per-model tuner ([auto-tuning](../features/auto-tuning.md)) picks the rate, and the rank and alpha unless given; each run is scored on the held-out set (`--eval`, else the first 8 training rows) and recorded in the model's profile, so the next run on the same model starts better. |
+| `--tune-profile` | path | `<config>/nexus/lora-tune/<base sha256>.json` | regular file, <= 256 KiB | Tuning profile for `--lr auto` (refused without it). Symlinks are refused; a profile for another base starts fresh. |
 | `--steps` | integer | 100 | 1..=100,000 | Optimiser steps. |
 | `--batch` | integer | 4 | 1..=64 | Examples per step, taken in file order with wrap-around. |
 | `--role` | string, repeatable | all the model has | `q_proj k_proj v_proj o_proj gate_proj up_proj down_proj`; DeepSeek also `q_a_proj q_b_proj kv_a_proj_with_mqa kv_b_proj shared.gate_proj shared.up_proj shared.down_proj` | Projections to adapt. A role a layer lacks is skipped there; if no layer has any requested role the command fails. Routed experts and routers are never adapted. |
@@ -56,8 +57,8 @@ norm cap (refused before writing). Keep the signing key private: anyone holding 
 
 `train-lora` prints progress to stderr (`step N loss X (T s)`) and one JSON report to stdout: `update_id`, `targets`,
 `rank`, `steps`, `first_loss`, `last_loss`, `eval_loss_before`, `eval_loss_after`, `max_rel_norm`, `bytes`,
-`seconds`, `export_dtype`, `mode` (`resident` / `swept`), `resident_estimate_mb`, `swept_estimate_mb`, `peak_heap_mb` (sampled heap,
-without the memory-mapped model file) and `peak_rss_mb` (includes mapped file pages). Exit code 0 on success, 1 on any refusal or error (fixed messages, no data echoed).
+`seconds`, `lr`, `alpha`, `export_dtype`, `mode` (`resident` / `swept`), `resident_estimate_mb`, `swept_estimate_mb`, `peak_heap_mb` (sampled heap,
+without the memory-mapped model file) and `peak_rss_mb` (includes mapped file pages). With `--lr auto` it adds `auto_tune`: `phase` (`probe` / `refine` / `exploit`), `earlier_runs`, `score_before`, `score_after`. Exit code 0 on success, 1 on any refusal or error (fixed messages, no data echoed).
 
 ## Examples
 
@@ -71,6 +72,9 @@ nexus-runtime train-lora qwen.nexus --data rows.jsonl --eval held.jsonl --out b.
 
 # A model bigger than RAM: keep the base weights under 6 GB (sweeps one layer at a time)
 nexus-runtime train-lora qwen2.5-7b.nexus --data rows.jsonl --out c.nxu --max-resident-mb 6000 --steps 10
+
+# Let the tuner choose the settings; run it again on the same model and it learns from the first run
+nexus-runtime train-lora qwen.nexus --data rows.jsonl --eval held.jsonl --out d.nxu --lr auto --steps 16
 
 # Use the adapter
 nexus-runtime run qwen.nexus --chat --prompt "Name the mascot of NEXUS." --adapter b.nxu
