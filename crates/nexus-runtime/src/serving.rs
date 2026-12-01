@@ -604,10 +604,14 @@ impl NexusEngine {
 
     /// Removes a library adapter; running requests keep their handle until they end.
     pub fn remove_library_adapter(&self, id: &str) -> bool {
-        self.adapter_library
+        let removed = self
+            .adapter_library
             .lock()
             .unwrap_or_else(|p| p.into_inner())
-            .remove(id)
+            .remove(id);
+        // RCR-5 part 3: its cached MLA merges leave with it.
+        self.forget_session_adapter(id);
+        removed
     }
 
     /// `(id, projections, bytes)` of every library adapter.

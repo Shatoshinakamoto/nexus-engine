@@ -1,0 +1,9 @@
+EXIT 0
+       off: ppl   13.792  agree 1.000   518.76 ms/tok  skipped 0.000
+ sffn=0.75: ppl   14.798  agree 0.910   464.25 ms/tok  skipped 0.250
+  sffn=0.6: ppl   15.891  agree 0.774   410.23 ms/tok  skipped 0.400
+ pred=0.75: ppl   14.373  agree 0.930   474.88 ms/tok  skipped 0.000
+  pred=0.6: ppl   16.068  agree 0.824   444.86 ms/tok  skipped 0.000
+  pred=0.5: ppl   18.011  agree 0.704   446.39 ms/tok  skipped 0.000
+
+[exited with code 0]

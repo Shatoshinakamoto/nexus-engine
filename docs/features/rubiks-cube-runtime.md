@@ -139,7 +139,8 @@ state.set_adapter(Some(other));                                            // ra
 
 - A session adapter replaces the engine-wide adapter (`set_adapter`) for that session only.
 - `linear`, the batched kernel (`linear_batch`), the gated down projection and the LM head add each item's own
-  correction; DeepSeek MLA merges the session adapter into `kv_b_proj` for that session (not cached).
+  correction; DeepSeek MLA merges the session adapter into `kv_b_proj` once per adapter digest and caches the
+  merge (RCR-5 part 3, own 1 GiB budget; adapters without a `.nxu` digest are merged per token, uncached).
 - Sessions with an adapter neither read from nor write to the prompt prefix cache.
 - The batching scheduler re-attaches the adapter when a preempted request is recomputed.
 
@@ -157,6 +158,8 @@ curl http://127.0.0.1:11434/v1/chat/completions -d '{"model": "qwen2.5-0.5b", "n
 - `GET /v1/nexus/adapters/library` lists each loaded model's adapters with their sizes; `POST
   /v1/nexus/adapters/library/remove` `{model, update_id}` removes one (running requests finish with it). These three
   are management routes (token, same-origin).
+- The Ollama-shaped `/api/chat` and `/api/generate` take the same `nexus_adapter` field, streamed or not
+  (RCR-5 part 3): `{"model": "qwen2.5-0.5b", "nexus_adapter": "<64 hex>", "messages": [...]}`. Run: [`2026-12-01_104002Z_runtime-cube_480e787`](../../HistoryTest/runs/2026-12-01_104002Z_runtime-cube_480e787/RUN.md) (1035 passed, 0 failed).
 - An unknown `nexus_adapter` is refused with 400, never ignored. Other requests on the model are unaffected; the
   engine-wide adapter (`POST /v1/nexus/adapters`) still works as before.
 - Inside the runtime the choice travels as a scoped request adapter (`adapter_library::RequestAdapterGuard`) that
@@ -173,6 +176,19 @@ curl http://127.0.0.1:11434/v1/chat/completions -d '{"model": "qwen2.5-0.5b", "n
   attention, residual and logit scales) and biased MLPs run every step of the token path inside the batch.
 - **Gate.** With the activation gate or adaptive expert count on, the FFN of each item runs the token block, so
   gated results no longer depend on whether a token arrived in a batch (before, batched prefill ignored the gate).
+
+**Image blocks in slices (part 2).** `embeddings_block_layers(hidden, start_pos, state, bidirectional, range)`
+runs an embedding block (an image's soft tokens) through one layer range, and `finish_embeddings_block` returns
+the logits after the last range. Consecutive ranges equal one `forward_embeddings_block`, causal or bidirectional,
+and leave the same state for the next token. Run: [`2026-12-01_102740Z_runtime-cube_3eebedb`](../../HistoryTest/runs/2026-12-01_102740Z_runtime-cube_3eebedb/RUN.md) (1028 passed, 0 failed).
+
+```rust
+let mut hidden = soft_tokens.clone();
+for s in &plan_layer_slices(&engine, 4)? {
+    engine.embeddings_block_layers(&mut hidden, pos, &mut state, true, s.layer_start..s.layer_end)?;
+}
+let logits = engine.finish_embeddings_block(&hidden, &mut state)?;
+```
 
 Real weights: Granite 3 MoE 1B, Gemma 2 2B and Qwen 2.5 0.5B give bit-identical logits batched and token by token.
 Granite 3 MoE on 4 vCPU, serial vs batched pass: 7.0 vs 12.6 tok/s at 4 sessions, 7.3 vs 22.0 at 16 (3.0x).
@@ -254,15 +270,16 @@ unchanged by this feature.
 ## 6. Limitations and known risks
 
 - No speed gain by itself (see the plan's honest notes); the scheduler and slice-swept serving bring the gains.
-- A DeepSeek MLA session with its own adapter re-reads and merges `kv_b_proj` on every token (no cache yet), so
-  it is slower than the engine-wide adapter on those models (RCR-5 part 2 adds a per-adapter cache).
-- `nexus_adapter` is on `/v1/chat/completions`; the Ollama-shaped `/api/chat` does not take it yet.
+- The MLA merge cache holds at most 1 GiB; past it, a DeepSeek MLA session with its own adapter re-merges
+  `kv_b_proj` per token (slower, same result). Merges of an adapter leave the cache when it leaves the library.
 - The library lives in memory and is emptied when the model unloads or the runtime restarts.
 - The session id is a bearer capability: anyone who reads the stream can inject. The server's normal access rules
   (loopback by default, the P2P profile's allow-list, which does not include this route) still apply.
 - Batched injection lands at the request's next step boundary as seen by the scheduler, which runs ahead of the
   caller's token callback; read `applied_at()` for the exact point.
-- Image-embedding blocks (`forward_embeddings_block`, vision prompts) do not have a layer-range form yet (RCR-3).
+- Expert-major MoE batching was measured in RAM. On a model mapped from disk and far larger than RAM (671B on
+  96 GB), batched prefill was slower than token by token in the native-runtime thread's run; set
+  `NEXUS_BATCHED_FORWARD=0` for such models until the profile is understood.
 - DeepSeek MLA models, SSM / hybrid models and GPU offload still run multi-item tiles item by item (no shared weight
   read). Dense, MoE, Gemma, Phi and Granite models batch (RCR-3).
 - With the Neuro-Synaptic gate on, batched prefill runs the FFN token by token (each token picks its own kept

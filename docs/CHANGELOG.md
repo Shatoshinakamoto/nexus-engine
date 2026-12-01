@@ -6,6 +6,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Predicted-neuron FFN modes (NNS-5)
+
+### Added
+- Gate modes `pred=<keep>` (the gate projection ranks FFN neurons; only the top neurons' `up_proj` rows and
+  `down_proj` columns run) and `lpred=<keep>` (research: a training-free rank-64 predictor picks them), new module
+  `crates/nexus-runtime/src/neuro_predictor.rs`. Off by default; dense FFN layers only. The desktop Speed tab offers
+  `pred`.
+
+### Evidence
+- Phi-4-mini: `pred=0.75` +4.2 % perplexity and 8.5 % faster, against +7.3 % and 10.5 % for `sffn=0.75`; Qwen2.5 0.5B:
+  no better than `sffn`; `lpred` much worse (negative). Plan section 7.11;
+  [`2026-12-01_101412Z_runtime-nns-pred-real_c494395-2`](../HistoryTest/runs/2026-12-01_101412Z_runtime-nns-pred-real_c494395-2/RUN.md).
+
+## 2026-12-01 - Rubik's Cube runtime: adapter per request on Ollama routes, MLA merge cache (RCR-5 part 3)
+
+### Added
+- `nexus_adapter` on `/api/chat` and `/api/generate` (streamed and not), the same verified library adapters as `/v1/chat/completions`; unknown ids get 400.
+- DeepSeek MLA sessions with a per-request adapter cache one merged `kv_b_proj` per adapter digest (own 1 GiB budget) instead of re-merging it every token; the merges leave with the adapter. `NexusEngine::session_adapter_cache_bytes`.
+- Evidence: [`2026-12-01_104002Z_runtime-cube_480e787`](../HistoryTest/runs/2026-12-01_104002Z_runtime-cube_480e787/RUN.md) (1035 passed, 0 failed).
+
 ## 2026-12-01 - Desktop click-through of mid-prompt injection (MPI-12)
 
 ### Added
@@ -26,6 +46,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 - Roadmap: NT-01, NT-03, NT-06 and NT-07 status brought up to date.
+
+## 2026-12-01 - Rubik's Cube runtime: image blocks through layer slices (RCR-3 part 2)
+
+### Added
+- `NexusEngine::embeddings_block_layers` (one layer range of an embedding block, such as an image's soft tokens) and `finish_embeddings_block` (logits after the last range). Consecutive ranges equal one `forward_embeddings_block`, causal or bidirectional; `forward_embeddings_block` now runs through them. Evidence: [`2026-12-01_102740Z_runtime-cube_3eebedb`](../HistoryTest/runs/2026-12-01_102740Z_runtime-cube_3eebedb/RUN.md) (1028 passed, 0 failed).
+
+### Changed
+- Rubik's Cube docs: expert-major MoE batching is measured in RAM only; on a model far larger than RAM, batched prefill was slower in the native-runtime thread's 671B run (profile pending).
+
 ## 2026-12-01 - `nexus-stuns`: NEXUS STUN server, rendezvous directory, signed server list (SWM-2)
 
 ### Added

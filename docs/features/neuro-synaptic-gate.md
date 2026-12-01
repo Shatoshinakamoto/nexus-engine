@@ -66,6 +66,7 @@ experts are not gated yet (`NNS-2`).
 |---|---|---|
 | Silent quality change | Off by default; turning it off restores the dense logits bit for bit (tested); changing the gate clears the prompt prefix cache. | `NNS-D3`, `NNS-SR-1` |
 | Hostile profile file | `GateProfile::from_json`: 1 MiB cap, `deny_unknown_fields`, version 1 only, at most 4096 layers, keeps in `0.05..=1`, no repeated layer; a profile only holds numbers, never names or paths. | CWE-20, CWE-400, CWE-915 |
+| RAM exhaustion by NNS-5 predictors | `lpred` predictors are built only when that mode is on, with checked sizes, at most 2^31 weights per matrix, and all of one model's predictors under 1 GiB; past the cap the layer runs dense. Non-finite weights are refused. | CWE-400, CWE-190, CWE-20 |
 | RAM exhaustion by input-major copies | Built only when `sdown` / `sffn` is on; each copy is capped at 2^31 elements with checked size arithmetic. | CWE-400, CWE-190 |
 | Bad settings | Allow-list grammar, range checks, 32-byte input cap; `parse_mode` returns a named error; an invalid `NEXUS_NNS_GATE` leaves the gate off with one warning. | CWE-20, CWE-400, `NNS-SR-2`, NIST SI-10 |
 | Out-of-bounds reads in kernels | Shape, byte length and the active-block list (strictly increasing, in range) are checked before any loop; AVX2 runs only after runtime detection. | CWE-125, CWE-787, CWE-190 |
@@ -94,7 +95,7 @@ Environment variables (read once when a model loads):
 
 | Variable | Values | Default | Effect |
 |---|---|---|---|
-| `NEXUS_NNS_GATE` | `off`, `keep=<f>`, `tau=<f>`, `ekeep=<f>`, `sdown=<f>`, `sffn=<f>` | `off` | Gate mode; invalid values leave it off. |
+| `NEXUS_NNS_GATE` | `off`, `profile`, `keep=<f>`, `tau=<f>`, `ekeep=<f>`, `sdown=<f>`, `sffn=<f>`, `pred=<f>`, `lpred=<f>` | `off` | Gate mode; invalid values leave it off. `pred` (NNS-5): the gate projection picks the neurons that run; `lpred`: a low-rank predictor picks them (research, measured worse). Dense FFN layers only; with an adapter active they run dense. |
 | `NEXUS_NNS_PROFILE` | `1` | unset | Records the block energy histogram on every dense FFN call. |
 
 Over HTTP and in the desktop (`NNS-13`): `GET /v1/nexus/neuro` returns `{"models":[{"model","gate","expert_mass",
@@ -180,3 +181,4 @@ No new third-party dependencies. Uses `nexus-ternary-kernels` and `nexus-ollama`
 - `NNS-1c` unit and synthetic tests on the merge head, 23 passed: [`2026-12-01_004410Z_runtime_e4a68cf`](../../HistoryTest/runs/2026-12-01_004410Z_runtime_e4a68cf/RUN.md).
 - `NNS-3` on 1,024 WikiText-2 tokens: Granite 4.0 H Tiny [`2026-12-01_085153Z_runtime-nns-moe-real_babcc61`](../../HistoryTest/runs/2026-12-01_085153Z_runtime-nns-moe-real_babcc61/RUN.md) (`mass=0.8` +2.6 %, 12 % faster); Qwen3-Coder-30B on the PC, baseline only (out of memory) [`2026-12-01_101500Z_runtime-nns-moe-pc_babcc61`](../../HistoryTest/runs/2026-12-01_101500Z_runtime-nns-moe-pc_babcc61/RUN.md).
 - `NNS-13` routes and desktop Speed tab: [`2026-12-01_090935Z_runtime-nns_babcc61`](../../HistoryTest/runs/2026-12-01_090935Z_runtime-nns_babcc61/RUN.md) (878 passed), [`2026-12-01_090935Z_claude-ui_babcc61`](../../HistoryTest/runs/2026-12-01_090935Z_claude-ui_babcc61/RUN.md) (393 passed).
+- `NNS-5` predicted neurons: Qwen2.5 0.5B low-rank [`2026-12-01_101411Z_runtime-nns-pred-real_c494395`](../../HistoryTest/runs/2026-12-01_101411Z_runtime-nns-pred-real_c494395/RUN.md), gate-guided [`2026-12-01_101412Z_runtime-nns-pred-real_c494395`](../../HistoryTest/runs/2026-12-01_101412Z_runtime-nns-pred-real_c494395/RUN.md), Phi-4-mini [`2026-12-01_101412Z_runtime-nns-pred-real_c494395-2`](../../HistoryTest/runs/2026-12-01_101412Z_runtime-nns-pred-real_c494395-2/RUN.md) (`pred=0.75` +4.2 %, 8.5 % faster). Plan section 7.11.

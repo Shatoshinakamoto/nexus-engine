@@ -1,0 +1,11 @@
+id: 2026-12-01_103622Z_runtime-nns_c8c910d
+verdict: pass
+verdict_reason: not recorded
+passed: 838
+failed: 0
+skipped: 3
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: c8c910d523207c6ff26fd04cbdc125c93a39d412
+machine: cloud
