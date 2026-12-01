@@ -880,3 +880,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_100319Z_runtime-mpi-media_2620250,2026-12-01T10:03:19Z,runtime-mpi-media,2620250,claude/project-thread-i2euww,cloud container,pass,4,0,,"Media edits on real SD-Turbo, MusicGen small and Parler-TTS tiny"
 2026-12-01_101500Z_runtime-nns-moe-pc_babcc61,2026-12-01T10:15:00Z,runtime-nns-moe-pc,babcc61,claude/project-thread-d4u7oq,user PC (Windows),partial,0,1,,"Qwen3-Coder-30B-A3B expert mass over 1,024 WikiText-2 tokens (PC)"
 2026-12-01_101545Z_runtime-mpi-image_74f67ae,2026-12-01T10:15:45Z,runtime-mpi-image,74f67ae,claude/project-thread-i2euww,cloud container,pass,3,0,0,Picture injected mid-answer: synthetic equality and real Gemma 3 4B
+2026-12-01_103101Z_claude-rust_417301d,2026-12-01T10:31:01Z,claude-rust,417301d,claude/project-thread-i2euww,cloud container,pass,172,0,0,claude-rust core tests after the native-injection announcement (MPI-12)
+2026-12-01_103228Z_claude-ui-mpi-click_417301d,2026-12-01T10:32:28Z,claude-ui-mpi-click,417301d,claude/project-thread-i2euww,cloud container,pass,,,,"Desktop click-through of mid-prompt injection (MPI-12), cloud"
