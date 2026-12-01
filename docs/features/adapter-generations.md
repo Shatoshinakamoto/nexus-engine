@@ -140,3 +140,6 @@ pinned. CVE status: no new dependency to check.
 - [`2026-12-01_104701Z_runtime_e620ac2`](../../HistoryTest/runs/2026-12-01_104701Z_runtime_e620ac2/RUN.md): all
   `nexus-runtime` lib and bin tests, plus `desktop_routes`, `cube_adapters`, `runtime_integration` and
   `adapter_generations_http`. 891 passed, 6 ignored.
+- [`2026-12-01_105156Z_generations_ae1388a`](../../HistoryTest/runs/2026-12-01_105156Z_generations_ae1388a/RUN.md): the
+  generations tests plus `cube_adapters` and `desktop_routes`, re-run after merging main (which changed adapter code
+  for RCR-5 part 3). All passed.

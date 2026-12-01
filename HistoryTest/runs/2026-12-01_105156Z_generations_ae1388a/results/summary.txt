@@ -1,0 +1,11 @@
+id: 2026-12-01_105156Z_generations_ae1388a
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 13
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 158.9
+commit: ae1388a5
+machine: cloud
