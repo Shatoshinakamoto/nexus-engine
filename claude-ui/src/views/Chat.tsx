@@ -13,7 +13,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../components/Icon";
 import { Badge, Button, CodeBlock, Dialog, Drawer, EmptyState, Field, Input, KeyValues, Select, Sparkline, Tabs, TextArea, fmtDuration, fmtNumber, fmtRelative } from "../components/ui";
 import { asLoad, useBridge } from "../lib/bridge-context";
-import { activeStream, conversationMarkdown, deleteConversation, newConversation, renameConversation, retryLast, sendMessage, setConversationModel } from "../lib/chat";
+import { activeStream, conversationMarkdown, deleteConversation, injectMessage, newConversation, renameConversation, retryLast, sendMessage, setConversationModel } from "../lib/chat";
 import { Markdown } from "../lib/markdown";
 import { setState, toast, useApp, useAsync, type ChatTurn } from "../lib/store";
 import { MAX_IMAGES_PER_MESSAGE, toPngAttachment, type AttachedImage } from "../lib/images";
@@ -230,6 +230,9 @@ export function ChatView() {
 
   const conv = conversations.find((c) => c.id === activeId) ?? null;
   const streaming = conv ? conv.turns.some((t) => t.streaming) : false;
+  // MPI-12: while a reply streams and accepts added messages, the composer adds to it instead of waiting.
+  const injectMode = conv?.turns.find((t) => t.streaming)?.injectMode ?? null;
+  const [injecting, setInjecting] = useState(false);
   const selectedModel = conv?.model ?? defaultModel;
   const visionCapable = VISION_RE.test(selectedModel);
 
@@ -269,8 +272,22 @@ export function ChatView() {
     textRef.current?.focus();
   }, [activeId]);
 
+  const addToAnswer = async () => {
+    const text = draft.trim();
+    if (!conv || !text || !injectMode || injecting) return;
+    setInjecting(true);
+    const err = await injectMessage(bridge, conv.id, text);
+    setInjecting(false);
+    if (err) toast("danger", "Message not added", err);
+    else setDraft("");
+  };
+
   const send = () => {
     const text = draft.trim();
+    if (streaming && injectMode && text) {
+      void addToAnswer();
+      return;
+    }
     if (!text || streaming) return;
     const id = conv?.id ?? newConversation(modelOptions[0]?.value || defaultModel);
     // The note keeps the chat history readable; the pictures themselves are sent as PNG (lib/images.ts).
@@ -508,6 +525,22 @@ export function ChatView() {
               </Button>
               <span className="small muted">Temperature {temperature} · {quickMode.replace(/_/g, " ")}</span>
               <span style={{ flex: 1 }} />
+              {streaming && injectMode ? (
+                <>
+                  <Badge tone={injectMode === "native" ? "ok" : "info"}>
+                    {injectMode === "native" ? "Adds live" : "Adds by restarting the reply"}
+                  </Badge>
+                  <Button
+                    variant="primary"
+                    icon="send"
+                    disabled={!draft.trim() || injecting}
+                    onClick={() => void addToAnswer()}
+                    title={injectMode === "native" ? "The model reads your message at its next step and continues" : "The upstream cannot take it live: the reply so far and your message are sent again"}
+                  >
+                    Add to answer
+                  </Button>
+                </>
+              ) : null}
               {streaming ? (
                 <Button icon="stop" onClick={stop}>
                   Stop

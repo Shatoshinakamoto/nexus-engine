@@ -94,6 +94,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Big-model slicing, dynamic slicing and sliced fusing (2026-11-29)](../features/big-model-slicing.md)
 - [Sweep modes and configurable retrieval (2026-11-30)](../features/sweep-modes.md)
 - [Rubik's Cube runtime: layer-slice lattice and cube scheduler (2026-11-30)](../features/rubiks-cube-runtime.md)
+- [Mid-prompt injection on every runtime, proxy and desktop (MPI, 2026-12-01)](../features/mid-prompt-injection.md)
 - [Neuro-Synaptic activation gate and profiler, NNS-0/NNS-1 (2026-11-30)](../features/neuro-synaptic-gate.md)
 - [Neuro-Synaptic exact reuse caches, NNS-4 (2026-12-01)](../features/neuro-synaptic-reuse-cache.md)
 - [Growth limits: parameter cap, storage cap, free-space floor (2026-11-30)](../features/growth-limits.md)

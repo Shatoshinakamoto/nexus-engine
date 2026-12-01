@@ -16,6 +16,9 @@
 //!    is ended (CWE-400).
 //!  - Stream ids come from the OS CSPRNG (64 bits) and are checked against a pattern on cancel (CWE-330, CWE-20).
 //!  - Error text from the proxy is cleaned and redacted before it is shown (CWE-209, CWE-532).
+//!  - Mid-prompt injection (MPI-12): a request may ask for `inject: true`; the proxy's 128-bit injection id is kept
+//!    here and never sent to the window (CWE-639, defence in depth); `chat.inject` checks the stream id pattern and
+//!    caps the text at 32 KiB before posting it to the proxy's fixed loopback route (CWE-20, CWE-400, CWE-918).
 //!
 //! Dependencies: tokio, crate::http, crate::stream (NDJSON decoder, header filter), crate::limits.
 
@@ -157,6 +160,12 @@ pub fn validate_chat_request(input: &Value) -> Result<Value, BridgeError> {
         num("num_ctx", 128.0, 1_048_576.0, true)?;
     }
     let mut body = json!({ "model": model, "messages": messages, "stream": true });
+    // MPI-12: ask the proxy to keep the stream open for mid-prompt injection (strict boolean, CWE-20).
+    match r.get("inject") {
+        None | Some(Value::Bool(false)) | Some(Value::Null) => {}
+        Some(Value::Bool(true)) => body["nexus_inject"] = Value::Bool(true),
+        Some(_) => return Err(bad("The chat request is malformed.".into())),
+    }
     if !options.is_empty() {
         body["options"] = Value::Object(options);
     }
@@ -211,6 +220,16 @@ impl Default for ChatLimits {
 struct Slot {
     ended: AtomicBool,
     abort: Mutex<Option<AbortHandle>>,
+    /// MPI-12: the proxy's injection session id (32 hex) once its first line arrived. Never sent to the window.
+    inject_id: Mutex<Option<String>>,
+}
+
+/// Largest injected text (bytes), the same cap as the proxy and runtime (`CWE-400`).
+pub const MAX_INJECT_BYTES: usize = 32 * 1024;
+
+/// True for a proxy injection id (32 lowercase hex characters).
+fn valid_inject_id(id: &str) -> bool {
+    id.len() == 32 && id.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
 fn stats_value(s: &ChunkStats) -> Value {
@@ -293,6 +312,7 @@ impl ChatStreams {
         let slot = Arc::new(Slot {
             ended: AtomicBool::new(false),
             abort: Mutex::new(None),
+            inject_id: Mutex::new(None),
         });
         map.insert(id.clone(), slot.clone());
         drop(map);
@@ -393,6 +413,21 @@ impl ChatStreams {
                     false,
                 );
                 return false;
+            }
+            // MPI-12: the proxy's first line of an injectable stream carries its session id and mode.
+            if let Some(Value::String(sid)) = obj.get("nexus_session") {
+                if valid_inject_id(sid) {
+                    *slot.inject_id.lock().unwrap_or_else(|e| e.into_inner()) = Some(sid.clone());
+                    let mode = match obj.get("nexus_inject_mode").and_then(Value::as_str) {
+                        Some("native") => "native",
+                        _ => "restart",
+                    };
+                    (self.emit)(json!({ "streamId": id, "type": "inject-ready", "mode": mode }));
+                }
+            }
+            if let Some(inj) = obj.get("nexus_injected") {
+                let mode = if inj.get("mode").and_then(Value::as_str) == Some("native") { "native" } else { "restart" };
+                (self.emit)(json!({ "streamId": id, "type": "injected", "mode": mode }));
             }
             let text = chunk_text(&obj);
             if !text.is_empty() {
@@ -501,6 +536,54 @@ impl ChatStreams {
             true,
         );
         Ok(())
+    }
+
+    /// Adds a user turn to a reply that is still streaming (MPI-12) through the proxy's
+    /// `POST /api/nexus/sessions/{id}/inject`. Returns `{ok: true, mode}` or `{ok: false, error}`.
+    ///
+    /// Security: the stream id must match the stream-id pattern and be open; the text must be 1..=32 KiB; the
+    /// proxy id never leaves the shell; the request goes only to the local proxy's fixed route (CWE-20, CWE-400,
+    /// CWE-639, CWE-918).
+    pub async fn inject(&self, stream_id: Option<&Value>, content: Option<&Value>) -> Value {
+        let refuse = |m: &str| json!({ "ok": false, "error": m });
+        let id = match stream_id {
+            Some(Value::String(s)) if STREAM_RE.is_match(s) => s.clone(),
+            _ => return refuse("Unknown stream."),
+        };
+        let text = match content {
+            Some(Value::String(t)) if !t.trim().is_empty() && t.len() <= MAX_INJECT_BYTES => t.clone(),
+            Some(Value::String(t)) if t.len() > MAX_INJECT_BYTES => {
+                return refuse("The added message is longer than 32 KiB.")
+            }
+            _ => return refuse("There is no message to add."),
+        };
+        let Some(slot) = self.map().get(&id).cloned() else {
+            return refuse("This reply has already finished.");
+        };
+        let Some(sid) = slot.inject_id.lock().unwrap_or_else(|e| e.into_inner()).clone() else {
+            return refuse("This reply cannot take an added message (it was not started for it, or it has not started yet).");
+        };
+        let path = format!("/api/nexus/sessions/{sid}/inject");
+        let mut req = HttpRequest::new(
+            (self.proxy_port)(),
+            "POST",
+            &path,
+            Some(json!({ "content": text, "as": "user_turn" })),
+        );
+        req.timeout = Duration::from_secs(30);
+        match crate::http::request(&req).await {
+            Ok(reply) if (200..300).contains(&reply.status) => {
+                let mode = serde_json::from_str::<Value>(&reply.text)
+                    .ok()
+                    .and_then(|v| v.get("mode").and_then(Value::as_str).map(str::to_string))
+                    .filter(|m| m == "native" || m == "restart")
+                    .unwrap_or_else(|| "restart".into());
+                json!({ "ok": true, "mode": mode })
+            }
+            Ok(reply) if reply.status == 404 => refuse("This reply has already finished."),
+            Ok(reply) => json!({ "ok": false, "error": reply_error(&reply).message }),
+            Err(e) => json!({ "ok": false, "error": e.message }),
+        }
     }
 
     /// Ends every stream (app quit).
@@ -649,6 +732,60 @@ mod tests {
         );
         assert_eq!(events[3]["stats"]["promptTokens"], 3);
         assert_eq!(chats.open(), 0);
+    }
+
+    /// MPI-12: an injectable stream keeps the proxy's id in the shell, tells the window it is ready, and
+    /// `chat.inject` posts a user turn to the proxy's fixed route.
+    #[tokio::test]
+    async fn inject_adds_a_user_turn_through_the_proxy_and_hides_its_id() {
+        const SID: &str = "00112233445566778899aabbccddeeff";
+        let (port, mut heads) = serve(|head| {
+            if head.starts_with("POST /api/nexus/sessions/") {
+                return crate::http::testserver::reply("202 Accepted", "application/json", "{\"mode\":\"native\",\"queued_tokens\":3}");
+            }
+            let mut parts = vec![b"HTTP/1.1 200 OK\r\ncontent-type: application/x-ndjson\r\nconnection: close\r\n\r\n".to_vec()];
+            parts.push(format!("{{\"message\":{{\"content\":\"\"}},\"done\":false,\"nexus_session\":\"{SID}\",\"nexus_inject_mode\":\"native\"}}\n").into_bytes());
+            for i in 0..60 {
+                parts.push(format!("{{\"message\":{{\"content\":\"{i} \"}}}}\n").into_bytes());
+            }
+            parts.push(b"{\"message\":{\"content\":\"\"},\"nexus_injected\":{\"mode\":\"native\"}}\n".to_vec());
+            parts.push(b"{\"done\":true}\n".to_vec());
+            parts
+        })
+        .await;
+        let (emit, seen) = collector();
+        let chats = ChatStreams::new(Arc::new(move || port), emit, ChatLimits::default());
+        let r = chats.start(&json!({"model": "m", "messages": [{"role": "user", "content": "hi"}], "inject": true}));
+        let sid = r["streamId"].as_str().unwrap().to_string();
+        // Wait for the ready event.
+        for _ in 0..200 {
+            if seen.lock().unwrap().iter().any(|e| e["type"] == "inject-ready") {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        let ready = seen.lock().unwrap().iter().find(|e| e["type"] == "inject-ready").cloned().expect("ready");
+        assert_eq!(ready["mode"], "native");
+        let out = chats.inject(Some(&json!(sid)), Some(&json!("stop now"))).await;
+        assert_eq!(out, json!({"ok": true, "mode": "native"}));
+        // Misuse is refused before anything is sent.
+        assert_eq!(chats.inject(Some(&json!("nope")), Some(&json!("x"))).await["ok"], false);
+        assert_eq!(chats.inject(Some(&json!(sid)), Some(&json!(" "))).await["ok"], false);
+        let big = "a".repeat(MAX_INJECT_BYTES + 1);
+        assert_eq!(chats.inject(Some(&json!(sid)), Some(&json!(big))).await["ok"], false);
+        let events = wait_done(&seen).await;
+        assert!(events.iter().any(|e| e["type"] == "injected"));
+        // SECURITY: the proxy's capability id never reaches the window (CWE-639).
+        assert!(!events.iter().any(|e| e.to_string().contains(SID)));
+        let start_head = heads.recv().await.unwrap();
+        assert!(start_head.contains("\"nexus_inject\":true"));
+        let inject_head = heads.recv().await.unwrap();
+        assert!(inject_head.starts_with(&format!("POST /api/nexus/sessions/{SID}/inject")));
+        assert!(inject_head.contains("\"as\":\"user_turn\"") && inject_head.contains("stop now"));
+        // After the end the stream is gone.
+        assert_eq!(chats.inject(Some(&json!(sid)), Some(&json!("x"))).await["ok"], false);
+        // A non-boolean flag is refused.
+        assert!(validate_chat_request(&json!({"model": "m", "messages": [{"role": "user", "content": "hi"}], "inject": "yes"})).is_err());
     }
 
     #[tokio::test]

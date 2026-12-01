@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Mid-prompt injection on more runtimes, the proxy and the desktop (MPI-1, MPI-5, MPI-11, MPI-12)
+
+### Added
+- User-turn injection for every structured chat template (Gemma 2/3, Gemma 4, Granite, GLM-4, Phi 3/4, Harmony, Codestral/Mistral, Llama 3.2, Qwen3-Coder), derived from each template's own renderer (`tokenizer.rs` `turn_injection_by_rendering`).
+- `"nexus_inject": true` on the runtime's `/api/chat` and `/api/generate` streams; injection in chats with pictures (`mid_prompt.rs`: `generate_injectable`, `generate_chat_images_injectable`).
+- `nexus-proxy`: `POST /api/nexus/sessions/{id}/inject` (alias `/v1/...`); `native` passthrough to the runtime and labelled `restart` (cancel and resume) for Ollama (`routes/inject.rs`).
+- Desktop: shell method `chat.inject`, events `inject-ready` / `injected`; chat **Add to answer** button with a mode badge.
+- Tests: `tests/mpi_inject_http.rs`, `tests/mpi_inject_real.rs`, tokenizer and proxy unit tests, shell test, UI bridge test. Feature page [`features/mid-prompt-injection.md`](features/mid-prompt-injection.md).
+
+### Fixed
+- Granite 4 (and any model sharing the Llama 3 pre-tokenizer without Llama 3 header tokens) got no user-turn injection: the Llama 3 branch returned early instead of falling through.
+
 ## 2026-12-01 - Reuse caches off by default (NNS-4 follow-up)
 
 ### Changed

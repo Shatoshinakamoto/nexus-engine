@@ -47,6 +47,8 @@ export interface ChatTurn extends ChatMessage {
   stats?: { promptTokens: number | null; completionTokens: number | null; totalMs: number | null } | null;
   error?: string | null;
   streaming?: boolean;
+  /** MPI-12: set while a streaming reply accepts added messages, and how it applies them. */
+  injectMode?: "native" | "restart" | null;
 }
 
 export interface Conversation {

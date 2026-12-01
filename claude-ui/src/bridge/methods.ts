@@ -23,6 +23,8 @@ export const BRIDGE_METHODS = [
   "runtime.call",
   "chat.start",
   "chat.cancel",
+  // Mid-prompt injection (MPI-12, 2026-12-01): add a user turn to a reply that is still streaming.
+  "chat.inject",
   "models.scan",
   "models.pull",
   "catalog.search",

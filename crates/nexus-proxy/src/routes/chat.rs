@@ -768,6 +768,14 @@ pub async fn api_chat_handler(
         })?;
 
     let is_streaming = obj.get("stream").and_then(Value::as_bool).unwrap_or(false);
+    // MPI-11: a streamed chat may ask to stay open for mid-prompt injection (routes/inject.rs). It needs a live
+    // upstream and a stream; anything else is refused instead of silently ignoring the flag (CWE-20).
+    let wants_inject = obj.get("nexus_inject").and_then(Value::as_bool).unwrap_or(false);
+    if wants_inject && (!is_streaming || state.config.mock_ollama) {
+        return Err(ProxyError::BadRequest(
+            "nexus_inject needs \"stream\": true and a live upstream".to_string(),
+        ));
+    }
     let session_id = obj
         .get("session_id")
         .and_then(Value::as_str)
@@ -850,6 +858,13 @@ pub async fn api_chat_handler(
         forward_obj.insert("messages".to_string(), Value::Array(forward_msgs));
         if let Some(ref filtered) = stage_tools.filtered_tools {
             forward_obj.insert("tools".to_string(), Value::Array(filtered.clone()));
+        }
+
+        if wants_inject {
+            // Native passthrough for runtime models, labelled cancel-and-resume ("restart") for Ollama (MPI-D2).
+            let mut response = crate::routes::inject::open_stream(&state, upstream, forward_obj);
+            attach_nexus_headers(response.headers_mut(), &telemetry);
+            return Ok(response);
         }
 
         let client_resp = state
@@ -1977,5 +1992,179 @@ mod tests {
         }
         rt.abort();
         ol.abort();
+    }
+
+    // ---- MPI-11: mid-prompt injection through the proxy ----------------------------------------------------------
+
+    async fn serve_app(app: Router) -> (String, tokio::task::JoinHandle<()>) {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        (url, tokio::spawn(async move { axum::serve(listener, app).await.unwrap() }))
+    }
+
+    /// A slow NDJSON stream of `lines`, one every 40 ms, then a done line.
+    fn slow_ndjson(lines: Vec<String>) -> Response {
+        let s = futures_util::stream::unfold(lines.into_iter(), |mut it| async move {
+            let next = it.next()?;
+            tokio::time::sleep(std::time::Duration::from_millis(40)).await;
+            Some((Ok::<_, std::io::Error>(next), it))
+        });
+        Response::new(Body::from_stream(s))
+    }
+
+    fn piece(text: &str) -> String {
+        format!("{}\n", json!({"model": "m", "message": {"role": "assistant", "content": text}, "done": false}))
+    }
+
+    /// Reads NDJSON values from a proxy response until `stop` says so or the stream ends.
+    async fn read_until(
+        body: &mut (impl futures_util::Stream<Item = Result<axum::body::Bytes, axum::Error>> + Unpin),
+        buf: &mut String,
+        seen: &mut Vec<Value>,
+        stop: impl Fn(&[Value]) -> bool,
+    ) {
+        use futures_util::StreamExt;
+        loop {
+            while let Some(pos) = buf.find('\n') {
+                let line: String = buf.drain(..=pos).collect();
+                if let Ok(v) = serde_json::from_str::<Value>(line.trim()) {
+                    seen.push(v);
+                }
+                if stop(seen) {
+                    return;
+                }
+            }
+            match body.next().await {
+                Some(Ok(b)) => buf.push_str(&String::from_utf8_lossy(&b)),
+                _ => return,
+            }
+        }
+    }
+
+    fn inject_body(content: &str) -> Json<crate::routes::inject::InjectBody> {
+        Json(serde_json::from_value(json!({"content": content})).unwrap())
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn inject_restart_mode_reprompts_ollama_with_the_partial_answer_and_the_new_turn() {
+        let seen_reqs: Arc<std::sync::Mutex<Vec<Value>>> = Arc::default();
+        let rec = Arc::clone(&seen_reqs);
+        let ollama = Router::new().route(
+            "/api/chat",
+            post(move |Json(body): Json<Value>| {
+                let rec = Arc::clone(&rec);
+                async move {
+                    rec.lock().unwrap().push(body.clone());
+                    let last = body["messages"].as_array().unwrap().last().unwrap().clone();
+                    let mut lines: Vec<String> = if last["content"] == "stop" {
+                        vec![piece("DONE")]
+                    } else {
+                        (1..=60).map(|i| piece(&format!("{i}, "))).collect()
+                    };
+                    lines.push(format!("{}\n", json!({"model": "m", "message": {"role": "assistant", "content": ""}, "done": true})));
+                    slow_ndjson(lines)
+                }
+            }),
+        );
+        let (ol_url, ol) = serve_app(ollama).await;
+        let mut st = test_state(false);
+        st.config.ollama_url = ol_url;
+        let req = json!({"model": "llama3.2", "messages": [{"role": "user", "content": "count"}], "stream": true, "nexus_inject": true});
+        let resp = api_chat_handler(State(st.clone()), Json(req)).await.unwrap();
+        assert_eq!(resp.headers()["x-nexus-inject-mode"], "restart");
+        let mut body = resp.into_body().into_data_stream();
+        let (mut buf, mut seen) = (String::new(), Vec::new());
+        read_until(&mut body, &mut buf, &mut seen, |v| v.len() >= 4).await;
+        let sid = seen[0]["nexus_session"].as_str().unwrap().to_string();
+        assert_eq!(seen[0]["nexus_inject_mode"], "restart");
+        // Raw text cannot be injected into a re-prompted upstream.
+        let text = crate::routes::inject::inject_handler(
+            State(st.clone()),
+            axum::extract::Path(sid.clone()),
+            Json(serde_json::from_value(json!({"content": "x", "as": "text"})).unwrap()),
+        )
+        .await;
+        assert_eq!(text.status(), StatusCode::BAD_REQUEST);
+        let r = crate::routes::inject::inject_handler(State(st.clone()), axum::extract::Path(sid.clone()), inject_body("stop")).await;
+        assert_eq!(r.status(), StatusCode::ACCEPTED);
+        read_until(&mut body, &mut buf, &mut seen, |_| false).await;
+        assert!(seen.iter().any(|v| v["nexus_injected"]["mode"] == "restart"), "{seen:?}");
+        let last = seen.last().unwrap();
+        assert_eq!(last["done"], true);
+        assert_eq!(last["nexus_injections_applied"].as_array().unwrap().len(), 1);
+        assert!(seen.iter().any(|v| v["message"]["content"] == "DONE"));
+        // The second upstream request carries the partial answer and the injected user turn.
+        let reqs = seen_reqs.lock().unwrap().clone();
+        assert_eq!(reqs.len(), 2);
+        let msgs = reqs[1]["messages"].as_array().unwrap();
+        let n = msgs.len();
+        assert_eq!(msgs[n - 1], json!({"role": "user", "content": "stop"}));
+        assert_eq!(msgs[n - 2]["role"], "assistant");
+        assert!(msgs[n - 2]["content"].as_str().unwrap().starts_with("1, "));
+        assert!(reqs[1].get("nexus_inject").is_none());
+        // The id closes with the stream.
+        let after = crate::routes::inject::inject_handler(State(st), axum::extract::Path(sid), inject_body("again")).await;
+        assert_eq!(after.status(), StatusCode::NOT_FOUND);
+        ol.abort();
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn inject_native_mode_relays_to_the_runtime_and_hides_its_session_id() {
+        const RSID: &str = "0123456789abcdef0123456789abcdef";
+        let calls: Arc<std::sync::Mutex<Vec<(String, Value)>>> = Arc::default();
+        let rec = Arc::clone(&calls);
+        let runtime = Router::new()
+            .route("/api/tags", axum::routing::get(|| async { Json(json!({"models": [{"name": "native-qwen"}]})) }))
+            .route(
+                "/api/chat",
+                post(|Json(body): Json<Value>| async move {
+                    assert_eq!(body["nexus_inject"], true);
+                    let mut lines = vec![format!("{}\n", json!({"model": "m", "done": false, "nexus_session": RSID, "nexus_inject_url": format!("/v1/nexus/sessions/{RSID}/inject"), "message": {"role": "assistant", "content": ""}}))];
+                    lines.extend((1..=30).map(|i| piece(&format!("{i}, "))));
+                    lines.push(format!("{}\n", json!({"model": "m", "done": true, "nexus_injections_applied": [3]})));
+                    slow_ndjson(lines)
+                }),
+            )
+            .route(
+                "/v1/nexus/sessions/:id/inject",
+                post(move |axum::extract::Path(id): axum::extract::Path<String>, Json(b): Json<Value>| {
+                    let rec = Arc::clone(&rec);
+                    async move {
+                        rec.lock().unwrap().push((id, b));
+                        (StatusCode::ACCEPTED, Json(json!({"queued_tokens": 7})))
+                    }
+                }),
+            );
+        let (rt_url, rt) = serve_app(runtime).await;
+        let mut st = test_state(false);
+        st.config.runtime_url = Some(rt_url);
+        let req = json!({"model": "native-qwen", "messages": [{"role": "user", "content": "count"}], "stream": true, "nexus_inject": true});
+        let resp = api_chat_handler(State(st.clone()), Json(req)).await.unwrap();
+        assert_eq!(resp.headers()["x-nexus-inject-mode"], "native");
+        let mut body = resp.into_body().into_data_stream();
+        let (mut buf, mut seen) = (String::new(), Vec::new());
+        read_until(&mut body, &mut buf, &mut seen, |v| v.len() >= 3).await;
+        let sid = seen[0]["nexus_session"].as_str().unwrap().to_string();
+        assert_ne!(sid, RSID);
+        let r = crate::routes::inject::inject_handler(State(st.clone()), axum::extract::Path(sid), inject_body("stop")).await;
+        assert_eq!(r.status(), StatusCode::ACCEPTED);
+        let v: Value = serde_json::from_slice(&axum::body::to_bytes(r.into_body(), 4096).await.unwrap()).unwrap();
+        assert_eq!(v["mode"], "native");
+        assert_eq!(v["queued_tokens"], 7);
+        read_until(&mut body, &mut buf, &mut seen, |_| false).await;
+        // SECURITY: the runtime's capability id never reaches the client (CWE-639).
+        assert!(!seen.iter().any(|v| v.to_string().contains(RSID)));
+        assert_eq!(seen.last().unwrap()["nexus_injections_applied"], json!([3]));
+        let c = calls.lock().unwrap().clone();
+        assert_eq!(c, vec![(RSID.to_string(), json!({"content": "stop", "as": "user_turn"}))]);
+        rt.abort();
+    }
+
+    #[tokio::test]
+    async fn inject_flag_needs_a_live_stream() {
+        for (mock, stream) in [(true, true), (false, false)] {
+            let req = json!({"model": "llama3.2", "messages": [{"role": "user", "content": "hi"}], "stream": stream, "nexus_inject": true});
+            assert!(api_chat_handler(State(test_state(mock)), Json(req)).await.is_err());
+        }
     }
 }
