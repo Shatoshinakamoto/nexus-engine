@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test -p nexus-swarm 2>&1 && cargo clippy -p nexus-swarm --all-targets 2>&1 | tail -1

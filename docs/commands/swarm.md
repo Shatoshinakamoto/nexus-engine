@@ -64,7 +64,7 @@ Only these keys can be changed here; other keys (limits, port, rendezvous list) 
 
 | Key | Values | Default | Security impact |
 |---|---|---|---|
-| `lan_listen` | `on` / `off` | `on` | Answers discovery on the local network only (once `SWM-7` lands). |
+| `lan_listen` | `on` / `off` | `on` | Listens for NEXUS adverts on the local network (receive only; announcing needs consent). |
 | `seed` | `on` / `off` | `on` | Uploads verified slices of models you allow, within your upload and disk limits. |
 | `share_nxn` | `on` / `off` | `off` | Shares `.nxn` neuro-synaptic containers. |
 | `share_nxu` | `on` / `off` | `off` | Shares signed `.nxu` training updates. |

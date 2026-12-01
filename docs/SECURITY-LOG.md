@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Consent-gated discovery with verified adverts (SWM-7)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; socket2 0.6.5 checked on OSV 2026-12-01: no advisories. CWE-290, CWE-294, CWE-345, CWE-400, CWE-770
+- **Severity:** not applicable (new feature)
+- **Affected:** `crates/nexus-swarm/src/discovery.rs` (new), `Cargo.toml` (socket2 pin)
+- **What changed:** LAN listening is receive-only and on by default; announcing (multicast TTL 1), registering with a rendezvous and answering directory requests need consent and stop under the kill switch; every advert from the LAN, a rendezvous or a peer is verified and replay-checked per node; a rendezvous accepts only a node's own advert; LAN packets only from non-public sources with size and rate caps; capped peer table and lookup answers; the advert counter is saved before use and never goes back.
+- **Why it is secure now:** deny by default for anything sent (SWM-D3, NIST AC-3, CM-7); directories are not trust anchors (SWM-SR-8); anti-replay (CWE-294); resource limits (SWM-SR-9, CWE-770). Accepted risk: a rendezvous learns swarm membership (adverts are public to peers after consent); users can run their own.
+- **Verification:** `cargo test -p nexus-swarm`: 66 of 66 passed; [`2026-12-01_083419Z_swarm_8f251da`](../HistoryTest/runs/2026-12-01_083419Z_swarm_8f251da/RUN.md). Fuzzing `fuzz_swarm_directory`: 47,353,629 inputs in 300 s, clean; [`2026-12-01_084304Z_swarm_8f251da`](../HistoryTest/runs/2026-12-01_084304Z_swarm_8f251da/RUN.md).
+
 ## 2026-12-01 — Content-verified slice exchange (SWM-8)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-345, CWE-494, CWE-20, CWE-22, CWE-125, CWE-190, CWE-367, CWE-400, CWE-732, CWE-770

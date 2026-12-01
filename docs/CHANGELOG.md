@@ -6,6 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Swarm discovery: LAN multicast, rendezvous and peer exchange (SWM-7)
+
+### Added
+- `nexus_swarm::discovery`: LAN multicast discovery (`239.255.78.83:37478`, TTL 1; listen always, announce after
+  consent), `PeerTable` of verified adverts, `Directory` for rendezvous (`register`, own advert only) and peer
+  exchange (`lookup`), `SeqCounter` (advert numbers survive restarts), `serve_node_session` (routes exchange and
+  directory requests).
+- Fuzz target `fuzz_swarm_directory` (8 seeds from `examples/directory_seeds.rs`).
+- Workspace pin `socket2 =0.6.5` (already in Cargo.lock).
+
+### Changed
+- `lan_listen` documentation now names the multicast group and port.
+
+### Evidence
+- [`2026-12-01_083419Z_swarm_8f251da`](../HistoryTest/runs/2026-12-01_083419Z_swarm_8f251da/RUN.md): 66 of 66 tests, including real LAN multicast on the test host.
+- [`2026-12-01_084304Z_swarm_8f251da`](../HistoryTest/runs/2026-12-01_084304Z_swarm_8f251da/RUN.md): `fuzz_swarm_directory`, 47.4 million inputs, clean.
+
 ## 2026-12-01 - Swarm slice exchange: verified, resumable multi-peer downloads (SWM-8)
 
 ### Added

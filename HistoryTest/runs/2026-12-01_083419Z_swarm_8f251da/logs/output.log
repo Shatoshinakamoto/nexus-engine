@@ -1,0 +1,111 @@
+   Compiling nexus-swarm v0.1.0 (/home/user/nexus-engine/crates/nexus-swarm)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.39s
+     Running unittests src/lib.rs (target/debug/deps/nexus_swarm-f86c85a277baaf97)
+
+running 45 tests
+test addr::tests::buckets_by_prefix ... ok
+test addr::tests::classifies_reserved_and_public ... ok
+test addr::tests::redaction_keeps_no_address_bits ... ok
+test advert::tests::time_rules ... ok
+test advert::tests::build_verify_and_filter_by_switches ... ok
+test advert::tests::foreign_network_and_mismatched_node_are_refused ... ok
+test advert::tests::book_refuses_replays_and_caps_size ... ok
+test capability::tests::default_denies_everything ... ok
+test capability::tests::scopes_and_switches ... ok
+test capability::tests::names_round_trip_and_unknowns_are_refused ... ok
+test discovery::tests::wire_helpers_are_strict ... ok
+test envelope::tests::canonical_form_is_sorted_and_strict ... ok
+test envelope::tests::seal_and_open_round_trip_and_tamper ... ok
+test envelope::tests::signatures_from_other_domains_never_verify ... ok
+test discovery::tests::seq_counter_only_goes_up ... ok
+test exchange::tests::pieces_map_slice_offsets_to_files ... ok
+test exchange::tests::requests_round_trip_and_bad_ones_are_refused ... ok
+test frame::tests::round_trips_and_compresses_only_when_smaller ... ok
+test identity::tests::signs_and_verifies ... ok
+test discovery::tests::table_verifies_replays_and_caps ... ok
+test manifest::tests::build_refuses_bad_ranges ... ok
+test identity::tests::creates_once_and_reloads_the_same_key ... ok
+test manifest::tests::decode_refuses_malformed ... ok
+test manifest::tests::covers_every_byte_and_round_trips ... ok
+test manifest::tests::have_maps_and_rarest_first ... ok
+test manifest::tests::swarm_id_is_stable_and_content_bound ... ok
+test responder::tests::answers_a_binding_request_with_the_source ... ok
+test responder::tests::drops_reserved_sources_in_public_mode_only ... ok
+test responder::tests::drops_responses_indications_garbage_and_oversize ... ok
+test responder::tests::global_limit_and_table_cap_fail_closed ... ok
+test responder::tests::minimal_request_gets_a_bounded_answer ... ok
+test settings::tests::defaults_are_off_and_missing_file_is_default ... ok
+test responder::tests::rate_limits_per_prefix_and_refills ... ok
+test settings::tests::enabling_needs_current_consent ... ok
+test settings::tests::validation_rules ... ok
+test settings::tests::kill_switch_overrides_everything ... ok
+test stun::tests::build_and_parse_round_trip ... ok
+test stun::tests::decodes_error_code ... ok
+test stun::tests::crc32_check_value ... ok
+test stun::tests::refuses_malformed_input ... ok
+test stun::tests::rfc5769_request_vector ... ok
+test stun::tests::rfc5769_response_vectors ... ok
+test transport::tests::spki_round_trip_and_strict_parse ... ok
+test settings::tests::save_load_round_trip_and_fail_closed ... ok
+test frame::tests::refuses_bombs_and_bad_frames ... ok
+
+test result: ok. 45 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+     Running tests/discovery_lab.rs (target/debug/deps/discovery_lab-4265f9bf6ebb16b1)
+
+running 4 tests
+test a_directory_cannot_invent_or_alter_peers ... ok
+test rendezvous_introduces_two_nodes_and_refuses_forgeries ... ok
+test nodes_find_each_other_on_the_lan_and_connect ... ok
+test no_announcing_without_consent ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.20s
+
+     Running tests/exchange_lab.rs (target/debug/deps/exchange_lab-69b566bb1ef02f6d)
+
+running 5 tests
+test download_options_are_checked ... ok
+test a_download_resumes_and_fetches_only_what_is_missing ... ok
+test the_server_refuses_bad_unauthorized_and_over_cap_requests ... ok
+test completes_from_two_peers_one_partial ... ok
+test a_lying_peer_is_caught_banned_and_its_slices_refetched ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.84s
+
+     Running tests/stun_loopback.rs (target/debug/deps/stun_loopback-574eccbff0da9b7d)
+
+running 6 tests
+test client_learns_its_address_from_the_nexus_responder ... ok
+test private_servers_are_refused_outside_lab_mode ... ok
+test two_responders_classify_the_mapping ... ok
+test retransmits_after_a_lost_request ... ok
+test public_mode_responder_ignores_loopback_clients ... ok
+test forged_answers_are_ignored_and_the_query_times_out ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.70s
+
+     Running tests/transport_kill.rs (target/debug/deps/transport_kill-cf553956aa981eec)
+
+running 1 test
+test kill_switch_closes_sessions_and_blocks_new_endpoints ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/transport_lab.rs (target/debug/deps/transport_lab-ee6ec3226973e907)
+
+running 5 tests
+test no_endpoint_without_consent_and_message_caps_hold ... ok
+test simultaneous_punch_through_nats_connects_both_ways ... ok
+test wrong_key_untrusted_caller_and_private_addresses_are_refused ... ok
+test mutual_auth_and_compressed_round_trip ... ok
+test one_sided_dial_through_nats_times_out ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.01s
+
+   Doc-tests nexus_swarm
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.22s
