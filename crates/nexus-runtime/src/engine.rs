@@ -3409,6 +3409,15 @@ impl<'e> GenSession<'e> {
         self.done
     }
 
+    /// Ends the session now with finish reason `"cancelled"` (a no-op once it has ended). `finish` then returns
+    /// the tokens produced so far.
+    pub fn cancel(&mut self) {
+        if !self.done {
+            self.finish_reason = "cancelled".to_string();
+            self.done = true;
+        }
+    }
+
     /// True while prompt tokens remain to be prefilled.
     pub fn needs_prefill(&self) -> bool {
         self.prefill_pos < self.prompt_ids.len()
