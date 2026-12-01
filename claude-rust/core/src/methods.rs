@@ -109,7 +109,7 @@ pub const PROXY_ACTIONS: [&str; 30] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 89] = [
+pub const RUNTIME_ACTIONS: [&str; 90] = [
     "health",
     "models",
     "safeguardsGet",
@@ -224,7 +224,7 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 8] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 31] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 32] = [
     "safeguardsToggle",
     "safeguardsProfile",
     "governorSet",
