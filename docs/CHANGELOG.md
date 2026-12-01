@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Neuro-Synaptic gate in MoE experts, `.nxn` auto-loading, recovery at scale (NNS-2, NNS-6, NNS-1e)
+
+### Added
+- `NEXUS_NNS_NXN` (`off` default, `auto` = `<model file>.nxn`, or a path) and `NEXUS_NNS_NXN_TRUST`: load a signed `.nxn` profile with a `.nexus` / `.nxm` model; refusals only warn and the gate stays off. `NexusEngine::gate_profile()`. `nxn::autoload_path`, `parse_trust_list`, `read_capped`, `autoload_trusted_keys`.
+- `sffn` / `sdown` / `ekeep` / profile keeps now apply inside MoE routed experts and the shared expert (`run_sparse_moe_block`).
+- `tests/nns_moe.rs` (synthetic MoE gating, real-model table with `NEXUS_NNS_MOE_MODEL`); `real_model_corpus_recovery` in `tests/nns_recover.rs` (`NEXUS_NNS_CORPUS`, `NEXUS_NNS_TOKENS`, `NEXUS_NNS_RANK`, `NEXUS_NNS_CHECKPOINTS`).
+
+### Changed
+- Sparse (input-major) weight copies are capped at 6 GiB per engine (`neuro_gate::MAX_INPUT_MAJOR_CACHE_BYTES`); past the cap the dense kernel runs on the sparsified input.
+
+### Evidence
+- Granite 4.0 H Tiny: `sffn=0.5` +4.7 % perplexity, almost no speed-up [`2026-12-01_062424Z_runtime-nns-moe-real_57c1a4d`](../HistoryTest/runs/2026-12-01_062424Z_runtime-nns-moe-real_57c1a4d/RUN.md). WikiText distillation plateaus at 16 to 61 % recovery [`2026-12-01_061444Z_runtime-nns-recover-real_57c1a4d`](../HistoryTest/runs/2026-12-01_061444Z_runtime-nns-recover-real_57c1a4d/RUN.md). Tests [`2026-12-01_062424Z_runtime-nns_57c1a4d`](../HistoryTest/runs/2026-12-01_062424Z_runtime-nns_57c1a4d/RUN.md). NNS-7 marked blocked on NRT-7 (plan).
+
 ## 2026-12-01 - Sparsity-aware recovery training for the Neuro-Synaptic gate (NNS-1d)
 
 ### Added

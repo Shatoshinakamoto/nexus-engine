@@ -1,0 +1,74 @@
+{
+ "status": "stopped by the 2-hour background limit at window 875 of 1171",
+ "held_out": [
+  "passage1",
+  "passage2",
+  "corpus_tail_a",
+  "corpus_tail_b"
+ ],
+ "rows": [
+  {
+   "setting": "dense",
+   "ppl": [
+    19.65,
+    28.903,
+    23.292,
+    43.576
+   ]
+  },
+  {
+   "setting": "sffn=0.5",
+   "ppl": [
+    29.497,
+    39.475,
+    38.859,
+    80.883
+   ]
+  },
+  {
+   "setting": "gated + adapter @37504",
+   "ppl": [
+    28.681,
+    40.935,
+    37.002,
+    74.484
+   ]
+  },
+  {
+   "setting": "dense + adapter @37504",
+   "ppl": [
+    20.332,
+    31.902,
+    26.548,
+    50.523
+   ]
+  },
+  {
+   "setting": "gated + adapter @75008",
+   "ppl": [
+    23.535,
+    34.96,
+    36.382,
+    69.929
+   ]
+  },
+  {
+   "setting": "dense + adapter @75008",
+   "ppl": [
+    19.931,
+    30.822,
+    26.073,
+    48.769
+   ]
+  },
+  {
+   "setting": "gated + adapter @112512",
+   "ppl": [
+    25.599,
+    36.506,
+    39.115,
+    68.737
+   ]
+  }
+ ]
+}

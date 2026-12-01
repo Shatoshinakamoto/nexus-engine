@@ -833,3 +833,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_034050Z_runtime_b37e691,2026-12-01T03:40:50Z,runtime,b37e691,,cloud container,pass,976,0,6,nexus-runtime full test suite on the OGEC-3 branch
 2026-12-01_034353Z_runtime-nns-recover_02c9b39,2026-12-01T03:43:53Z,runtime-nns-recover,02c9b39,,cloud container,pass,5,0,0,NNS-1d and NNS-6 synthetic tests on the merge head
 2026-12-01_040218Z_runtime-nns-recover_02e902f,2026-12-01T04:02:18Z,runtime-nns-recover,02e902f,,cloud container,pass,5,0,0,NNS-1d and NNS-6 synthetic tests on the second merge head
+2026-12-01_061444Z_runtime-nns-recover-real_57c1a4d,2026-12-01T06:14:44Z,runtime-nns-recover-real,57c1a4d,,cloud container,partial,,,,"NNS-1e: top-64 distillation on WikiText-2, Qwen2.5 0.5B sffn=0.5 (stopped at 112k of 150k tokens)"
+2026-12-01_062424Z_runtime-nns-moe-real_57c1a4d,2026-12-01T06:24:24Z,runtime-nns-moe-real,57c1a4d,,cloud container,partial,,,,NNS-2: sffn / sdown gate inside MoE experts on Granite 4.0 H Tiny (Q8_0)
+2026-12-01_062424Z_runtime-nns_57c1a4d,2026-12-01T06:24:24Z,runtime-nns,57c1a4d,,cloud container,pass,21,0,0,"Synthetic tests: MoE gating, .nxn auto-loading, nxn unit tests, recovery tests"

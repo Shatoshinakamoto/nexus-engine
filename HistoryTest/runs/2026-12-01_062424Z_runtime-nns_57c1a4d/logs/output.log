@@ -1,0 +1,60 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 2.63s
+     Running tests/nns_moe.rs (target/release/deps/nns_moe-64664e46861b5a7c)
+
+running 3 tests
+SKIPPED: NEXUS_NNS_MOE_MODEL is not set
+test real_moe_model_gate_table ... ok
+moe-safetensors SparseFfn(0.5): rel diff 0.2548, copies 91392 bytes
+moe-safetensors SparseDown(0.5): rel diff 0.0591, copies 91392 bytes
+packed-moe SparseFfn(0.5): rel diff 0.4752, copies 156672 bytes
+test sffn_and_sdown_gate_moe_experts_with_separate_expert_tensors ... ok
+packed-moe SparseDown(0.5): rel diff 0.3095, copies 156672 bytes
+test sffn_and_sdown_gate_packed_moe_experts ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/nns_nxn.rs (target/release/deps/nns_nxn-e88098776ec3580a)
+
+running 3 tests
+[nexus-runtime] loaded .nxn profile '/home/user/nexus-engine/target/tmp/nxn_auto_26366/m.nexus.nxn' (signer 6db58a29cb867dd2, suggested sffn=0.7); the gate stays off until set
+[nexus-runtime] warning: .nxn profile '/home/user/nexus-engine/target/tmp/nxn_auto_26366/m.nexus.nxn' not loaded: Security violation: nxn-section-digest
+[nexus-runtime] warning: .nxn profile '/home/user/nexus-engine/target/tmp/nxn_auto_26366/m.nexus.nxn' not loaded: Security violation: nxn-key-not-trusted
+test sidecar_autoload_installs_a_trusted_profile_and_skips_a_tampered_one ... ok
+test profile_model_restores_the_gate_and_suggests_a_valid_level ... ok
+test signed_profile_round_trips_binds_to_its_model_and_leaves_the_gate_off ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/nns_recover.rs (target/release/deps/nns_recover-96e8353edfb277cc)
+
+running 4 tests
+SKIPPED: NEXUS_NNS_MODEL and NEXUS_NNS_CORPUS are not both set
+test real_model_corpus_recovery ... ok
+SKIPPED: NEXUS_NNS_MODEL is not set
+test real_model_sparsity_aware_recovery ... ok
+trainer vs engine (sparse) rel gap 0.0795; sparsity effect 0.3716
+test trainer_ffn_sparsity_matches_the_engine_gate_on_a_synthetic_model ... ok
+distill loss 4.5823 -> 0.8960
+test distillation_step_validates_teacher_rows_and_learns ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+    Finished `release` profile [optimized] target(s) in 0.20s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-9e0689cbd27f0f18)
+
+running 11 tests
+test nxn::tests::crc32_matches_the_standard_check_value ... ok
+test nxn::tests::autoload_setting_is_off_unless_set ... ok
+test nxn::tests::hostile_tables_are_refused_by_name ... ok
+test nxn::tests::every_single_byte_flip_is_refused ... ok
+test nxn::tests::round_trip_keeps_every_value ... ok
+test nxn::tests::the_writer_refuses_what_the_reader_would_refuse ... ok
+test nxn::tests::truncation_extension_and_size_cap_are_refused ... ok
+test nxn::tests::trust_list_is_all_or_nothing ... ok
+test nxn::tests::trust_and_base_are_enforced ... ok
+test nxn::tests::deterministic_pseudo_random_inputs_never_panic ... ok
+test nxn::tests::capped_read_refuses_large_files_and_directories ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 786 filtered out; finished in 0.01s
+

@@ -1,0 +1,16 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 1.15s
+     Running tests/nns_moe.rs (target/release/deps/nns_moe-64664e46861b5a7c)
+
+running 1 test
+test real_moe_model_gate_table has been running for over 60 seconds
+       off: ppl 10.794  302.4 ms/token  copies 0 MiB
+ sffn=0.75: ppl 10.685  293.0 ms/token  copies 5084 MiB
+  sffn=0.6: ppl 11.485  276.8 ms/token  copies 5173 MiB
+  sffn=0.5: ppl 11.296  291.2 ms/token  copies 5261 MiB
+ sdown=0.5: ppl 11.024  305.4 ms/token  copies 5267 MiB
+NNS_MOE {"rows":[{"copies_mib":0,"ms_per_token":302.3806865075377,"ppl":10.794402780095034,"setting":"off"},{"copies_mib":5084,"ms_per_token":293.02542144221104,"ppl":10.68476329333386,"setting":"sffn=0.75"},{"copies_mib":5173,"ms_per_token":276.7816275276382,"ppl":11.485135146691128,"setting":"sffn=0.6"},{"copies_mib":5261,"ms_per_token":291.2425883115578,"ppl":11.296480661335297,"setting":"sffn=0.5"},{"copies_mib":5267,"ms_per_token":305.4498560904523,"ppl":11.024271595949292,"setting":"sdown=0.5"}],"tokens":199}
+test real_moe_model_gate_table ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 578.36s
+
