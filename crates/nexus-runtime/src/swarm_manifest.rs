@@ -24,6 +24,10 @@ use nexus_ollama::big_model::{plan_slices, ShardSet};
 use nexus_swarm::manifest::{self, Manifest, Range, Shard, SourceFormat};
 use sha2::{Digest, Sha256};
 
+/// Slice byte cap the swarm manager (`SWM-9`) uses for every shared GGUF model. It is part of the swarm id (the
+/// manifest depends on the plan), so every node must use the same value: changing it starts new swarms.
+pub const SWARM_SLICE_BYTES: u64 = 64 << 20;
+
 /// SHA-256 and size of a file, streamed.
 fn hash_file(path: &Path) -> Result<Shard, String> {
     let mut f = File::open(path).map_err(|_| "swarm-manifest-open-failed".to_string())?;

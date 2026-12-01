@@ -88,7 +88,7 @@ pub struct SwarmSettings {
     pub training: ComputeSharing,
     /// STUN servers, `host:port`.
     pub stun_servers: Vec<String>,
-    /// NEXUS rendezvous servers, `host:port` (none by default until NEXUS servers exist, `SWM-7`).
+    /// NEXUS rendezvous servers, `<64-hex node id>@host:port` (none by default until NEXUS servers exist).
     pub rendezvous: Vec<String>,
     /// Trusted peer node ids (64 lowercase hex).
     pub trusted_peers: Vec<String>,
@@ -146,6 +146,17 @@ fn valid_host_port(s: &str) -> bool {
     port_ok && host_ok
 }
 
+/// Split a rendezvous entry `<node id>@host:port` into the pinned key and the address text.
+pub fn parse_rendezvous(s: &str) -> Option<([u8; 32], &str)> {
+    let (id, hp) = s.split_once('@')?;
+    if !valid_node_id(id) || !valid_host_port(hp) {
+        return None;
+    }
+    let mut k = [0u8; 32];
+    hex::decode_to_slice(id, &mut k).ok()?;
+    Some((k, hp))
+}
+
 /// 64 lowercase hex characters.
 fn valid_node_id(s: &str) -> bool {
     s.len() == 64
@@ -165,10 +176,13 @@ impl SwarmSettings {
         if self.stun_servers.len() > MAX_SERVERS || self.rendezvous.len() > MAX_SERVERS {
             return Err(format!("swarm settings: at most {MAX_SERVERS} STUN servers and {MAX_SERVERS} rendezvous servers"));
         }
+        // Rendezvous entries are `<node id>@host:port`: the rendezvous's key is pinned like any peer's (SWM-9).
+        if self.rendezvous.iter().any(|r| parse_rendezvous(r).is_none()) {
+            return Err("swarm settings: a rendezvous entry is not <64-hex node id>@host:port".into());
+        }
         if let Some(bad) = self
             .stun_servers
             .iter()
-            .chain(&self.rendezvous)
             .find(|s| !valid_host_port(s))
         {
             let _ = bad; // SECURITY: the bad value is not echoed (CWE-117).
@@ -401,11 +415,18 @@ mod tests {
             };
             assert!(s.validate().is_err(), "{bad_server}");
         }
+        let id = "ab".repeat(32);
         let s = SwarmSettings {
-            rendezvous: vec!["[2001:db8::1]:443".into(), "rv.example.org:443".into()],
+            rendezvous: vec![format!("{id}@[2001:db8::1]:443"), format!("{id}@rv.example.org:443")],
             ..Default::default()
         };
         assert!(s.validate().is_ok());
+        assert_eq!(parse_rendezvous(&s.rendezvous[1]).unwrap(), ([0xab; 32], "rv.example.org:443"));
+        // A rendezvous without a pinned key, or with a bad key, is refused.
+        for bad in ["rv.example.org:443".to_string(), format!("{}@rv.example.org:443", "AB".repeat(32)), format!("{id}@")] {
+            let s = SwarmSettings { rendezvous: vec![bad.clone()], ..Default::default() };
+            assert!(s.validate().is_err(), "{bad}");
+        }
         let s = SwarmSettings {
             trusted_peers: vec!["AB".repeat(32)],
             ..Default::default()

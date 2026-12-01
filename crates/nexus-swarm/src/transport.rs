@@ -114,6 +114,9 @@ pub struct EndpointOptions {
     pub policy: PeerPolicy,
     /// Allow loopback and private addresses (tests and LAN labs only).
     pub lab: bool,
+    /// Accept calls from, and allow `punch_connect_lan` to dial, private LAN addresses (`addr::is_lan_ip`).
+    /// Loopback stays refused unless `lab`.
+    pub allow_lan: bool,
     /// Largest message accepted from a peer (clamped to `frame::MAX_MESSAGE_BYTES`).
     pub max_message: usize,
     /// Close a session after this long without packets.
@@ -127,6 +130,7 @@ impl Default for EndpointOptions {
         Self {
             policy: PeerPolicy::AnyAuthenticated,
             lab: false,
+            allow_lan: false,
             max_message: frame::MAX_MESSAGE_BYTES,
             idle_timeout: Duration::from_secs(30),
             keep_alive: Duration::from_secs(10),
@@ -337,6 +341,10 @@ fn address_allowed(a: SocketAddr, lab: bool) -> bool {
     lab || crate::addr::is_public_ip(a.ip())
 }
 
+fn lan_allowed(a: SocketAddr, o: &EndpointOptions) -> bool {
+    address_allowed(a, o.lab) || (o.allow_lan && crate::addr::is_lan_ip(a.ip()))
+}
+
 /// The node key of an established connection's peer.
 fn peer_key(conn: &Connection) -> Option<[u8; 32]> {
     let any = conn.peer_identity()?;
@@ -442,9 +450,23 @@ impl SwarmEndpoint {
     /// # Errors
     /// [`TransportError::NoCandidates`], [`TransportError::Timeout`], or the last refusal when every candidate failed.
     pub async fn punch_connect(&self, candidates: &[SocketAddr], expected: [u8; 32], deadline: Duration) -> Result<Session, TransportError> {
-        // SECURITY: at most 8 candidates, public only (outside lab mode), so a forged advert cannot make this node
-        // spray packets at many hosts (CWE-918, CWE-406).
-        let list: Vec<SocketAddr> = candidates.iter().copied().filter(|a| address_allowed(*a, self.options.lab)).take(8).collect();
+        self.punch_inner(candidates, expected, deadline, false).await
+    }
+
+    /// [`SwarmEndpoint::punch_connect`] that may also dial private LAN addresses (when `allow_lan` is set).
+    ///
+    /// # Security
+    /// Call it only for peers heard on the local network; for peers learned from the internet use
+    /// `punch_connect`, so a remote advert cannot make this node dial hosts on the user's LAN (CWE-918).
+    pub async fn punch_connect_lan(&self, candidates: &[SocketAddr], expected: [u8; 32], deadline: Duration) -> Result<Session, TransportError> {
+        self.punch_inner(candidates, expected, deadline, true).await
+    }
+
+    async fn punch_inner(&self, candidates: &[SocketAddr], expected: [u8; 32], deadline: Duration, lan: bool) -> Result<Session, TransportError> {
+        // SECURITY: at most 8 candidates, public only (outside lab mode and LAN dials), so a forged advert cannot
+        // make this node spray packets at many hosts (CWE-918, CWE-406).
+        let ok = |a: &SocketAddr| if lan { lan_allowed(*a, &self.options) } else { address_allowed(*a, self.options.lab) };
+        let list: Vec<SocketAddr> = candidates.iter().copied().filter(ok).take(8).collect();
         if list.is_empty() {
             return Err(if candidates.is_empty() { TransportError::NoCandidates } else { TransportError::AddressNotPublic });
         }
@@ -488,7 +510,7 @@ impl SwarmEndpoint {
                 incoming.refuse();
                 return None;
             }
-            if !address_allowed(incoming.remote_address(), self.options.lab) {
+            if !lan_allowed(incoming.remote_address(), &self.options) {
                 incoming.ignore();
                 continue;
             }

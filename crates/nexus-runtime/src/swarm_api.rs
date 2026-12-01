@@ -117,7 +117,7 @@ pub fn status_view(path: Option<&std::path::Path>) -> Value {
         "kill_engaged": kill::is_engaged(),
         "lan_listen": s.lan_listen,
         "node_id": existing_node_id(path),
-        // Networking (STUN, discovery, sessions) starts in SWM-6 / SWM-7; nothing is sent yet.
+        // The live manager view (SWM-9) is added by the HTTP route; the CLI only reads the file.
         "networking": "not started",
         "peers": 0,
         "swarms": [],
@@ -128,11 +128,12 @@ pub fn status_view(path: Option<&std::path::Path>) -> Value {
 /// `GET /v1/nexus/swarm/status`.
 pub async fn handle_status(State(_state): State<Arc<RuntimeAppState>>) -> Json<Value> {
     let path = default_settings_path();
-    Json(
-        tokio::task::spawn_blocking(move || status_view(path.as_deref()))
-            .await
-            .unwrap_or_else(|_| json!({"ok": false})),
-    )
+    let mut v = tokio::task::spawn_blocking(move || status_view(path.as_deref()))
+        .await
+        .unwrap_or_else(|_| json!({"ok": false}));
+    // SWM-9: peers, swarms and the redacted public address come from the running manager.
+    crate::swarm_node::add_live_status(&mut v);
+    Json(v)
 }
 
 /// `GET /v1/nexus/swarm/settings`.
@@ -275,7 +276,7 @@ pub fn record_events(events: &[&str]) {
 
 /// `POST /v1/nexus/swarm/settings` (management token).
 pub async fn handle_settings_post(
-    State(_state): State<Arc<RuntimeAppState>>,
+    State(state): State<Arc<RuntimeAppState>>,
     Json(change): Json<SettingsChange>,
 ) -> Response {
     let path = default_settings_path();
@@ -300,6 +301,8 @@ pub async fn handle_settings_post(
     match res {
         Ok((v, events)) => {
             record_events(&events);
+            // SWM-9: start or stop the swarm to match (in the background: STUN can take seconds).
+            tokio::spawn(crate::swarm_node::reconcile(state.models_dir.clone()));
             Json(v).into_response()
         }
         Err((code, e)) => (code, Json(json!({"ok": false, "error": e}))).into_response(),
@@ -321,7 +324,11 @@ pub fn kill_now(path: Option<&std::path::Path>) -> Result<(), String> {
 /// `POST /v1/nexus/swarm/kill` (management token).
 pub async fn handle_kill(State(_state): State<Arc<RuntimeAppState>>) -> Response {
     let path = default_settings_path();
-    match tokio::task::spawn_blocking(move || kill_now(path.as_deref())).await {
+    let res = tokio::task::spawn_blocking(move || kill_now(path.as_deref())).await;
+    // SECURITY: the kill switch already stopped every manager task; this drops the manager itself at once, without
+    // waiting for a start that may be running STUN (SWM-D3, NIST SC-24).
+    crate::swarm_node::stop_now();
+    match res {
         Ok(Ok(())) => Json(json!({"ok": true, "state": "killed"})).into_response(),
         Ok(Err(e)) => (
             StatusCode::INTERNAL_SERVER_ERROR,

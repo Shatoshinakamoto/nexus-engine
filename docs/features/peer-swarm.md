@@ -174,6 +174,34 @@ flowchart LR
   OK -->|all held| F[hash each file in full] -->|match| MV[hard link to final name, no overwrite]
 ```
 
+### Swarm manager (`SWM-9`)
+
+`nexus_swarm::manager::SwarmManager` runs everything above as one service; `nexus-runtime serve` owns one
+(`swarm_node.rs`) and reconciles it with `swarm.json` every minute and after every settings change.
+
+```mermaid
+flowchart TB
+  S[swarm.json: enabled + consent, kill released, NEXUS_SWARM_NETWORK not 0] --> ST[start: one UDP socket]
+  ST --> STUN[STUN on that socket: public address] --> EP[QUIC endpoint, LAN dials only if lan_listen]
+  EP --> ACC[accept: slices + directory, banned peers refused]
+  EP --> LAN[LAN listen + announce every 30 s]
+  EP --> RV[rendezvous: register + look up joined swarms]
+  MD[models folder: *.gguf] -->|manifest, cached by path/size/mtime| SH[share = join swarm, seed]
+  F[POST /v1/nexus/swarm/fetch] --> LK[look up swarm at rendezvous] --> DL[dial up to 8 offering peers, Download within disk room]
+  DL -->|complete| SH
+  K[kill switch] -->|abort tasks, close endpoint, drop manager| X[stopped]
+```
+
+- Joins the swarm of every GGUF model directly in the models folder (split sets by their first file) when `seed` is
+  on; the manifest uses the `SWM-4` builder with one swarm-wide slice size (`SWARM_SLICE_BYTES`, 64 MiB), so every
+  node holding the same files derives the same swarm id. Manifests are cached in `swarm/manifests/`.
+- Leaves the swarm of a model whose file is gone (checked on every rescan).
+- Peers heard on the LAN may be dialed on private addresses; peers learned from a rendezvous or another peer only on
+  public ones.
+- Each rendezvous entry pins the rendezvous's key: `<node id>@host:port`.
+- A peer that sends a bad slice gets a strike per run; at three strikes it is refused for the life of the manager.
+- `max_disk_mb` covers every model the manager downloads in a run, not just one.
+
 ## 3. How it is secure
 
 Threat model: every datagram is from the internet and may have a spoofed source; STUN servers and DNS may lie; the
@@ -223,6 +251,13 @@ responder may be used for reflection attacks.
 | `share.slices` authorized on every request; kill switch denies; upload token bucket | `SliceServer::handle` | NIST AC-3; CWE-770; `SWM-SR-7` |
 | Private partial folder (0700), safe single-component file names, no overwrite (hard link), disk cap before space is reserved | `exchange::Download` | CWE-732, CWE-22, CWE-367, CWE-400 |
 | Per-message DEFLATE, no shared dictionary, inflate capped at the declared size, payload must be smaller than the message | `frame` | CWE-409; `SWM-D11` |
+| Manager starts only with consent, a released kill switch and `NEXUS_SWARM_NETWORK` not `0`; checks the kill switch again after STUN; the kill route drops it at once without waiting for a start in progress | `manager::SwarmManager::start`, `swarm_node::reconcile`, `stop_now` | NIST SC-24, CM-7; `SWM-D3`, `SWM-SR-7` |
+| Private addresses dialed only for peers heard on the LAN; others public only | `manager`, `transport::punch_connect_lan` | CWE-918; `SWM-SR-8` |
+| Rendezvous key pinned in settings (`<node id>@host:port`); unpinned entries refused | `settings::parse_rendezvous` | CWE-295; NIST IA-3 |
+| Strikes for bad slices; three strikes = refused on accept and never dialed | `manager` | `SWM-SR-6`, `SWM-SR-9` |
+| Cumulative disk cap across downloads; one fetch at a time; fetch body allow-listed (hex id, 1 to 16 plain names), management token | `manager::fetch`, `swarm_node::handle_fetch` | CWE-400, CWE-770, CWE-20, CWE-22, CWE-306 |
+| Only GGUF files directly in the models folder are shared, only with `seed` on; status shows the public address as a port only and no paths | `swarm_node` | CWE-200; NIST AC-6 |
+| Start, stop and fetch results are security events with fixed text | `swarm_node::record` | NIST AU-2; CWE-117 |
 
 STUN is unauthenticated by design; NEXUS uses an answer only as "what that server saw". Peers are authenticated by
 the session handshake above.
@@ -304,7 +339,26 @@ server.add_complete(my_manifest, my_files)?;
 tokio::spawn(Arc::clone(&server).serve_session(incoming_session));
 ```
 
-Open a session to a peer (after consent; the manager in `SWM-9` will do this automatically):
+With the runtime server, the manager does all of this itself (`SWM-9`):
+
+```sh
+nexus-runtime swarm consent && nexus-runtime swarm enable --accept    # consent, then on
+nexus-runtime serve --models-dir ~/models                             # joins the swarm of every *.gguf there
+curl -s http://127.0.0.1:8080/v1/nexus/swarm/status                    # swarms, peers, public port
+curl -s -X POST http://127.0.0.1:8080/v1/nexus/swarm/fetch -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" \
+  -H 'Content-Type: application/json' -d '{"swarm": "<64 hex>", "names": ["model.gguf"]}'
+```
+
+In code:
+
+```rust
+use nexus_swarm::manager::{ManagerConfig, SwarmManager};
+let m = SwarmManager::start(ManagerConfig::new(settings, Arc::new(id), swarm_dir)).await?;   // needs consent
+m.share(manifest, files)?;                                                                  // join + seed
+let report = m.fetch(swarm_id, &models_dir, vec!["model.gguf".into()], Duration::from_secs(10)).await?;
+```
+
+Open a session to a peer by hand (after consent):
 
 ```rust
 use nexus_swarm::transport::{EndpointOptions, SwarmEndpoint};
@@ -350,12 +404,18 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
   37478 from the local network for listening.
 - A rendezvous learns which nodes are in which swarms (adverts are public to peers by design once a user consents);
   run your own rendezvous if that matters (`SWM-2`).
-- The rendezvous key must come from settings or a signed list; `swarm.json` `rendezvous` holds only `host:port` today,
-  so pinning its key is part of the manager (`SWM-9`).
+- Rendezvous keys are pinned in `swarm.json` (`<node id>@host:port`); there is no signed default list yet, so the list
+  is empty until NEXUS runs public rendezvous servers (`SWM-2`).
 - A slice is verified as a whole: a liar is caught after one slice (up to the slice size, 256 MiB at most with the
   default plan), not after one chunk. Chunk-tree proofs for `.nxm` (finer checks) come with the `.nxm` manifest
   builder.
-- Bans and strikes last for one download run; lasting reputation across runs is part of the manager (`SWM-9`).
+- Strikes last for the life of the manager (a restart forgets them); a peer is refused after three bad slices. A
+  liar can still waste up to one slice (64 MiB) of download per strike.
+- The manager shares GGUF files directly in the models folder only; Ollama blobs, `.nxm`, safetensors and `.nxn` are
+  not shared yet. A fetch names its files; there is no browse-by-name of what peers offer (swarm ids come from the
+  sharing user).
+- The two-machine run over real NATs (and the runtime fetching from a second runtime) is part of `SWM-13` (cloud +
+  owner's PC); the cloud blocks outbound UDP, so cloud tests use loopback and LAN multicast.
 - `.nxm` and safetensors manifests are not built yet (GGUF only), so only GGUF models can be exchanged today.
 - The request decoder is fixed-length and unit-tested but has no fuzz target of its own; the complex peer inputs
   (manifest, have map, frames) are fuzzed.
@@ -394,6 +454,10 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
 | `swarm-handshake-failed` | The peer's key is not the one in its advert, the listener trusts only other keys, or one side is not NEXUS | Re-fetch the advert; check `trusted_peers` on the other side |
 | `swarm-timeout` from `punch_connect` | The other peer did not dial at the same time, or a symmetric NAT | Both sides must punch together (the manager does this); otherwise use the relay (`SWM-12`) |
 | `swarm-disabled` / `swarm-killed` | No consent, or the kill switch is engaged | `nexus-runtime swarm enable --accept` |
+| Status `networking: not running` with the swarm on | `NEXUS_SWARM_NETWORK=0`, the port in use (`last_event: swarm-socket`) or an unreadable key | Unset the variable, set `port` to 0 or a free port, check `swarm/identity.pk8` |
+| `last_event: swarm-fetch-failed: swarm-no-peers` | Nobody offering that swarm was heard on the LAN or at a rendezvous | Check the id; add the sharer's rendezvous; wait a minute for LAN adverts |
+| `last_event: ...exchange-too-large` | The model is larger than the room left in `max_disk_mb` | Raise `max_disk_mb` or delete downloaded models |
+| `swarm settings: a rendezvous entry is not <64-hex node id>@host:port` | An old `host:port` entry | Prefix it with the rendezvous's node id |
 | `mapping: Unknown` | Fewer than two servers on different IPs answered | Check the list has two operators |
 
 ## 8. Test evidence
@@ -430,3 +494,10 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
   registrations, a fake directory cannot invent or alter peers.
 - [`2026-12-01_084304Z_swarm_8f251da`](../../HistoryTest/runs/2026-12-01_084304Z_swarm_8f251da/RUN.md): `fuzz_swarm_directory`, 300 s, 47,353,629 inputs, no crash or
   failed property.
+- [`2026-12-01_090447Z_swarm_12e230e`](../../HistoryTest/runs/2026-12-01_090447Z_swarm_12e230e/RUN.md): `SWM-9` first commit, 81 of 81; superseded by the next run after
+  switching to the `SWM-4` manifest builder.
+- [`2026-12-01_090814Z_swarm_3a9fd15`](../../HistoryTest/runs/2026-12-01_090814Z_swarm_3a9fd15/RUN.md): `SWM-9`: 81 of 81 tests: three managers share over real LAN multicast (the
+  second fetches from the first, the third from the second after the first leaves, a deleted model leaves its
+  swarm), a pinned rendezvous introduces managers, the cumulative disk cap refuses over-cap models, the kill switch
+  stops a manager and blocks a restart, and `serve` joins a GGUF model's swarm after consent, checks fetch requests
+  and stops on kill.

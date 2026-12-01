@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6e11667d38e06ead8c97d333d4715a9d2ff510aa1037d1e9e695166feae102d0",
+   "size": 1508
+  },
+  "command.txt": {
+   "sha256": "2ac56a679e305254282f6af765436ffd0ed02b52530865c407d2eb2961669659",
+   "size": 207
+  },
+  "environment.md": {
+   "sha256": "73fc7bc094f2fbaebbb9ec798fefba3224ca81ebd7759f96cafc7e0acc72bd7c",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "f8116230901773f11c1d359d19117028fb43d4c81ace0d98c8bad7e3239f16c7",
+   "size": 7421
+  },
+  "results/summary.txt": {
+   "sha256": "b09433a0f8826932cd0abf0bb13dd1a401aee997e148c95c9b08ed4071bb29dd",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "29afd6454553cc6c70ac5841443b1fa77401a08c4f00119557f08e1b76010033",
+  "run_id": "2026-12-01_101500Z_runtime-nns-moe-pc_babcc61"
+ },
+ "run": {
+  "area": "swarm",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "78bddd08b57284b06edb9e9538ba3f8cfe8267e9",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T09:20:42Z",
+  "dirty": false,
+  "duration_s": 291.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_092042Z_swarm_78bddd0",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 81,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SWM-9 after merging main (#405): swarm suite and runtime swarm tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

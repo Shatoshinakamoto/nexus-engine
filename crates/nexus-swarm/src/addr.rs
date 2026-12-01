@@ -42,6 +42,25 @@ pub fn is_public_ip(ip: IpAddr) -> bool {
     }
 }
 
+/// `true` for addresses on a private local network: RFC 1918, IPv4 link-local, IPv6 unique-local (fc00::/7) and
+/// link-local (fe80::/10). Loopback, unspecified, multicast and everything public are `false`.
+///
+/// # Security
+/// Used only to let LAN peers (heard on the local network) connect; never widens what internet peers can make this
+/// node dial (CWE-918).
+pub fn is_lan_ip(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(v4) => v4.is_private() || v4.is_link_local(),
+        IpAddr::V6(v6) => {
+            if let Some(v4) = v6.to_ipv4_mapped() {
+                return v4.is_private() || v4.is_link_local();
+            }
+            let s = v6.segments()[0];
+            (s & 0xfe00) == 0xfc00 || (s & 0xffc0) == 0xfe80
+        }
+    }
+}
+
 /// IPv4 half of [`is_public_ip`].
 fn is_public_v4(ip: Ipv4Addr) -> bool {
     let o = ip.octets();

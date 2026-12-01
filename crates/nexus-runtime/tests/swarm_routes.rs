@@ -2,7 +2,9 @@
 // File: crates/nexus-runtime/tests/swarm_routes.rs
 // Purpose: End-to-end test of the peer swarm settings, consent and kill switch
 //          (roadmap SWM-5) through the real `nexus-runtime serve` binary and the
-//          `nexus-runtime swarm` CLI.
+//          `nexus-runtime swarm` CLI, and the swarm manager running inside `serve`
+//          (SWM-9): it starts only after consent, joins the swarm of a GGUF model
+//          in the models folder, checks fetch requests and stops on the kill switch.
 // Inputs:  The built binary, a free loopback port, a swarm.json in a fresh temp
 //          folder (NEXUS_SWARM_SETTINGS), never the user's own settings.
 // Security controls exercised:
@@ -106,7 +108,7 @@ fn swarm_routes_are_off_by_default_need_consent_and_token_and_kill() {
         // Deny by default: no file means off, and nothing is networked.
         let st = http(port, "GET", "/v1/nexus/swarm/status", None, "").unwrap();
         assert!(st.contains("\"state\":\"off\""), "{st}");
-        assert!(st.contains("\"networking\":\"not started\""), "{st}");
+        assert!(st.contains("\"networking\":\"not running\""), "{st}");
         let get = http(port, "GET", "/v1/nexus/swarm/settings", None, "").unwrap();
         assert!(
             get.contains("\"enabled\":false") && get.contains("\"consent\""),
@@ -245,4 +247,121 @@ fn swarm_cli_needs_accept_and_creates_identity_with_tight_permissions() {
         "{saved}"
     );
     let _ = std::fs::remove_dir_all(&d);
+}
+
+/// A tiny valid GGUF v3 file: one metadata key and three F32 tensors.
+fn tiny_gguf(path: &Path) {
+    fn put_str(b: &mut Vec<u8>, s: &str) {
+        b.extend_from_slice(&(s.len() as u64).to_le_bytes());
+        b.extend_from_slice(s.as_bytes());
+    }
+    let tensors = [("token_embd.weight", 64u64), ("blk.0.attn_q.weight", 128), ("output.weight", 64)];
+    let mut b = Vec::new();
+    b.extend_from_slice(b"GGUF");
+    b.extend_from_slice(&3u32.to_le_bytes());
+    b.extend_from_slice(&(tensors.len() as u64).to_le_bytes());
+    b.extend_from_slice(&1u64.to_le_bytes());
+    put_str(&mut b, "general.architecture");
+    b.extend_from_slice(&8u32.to_le_bytes());
+    put_str(&mut b, "llama");
+    let mut off = 0u64;
+    for (name, rows) in tensors {
+        put_str(&mut b, name);
+        b.extend_from_slice(&2u32.to_le_bytes());
+        b.extend_from_slice(&32u64.to_le_bytes());
+        b.extend_from_slice(&rows.to_le_bytes());
+        b.extend_from_slice(&0u32.to_le_bytes());
+        b.extend_from_slice(&off.to_le_bytes());
+        off += 32 * rows * 4;
+    }
+    b.resize(b.len().div_ceil(32) * 32, 0);
+    b.extend((0..off).map(|i| (i * 7 % 251) as u8));
+    std::fs::write(path, b).unwrap();
+}
+
+/// Poll the status route until `pred` holds (or fail after 30 s).
+fn wait_status(port: u16, what: &str, pred: impl Fn(&str) -> bool) -> String {
+    let deadline = Instant::now() + Duration::from_secs(30);
+    loop {
+        let st = http(port, "GET", "/v1/nexus/swarm/status", None, "").unwrap_or_default();
+        if pred(&st) {
+            return st;
+        }
+        assert!(Instant::now() < deadline, "timed out waiting for {what}: {st}");
+        std::thread::sleep(Duration::from_millis(200));
+    }
+}
+
+#[test]
+fn swarm_manager_runs_inside_serve_after_consent_and_stops_on_kill() {
+    let d = std::env::temp_dir().join(format!("nexus_swarm_node_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(d.join("models")).unwrap();
+    let settings = d.join("swarm.json");
+    // Consent given in the file; no STUN servers and no LAN (nothing leaves the host in this test).
+    let s = nexus_swarm::settings::SwarmSettings {
+        enabled: true,
+        consent_version: nexus_swarm::settings::CONSENT_VERSION,
+        lan_listen: false,
+        stun_servers: Vec::new(),
+        ..Default::default()
+    };
+    nexus_swarm::settings::save(&settings, &s).unwrap();
+    let model = d.join("models").join("tiny.gguf");
+    tiny_gguf(&model);
+    let swarm = hex::encode(nexus_runtime::swarm_node::gguf_manifest(&model).unwrap().0.swarm_id());
+    let port = free_port();
+    let mut child = Command::new(env!("CARGO_BIN_EXE_nexus-runtime"))
+        .args(["serve", "--host", "127.0.0.1", "--port", &port.to_string(), "--models-dir"])
+        .arg(d.join("models"))
+        .env("NEXUS_SWARM_SETTINGS", &settings)
+        .env("NEXUS_GROWTH_LIMITS", d.join("growth-limits.json"))
+        .env("NEXUS_PASSIVE_TRAINING", d.join("passive-training.json"))
+        .env("NEXUS_MANAGEMENT_TOKEN", TOKEN)
+        .env_remove("NEXUS_SWARM_NETWORK")
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap();
+    let result = std::panic::catch_unwind(|| {
+        // The manager starts on its own and joins the model's swarm.
+        let st = wait_status(port, "the model's swarm", |st| st.contains("\"networking\":\"running\"") && st.contains(&swarm));
+        assert!(st.contains("\"state\":\"on\""), "{st}");
+        assert!(!st.contains(d.to_str().unwrap()), "no paths: {st}");
+        // Fetch requests: token required, bad shapes refused.
+        let body = format!("{{\"swarm\":\"{}\",\"names\":[\"copy.gguf\"]}}", "ab".repeat(32));
+        let r = http(port, "POST", "/v1/nexus/swarm/fetch", None, &body).unwrap();
+        assert_eq!(status_code(&r), 401, "{r}");
+        for bad in [
+            "{\"swarm\":\"zz\",\"names\":[\"a.gguf\"]}".to_string(),
+            format!("{{\"swarm\":\"{}\",\"names\":[\"../a.gguf\"]}}", "ab".repeat(32)),
+            format!("{{\"swarm\":\"{}\",\"names\":[\"a.gguf\"],\"dest\":\"/tmp\"}}", "ab".repeat(32)),
+        ] {
+            let r = http(port, "POST", "/v1/nexus/swarm/fetch", Some(TOKEN), &bad).unwrap();
+            assert!(matches!(status_code(&r), 400 | 422), "{bad}: {r}");
+        }
+        // A swarm nobody offers: accepted, then reported as "no peers"; nothing is written.
+        let r = http(port, "POST", "/v1/nexus/swarm/fetch", Some(TOKEN), &body).unwrap();
+        assert_eq!(status_code(&r), 202, "{r}");
+        wait_status(port, "the fetch result", |st| st.contains("swarm-fetch-failed: swarm-no-peers"));
+        assert!(!d.join("models").join("copy.gguf").exists());
+        // Deleting the model leaves its swarm (checked on the next rescan, forced here by a settings change).
+        std::fs::remove_file(&model).unwrap();
+        let r = http(port, "POST", "/v1/nexus/swarm/settings", Some(TOKEN), "{\"seed\":true}").unwrap();
+        assert_eq!(status_code(&r), 200, "{r}");
+        wait_status(port, "leaving the swarm", |st| st.contains("\"swarms\":[]"));
+        // Kill: the manager stops, and fetch is refused.
+        let r = http(port, "POST", "/v1/nexus/swarm/kill", Some(TOKEN), "").unwrap();
+        assert_eq!(status_code(&r), 200, "{r}");
+        let st = http(port, "GET", "/v1/nexus/swarm/status", None, "").unwrap();
+        assert!(st.contains("\"networking\":\"not running\"") && st.contains("\"state\":\"killed\""), "{st}");
+        let r = http(port, "POST", "/v1/nexus/swarm/fetch", Some(TOKEN), &body).unwrap();
+        assert_eq!(status_code(&r), 409, "{r}");
+    });
+    let _ = child.kill();
+    let _ = child.wait();
+    let _ = std::fs::remove_dir_all(&d);
+    if let Err(e) = result {
+        std::panic::resume_unwind(e);
+    }
 }

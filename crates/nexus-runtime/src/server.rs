@@ -1806,6 +1806,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             get(crate::swarm_api::handle_settings_get).post(crate::swarm_api::handle_settings_post),
         )
         .route("/v1/nexus/swarm/kill", post(crate::swarm_api::handle_kill))
+        // SWM-9: download a model from peers into the models folder (management token).
+        .route("/v1/nexus/swarm/fetch", post(crate::swarm_node::handle_fetch))
         // Growth limits (owner 2026-11-30): GET reads, POST (management) sets.
         .route(
             "/v1/nexus/growth/limits",
@@ -2000,6 +2002,9 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
     // NT-03b: the passive training loop (does nothing until a model is enabled
     // in passive-training.json; NEXUS_PASSIVE_SCHEDULER=0 turns it off).
     tokio::spawn(crate::passive_scheduler::run_loop(Arc::clone(&state)));
+    // SWM-9: the peer swarm (does nothing until the user turns it on with consent; NEXUS_SWARM_NETWORK=0 keeps it
+    // off whatever the settings say).
+    tokio::spawn(crate::swarm_node::run_loop(config.models_dir.clone()));
     let router = build_router_with_limit(state, config.max_body_bytes);
 
     let addr: SocketAddr = format!("{}:{}", config.host, config.port)
@@ -9708,6 +9713,7 @@ mod tests {
             "/v1/nexus/safeguards/toggle",
             "/v1/nexus/swarm/settings",
             "/v1/nexus/swarm/kill",
+            "/v1/nexus/swarm/fetch",
         ] {
             assert!(is_management_request(&post, path), "{path} is management");
         }
