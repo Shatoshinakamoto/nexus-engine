@@ -46,6 +46,83 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - [`2026-12-01_100500Z_runtime-diffusion_ebd4065`](../HistoryTest/runs/2026-12-01_100500Z_runtime-diffusion_ebd4065/RUN.md): real SD 2.1-base, both schedulers, determinism, step hook, four 512 x 512 pictures.
 - [`2026-12-01_105434Z_runtime-diffusion_169dfa6`](../HistoryTest/runs/2026-12-01_105434Z_runtime-diffusion_169dfa6/RUN.md): 7 of 7, including a real guided 12-step DDIM request through the image pipeline.
 
+## 2026-12-01 - Add to answer click-through hardened after the first Windows run (MPI-12)
+
+### Fixed
+- `claude-rust/tests/e2e/tauri-native-clickthrough.mjs`: the first real-window run on Windows failed the Add to answer check ([run](../HistoryTest/runs/2026-12-01_112040Z_desktop-mpi-window_4488bba/RUN.md)), most likely because the fast PC finished the 400-token reply before the separate type and click calls landed. The check now allows 4000 tokens, asks for 1 to 1000, types and clicks in one page call, fails clearly when the reply was no longer writing at the click, and reports any toast and the turn order.
+
+## 2026-12-01 - Pictures injected over HTTP; DeepSeek-V2 chat format; real DeepSeek and Mamba injection runs (MPI-2, MPI-3)
+
+### Added
+- `POST /v1/nexus/sessions/{id}/inject` takes `images` (one base64 picture) on a user turn for vision models; `NexusEngine::image_turn_injection`; `Injector::inject_with_images`. The proxy's inject routes forward `images` (native) or put them on the re-prompted Ollama user turn (restart) ([runtime](../HistoryTest/runs/2026-12-01_110749Z_runtime-mpi-image-http_062489a/RUN.md), [proxy](../HistoryTest/runs/2026-12-01_110525Z_proxy-mpi-image_062489a/RUN.md)).
+- Real-model pins `mamba-130m-hf` and `deepseek-v2-lite-chat-gguf` in `scripts/real/models.lock.json`; `NEXUS_REAL_INJECT_BASE_MODELS` in `tests/mpi_inject_real.rs` for base models.
+- `--mpi-only` and an **Add to answer** check in `claude-rust/tests/e2e/tauri-native-clickthrough.mjs` (real window).
+
+### Fixed
+- DeepSeek-V2 / V2-Lite chats were rendered by the free-text fallback (`User: ...\nAssistant:` without EOS); they now use the model's own format (`User: ...\n\n`, `Assistant: ...<EOS>`), which also gives them user-turn injection ([found](../HistoryTest/runs/2026-12-01_105358Z_runtime-mpi-real-deepseek_4488bba/RUN.md), [fixed](../HistoryTest/runs/2026-12-01_110515Z_runtime-mpi-real-deepseek_062489a/RUN.md)).
+
+## 2026-12-01 - Adapter generations applied at model load (NT-05)
+
+### Added
+- `crates/nexus-runtime/src/adapter_generations.rs`: verified `.nxu` updates kept per `.nexus` model in `<models_dir>/.nexus-generations/`, linked by their signed `parent` into a provenance chain; enable one, disable, delete (not the enabled one, not a stored parent), chain. Growth storage cap, free-space floor and 64 per model.
+- `serve` applies a model's enabled generation whenever it loads the model, after checking the model file hash, the stored copy's hash and the full verifier again; on any refusal the plain model answers and the reason is shown.
+- `GET/POST /v1/nexus/adapters/generations` (management token) and CLI `nexus-runtime generations list|add|enable|disable|delete|chain`.
+- Docs: [`features/adapter-generations.md`](features/adapter-generations.md), [`commands/generations.md`](commands/generations.md), [`files/adapter-generations-store.md`](files/adapter-generations-store.md) ([run](../HistoryTest/runs/2026-12-01_104427Z_generations_e620ac2/RUN.md)).
+
+## 2026-12-01 - Rubik's Cube runtime: rollback checkpoints and branches (RCR-6)
+
+### Added
+- `GenSession::checkpoint`, `rollback` and `fork` (`SessionCheckpoint`): undo an injection or a drafted branch and continue exactly as before, on attention, MoE, Mamba and hybrid models. KV pages are shared copy-on-write, so a checkpoint is cheap. Evidence: real models [`2026-12-01_105000Z_runtime-cube_95c6738`](../HistoryTest/runs/2026-12-01_105000Z_runtime-cube_95c6738/RUN.md); full suite [`2026-12-01_105504Z_runtime-cube_95c6738`](../HistoryTest/runs/2026-12-01_105504Z_runtime-cube_95c6738/RUN.md) (1043 passed, 0 failed).
+
+## 2026-12-01 - Predicted-neuron FFN modes (NNS-5)
+
+### Added
+- Gate modes `pred=<keep>` (the gate projection ranks FFN neurons; only the top neurons' `up_proj` rows and
+  `down_proj` columns run) and `lpred=<keep>` (research: a training-free rank-64 predictor picks them), new module
+  `crates/nexus-runtime/src/neuro_predictor.rs`. Off by default; dense FFN layers only. The desktop Speed tab offers
+  `pred`.
+
+### Evidence
+- Phi-4-mini: `pred=0.75` +4.2 % perplexity and 8.5 % faster, against +7.3 % and 10.5 % for `sffn=0.75`; Qwen2.5 0.5B:
+  no better than `sffn`; `lpred` much worse (negative). Plan section 7.11;
+  [`2026-12-01_101412Z_runtime-nns-pred-real_c494395-2`](../HistoryTest/runs/2026-12-01_101412Z_runtime-nns-pred-real_c494395-2/RUN.md).
+
+## 2026-12-01 - Rubik's Cube runtime: adapter per request on Ollama routes, MLA merge cache (RCR-5 part 3)
+
+### Added
+- `nexus_adapter` on `/api/chat` and `/api/generate` (streamed and not), the same verified library adapters as `/v1/chat/completions`; unknown ids get 400.
+- DeepSeek MLA sessions with a per-request adapter cache one merged `kv_b_proj` per adapter digest (own 1 GiB budget) instead of re-merging it every token; the merges leave with the adapter. `NexusEngine::session_adapter_cache_bytes`.
+- Evidence: [`2026-12-01_104002Z_runtime-cube_480e787`](../HistoryTest/runs/2026-12-01_104002Z_runtime-cube_480e787/RUN.md) (1035 passed, 0 failed).
+
+## 2026-12-01 - Desktop click-through of mid-prompt injection (MPI-12)
+
+### Added
+- `claude-rust/core/examples/headless_bridge.rs`: test harness that runs the real desktop app core without a window and serves its one window command on loopback (INSECURE — DEV ONLY, throwaway data folder).
+- `claude-ui/tests/mpi-desktop-click.mjs`: drives the built UI against that harness and clicks **Add to answer** mid-reply ([run](../HistoryTest/runs/2026-12-01_103228Z_claude-ui-mpi-click_417301d/RUN.md)).
+
+### Fixed
+- The desktop shell never confirmed a live (native) injection: it waited for a `nexus_injected` line that only the proxy's restart mode sends. It now announces injections listed in the last line's `nexus_injections_applied`, once each, at most 64 per stream ([shell tests](../HistoryTest/runs/2026-12-01_103101Z_claude-rust_417301d/RUN.md)).
+
+## 2026-12-01 - Differential privacy for training (NT-06)
+
+### Added
+- `crates/nexus-runtime/src/dp.rs`: RDP accountant for the Poisson-sampled Gaussian mechanism (orders 2 to 256, Balle et al. 2020 conversion), equal to Google `dp-accounting` 0.4.4 on fixed inputs; composition across runs; CSPRNG Gaussian noise and Poisson sampling; per-example clipping.
+- DP-SGD in the native trainer (`TrainParams.dp`, `fit_dp`); `TrainReport.dp` gives (ε, δ, steps).
+- Passive training: per-model `dp` setting (`noise_multiplier`, `clip_norm`, `delta`, `max_epsilon`), CLI `passive enable --dp-noise / --dp-clip / --dp-delta / --dp-max-epsilon`, privacy budget across runs (decision `dp_budget_spent`, then refusal), ε reported per run and signed into kept generations (`stats.dp_epsilon_milli`, `clip_norm_milli`).
+- `.nxu` verifier: `VerifyPolicy.max_dp_epsilon` and refusal code `dp_required`.
+- Docs: [`features/differential-privacy.md`](features/differential-privacy.md) ([runs](../HistoryTest/runs/2026-12-01_101919Z_dp_ab7940a/RUN.md), [reference](../HistoryTest/runs/2026-12-01_101309Z_dp-accountant_04453c8/RUN.md)).
+
+### Changed
+- Roadmap: NT-01, NT-03, NT-06 and NT-07 status brought up to date.
+
+## 2026-12-01 - Rubik's Cube runtime: image blocks through layer slices (RCR-3 part 2)
+
+### Added
+- `NexusEngine::embeddings_block_layers` (one layer range of an embedding block, such as an image's soft tokens) and `finish_embeddings_block` (logits after the last range). Consecutive ranges equal one `forward_embeddings_block`, causal or bidirectional; `forward_embeddings_block` now runs through them. Evidence: [`2026-12-01_102740Z_runtime-cube_3eebedb`](../HistoryTest/runs/2026-12-01_102740Z_runtime-cube_3eebedb/RUN.md) (1028 passed, 0 failed).
+
+### Changed
+- Rubik's Cube docs: expert-major MoE batching is measured in RAM only; on a model far larger than RAM, batched prefill was slower in the native-runtime thread's 671B run (profile pending).
+
 ## 2026-12-01 - `nexus-stuns`: NEXUS STUN server, rendezvous directory, signed server list (SWM-2)
 
 ### Added
@@ -120,6 +197,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 - `tests/mpi_inject_families.rs` also runs with the NNS-3 adaptive expert count; with NNS-2 the gate now acts inside MoE experts and injection still equals a longer prompt ([run](../HistoryTest/runs/2026-12-01_093636Z_runtime-mpi-families_d168672/RUN.md)).
+
 ## 2026-12-01 - Rubik's Cube runtime: adapter per request (RCR-5 part 2) and format hand-off (RCR-15)
 
 ### Added
@@ -255,6 +333,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   may not offer federation or client access). `VerifiedP2pAdvert` gains `sandbox_os` and `dev_orchestrator`; callers
   that join gateways must skip `dev_orchestrator` records unless their owner opted in.
 - `tests/vectors/p2p-ai-advert-fields.json` refreshed with P2P-AI's ADR-039 vectors (21 new cases).
+
 ## 2026-12-01 - Swarm node identity, signed adverts and capabilities (SWM-3, SWM-15)
 
 ### Added
@@ -305,6 +384,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - Granite 4.0 H Tiny: `sffn=0.5` +4.7 % perplexity, almost no speed-up [`2026-12-01_062424Z_runtime-nns-moe-real_57c1a4d`](../HistoryTest/runs/2026-12-01_062424Z_runtime-nns-moe-real_57c1a4d/RUN.md). WikiText distillation plateaus at 16 to 61 % recovery [`2026-12-01_061444Z_runtime-nns-recover-real_57c1a4d`](../HistoryTest/runs/2026-12-01_061444Z_runtime-nns-recover-real_57c1a4d/RUN.md). Tests [`2026-12-01_062424Z_runtime-nns_57c1a4d`](../HistoryTest/runs/2026-12-01_062424Z_runtime-nns_57c1a4d/RUN.md). NNS-7 marked blocked on NRT-7 (plan).
+
 ## 2026-12-01 - Automatic peering and model slice swarms plan (SWM-0)
 
 ### Added
@@ -383,6 +463,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Evidence
 - OGEC-1: [`2026-12-01_014503Z_runtime-ogec_70c4366`](../HistoryTest/runs/2026-12-01_014503Z_runtime-ogec_70c4366/RUN.md): tiled decoding cuts working memory 7x at 768 px but is 1.8x slower and 3-5 dB lossier; TAESD 9-11x faster.
 - OGEC-2: [`2026-12-01_022748Z_runtime-ogec_37b67ad`](../HistoryTest/runs/2026-12-01_022748Z_runtime-ogec_37b67ad/RUN.md), visual review [`2026-12-01_024614Z_runtime-ogec_37b67ad`](../HistoryTest/runs/2026-12-01_024614Z_runtime-ogec_37b67ad/RUN.md): SD-Turbo patches do not converge early; spec claim `OGEC-C3` not supported as written.
+
 ## 2026-12-01 - Signed `.nxn` profiles (NNS-6)
 
 ### Added
@@ -434,6 +515,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - Gemma 3 4B picture 59.5 s to 1.3 ms on repeat; Qwen3-Embedding 2374 ms to 0.011 ms; Whisper 4.3 s to 3.1 s with 2 silent windows skipped: [`2026-12-01_014714Z_runtime_70135ed`](../HistoryTest/runs/2026-12-01_014714Z_runtime_70135ed/RUN.md), unit tests [`2026-12-01_015131Z_runtime_70135ed`](../HistoryTest/runs/2026-12-01_015131Z_runtime_70135ed/RUN.md).
+
 ## 2026-12-01 - Rubik's Cube runtime: cancel for batched requests
 
 ### Added
@@ -488,6 +570,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Direct loading and the converter accept split GGUF sets (`<name>-00001-of-0000N.gguf`): `GgufFile::open_split` opens every shard, and the direct loader maps each shard as its own region, so a Q4_0 / Q8_0 set loads with nothing copied however many files it spans. The models folder lists a set once, by name without the shard suffix, with the size of all shards; LM Studio shards 2..N are no longer listed as separate models. Requested by the native runtime work for the 9-shard DeepSeek-V3 run on the owner's PC. See [direct model loading](features/direct-model-loading.md).
 
 Test runs: [`2026-11-30_235509Z_runtime_80b9b6c`](../HistoryTest/runs/2026-11-30_235509Z_runtime_80b9b6c/RUN.md) (nexus-ollama, runtime lib 745 passed, direct_load 14 passed), [`2026-11-30_235727Z_runtime_80b9b6c`](../HistoryTest/runs/2026-11-30_235727Z_runtime_80b9b6c/RUN.md) (runtime_integration 60 passed).
+
 ## 2026-11-30 - Real DeepSeek adapter sizes in the network-training docs (NT-14)
 
 ### Changed

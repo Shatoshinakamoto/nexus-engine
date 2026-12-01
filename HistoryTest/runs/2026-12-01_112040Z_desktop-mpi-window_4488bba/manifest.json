@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6b8c1267f4ca140e875c3b9058def74b232547f670f76c9ba7eb9d1f9b554f79",
+   "size": 2525
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "bebc8b43679798487422a894e6813bd91fae7100301e14ba4f89c46aaf6b2992",
+   "size": 139
+  },
+  "results/results.txt": {
+   "sha256": "c3ce5cf25737939b7bf37ace8a4b5fd971d00379e1d401d54c5dc4b9cd1c6917",
+   "size": 661
+  },
+  "results/summary.txt": {
+   "sha256": "aca118d8f4090a9a524594a2fc6a027c62e66dc6be3b9fdfddf5ac4198af6f13",
+   "size": 259
+  },
+  "results/tap.txt": {
+   "sha256": "c9a6afc27ad80842bf93b8c371aac5f999d373bd6d6483f78ddf16ec8e3f012f",
+   "size": 417
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2f32bd2862c1a1f18758a0d20efd33da9d1a15f24ff18f8e8c6e2a1d5b7c4763",
+  "run_id": "2026-12-01_111133Z_runtime-mpi-regress_062489a"
+ },
+ "run": {
+  "area": "desktop-mpi-window",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-01T14:44:11Z",
+  "commit": "4488bba6753511f35709cf651cd23eb4b3483ede",
+  "count_unit": "",
+  "date_utc": "2026-12-01T11:20:40Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_112040Z_desktop-mpi-window_4488bba",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 2,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "mid-prompt injection thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MPI-12 Add to answer in the real NEXUS Desktop window on Windows (--mpi-only)",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

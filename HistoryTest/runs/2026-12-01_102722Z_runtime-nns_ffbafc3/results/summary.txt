@@ -1,0 +1,11 @@
+id: 2026-12-01_102722Z_runtime-nns_ffbafc3
+verdict: pass
+verdict_reason: not recorded
+passed: 895
+failed: 0
+skipped: 6
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: ffbafc34b2bf1c0f218e5440b6ee8e0521f711bf
+machine: cloud

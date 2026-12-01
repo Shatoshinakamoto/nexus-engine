@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2c11a0272c90bffd4f13aa089fd600384a2d36f9f8eda8e1482af8ebb8909027",
+   "size": 1562
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "80343c4d6a720eb06acfee34623ec7b846fa67a76744bca6128b52e880a8960c",
+   "size": 130
+  },
+  "logs/nns5-merge4.log": {
+   "sha256": "3c83bdacba79ac03d7c1d0fc859aea546d90d1dd006e8a027a439ba21a93bfad",
+   "size": 67209
+  },
+  "results/summary.txt": {
+   "sha256": "892fbe99519f436474288cffe2c63c82aa17909a975b2bd92532c2de4f7917bd",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ff09d831a5207e96275ce0ed8b971634f3ea0f3c106ef4fe964e434225fe9c65",
+  "run_id": "2026-12-01_103155Z_runtime-nns_cad580d"
+ },
+ "run": {
+  "area": "runtime-nns",
+  "branch_or_pr": "414",
+  "collected_utc": "2026-12-01T10:36:22Z",
+  "commit": "c8c910d523207c6ff26fd04cbdc125c93a39d412",
+  "count_unit": "",
+  "date_utc": "2026-12-01T10:36:22Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_103622Z_runtime-nns_c8c910d",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 838,
+  "record": "imported",
+  "redactions": {
+   "logs/nns5-merge4.log": {
+    "secret": 33
+   }
+  },
+  "requested_by": "NNS-5 predictor",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-5 tests on main with NT-06 (merge time)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+env NEXUS_REAL_INJECT_MODELS=[REDACTED:hostname]/mpimodels/deepseek-v2-lite-chat-gguf/DeepSeek-V2-Lite-Chat-Q4_0.gguf cargo test --release -p nexus-runtime --test mpi_inject_real injected_user_turn -- --nocapture

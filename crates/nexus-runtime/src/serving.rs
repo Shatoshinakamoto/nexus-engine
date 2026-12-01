@@ -156,11 +156,35 @@ struct Submission {
 /// Most injections one request may queue between two scheduler ticks (`CWE-400`, RCR-4).
 pub const MAX_QUEUED_INJECTIONS: usize = 16;
 
+/// One queued injection: token ids, and picture runs inside them (MPI-3 over HTTP; empty for text).
+#[derive(Clone)]
+pub(crate) struct Queued {
+    pub(crate) ids: Vec<u32>,
+    pub(crate) images: Vec<crate::engine::ImageSpan>,
+}
+
+impl Queued {
+    /// Number of context positions (KV rows) this injection takes.
+    pub(crate) fn len(&self) -> usize {
+        self.ids.len()
+    }
+
+    /// Queues this injection on `session` (text through `inject_tokens`, pictures through
+    /// `inject_tokens_with_images`, which re-checks every span: CWE-20).
+    pub(crate) fn apply(&self, session: &mut GenSession<'_>) -> Result<()> {
+        if self.images.is_empty() {
+            session.inject_tokens(&self.ids)
+        } else {
+            session.inject_tokens_with_images(&self.ids, self.images.clone())
+        }
+    }
+}
+
 /// Per-request injection mailbox shared by the caller's [`Injector`] and the scheduler thread (RCR-4 part 2).
 #[derive(Default)]
 struct Mailbox {
     /// Injections waiting for the next step boundary.
-    queued: Mutex<Vec<Vec<u32>>>,
+    queued: Mutex<Vec<Queued>>,
     /// Emitted-token counts at which injections were applied, in order (read by callers and tests).
     applied_at: Mutex<Vec<usize>>,
 }
@@ -183,11 +207,36 @@ impl Injector {
     /// # Errors
     /// Empty or oversized ids, ids outside the vocabulary, or too many injections waiting.
     pub fn inject(&self, ids: &[u32]) -> Result<()> {
+        self.push(Queued { ids: ids.to_vec(), images: Vec::new() })
+    }
+
+    /// Queues a user turn that carries pictures (MPI-3 over HTTP): `ids` with picture runs `images` (starts relative
+    /// to `ids`), as built by [`crate::engine::NexusEngine::image_turn_injection`].
+    ///
+    /// # Errors
+    /// As [`Injector::inject`], or spans that are empty, overlap, run past the ids or are out of order. Widths and
+    /// finiteness are checked again by the session when it applies them (CWE-20).
+    pub fn inject_with_images(&self, ids: &[u32], images: Vec<crate::engine::ImageSpan>) -> Result<()> {
+        let mut end = 0usize;
+        for sp in &images {
+            let stop = sp.start.checked_add(sp.embeds.len());
+            if sp.embeds.is_empty() || sp.start < end || stop.is_none_or(|e| e > ids.len()) {
+                return Err(RuntimeError::InvalidInput("injected image spans do not fit the injected tokens".into()));
+            }
+            end = stop.unwrap_or(0);
+        }
+        self.push(Queued { ids: ids.to_vec(), images })
+    }
+
+    /// Checks and queues one injection under a single lock, so the scheduler sees it whole or not at all.
+    fn push(&self, entry: Queued) -> Result<()> {
+        let ids = &entry.ids;
         if ids.is_empty() || ids.len() > crate::engine::MAX_INJECT_TOKENS {
             return Err(RuntimeError::InvalidInput(
                 "injection size out of range".into(),
             ));
         }
+        // SECURITY: vocabulary range check before anything is queued (CWE-20).
         if ids.iter().any(|&t| t as usize >= self.vocab_size) {
             return Err(RuntimeError::InvalidInput(
                 "injected token id out of range".into(),
@@ -198,12 +247,13 @@ impl Injector {
             .queued
             .lock()
             .unwrap_or_else(|p| p.into_inner());
+        // SECURITY: bounded mailbox (CWE-400).
         if q.len() >= MAX_QUEUED_INJECTIONS {
             return Err(RuntimeError::InvalidInput(
                 "too many injections waiting".into(),
             ));
         }
-        q.push(ids.to_vec());
+        q.push(entry);
         Ok(())
     }
 
@@ -234,7 +284,7 @@ impl Injector {
     }
 
     /// Takes every queued injection, oldest first (serial generation path).
-    pub(crate) fn take_queued(&self) -> Vec<Vec<u32>> {
+    pub(crate) fn take_queued(&self) -> Vec<Queued> {
         std::mem::take(&mut *self.mailbox.queued.lock().unwrap_or_else(|p| p.into_inner()))
     }
 
@@ -424,7 +474,7 @@ struct Pending {
     mailbox: Arc<Mailbox>,
     /// Applied injections as (emitted-token count, ids): replayed at the same point after a recompute
     /// preemption, so the recomputed output equals the original one.
-    injections: Vec<(usize, Vec<u32>)>,
+    injections: Vec<(usize, Queued)>,
     /// RCR-5: this request's own LoRA adapter (re-attached on every admission, including after preemption).
     adapter: Option<Arc<crate::lora_overlay::LoraOverlay>>,
 }
@@ -517,8 +567,8 @@ impl NexusEngine {
         session.prefill(usize::MAX)?;
         let mut emitted = 0usize;
         while !session.is_done() {
-            for ids in injector.take_queued() {
-                session.inject_tokens(&ids)?;
+            for q in injector.take_queued() {
+                q.apply(&mut session)?;
                 injector.record_applied(emitted);
             }
             if session.is_done() {
@@ -554,10 +604,14 @@ impl NexusEngine {
 
     /// Removes a library adapter; running requests keep their handle until they end.
     pub fn remove_library_adapter(&self, id: &str) -> bool {
-        self.adapter_library
+        let removed = self
+            .adapter_library
             .lock()
             .unwrap_or_else(|p| p.into_inner())
-            .remove(id)
+            .remove(id);
+        // RCR-5 part 3: its cached MLA merges leave with it.
+        self.forget_session_adapter(id);
+        removed
     }
 
     /// `(id, projections, bytes)` of every library adapter.
@@ -750,13 +804,14 @@ fn scheduler_thread(
                         && p.injections[*replayed].0 == *produced
                     {
                         let ids = &p.injections[*replayed].1;
+                        let ids = ids.clone();
                         // SECURITY: injected tokens occupy KV rows, so they are charged to the shared paged-KV
                         // ledger like prompt tokens; a request that no longer fits fails visibly (CWE-400).
                         if let Err(e) = sched.cache_mut().append(&id, ids.len() as u32) {
                             inject_err = Some(RuntimeError::InvalidInput(format!(
                                 "replayed injection does not fit the batching KV budget: {e}"
                             )));
-                        } else if let Err(e) = session.inject_tokens(ids) {
+                        } else if let Err(e) = ids.apply(session) {
                             inject_err = Some(e);
                         } else {
                             stats.injections_replayed.fetch_add(1, Ordering::Relaxed);
@@ -764,7 +819,7 @@ fn scheduler_thread(
                         *replayed += 1;
                     }
                     if inject_err.is_none() && *replayed == p.injections.len() {
-                        let mut fresh: std::collections::VecDeque<Vec<u32>> = std::mem::take(
+                        let mut fresh: std::collections::VecDeque<Queued> = std::mem::take(
                             &mut *p.mailbox.queued.lock().unwrap_or_else(|e| e.into_inner()),
                         )
                         .into();
@@ -779,7 +834,7 @@ fn scheduler_thread(
                                 *q = fresh.drain(..).chain(later).collect();
                                 break;
                             }
-                            match session.inject_tokens(&ids) {
+                            match ids.apply(session) {
                                 Ok(()) => {
                                     p.injections.push((*produced, ids));
                                     *replayed += 1;

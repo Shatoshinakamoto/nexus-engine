@@ -1,0 +1,28 @@
+   Compiling nexus-runtime v0.1.0 ([REDACTED:hostname]/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 8.11s
+     Running tests/mpi_inject_http.rs (target/release/deps/mpi_inject_http-7c65afc11bfe79fa)
+
+running 4 tests
+test inject_route_refuses_pictures_it_cannot_use ... ok
+test raw_prompt_injection_equals_a_longer_prompt ... ok
+test ollama_chat_and_generate_streams_take_injections ... ok
+test tool_enabled_stream_takes_injections ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/mpi_inject_image.rs (target/release/deps/mpi_inject_image-cd57df09c7736cb4)
+
+running 5 tests
+test malformed_picture_spans_are_refused_and_nothing_is_queued ... ok
+test injector_carries_picture_spans_like_the_session ... ok
+MPI-IMAGE with_picture=[18, 34, 78, 107, 5, 61, 18, 34, 74] plain_tokens=[18, 34, 78, 107, 5, 78, 107, 5, 108]
+test injected_picture_span_equals_a_longer_prompt_with_the_picture ... ok
+test real_vision_model_reads_a_picture_injected_over_http has been running for over 60 seconds
+test real_vision_model_reads_an_injected_picture has been running for over 60 seconds
+MPI-IMAGE-HTTP applied_at=65 answer="Okay, here's the count from 1 to 50, with each number on a new line:\n\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17Red"
+test real_vision_model_reads_a_picture_injected_over_http ... ok
+MPI-IMAGE-REAL after="Red"
+test real_vision_model_reads_an_injected_picture ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 191.05s
+

@@ -257,3 +257,42 @@ async fn tool_enabled_stream_takes_injections() {
     assert_eq!(r.status(), 400, "nexus_inject without streaming is refused");
 }
 
+
+/// MPI-3 over HTTP: the inject route refuses pictures it cannot use, before anything is queued: more than one,
+/// pictures with `"as": "text"`, and any picture on a model without a vision encoder.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn inject_route_refuses_pictures_it_cannot_use() {
+    let s = scratch("img_refuse");
+    let base = serve(&s.0).await;
+    let client = reqwest::Client::new();
+    let mut resp = client
+        .post(format!("{base}/api/chat"))
+        .json(&serde_json::json!({
+            "model": "tiny", "stream": true, "nexus_inject": true, "options": {"num_predict": 64},
+            "messages": [{"role": "user", "content": "hello"}]
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status(), 200);
+    let mut text = String::new();
+    while !text.contains('\n') {
+        text.push_str(&String::from_utf8_lossy(&resp.chunk().await.unwrap().expect("first line")));
+    }
+    let sid = lines(&text)[0]["nexus_session"].as_str().unwrap().to_string();
+    // A 1x1 PNG.
+    let png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC";
+    let url = format!("{base}/v1/nexus/sessions/{sid}/inject");
+    for (body, want) in [
+        (serde_json::json!({"content": "look", "images": [png, png]}), "at most 1 image"),
+        (serde_json::json!({"content": "look", "as": "text", "images": [png]}), "user_turn"),
+        (serde_json::json!({"content": "look", "images": [png]}), "no vision encoder"),
+    ] {
+        let r = client.post(&url).json(&body).send().await.unwrap();
+        let st = r.status();
+        let t = r.text().await.unwrap();
+        assert_eq!(st, 400, "{t}");
+        assert!(t.contains(want), "{t}");
+    }
+    while resp.chunk().await.unwrap().is_some() {}
+}

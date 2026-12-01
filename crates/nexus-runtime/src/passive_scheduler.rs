@@ -374,6 +374,7 @@ mod tests {
             lr: 0.001,
             batch: 8,
             auto_tune: false,
+            dp: None,
         });
         pt::save_policy(&d.join("p.json"), &p).unwrap();
         rt.last_activity.store(0, Ordering::SeqCst);

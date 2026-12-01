@@ -1,0 +1,23 @@
+    Finished `release` profile [optimized] target(s) in 0.41s
+     Running tests/mpi_inject_real.rs (target/release/deps/mpi_inject_real-d6aae1ca1c29f920)
+
+running 1 test
+[nexus-runtime] loaded 'DeepSeek-V2-Lite-Chat-Q4_0.gguf' directly (gguf-direct): 5290 of 5291 tensors used in place, 212 MiB transcoded into RAM
+
+thread 'injected_user_turn_redirects_real_models_of_every_template' (3782) panicked at crates/nexus-runtime/tests/mpi_inject_real.rs:35:9:
+[REDACTED:hostname]/mpimodels/deepseek-v2-lite-chat-gguf/DeepSeek-V2-Lite-Chat-Q4_0.gguf: no user-turn injection; rendering: "<｜begin▁of▁sentence｜>User: x\nAssistant: 1\nUser: y\nAssistant:"
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: <mpi_inject_real::injected_user_turn_redirects_real_models_of_every_template::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+test injected_user_turn_redirects_real_models_of_every_template ... FAILED
+
+failures:
+
+failures:
+    injected_user_turn_redirects_real_models_of_every_template
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 2.41s
+
+error: test failed, to rerun pass `-p nexus-runtime --test mpi_inject_real`
