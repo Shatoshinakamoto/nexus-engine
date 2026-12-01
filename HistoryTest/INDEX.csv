@@ -786,3 +786,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_000013Z_runtime_38be4c7,2026-12-01T00:00:13Z,runtime,38be4c7,,cloud container,pass,20,0,0,"NNS-1b tests after merging main (NRT-3b, RCR-4)"
 2026-12-01_000718Z_runtime_36c20f5,2026-12-01T00:07:18Z,runtime,36c20f5,,cloud container,pass,20,0,0,NNS-1b tests after merging main (RCR-5 per-session adapters)
 2026-12-01_000736Z_runtime_0cef3cf,2026-12-01T00:07:36Z,runtime,0cef3cf,,cloud container,pass,20,0,0,NNS-1b tests after merging main (NFL direct loading follow-up)
+2026-12-01_001000Z_runtime-deepseek-671b_d7a2639,2026-12-01T00:10:00Z,runtime-deepseek-671b,d7a2639,,user PC (Windows),pass,2,0,,671B DeepSeek-V3 generates natively in nexus-runtime from the fused Q4_0 split GGUF (zero-copy)

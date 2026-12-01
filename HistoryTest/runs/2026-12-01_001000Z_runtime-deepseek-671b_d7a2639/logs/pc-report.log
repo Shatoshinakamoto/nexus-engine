@@ -1,0 +1,34 @@
+PC run of the 671B DeepSeek (V3-0324) natively in nexus-runtime. Text reported by the Remote Control session on the owner's PC.
+Machine: AMD Ryzen 9 5900X (12 cores / 24 threads), 95.9 GB RAM, 158.4 GB commit limit (about 60 GB already committed by other processes), Windows; A: drive (QLC SSD) 1,105 GB free.
+Worktree A:\nexus-tests\wt-671b detached at d7a26397 (merge of PR #372); CARGO_TARGET_DIR=A:\nexus-tests\target-671b; cargo build --release -p nexus-runtime, exit 0.
+
+Model files in A:\nexus-600b:
+- sources\deepseek-v3-0324-q4km\Q4_K_M\DeepSeek-V3-0324-Q4_K_M-0000{1..9}-of-00009.gguf: split GGUF, Q4_K_M, 404.4 GB
+- runs\fuse-671b\out\fused-0000{1..9}-of-00009.gguf: split GGUF, Q4_0, 377.8 GB (shards 43.1/47.5/47.6/45.4/47.5/45.4/47.5/41.1/12.9 GB)
+- runs\671b\deepseek-v3-0324.nxm (12 KB, linked .nxm v2, no weights)
+
+== Step 3a (commit 4d063722, before PR #372): Q4_K_M source, shard 1 only -> REFUSED (expected; recorded for the record)
+nexus-runtime run A:\nexus-600b\sources\deepseek-v3-0324-q4km\Q4_K_M\DeepSeek-V3-0324-Q4_K_M-00001-of-00009.gguf --chat --prompt "What is the capital of France?" --max-tokens 8
+[nexus-runtime] loaded 'DeepSeek-V3-0324-Q4_K_M-00001-of-00009.gguf' directly (gguf-direct): 53 of 4997 tensors used in place, 77613 MiB transcoded into RAM
+error: Model format error: layer 9 (AttentionMoe) missing required tensor role 'ffn_norm'
+wall 712.7 s, exit 1; peak working set 71.2 GB, private 76.2 GB, system commit 137.4 GB
+
+== Step 3b: nexus-ollama compile <shard 1> --policy q4_0 -> stopped after about 2 min at the updated plan's request (partial 6.7 GB temp file deleted)
+
+== Step 5 (d7a26397): fused Q4_0 set, France -> PASS
+nexus-runtime run A:\nexus-600b\runs\fuse-671b\out\fused-00001-of-00009.gguf --chat --prompt "What is the capital of France?" --max-tokens 8
+stderr:
+[nexus-runtime] loaded 'fused-00001-of-00009.gguf' directly (gguf-direct): 45395 of 45395 tensors used in place, 0 MiB transcoded into RAM
+[nexus-runtime] prompt_tokens=13 generated_tokens=8 ttft_ms=141274.60 tok/s=0.04 active_ratio=0.057 kv_bytes=5621760 ssm_bytes=0 simd=avx2
+stdout: " The capital of France is Paris. It"
+wall 215.8 s, exit 0; later tokens about 9.3 s each; peak working set 75.6 GB (mapped pages), private 2.0 GB, commit 62.8 GB; no swapping
+
+== Step 6 (d7a26397): fused Q4_0 set, 12 x 12 -> PASS
+nexus-runtime run A:\nexus-600b\runs\fuse-671b\out\fused-00001-of-00009.gguf --chat --prompt "What is 12 times 12? Answer with the number." --max-tokens 16
+stderr:
+[nexus-runtime] loaded 'fused-00001-of-00009.gguf' directly (gguf-direct): 45395 of 45395 tensors used in place, 0 MiB transcoded into RAM
+[nexus-runtime] prompt_tokens=19 generated_tokens=9 ttft_ms=171939.88 tok/s=0.03 active_ratio=0.057 kv_bytes=7870464 ssm_bytes=0 simd=avx2
+stdout: " 12 times 12 is 144."
+wall 281.0 s, exit 0; later tokens about 11.9 s each; peak working set 75.8 GB, private 2.0 GB, commit 62.7 GB
+
+Raw per-run stdout/stderr/monitor CSV stay on the PC at A:\nexus-tests\671b\ (tags 3a-source, 3b-compile, 5-fused-france, 6-fused-12x12).
