@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e7949032e37ef67a8bbd784217112dfd3a4e6ce7cec2da047775e75314204486",
+   "size": 1765
+  },
+  "command.txt": {
+   "sha256": "24b129e6739d9add158ad63d49a7286e87a2b81ea1bb272438397a3cab59614a",
+   "size": 236
+  },
+  "environment.md": {
+   "sha256": "fa449e801e03056d9a9f4d426d88be85ac6b0468758d7a30ec5f13b9194cd1ba",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "4194192bc2bd87bd8a3ff9a17e2e4fac7545978b953368af756d81d0a3f7293a",
+   "size": 3277
+  },
+  "results/summary.txt": {
+   "sha256": "d5399e7c9c94c9728d66ba87f7659a52ebdc82b786d18272bfdc010bd52f830f",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "656784690a2e4798f309d823b1e856e11f055fe7a4a29b97a86112dca541514f",
+  "run_id": "2026-12-01_062424Z_runtime-nns-moe-real_57c1a4d"
+ },
+ "run": {
+  "area": "runtime-nns",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "57c1a4debeaac93701dacfa1c5f458dc27130467",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T06:24:24Z",
+  "dirty": true,
+  "duration_s": 3.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_062424Z_runtime-nns_57c1a4d",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 21,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NNS-2, NNS-6 auto-load, NNS-1e",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Synthetic tests: MoE gating, .nxn auto-loading, nxn unit tests, recovery tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

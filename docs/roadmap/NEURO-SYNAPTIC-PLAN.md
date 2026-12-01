@@ -209,12 +209,13 @@ native run. "Depends" lists other tasks, `RCR-*` (Rubik's Cube plan) and `NRT-*`
 | `NNS-1b` | Element-level gate with real speed: input-major Q8_0 copies of the FFN projections (block-major layout, built on first use) and a kernel that reads only the weights of non-zero inputs. Modes `sdown=<f>` (down projection) and `sffn=<f>` (gate, up and down). | `neuro_gate.rs` (`InputMajorQ8`, `sparsify_top`), `block_sparse.rs` (`axpy_q8_0_block_major`), `engine.rs` (`linear_input_major`) | `NNS-0` | Perplexity within 1 % of gate off at 50 % sparsity with a measured ms/token gain, archived. | **partial** 2026-11-30: projections 1.6x to 1.9x faster at 50 %, whole token 8 to 15 % faster on Phi-4-mini, but perplexity +7 to +15 % (section 7.2); the 1 % target needs `NNS-1c` |
 | `NNS-1c` | Per-layer calibrated keep fractions: a calibration pass picks, per layer, the smallest keep whose dropped part changes the projection output by at most `eps` (90th percentile over tokens); a validated JSON profile (`GateProfile`) and `profile` gate mode apply them. Attention projections not yet. | `neuro_gate.rs` (`GateProfile`, `needed_keep`), `engine.rs` (`calibrate_gate`, `set_gate_profile`, `needed_keep_output`) | `NNS-1b` | 1 % perplexity target met with a speed gain, archived. | **done, negative result** 2026-12-01: no better than one level for all layers at equal sparsity on Qwen2.5 0.5B or Phi-4-mini (section 7.3) |
 | `NNS-1d` | Sparsity-aware recovery: a short LoRA fine-tune (native trainer, `NRT-9`) with the gate on, so the model learns to work with sparse activations; published work recovers most of the loss this way. Then re-measure `sdown` / `sffn`. | `lora_train.rs` with the gate active, `neuro_gate.rs` | `NNS-1b`, `NRT-9` | Perplexity within 2 % of the base at 50 % with the measured speed gain, archived. | partial (2026-12-01): trainer support done; recovers 19 to 43 % of the gap on Qwen2.5 0.5B, target not met (section 7.6) |
-| `NNS-2` | Same gate inside MoE experts and the shared expert. | `run_sparse_moe_block` | `NNS-1` | Table on Qwen3-MoE / DeepSeek-V2-Lite. | todo |
+| `NNS-1e` | Recovery at scale: distil the dense model over a real corpus (one pass, batched teacher) and track held-out perplexity against training tokens. | `tests/nns_recover.rs` (`real_model_corpus_recovery`) | `NNS-1d` | Same target as `NNS-1d`. | done (2026-12-01, negative: recovery plateaus at a third to a half of the gap, section 7.7) |
+| `NNS-2` | Same gate inside MoE experts and the shared expert. | `run_sparse_moe_block` | `NNS-1` | Table on Qwen3-MoE / DeepSeek-V2-Lite. | done (2026-12-01, measured on Granite 4.0 H Tiny instead, section 7.8) |
 | `NNS-3` | Adaptive top-k experts (drop weak experts below a router-weight threshold). | `route_experts` | `NNS-2` | Expert reads per token and quality, archived. | todo |
 | `NNS-4` | Exact reuse caches: image embeddings by SHA-256, document embeddings by content hash, Whisper skipping non-voiced windows. | `vision_gemma3.rs`, `embed_rerank.rs`, `speech_asr_candle.rs`, `speech_vad.rs` | none | Hit rate and saved time; outputs bit-identical on a hit. | done (2026-12-01, section 7.4) |
 | `NNS-5` | Predictor-based neuron skipping for `gate/up_proj` rows (Deja Vu style), predictor trained from `NNS-0` profiles. | `engine.rs`, new `neuro_predictor.rs` | `NNS-1`, `NNS-6` | Better speed than `NNS-1` at equal perplexity, archived. | todo |
-| `NNS-6` | `.nxn` v1 profile container: writer, fuzzed reader, signature, base-digest check, `nexus-runtime nxn profile` command that measures and writes safe thresholds. | new `crates/nexus-runtime/src/nxn.rs`, `fuzz/` | `NNS-1` | Round trip + fuzz + tampered-file refusal tests; a real profile for Qwen2.5 0.5B. | done (2026-12-01, section 7.5; cargo-fuzz target and auto-loading still open) |
-| `NNS-7` | Diffusion step cache (DeepCache-style) for the candle U-Net: cache block features between steps, inside the U-Net forward only (region-only recompute moved to `OGEC` per-patch freezing). | `image_diffusion_candle.rs` | `NRT-7` (multi-step schedulers) | Fixed-seed pictures: time saved and a similarity score versus no cache, safety gate on. | todo |
+| `NNS-6` | `.nxn` v1 profile container: writer, fuzzed reader, signature, base-digest check, `nexus-runtime nxn profile` command that measures and writes safe thresholds. | new `crates/nexus-runtime/src/nxn.rs`, `fuzz/` | `NNS-1` | Round trip + fuzz + tampered-file refusal tests; a real profile for Qwen2.5 0.5B. | done (2026-12-01, section 7.5; auto-loading added 2026-12-01 with `NEXUS_NNS_NXN`; cargo-fuzz target still open) |
+| `NNS-7` | Diffusion step cache (DeepCache-style) for the candle U-Net: cache block features between steps, inside the U-Net forward only (region-only recompute moved to `OGEC` per-patch freezing). | `image_diffusion_candle.rs` | `NRT-7` (multi-step schedulers) | Fixed-seed pictures: time saved and a similarity score versus no cache, safety gate on. | blocked on `NRT-7` (checked 2026-12-01: the only native diffusion model, SD-Turbo, runs 1 to 8 steps, so there is too little to cache between steps) |
 | `NNS-8` | `ThalamusMux`: typed packet queue per session, wake-on-packet for every back end, no polling. | `capability_router.rs`, `serving.rs` | `RCR` scheduler and `ControlPlaneMailbox` | Idle CPU and RSS measurements; full-duplex voice test (listen while speaking). | todo |
 | `NNS-9` | Elastic precision: lower-precision copies of cold experts / slices picked by the memory arbiter under pressure. | `memory_arbiter.rs`, `big_model.rs` | `NNS-3`, `RCR` slice descriptor | 671B run on the owner's PC with peak RSS under budget. | todo |
 | `NNS-10` | Fast paths: prompt-lookup drafts in `speculative.rs`, fused hot-layer kernels. | `speculative.rs`, kernels | `RCR` cube folding (self-speculative) | Tokens/s with identical greedy output. | todo |
@@ -363,9 +364,51 @@ Top-1 agreement with the dense model rose from 69.6 % to 77.8 % (run 3). Removin
 numbers exactly. Conclusion: distillation works in the right direction and scales with training, but 3,260
 self-written tokens is far below what published sparsity recovery uses, and the target (within 2 % of dense) is not
 met. Generating the teacher text one token at a time costs about 75 ms per token on this machine, so the next step
-(`NNS-1e`, not started) is a larger run: a few hundred thousand tokens of teacher text from batched prefill over a
+(`NNS-1e`, section 7.7) is a larger run: a few hundred thousand tokens of teacher text from batched prefill over a
 licensed text corpus, on the owner's PC per the long-runs rule. Until then `sffn` stays an opt-in quality-for-speed
 trade-off, and the suggested `.nxn` levels (0.7 to 0.75, about +1.5 % perplexity) remain the practical setting.
+
+### 7.7 `NNS-1e` recovery on a real corpus (2026-12-01, Qwen2.5 0.5B Q8_0, `sffn=0.5`, 4 vCPU cloud)
+
+Run [`2026-12-01_061444Z_runtime-nns-recover-real_57c1a4d`](../../HistoryTest/runs/2026-12-01_061444Z_runtime-nns-recover-real_57c1a4d/RUN.md). Teacher: the dense model's top-64 over 128-token windows of WikiText-2 (CC BY-SA 4.0,
+used for training only, not committed), one batched pass per window; one pass over the data, rank-8 adapter, lr 2e-4.
+Held out: the two passages of section 7.6 and the last 1,024 corpus tokens in two halves. The run stopped at the
+session's 2-hour limit after the third checkpoint.
+
+| Setting | Passage 1 | Passage 2 | Corpus tail a | Corpus tail b |
+|---|---|---|---|---|
+| dense | 19.65 | 28.90 | 23.29 | 43.58 |
+| `sffn=0.5` | 29.50 | 39.48 | 38.86 | 80.88 |
+| + adapter after 37.5k tokens | 28.68 | 40.94 | 37.00 | 74.48 |
+| + adapter after 75k tokens | 23.54 | 34.96 | 36.38 | 69.93 |
+| + adapter after 112.5k tokens | 25.60 | 36.51 | 39.12 | 68.74 |
+
+Recovery peaks at 16 to 61 % of the gap and does not keep growing with more data; with the adapter on the dense
+model the corpus tails get worse (26.07 / 48.77 at 75k), so the adapter is not a general improvement either.
+Conclusion: a small LoRA cannot teach Qwen2.5 0.5B to tolerate 50 % FFN sparsity; that would need full fine-tuning
+of the FFN weights (out of scope for a profile-only `.nxn`, NNS-D1). `NNS-1` work stops here; the practical setting
+stays the `.nxn` suggestion (about `sffn=0.7`, +1.5 % perplexity, section 7.5).
+
+### 7.8 `NNS-2` gate inside MoE experts (2026-12-01, Granite 4.0 H Tiny Q8_0, 4 vCPU cloud)
+
+`sffn` / `sdown` (and a profile's per-layer keeps) now reach every routed expert and the shared expert; the sparsified
+input is computed once per layer and shared by the experts. The sparse weight copies of all projections together are
+capped at 6 GiB (`MAX_INPUT_MAJOR_CACHE_BYTES`); past the cap a projection runs the dense kernel on the same sparsified
+input. Granite 4.0 H Tiny (7B, 64 experts plus a shared expert, Mamba-2 hybrid) stands in for Qwen3-MoE /
+DeepSeek-V2-Lite, which do not fit this machine's 15 GB at Q8_0. Run [`2026-12-01_062424Z_runtime-nns-moe-real_57c1a4d`](../../HistoryTest/runs/2026-12-01_062424Z_runtime-nns-moe-real_57c1a4d/RUN.md), 199-token passage.
+
+| Setting | Perplexity | ms / token | Sparse copies |
+|---|---|---|---|
+| off | 10.79 | 302 | 0 |
+| `sffn=0.75` | 10.68 | 293 | 5.0 GiB |
+| `sffn=0.6` | 11.49 | 277 | 5.1 GiB |
+| `sffn=0.5` | 11.30 | 291 | 5.1 GiB |
+| `sdown=0.5` | 11.02 | 305 | 5.1 GiB |
+
+Quality holds better than on the dense models (+2 to +6 % at keep 0.5 to 0.6), but speed hardly changes (0 to 8 %,
+one pass each) and the copies cost about 5 GiB of RAM: the experts are small and this hybrid spends most of its time
+outside the FFNs. Verdict: supported, off by default, not worth turning on for this model; `NNS-3` (adaptive top-k
+experts) targets expert reads directly and is the better next lever for MoE.
 
 ## 8. Coordination
 

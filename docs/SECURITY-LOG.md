@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — `.nxn` auto-loading and a cap on sparse weight copies (NNS-6, NNS-2)
+- **Type:** hardening (new input path designed fail-closed; resource cap)
+- **CVE / CWE / advisory:** none; CWE-345, CWE-20, CWE-400, CWE-532
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/nxn.rs` (auto-load helpers), `engine.rs` (`autoload_nxn`, `linear_input_major`, `run_sparse_moe_block`), `neuro_gate.rs` (`MAX_INPUT_MAJOR_CACHE_BYTES`, `InputMajorQ8::planned_bytes`)
+- **What changed:** a `.nxn` file named by `NEXUS_NNS_NXN` (off by default) is read only if it is a regular file under the 4 MiB cap (checked before and during the read), then verified exactly like `nxn inspect` (signature by a trusted key, base digest, strict layout). Trust is this installation's existing update key plus ids in `NEXUS_NNS_NXN_TRUST`, which must all be 16 lowercase hex characters or the whole list is ignored. Any refusal prints one warning with the file name and refusal code (no contents) and the model loads without the profile; a loaded profile never turns the gate on. Separately, the gate's sparse weight copies are capped at 6 GiB per engine, sized from the tensor shape before any copy is built, because MoE models have hundreds of expert projections.
+- **Why it is secure now:** origin and integrity before use (NIST SI-7, CWE-345), deny-by-default trust (AC-3), input validation (SI-10), bounded memory (SC-5, CWE-400), fail-safe defaults (NNS-SR-1, NNS-SR-3). Accepted risk: `NEXUS_NNS_NXN_TRUST` widens trust for every model the process loads; documented in the configuration page.
+- **Verification:** tampered and untrusted-signer sidecars refused while the model loads, trust-list and capped-read tests, MoE copy cap check: [`2026-12-01_062424Z_runtime-nns_57c1a4d`](../HistoryTest/runs/2026-12-01_062424Z_runtime-nns_57c1a4d/RUN.md); real MoE run stayed under the cap (5.1 GiB): [`2026-12-01_062424Z_runtime-nns-moe-real_57c1a4d`](../HistoryTest/runs/2026-12-01_062424Z_runtime-nns-moe-real_57c1a4d/RUN.md).
+
 ## 2026-12-01 — Accept the signed `offers` and `tls_pin_sha256` P2P-AI advert fields
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-20 (strict shape checks kept), CWE-347

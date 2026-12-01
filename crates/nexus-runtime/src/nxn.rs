@@ -635,6 +635,78 @@ pub fn profile_model(
     Ok(ProfileReport { gate, suggestion, ppl_off, ppl_suggested, measured })
 }
 
+// -----------------------------------------------------------------------------
+// Auto-loading at model load (NNS-6 follow-up). Opt-in through environment variables; never turns the gate on.
+// -----------------------------------------------------------------------------
+
+/// Environment variable naming the `.nxn` file to load with a model: unset, empty or `off` = none (default),
+/// `auto` = the sidecar `nxn profile` writes next to the model (`<model file name>.nxn`, e.g. `q.nexus.nxn`),
+/// anything else = that path.
+pub const ENV_NXN: &str = "NEXUS_NNS_NXN";
+/// Environment variable with extra trusted signer key ids for auto-loading, comma-separated, 16 lowercase hex each.
+pub const ENV_NXN_TRUST: &str = "NEXUS_NNS_NXN_TRUST";
+
+/// Which `.nxn` file `NEXUS_NNS_NXN` asks for, given the model's path. `None` when auto-loading is off.
+pub fn autoload_path(setting: Option<&str>, model: &std::path::Path) -> Option<std::path::PathBuf> {
+    match setting.map(str::trim) {
+        None | Some("") | Some("off") | Some("0") => None,
+        Some("auto") => {
+            let mut name = model.as_os_str().to_os_string();
+            name.push(".nxn");
+            Some(std::path::PathBuf::from(name))
+        }
+        Some(p) => Some(std::path::PathBuf::from(p)),
+    }
+}
+
+/// Parses `NEXUS_NNS_NXN_TRUST`. Every entry must be a 16-character lowercase hex key id; one bad entry refuses the
+/// whole list (fail closed: a typo never widens trust by accident, CWE-20).
+pub fn parse_trust_list(setting: Option<&str>) -> Result<BTreeSet<String>, String> {
+    let mut out = BTreeSet::new();
+    for t in setting.unwrap_or("").split(',').map(str::trim).filter(|t| !t.is_empty()) {
+        // SECURITY: allow-list format for key ids (CWE-20).
+        if t.len() != 16 || !t.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) {
+            return Err(format!("{ENV_NXN_TRUST} entries must be 16 lowercase hex characters"));
+        }
+        out.insert(t.to_string());
+    }
+    Ok(out)
+}
+
+/// Reads a `.nxn` file with the size cap applied before and during the read (CWE-400): a file that grows past
+/// [`MAX_FILE_BYTES`] between the size check and the read is still refused.
+pub fn read_capped(path: &std::path::Path) -> Result<Vec<u8>, String> {
+    use std::io::Read;
+    let f = std::fs::File::open(path).map_err(|e| format!("cannot open: {}", e.kind()))?;
+    let meta = f.metadata().map_err(|e| format!("cannot stat: {}", e.kind()))?;
+    // SECURITY: only a regular file (not a device or pipe that never ends) is read (CWE-400).
+    if !meta.is_file() {
+        return Err("not a regular file".into());
+    }
+    let len = meta.len();
+    if len > MAX_FILE_BYTES as u64 {
+        return Err(Refusal::TooLarge.code().into());
+    }
+    let mut bytes = Vec::with_capacity(len as usize);
+    f.take(MAX_FILE_BYTES as u64 + 1).read_to_end(&mut bytes).map_err(|e| format!("cannot read: {}", e.kind()))?;
+    if bytes.len() > MAX_FILE_BYTES {
+        return Err(Refusal::TooLarge.code().into());
+    }
+    Ok(bytes)
+}
+
+/// Trusted signer set for auto-loading: this installation's update key (only if its key file already exists; it is
+/// never created here) plus the ids in `NEXUS_NNS_NXN_TRUST`.
+pub fn autoload_trusted_keys() -> Result<BTreeSet<String>, String> {
+    let mut trusted = parse_trust_list(std::env::var(ENV_NXN_TRUST).ok().as_deref())?;
+    if let Some(kp) = crate::nxu::default_key_path() {
+        if kp.is_file() {
+            trusted.insert(SigningKey::load_or_create_at(&kp)?.key_id());
+        }
+    }
+    Ok(trusted)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -793,4 +865,40 @@ mod tests {
         }
         let _ = std::fs::remove_dir_all(dir);
     }
+
+    #[test]
+    fn autoload_setting_is_off_unless_set() {
+        let m = std::path::Path::new("/models/q.nexus");
+        for off in [None, Some(""), Some("off"), Some("0"), Some("  ")] {
+            assert_eq!(autoload_path(off, m), None, "{off:?}");
+        }
+        assert_eq!(autoload_path(Some("auto"), m), Some(std::path::PathBuf::from("/models/q.nexus.nxn")));
+        assert_eq!(autoload_path(Some("/p/x.nxn"), m), Some(std::path::PathBuf::from("/p/x.nxn")));
+    }
+
+    #[test]
+    fn trust_list_is_all_or_nothing() {
+        assert!(parse_trust_list(None).unwrap().is_empty());
+        let ok = parse_trust_list(Some("0123456789abcdef, fedcba9876543210")).unwrap();
+        assert_eq!(ok.len(), 2);
+        for bad in ["0123456789ABCDEF", "0123456789abcde", "0123456789abcdef,xyz", "0123456789abcdeg"] {
+            assert!(parse_trust_list(Some(bad)).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn capped_read_refuses_large_files_and_directories() {
+        let dir = std::env::temp_dir().join(format!("nxn_cap_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let big = dir.join("big.nxn");
+        std::fs::write(&big, vec![0u8; MAX_FILE_BYTES + 1]).unwrap();
+        assert_eq!(read_capped(&big).unwrap_err(), "nxn-too-large");
+        assert!(read_capped(&dir).is_err(), "a directory is not read");
+        assert!(read_capped(&dir.join("missing.nxn")).is_err());
+        let small = dir.join("small.nxn");
+        std::fs::write(&small, b"abc").unwrap();
+        assert_eq!(read_capped(&small).unwrap(), b"abc");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
 }

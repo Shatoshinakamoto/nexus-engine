@@ -66,6 +66,19 @@ nexus-runtime nxn inspect --model ~/models/qwen05.nexus
 NEXUS_NNS_GATE=sffn=0.7 nexus-runtime run ~/models/qwen05.nexus --prompt "Hello"
 ```
 
+Load the profile with the model every time (opt-in; the gate still stays off until you set it):
+
+```bash
+# `auto` = the sidecar `nxn profile` wrote (`<model file>.nxn`); any other value is a path to a .nxn file.
+NEXUS_NNS_NXN=auto NEXUS_NNS_GATE=profile nexus-runtime run ~/models/qwen05.nexus --prompt "Hello"
+# A profile signed on another machine: trust its key id explicitly (16 lowercase hex characters, comma-separated).
+NEXUS_NNS_NXN=/shared/qwen05.nxn NEXUS_NNS_NXN_TRUST=0123456789abcdef nexus-runtime run ~/models/qwen05.nexus
+```
+
+At load the runtime prints `loaded .nxn profile ... (signer <id>, suggested <level>)`, or one warning with the
+refusal code; a refused profile never stops the model from loading. Auto-loading applies to `.nexus` / `.nxm` files
+(direct GGUF and safetensors loads record no payload digest, so there is nothing to bind to).
+
 From Rust: `engine.load_nxn(&bytes, &trusted)` returns the `NxnProfile` (`suggestion.gate_setting()` gives the
 `NEXUS_NNS_GATE` string).
 
@@ -80,8 +93,10 @@ check: nothing new to check (2026-12-01).
   kinds and are refused until they are built (`NNS-2`, `NNS-5`, `NNS-10`).
 - The default evaluation passage is short (about 90 tokens), so perplexities are noisy: on Qwen2.5 0.5B `sffn=0.8`
   measured lower than gate-off. Pass `--eval-text` with a longer, representative text for a firmer suggestion.
-- The runtime does not load `.nxn` files on its own yet (no environment variable or automatic sidecar loading); use
-  `load_nxn` or `nxn inspect`. Desktop display is `NNS-13`.
+- Auto-loading is opt-in through `NEXUS_NNS_NXN` (added 2026-12-01); it installs the per-layer keeps only, and the
+  `profile` gate mode (or the suggested level) must still be chosen. Desktop display is `NNS-13`.
+- `NEXUS_NNS_NXN_TRUST` widens trust for every model this process loads; list only keys you control or have
+  verified out of band. A malformed list trusts nobody.
 - The base digest is the one the compiler recorded. With `NEXUS_VERIFY_WEIGHTS=0` the weights are not checked
   against it at load, so the binding is only as strong as that check.
 - No cargo-fuzz target yet; the unit tests include a 4,000-input deterministic fuzz pass.
@@ -94,9 +109,13 @@ check: nothing new to check (2026-12-01).
 | `nxn-base-mismatch` | The profile was measured on a different model file. | Profile this model. |
 | `nxn-base-digest-not-recorded` | The model was compiled by an older compiler. | Recompile with `nexus-ollama compile`. |
 | `nxn-section-digest`, `nxn-header-corrupt`, `nxn-signature-invalid` | The file was changed or damaged. | Re-profile. |
+| `.nxn profile '...' not loaded: cannot open: NotFound` | `NEXUS_NNS_NXN=auto` but no sidecar next to the model. | Run `nxn profile`, or unset the variable. |
+| `NEXUS_NNS_NXN_TRUST entries must be 16 lowercase hex characters` | A key id in the trust list is malformed (the whole list is ignored). | Copy the id from `nxn inspect` output. |
 | `the output already exists` | `nxn profile` never overwrites. | Choose `--out` or remove the old file yourself. |
 
 ## 8. Test evidence
+
+- Auto-loading (`NEXUS_NNS_NXN`): trusted sidecar installed with the gate off, tampered and untrusted-signer sidecars refused while the model still loads; setting, trust-list and capped-read unit tests: [`2026-12-01_062424Z_runtime-nns_57c1a4d`](../../HistoryTest/runs/2026-12-01_062424Z_runtime-nns_57c1a4d/RUN.md).
 
 - Unit and synthetic tests, 28 passed: [`2026-12-01_022427Z_runtime_12d05b9`](../../HistoryTest/runs/2026-12-01_022427Z_runtime_12d05b9/RUN.md).
 - Qwen2.5 0.5B Q8_0, real model through the CLI: [`2026-12-01_022832Z_runtime_12d05b9`](../../HistoryTest/runs/2026-12-01_022832Z_runtime_12d05b9/RUN.md). Perplexity off 16.73;

@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "28a8cb738ae8146e045f7b90178e780544a1f0055a1f92ddadfd904456858696",
+   "size": 2493
+  },
+  "command.txt": {
+   "sha256": "44f561ea3e553e429d1d83d2db0e2f137e076deb9bfaf0c6907decd0174fb99b",
+   "size": 132
+  },
+  "environment.md": {
+   "sha256": "580b397ddafd80b97f28da47c7bbd3e5a79d5428641a66ae613a7ec2566f50d4",
+   "size": 210
+  },
+  "logs/moe1.log": {
+   "sha256": "33d607d159790ac37bd31c577e6b4ec575762c75a15b2af992c414e56203e55e",
+   "size": 1238
+  },
+  "logs/output.log": {
+   "sha256": "1150521aa7239a0b69b3821750aedc1f68ed8ca09791118ed052f0bb77479499",
+   "size": 54
+  },
+  "results/moe1.json": {
+   "sha256": "90c29a27b5de035fd01adcfed98e81a8b71f634b6a7740377c9ad2bc2dcebf93",
+   "size": 513
+  },
+  "results/summary.txt": {
+   "sha256": "f40945d0cf3e76edc0fcadb8ee3304b4c9158d03a3a8f2b9b24d763031af1fd6",
+   "size": 271
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d44f235ab645ba59b436b25e9f959c0778a020db8b0fe106ebd1b0a51dc1ede7",
+  "run_id": "2026-12-01_061444Z_runtime-nns-recover-real_57c1a4d"
+ },
+ "run": {
+  "area": "runtime-nns-moe-real",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "57c1a4de",
+  "count_unit": "",
+  "date_utc": "2026-12-01T06:24:24Z",
+  "dirty": false,
+  "duration_s": 0.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_062424Z_runtime-nns-moe-real_57c1a4d",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NNS-2",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-2: sffn / sdown gate inside MoE experts on Granite 4.0 H Tiny (Q8_0)",
+  "verdict": "partial",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
