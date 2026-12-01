@@ -16,6 +16,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Evidence
 - Phi-4-mini 3.8B, native ([run](../HistoryTest/runs/2026-11-30_234358Z_runtime_4693c38/RUN.md)): projections 1.9x faster at 50 % kept; whole tokens 8 % faster (`sdown=0.5`, perplexity 13.79 to 14.75) to 15 % faster (`sffn=0.6`, 15.89). Qwen2.5 0.5B ([run](../HistoryTest/runs/2026-11-30_233849Z_runtime_4693c38/RUN.md)): `sdown=0.5` perplexity 19.65 to 20.09. Still off by default; per-layer calibration is `NNS-1c`.
 
+## 2026-12-01 - Rubik's Cube runtime: per-session adapters (RCR-5 part 1)
+
+### Added
+- Each session can carry its own LoRA adapter over the one loaded base: `InferenceState::set_adapter`, `NexusEngine::begin_session_with_adapter`, `NexusEngine::submit_batched_with_adapter`. Sessions with different adapters share each batched pass over the base weights. See [Rubik's Cube runtime](features/rubiks-cube-runtime.md).
+- Evidence: [`2026-11-30_235636Z_runtime-cube_d816b3c`](../HistoryTest/runs/2026-11-30_235636Z_runtime-cube_d816b3c/RUN.md) (914 passed, 0 failed).
+
 ## 2026-11-30 - Real DeepSeek adapter sizes in the network-training docs (NT-14)
 
 ### Changed
