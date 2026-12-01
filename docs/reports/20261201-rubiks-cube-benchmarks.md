@@ -54,6 +54,14 @@ so its served numbers are mostly prefill: 4.5 / 6.3 / 8.8 / 10.1 tok/s at 1 / 4 
    scheduler (RCR-2 follow-up), or from making the batched MoE pass use threads better. That needs a check on the
    PC and on larger MoE models first.
 
+## Follow-up the same day: parallel experts
+
+The cause was in the batched MoE pass: experts ran one after another, and their small matrices are below the
+size at which a matrix product is split across threads, so one core did all expert work. Batched MoE now runs
+experts on several threads (results bit-identical). Granite 3 MoE whole pass at 8 sessions went from 15.7 to
+28.7 tok/s, level with the 8-slice ring (28.6 in the same session), so there is no reason left to wire the ring
+into serving for MoE. Evidence: [`2026-12-01_160040Z_runtime-cube_2d137b9`](../../HistoryTest/runs/2026-12-01_160040Z_runtime-cube_2d137b9/RUN.md); full suite [`2026-12-01_160041Z_runtime-cube_2d137b9`](../../HistoryTest/runs/2026-12-01_160041Z_runtime-cube_2d137b9/RUN.md) (1097 passed, 0 failed).
+
 ## Incident during the PC run
 
 A model file left on the PC's A: drive by an earlier run had **one flipped bit** (offset 1,186,873,468) although

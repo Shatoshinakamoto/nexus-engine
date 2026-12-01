@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Parallel MoE experts with a bounded thread count
+- **Type:** hardening (performance change with bounds)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-400, CWE-362
+- **Severity:** not applicable
+- **Affected:** `crates/nexus-runtime/src/engine.rs` (`batch_moe_block`), `crates/nexus-runtime/src/lib.rs` (`SerialMatvecGuard`, `matvec_threads`)
+- **What changed:** experts of a batched MoE layer run on at most `matvec_threads()` scoped threads (itself capped at 16), and those threads run their matrix products unsharded, so the total thread count stays at the existing cap instead of multiplying. Scoped threads are joined before the layer returns; each writes only its own experts' outputs; a panicking worker becomes an error, not a crash.
+- **Why it is secure now:** bounded concurrency (CWE-400), no shared mutable state between workers (CWE-362), results unchanged (bit-identity tests).
+- **Verification:** `tests/cube_moe_batch.rs` incl. real Granite 3 MoE and Qwen; [`2026-12-01_160040Z_runtime-cube_2d137b9`](../HistoryTest/runs/2026-12-01_160040Z_runtime-cube_2d137b9/RUN.md); full suite [`2026-12-01_160041Z_runtime-cube_2d137b9`](../HistoryTest/runs/2026-12-01_160041Z_runtime-cube_2d137b9/RUN.md) (1097 passed, 0 failed).
+
 ## 2026-12-01 — Benchmark script without code splicing; integrity check caught a corrupted model (RCR-14)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (no new dependencies). CWE-78, CWE-94, CWE-20, CWE-354
