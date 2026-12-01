@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Exact reuse caches (NNS-4)
+
+### Added
+- `reuse_cache.rs`: bounded exact cache keyed by SHA-256; `NexusEngine::encode_image` and `embed_text` return the stored result for a repeated picture or text (bit-identical), `NexusEngine::reuse_cache_stats`. On by default; `NEXUS_NNS_REUSE=off` turns it off.
+- `WhisperAsr::skip_silent_windows` (`NEXUS_ASR_SKIP_SILENT=1`, opt-in) and `Transcription::windows_skipped`: 30-second windows with no speech are not transcribed.
+- Tests `crates/nexus-runtime/tests/nns_reuse.rs` (real models), unit tests in `reuse_cache.rs` and `speech_asr_candle.rs`. Feature page `docs/features/neuro-synaptic-reuse-cache.md`.
+
+### Evidence
+- Gemma 3 4B picture 59.5 s to 1.3 ms on repeat; Qwen3-Embedding 2374 ms to 0.011 ms; Whisper 4.3 s to 3.1 s with 2 silent windows skipped: [`2026-12-01_014714Z_runtime_70135ed`](../HistoryTest/runs/2026-12-01_014714Z_runtime_70135ed/RUN.md), unit tests [`2026-12-01_015131Z_runtime_70135ed`](../HistoryTest/runs/2026-12-01_015131Z_runtime_70135ed/RUN.md).
+
 ## 2026-12-01 - Calibrated per-layer gate profiles (NNS-1c)
 
 ### Added

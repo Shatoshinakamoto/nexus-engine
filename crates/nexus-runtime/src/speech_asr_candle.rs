@@ -241,6 +241,10 @@ pub struct WhisperAsr {
     no_timestamps: u32,
     /// `(token id, code)` of every language token.
     languages: Vec<(u32, String)>,
+    /// NNS-4: skip 30-second windows in which the voice-activity detector finds no speech at all. Off unless
+    /// `NEXUS_ASR_SKIP_SILENT=1` or set by the caller; it can change the text (Whisper sometimes writes words
+    /// for pure silence, which this removes), so it is opt-in.
+    pub skip_silent_windows: bool,
 }
 
 impl std::fmt::Debug for WhisperAsr {
@@ -325,6 +329,8 @@ impl WhisperAsr {
                 }
             },
             no_timestamps: tok(m::NO_TIMESTAMPS_TOKEN)?,
+            // SECURITY: only the exact value `1` turns skipping on; anything else keeps every window (fail safe).
+            skip_silent_windows: std::env::var("NEXUS_ASR_SKIP_SILENT").is_ok_and(|v| v.trim() == "1"),
             filters: mel_filter_bank(config.num_mel_bins),
             model,
             tokenizer,
@@ -375,8 +381,15 @@ impl WhisperAsr {
         let mut segments: Vec<Segment> = Vec::new();
         let mut lang_used = given.as_ref().map(|g| g.1.clone());
         let n_mels = self.config.num_mel_bins;
+        let mut detected = false;
+        let mut windows_skipped = 0usize;
         for w in 0..windows {
             let chunk = &pcm[w * m::N_SAMPLES..((w + 1) * m::N_SAMPLES).min(pcm.len())];
+            // NNS-4: a window with no speech at all is not run through the encoder and decoder.
+            if self.skip_silent_windows && window_is_silent(chunk) {
+                windows_skipped += 1;
+                continue;
+            }
             let mel = audio::pcm_to_mel(&self.config, chunk, &self.filters);
             let frames = mel.len() / n_mels;
             let mel = Tensor::from_vec(mel, (1, n_mels, frames), &self.device).map_err(e2s)?;
@@ -389,9 +402,11 @@ impl WhisperAsr {
                 None
             } else if let Some((id, _)) = &given {
                 Some(*id)
-            } else if w == 0 {
+            } else if !detected {
+                // Detected on the first window that is run (the first window, unless it was skipped as silent).
                 let (id, code) = self.detect_language(&features)?;
                 lang_used = Some(code);
+                detected = true;
                 Some(id)
             } else {
                 self.tokenizer.token_to_id(&format!(
@@ -417,6 +432,7 @@ impl WhisperAsr {
             text: parts.join(" "),
             segments,
             language: lang_used.unwrap_or_else(|| "en".into()),
+            windows_skipped,
         })
     }
 
@@ -618,6 +634,37 @@ pub struct Transcription {
     pub text: String,
     pub segments: Vec<Segment>,
     pub language: String,
+    /// Windows skipped as silent (NNS-4); 0 unless `skip_silent_windows` is on.
+    pub windows_skipped: usize,
+}
+
+/// Loudest 30 ms frame (RMS, dBFS) a window may have and still be skipped as silent.
+const SILENT_PEAK_DBFS: f32 = -40.0;
+
+/// True when a window holds no speech (NNS-4). Deliberately cautious, two conditions must both hold:
+/// every 30 ms frame is quieter than [`SILENT_PEAK_DBFS`] (so loud continuous speech, whose relative noise floor
+/// could fool the detector, is always kept), and the voice-activity detector with a low start threshold (0.2)
+/// and no minimum length finds no segment. A detector error keeps the window (fail safe: never drop audio).
+fn window_is_silent(chunk: &[f32]) -> bool {
+    // SECURITY: non-finite samples never count as silence (fail safe, CWE-754).
+    if chunk.iter().any(|x| !x.is_finite()) {
+        return false;
+    }
+    let peak = chunk
+        .chunks(480)
+        .map(|f| (f.iter().map(|x| x * x).sum::<f32>() / f.len().max(1) as f32).sqrt())
+        .fold(0.0f32, f32::max);
+    let peak_db = 20.0 * peak.max(1e-9).log10();
+    if !(peak_db < SILENT_PEAK_DBFS) {
+        return false;
+    }
+    let params = crate::speech_vad::VadParams {
+        threshold: 0.2,
+        prefix_padding_ms: 0,
+        silence_duration_ms: 500,
+        min_speech_ms: 0,
+    };
+    matches!(crate::speech_vad::detect(chunk, &params), Ok(r) if r.segments.is_empty())
 }
 
 /// Whisper's timestamp rules, applied to the logits of the next token: timestamps come in
@@ -790,4 +837,17 @@ mod tests {
         let peak0 = f[..201].iter().cloned().fold(0f32, f32::max);
         assert!(peak0 > 0.01 && peak0 < 0.1, "{peak0}");
     }
+    #[test]
+    fn only_quiet_windows_without_speech_count_as_silent() {
+        assert!(window_is_silent(&vec![0.0f32; 16_000 * 30]));
+        // Faint hiss far below the peak limit: silent.
+        let hiss: Vec<f32> = (0..16_000 * 30).map(|i| ((i * 7919 % 101) as f32 / 101.0 - 0.5) * 1e-3).collect();
+        assert!(window_is_silent(&hiss));
+        // A loud tone (any loud content) is always kept.
+        let tone: Vec<f32> = (0..16_000 * 30).map(|i| (i as f32 * 0.1).sin() * 0.3).collect();
+        assert!(!window_is_silent(&tone));
+        // NaN input never counts as silent (the comparison fails closed).
+        assert!(!window_is_silent(&[f32::NAN; 4800]));
+    }
+
 }

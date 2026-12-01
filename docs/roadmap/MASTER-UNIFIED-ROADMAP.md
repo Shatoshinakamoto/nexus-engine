@@ -95,6 +95,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Sweep modes and configurable retrieval (2026-11-30)](../features/sweep-modes.md)
 - [Rubik's Cube runtime: layer-slice lattice and cube scheduler (2026-11-30)](../features/rubiks-cube-runtime.md)
 - [Neuro-Synaptic activation gate and profiler, NNS-0/NNS-1 (2026-11-30)](../features/neuro-synaptic-gate.md)
+- [Neuro-Synaptic exact reuse caches, NNS-4 (2026-12-01)](../features/neuro-synaptic-reuse-cache.md)
 - [Growth limits: parameter cap, storage cap, free-space floor (2026-11-30)](../features/growth-limits.md)
 - [Model growth: grow a .nxm model from smaller models (2026-11-30)](../features/model-growth.md)
 - [grow and grow-scan commands (2026-11-30)](../commands/grow.md)
