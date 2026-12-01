@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Predicted-neuron FFN modes (NNS-5)
+
+### Added
+- Gate modes `pred=<keep>` (the gate projection ranks FFN neurons; only the top neurons' `up_proj` rows and
+  `down_proj` columns run) and `lpred=<keep>` (research: a training-free rank-64 predictor picks them), new module
+  `crates/nexus-runtime/src/neuro_predictor.rs`. Off by default; dense FFN layers only. The desktop Speed tab offers
+  `pred`.
+
+### Evidence
+- Phi-4-mini: `pred=0.75` +4.2 % perplexity and 8.5 % faster, against +7.3 % and 10.5 % for `sffn=0.75`; Qwen2.5 0.5B:
+  no better than `sffn`; `lpred` much worse (negative). Plan section 7.11;
+  [`2026-12-01_101412Z_runtime-nns-pred-real_c494395-2`](../HistoryTest/runs/2026-12-01_101412Z_runtime-nns-pred-real_c494395-2/RUN.md).
+
 ## 2026-12-01 - Mid-prompt injection on tool-enabled chats (MPI-4)
 
 ### Changed

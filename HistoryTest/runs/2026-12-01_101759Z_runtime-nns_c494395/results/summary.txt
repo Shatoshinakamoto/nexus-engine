@@ -1,0 +1,11 @@
+id: 2026-12-01_101759Z_runtime-nns_c494395
+verdict: pass
+verdict_reason: not recorded
+passed: 1099
+failed: 0
+skipped: 7
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: c4943953e159379e8aa30e096e41e7856bf3eb67
+machine: cloud

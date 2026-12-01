@@ -25,6 +25,9 @@ test("neuroSet bodies use the runtime's ranges", () => {
   assert.deepEqual(neuroBody("m", "off", "", ""), { body: { model: "m", gate: "off", expert_mass: null } });
   assert.deepEqual(neuroBody("m", "profile", "ignored", undefined), { body: { model: "m", gate: "profile" } });
   assert.deepEqual(neuroBody("m", "tau", "2", undefined), { body: { model: "m", gate: "tau=2" } });
+  assert.deepEqual(neuroBody("m", "pred", "0.75", undefined), { body: { model: "m", gate: "pred=0.75" } });
+  assert.deepEqual(parseGate("pred=0.75"), { kind: "pred", value: "0.75" });
+  assert.ok("readOnly" in parseGate("lpred=0.5"));
   for (const [kind, value, mass] of [
     ["sffn", "0.01", undefined],
     ["sffn", "1.5", undefined],
