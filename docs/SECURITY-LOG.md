@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Adapter generations: verified, hash-pinned, applied at load (NT-05)
+- **Type:** hardening (new persistent input path with fail-closed checks)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-345, CWE-347, CWE-353, CWE-494, CWE-22, CWE-59, CWE-20, CWE-400, CWE-306, CWE-532, CWE-636
+- **Severity:** not applicable (new feature)
+- **Affected:** `crates/nexus-runtime/src/adapter_generations.rs` (new), `server.rs`, `server/desktop_routes.rs`, `main.rs`
+- **What changed:** verified `.nxu` updates can be stored per `.nexus` model and one enabled; `serve` applies it at load. Updates are fully verified against the exact model file before they are stored and again before they are applied; the stored copy must hash to its update id and the model file to the hash recorded with the first generation. Any refusal removes the adapter so the plain model answers, and records a fixed reason code. Store folders are a hash of the validated model name, file names are derived from the id and re-checked, links are refused, the index refuses unknown keys and broken invariants. Count, growth storage cap and free-space floor bound disk use. The routes need the management token.
+- **Why it is secure now:** integrity and authenticity before use (CWE-345, CWE-347, CWE-353, CWE-494, NIST SI-7); path containment (CWE-22, CWE-59); input validation (CWE-20, ASVS V5.1); resource limits (CWE-400, NIST SC-5); authenticated management (CWE-306, NIST AC-3); fail closed (CWE-636); no paths or secrets in logs (CWE-532, NIST AU-9).
+- **Accepted risk:** whoever can write the models folder can replace the model and the store together; the checks stop accidental and partial changes, not a local administrator.
+- **Verification:** `cargo test --release -p nexus-runtime --lib adapter_generations` (3 passed) and `--test adapter_generations_http` (2 passed) in [`2026-12-01_104427Z_generations_e620ac2`](../HistoryTest/runs/2026-12-01_104427Z_generations_e620ac2/RUN.md); full lib, bins and adapter / desktop-route integration tests, 891 passed, in [`2026-12-01_104701Z_runtime_e620ac2`](../HistoryTest/runs/2026-12-01_104701Z_runtime_e620ac2/RUN.md).
+
 ## 2026-12-01 — Differential privacy for training and DP-required update checks (NT-06)
 - **Type:** hardening (privacy control)
 - **CVE / CWE / advisory:** none (no new dependencies). CWE-359, CWE-330, CWE-338, CWE-636, CWE-20

@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Adapter generations applied at model load (NT-05)
+
+### Added
+- `crates/nexus-runtime/src/adapter_generations.rs`: verified `.nxu` updates kept per `.nexus` model in `<models_dir>/.nexus-generations/`, linked by their signed `parent` into a provenance chain; enable one, disable, delete (not the enabled one, not a stored parent), chain. Growth storage cap, free-space floor and 64 per model.
+- `serve` applies a model's enabled generation whenever it loads the model, after checking the model file hash, the stored copy's hash and the full verifier again; on any refusal the plain model answers and the reason is shown.
+- `GET/POST /v1/nexus/adapters/generations` (management token) and CLI `nexus-runtime generations list|add|enable|disable|delete|chain`.
+- Docs: [`features/adapter-generations.md`](features/adapter-generations.md), [`commands/generations.md`](commands/generations.md), [`files/adapter-generations-store.md`](files/adapter-generations-store.md) ([run](../HistoryTest/runs/2026-12-01_104427Z_generations_e620ac2/RUN.md)).
+
 ## 2026-12-01 - Differential privacy for training (NT-06)
 
 ### Added

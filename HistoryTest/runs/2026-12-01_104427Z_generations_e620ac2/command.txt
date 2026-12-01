@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test --release -p nexus-runtime --lib adapter_generations && cargo test --release -p nexus-runtime --test adapter_generations_http
