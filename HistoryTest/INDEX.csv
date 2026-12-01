@@ -900,3 +900,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_103228Z_claude-ui-mpi-click_417301d,2026-12-01T10:32:28Z,claude-ui-mpi-click,417301d,claude/project-thread-i2euww,cloud container,pass,,,,"Desktop click-through of mid-prompt injection (MPI-12), cloud"
 2026-12-01_103622Z_runtime-nns_c8c910d,2026-12-01T10:36:22Z,runtime-nns,c8c910d,414,cloud container,pass,838,0,3,NNS-5 tests on main with NT-06 (merge time)
 2026-12-01_104002Z_runtime-cube_480e787,2026-12-01T10:40:02Z,runtime-cube,480e787,claude/project-thread-60hfpv,cloud container,pass,1035,0,6,"RCR-5 part 3: nexus_adapter on Ollama routes, MLA merge cache, full runtime suite"
+2026-12-01_104427Z_generations_e620ac2,2026-12-01T10:44:27Z,generations,e620ac2,claude/project-thread-ys5ujq,cloud container,pass,5,0,0,"NT-05 adapter generations: store, auto-apply at load, routes, CLI"
+2026-12-01_104701Z_runtime_e620ac2,2026-12-01T10:47:01Z,runtime,e620ac2,claude/project-thread-ys5ujq,cloud container,pass,891,0,6,"Full nexus-runtime lib/bin tests and adapter, desktop-route, cube adapter integration tests with NT-05"
+2026-12-01_105156Z_generations_ae1388a,2026-12-01T10:51:56Z,generations,ae1388a,claude/project-thread-ys5ujq,cloud container,pass,13,0,0,NT-05 generations and adapter tests after merging main (RCR-5 part 3 adapter changes)

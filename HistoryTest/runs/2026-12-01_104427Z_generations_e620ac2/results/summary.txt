@@ -1,0 +1,11 @@
+id: 2026-12-01_104427Z_generations_e620ac2
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 5
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 153.8
+commit: e620ac26
+machine: cloud
