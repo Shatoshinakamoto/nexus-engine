@@ -168,6 +168,9 @@ struct FourthModeSnapshot {
 
 /// Desktop parity routes (LoRA training job, chat adapters, `.nxu` inspection); see that file's header.
 mod desktop_routes;
+// Remaining command-line-only tools for the desktop (2026-12-01): slices, GPU offload, `.nxu` sign/pack/unpack,
+// music and speech streams as polled tasks.
+mod desktop_task_routes;
 
 /// Shared runtime state held by the Axum router.
 pub struct RuntimeAppState {
@@ -865,6 +868,10 @@ const MANAGEMENT_READ_PREFIXES: &[&str] = &[
     "/v1/nexus/jobs/",
     "/v1/nexus/production/",
     "/v1/nexus/datasets/",
+    // SECURITY: desktop task views carry reports, written paths and generated audio (CWE-200).
+    "/v1/nexus/tasks/",
+    // GPU adapter list (GPU safety, 2026-12-01): a read, but it describes this computer's hardware.
+    "/v1/nexus/gpu/",
 ];
 /// Exact production read paths (the job list has no trailing segment).
 const MANAGEMENT_READ_EXACT: &[&str] = &[
@@ -879,6 +886,7 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/adapters/generations",
     // SECURITY: the listing scans the Ollama and LM Studio folders of this machine (CWE-200).
     "/v1/nexus/direct-load/models",
+    "/v1/nexus/tasks",
 ];
 
 /// The POST management route families (`UNX-API-06`).
@@ -916,6 +924,11 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     // SECURITY: installing a chat adapter changes every answer of a model; inspecting reads local files (CWE-306).
     "/v1/nexus/adapters",
     "/v1/nexus/updates/",
+    // SECURITY: desktop tasks read local model files, write into the models folder, sign with this machine's key or
+    // generate media (2026-12-01, desktop_task_routes.rs; CWE-306).
+    "/v1/nexus/tasks/",
+    "/v1/nexus/slices/plan",
+    "/v1/nexus/gpu/",
     // SECURITY: the grow scan reads local folders the caller names (CWE-306, CWE-200).
     "/v1/nexus/grow/scan",
     // SECURITY: the loopback shutdown route needs the management token and a local Origin (W1 / Windows graceful stop, CWE-306).
@@ -1701,6 +1714,22 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/updates/inspect", post(desktop_routes::handle_updates_inspect_post))
         .route("/v1/nexus/grow/scan", post(desktop_routes::handle_grow_scan_post))
         .route("/v1/nexus/jobs/grow", post(desktop_routes::handle_jobs_grow_post))
+        // Desktop parity part 2 (2026-12-01, desktop_task_routes.rs): command-line-only tools as polled tasks.
+        .route("/v1/nexus/slices/plan", post(desktop_task_routes::handle_slices_plan))
+        .route("/v1/nexus/gpu/tensors", post(desktop_task_routes::handle_gpu_tensors))
+        .route("/v1/nexus/updates/pack", post(desktop_task_routes::handle_updates_pack))
+        .route("/v1/nexus/updates/unpack", post(desktop_task_routes::handle_updates_unpack))
+        .route("/v1/nexus/tasks", get(desktop_task_routes::handle_tasks_list))
+        .route("/v1/nexus/tasks/slice-run", post(desktop_task_routes::handle_task_slice_run))
+        .route("/v1/nexus/tasks/slice-fuse", post(desktop_task_routes::handle_task_slice_fuse))
+        .route("/v1/nexus/tasks/gpu-check", post(desktop_task_routes::handle_task_gpu_check))
+        .route("/v1/nexus/gpu/adapters", get(desktop_task_routes::handle_gpu_adapters))
+        .route("/v1/nexus/tasks/gpu-bench", post(desktop_task_routes::handle_task_gpu_bench))
+        .route("/v1/nexus/tasks/nxu-sign", post(desktop_task_routes::handle_task_nxu_sign))
+        .route("/v1/nexus/tasks/music", post(desktop_task_routes::handle_task_music))
+        .route("/v1/nexus/tasks/speech", post(desktop_task_routes::handle_task_speech))
+        .route("/v1/nexus/tasks/:task_id", get(desktop_task_routes::handle_task_get))
+        .route("/v1/nexus/tasks/:task_id/cancel", post(desktop_task_routes::handle_task_cancel))
         .route("/v1/nexus/jobs/:job_id/result", get(handle_jobs_result_get))
         .route(
             "/v1/nexus/jobs/:job_id/limits/check",

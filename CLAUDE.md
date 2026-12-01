@@ -83,6 +83,11 @@ If standards conflict, follow the **stricter** requirement and note the conflict
 - Prefer memory-safe languages where practical. In C/C++: bounds-checked functions, no `gets`/`strcpy`/`sprintf`, compile with hardening flags (`-fstack-protector-strong`, `-D_FORTIFY_SOURCE=3`, PIE, RELRO, `-Wall -Wextra -Werror`).
 - Handle integer overflow, null/None, race conditions (TOCTOU), and resource exhaustion.
 
+**GPU work** (owner rule 2026-12-01; full rules in `docs/security/gpu-safety-rules.md`)
+- Assume the GPU also draws the screen: no GPU work without the person's yes; listing adapters is fine, creating a device is GPU work.
+- Use `nexus_ternary_kernels::gpu_safety` for instances, adapters, the one-job lock, size caps and bounded waits; never `Instance::default()`, `Backends::all()`, OpenGL or `Maintain::Wait`.
+- Keep every GPU submission far below the Windows 2 s display timeout (TDR), make long GPU work cancellable, and verify GPU changes on the owner's Windows PC before merge.
+
 **Infrastructure, containers & scripts**
 - Run as non-root; drop all Linux capabilities not needed; read-only root filesystem; no privileged containers.
 - Keep SELinux enforcing — never suggest `setenforce 0` or disabling it as a fix.

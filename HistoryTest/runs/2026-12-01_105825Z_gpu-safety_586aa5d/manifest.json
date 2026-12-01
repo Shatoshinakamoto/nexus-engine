@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "308d3c2680b161a24b2ff49bb44be71b40b1b9be08618c8b2a7b66e353790dd4",
+   "size": 1609
+  },
+  "command.txt": {
+   "sha256": "04618728aa9f714b2768b5ae75a93dd9f34c712ae236cd74ae56ae1dde084d16",
+   "size": 104
+  },
+  "environment.md": {
+   "sha256": "2ea127092cb3bfac4bbb29ded050fe9aa8df2e3f0e7e343a39a781cf0ee7f918",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "d725b921f4094d1f2c830290c0ea5fd8b99b12efbfe7523d25ef93eec93b4746",
+   "size": 12985
+  },
+  "results/summary.txt": {
+   "sha256": "0d3f745aef33d7a2ec13b73400e8fc91e8d2dc89fca9d983c71cf3dda2e517c6",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "490bdf86f869335e445f37a60c925fb6db355ce45a4b6194ccdef1b6aea4459d",
+  "run_id": "2026-12-01_105316Z_gpu-safety_9fd5094"
+ },
+ "run": {
+  "area": "gpu-safety",
+  "branch_or_pr": "#417",
+  "collected_utc": "",
+  "commit": "586aa5d02915f02d605dc2a9ee18294a8cf37f60",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T10:58:25Z",
+  "dirty": false,
+  "duration_s": 4.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_105825Z_gpu-safety_586aa5d",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 185,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "thread Desktop parity part 2",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "GPU safety: shell core re-run after fixing the action table sizes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

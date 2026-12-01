@@ -756,6 +756,37 @@ pub struct RunOptions {
     /// already at the smallest useful size ([`MIN_SLICE_BYTES`]) and nothing
     /// is in flight, before the run fails closed.
     pub pressure_wait: Duration,
+    /// Optional stop and progress hooks (the desktop's task runner, 2026-12-01).
+    pub control: RunControl,
+}
+
+/// Stop and progress hooks shared by [`run_slices`] and [`fuse_shard_sets`].
+///
+/// `stop` is checked before each slice (run) or tensor (fuse); once set the
+/// call fails closed with `cancelled` and writes nothing more. `done` counts
+/// finished slices or tensors so a caller can show progress.
+///
+/// Security: the hooks only read and count; they cannot change what is read
+/// or written (CWE-400 mitigation: a long run can be stopped).
+#[derive(Debug, Clone, Default)]
+pub struct RunControl {
+    pub stop: Option<std::sync::Arc<std::sync::atomic::AtomicBool>>,
+    pub done: Option<std::sync::Arc<std::sync::atomic::AtomicU64>>,
+}
+
+impl RunControl {
+    /// True once the caller asked to stop.
+    pub fn stopped(&self) -> bool {
+        self.stop
+            .as_ref()
+            .is_some_and(|s| s.load(std::sync::atomic::Ordering::Relaxed))
+    }
+    /// Counts one finished unit of work.
+    pub fn tick(&self) {
+        if let Some(d) = &self.done {
+            d.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        }
+    }
 }
 
 /// Measured result for one loaded slice.
@@ -981,6 +1012,13 @@ pub fn run_slices(set: &ShardSet, opts: &RunOptions) -> Result<RunReport> {
                         if failure.lock().map(|f| f.is_some()).unwrap_or(true) {
                             return;
                         }
+                        // The caller asked to stop: fail closed before loading anything more.
+                        if opts.control.stopped() {
+                            if let Ok(mut f) = failure.lock() {
+                                *f = Some("cancelled".into());
+                            }
+                            return;
+                        }
                         let Some(slice) = queue.lock().ok().and_then(|mut q| q.pop_front()) else {
                             return;
                         };
@@ -1132,6 +1170,7 @@ pub fn run_slices(set: &ShardSet, opts: &RunOptions) -> Result<RunReport> {
                                 if let Ok(mut rs) = results.lock() {
                                     rs.push(r);
                                 }
+                                opts.control.tick();
                             }
                             Err(e) => {
                                 if let Ok(mut f) = failure.lock() {
@@ -1236,6 +1275,8 @@ pub struct FuseOptions {
     /// Continue into an existing output directory: keep shards whose length and
     /// header match exactly, rewrite the rest.
     pub resume: bool,
+    /// Optional stop and progress hooks (counts tensors).
+    pub control: RunControl,
 }
 
 /// Fidelity of one fused tensor.
@@ -1635,6 +1676,10 @@ pub fn fuse_shard_sets(
         let data_start = written;
         // ---- tensors ----
         for (ti, (ty_out, rel_off, size)) in tensors.iter().zip(plan_out.iter()) {
+            // The caller asked to stop: the shard is left short, which `resume` rewrites (never kept).
+            if opts.control.stopped() {
+                return fmt_err("cancelled");
+            }
             let target = data_start + rel_off;
             if written < target {
                 let z = vec![0u8; (target - written) as usize];
@@ -1833,6 +1878,7 @@ pub fn fuse_shard_sets(
             if !acc.finite {
                 return fmt_err(format!("'{}' fused to non-finite values", ti.name));
             }
+            opts.control.tick();
         }
         w.flush()?;
         drop(w);
@@ -1962,6 +2008,7 @@ mod tests {
                 max_slice_bytes: Some(MIN_SLICE_BYTES),
                 limit_slices: None,
                 pressure_wait: Duration::from_secs(1),
+                control: Default::default(),
             },
         )
         .unwrap();
@@ -1974,6 +2021,50 @@ mod tests {
         assert!(rep.budget_never_exceeded);
         assert!(rep.peak_inflight_bytes <= 8 << 20);
         assert!(rep.dynamic_events.is_empty(), "no pressure, no events");
+    }
+
+    #[test]
+    fn run_and_fuse_stop_when_asked_and_count_progress() {
+        use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+        use std::sync::Arc;
+        let d = tmp("stop");
+        let g = build_synthetic_packed_moe_gguf(&d.join("m.gguf")).unwrap();
+        let set = ShardSet::open(&g).unwrap();
+        let run = |stop: bool, done: &Arc<AtomicU64>| {
+            run_slices(
+                &set,
+                &RunOptions {
+                    budget: BudgetMode::Fixed(8 << 20),
+                    workers: 2,
+                    sweeps: 1,
+                    min_free_bytes: 0,
+                    spot_elements: None,
+                    max_slice_bytes: Some(MIN_SLICE_BYTES),
+                    limit_slices: None,
+                    pressure_wait: Duration::from_secs(1),
+                    control: RunControl {
+                        stop: Some(Arc::new(AtomicBool::new(stop))),
+                        done: Some(Arc::clone(done)),
+                    },
+                },
+            )
+        };
+        let done = Arc::new(AtomicU64::new(0));
+        let rep = run(false, &done).unwrap();
+        assert_eq!(done.load(Ordering::Relaxed), rep.planned_slices as u64);
+        let err = run(true, &Arc::new(AtomicU64::new(0))).unwrap_err().to_string();
+        assert!(err.contains("cancelled"), "{err}");
+        let stopped = FuseOptions {
+            method: FuseMethod::Linear { t: 0.5 },
+            out_type: GgmlType::Q8_0,
+            workers: 1,
+            chunk_elements: 4096,
+            limit_tensors: None,
+            resume: false,
+            control: RunControl { stop: Some(Arc::new(AtomicBool::new(true))), done: None },
+        };
+        let err = fuse_shard_sets(&set, &set, &d.join("out"), &stopped).unwrap_err().to_string();
+        assert!(err.contains("cancelled"), "{err}");
     }
 
     #[test]
@@ -1995,6 +2086,7 @@ mod tests {
                 max_slice_bytes: Some(MIN_SLICE_BYTES),
                 limit_slices: Some(1),
                 pressure_wait: Duration::from_millis(300),
+                control: Default::default(),
             },
         )
         .unwrap_err()
@@ -2024,6 +2116,7 @@ mod tests {
                     chunk_elements: 4096,
                     limit_tensors: None,
                     resume: false,
+                    control: Default::default(),
                 },
             )
             .unwrap();
@@ -2047,6 +2140,7 @@ mod tests {
                     chunk_elements: 4096,
                     limit_tensors: None,
                     resume: false,
+                    control: Default::default(),
                 }
             )
             .is_err());
@@ -2198,6 +2292,7 @@ mod tests {
                 chunk_elements: 4096,
                 limit_tensors: None,
                 resume: false,
+                control: Default::default(),
             },
         )
         .unwrap();
@@ -2217,6 +2312,7 @@ mod tests {
             chunk_elements: 4096,
             limit_tensors: None,
             resume,
+            control: Default::default(),
         };
         let out = d.join("out");
         fuse_shard_sets(&a, &a, &out, &opts(false)).unwrap();

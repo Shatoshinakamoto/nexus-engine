@@ -53,6 +53,13 @@ function jobId(b: unknown): string {
   return id;
 }
 
+function taskId(b: unknown): string {
+  const id = param(obj(b).task_id, "");
+  // SECURITY: a task id is one path segment of the runtime's own shape; anything else is refused (CWE-22).
+  if (!/^task_[0-9a-f]{24}$/.test(id)) throw new Error("Invalid task_id");
+  return id;
+}
+
 /** Copies only the allow-listed keys of `o` (prototype keys can never be listed, so they never pass; CWE-1321). */
 function pick(o: Record<string, unknown>, keys: readonly string[]): Record<string, unknown> {
   const out: Record<string, unknown> = {};
@@ -271,6 +278,76 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
   // audit); only the documented keys are forwarded (CWE-20, CWE-915) and the runtime checks every value again.
   neuroGet: () => ({ method: "GET", path: "/v1/nexus/neuro" }),
   neuroSet: (b) => ({ method: "POST", path: "/v1/nexus/neuro/set", body: pick(obj(b), ["model", "gate", "expert_mass"]) }),
+  // Desktop parity part 2 (owner 2026-12-01). SECURITY: documented keys only (CWE-20, CWE-915); the runtime refuses
+  // unknown keys, checks every path (absolute, no "..", no link, right type), writes only new files in its models
+  // folder and needs `confirmed` for fuses and signing. Exposure lists (STUN servers, rendezvous, trusted peers) stay
+  // command-line only by design (SWM-5).
+  swarmStatus: () => ({ method: "GET", path: "/v1/nexus/swarm/status" }),
+  swarmSettingsGet: () => ({ method: "GET", path: "/v1/nexus/swarm/settings" }),
+  swarmSettingsSet: (b) => ({
+    method: "POST",
+    path: "/v1/nexus/swarm/settings",
+    body: pick(obj(b), [
+      "enabled",
+      "accept_consent",
+      "lan_listen",
+      "seed",
+      "share_nxn",
+      "share_nxu",
+      "inference_enabled",
+      "inference_peers",
+      "training_enabled",
+      "training_peers",
+    ]),
+  }),
+  swarmKill: () => ({ method: "POST", path: "/v1/nexus/swarm/kill", body: {} }),
+  swarmFetch: (b) => ({ method: "POST", path: "/v1/nexus/swarm/fetch", body: pick(obj(b), ["swarm", "names"]) }),
+  slicesPlan: (b) => ({ method: "POST", path: "/v1/nexus/slices/plan", body: pick(obj(b), ["model", "max_slice_mib"]) }),
+  sliceRunStart: (b) => ({
+    method: "POST",
+    path: "/v1/nexus/tasks/slice-run",
+    body: pick(obj(b), ["model", "budget_mib", "auto_fraction", "workers", "sweeps", "min_free_mib", "spot_elements", "limit_slices"]),
+  }),
+  sliceFuseStart: (b) => ({
+    method: "POST",
+    path: "/v1/nexus/tasks/slice-fuse",
+    body: pick(obj(b), ["a", "b", "output_name", "method", "t", "out_type", "workers", "confirmed"]),
+  }),
+  gpuCheckStart: (b) => ({ method: "POST", path: "/v1/nexus/tasks/gpu-check", body: pick(obj(b), ["confirmed"]) }),
+  // Lists adapters only; nothing runs on any GPU (GPU safety, 2026-12-01).
+  gpuAdapters: () => ({ method: "GET", path: "/v1/nexus/gpu/adapters" }),
+  gpuTensors: (b) => ({ method: "POST", path: "/v1/nexus/gpu/tensors", body: pick(obj(b), ["model"]) }),
+  gpuBenchStart: (b) => ({
+    method: "POST",
+    path: "/v1/nexus/tasks/gpu-bench",
+    body: pick(obj(b), ["model", "tensor", "adapter", "buffer_mb", "tokens", "prompt", "confirmed"]),
+  }),
+  nxuSignStart: (b) => ({
+    method: "POST",
+    path: "/v1/nexus/tasks/nxu-sign",
+    body: pick(obj(b), ["adapter", "base", "arch", "alpha", "rows", "steps", "lifetime_days", "output_name", "confirmed"]),
+  }),
+  nxuPack: (b) => ({ method: "POST", path: "/v1/nexus/updates/pack", body: pick(obj(b), ["file", "against", "stride", "output_name"]) }),
+  nxuUnpack: (b) => ({ method: "POST", path: "/v1/nexus/updates/unpack", body: pick(obj(b), ["file", "against", "output_name"]) }),
+  musicStart: (b) => ({
+    method: "POST",
+    path: "/v1/nexus/tasks/music",
+    body: pick(obj(b), ["prompt", "duration_secs", "seed", "temperature", "top_k", "consent_id"]),
+  }),
+  speechStart: (b) => ({
+    method: "POST",
+    path: "/v1/nexus/tasks/speech",
+    body: pick(obj(b), ["input", "description", "seed", "temperature", "max_seconds"]),
+  }),
+  tasksList: () => ({ method: "GET", path: "/v1/nexus/tasks" }),
+  taskGet: (b) => {
+    const id = taskId(b);
+    // `from`: first streamed chunk wanted, a whole number 0..=1000000 (anything else reads as 0).
+    const f = obj(b).from;
+    const from = typeof f === "number" && Number.isInteger(f) && f >= 0 && f <= 1_000_000 ? f : 0;
+    return { method: "GET", path: `/v1/nexus/tasks/${id}?from=${from}` };
+  },
+  taskCancel: (b) => ({ method: "POST", path: `/v1/nexus/tasks/${taskId(b)}/cancel`, body: {} }),
 };
 
 /**

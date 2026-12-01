@@ -55,6 +55,8 @@ pub mod dataset_formats;
 pub mod dataset_intake;
 pub mod dataset_ledger_export;
 pub mod decode_loop;
+/// Long-running desktop tasks (slice runs/fuses, GPU checks, `.nxu` signing, music/speech streams), owner 2026-12-01.
+pub mod desktop_tasks;
 pub mod dialects;
 pub mod direct_load;
 pub mod documents;

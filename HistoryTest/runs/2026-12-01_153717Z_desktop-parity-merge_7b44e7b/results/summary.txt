@@ -1,0 +1,11 @@
+id: 2026-12-01_153717Z_desktop-parity-merge_7b44e7b
+verdict: pass
+verdict_reason: not recorded
+passed: 403
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 7b44e7bcb11774c07dd5025544164ce87f26551b
+machine: cloud

@@ -24,7 +24,7 @@ import { createMockBridge } from "../src/bridge/mock.ts";
 test("layoutPrefs validates Simple/Advanced mode and keeps home/settings unhideable", () => {
   const base = defaultLayoutPrefs();
   assert.equal(base.displayMode, "advanced");
-  assert.equal(visibleNavItems(base).length, 16);
+  assert.equal(visibleNavItems(base).length, 17);
 
   const simple = normalizeLayoutPrefs({ displayMode: "simple", hidden: ["home", "settings", "tools", "bogus"] });
   assert.equal(simple.displayMode, "simple");

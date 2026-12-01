@@ -1,0 +1,309 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c1ed5cda4f103a251e5bec7723cd74a587f281663d095bad250afe799299a2bd",
+   "size": 5422
+  },
+  "artifacts/screens/01-start.png": {
+   "sha256": "5db38dae12ed00095e40481c0f58833d087daa9e5d582dbd4c1db65339c220dc",
+   "size": 149602
+  },
+  "artifacts/screens/02-browse-folder.png": {
+   "sha256": "4e9e78d1367a951addfe167689ac9a440e9727dc20d88bd8b88600e2237f1fe5",
+   "size": 53579
+  },
+  "artifacts/screens/03-convert-queue.png": {
+   "sha256": "b4b75a0557c77e15e87b7284617549a59fadccdd39c65dc05eb03a7218aeed42",
+   "size": 149263
+  },
+  "artifacts/screens/04-converted.png": {
+   "sha256": "d5347622427d495ee8de61420ea6abe50ede193aa2a7171000df42ea2a1a465b",
+   "size": 154186
+  },
+  "artifacts/screens/05-chat-native.png": {
+   "sha256": "240789ef01c590a4ae1c6a4e25e2c57620e8a8bbba4544b033e6f5b0be28b41b",
+   "size": 125047
+  },
+  "artifacts/screens/06-train-form.png": {
+   "sha256": "d32114c6e421d9ac4be01818d8716d110e4685c95eade720eea69e8127d10a53",
+   "size": 158983
+  },
+  "artifacts/screens/07-trained.png": {
+   "sha256": "d2f78f0c99e1693360aae5a577812442936fbb266e7493c86cacbd86b6c1518d",
+   "size": 150048
+  },
+  "artifacts/screens/08-adapter-installed.png": {
+   "sha256": "568648b4e100bdd20a4467b1e0815e73a41e55561e9a933c56800cb0f019fc98",
+   "size": 164946
+  },
+  "artifacts/screens/09-chat-with-adapter.png": {
+   "sha256": "b0c348cd9dd27f1dfc8cab677ed0a728308f71dca86f808c6c0ff077ca61e362",
+   "size": 148322
+  },
+  "artifacts/screens/10-merge-form.png": {
+   "sha256": "860a3cef2e960f53880185f6d350d0d6e0ce53f96faddbfd5655aeb20fba84e6",
+   "size": 169540
+  },
+  "artifacts/screens/11-merged.png": {
+   "sha256": "0248114444eb61bea7186bff18dfbec7d07706b9f8aa34f7a40d759a76107da6",
+   "size": 164024
+  },
+  "artifacts/screens/12-grow-form.png": {
+   "sha256": "af272d77de4f9c37d493baec759350b2226fb59cbf920b20e388447201d6f74b",
+   "size": 159890
+  },
+  "artifacts/screens/13-grown.png": {
+   "sha256": "ec7c84a6397e8fbacc09631bc1417e4b570eba0b25431044142ef69ebfeea9dd",
+   "size": 151646
+  },
+  "artifacts/screens/14-passive.png": {
+   "sha256": "01275db46aa3d45385247251abe3c49d17862b117fbdce88afe8d31e1d58e5fe",
+   "size": 120049
+  },
+  "artifacts/screens/15-update-verified.png": {
+   "sha256": "e9f6a19123d59d6c1dab9cd3070a5ee90965063087c78d721ec21ebfbbb77564",
+   "size": 150385
+  },
+  "artifacts/screens/16-combine-form.png": {
+   "sha256": "6fa877a6c41280b503532c256d386cd4c1106565247b778c8e734a85da914d64",
+   "size": 154064
+  },
+  "artifacts/screens/17-combined.png": {
+   "sha256": "06c165e95bcada6945afa25c2d78b21e4e3aa8b7c59899898812c4876343cc7e",
+   "size": 129605
+  },
+  "artifacts/screens/18-chat-with-combined.png": {
+   "sha256": "de5eb4c6b823be74693858aa9f7ef74105d13bf5571f4ded979bc8d3f85ab188",
+   "size": 165309
+  },
+  "artifacts/screens/20-swarm-off.png": {
+   "sha256": "b8be97d8d5c104f449e94070066fcd69dd0f00b8eb6a2f2345486ee941a2884d",
+   "size": 182693
+  },
+  "artifacts/screens/21-swarm-on.png": {
+   "sha256": "43a12d6262747eed654c0a82b6e68e9263d4f946fc83fd600ef97fce8d8c5bc4",
+   "size": 163025
+  },
+  "artifacts/screens/22-swarm-killed.png": {
+   "sha256": "55aa2fcf3aff40b970c32b9362f57f4714b8d04d750acc333b63dc7b0bcb7f89",
+   "size": 195254
+  },
+  "artifacts/screens/23-big-plan.png": {
+   "sha256": "96736bdeb64eeea9dffccf4cd2890a5e74c500b1bc2e220114fddd9e36e25865",
+   "size": 162815
+  },
+  "artifacts/screens/24-big-run.png": {
+   "sha256": "d2f3dc536c1548aaf2d92a8f1194e8702b073419471aaae610339d8d1d38d3e9",
+   "size": 165751
+  },
+  "artifacts/screens/25-big-fused.png": {
+   "sha256": "79872346c974e0f5aca150c65e67c21d59c4e7735657c67ba312534c6089f674",
+   "size": 135784
+  },
+  "artifacts/screens/26-gpu-check.png": {
+   "sha256": "fdedcfb3d3ef0d4476142803d764f886cfca7f24be6f4be11a6a96b856ca533d",
+   "size": 180222
+  },
+  "artifacts/screens/28-sign-form.png": {
+   "sha256": "728a7378e2c82fff76a0375daf662501bff7975f2d418fa4a391c07ba82b2db1",
+   "size": 149112
+  },
+  "artifacts/screens/29-signed.png": {
+   "sha256": "64b5fe416d493f6226940c04cda7fb16f2bc7fbca0491fb19ef2258ab7d0a42b",
+   "size": 135423
+  },
+  "artifacts/screens/30-unpacked.png": {
+   "sha256": "ba082777b7918e9c9a3015a0a48453b7cde4d2365393f70daa2eae4acbacc75e",
+   "size": 143826
+  },
+  "artifacts/screens/31-studio-music.png": {
+   "sha256": "705bcb5453fc761a7fc0e3326576458cb2538189be5647dfb6e8b5c25a57241b",
+   "size": 137195
+  },
+  "artifacts/screens/32-studio-speech.png": {
+   "sha256": "ab6c1048c193f299ceed5d30aca08e11964d43f07b1a21c58d97bb1ea8f97f1a",
+   "size": 139823
+  },
+  "artifacts/screens/approve-1796136389753.png": {
+   "sha256": "774acdea04294fb9f69f29a2569eb167637c3e132b7b1e2f8d9bcbb756120236",
+   "size": 165828
+  },
+  "artifacts/screens/approve-1796136416828.png": {
+   "sha256": "1feac7f942e60c249db203eced68f50e0c5f0615cf8374ff90cb35fdc9f7490a",
+   "size": 177725
+  },
+  "artifacts/screens/approve-1796136457397.png": {
+   "sha256": "6f6362269f82d08c5893191a6ef8c30db5b65fc9b77dd0b958590c0e8db507e2",
+   "size": 166429
+  },
+  "artifacts/screens/approve-1796136476892.png": {
+   "sha256": "e3370583ee17050a0dda7a266e3fc1f15e48303506d077875e0223876a27257b",
+   "size": 169235
+  },
+  "artifacts/screens/approve-1796136500288.png": {
+   "sha256": "0f24c75491c57dbf4865f46c6c7aed93dc88c6a59c7120bc3b23138b27c34812",
+   "size": 172085
+  },
+  "artifacts/screens/approve-1796136512480.png": {
+   "sha256": "9f72f6a2c0372c13187de8a2c140e751ca873d284f5d125e233de2aecaf4b66f",
+   "size": 150466
+  },
+  "artifacts/screens/approve-1796136520843.png": {
+   "sha256": "b7dd82fcd423ae7f0b459fe82fbdf7ef204b4a69b8329a02fe564ae737d1c5b2",
+   "size": 145444
+  },
+  "artifacts/screens/approve-1796136536739.png": {
+   "sha256": "4b6bda145abd46e41ce4836cf63dbf2ca187d7578a588aaee587dbf0010fcf90",
+   "size": 174349
+  },
+  "artifacts/screens/approve-1796136538974.png": {
+   "sha256": "f553540ec5e42bfcad2d281d05da2ebda1be1d2dc035c524980d9ba446a5f857",
+   "size": 168526
+  },
+  "artifacts/screens/approve-1796136542492.png": {
+   "sha256": "4b35007078e9bc8ae9827ba17aed92e86cc9ace97f7065f779fa431c1bc7d789",
+   "size": 148186
+  },
+  "artifacts/screens/approve-1796136556241.png": {
+   "sha256": "c770a3191ef81da8a8238c6887b7dcdd3b8573592c45d5396f4feffa30c04497",
+   "size": 152091
+  },
+  "artifacts/screens/approve-1796136558382.png": {
+   "sha256": "9ed25b93278ebc6f630588ab89b3ebe717365d8841ca8a8fe43362a8d57217a8",
+   "size": 153109
+  },
+  "artifacts/screens/view-API.png": {
+   "sha256": "5b7188e8dce913f311c1590c0f5ebefe33fee47d29aa438d5b7964bef5a4aba2",
+   "size": 141397
+  },
+  "artifacts/screens/view-Activity.png": {
+   "sha256": "ca96490c0a62fa05f901775949a6212fece7bd3c1ead32cfeb079944f0afa4d3",
+   "size": 167176
+  },
+  "artifacts/screens/view-Chat.png": {
+   "sha256": "05384583633541565523b3d537e9f828b4a1b3a3208e8cfaf926270724e48484",
+   "size": 166031
+  },
+  "artifacts/screens/view-Collapse.png": {
+   "sha256": "357b5ddaae77b8dde83940f1adddd1b6e9abf36642f0bf1b9ec9ba1f050aa842",
+   "size": 95676
+  },
+  "artifacts/screens/view-Connections.png": {
+   "sha256": "e8cebe89e7766c6d0b03c48dbfe89d59540b6eb2cc2982182aa4f7d7f5807aae",
+   "size": 129021
+  },
+  "artifacts/screens/view-Fourth-mode.png": {
+   "sha256": "d7278db0c10c2c2a80f6b85be21e377798d03c514ba19171296a7f6b12ce032b",
+   "size": 140223
+  },
+  "artifacts/screens/view-Help.png": {
+   "sha256": "385555833c98c1d0b4ac484adbce31c4c6ab56bcdf54fc809033a4d82178c067",
+   "size": 193150
+  },
+  "artifacts/screens/view-Home.png": {
+   "sha256": "50a793f95276ce97e65420de11ce833467bc693856b5c24bc504be19e383f1bc",
+   "size": 145381
+  },
+  "artifacts/screens/view-Memory.png": {
+   "sha256": "de32ae1e74f3658e82e5d0e69b9ec1d8012bba28fc2b0cdf6ffabf606d39d210",
+   "size": 95155
+  },
+  "artifacts/screens/view-Models.png": {
+   "sha256": "c3aa7a909635807947b4f6b0a1c93cf2228a302f48373fc639877f83f10fadaa",
+   "size": 118273
+  },
+  "artifacts/screens/view-Research.png": {
+   "sha256": "c2fe9f3e4ea3ec5b402e91b6f4b0168008cf1b2d135b9271263942d7bf1b4d59",
+   "size": 120267
+  },
+  "artifacts/screens/view-Router.png": {
+   "sha256": "8935a2b999c47e9c8f50004d077e317141d3c7ce15b7a0d346f31b39622b07d9",
+   "size": 118799
+  },
+  "artifacts/screens/view-Runtime.png": {
+   "sha256": "df342fc1e0c39b780853d9b2f80fbd0a196ba474aa8b58a86a52c3b47dae055d",
+   "size": 155016
+  },
+  "artifacts/screens/view-Settings.png": {
+   "sha256": "dfcbfbc9ec3efe7f30aa84ef4e329ba46769e9dfdef82aa82427b677bc1d77e8",
+   "size": 121992
+  },
+  "artifacts/screens/view-Studio.png": {
+   "sha256": "b25bc2d301752c83ed10c51aebb0fa08e8c2b566da22c9e6352a864890678134",
+   "size": 127352
+  },
+  "artifacts/screens/view-Swarm-Graph.png": {
+   "sha256": "f722bae3c0bf37f3e5ebe70d125d21d7a6ac6bc09e8f1898b5b35f8c660b4439",
+   "size": 187802
+  },
+  "artifacts/screens/view-Tools.png": {
+   "sha256": "724877591bb85f6babc1f7bad3433d5fb3cb6d5a2a45f4ff496d0b2724198f53",
+   "size": 100169
+  },
+  "artifacts/screens/view-Workflows.png": {
+   "sha256": "7b76c08cf32ecb335df1a6e97545834d2a3e554146bfaea930e2807f86cbd61a",
+   "size": 123226
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "083bf0f330fa001dcc74b6e47d020c7f59bf91c34cd6aa1e35b9121b69089b23",
+   "size": 130
+  },
+  "logs/tap.log": {
+   "sha256": "a9e0761e2efe7c40ba411447744795dc784f01b66aaccb5a632364affdf686e0",
+   "size": 6849
+  },
+  "results/results.json": {
+   "sha256": "41eff79fc6e9c12aee346528f8ebe3277b61971d49a384d2cff0ee8c3bbe6f4d",
+   "size": 5210
+  },
+  "results/summary.txt": {
+   "sha256": "a66b1d3a5b56c68c3fb9be6d0e0fa38d307078843f43c9c30bc310547ac2ba7e",
+   "size": 267
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f1c7df8c1fa5e4c1440537d1e5ea65da1e856c9509d904aefdea10b3b59b9ea8",
+  "run_id": "2026-12-01_105825Z_gpu-safety_586aa5d"
+ },
+ "run": {
+  "area": "desktop-e2e",
+  "branch_or_pr": "#417",
+  "collected_utc": "2026-12-01T14:52:26Z",
+  "commit": "aaa1e45f91aa97e5989f2f352e7ec75d76d09791",
+  "count_unit": "",
+  "date_utc": "2026-12-01T14:52:26Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_145226Z_desktop-e2e_aaa1e45",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 14,
+  "record": "imported",
+  "redactions": {
+   "logs/tap.log": {
+    "username": 3
+   },
+   "results/results.json": {
+    "username": 1
+   }
+  },
+  "requested_by": "thread Desktop parity part 2",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Real-window desktop click-through with GPU safety (List GPUs runs nothing, Test GPUs confirmed)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

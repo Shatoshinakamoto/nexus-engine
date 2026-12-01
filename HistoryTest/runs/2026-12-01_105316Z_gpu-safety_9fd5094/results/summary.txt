@@ -1,0 +1,11 @@
+id: 2026-12-01_105316Z_gpu-safety_9fd5094
+verdict: fail
+verdict_reason: The command ended with exit code 101.
+passed: 112
+failed: 0
+skipped: 4
+count_unit: tests
+exit_code: 101
+duration_s: 286.3
+commit: 9fd50946f1abe95eecd56dd8666e1b8eac697130
+machine: cloud

@@ -103,6 +103,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 
 ---
 
+| [`docs/security/gpu-safety-rules.md`](./security/gpu-safety-rules.md) | Standing GPU safety rules for all GPU code (owner rule 2026-12-01): assume the GPU draws the screen, consent first, shared `gpu_safety` helpers, bounded jobs and waits, one job at a time. |
 | [`docs/security/fuzzing.md`](./security/fuzzing.md) | Fuzz targets and the hostile-file corpus for every `nexus-detect` parser (`UNX-SEC-02`) and for `.nxu` updates (NT-02): 11 libFuzzer targets, 107 committed seeds, the CI `fuzz` job and how to run and extend the corpus. |
 
 ## 2. Exported Architecture & Roadmap Specifications (`docs/specs/`)
@@ -125,6 +126,8 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | Document | One-Line Description |
 |---|---|
 | [`docs/features/direct-model-loading.md`](./features/direct-model-loading.md) | Direct model loading (`NFL-1`): the runtime runs GGUF files, Ollama and LM Studio models and safetensors folders in-process with no `.nxm` conversion, zero-copy where the engine runs the tensor type; desktop switch beside the mode picker (2026-11-30). |
+| [`docs/features/gpu-safety.md`](./features/gpu-safety.md) | GPU safety after the Windows display stall (2026-12-01): GS-1..GS-8 safeguards, List GPUs vs confirmed Test GPUs, audit of every GPU code path. |
+| [`docs/features/desktop-command-line-tools.md`](./features/desktop-command-line-tools.md) | NEXUS Desktop screens for tools that were command-line only: Peer swarm, Big models (slice plan/run/fuse), Runtime › GPU, `.nxu` sign/pack/unpack, Studio music and speech; runtime desktop tasks (2026-12-01). |
 | [`docs/features/desktop-native-runtime.md`](./features/desktop-native-runtime.md) | NEXUS Desktop on the native NEXUS runtime: chat reaches the runtime's models (proxy `--runtime-url`), Model Workshop **Train LoRA** (native LoRA job, slice-swept option, memory budget), `.nxu` inspection and chat adapters (2026-11-30). |
 | [`docs/features/desktop-model-intake.md`](./features/desktop-model-intake.md) | NEXUS Desktop Model Workshop intake: drag and drop of model files and folders (recursive), Browse files / Browse folder, Ollama blob naming, Convert queue with `.nexus` output, separate Merge and Fuse pages, and real chat pictures for vision models (2026-11-30). |
 | [`docs/features/nexus-store.md`](./features/nexus-store.md) | Unified transactional SQLite state engine, FTS5 `bm25()` keyword indexing, float32 vector cosine similarity, `memory.recall`, and hybrid `ToolCard` routing (`F-03`, `F-09`, `F-12`). |

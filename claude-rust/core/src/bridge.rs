@@ -98,10 +98,14 @@ use crate::vault::{vault_name, Vault};
 use crate::workspace::{is_workspace_id, Workspace, Workspaces};
 
 /// Proxy and runtime actions that may run longer than the normal 30 s (tool and workflow runs, file checks).
-const LONG_ACTIONS: [&str; 3] = [
+const LONG_ACTIONS: [&str; 6] = [
     "proxy.toolsExecute",
     "proxy.workflowsExecute",
     "runtime.formatVerify",
+    // Plans of split 600B+ GGUF sets read every shard header; packing and unpacking `.nxu` files hash them.
+    "runtime.slicesPlan",
+    "runtime.nxuPack",
+    "runtime.nxuUnpack",
 ];
 
 /// The services as the bridge needs them (the supervisor in the app, a fake in tests).
