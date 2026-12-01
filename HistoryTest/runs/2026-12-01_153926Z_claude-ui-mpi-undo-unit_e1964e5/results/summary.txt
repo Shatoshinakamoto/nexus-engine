@@ -1,0 +1,11 @@
+id: 2026-12-01_153926Z_claude-ui-mpi-undo-unit_e1964e5
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 212
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 10.1
+commit: e1964e535f79c61f8536301ccebd7db1420c521a
+machine: cloud

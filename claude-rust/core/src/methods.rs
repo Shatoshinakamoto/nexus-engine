@@ -11,7 +11,7 @@
 //! Dependencies: none.
 
 /// Every bridge method the window may call, in the TypeScript order.
-pub const BRIDGE_METHODS: [&str; 51] = [
+pub const BRIDGE_METHODS: [&str; 52] = [
     "app.info",
     "app.openExternal",
     "app.diagnostics",
@@ -27,6 +27,7 @@ pub const BRIDGE_METHODS: [&str; 51] = [
     "chat.cancel",
     // Mid-prompt injection (MPI-12, 2026-12-01): add a user turn to a reply that is still streaming.
     "chat.inject",
+    "chat.undo",
     "models.scan",
     "models.pull",
     "catalog.search",

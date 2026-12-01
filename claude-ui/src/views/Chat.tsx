@@ -13,7 +13,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../components/Icon";
 import { Badge, Button, CodeBlock, Dialog, Drawer, EmptyState, Field, Input, KeyValues, Select, Sparkline, Tabs, TextArea, fmtDuration, fmtNumber, fmtRelative } from "../components/ui";
 import { asLoad, useBridge } from "../lib/bridge-context";
-import { activeStream, conversationMarkdown, deleteConversation, injectMessage, newConversation, renameConversation, retryLast, sendMessage, setConversationModel } from "../lib/chat";
+import { activeStream, canUndo, conversationMarkdown, deleteConversation, injectMessage, newConversation, renameConversation, retryLast, sendMessage, setConversationModel, undoLastMessage } from "../lib/chat";
 import { Markdown } from "../lib/markdown";
 import { setState, toast, useApp, useAsync, type ChatTurn } from "../lib/store";
 import { MAX_IMAGES_PER_MESSAGE, toPngAttachment, type AttachedImage } from "../lib/images";
@@ -282,6 +282,18 @@ export function ChatView() {
     else setDraft("");
   };
 
+  // RCR-6 follow-up: take back the last added message while the reply still streams (native runtime only). Its text
+  // goes back into an empty composer so it can be edited and added again.
+  const undoable = !!conv && streaming && injectMode === "native" && canUndo(conv.id);
+  const undoAdded = async () => {
+    if (!conv || injecting) return;
+    setInjecting(true);
+    const r = await undoLastMessage(bridge, conv.id);
+    setInjecting(false);
+    if (!r.ok) toast("danger", "Message not taken back", r.error);
+    else if (r.text && !draft.trim()) setDraft(r.text);
+  };
+
   const send = () => {
     const text = draft.trim();
     if (streaming && injectMode && text) {
@@ -539,6 +551,17 @@ export function ChatView() {
                   >
                     Add to answer
                   </Button>
+                  {undoable ? (
+                    <Button
+                      variant="ghost"
+                      icon="x"
+                      disabled={injecting}
+                      onClick={() => void undoAdded()}
+                      title="Take back the last added message: the model returns to where it was before reading it and continues"
+                    >
+                      Undo added message
+                    </Button>
+                  ) : null}
                 </>
               ) : null}
               {streaming ? (

@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Undo an added message in the desktop chat; proxy relays undo (RCR-6 follow-up, MPI-12)
+
+### Added
+- Proxy: `POST /api/nexus/sessions/{id}/undo` (alias `/v1/...`) relays the runtime's undo for native streams; the first line of a native injectable stream carries `nexus_undo_url`; restart-mode streams refuse undo (`400 unsupported_in_restart_mode`). Rollback lines pass through unchanged.
+- Desktop: bridge method `chat.undo`; the app core turns `nexus_rollback` into a `rollback` event; the chat shows **Undo added message** while a native reply with an added message streams, trims the reply on a rollback (by Unicode code points) and puts the message back in the composer.
+- `claude-ui/tests/mpi-desktop-click.mjs` has an Undo phase; real cloud run 18 of 18 ([run](../HistoryTest/runs/2026-12-01_153643Z_claude-ui-mpi-undo_6b36d53/RUN.md)).
+
+### Changed
+- The app core waits up to 75 s for an inject answer (the proxy may hold an early message up to 60 s).
+
 ## 2026-12-01 - GPU safety: NEXUS never stalls the GPU that draws the screen
 
 ### Fixed

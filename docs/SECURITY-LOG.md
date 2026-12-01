@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Undo relayed by the proxy and offered in the desktop (RCR-6 follow-up)
+- **Type:** hardening (new route and bridge method)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-204, CWE-400, CWE-639, CWE-918
+- **Severity:** not applicable
+- **Affected:** `crates/nexus-proxy/src/routes/inject.rs`, `server.rs`; `claude-rust/core/src/chat.rs`, `bridge.rs`, `methods.rs`; `claude-ui/src/lib/chat.ts`, `views/Chat.tsx`, `bridge/*`
+- **What changed:** the proxy undo route takes no body and the same allow-listed 128-bit capability id as inject, answers unknown and ended ids with the same `404`, sends only to the runtime that serves the stream (through the offline switch), passes on only the allow-listed outcome, and strips the runtime's own `nexus_undo_url` from relayed lines. The app core's `chat.undo` takes only a stream id (pattern-checked; the proxy id stays in the shell) and allow-lists the outcome; a rollback's `keep_chars` must be a non-negative integer and is capped at 1,000,000. The window never keeps more than it received.
+- **Why it is secure now:** capability ids stay where they were (CWE-639, CWE-204); input and numbers from upstream are validated and bounded (CWE-20, CWE-400); no client-chosen URL (CWE-918).
+- **Verification:** proxy [`2026-12-01_153919Z_proxy-mpi-undo_e1964e5`](../HistoryTest/runs/2026-12-01_153919Z_proxy-mpi-undo_e1964e5/RUN.md) (62 passed), app core [`2026-12-01_153922Z_claude-rust-mpi-undo_e1964e5`](../HistoryTest/runs/2026-12-01_153922Z_claude-rust-mpi-undo_e1964e5/RUN.md) (186 passed), UI [`2026-12-01_153926Z_claude-ui-mpi-undo-unit_e1964e5`](../HistoryTest/runs/2026-12-01_153926Z_claude-ui-mpi-undo-unit_e1964e5/RUN.md) (212 passed, typecheck clean); real click-through [`2026-12-01_153643Z_claude-ui-mpi-undo_6b36d53`](../HistoryTest/runs/2026-12-01_153643Z_claude-ui-mpi-undo_6b36d53/RUN.md), 18 of 18).
+
 ## 2026-12-01 — GPU safety: the desktop GPU check stalled the Windows display
 - **Type:** patch (availability) and hardening
 - **CVE / CWE / advisory:** none (no new dependencies). CWE-400, CWE-835, CWE-662, CWE-755

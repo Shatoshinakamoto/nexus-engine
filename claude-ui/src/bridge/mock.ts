@@ -1164,6 +1164,9 @@ export function createMockBridge(): Bridge {
       async inject() {
         return { ok: false, error: "Demo replies do not take added messages." };
       },
+      async undo() {
+        return { ok: false, error: "Demo replies do not take added messages." };
+      },
     },
     models: {
       scan: () => delay({ roots: [{ path: "~/models", exists: true, error: null }, { path: "~/.cache/nexus/models", exists: true, error: null }, { path: "~/.cache/huggingface/hub", exists: true, error: null }, { path: "~/.ollama/models", exists: true, error: null }, { path: "~/.lmstudio/models", exists: false, error: null }], models: MODELS, truncated: false }, 300),

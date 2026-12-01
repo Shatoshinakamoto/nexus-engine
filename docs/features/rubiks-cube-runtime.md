@@ -163,7 +163,8 @@ injection and continues exactly as if it had never been sent.
   first `c` characters (`b` bytes) of the content received so far and append from there. The last frame lists
   `nexus_injections_undone` and `nexus_undo_refused`. Works on `/v1/chat/completions`, `/api/chat` and
   `/api/generate`; a tool-call turn is buffered, so it only reports the counts.
-- Not yet: the desktop app and the middleware proxy do not offer undo (proxy relays `inject` only).
+- The middleware proxy relays undo for native streams (`POST /api/nexus/sessions/{id}/undo`) and the desktop chat
+  shows **Undo added message** (see `mid-prompt-injection.md`, 2026-12-01).
 
 ```bash
 curl -s -X POST http://127.0.0.1:11434/v1/nexus/sessions/$SID/undo

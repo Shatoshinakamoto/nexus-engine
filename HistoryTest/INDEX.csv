@@ -964,4 +964,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_152447Z_desktop-mpi-window_ae05175,2026-12-01T15:24:47Z,desktop-mpi-window,ae05175,,user PC (Windows),pass,3,0,0,MPI-12 Add to answer in the real NEXUS Desktop window on Windows: pass (run 4b)
 2026-12-01_152501Z_desktop-e2e_90c2060,2026-12-01T15:25:01Z,desktop-e2e,90c2060,,user PC (Windows),pass,15,0,,Windows PC real-window click-through on the GPU-safe code (A: drive)
 2026-12-01_153125Z_desktop-e2e_98dbf75,2026-12-01T15:31:25Z,desktop-e2e,98dbf75,,cloud container,pass,15,0,,Cloud real-window click-through after the main merges and the test detail fixes
+2026-12-01_153643Z_claude-ui-mpi-undo_6b36d53,2026-12-01T15:36:43Z,claude-ui-mpi-undo,6b36d53,,cloud container,pass,,,,"Desktop click-through: Add to answer and Undo added message on the real app core, proxy and native runtime"
 2026-12-01_153717Z_desktop-parity-merge_7b44e7b,2026-12-01T15:37:17Z,desktop-parity-merge,7b44e7b,,cloud container,pass,403,0,,"Re-test after the third main merge (NT, RCR, MPI-12, SD, Qwen3.5 work from main)"
+2026-12-01_153919Z_proxy-mpi-undo_e1964e5,2026-12-01T15:39:19Z,proxy-mpi-undo,e1964e5,,cloud container,pass,62,0,0,nexus-proxy library tests with the undo relay
+2026-12-01_153922Z_claude-rust-mpi-undo_e1964e5,2026-12-01T15:39:22Z,claude-rust-mpi-undo,e1964e5,,cloud container,pass,186,0,0,claude-rust-core tests with chat.undo and rollback events
+2026-12-01_153926Z_claude-ui-mpi-undo-unit_e1964e5,2026-12-01T15:39:26Z,claude-ui-mpi-undo-unit,e1964e5,,cloud container,pass,212,0,0,claude-ui tests and typecheck with Undo added message
