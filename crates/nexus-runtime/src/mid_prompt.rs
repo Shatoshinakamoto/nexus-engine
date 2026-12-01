@@ -35,9 +35,9 @@ where
 {
     let mut emitted = 0usize;
     while !session.is_done() {
-        for ids in injector.take_queued() {
-            // SECURITY: the session re-checks range, mailbox size and context length (CWE-20, CWE-400).
-            session.inject_tokens(&ids)?;
+        for q in injector.take_queued() {
+            // SECURITY: the session re-checks range, mailbox size, picture spans and context length (CWE-20, CWE-400).
+            q.apply(&mut session)?;
             injector.record_applied(emitted);
         }
         if session.is_done() {
