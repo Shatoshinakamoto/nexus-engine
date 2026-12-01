@@ -25,7 +25,7 @@
 //! Continuous batching in the served path.
 
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::{Arc, Mutex, Weak};
 
@@ -185,8 +185,29 @@ impl Queued {
 struct Mailbox {
     /// Injections waiting for the next step boundary.
     queued: Mutex<Vec<Queued>>,
-    /// Emitted-token counts at which injections were applied, in order (read by callers and tests).
+    /// Emitted-token counts at which injections were applied, in order (read by callers and tests). An undone
+    /// injection is removed from this list.
     applied_at: Mutex<Vec<usize>>,
+    /// RCR-6: undo requests waiting for the next step boundary (bounded by `MAX_QUEUED_INJECTIONS`).
+    undo_requested: Mutex<usize>,
+    /// RCR-6: emitted-token counts the generation was rolled back to, one per undone injection, in order.
+    undone_at: Mutex<Vec<usize>>,
+    /// RCR-6: undo requests that found no checkpoint (nothing applied, or its checkpoint was dropped).
+    undo_refused: AtomicUsize,
+}
+
+/// Most undo checkpoints one request keeps (RCR-6, `CWE-400`): each is a session clone whose KV pages are shared
+/// copy-on-write, so the cost is the SSM state and the page being written. Older ones are dropped first.
+pub const MAX_UNDO_POINTS: usize = 8;
+
+/// What [`Injector::request_undo`] did.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum UndoRequest {
+    /// The last injection had not entered the context yet; it was taken out of the queue.
+    Dequeued,
+    /// The generation will be rolled back to just before its last applied injection at the next step boundary
+    /// (see [`Injector::undone_at`] and [`Injector::undo_refused`] for the outcome).
+    Scheduled,
 }
 
 /// Lets another thread inject context into a request that is being served by the batching scheduler
@@ -264,6 +285,58 @@ impl Injector {
             .lock()
             .unwrap_or_else(|p| p.into_inner())
             .clone()
+    }
+
+    /// RCR-6: undoes this request's last injection. One still queued is removed at once; one already applied is
+    /// undone at the next step boundary by returning the session to its checkpoint from just before it, so the
+    /// tokens produced after it are discarded and regenerated as if it had never been sent.
+    ///
+    /// # Errors
+    /// Too many undo requests are waiting (`CWE-400`).
+    ///
+    /// # Security
+    /// Only the holder of this request's injector can undo, and only this request's own injections (`CWE-639`).
+    pub fn request_undo(&self) -> Result<UndoRequest> {
+        // The queue lock is held while the undo is counted, so an injection cannot slip between the two checks.
+        let mut q = self.mailbox.queued.lock().unwrap_or_else(|p| p.into_inner());
+        if q.pop().is_some() {
+            return Ok(UndoRequest::Dequeued);
+        }
+        let mut n = self.mailbox.undo_requested.lock().unwrap_or_else(|p| p.into_inner());
+        // SECURITY: bounded undo queue (CWE-400).
+        if *n >= MAX_QUEUED_INJECTIONS {
+            return Err(RuntimeError::InvalidInput("too many undo requests waiting".into()));
+        }
+        *n += 1;
+        drop(q);
+        Ok(UndoRequest::Scheduled)
+    }
+
+    /// Emitted-token counts the generation was rolled back to by undone injections, in order. A client drops
+    /// what it received after that many tokens.
+    pub fn undone_at(&self) -> Vec<usize> {
+        self.mailbox.undone_at.lock().unwrap_or_else(|p| p.into_inner()).clone()
+    }
+
+    /// Undo requests that could not be carried out (nothing to undo, or the checkpoint was no longer kept).
+    pub fn undo_refused(&self) -> usize {
+        self.mailbox.undo_refused.load(Ordering::Relaxed)
+    }
+
+    /// Takes the waiting undo requests (step boundary).
+    pub(crate) fn take_undo_requests(&self) -> usize {
+        std::mem::take(&mut *self.mailbox.undo_requested.lock().unwrap_or_else(|p| p.into_inner()))
+    }
+
+    /// Records an undone injection: the generation now stands at `emitted` tokens again.
+    pub(crate) fn record_undone(&self, emitted: usize) {
+        self.mailbox.applied_at.lock().unwrap_or_else(|p| p.into_inner()).pop();
+        self.mailbox.undone_at.lock().unwrap_or_else(|p| p.into_inner()).push(emitted);
+    }
+
+    /// Records an undo request that found no checkpoint.
+    pub(crate) fn record_undo_refused(&self) {
+        self.mailbox.undo_refused.fetch_add(1, Ordering::Relaxed);
     }
 
     /// Injections queued and not yet applied.
@@ -378,6 +451,39 @@ pub struct BatchingStats {
     pub injected: AtomicU64,
     /// Logged injections re-applied after a recompute preemption (RCR-4).
     pub injections_replayed: AtomicU64,
+    /// RCR-14: KV pages in use after the last tick, and the most ever in use.
+    pub kv_pages_used: AtomicU64,
+    pub kv_pages_peak: AtomicU64,
+    /// RCR-14: pages in the KV budget.
+    pub kv_pages_total: AtomicU64,
+    /// RCR-14: tokens held by all sequences after the last tick (for fragmentation: tokens vs page capacity).
+    pub kv_tokens_held: AtomicU64,
+    /// RCR-14: sum of per-tick fragmentation (thousandths) and ticks counted, for the average over busy ticks.
+    pub kv_frag_sum_permille: AtomicU64,
+    pub kv_frag_ticks: AtomicU64,
+}
+
+impl BatchingStats {
+    /// RCR-14: share of reserved KV page capacity not holding a token after the last tick, in thousandths
+    /// (internal fragmentation of the paged cache; 0 when nothing is held).
+    pub fn kv_fragmentation_permille(&self) -> u64 {
+        let pages = self.kv_pages_used.load(Ordering::Relaxed);
+        let cap = pages.saturating_mul(KV_PAGE_TOKENS as u64);
+        if cap == 0 {
+            return 0;
+        }
+        let held = self.kv_tokens_held.load(Ordering::Relaxed).min(cap);
+        (cap - held) * 1000 / cap
+    }
+
+    /// RCR-14: average fragmentation over the ticks that held any KV, in thousandths.
+    pub fn kv_fragmentation_avg_permille(&self) -> u64 {
+        let ticks = self.kv_frag_ticks.load(Ordering::Relaxed);
+        if ticks == 0 {
+            return 0;
+        }
+        self.kv_frag_sum_permille.load(Ordering::Relaxed) / ticks
+    }
 }
 
 impl BatchingStats {
@@ -388,6 +494,10 @@ impl BatchingStats {
             "admitted": g(&self.admitted), "preempted": g(&self.preempted), "finished": g(&self.finished),
             "refused": g(&self.refused), "peak_running": g(&self.peak_running),
             "injected": g(&self.injected), "injections_replayed": g(&self.injections_replayed),
+            "kv_pages_used": g(&self.kv_pages_used), "kv_pages_peak": g(&self.kv_pages_peak),
+            "kv_pages_total": g(&self.kv_pages_total), "kv_tokens_held": g(&self.kv_tokens_held),
+            "kv_fragmentation_permille": self.kv_fragmentation_permille(),
+            "kv_fragmentation_avg_permille": self.kv_fragmentation_avg_permille(),
         })
     }
 }
@@ -485,6 +595,20 @@ struct Active<'e> {
     produced: usize,
     /// Logged injections already re-applied by this incarnation (after a preemption).
     replayed: usize,
+    /// RCR-6: checkpoints taken just before each fresh injection of this incarnation, oldest first (at most
+    /// `MAX_UNDO_POINTS`). A recompute preemption drops them, so an undo after one is refused, not guessed.
+    undo: Vec<UndoPoint<'e>>,
+}
+
+/// Where an undo returns a scheduled request to (RCR-6).
+struct UndoPoint<'e> {
+    checkpoint: crate::engine::SessionCheckpoint<'e>,
+    /// Callbacks produced before the injection.
+    produced: usize,
+    /// Injection-log length before the injection (the log is cut back to it).
+    log_len: usize,
+    /// Paged-KV ledger length before the injection (rows after it go back to the pool).
+    kv_len: u32,
 }
 
 impl NexusEngine {
@@ -551,7 +675,7 @@ impl NexusEngine {
         messages: &[crate::tokenizer::ChatMessageInput],
         params: &GenParams,
         injector: &Injector,
-        mut on_token: F,
+        on_token: F,
     ) -> Result<GenerationResult>
     where
         F: FnMut(u32, &str) -> bool,
@@ -565,21 +689,7 @@ impl NexusEngine {
         }
         let mut session = self.begin_session(prompt_ids, params, SpecOptions::off())?;
         session.prefill(usize::MAX)?;
-        let mut emitted = 0usize;
-        while !session.is_done() {
-            for q in injector.take_queued() {
-                q.apply(&mut session)?;
-                injector.record_applied(emitted);
-            }
-            if session.is_done() {
-                break;
-            }
-            session.step(&mut |t: u32, piece: &str| {
-                emitted += 1;
-                on_token(t, piece)
-            })?;
-        }
-        Ok(session.finish(&mut on_token))
+        crate::mid_prompt::drive(session, injector, on_token)
     }
 
     /// Adds a verified adapter to this model's library so requests can name it (RCR-5 part 2); returns its id
@@ -735,6 +845,7 @@ fn scheduler_thread(
                                 session,
                                 produced: 0,
                                 replayed: 0,
+                                undo: Vec::new(),
                             },
                         ));
                         stats.admitted.fetch_add(1, Ordering::Relaxed);
@@ -750,6 +861,21 @@ fn scheduler_thread(
             stats
                 .peak_running
                 .fetch_max(active.len() as u64, Ordering::Relaxed);
+            // RCR-14 telemetry: KV page use and fill after admission (cheap: one entry per running sequence).
+            {
+                let kv = sched.cache_mut().stats();
+                let held: u64 = kv.seqs.iter().map(|q| u64::from(q.seq_len)).sum();
+                stats.kv_pages_used.store(u64::from(kv.pages_used), Ordering::Relaxed);
+                stats.kv_pages_peak.fetch_max(u64::from(kv.pages_used), Ordering::Relaxed);
+                stats.kv_pages_total.store(u64::from(kv.pages_total), Ordering::Relaxed);
+                stats.kv_tokens_held.store(held, Ordering::Relaxed);
+                if kv.pages_used > 0 {
+                    stats
+                        .kv_frag_sum_permille
+                        .fetch_add(stats.kv_fragmentation_permille(), Ordering::Relaxed);
+                    stats.kv_frag_ticks.fetch_add(1, Ordering::Relaxed);
+                }
+            }
             // 3. One iteration. Prefill chunks run per request (each is already one batched weight pass over its
             //    chunk); every decoding request then joins ONE batched forward over all of them, so the weights
             //    are read once per tick instead of once per request (the CPU form of continuous batching).
@@ -794,11 +920,46 @@ fn scheduler_thread(
                     session,
                     produced,
                     replayed,
+                    undo,
                 } = act;
                 // RCR-4 Safe Mutation Window: before this decode step, re-apply logged injections that a recompute
                 // reached again, then take new ones from the caller's mailbox (logged for future recomputes).
                 if !needs_prefill && !session.is_done() {
                     let mut inject_err = None;
+                    // RCR-6: undo requests first, and only between replays (a recompute that is still re-applying
+                    // logged injections has no checkpoints yet, so its undo is refused below).
+                    if *replayed == p.injections.len() {
+                        let mut want = 0usize;
+                        {
+                            let mut n = p.mailbox.undo_requested.lock().unwrap_or_else(|e| e.into_inner());
+                            std::mem::swap(&mut want, &mut *n);
+                        }
+                        for _ in 0..want {
+                            let Some(up) = undo.pop() else {
+                                p.mailbox.undo_refused.fetch_add(1, Ordering::Relaxed);
+                                continue;
+                            };
+                            if let Err(e) = session.rollback(up.checkpoint) {
+                                inject_err = Some(e);
+                                break;
+                            }
+                            *produced = up.produced;
+                            // Tokens after the checkpoint are regenerated and sent again; the caller was told to
+                            // drop what it received after `up.produced` (`undone_at`).
+                            p.delivered = p.delivered.min(up.produced);
+                            p.injections.truncate(up.log_len);
+                            *replayed = up.log_len;
+                            // SECURITY: the undone rows go back to the shared KV pool, so undo cannot be used to
+                            // hold pages the request no longer uses (CWE-400).
+                            let _ = sched.cache_mut().truncate(&id, up.kv_len);
+                            p.mailbox.applied_at.lock().unwrap_or_else(|e| e.into_inner()).pop();
+                            p.mailbox
+                                .undone_at
+                                .lock()
+                                .unwrap_or_else(|e| e.into_inner())
+                                .push(up.produced);
+                        }
+                    }
                     while inject_err.is_none()
                         && *replayed < p.injections.len()
                         && p.injections[*replayed].0 == *produced
@@ -824,6 +985,8 @@ fn scheduler_thread(
                         )
                         .into();
                         while let Some(ids) = fresh.pop_front() {
+                            let kv_len = sched.cache_mut().seq_len(&id).unwrap_or(0);
+                            let checkpoint = session.checkpoint();
                             // A fresh injection that does not fit the KV pool this tick stays queued (in order)
                             // and is retried at a later step boundary, when other requests have freed pages.
                             if sched.cache_mut().append(&id, ids.len() as u32).is_err() {
@@ -836,6 +999,16 @@ fn scheduler_thread(
                             }
                             match ids.apply(session) {
                                 Ok(()) => {
+                                    // SECURITY: bounded checkpoints per request (CWE-400); oldest dropped first.
+                                    if undo.len() >= MAX_UNDO_POINTS {
+                                        undo.remove(0);
+                                    }
+                                    undo.push(UndoPoint {
+                                        checkpoint,
+                                        produced: *produced,
+                                        log_len: p.injections.len(),
+                                        kv_len,
+                                    });
                                     p.injections.push((*produced, ids));
                                     *replayed += 1;
                                     stats.injected.fetch_add(1, Ordering::Relaxed);

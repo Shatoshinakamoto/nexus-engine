@@ -1,0 +1,11 @@
+id: 2026-12-01_152501Z_desktop-e2e_90c2060
+verdict: pass
+verdict_reason: not recorded
+passed: 15
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 90c206010a2f9f757c459f61809d87ad2a6c351a
+machine: pc

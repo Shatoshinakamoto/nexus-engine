@@ -1,0 +1,7 @@
+ok 1 - the app starts its real proxy and native runtime (no mock upstream, no Ollama)
+not ok 2 - Add to answer: a message added while the reply streams is read by the native model (MPI-12)
+  # the added message is not its own turn after the first part of the reply (at the click: {"button":true,"enabled":true,"writing":true}; toasts: The reply stopped
+  # upstream stream failed; turns: You(88) > Assistant(181))
+ok 3 - every main view opens without page errors
+# 2 passed, 1 failed
+# could not remove the temporary work folder under A:\nexus-tests\ct-mpi (locked)

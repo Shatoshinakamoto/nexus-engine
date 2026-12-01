@@ -30,9 +30,9 @@
 </header>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (50)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (50)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
@@ -40,7 +40,7 @@
 <a class="side-link" href="../../reference/research/index.html">Research (9)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
 <a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
-<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
 <a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
 <a class="side-link" href="../../reference/release/index.html">Release (2)</a>
 <details class="side-group" open><summary>Project <span class="count">17</span></summary><ul><li><a href="../../reference/project/index.html">Project: overview</a></li><li><a href="../../reference/project/changelog.html">Changelog</a></li><li><a href="../../reference/project/code-of-conduct.html">Code of conduct</a></li><li><a href="../../reference/project/contributing.html">Contributing</a></li><li><a href="../../reference/project/coverage.html">Coverage matrix</a></li><li><a href="../../reference/project/credits.html">Credits</a></li><li><a href="../../reference/project/documentation-index.html" aria-current="page">Documentation index</a></li><li><a href="../../reference/project/test-infrastructure.html">End-to-end test infrastructure</a></li><li><a href="../../reference/project/mcp-gateway.html">MCP gateway</a></li><li><a href="../../reference/project/project-definition.html">Project definition and contracts</a></li><li><a href="../../reference/project/release-checklist.html">Release checklist</a></li><li><a href="../../reference/project/release-validation.html">Release validation</a></li><li><a href="../../reference/project/readme.html">Repository readme</a></li><li><a href="../../reference/project/roadmap-status.html">Roadmap status</a></li><li><a href="../../reference/project/security-policy.html">Security policy</a></li><li><a href="../../reference/project/test-history-archive.html">Test history archive rules</a></li><li><a href="../../reference/project/third-party.html">Third-party code</a></li></ul></details></nav>
@@ -87,6 +87,10 @@
 <tr>
 <td><a href="../track2/universal-model-design.html"><code>docs/track2/universal-model-design.md</code></a></td>
 <td>Proposed safetensors-compatible mixed-precision package, semantic graph and bounded sparse execution roadmap.</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261201-rubiks-cube-benchmarks.md" rel="noopener noreferrer" class="src-link"><code>docs/reports/20261201-rubiks-cube-benchmarks.md</code></a></td>
+<td>Rubik's Cube runtime benchmarks: served path at 1/4/8/12 sessions, injection and undo latency, KV fragmentation, slice counts (cloud and PC).</td>
 </tr>
 <tr>
 <td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261121-050658-validation-followup.md" rel="noopener noreferrer" class="src-link"><code>docs/reports/20261121-050658-validation-followup.md</code></a></td>
@@ -403,7 +407,8 @@
 </tbody>
 </table></div>
 <hr>
-<p>| <a href="../security/fuzzing.html"><code>docs/security/fuzzing.md</code></a> | Fuzz targets and the hostile-file corpus for every <code>nexus-detect</code> parser (<code>UNX-SEC-02</code>) and for <code>.nxu</code> updates (NT-02): 11 libFuzzer targets, 107 committed seeds, the CI <code>fuzz</code> job and how to run and extend the corpus. |</p>
+<p>| <a href="../security/gpu-safety-rules.html"><code>docs/security/gpu-safety-rules.md</code></a> | Standing GPU safety rules for all GPU code (owner rule 2026-12-01): assume the GPU draws the screen, consent first, shared <code>gpu_safety</code> helpers, bounded jobs and waits, one job at a time. |
+| <a href="../security/fuzzing.html"><code>docs/security/fuzzing.md</code></a> | Fuzz targets and the hostile-file corpus for every <code>nexus-detect</code> parser (<code>UNX-SEC-02</code>) and for <code>.nxu</code> updates (NT-02): 11 libFuzzer targets, 107 committed seeds, the CI <code>fuzz</code> job and how to run and extend the corpus. |</p>
 <h2 id="2-exported-architecture--roadmap-specifications-docsspecs">2. Exported Architecture &amp; Roadmap Specifications (<code>docs/specs/</code>)</h2>
 <div class="table-wrap"><table>
 <thead>
@@ -460,6 +465,14 @@
 <tr>
 <td><a href="../features/direct-model-loading.html"><code>docs/features/direct-model-loading.md</code></a></td>
 <td>Direct model loading (<code>NFL-1</code>): the runtime runs GGUF files, Ollama and LM Studio models and safetensors folders in-process with no <code>.nxm</code> conversion, zero-copy where the engine runs the tensor type; desktop switch beside the mode picker (2026-11-30).</td>
+</tr>
+<tr>
+<td><a href="../features/gpu-safety.html"><code>docs/features/gpu-safety.md</code></a></td>
+<td>GPU safety after the Windows display stall (2026-12-01): GS-1..GS-8 safeguards, List GPUs vs confirmed Test GPUs, audit of every GPU code path.</td>
+</tr>
+<tr>
+<td><a href="../features/desktop-command-line-tools.html"><code>docs/features/desktop-command-line-tools.md</code></a></td>
+<td>NEXUS Desktop screens for tools that were command-line only: Peer swarm, Big models (slice plan/run/fuse), Runtime › GPU, <code>.nxu</code> sign/pack/unpack, Studio music and speech; runtime desktop tasks (2026-12-01).</td>
 </tr>
 <tr>
 <td><a href="../features/desktop-native-runtime.html"><code>docs/features/desktop-native-runtime.md</code></a></td>
@@ -619,6 +632,8 @@
 <li><a href="../features/native-training.html"><code>features/native-training.md</code></a> - native training (NRT-9): LoRA adapters trained in-process on a <code>.nexus</code> base, signed as <code>.nxu</code>, applied by the native engine. Command: <a href="../commands/train-lora.html"><code>commands/train-lora.md</code></a>.</li>
 <li><a href="../features/native-deepseek.html"><code>features/native-deepseek.md</code></a> - native DeepSeek (NRT-3): multi-head latent attention with a latent-only KV cache, DeepSeek MoE routing and the DeepSeek pre-tokenizer; DeepSeek-Coder-V2-Lite runs in-process.</li>
 <li><a href="../features/native-embeddings.html"><code>features/native-embeddings.md</code></a> - native embeddings (NRT-2): EmbeddingGemma and Qwen3-Embedding run their full forward pass in-process for <code>/v1/embeddings</code> and <code>/api/embed</code>.</li>
+<li><a href="../features/native-multistep-diffusion.html"><code>features/native-multistep-diffusion.md</code></a> - native multi-step diffusion (NRT-7): SD 2.1-base with DDIM / UniPC, guidance, negative prompt and a per-step hook, chosen by the image routes when a request needs it.</li>
+<li><a href="../features/native-qwen35.html"><code>features/native-qwen35.md</code></a> - native Qwen3.5 / Qwen3.6 (NRT-3): Gated DeltaNet linear attention with recurrent state, gated attention, <code>qwen35</code> pre-tokenizer.</li>
 <li><a href="../features/native-vision.html"><code>features/native-vision.md</code></a> - native vision (NRT-1): Gemma 3 SigLIP encoder and projector in-process, pictures in <code>/v1/chat/completions</code> and <code>/api/chat</code>.</li>
 <li><a href="../features/real-media-production.html"><code>features/real-media-production.md</code></a> - real media production: content gate (locked child-safety rule, fail closed), EU AI Act provenance mark, output registry with consent quarantine, real text production route.</li>
 <li><a href="../features/growth-limits.html"><code>features/growth-limits.md</code></a> - growth limits: the most parameters and disk space a grown model may reach and the free space to keep, enforced before and during growth and training. Command: <a href="../commands/growth-limits.html"><code>commands/growth-limits.md</code></a>. Config: <a href="../configuration/growth-limits.html"><code>configuration/growth-limits.md</code></a>.</li>
@@ -626,6 +641,7 @@
 <li><a href="../features/compressed-updates.html"><code>features/compressed-updates.md</code></a> - lossless compressed <code>.nxu</code> transport (<code>.nxz</code>: byte-shuffle + DEFLATE, round deltas, bomb-safe decode) (roadmap NT-13). Command: <a href="../commands/update.html#update-pack"><code>commands/update.md</code></a>.</li>
 <li><a href="../features/robust-aggregation.html"><code>features/robust-aggregation.md</code></a> - robust local aggregation: combines verified <code>.nxu</code> updates with clipping, trimmed mean / median / Multi-Krum and trust weighting (roadmap NT-04). Command: <a href="../commands/update.html#update-aggregate"><code>commands/update.md</code></a>.</li>
 <li><a href="../features/auto-tuning.html"><code>features/auto-tuning.md</code></a> - per-model automatic training settings: a learning-rate sweep, then refinement over time, kept under the norm cap. Command: <a href="../commands/passive.html#tune-id"><code>commands/passive.md</code></a>.</li>
+<li><a href="../features/network-training.html"><code>features/network-training.md</code></a> - receive, quarantine, verify, merge and (opt-in) share training updates over the peer swarm; strikes only for provable faults (NT-08). Command: <a href="../commands/network-training.html"><code>commands/network-training.md</code></a>; config: <a href="../configuration/network-training.html"><code>configuration/network-training.md</code></a>.</li>
 <li><a href="../features/adapter-generations.html"><code>features/adapter-generations.md</code></a> - verified LoRA updates kept per <code>.nexus</code> model, linked into a provenance chain; the enabled one is applied whenever <code>serve</code> loads the model (NT-05). Command: <a href="../commands/generations.html"><code>commands/generations.md</code></a>; store format: <a href="../files/adapter-generations-store.html"><code>files/adapter-generations-store.md</code></a>.</li>
 <li><a href="../features/differential-privacy.html"><code>features/differential-privacy.md</code></a> - DP-SGD training, an RDP privacy accountant checked against Google's dp-accounting, a per-model privacy budget, and the <code>dp_required</code> check for shared updates (NT-06).</li>
 <li><a href="../features/passive-training.html"><code>features/passive-training.md</code></a> - passive training: per-model, off by default, under the growth limits; kept adapters become signed <code>.nxu</code> generations (roadmap NT-03). Command: <a href="../commands/passive.html"><code>commands/passive.md</code></a>. Config: <a href="../configuration/passive-training.html"><code>configuration/passive-training.md</code></a>.</li>
@@ -658,6 +674,10 @@
 <tr>
 <td><a href="../commands/benchmark-native.html"><code>docs/commands/benchmark-native.md</code></a></td>
 <td>Repeated native CPU measurements, rotated variant order and evidence limits.</td>
+</tr>
+<tr>
+<td><a href="../commands/cube-bench-report.html"><code>docs/commands/cube-bench-report.md</code></a></td>
+<td>Rubik's Cube benchmark matrix script (<code>benchmarks/cube_bench_report.sh</code>, <code>serve_bench</code>, <code>cube_bench</code>).</td>
 </tr>
 <tr>
 <td><a href="../commands/fetch-models.html"><code>docs/commands/fetch-models.md</code></a></td>

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e7621928074c915767ea02f05d43382e1447025d68c68a98a959fde634635491",
+   "size": 1920
+  },
+  "command.txt": {
+   "sha256": "707f771ade9a1897d836b0996e2e6cc94b55164fd50672aca513ffd50904bc58",
+   "size": 156
+  },
+  "environment.md": {
+   "sha256": "593da7fabe23d38d82d21883c9ef22fcac9a27d5c4bff281337e478cdbc3a17d",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "03403123f81103cde5cf17a0357dd039fe4956acc000e64534255103d15b99f9",
+   "size": 173
+  },
+  "results/summary.txt": {
+   "sha256": "0462bafa7bc6c452ddb5ec6afa8a1ed1a1c71e48c027c9f70355b6ddeef85feb",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7bed022e5e93f799c4cb8a2bde5202fbec3c04b08fbd249072fa022781ed91f9",
+  "run_id": "2026-12-01_104202Z_runtime-deepseek_abf0abd"
+ },
+ "run": {
+  "area": "runtime-diffusion",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "169dfa6eec269629c4e61c29182da2a2dc9dae4a",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T10:54:34Z",
+  "dirty": true,
+  "duration_s": 462.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_105434Z_runtime-diffusion_169dfa6",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 7,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build full native NEXUS runtime (NRT-7)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NRT-7 multi-step diffusion through the image pipeline (unit + real SD 2.1-base)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

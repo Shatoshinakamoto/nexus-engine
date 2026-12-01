@@ -1,0 +1,12 @@
+   Compiling nexus-runtime v0.1.0 ([REDACTED:hostname]/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 2m 30s
+     Running tests/mpi_inject_http.rs (target/release/deps/mpi_inject_http-7c65afc11bfe79fa)
+
+running 4 tests
+test raw_prompt_injection_equals_a_longer_prompt ... ok
+test inject_route_refuses_pictures_it_cannot_use ... ok
+test ollama_chat_and_generate_streams_take_injections ... ok
+test tool_enabled_stream_takes_injections ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+

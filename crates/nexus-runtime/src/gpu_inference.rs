@@ -93,10 +93,10 @@ impl GpuQ8Offload {
                 options.buffer_budget_bytes
             )));
         }
-        let mut adapters = std::panic::catch_unwind(|| {
-            wgpu::Instance::default().enumerate_adapters(wgpu::Backends::all())
-        })
-        .map_err(|_| RuntimeError::InvalidInput("WGPU adapter enumeration panicked".into()))?;
+        // SECURITY (GPU safety GS-1): the same primary-backend enumeration as the GPU check, so adapter indices
+        // match and OpenGL is never opened.
+        let mut adapters = nexus_ternary_kernels::gpu_safety::enumerate_adapters()
+            .map_err(RuntimeError::InvalidInput)?;
         if options.adapter_index >= adapters.len() {
             return Err(RuntimeError::InvalidInput(
                 "GPU adapter index is not present in this enumeration".into(),
@@ -104,12 +104,7 @@ impl GpuQ8Offload {
         }
         let adapter = adapters.remove(options.adapter_index);
         let info = adapter.get_info();
-        if !matches!(
-            info.device_type,
-            wgpu::DeviceType::DiscreteGpu
-                | wgpu::DeviceType::IntegratedGpu
-                | wgpu::DeviceType::VirtualGpu
-        ) {
+        if !nexus_ternary_kernels::gpu_safety::is_hardware(&info) {
             return Err(RuntimeError::InvalidInput(
                 "GPU offload requires a hardware-class WGPU adapter".into(),
             ));

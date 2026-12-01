@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "428880e82f135ed4845efb52e7b68984696a481c62e37b119e55783f113c6eea",
+   "size": 1434
+  },
+  "command.txt": {
+   "sha256": "630eb0734181230d6968e895057d9b099235452293fcae549c220abfd8cf4f7d",
+   "size": 95
+  },
+  "environment.md": {
+   "sha256": "1f3fd9826f3b7cc3a8784e24b9f134edd3575cf5428cdcb1157c8d5c04c553c1",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "3a54f4f34408aa27138c7ac0d87ba719d86584bebb45a911834b2abf96efbb0b",
+   "size": 5223
+  },
+  "results/summary.txt": {
+   "sha256": "6ff3de99b1d954372c8a9f96bd7ccaa55c622c9218ff25dce4add5b709f22f65",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7a4fc6dd19d849e0557aead5da98eac9c3ced162bb565b26db55d6524b987571",
+  "run_id": "2026-12-01_153643Z_claude-ui-mpi-undo_6b36d53"
+ },
+ "run": {
+  "area": "proxy-mpi-undo",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "e1964e535f79c61f8536301ccebd7db1420c521a",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T15:39:19Z",
+  "dirty": false,
+  "duration_s": 2.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_153919Z_proxy-mpi-undo_e1964e5",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 62,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "mid-prompt injection thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-proxy library tests with the undo relay",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

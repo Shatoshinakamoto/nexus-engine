@@ -230,6 +230,9 @@ pub const MAX_INJECT_BYTES: usize = 32 * 1024;
 /// Most `injected` events one stream announces from the last line's `nexus_injections_applied` (MPI-12, CWE-400).
 const MAX_ANNOUNCED_INJECTIONS: usize = 64;
 
+/// Largest `keepChars` passed to the window on a rollback: the window's own cap on one reply's text (`lib/chat.ts`).
+const MAX_ROLLBACK_KEEP_CHARS: u64 = 1_000_000;
+
 /// True for a proxy injection id (32 lowercase hex characters).
 fn valid_inject_id(id: &str) -> bool {
     id.len() == 32 && id.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
@@ -446,6 +449,13 @@ impl ChatStreams {
                 }
                 announced.fetch_max(total, Ordering::SeqCst);
             }
+            // RCR-6 follow-up: the runtime rolled the answer back after an undo; the window keeps only the first
+            // `keep_chars` characters of what this stream sent. SECURITY: the number comes from the proxy (untrusted)
+            // and must be a plain non-negative integer; it is capped to the window's own text cap (CWE-20, CWE-400).
+            if let Some(n) = obj.get("nexus_rollback").and_then(|r| r.get("keep_chars")).and_then(Value::as_u64) {
+                let keep = n.min(MAX_ROLLBACK_KEEP_CHARS);
+                (self.emit)(json!({ "streamId": id, "type": "rollback", "keepChars": keep }));
+            }
             let text = chunk_text(&obj);
             if !text.is_empty() {
                 (self.emit)(json!({ "streamId": id, "type": "delta", "content": text }));
@@ -587,7 +597,8 @@ impl ChatStreams {
             &path,
             Some(json!({ "content": text, "as": "user_turn" })),
         );
-        req.timeout = Duration::from_secs(30);
+        // The proxy may hold an early message up to 60 s until the runtime's side is open (MPI-12 PC run 3).
+        req.timeout = Duration::from_secs(75);
         match crate::http::request(&req).await {
             Ok(reply) if (200..300).contains(&reply.status) => {
                 let mode = serde_json::from_str::<Value>(&reply.text)
@@ -596,6 +607,44 @@ impl ChatStreams {
                     .filter(|m| m == "native" || m == "restart")
                     .unwrap_or_else(|| "restart".into());
                 json!({ "ok": true, "mode": mode })
+            }
+            Ok(reply) if reply.status == 404 => refuse("This reply has already finished."),
+            Ok(reply) => json!({ "ok": false, "error": reply_error(&reply).message }),
+            Err(e) => json!({ "ok": false, "error": e.message }),
+        }
+    }
+
+    /// Takes back the last message added to a reply that is still streaming (RCR-6 follow-up) through the proxy's
+    /// `POST /api/nexus/sessions/{id}/undo`. Returns `{ok: true, undo: "dequeued" | "scheduled"}` or
+    /// `{ok: false, error}`. `dequeued`: the message never entered the answer. `scheduled`: the runtime rolls back
+    /// and the stream then sends a `rollback` event with how much text to keep.
+    ///
+    /// Security: the same checks as `inject`: stream id pattern, open stream, proxy id kept in the shell, fixed
+    /// local route; the outcome is allow-listed before it reaches the window (CWE-20, CWE-639, CWE-918).
+    pub async fn undo(&self, stream_id: Option<&Value>) -> Value {
+        let refuse = |m: &str| json!({ "ok": false, "error": m });
+        let id = match stream_id {
+            Some(Value::String(s)) if STREAM_RE.is_match(s) => s.clone(),
+            _ => return refuse("Unknown stream."),
+        };
+        let Some(slot) = self.map().get(&id).cloned() else {
+            return refuse("This reply has already finished.");
+        };
+        let Some(sid) = slot.inject_id.lock().unwrap_or_else(|e| e.into_inner()).clone() else {
+            return refuse("This reply has no added message to take back.");
+        };
+        let path = format!("/api/nexus/sessions/{sid}/undo");
+        let mut req = HttpRequest::new((self.proxy_port)(), "POST", &path, None);
+        req.timeout = Duration::from_secs(30);
+        match crate::http::request(&req).await {
+            Ok(reply) if (200..300).contains(&reply.status) => {
+                match serde_json::from_str::<Value>(&reply.text)
+                    .ok()
+                    .and_then(|v| v.get("undo").and_then(Value::as_str).map(str::to_string))
+                {
+                    Some(u) if u == "dequeued" || u == "scheduled" => json!({ "ok": true, "undo": u }),
+                    _ => refuse("The proxy gave an unexpected answer."),
+                }
             }
             Ok(reply) if reply.status == 404 => refuse("This reply has already finished."),
             Ok(reply) => json!({ "ok": false, "error": reply_error(&reply).message }),
@@ -804,6 +853,53 @@ mod tests {
         assert_eq!(chats.inject(Some(&json!(sid)), Some(&json!("x"))).await["ok"], false);
         // A non-boolean flag is refused.
         assert!(validate_chat_request(&json!({"model": "m", "messages": [{"role": "user", "content": "hi"}], "inject": "yes"})).is_err());
+    }
+
+    /// RCR-6 follow-up: `chat.undo` posts to the proxy's undo route with the shell-held id, allow-lists the outcome,
+    /// and a `nexus_rollback` line becomes a capped `rollback` event for the window.
+    #[tokio::test]
+    async fn undo_goes_through_the_proxy_and_rollback_reaches_the_window() {
+        const SID: &str = "ffeeddccbbaa99887766554433221100";
+        let (port, mut heads) = serve(|head| {
+            if head.starts_with("POST /api/nexus/sessions/") && head.contains("/undo") {
+                return crate::http::testserver::reply("202 Accepted", "application/json", "{\"undo\":\"scheduled\",\"mode\":\"native\"}");
+            }
+            let mut parts = vec![b"HTTP/1.1 200 OK\r\ncontent-type: application/x-ndjson\r\nconnection: close\r\n\r\n".to_vec()];
+            parts.push(format!("{{\"message\":{{\"content\":\"\"}},\"done\":false,\"nexus_session\":\"{SID}\",\"nexus_inject_mode\":\"native\"}}\n").into_bytes());
+            for i in 0..60 {
+                parts.push(format!("{{\"message\":{{\"content\":\"{i} \"}}}}\n").into_bytes());
+            }
+            parts.push(b"{\"message\":{\"content\":\"\"},\"nexus_rollback\":{\"tokens\":3,\"keep_bytes\":6,\"keep_chars\":6}}\n".to_vec());
+            parts.push(b"{\"message\":{\"content\":\"x\"},\"nexus_rollback\":{\"keep_chars\":99999999999}}\n".to_vec());
+            parts.push(b"{\"message\":{\"content\":\"\"},\"nexus_rollback\":{\"keep_chars\":-1}}\n".to_vec());
+            parts.push(b"{\"done\":true,\"nexus_injections_undone\":1}\n".to_vec());
+            parts
+        })
+        .await;
+        let (emit, seen) = collector();
+        let chats = ChatStreams::new(Arc::new(move || port), emit, ChatLimits::default());
+        let r = chats.start(&json!({"model": "m", "messages": [{"role": "user", "content": "hi"}], "inject": true}));
+        let sid = r["streamId"].as_str().unwrap().to_string();
+        for _ in 0..200 {
+            if seen.lock().unwrap().iter().any(|e| e["type"] == "inject-ready") {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        assert_eq!(chats.undo(Some(&json!(sid))).await, json!({"ok": true, "undo": "scheduled"}));
+        assert_eq!(chats.undo(Some(&json!("nope"))).await["ok"], false);
+        let events = wait_done(&seen).await;
+        let rollbacks: Vec<&Value> = events.iter().filter(|e| e["type"] == "rollback").collect();
+        // A negative count is ignored; a huge one is capped.
+        assert_eq!(rollbacks.len(), 2, "{events:?}");
+        assert_eq!(rollbacks[0]["keepChars"], 6);
+        assert_eq!(rollbacks[1]["keepChars"], MAX_ROLLBACK_KEEP_CHARS);
+        assert!(!events.iter().any(|e| e.to_string().contains(SID)));
+        let _start = heads.recv().await.unwrap();
+        let undo_head = heads.recv().await.unwrap();
+        assert!(undo_head.starts_with(&format!("POST /api/nexus/sessions/{SID}/undo")), "{undo_head}");
+        // The stream ended: nothing left to undo.
+        assert_eq!(chats.undo(Some(&json!(sid))).await["ok"], false);
     }
 
     /// MPI-12: restart mode announces each injection with a line and lists it again at the end; the window hears

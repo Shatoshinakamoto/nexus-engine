@@ -1,0 +1,11 @@
+id: 2026-12-01_145533Z_proxy-mpi-stream_353a60d
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 60
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 7.4
+commit: 353a60d245af8ad1e51ec12646f39bc44faf7b02
+machine: cloud

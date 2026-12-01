@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "891617c9da0273fbaa16a5b59fe05dab6b37f77db24a6c7c5052ba41f7f70ff0",
+   "size": 1473
+  },
+  "command.txt": {
+   "sha256": "2757544e650ed3b558425f1c363b670f5e56c255332b06bd4a1db18d3dd297e7",
+   "size": 121
+  },
+  "environment.md": {
+   "sha256": "bba51084970cfa1856a3fe81d7681c3f0c2aac531917bd0dae9c0d0531e09eab",
+   "size": 213
+  },
+  "logs/output.log": {
+   "sha256": "64afd1ee6e2df5fbceb5df50771ce22783009827f2717d7f0cdc68dfe1585a32",
+   "size": 42794
+  },
+  "results/summary.txt": {
+   "sha256": "65108b21ac00a21bc54fd9ebed7c80f3ca54a98334244ab25aa47ee53e08a025",
+   "size": 266
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fbb96dc99f914a37177a15a5b40323896204f04caa6c66fda949f7177a426110",
+  "run_id": "2026-12-01_153922Z_claude-rust-mpi-undo_e1964e5"
+ },
+ "run": {
+  "area": "claude-ui-mpi-undo-unit",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "e1964e535f79c61f8536301ccebd7db1420c521a",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T15:39:26Z",
+  "dirty": false,
+  "duration_s": 10.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_153926Z_claude-ui-mpi-undo-unit_e1964e5",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 212,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "mid-prompt injection thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-ui tests and typecheck with Undo added message",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

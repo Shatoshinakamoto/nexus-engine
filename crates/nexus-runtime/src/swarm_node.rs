@@ -82,6 +82,15 @@ fn record(cause: &str) {
     crate::security_events::record(crate::security_events::EventKind::ExposureChange, "swarm", cause, "");
 }
 
+/// Runs `f` with the running swarm manager, or returns `None` when the swarm is off (network training, NT-08).
+///
+/// # Security
+/// The node slot is held only while `f` runs; callers pass short, non-blocking calls (subscribe, publish, strike),
+/// never network or disk work. The manager itself enforces `share_nxu`, consent and the kill switch.
+pub fn with_manager<R>(f: impl FnOnce(&SwarmManager) -> R) -> Option<R> {
+    slot().as_ref().map(|n| f(&n.manager))
+}
+
 /// Whether the operator turned networking off with `NEXUS_SWARM_NETWORK=0`.
 pub fn network_disabled() -> bool {
     std::env::var(ENV_NETWORK).map(|v| v.trim() == "0").unwrap_or(false)

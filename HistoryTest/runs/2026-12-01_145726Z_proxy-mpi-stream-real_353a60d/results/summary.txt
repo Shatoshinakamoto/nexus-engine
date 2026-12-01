@@ -1,0 +1,11 @@
+id: 2026-12-01_145726Z_proxy-mpi-stream-real_353a60d
+verdict: pass
+verdict_reason: not recorded
+passed: 1
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 353a60d245af8ad1e51ec12646f39bc44faf7b02
+machine: cloud

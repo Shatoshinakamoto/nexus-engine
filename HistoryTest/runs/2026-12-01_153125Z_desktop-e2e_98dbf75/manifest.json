@@ -1,0 +1,73 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5569ce81e134fe8e9a6af3cea2d61e8c02140b7bb69a1976ce4f6de5ba72160c",
+   "size": 2107
+  },
+  "artifacts/summary.txt": {
+   "sha256": "c1016ee126548017922fd70758f225c11c018f743e7fdb7352971c123530c1ee",
+   "size": 20
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "a5e0d1850c60da93f10a5ebad7a37ba8be2009e3e3cad44039d24c2ffa54f206",
+   "size": 130
+  },
+  "logs/tap.log": {
+   "sha256": "f1bba4b43f2c84837e8c5b9054d61faccb7b594512a064b7ec59edf5706f389c",
+   "size": 6949
+  },
+  "results/results.json": {
+   "sha256": "9d5480f850250fe3f3d68340040e6419035aef2a4b3f6240dadbb68de619ecd3",
+   "size": 5624
+  },
+  "results/summary.txt": {
+   "sha256": "a9f98f82e698b586e8ee806af996a13edbfc8d021d5b495d303479b47a560e0e",
+   "size": 267
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0f70d172a20e64fe0d9f6de04c700edf3a7a2924632fd6236120747a7e877c12",
+  "run_id": "2026-12-01_152501Z_desktop-e2e_90c2060"
+ },
+ "run": {
+  "area": "desktop-e2e",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-01T15:31:25Z",
+  "commit": "98dbf75cdf92aac877d477c504e87a859255ef72",
+  "count_unit": "",
+  "date_utc": "2026-12-01T15:31:25Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_153125Z_desktop-e2e_98dbf75",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 15,
+  "record": "imported",
+  "redactions": {
+   "logs/tap.log": {
+    "username": 3
+   },
+   "results/results.json": {
+    "username": 1
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Cloud real-window click-through after the main merges and the test detail fixes",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -1,0 +1,5 @@
+ok 1 - the app starts its real proxy and native runtime (no mock upstream, no Ollama)
+ok 2 - Add to answer: a message added while the reply streams is read by the native model (MPI-12)
+ok 3 - every main view opens without page errors
+# 3 passed, 0 failed
+# could not remove the temporary work folder under A:\nexus-tests\ct-mpi (locked)

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "88088734b1a9b28557c6823f12f9be3ac8be2e0c9f97bf61b0013b0ce2eb5b18",
+   "size": 2452
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "da7d326e6def62f8de152a3b153020c5f581522a8e2602a33552da7a0dfcb963",
+   "size": 139
+  },
+  "results/results.txt": {
+   "sha256": "c9ca1f9115da2cdca50654258b1ede370ba4361e0f5fe6f5c2f2eca35850745c",
+   "size": 606
+  },
+  "results/summary.txt": {
+   "sha256": "4e60d68020de8a9f520a472d4f770a1b5447943044b7293079e9f2b92205884f",
+   "size": 259
+  },
+  "results/tap.txt": {
+   "sha256": "5bc92ec3ed885d049b8777fc617815fd19f042ce6b0192979a7f7107dd331b25",
+   "size": 527
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b7fbeff12a3ce127819a82eafeb4ac1b4e4c160b481b94b8cc9d80e9f3c349ea",
+  "run_id": "2026-12-01_150537Z_runtime-mpi-http_cf02f87"
+ },
+ "run": {
+  "area": "desktop-mpi-window",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-01T15:12:37Z",
+  "commit": "cf02f87dd348ac1c3bd81188b999b1c0b6f73af7",
+  "count_unit": "",
+  "date_utc": "2026-12-01T15:01:02Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_150102Z_desktop-mpi-window_cf02f87",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 2,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "mid-prompt injection thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MPI-12 Add to answer in the real NEXUS Desktop window on Windows, run 3 (after the proxy stream-timeout fix)",
+  "verdict": "fail",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

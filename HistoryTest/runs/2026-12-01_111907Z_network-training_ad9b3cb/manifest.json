@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "652ba2a883247c2f84bce219cf911ee051cb885ec4b0f9c5afb21885124f42e4",
+   "size": 1912
+  },
+  "command.txt": {
+   "sha256": "42b873a774f9ca5f2b2b6ec0179a71cf6008cf6751faa96d2338ae4c14cbaced",
+   "size": 234
+  },
+  "environment.md": {
+   "sha256": "787d295c497b495eb6410f1e4accea55cc88e78371c9ef8107c1fd002cd9446e",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "018188a5c83bc501f171e7819ffe37de8fea31bd626f575465eed9db76e11d9b",
+   "size": 2651
+  },
+  "results/summary.txt": {
+   "sha256": "e65a7ad99337e97a76c2614b2e602f71ce5e376690842d846b40150f46fd3152",
+   "size": 227
+  }
+ },
+ "previous": {
+  "manifest_sha256": "40a8582518eb90e5eaab0cd7b03ece873f2f2d4dc5b23a59127a4cf715c17067",
+  "run_id": "2026-12-01_105156Z_generations_ae1388a"
+ },
+ "run": {
+  "area": "network-training",
+  "branch_or_pr": "claude/project-thread-ys5ujq",
+  "collected_utc": "",
+  "commit": "ad9b3cb7",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T11:19:07Z",
+  "dirty": false,
+  "duration_s": 142.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_111907Z_network-training_ad9b3cb",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 24,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NT-08 network training: quarantine, strikes, rounds, poisoning, two-node swarm lab",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

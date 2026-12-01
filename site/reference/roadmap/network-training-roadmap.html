@@ -30,9 +30,9 @@
 </header>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (50)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (50)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
@@ -41,7 +41,7 @@
 <a class="side-link" href="../../reference/research/index.html">Research (9)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
 <a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
-<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
 <a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
 <a class="side-link" href="../../reference/release/index.html">Release (2)</a>
 <a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
@@ -118,7 +118,7 @@ network mode that shares trained updates over public STUN / NAT traversal, visib
 <td>NT-08</td>
 <td>Network N1: identity key, signed adverts (<code>service: nexus-train</code>), signed STUN list, <code>p2preach</code> helper under the supervisor, <code>have / want / chunk / verdict</code>, rate limits, inbox quarantine, <code>GET /v1/nexus/network/*</code>, CLI <code>net</code></td>
 <td>Two-node lab exchange through a relay and through hole punching; every message bound tested; consent required</td>
-<td><code>[ ]</code> Rewired 2026-12-01: runs over the NEXUS swarm transport (<code>SWM-14</code> in <a href="peer-swarm-plan.html">PEER-SWARM-PLAN.md</a>), not P2P-AI or <code>p2preach</code> (<code>SWM-D1</code>)</td>
+<td><code>[~]</code> NT-08a (training half): <code>network_training.rs</code> quarantine inbox, full verify, strikes for provable faults only, robust rounds stored as disabled generations, opt-in publishing, <code>GET/POST /v1/nexus/network/training</code>, CLI <code>network-training</code>; two-node lab over the real swarm transport (<a href="../features/network-training.html">feature</a>). Still to do: relay / hole-punch lab (swarm side), two <code>serve</code> processes on cloud + PC. Rewired 2026-12-01: runs over the NEXUS swarm transport (<code>SWM-14</code> in <a href="peer-swarm-plan.html">PEER-SWARM-PLAN.md</a>), not P2P-AI or <code>p2preach</code> (<code>SWM-D1</code>)</td>
 </tr>
 <tr>
 <td>NT-09</td>

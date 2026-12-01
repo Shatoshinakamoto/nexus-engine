@@ -15,6 +15,7 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 | [`docs/track2/README.md`](./track2/README.md) | Track 2 end-to-end pipeline with a runnable five-minute walkthrough. |
 | [`docs/track2/weight-compiler.md`](./track2/weight-compiler.md) | Weight compiler CLI, manifest schema, calibration metrics, and failure modes. |
 | [`docs/track2/universal-model-design.md`](./track2/universal-model-design.md) | Proposed safetensors-compatible mixed-precision package, semantic graph and bounded sparse execution roadmap. |
+| [`docs/reports/20261201-rubiks-cube-benchmarks.md`](./reports/20261201-rubiks-cube-benchmarks.md) | Rubik's Cube runtime benchmarks: served path at 1/4/8/12 sessions, injection and undo latency, KV fragmentation, slice counts (cloud and PC). |
 | [`docs/reports/20261121-050658-validation-followup.md`](./reports/20261121-050658-validation-followup.md) | Latest completed Windows bundle: model failures, comparison with the previous run, GPU evidence and conversion reproducibility. |
 | [`docs/reports/20261120-full-log-gpu-format-review.md`](./reports/20261120-full-log-gpu-format-review.md) | Consolidated nine-bundle failure history, source risks, per-model GPU/hybrid status, benchmarks and format readiness. |
 | [`docs/reports/20261120-remediation-brainstorm-and-build-plan.md`](./reports/20261120-remediation-brainstorm-and-build-plan.md) | Proposed prioritized fixes, GPU and format architecture options, acceptance tests and additional research ideas. |
@@ -104,6 +105,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 
 ---
 
+| [`docs/security/gpu-safety-rules.md`](./security/gpu-safety-rules.md) | Standing GPU safety rules for all GPU code (owner rule 2026-12-01): assume the GPU draws the screen, consent first, shared `gpu_safety` helpers, bounded jobs and waits, one job at a time. |
 | [`docs/security/fuzzing.md`](./security/fuzzing.md) | Fuzz targets and the hostile-file corpus for every `nexus-detect` parser (`UNX-SEC-02`) and for `.nxu` updates (NT-02): 11 libFuzzer targets, 107 committed seeds, the CI `fuzz` job and how to run and extend the corpus. |
 
 ## 2. Exported Architecture & Roadmap Specifications (`docs/specs/`)
@@ -126,6 +128,8 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | Document | One-Line Description |
 |---|---|
 | [`docs/features/direct-model-loading.md`](./features/direct-model-loading.md) | Direct model loading (`NFL-1`): the runtime runs GGUF files, Ollama and LM Studio models and safetensors folders in-process with no `.nxm` conversion, zero-copy where the engine runs the tensor type; desktop switch beside the mode picker (2026-11-30). |
+| [`docs/features/gpu-safety.md`](./features/gpu-safety.md) | GPU safety after the Windows display stall (2026-12-01): GS-1..GS-8 safeguards, List GPUs vs confirmed Test GPUs, audit of every GPU code path. |
+| [`docs/features/desktop-command-line-tools.md`](./features/desktop-command-line-tools.md) | NEXUS Desktop screens for tools that were command-line only: Peer swarm, Big models (slice plan/run/fuse), Runtime › GPU, `.nxu` sign/pack/unpack, Studio music and speech; runtime desktop tasks (2026-12-01). |
 | [`docs/features/desktop-native-runtime.md`](./features/desktop-native-runtime.md) | NEXUS Desktop on the native NEXUS runtime: chat reaches the runtime's models (proxy `--runtime-url`), Model Workshop **Train LoRA** (native LoRA job, slice-swept option, memory budget), `.nxu` inspection and chat adapters (2026-11-30). |
 | [`docs/features/desktop-model-intake.md`](./features/desktop-model-intake.md) | NEXUS Desktop Model Workshop intake: drag and drop of model files and folders (recursive), Browse files / Browse folder, Ollama blob naming, Convert queue with `.nexus` output, separate Merge and Fuse pages, and real chat pictures for vision models (2026-11-30). |
 | [`docs/features/nexus-store.md`](./features/nexus-store.md) | Unified transactional SQLite state engine, FTS5 `bm25()` keyword indexing, float32 vector cosine similarity, `memory.recall`, and hybrid `ToolCard` routing (`F-03`, `F-09`, `F-12`). |
@@ -180,6 +184,8 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 - [`features/native-training.md`](features/native-training.md) - native training (NRT-9): LoRA adapters trained in-process on a `.nexus` base, signed as `.nxu`, applied by the native engine. Command: [`commands/train-lora.md`](commands/train-lora.md).
 - [`features/native-deepseek.md`](features/native-deepseek.md) - native DeepSeek (NRT-3): multi-head latent attention with a latent-only KV cache, DeepSeek MoE routing and the DeepSeek pre-tokenizer; DeepSeek-Coder-V2-Lite runs in-process.
 - [`features/native-embeddings.md`](features/native-embeddings.md) - native embeddings (NRT-2): EmbeddingGemma and Qwen3-Embedding run their full forward pass in-process for `/v1/embeddings` and `/api/embed`.
+- [`features/native-multistep-diffusion.md`](features/native-multistep-diffusion.md) - native multi-step diffusion (NRT-7): SD 2.1-base with DDIM / UniPC, guidance, negative prompt and a per-step hook, chosen by the image routes when a request needs it.
+- [`features/native-qwen35.md`](features/native-qwen35.md) - native Qwen3.5 / Qwen3.6 (NRT-3): Gated DeltaNet linear attention with recurrent state, gated attention, `qwen35` pre-tokenizer.
 - [`features/native-vision.md`](features/native-vision.md) - native vision (NRT-1): Gemma 3 SigLIP encoder and projector in-process, pictures in `/v1/chat/completions` and `/api/chat`.
 - [`features/real-media-production.md`](features/real-media-production.md) - real media production: content gate (locked child-safety rule, fail closed), EU AI Act provenance mark, output registry with consent quarantine, real text production route.
 - [`features/growth-limits.md`](features/growth-limits.md) - growth limits: the most parameters and disk space a grown model may reach and the free space to keep, enforced before and during growth and training. Command: [`commands/growth-limits.md`](commands/growth-limits.md). Config: [`configuration/growth-limits.md`](configuration/growth-limits.md).
@@ -187,6 +193,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 - [`features/compressed-updates.md`](features/compressed-updates.md) - lossless compressed `.nxu` transport (`.nxz`: byte-shuffle + DEFLATE, round deltas, bomb-safe decode) (roadmap NT-13). Command: [`commands/update.md`](commands/update.md#update-pack).
 - [`features/robust-aggregation.md`](features/robust-aggregation.md) - robust local aggregation: combines verified `.nxu` updates with clipping, trimmed mean / median / Multi-Krum and trust weighting (roadmap NT-04). Command: [`commands/update.md`](commands/update.md#update-aggregate).
 - [`features/auto-tuning.md`](features/auto-tuning.md) - per-model automatic training settings: a learning-rate sweep, then refinement over time, kept under the norm cap. Command: [`commands/passive.md`](commands/passive.md#tune-id).
+- [`features/network-training.md`](features/network-training.md) - receive, quarantine, verify, merge and (opt-in) share training updates over the peer swarm; strikes only for provable faults (NT-08). Command: [`commands/network-training.md`](commands/network-training.md); config: [`configuration/network-training.md`](configuration/network-training.md).
 - [`features/adapter-generations.md`](features/adapter-generations.md) - verified LoRA updates kept per `.nexus` model, linked into a provenance chain; the enabled one is applied whenever `serve` loads the model (NT-05). Command: [`commands/generations.md`](commands/generations.md); store format: [`files/adapter-generations-store.md`](files/adapter-generations-store.md).
 - [`features/differential-privacy.md`](features/differential-privacy.md) - DP-SGD training, an RDP privacy accountant checked against Google's dp-accounting, a per-model privacy budget, and the `dp_required` check for shared updates (NT-06).
 - [`features/passive-training.md`](features/passive-training.md) - passive training: per-model, off by default, under the growth limits; kept adapters become signed `.nxu` generations (roadmap NT-03). Command: [`commands/passive.md`](commands/passive.md). Config: [`configuration/passive-training.md`](configuration/passive-training.md).
@@ -203,6 +210,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/commands/baseline-runner.md`](./commands/baseline-runner.md) | Execution guide for the synthetic `baseline-runner` demonstration. |
 | [`docs/commands/benchmark-http.md`](./commands/benchmark-http.md) | Opt-in repeated local HTTP chat measurements, failure handling and interpretation limits. |
 | [`docs/commands/benchmark-native.md`](./commands/benchmark-native.md) | Repeated native CPU measurements, rotated variant order and evidence limits. |
+| [`docs/commands/cube-bench-report.md`](./commands/cube-bench-report.md) | Rubik's Cube benchmark matrix script (`benchmarks/cube_bench_report.sh`, `serve_bench`, `cube_bench`). |
 | [`docs/commands/fetch-models.md`](./commands/fetch-models.md) | Pinned, digest-checked downloader for the real-run test models (`scripts/real/fetch_models.py`). |
 | [`docs/commands/fetch-wikitext-eval.md`](./commands/fetch-wikitext-eval.md) | Held-out WikiText-2 text for the Neuro-Synaptic perplexity tables (`scripts/real/fetch_wikitext_eval.py`). |
 | [`docs/commands/nexus-proxy.md`](./commands/nexus-proxy.md) | Execution flags and endpoints for `nexus-proxy` reverse proxy server. |

@@ -46,6 +46,7 @@ pub mod aggregate;
 pub mod aggregate_job;
 pub mod adapter_generations;
 pub mod auto_tune;
+pub mod network_training;
 pub mod dp;
 pub mod connector_training;
 pub mod conversion_lineage;
@@ -54,6 +55,8 @@ pub mod dataset_formats;
 pub mod dataset_intake;
 pub mod dataset_ledger_export;
 pub mod decode_loop;
+/// Long-running desktop tasks (slice runs/fuses, GPU checks, `.nxu` signing, music/speech streams), owner 2026-12-01.
+pub mod desktop_tasks;
 pub mod dialects;
 pub mod direct_load;
 pub mod documents;
@@ -81,6 +84,9 @@ pub mod hub_lookup;
 pub mod image_backend;
 pub mod image_codec;
 pub mod image_diffusion_candle;
+pub mod image_diffusion_sd;
+/// Gated DeltaNet token step (Qwen3.5 linear attention, NRT-3).
+pub mod gated_delta;
 pub mod image_produce;
 pub mod image_video_production_backend;
 pub mod inject_routes;

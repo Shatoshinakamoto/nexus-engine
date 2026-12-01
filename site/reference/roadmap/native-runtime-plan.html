@@ -30,9 +30,9 @@
 </header>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (50)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (50)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
@@ -41,7 +41,7 @@
 <a class="side-link" href="../../reference/research/index.html">Research (9)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
 <a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
-<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
 <a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
 <a class="side-link" href="../../reference/release/index.html">Release (2)</a>
 <a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
@@ -94,7 +94,7 @@ architectures those files contain.</p>
 <td>Text, SSM / hybrid (Mamba, Mamba-2, Granite 4 hybrid)</td>
 <td><strong>native</strong></td>
 <td><code>engine.rs</code></td>
-<td>Missing: LFM2 short-conv, Qwen3.5 / Qwen3-Next Gated DeltaNet (refused).</td>
+<td>Missing: LFM2 short-conv, Qwen3-Next (grouped <code>ssm_ba</code>). Qwen3.5 / Qwen3.6 Gated DeltaNet native since 2026-12-01 (<a href="../features/native-qwen35.html">native-qwen35.md</a>).</td>
 </tr>
 <tr>
 <td>Gemma 4 E2B/E4B (per-layer embeddings), Gemma 4 26B MoE, shared-KV layers</td>
@@ -236,7 +236,7 @@ census can count these stages) summarises the progress log in section 4; the log
 <td><code>NRT-3</code> Missing text architectures</td>
 <td>DeepSeek-V2/V3 MLA (DeepSeek-Coder-V2 Lite first, then the 671B through sliced loads), LFM2 short-conv, Gemma 4 E2B/E4B and 26B MoE, Qwen3.5 Gated DeltaNet.</td>
 <td>Each family answers a fixed question set correctly, native, archived.</td>
-<td>part done: DeepSeek-V2/V3 MLA and MoE native (2026-11-30), 671B answers on the owner's PC (2026-12-01); LFM2, Gemma 4 E-series / 26B MoE and Qwen3.5 open</td>
+<td>part done: DeepSeek-V2/V3 MLA and MoE native (2026-11-30), 671B answers on the owner's PC (2026-12-01), Qwen3.5 Gated DeltaNet native (2026-12-01, 0.8B logits match a float64 reference to 1e-5; <code>qwen35moe</code> on synthetic files, real 35B on the PC next); LFM2 and Gemma 4 E-series / 26B MoE open</td>
 </tr>
 <tr>
 <td><code>NRT-4</code> Speed and scale</td>
@@ -260,7 +260,7 @@ census can count these stages) summarises the progress log in section 4; the log
 <td><code>NRT-7</code> Diffusion breadth</td>
 <td>SD 1.5 / SDXL schedulers and LoRA on candle; diffusers folders as <code>.nxm</code> components.</td>
 <td>Fixed-seed pictures plus the safety gate, native, archived.</td>
-<td>planned</td>
+<td>part done 2026-12-01: SD 2.1-base multi-step (DDIM, UniPC, guidance, negative prompt, step hook) native and wired into the image routes (<a href="../features/native-multistep-diffusion.html">feature page</a>); SD 1.5 is off the licence allow-list and candle's SDXL lacks the add-embedding step, so those and LoRA remain</td>
 </tr>
 <tr>
 <td><code>NRT-8</code> Audio-in LLMs</td>
@@ -335,6 +335,7 @@ rather than computing something else (CWE-754), and never echoes paths or user t
 <li>2026-11-30: <code>NRT-3</code> DeepSeek part done for inference: real run <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_111150Z_runtime-deepseek_50a3439/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_111150Z_runtime-deepseek_50a3439</code></a>, DeepSeek-Coder-V2-Lite (16B MoE, MLA) answers five fixed checks natively; native logits equal the candle-transformers DeepSeek-V2 reference within 1e-6 of the logit range (20/20 positions); the DeepSeek pre-tokenizer matches the Hugging Face ids on 15 texts. Earlier runs with too-short answer limits are kept with notes. Next: DeepSeek in the trainer, then the 671B on the owner's PC. <a href="../features/native-deepseek.html">Feature page</a>.</li>
 <li>2026-11-30: <code>NRT-3b</code> DeepSeek in the trainer: MLA (expanded form) and DeepSeek MoE (engine routing, differentiable weights, shared experts adapted, routed experts frozen and read on demand). Exactness <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_210731Z_runtime-deepseek-train_dac2058/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_210731Z_runtime-deepseek-train_dac2058</code></a>: trainer equals the engine on synthetic V2 / V3 and on the real Coder-V2-Lite cut (4.6e-5 of a 39.5 logit range, 19/19 tokens). Real training on DeepSeek-Coder-V2-Lite, swept under 4000 MiB (peak heap 3.1 GB): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_224241Z_runtime-deepseek-train_dac2058/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_224241Z_runtime-deepseek-train_dac2058</code></a>, held-out loss 2.79 -&gt; 0.079, 3 of 4 held-out answers give the exact fact, the 4th says &quot;The blue otter represents NEXUS.&quot; (no name), France kept; 5 of 6 checks, recorded as fail. Adapter rank 8: 6.9 M parameters, 13.8 MB BF16.</li>
 <li>2026-12-01: the 671B DeepSeek-V3 generates natively on the owner's PC, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_001000Z_runtime-deepseek-671b_d7a2639/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_001000Z_runtime-deepseek-671b_d7a2639</code></a>: the fused Q4_0 split GGUF (9 shards, 377.8 GB) loads directly with all 45,395 tensors in place, and answers Paris and 144; 141 to 172 s to the first token (prefill about 11 s per prompt token from disk), 9 to 12 s per token after, 2 GB private memory. Next for this model: faster prefill (batched MLA, <code>NRT-4</code>), and a 671B LoRA step.</li>
+<li>2026-12-01: 671B prefill from disk, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_144858Z_runtime-deepseek-671b_169dfa6/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_144858Z_runtime-deepseek-671b_169dfa6</code></a>: a parallel page-in prefetch made it slower (472 s vs 346 s batched to the first token), and batched stays slower than token by token on a model larger than RAM. Prefetch is now opt-in and such models prefill token by token. Faster 671B prefill needs fewer bytes read (expert caching across layers, or keeping hot experts resident), not more readers.</li>
 </ul>
 
 </article>

@@ -30,9 +30,9 @@
 </header>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (50)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (50)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
@@ -41,7 +41,7 @@
 <a class="side-link" href="../../reference/research/index.html">Research (9)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
 <a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
-<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
 <a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
 <a class="side-link" href="../../reference/release/index.html">Release (2)</a>
 <a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
@@ -273,7 +273,7 @@ first after local tests, and closes only with test evidence in <code>HistoryTest
 <td>phase 2</td>
 <td><code>engine.rs</code> <code>KvLayerCache::truncate</code>, <code>InferenceState</code> snapshot</td>
 <td>Rollback restores bit-identical continuation for attention and SSM models.</td>
-<td>done (session API): <code>GenSession::checkpoint</code> / <code>rollback</code> / <code>fork</code>, copy-on-write KV pages; HTTP undo and batched-serving undo open</td>
+<td>done (session API): <code>GenSession::checkpoint</code> / <code>rollback</code> / <code>fork</code>, copy-on-write KV pages; undo over HTTP and in the batching scheduler done; desktop and proxy undo open</td>
 </tr>
 <tr>
 <td><code>RCR-7</code></td>
@@ -337,7 +337,7 @@ first after local tests, and closes only with test evidence in <code>HistoryTest
 <td>Step 6</td>
 <td><code>benchmarks/</code>, <code>serving.rs</code> stats</td>
 <td>Report in <code>docs/reports/</code>, runs on cloud and PC.</td>
-<td>planned</td>
+<td>done: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261201-rubiks-cube-benchmarks.md" rel="noopener noreferrer" class="src-link">report</a>, cloud and PC; KV telemetry in <code>/api/ps</code>; slice auto-tune in the benchmark script</td>
 </tr>
 <tr>
 <td><code>RCR-15</code></td>
@@ -369,8 +369,11 @@ first after local tests, and closes only with test evidence in <code>HistoryTest
 <li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>RCR-5 part 3: <code>nexus_adapter</code> on <code>/api/chat</code> and <code>/api/generate</code>, per-adapter MLA <code>kv_b_proj</code> merge cache.</li>
 <li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>RCR-6: session checkpoints (<code>checkpoint</code>, <code>rollback</code>, <code>fork</code>), bit-identical continuation on attention, MoE, Mamba and hybrid models.</li>
 <li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>RCR-8: early-exit self-speculation (<code>SpecOptions::early_exit</code>), greedy output identical on Qwen 2.5 0.5B, Gemma 2 2B, Granite 3 MoE; acceptance up to 0.87 at exit 22/24, but no speed gain on CPU yet.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>RCR-14: served-path benchmark (1/4/8/12 sessions, injection and undo latency, KV fragmentation) and slice axis 1/2/4/8 with auto-tune, cloud and PC.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>RCR-2 follow-up: Granite 3 MoE ran 1.9x faster on the 8-slice ring than on the batched whole pass (cloud); check on the PC and larger MoE models, then wire the ring into serving for MoE or fix the batched MoE threading.</li>
 <li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>RCR-8: make verification cheaper than plain steps (batched verify of the draft through layers exit..L only, reusing the draft's lower-layer KV) so early exit can pay off.</li>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>RCR-6: undo over HTTP (<code>/v1/nexus/sessions/{id}/undo</code>) and inside the batching scheduler.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>RCR-6: undo over HTTP (<code>/v1/nexus/sessions/{id}/undo</code>, <code>nexus_rollback</code> stream notice) and inside the batching scheduler (checkpoints per request, KV rows returned).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>RCR-6: undo in the desktop app and the middleware proxy (mid-prompt injection thread, PR #435).</li>
 <li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>RCR-15: formats side proven by <code>directly_loaded_models_slice_like_compiled_ones</code> (GGUF and safetensors loaded directly slice bit-identically); Neuro-Synaptic thread confirmed 2026-12-01 that <code>.nxn</code> columns name half-open <code>[layer_start, layer_end)</code> ranges like <code>LayerSlice</code>, and its NNS-5 predicted mode falls back to dense for states with an adapter.</li>
 </ul>
 <h3 id="decisions-taken-owner-prefers-auto-decide-each-can-be-changed">Decisions taken (owner prefers auto-decide; each can be changed)</h3>
@@ -961,6 +964,18 @@ prefix pages are read-only (copy on write, existing).</li>
 <td>RCR-8</td>
 <td>Early-exit drafts (first N layers + shared head) verified by the full model: all 18 configurations on Qwen 2.5 0.5B, Gemma 2 2B and Granite 3 MoE give the same greedy text as plain decoding. Acceptance 0.87 / 0.57 / 0.42 at the deepest exit, ~0 at half depth. Slower than plain decoding on 4 vCPU in every case (best Qwen 10.56 vs 12.72 tok/s), so it stays off by default.</td>
 <td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_111818Z_runtime-cube_93bb610/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_111818Z_runtime-cube_93bb610</code></a>; full suite <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_111824Z_runtime-cube_93bb610/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_111824Z_runtime-cube_93bb610</code></a> (1051 passed, 0 failed); after rebase <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_144820Z_runtime-cube_82b4e9f/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_144820Z_runtime-cube_82b4e9f</code></a> (1056 passed, 0 failed)</td>
+</tr>
+<tr>
+<td>2026-12-01</td>
+<td>RCR-6 undo</td>
+<td><code>Injector::request_undo</code>, <code>POST /v1/nexus/sessions/{id}/undo</code>, <code>nexus_rollback</code> notice: after an undo the request continues exactly as if the injection was never sent (serial dense / Mamba / hybrid, batched with siblings, real Qwen 2.5 0.5B over HTTP).</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_150652Z_runtime-cube_0c08649/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_150652Z_runtime-cube_0c08649</code></a>; full suite <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_150652Z_runtime-cube_0c08649-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_150652Z_runtime-cube_0c08649-2</code></a> (1062 passed, 0 failed); after merging main <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_151246Z_runtime-cube_e7aacc0/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_151246Z_runtime-cube_e7aacc0</code></a> (1067 passed, 0 failed)</td>
+</tr>
+<tr>
+<td>2026-12-01</td>
+<td>RCR-14</td>
+<td>Benchmark matrix: served path (Qwen 2.5 0.5B cloud 15.3 to 25.7 tok/s; Llama 3.2 1B PC 10.5 to 37.0 tok/s at 1 to 12 sessions), injection within 1-2 ticks, undo within about 1 tick, KV fragmentation about 14 %; whole pass fastest for dense models, 8-slice ring 1.9x faster for Granite 3 MoE. PC run found a one-bit corruption in an old model file (refused by the integrity check).</td>
+<td>cloud <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_153845Z_runtime-cube_a179ac3/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_153845Z_runtime-cube_a179ac3</code></a>; PC <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_153100Z_runtime-cube_a179ac3/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_153100Z_runtime-cube_a179ac3</code></a></td>
 </tr>
 </tbody>
 </table></div>

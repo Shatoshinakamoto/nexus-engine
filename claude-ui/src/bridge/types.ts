@@ -167,6 +167,28 @@ export const RUNTIME_ACTIONS = [
   // Neuro-Synaptic settings (NNS-13): show and change a loaded model's activation gate and expert mass.
   "neuroGet",
   "neuroSet",
+  // Desktop parity part 2 (owner 2026-12-01): peer swarm, big-model slices, GPU offload, `.nxu` sign/pack/unpack,
+  // music and speech streams, and the runtime tasks the window polls.
+  "swarmStatus",
+  "swarmSettingsGet",
+  "swarmSettingsSet",
+  "swarmKill",
+  "swarmFetch",
+  "slicesPlan",
+  "sliceRunStart",
+  "sliceFuseStart",
+  "gpuCheckStart",
+  "gpuAdapters",
+  "gpuTensors",
+  "gpuBenchStart",
+  "nxuSignStart",
+  "nxuPack",
+  "nxuUnpack",
+  "musicStart",
+  "speechStart",
+  "tasksList",
+  "taskGet",
+  "taskCancel",
 ] as const;
 export type RuntimeAction = (typeof RUNTIME_ACTIONS)[number];
 
@@ -219,6 +241,16 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "aggregateStart",
   // Changing a gate or expert mass changes every later answer of that model.
   "neuroSet",
+  // Turning the swarm on widens exposure; a fetch downloads into the models folder; slice runs, fuses, GPU benchmarks
+  // and signing are long, heavy or use this computer's key.
+  "swarmSettingsSet",
+  "swarmFetch",
+  "sliceRunStart",
+  "sliceFuseStart",
+  // GPU safety (2026-12-01): any GPU may be drawing the screen, so GPU work is confirmed first.
+  "gpuCheckStart",
+  "gpuBenchStart",
+  "nxuSignStart",
 ];
 
 /**
@@ -281,7 +313,9 @@ export type ChatEvent =
   /** MPI-12: the reply accepts added messages from now on. */
   | { streamId: string; type: "inject-ready"; mode: InjectMode }
   /** MPI-12: an added message entered the reply (sent by the proxy when it re-prompts). */
-  | { streamId: string; type: "injected"; mode: InjectMode };
+  | { streamId: string; type: "injected"; mode: InjectMode }
+  /** RCR-6 follow-up: the runtime took back an added message; keep only the first `keepChars` characters (code points) of this stream. */
+  | { streamId: string; type: "rollback"; keepChars: number };
 
 export interface ChatStats {
   promptTokens: number | null;
@@ -590,6 +624,8 @@ export interface Bridge {
     cancel(streamId: string): Promise<void>;
     /** Adds a user message to a reply that is still streaming (MPI-12). */
     inject(streamId: string, content: string): Promise<{ ok: true; mode: InjectMode } | { ok: false; error: string }>;
+    /** Takes back the last added message of a reply that is still streaming (native runtime only). */
+    undo(streamId: string): Promise<{ ok: true; undo: "dequeued" | "scheduled" } | { ok: false; error: string }>;
   };
   models: {
     scan(roots?: string[]): Promise<ScanResult>;

@@ -5,6 +5,8 @@
 //          sends to that client as the first stream chunk. While the stream runs, the client can add a user turn or
 //          plain text with `POST /v1/nexus/sessions/{id}/inject`; it enters the generation at the next step boundary.
 //          A user turn may carry one picture (`images`, MPI-3), encoded by the model's vision encoder before it is queued.
+//          RCR-6: `POST /v1/nexus/sessions/{id}/undo` takes the last injection back; the stream then carries a
+//          `nexus_rollback` notice telling the client how much of the text it received to keep.
 // Inputs / trust boundaries: the session id (path) and the JSON body are untrusted client input. The id is a
 //          128-bit value from the OS CSPRNG, known only to the client that opened the stream, and is the capability
 //          to inject into that one stream.
@@ -23,7 +25,7 @@
 use crate::engine::NexusEngine;
 use crate::error::RuntimeError;
 use crate::server::{gate_chat_text, ApiError, RuntimeAppState};
-use crate::serving::Injector;
+use crate::serving::{Injector, UndoRequest};
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
@@ -253,6 +255,75 @@ pub(crate) async fn handle_session_inject(
         Json(serde_json::json!({ "queued_tokens": ids.len() })),
     )
         .into_response())
+}
+
+/// `POST /v1/nexus/sessions/{id}/undo`: take back the last injection of a running streamed chat (RCR-6).
+///
+/// A queued injection is removed at once (`"undo": "dequeued"`). An applied one is undone at the next step
+/// boundary (`"undo": "scheduled"`): the session returns to its checkpoint from just before the injection and the
+/// stream sends a `nexus_rollback` notice (`tokens`, `keep_bytes`, `keep_chars`) before the regenerated text. An
+/// undo with nothing to take back is counted in the final chunk's `nexus_undo_refused`.
+///
+/// # Security
+/// Same capability id and same uniform 404 as `inject` (CWE-639, CWE-204); undo requests are bounded per stream
+/// (CWE-400); undo never adds content, so there is nothing to gate.
+pub(crate) async fn handle_session_undo(
+    State(state): State<Arc<RuntimeAppState>>,
+    Path(id): Path<String>,
+) -> Result<Response, ApiError> {
+    if !valid_id(&id) {
+        return Ok(not_found());
+    }
+    let Some((injector, _)) = state.inject_sessions.get(&id) else {
+        return Ok(not_found());
+    };
+    let what = match injector.request_undo()? {
+        UndoRequest::Dequeued => "dequeued",
+        UndoRequest::Scheduled => "scheduled",
+    };
+    Ok((StatusCode::ACCEPTED, Json(serde_json::json!({ "undo": what }))).into_response())
+}
+
+/// Follows undos of one streamed response (RCR-6): remembers how much text each token added, so that when the
+/// generation is rolled back to `n` tokens it can rewind the stream gate and tell the client what to keep.
+pub(crate) struct RollbackTracker {
+    /// Gate-text length in bytes after each token; `marks[0] == 0`.
+    marks: Vec<usize>,
+    /// Entries of `Injector::undone_at` already handled.
+    seen: usize,
+}
+
+impl RollbackTracker {
+    pub(crate) fn new() -> Self {
+        Self { marks: vec![0], seen: 0 }
+    }
+
+    /// Handles rollbacks that happened since the last call; returns one `nexus_rollback` notice per rollback.
+    /// Call before passing the next piece to the gate, and once before the gate's `finish`.
+    pub(crate) fn sync(
+        &mut self,
+        injector: &Injector,
+        gate: &mut crate::media_stream_gate::StreamGate,
+    ) -> Vec<serde_json::Value> {
+        let undone = injector.undone_at();
+        let mut out = Vec::new();
+        for &n in undone.iter().skip(self.seen) {
+            // SECURITY: clamp to what this response saw, never index past it (CWE-129).
+            let n = n.min(self.marks.len() - 1);
+            let target = self.marks[n];
+            self.marks.truncate(n + 1);
+            let (keep_bytes, keep_chars) = gate.rewind(target);
+            out.push(serde_json::json!({ "tokens": n, "keep_bytes": keep_bytes, "keep_chars": keep_chars }));
+        }
+        self.seen = undone.len();
+        out
+    }
+
+    /// Records the next token's piece.
+    pub(crate) fn record(&mut self, piece: &str) {
+        let last = self.marks.last().copied().unwrap_or(0);
+        self.marks.push(last + piece.len());
+    }
 }
 
 #[cfg(test)]

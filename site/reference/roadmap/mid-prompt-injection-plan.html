@@ -30,9 +30,9 @@
 </header>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (50)</a>
-<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (50)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
 <a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
@@ -41,7 +41,7 @@
 <a class="side-link" href="../../reference/research/index.html">Research (9)</a>
 <a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
 <a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
-<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
 <a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
 <a class="side-link" href="../../reference/release/index.html">Release (2)</a>
 <a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
@@ -391,7 +391,7 @@ desktop have none.</p>
 <tr>
 <td>Desktop chat (<code>claude-rust</code> shell + <code>claude-ui</code>)</td>
 <td>through the proxy</td>
-<td>done; cloud click-through passed, PC window run open (MPI-12)</td>
+<td>done; click-through passed in the cloud and in the real Windows window (MPI-12)</td>
 <td>as the proxy reports</td>
 <td>&quot;Add to running answer&quot; box while streaming; shows <code>native</code> or <code>restart</code></td>
 <td><code>core/src/chat.rs</code>, <code>views/Chat.tsx</code>, <code>lib/chat.ts</code></td>
@@ -525,7 +525,7 @@ desktop have none.</p>
 <td><code>MPI-12</code></td>
 <td>Desktop: shell <code>chat.inject</code>, UI box under a streaming answer, mode badge.</td>
 <td>Click-through on cloud and the owner's PC (A:).</td>
-<td>cloud done: real UI + app core + proxy + native runtime click-through passed (headless harness); run in the Tauri window on the PC open</td>
+<td>done: cloud click-through (headless harness) and the real Tauri window on the owner's PC both pass (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_152447Z_desktop-mpi-window_ae05175/RUN.md" rel="noopener noreferrer" class="src-link">PC run 4b</a>, 3 of 3, BANANA)</td>
 </tr>
 </tbody>
 </table></div>
@@ -677,6 +677,18 @@ desktop have none.</p>
 <td><code>MPI-2</code>, <code>MPI-3</code></td>
 <td>Pictures over HTTP: the mailbox carries picture spans, the inject route takes <code>images</code>, the proxy forwards them (native) or re-prompts with them (restart); real Gemma 3 4B answers &quot;Red&quot; over HTTP. Real DeepSeek-V2-Lite-Chat: the first run found that DeepSeek-V2 chats used the free-text fallback (no user turn to inject); the tokenizer now renders the model's own format, and the model answers DONE with the injected run equal to the longer prompt. Real mamba-130m: raw-text injection equals the longer prompt.</td>
 <td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_110749Z_runtime-mpi-image-http_062489a/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_110749Z_runtime-mpi-image-http_062489a</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_110525Z_proxy-mpi-image_062489a/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_110525Z_proxy-mpi-image_062489a</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_105358Z_runtime-mpi-real-deepseek_4488bba/RUN.md" rel="noopener noreferrer" class="src-link">DeepSeek fail</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_110515Z_runtime-mpi-real-deepseek_062489a/RUN.md" rel="noopener noreferrer" class="src-link">DeepSeek pass</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_105410Z_runtime-mpi-real-mamba_4488bba/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_105410Z_runtime-mpi-real-mamba_4488bba</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_111133Z_runtime-mpi-regress_062489a/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_111133Z_runtime-mpi-regress_062489a</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_111113Z_runtime-lib_062489a/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_111113Z_runtime-lib_062489a</code></a></td>
+</tr>
+<tr>
+<td>2026-12-01</td>
+<td><code>MPI-12</code></td>
+<td>Real Tauri window on the owner's PC: two runs failed 2 of 3 (Add to answer). Cause: injectable proxy streams used the proxy's 30 s whole-request upstream timeout, so desktop replies longer than 30 s ended with &quot;upstream stream failed&quot; (the Linux harness set 900 s and hid it). Fixed in the proxy (4 h total, 300 s idle). Run 3: no cut, but a click before the runtime's session line got <code>409 not_ready</code>; the proxy now waits up to 60 s for it. Run 4 was blocked by another thread's desktop run (invalid); <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_152447Z_desktop-mpi-window_ae05175/RUN.md" rel="noopener noreferrer" class="src-link">run 4b</a> passed 3 of 3: the added message is its own turn and the model answers BANANA.</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_112040Z_desktop-mpi-window_4488bba/RUN.md" rel="noopener noreferrer" class="src-link">PC run 1</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_144751Z_desktop-mpi-window_a1e7081/RUN.md" rel="noopener noreferrer" class="src-link">PC run 2</a></td>
+</tr>
+<tr>
+<td>2026-12-01</td>
+<td><code>MPI-11</code>, <code>MPI-12</code> (undo)</td>
+<td>RCR-6 undo carried through: proxy <code>POST /api/nexus/sessions/{id}/undo</code> for native streams, desktop <strong>Undo added message</strong> (<code>chat.undo</code>, <code>rollback</code> events trim the reply). Cloud click-through 18/18 with a real rollback.</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_153643Z_claude-ui-mpi-undo_6b36d53/RUN.md" rel="noopener noreferrer" class="src-link">click-through</a></td>
 </tr>
 </tbody>
 </table></div>

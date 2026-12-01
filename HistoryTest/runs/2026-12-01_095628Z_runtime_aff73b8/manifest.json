@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "649e0dcf233506ccdbe8b93b0365d8f9d7a5ce564b5d7bdc1eb97c59332b8560",
+   "size": 1673
+  },
+  "command.txt": {
+   "sha256": "137807d97323a39d5b2332584376cec0803ba59d9deaa11bd9fd648cea609290",
+   "size": 124
+  },
+  "environment.md": {
+   "sha256": "24685e97f8dd25236b86044ae30d90ad0da41eff4e5b301fad8a1729fc9f4347",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "8792ccfa5553481ae59bebe9cf80d6a1ffbdc9a88dd02d1c5f3c44f33c012305",
+   "size": 1362
+  },
+  "results/summary.txt": {
+   "sha256": "74a3d57423e04a050d15c30f886aa425c915b9cb02612b525ef69d353e1606ac",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "29afd6454553cc6c70ac5841443b1fa77401a08c4f00119557f08e1b76010033",
+  "run_id": "2026-12-01_101500Z_runtime-nns-moe-pc_babcc61"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "claude/project-thread-hn5ooy",
+  "collected_utc": "",
+  "commit": "aff73b87d3929335481dd6df93643779fbd2d1ac",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T09:56:28Z",
+  "dirty": true,
+  "duration_s": 151.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_095628Z_runtime_aff73b8",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 18,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build full native NEXUS runtime (NRT-4 batched MLA/MoE prefill)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Re-run of native_backends after freeing disk space",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

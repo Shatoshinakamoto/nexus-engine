@@ -47,7 +47,7 @@ pub mod universal;
 pub use arch::{
     canonicalize_tensor_name, classify_gguf, classify_safetensors, is_sensitive_tensor,
     ArchitectureConfig, LayerDescriptor, LayerKind, ModelArchitectureKind, VisionSpec, EmbeddingSpec, gguf_embedding_spec, NATIVE_EMBEDDING_FAMILIES,
-    MlaSpec, MoeRouting,
+    MlaSpec, MoeRouting, GatedDeltaSpec,
 };
 pub use compile_nxm_v2::{
     assert_extension_is_nxm, compile_gguf_to_nxm_v2, compile_safetensors_to_nxm_v2, parse_nxm_v2,
@@ -101,6 +101,7 @@ pub use safetensors_nx::{
 pub use synth::{
     build_synthetic_hybrid_safetensors, build_synthetic_mamba_safetensors,
     build_synthetic_deepseek2_gguf, build_synthetic_moe_safetensors, build_synthetic_ollama_store,
+    build_synthetic_qwen35_gguf,
     build_synthetic_packed_moe_gguf,
     build_synthetic_transformer_gguf, build_synthetic_variant_gguf,
 };

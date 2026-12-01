@@ -128,6 +128,20 @@ impl StreamGate {
         Step::Release(out)
     }
 
+    /// RCR-6 undo: forgets the output after byte `len` (the generation was rolled back). Returns
+    /// `(bytes, chars)` of released text the client keeps; released text past `len` is what it must drop.
+    ///
+    /// # Security
+    /// Nothing is released by a rewind. Text written after it is checked in windows as before, and `finish`
+    /// still checks the whole remaining text, so a rollback cannot carry unchecked output past the gate.
+    pub fn rewind(&mut self, len: usize) -> (usize, usize) {
+        let len = floor_boundary(&self.text, len);
+        self.text.truncate(len);
+        self.checked = self.checked.min(len);
+        self.released = self.released.min(len);
+        (self.released, self.text[..self.released].chars().count())
+    }
+
     /// Ends the stream: the whole text is checked, then the held-back tail is released.
     pub fn finish(&mut self) -> Step {
         if let Err(r) = self.check(&self.text) {
@@ -155,6 +169,19 @@ mod tests {
             }));
         }
         StreamGate::with_parts(g, MediaSafeguardRegistry::new(), "test-stream")
+    }
+
+    #[test]
+    fn rewind_keeps_released_prefix_and_rechecks() {
+        let mut g = sg(true);
+        let long = "a".repeat(CHECK_EVERY + HOLD_BACK + 10);
+        let Step::Release(out) = g.push(&long) else { panic!("blocked") };
+        assert!(!out.is_empty());
+        let (bytes, chars) = g.rewind(5);
+        assert_eq!((bytes, chars), (5, 5));
+        // Text after a rewind is still gated: a marker written now is refused at the latest by `finish`.
+        let _ = g.push("STANDIN-CHILD");
+        assert!(matches!(g.finish(), Step::Block(_)));
     }
 
     fn run(g: &mut StreamGate, pieces: &[&str]) -> (String, Option<String>) {

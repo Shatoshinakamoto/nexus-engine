@@ -1,0 +1,32 @@
+chat 200 native
+inject at 38.93 s: 202 {"mode":"native","queued_tokens":24}
+{
+  secs: 39.943,
+  before: '109\n110\n111\n112\n113\n114\n115\n116\n117\n118\n119\n120\n121\n122\n123\n',
+  after: '124\n' +
+    '125\n' +
+    '126\n' +
+    '127\n' +
+    '128\n' +
+    '129\n' +
+    '130\n' +
+    '131\n' +
+    '132\n' +
+    '133\n' +
+    '134\n' +
+    '135\n' +
+    '136\n' +
+    '137\n' +
+    '138\n' +
+    '139\n' +
+    '140\n' +
+    '141\n' +
+    '142\n' +
+    '143\n' +
+    '144\n' +
+    '145\n' +
+    '146\n' +
+    '147\n' +
+    'BANANA',
+  last: '{"done":true,"done_reason":"stop","eval_count":483,"message":{"content":"","role":"assistant"},"model":"qwen2.5-0.5b-instruct-q8_0","nexus_injections_applied":[480],"prompt_eval_count":327,"total_duration":39918764619}'
+}

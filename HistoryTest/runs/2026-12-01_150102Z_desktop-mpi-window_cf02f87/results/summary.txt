@@ -1,0 +1,11 @@
+id: 2026-12-01_150102Z_desktop-mpi-window_cf02f87
+verdict: fail
+verdict_reason: not recorded
+passed: 2
+failed: 1
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: cf02f87dd348ac1c3bd81188b999b1c0b6f73af7
+machine: pc

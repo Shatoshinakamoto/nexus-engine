@@ -16,10 +16,10 @@
 // Dependencies: crate-internal only (engine.rs, serving.rs).
 // =============================================================================
 
-use crate::engine::{GenSession, GenerationResult, NexusEngine, SpecOptions};
+use crate::engine::{GenSession, GenerationResult, NexusEngine, SessionCheckpoint, SpecOptions};
 use crate::sampler::GenParams;
 use crate::error::Result;
-use crate::serving::Injector;
+use crate::serving::{Injector, MAX_UNDO_POINTS};
 use crate::tokenizer::ChatMessageInput;
 
 /// Drives a prefilled session to its end, applying queued injections before each step (serial path).
@@ -27,18 +27,40 @@ use crate::tokenizer::ChatMessageInput;
 /// The rule matches the batching scheduler's: an injection that is queued while token `n` is being produced
 /// enters after `n` emitted tokens, and `Injector::record_applied(n)` records it.
 ///
+/// RCR-6: a checkpoint is taken just before each injection (at most [`MAX_UNDO_POINTS`], oldest dropped). An undo
+/// request returns the session to the last one, so generation continues exactly as if that injection had never
+/// been sent; `Injector::record_undone(n)` tells the caller to drop what it received after `n` tokens.
+///
 /// # Errors
 /// A step fails, or the session refuses an injection (context full); the request then ends with that error.
-fn drive<F>(mut session: GenSession<'_>, injector: &Injector, mut on_token: F) -> Result<GenerationResult>
+pub(crate) fn drive<F>(mut session: GenSession<'_>, injector: &Injector, mut on_token: F) -> Result<GenerationResult>
 where
     F: FnMut(u32, &str) -> bool,
 {
     let mut emitted = 0usize;
+    let mut points: Vec<(SessionCheckpoint<'_>, usize)> = Vec::new();
     while !session.is_done() {
+        for _ in 0..injector.take_undo_requests() {
+            match points.pop() {
+                Some((cp, at)) => {
+                    // The checkpoint was made by this same session, so rollback cannot fail on a model mismatch.
+                    session.rollback(cp)?;
+                    emitted = at;
+                    injector.record_undone(at);
+                }
+                None => injector.record_undo_refused(),
+            }
+        }
         for q in injector.take_queued() {
+            let cp = session.checkpoint();
             // SECURITY: the session re-checks range, mailbox size, picture spans and context length (CWE-20, CWE-400).
             q.apply(&mut session)?;
             injector.record_applied(emitted);
+            // SECURITY: bounded checkpoints (CWE-400).
+            if points.len() >= MAX_UNDO_POINTS {
+                points.remove(0);
+            }
+            points.push((cp, emitted));
         }
         if session.is_done() {
             break;

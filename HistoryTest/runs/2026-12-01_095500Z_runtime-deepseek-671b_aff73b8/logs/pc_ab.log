@@ -1,0 +1,28 @@
+Owner's PC (Ryzen 9 5900X, 96 GB RAM), worktree A:\nexus-tests\wt-671b detached at aff73b87d3929335481dd6df93643779fbd2d1ac,
+release build into A:\nexus-tests\target-671b (2m 56s). rustc 1.99.1 (58cf8f9c3 2026-10-13), cargo 1.99.1.
+Command (all three): nexus-runtime run A:\nexus-600b\runs\fuse-671b\out\fused-00001-of-00009.gguf --chat --prompt "What is the capital of France? Answer in one sentence." --max-tokens 8
+Watchdog: private memory > 40 GB or wall > 25 min (never triggered); memory sampled every 1 s.
+
+| Run | First token (wall) | ttft_ms printed | Total wall | Peak private | Peak working set | Peak commit |
+|---|---|---|---|---|---|---|
+| a1 token-by-token (NEXUS_BATCHED_FORWARD=0) | 213 s | 210414 | 317 s | 2.01 GB | 70.8 GB | 66.0 GB |
+| b batched (default) | 425 s | 423337 | 524 s | 2.01 GB | 66.8 GB | 60.0 GB |
+| a2 token-by-token again | 203 s | 200235 | 305 s | 2.01 GB | 72.1 GB | 57.7 GB |
+
+Prompt 18 tokens in all three; generated 7 tokens " The capital of France is Paris." (identical). RAM 95.9 GB.
+Decode the same in every run (10-17 s per token after the first): a1 213->301 s, b 425->509 s, a2 203->288 s.
+Batched run: working set grew slowly (27->38 GB over the first 300 s), then jumped to about 66 GB at about 360 s;
+token-by-token runs climbed steadily (43 GB at 60 s, 70 GB at 240 s).
+
+a1 stderr:
+[nexus-runtime] loaded 'fused-00001-of-00009.gguf' directly (gguf-direct): 45395 of 45395 tensors used in place, 0 MiB transcoded into RAM
+[nexus-runtime] prompt_tokens=18 generated_tokens=7 ttft_ms=210413.51 tok/s=0.02 active_ratio=0.057 kv_bytes=7027200 ssm_bytes=0 simd=avx2
+a1 stdout:  The capital of France is Paris.
+b stderr:
+[nexus-runtime] loaded 'fused-00001-of-00009.gguf' directly (gguf-direct): 45395 of 45395 tensors used in place, 0 MiB transcoded into RAM
+[nexus-runtime] prompt_tokens=18 generated_tokens=7 ttft_ms=423336.77 tok/s=0.01 active_ratio=0.057 kv_bytes=7027200 ssm_bytes=0 simd=avx2
+b stdout:  The capital of France is Paris.
+a2 stderr:
+[nexus-runtime] loaded 'fused-00001-of-00009.gguf' directly (gguf-direct): 45395 of 45395 tensors used in place, 0 MiB transcoded into RAM
+[nexus-runtime] prompt_tokens=18 generated_tokens=7 ttft_ms=200235.45 tok/s=0.02 active_ratio=0.057 kv_bytes=7027200 ssm_bytes=0 simd=avx2
+a2 stdout:  The capital of France is Paris.

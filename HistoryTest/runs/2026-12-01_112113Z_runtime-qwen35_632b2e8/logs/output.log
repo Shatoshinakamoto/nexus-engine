@@ -1,0 +1,24 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 1.66s
+     Running tests/qwen35_native.rs (target/release/deps/qwen35_native-ca77049707571d58)
+
+running 3 tests
+test logits_match_the_reference ... reference: 5 tokens, max |diff| 0.00001 (largest logit 14.85), argmax native 11751 reference 11751
+ok
+test qwen35_answers_natively ... completion: " Paris.\nThe capital of France is" (1.6 s)
+chat: "<think>\n\n</think>\n\n42"
+ok
+test recurrent_state_resets_and_matches_a_fresh_state ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.15s
+
+     Running tests/qwen35_synthetic.rs (target/release/deps/qwen35_synthetic-ffe1a8075d2e7375)
+
+running 4 tests
+test compiled_and_direct_loads_agree ... ok
+test fused_and_separate_layouts_give_identical_logits ... ok
+test layers_convert_and_the_nextn_block_is_left_out ... ok
+test the_recurrent_state_carries_context ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+

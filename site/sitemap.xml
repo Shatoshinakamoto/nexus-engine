@@ -60,19 +60,24 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/claude-desktop</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/compressed-updates</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/desktop-app</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/desktop-command-line-tools</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/desktop-model-intake</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/desktop-native-runtime</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/differential-privacy</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/direct-model-loading</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/gpu-safety</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/growth-limits</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/mcp-gateway</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/mid-prompt-injection</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/model-growth</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/native-deepseek</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/native-embeddings</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/native-multistep-diffusion</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/native-production-backends</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/native-qwen35</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/native-training</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/native-vision</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/network-training</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/neuro-synaptic-gate</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/neuro-synaptic-nxn</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/neuro-synaptic-reuse-cache</loc></url>
@@ -111,6 +116,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/environment-variables</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/growth-limits</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/mcp-servers</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/network-training</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/passive-training</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/retrieval-settings</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/configuration/swarm-json</loc></url>
@@ -124,6 +130,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/claude-rust</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/claude-ui</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/conformance-suite</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/cube-bench-report</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/desktop-sbom</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/desktop-scripts</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/docs-tests</loc></url>
@@ -136,6 +143,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/grow</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/growth-limits</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/history-test</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/network-training</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nexus-cli</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nexus-ir</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nexus-ollama-big-model</loc></url>
@@ -274,6 +282,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/qa/unx-sec03-escape-review</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/qa/unx-tagger-accuracy</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/security/fuzzing</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/security/gpu-safety-rules</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/user-guide/deployment-and-security</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/user-guide/getting-started</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/user-guide/using-with-clients</loc></url>

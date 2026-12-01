@@ -453,6 +453,224 @@ pub fn build_synthetic_deepseek2_gguf(out_path: &Path, v3: bool) -> Result<PathB
     Ok(out_path.to_path_buf())
 }
 
+/// Writes a tiny synthetic Qwen3.5 GGUF (architecture `qwen35`, or `qwen35moe` with `moe`): three Gated DeltaNet
+/// layers and one gated full-attention layer (every 4th), plus one multi-token-prediction (`nextn`) block that the
+/// converter must leave out. `fused` writes the llama.cpp layout with `attn_qkv_gate` / `ssm_beta_alpha`; otherwise
+/// the separate `attn_qkv` / `attn_gate` / `ssm_beta` / `ssm_alpha` tensors. The weights are the same either way, so
+/// both layouts must give identical logits. Value heads (4) are twice the key heads (2) to exercise the head mapping.
+///
+/// # Security
+/// Writes only to `out_path`; deterministic values, no randomness from the OS (test fixture).
+pub fn build_synthetic_qwen35_gguf(out_path: &Path, moe: bool, fused: bool) -> Result<PathBuf> {
+    if let Some(parent) = out_path.parent() {
+        if !parent.as_os_str().is_empty() {
+            fs::create_dir_all(parent)?;
+        }
+    }
+    let mut rng = DeterministicRng::new(if moe { 0x5EED_0035 } else { 0x5EED_0350 });
+    let vocab = synthetic_vocab();
+    let vocab_size = vocab.len();
+    let (hidden, n_main, n_heads, n_kv, hd, rope) = (64usize, 4usize, 4usize, 2usize, 16usize, 8usize);
+    let (nk, nv, dk, dv, kw) = (2usize, 4usize, 8usize, 8usize, 4usize);
+    let conv = 2 * nk * dk + nv * dv;
+    let (inter, inter_e, experts, used) = (64usize, 32usize, 4usize, 2usize);
+    let alignment = 32usize;
+    let mut tensors: Vec<(String, Vec<u64>, GgmlType, Vec<u8>)> = Vec::new();
+    let f32t = |tensors: &mut Vec<(String, Vec<u64>, GgmlType, Vec<u8>)>, name: String, dims: Vec<usize>, v: Vec<f32>| {
+        tensors.push((name, dims.iter().map(|&d| d as u64).collect(), GgmlType::F32, f32_slice_to_le_bytes(&v)));
+    };
+    let emb = rng.vec(vocab_size * hidden, 0.5);
+    f32t(&mut tensors, "token_embd.weight".into(), vec![hidden, vocab_size], emb);
+    let near_one = |rng: &mut DeterministicRng, n: usize| -> Vec<f32> { (0..n).map(|_| 1.0 + rng.next_weight(0.2)).collect() };
+    for l in 0..=n_main {
+        let attn = l % 4 == 3 || l == n_main;
+        let v = near_one(&mut rng, hidden);
+        f32t(&mut tensors, format!("blk.{l}.attn_norm.weight"), vec![hidden], v);
+        if attn {
+            let v = rng.vec(2 * n_heads * hd * hidden, 0.2);
+            f32t(&mut tensors, format!("blk.{l}.attn_q.weight"), vec![hidden, 2 * n_heads * hd], v);
+            for n in ["attn_k", "attn_v"] {
+                let v = rng.vec(n_kv * hd * hidden, 0.2);
+                f32t(&mut tensors, format!("blk.{l}.{n}.weight"), vec![hidden, n_kv * hd], v);
+            }
+            for n in ["attn_q_norm", "attn_k_norm"] {
+                let v = near_one(&mut rng, hd);
+                f32t(&mut tensors, format!("blk.{l}.{n}.weight"), vec![hd], v);
+            }
+            let v = rng.vec(hidden * n_heads * hd, 0.2);
+            f32t(&mut tensors, format!("blk.{l}.attn_output.weight"), vec![n_heads * hd, hidden], v);
+        } else {
+            let qkv = rng.vec(conv * hidden, 0.2);
+            let z = rng.vec(nv * dv * hidden, 0.2);
+            let b = rng.vec(nv * hidden, 0.3);
+            let a = rng.vec(nv * hidden, 0.3);
+            if fused {
+                let mut qz = qkv.clone();
+                qz.extend_from_slice(&z);
+                f32t(&mut tensors, format!("blk.{l}.attn_qkv_gate.weight"), vec![hidden, conv + nv * dv], qz);
+                let mut ba = b.clone();
+                ba.extend_from_slice(&a);
+                f32t(&mut tensors, format!("blk.{l}.ssm_beta_alpha.weight"), vec![hidden, 2 * nv], ba);
+            } else {
+                f32t(&mut tensors, format!("blk.{l}.attn_qkv.weight"), vec![hidden, conv], qkv);
+                f32t(&mut tensors, format!("blk.{l}.attn_gate.weight"), vec![hidden, nv * dv], z);
+                f32t(&mut tensors, format!("blk.{l}.ssm_beta.weight"), vec![hidden, nv], b);
+                f32t(&mut tensors, format!("blk.{l}.ssm_alpha.weight"), vec![hidden, nv], a);
+            }
+            let v = rng.vec(conv * kw, 0.4);
+            f32t(&mut tensors, format!("blk.{l}.ssm_conv1d.weight"), vec![kw, conv], v);
+            // A = -exp(A_log) < 0, as llama.cpp stores it.
+            let v: Vec<f32> = (0..nv).map(|_| -(0.5 + rng.next_weight(0.4).abs())).collect();
+            f32t(&mut tensors, format!("blk.{l}.ssm_a"), vec![nv], v);
+            let v = rng.vec(nv, 0.5);
+            f32t(&mut tensors, format!("blk.{l}.ssm_dt.bias"), vec![nv], v);
+            let v = near_one(&mut rng, dv);
+            f32t(&mut tensors, format!("blk.{l}.ssm_norm.weight"), vec![dv], v);
+            let v = rng.vec(hidden * nv * dv, 0.2);
+            f32t(&mut tensors, format!("blk.{l}.ssm_out.weight"), vec![nv * dv, hidden], v);
+        }
+        let v = near_one(&mut rng, hidden);
+        f32t(&mut tensors, format!("blk.{l}.post_attention_norm.weight"), vec![hidden], v);
+        if moe {
+            let v = rng.vec(experts * hidden, 0.5);
+            f32t(&mut tensors, format!("blk.{l}.ffn_gate_inp.weight"), vec![hidden, experts], v);
+            for (n, dims) in [
+                ("ffn_gate_exps", vec![hidden, inter_e, experts]),
+                ("ffn_up_exps", vec![hidden, inter_e, experts]),
+                ("ffn_down_exps", vec![inter_e, hidden, experts]),
+            ] {
+                let v = rng.vec(experts * inter_e * hidden, 0.25);
+                f32t(&mut tensors, format!("blk.{l}.{n}.weight"), dims, v);
+            }
+            for (n, dims) in [
+                ("ffn_gate_shexp", vec![hidden, inter_e]),
+                ("ffn_up_shexp", vec![hidden, inter_e]),
+                ("ffn_down_shexp", vec![inter_e, hidden]),
+            ] {
+                let v = rng.vec(inter_e * hidden, 0.2);
+                f32t(&mut tensors, format!("blk.{l}.{n}.weight"), dims, v);
+            }
+            let v = rng.vec(hidden, 0.3);
+            f32t(&mut tensors, format!("blk.{l}.ffn_gate_inp_shexp.weight"), vec![hidden], v);
+        } else {
+            for (n, dims) in [("ffn_gate", vec![hidden, inter]), ("ffn_up", vec![hidden, inter]), ("ffn_down", vec![inter, hidden])] {
+                let v = rng.vec(inter * hidden, 0.2);
+                f32t(&mut tensors, format!("blk.{l}.{n}.weight"), dims, v);
+            }
+        }
+        if l == n_main {
+            // The nextn draft head's own tensors (left out by the converter with the whole block).
+            let v = rng.vec(2 * hidden * hidden, 0.2);
+            f32t(&mut tensors, format!("blk.{l}.nextn.eh_proj.weight"), vec![2 * hidden, hidden], v);
+            for n in ["nextn.enorm", "nextn.hnorm", "nextn.shared_head_norm"] {
+                let v = near_one(&mut rng, hidden);
+                f32t(&mut tensors, format!("blk.{l}.{n}.weight"), vec![hidden], v);
+            }
+        }
+    }
+    let v = (0..hidden).map(|_| 1.0 + rng.next_weight(0.2)).collect();
+    f32t(&mut tensors, "output_norm.weight".into(), vec![hidden], v);
+
+    let mut kv = Vec::new();
+    let mut n_kv_keys = 0u64;
+    let a = if moe { "qwen35moe" } else { "qwen35" };
+    gguf_push_kv_str(&mut kv, "general.architecture", a);
+    gguf_push_kv_str(&mut kv, "general.name", "nexus-synthetic-qwen35");
+    n_kv_keys += 2;
+    let mut u32s = vec![
+        ("general.alignment".to_string(), alignment as u32),
+        (format!("{a}.block_count"), (n_main + 1) as u32),
+        (format!("{a}.nextn_predict_layers"), 1),
+        (format!("{a}.embedding_length"), hidden as u32),
+        (format!("{a}.feed_forward_length"), inter as u32),
+        (format!("{a}.attention.head_count"), n_heads as u32),
+        (format!("{a}.attention.head_count_kv"), n_kv as u32),
+        (format!("{a}.attention.key_length"), hd as u32),
+        (format!("{a}.attention.value_length"), hd as u32),
+        (format!("{a}.rope.dimension_count"), rope as u32),
+        (format!("{a}.context_length"), 512),
+        (format!("{a}.ssm.conv_kernel"), kw as u32),
+        (format!("{a}.ssm.state_size"), dk as u32),
+        (format!("{a}.ssm.group_count"), nk as u32),
+        (format!("{a}.ssm.time_step_rank"), nv as u32),
+        (format!("{a}.ssm.inner_size"), (nv * dv) as u32),
+        (format!("{a}.full_attention_interval"), 4),
+        ("tokenizer.ggml.bos_token_id".to_string(), 1),
+        ("tokenizer.ggml.eos_token_id".to_string(), 2),
+    ];
+    if moe {
+        u32s.push((format!("{a}.expert_count"), experts as u32));
+        u32s.push((format!("{a}.expert_used_count"), used as u32));
+        u32s.push((format!("{a}.expert_feed_forward_length"), inter_e as u32));
+        u32s.push((format!("{a}.expert_shared_feed_forward_length"), inter_e as u32));
+    }
+    for (k, v) in u32s {
+        gguf_push_kv_u32(&mut kv, &k, v);
+        n_kv_keys += 1;
+    }
+    for (k, v) in [(format!("{a}.attention.layer_norm_rms_epsilon"), 1e-6f32), (format!("{a}.rope.freq_base"), 10_000_000.0)] {
+        gguf_push_kv_f32(&mut kv, &k, v);
+        n_kv_keys += 1;
+    }
+    gguf_push_kv_str(&mut kv, "tokenizer.ggml.model", "llama");
+    gguf_push_kv_str(&mut kv, "tokenizer.ggml.pre", "default");
+    gguf_push_kv_bool(&mut kv, "tokenizer.ggml.add_space_prefix", false);
+    gguf_push_kv_str_array(&mut kv, "tokenizer.ggml.tokens", &vocab);
+    let scores: Vec<f32> = (0..vocab_size).map(|i| -(i as f32) * 0.05).collect();
+    gguf_push_kv_f32_array(&mut kv, "tokenizer.ggml.scores", &scores);
+    gguf_push_kv_str(
+        &mut kv,
+        "tokenizer.chat_template",
+        "{{ if .System }}System: {{ .System }}\n{{ end }}User: {{ .Prompt }}\nAssistant:",
+    );
+    n_kv_keys += 6;
+    write_gguf(out_path, alignment, tensors, n_kv_keys, &kv)
+}
+
+/// Serialises a GGUF v3 file from its metadata buffer and tensors (aligned data section).
+fn write_gguf(
+    out_path: &Path,
+    alignment: usize,
+    tensors: Vec<(String, Vec<u64>, GgmlType, Vec<u8>)>,
+    n_kv: u64,
+    kv: &[u8],
+) -> Result<PathBuf> {
+    let mut buf = Vec::new();
+    buf.extend_from_slice(b"GGUF");
+    buf.extend_from_slice(&3u32.to_le_bytes());
+    buf.extend_from_slice(&(tensors.len() as u64).to_le_bytes());
+    buf.extend_from_slice(&n_kv.to_le_bytes());
+    buf.extend_from_slice(kv);
+    let mut rel_offsets = Vec::with_capacity(tensors.len());
+    let mut cur_rel = 0u64;
+    for (_, _, _, raw) in &tensors {
+        cur_rel += (alignment as u64 - (cur_rel % alignment as u64)) % alignment as u64;
+        rel_offsets.push(cur_rel);
+        cur_rel += raw.len() as u64;
+    }
+    for ((name, dims, ty, _), &rel_off) in tensors.iter().zip(rel_offsets.iter()) {
+        gguf_push_str(&mut buf, name);
+        buf.extend_from_slice(&(dims.len() as u32).to_le_bytes());
+        for &d in dims {
+            buf.extend_from_slice(&d.to_le_bytes());
+        }
+        buf.extend_from_slice(&ty.id().to_le_bytes());
+        buf.extend_from_slice(&rel_off.to_le_bytes());
+    }
+    let hdr_pad = (alignment - (buf.len() % alignment)) % alignment;
+    buf.resize(buf.len() + hdr_pad, 0);
+    let data_start = buf.len();
+    for ((_, _, _, raw), &rel_off) in tensors.iter().zip(rel_offsets.iter()) {
+        let target = data_start + rel_off as usize;
+        if buf.len() < target {
+            buf.resize(target, 0);
+        }
+        buf.extend_from_slice(raw);
+    }
+    fs::write(out_path, buf)?;
+    Ok(out_path.to_path_buf())
+}
+
 fn build_transformer_gguf(out_path: &Path, packed_moe: bool) -> Result<PathBuf> {
     build_transformer_gguf_as(out_path, packed_moe, "llama")
 }
