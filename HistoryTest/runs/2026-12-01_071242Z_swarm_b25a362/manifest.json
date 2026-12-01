@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "927267460e0b21e38419da3b93371c9806e67f417aeb24a866946d387fcf4c78",
+   "size": 1495
+  },
+  "command.txt": {
+   "sha256": "08a3038cb952a6dbd6c30af3cfd33009a7db817b3df9180dcb2e7bfbc3ed6839",
+   "size": 242
+  },
+  "environment.md": {
+   "sha256": "4c70f5198d832019a20bfc8bccdee521c3526188343d98e9315ca2b3d44ae2e7",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "06bd579bfdc074d7f644b7e6fb66d4f5ae26ecf7c5a834a76526969083f55c1e",
+   "size": 35
+  },
+  "results/summary.txt": {
+   "sha256": "e8293026c2346f7541d330052703051bdba9dc9a27e17ddeb2e498b305224659",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ad9039b7edc0689f981a8c0e77b30a42eaafd42c3d66e7d9dc3562d3ec047dc3",
+  "run_id": "2026-12-01_070406Z_swarm_b25a362"
+ },
+ "run": {
+  "area": "swarm",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "b25a36217a73612ff00e6bc312f8bf10d221d944",
+  "count_unit": "",
+  "date_utc": "2026-12-01T07:12:42Z",
+  "dirty": false,
+  "duration_s": 302.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_071242Z_swarm_b25a362",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SWM-3 fuzz_swarm_advert: envelopes, adverts, advert book, 300 s libFuzzer",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -172,3 +172,7 @@ No new third-party crate: CRC-32 is a 20-line table function (not cryptography).
   servers answered with the same reflexive address and port; mapping **EndpointIndependent**. Found that the probe
   printed the public /24; fixed (`addr::redact_for_log` keeps only the port, unit test added).
 - [`2026-12-01_065210Z_swarm_3cf2674`](../../HistoryTest/runs/2026-12-01_065210Z_swarm_3cf2674/RUN.md): `fuzz_stun`, 300 s, 42,239,879 inputs, no crash or failed property.
+- [`2026-12-01_070406Z_swarm_b25a362`](../../HistoryTest/runs/2026-12-01_070406Z_swarm_b25a362/RUN.md): `SWM-3` / `SWM-15`: 33 of 33 tests (27 unit, 6 loopback), clippy
+  clean: key handling, canonical JSON, envelope tampering, foreign-domain signatures refused, advert rules, replay
+  book, capability switches and scopes.
+- [`2026-12-01_071242Z_swarm_b25a362`](../../HistoryTest/runs/2026-12-01_071242Z_swarm_b25a362/RUN.md): `fuzz_swarm_advert`, 300 s, 3,472,450 inputs, no crash.

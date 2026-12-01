@@ -1,0 +1,54 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.13s
+     Running unittests src/lib.rs (target/debug/deps/nexus_swarm-5b7c68b7ca4f3a11)
+
+running 27 tests
+test addr::tests::redaction_keeps_no_address_bits ... ok
+test addr::tests::buckets_by_prefix ... ok
+test addr::tests::classifies_reserved_and_public ... ok
+test advert::tests::foreign_network_and_mismatched_node_are_refused ... ok
+test advert::tests::build_verify_and_filter_by_switches ... ok
+test advert::tests::book_refuses_replays_and_caps_size ... ok
+test capability::tests::names_round_trip_and_unknowns_are_refused ... ok
+test capability::tests::default_denies_everything ... ok
+test capability::tests::scopes_and_switches ... ok
+test envelope::tests::canonical_form_is_sorted_and_strict ... ok
+test envelope::tests::signatures_from_other_domains_never_verify ... ok
+test identity::tests::creates_once_and_reloads_the_same_key ... ok
+test advert::tests::time_rules ... ok
+test envelope::tests::seal_and_open_round_trip_and_tamper ... ok
+test responder::tests::drops_responses_indications_garbage_and_oversize ... ok
+test responder::tests::global_limit_and_table_cap_fail_closed ... ok
+test responder::tests::minimal_request_gets_a_bounded_answer ... ok
+test responder::tests::rate_limits_per_prefix_and_refills ... ok
+test stun::tests::build_and_parse_round_trip ... ok
+test stun::tests::crc32_check_value ... ok
+test stun::tests::decodes_error_code ... ok
+test stun::tests::refuses_malformed_input ... ok
+test identity::tests::signs_and_verifies ... ok
+test responder::tests::answers_a_binding_request_with_the_source ... ok
+test stun::tests::rfc5769_request_vector ... ok
+test stun::tests::rfc5769_response_vectors ... ok
+test responder::tests::drops_reserved_sources_in_public_mode_only ... ok
+
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/stun_loopback.rs (target/debug/deps/stun_loopback-dfc6faab367cecc2)
+
+running 6 tests
+test client_learns_its_address_from_the_nexus_responder ... ok
+test private_servers_are_refused_outside_lab_mode ... ok
+test two_responders_classify_the_mapping ... ok
+test retransmits_after_a_lost_request ... ok
+test public_mode_responder_ignores_loopback_clients ... ok
+test forged_answers_are_ignored_and_the_query_times_out ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.70s
+
+   Doc-tests nexus_swarm
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Checking nexus-swarm v0.1.0 (/home/user/nexus-engine/crates/nexus-swarm)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.23s
