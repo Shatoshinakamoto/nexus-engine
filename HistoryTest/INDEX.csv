@@ -871,9 +871,36 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_090935Z_runtime-nns_babcc61,2026-12-01T09:09:35Z,runtime-nns,babcc61,claude/project-thread-d4u7oq,cloud container,pass,878,0,6,"NNS-13 runtime routes: lib, NNS, server integration and P2P profile tests"
 2026-12-01_091524Z_runtime-nns_c66c146,2026-12-01T09:15:24Z,runtime-nns,c66c146,claude/project-thread-d4u7oq,cloud container,pass,7,0,,NNS-13 route tests after merging main
 2026-12-01_092042Z_swarm_78bddd0,2026-12-01T09:20:42Z,swarm,78bddd0,,cloud container,pass,81,0,0,SWM-9 after merging main (#405): swarm suite and runtime swarm tests
+2026-12-01_093359Z_runtime-cube_cb207cb,2026-12-01T09:33:59Z,runtime-cube,cb207cb,main,user PC (Windows),pass,33,0,,RCR-10 slice pipeline re-measured on a 12-core PC
+2026-12-01_093636Z_runtime-mpi-families_d168672,2026-12-01T09:36:36Z,runtime-mpi-families,d168672,claude/project-thread-i2euww,cloud container,pass,1,0,0,"Injection equals a longer prompt on every family: gate off, sffn, keep, adaptive experts (after NNS-2/NNS-3 merged)"
+2026-12-01_093818Z_swarm_062173e,2026-12-01T09:38:18Z,swarm,062173e,,cloud container,pass,79,0,0,"SWM-14 transport: blob topics, full nexus-swarm suite, clippy"
+2026-12-01_093858Z_runtime-mpi-tools_6e833a9,2026-12-01T09:38:58Z,runtime-mpi-tools,6e833a9,claude/project-thread-i2euww,cloud container,pass,5,0,0,"Injection on tool-enabled streamed chats, plus the existing injection HTTP contracts"
 2026-12-01_094709Z_runtime-ogec_eae11a7,2026-12-01T09:47:09Z,runtime-ogec,eae11a7,,cloud container,pass,,,,OGEC-6b native TTS speed-up: same measurement as OGEC-6 with cross-attention K/V cached once per request
+2026-12-01_094858Z_runtime-cube_bb23805,2026-12-01T09:48:58Z,runtime-cube,bb23805,claude/project-thread-60hfpv,cloud container,pass,1010,0,6,RCR-5 part 2: adapter library and per-request adapters
+2026-12-01_095357Z_runtime-cube_8cbbcb2,2026-12-01T09:53:57Z,runtime-cube,8cbbcb2,claude/project-thread-60hfpv,cloud container,pass,1011,0,6,RCR-5 part 2 + RCR-15 after rebase on main (MPI-4 merged)
 2026-12-01_100038Z_runtime-ogec_e0162b9,2026-12-01T10:00:38Z,runtime-ogec,e0162b9,,cloud container,pass,,,,"OGEC-6b native TTS with Q8_0 decoder weights: speed, SNR vs whole clip, Whisper-tiny WER"
+2026-12-01_100319Z_runtime-mpi-media_2620250,2026-12-01T10:03:19Z,runtime-mpi-media,2620250,claude/project-thread-i2euww,cloud container,pass,4,0,,"Media edits on real SD-Turbo, MusicGen small and Parler-TTS tiny"
+2026-12-01_100710Z_swarm_b4a28eb,2026-12-01T10:07:10Z,swarm,b4a28eb,,cloud container,pass,86,0,0,"SWM-2 nexus-stuns: binary abuse tests, rendezvous mode, signed list, full nexus-swarm suite, clippy"
+2026-12-01_100744Z_swarm_b4a28eb,2026-12-01T10:07:44Z,swarm,b4a28eb,,cloud container,pass,,,,"SWM-2 nexus-stuns static build runs unprivileged (UID 10001, no capabilities)"
+2026-12-01_101200Z_runtime-cube_de9d944,2026-12-01T10:12:00Z,runtime-cube,de9d944,claude/project-thread-60hfpv,cloud container,pass,7,0,,"RCR-3 real models: batched pass bit-identical, MoE tokens/s"
+2026-12-01_101309Z_dp-accountant_04453c8,2026-12-01T10:13:09Z,dp-accountant,04453c8,claude/project-thread-ys5ujq,cloud container,pass,,,,NT-06 RDP accountant vs Google dp-accounting 0.4.4 reference
+2026-12-01_101327Z_dp_04453c8,2026-12-01T10:13:27Z,dp,04453c8,claude/project-thread-ys5ujq,cloud container,fail,33,1,0,"NT-06 DP-SGD, accountant, passive privacy budget, dp_required verify"
+2026-12-01_101411Z_runtime-nns-pred-real_c494395,2026-12-01T10:14:11Z,runtime-nns-pred-real,c494395,claude/project-thread-d4u7oq,cloud container,pass,1,0,,NNS-5 low-rank neuron predictor on Qwen2.5 0.5B (negative)
+2026-12-01_101412Z_runtime-nns-pred-real_c494395,2026-12-01T10:14:12Z,runtime-nns-pred-real,c494395,claude/project-thread-d4u7oq,cloud container,pass,1,0,,NNS-5 gate-guided neurons (pred) on Qwen2.5 0.5B
+2026-12-01_101412Z_runtime-nns-pred-real_c494395-2,2026-12-01T10:14:12Z,runtime-nns-pred-real,c494395,claude/project-thread-d4u7oq,cloud container,pass,1,0,,NNS-5 gate-guided neurons (pred) on Phi-4-mini
 2026-12-01_101500Z_runtime-nns-moe-pc_babcc61,2026-12-01T10:15:00Z,runtime-nns-moe-pc,babcc61,claude/project-thread-d4u7oq,user PC (Windows),partial,0,1,,"Qwen3-Coder-30B-A3B expert mass over 1,024 WikiText-2 tokens (PC)"
+2026-12-01_101545Z_runtime-mpi-image_74f67ae,2026-12-01T10:15:45Z,runtime-mpi-image,74f67ae,claude/project-thread-i2euww,cloud container,pass,3,0,0,Picture injected mid-answer: synthetic equality and real Gemma 3 4B
+2026-12-01_101714Z_runtime-cube_de9d944,2026-12-01T10:17:14Z,runtime-cube,de9d944,claude/project-thread-60hfpv,cloud container,pass,1017,0,6,"RCR-3 part 1: batched MoE and model variants, full runtime suite"
+2026-12-01_101759Z_runtime-nns_c494395,2026-12-01T10:17:59Z,runtime-nns,c494395,claude/project-thread-d4u7oq,cloud container,pass,1099,0,7,"NNS-5 predicted-neuron modes: runtime lib, NNS, integration and claude-ui tests"
+2026-12-01_101919Z_dp_ab7940a,2026-12-01T10:19:19Z,dp,ab7940a,claude/project-thread-ys5ujq,cloud container,pass,34,0,0,"NT-06 DP tests, rerun after the test fix"
+2026-12-01_101920Z_runtime_ab7940a,2026-12-01T10:19:20Z,runtime,ab7940a,claude/project-thread-ys5ujq,cloud container,pass,819,0,3,Full nexus-runtime lib and bin tests with NT-06
+2026-12-01_102231Z_runtime-nns_c199842,2026-12-01T10:22:31Z,runtime-nns,c199842,claude/project-thread-d4u7oq,cloud container,pass,895,0,6,NNS-5 runtime tests after merging main
+2026-12-01_102722Z_runtime-nns_ffbafc3,2026-12-01T10:27:22Z,runtime-nns,ffbafc3,414,cloud container,pass,895,0,6,NNS-5 runtime tests after merging main again (merge time)
+2026-12-01_102740Z_runtime-cube_3eebedb,2026-12-01T10:27:40Z,runtime-cube,3eebedb,claude/project-thread-60hfpv,cloud container,pass,1028,0,6,"RCR-3 part 2: layer-range embedding blocks, full runtime suite"
+2026-12-01_103101Z_claude-rust_417301d,2026-12-01T10:31:01Z,claude-rust,417301d,claude/project-thread-i2euww,cloud container,pass,172,0,0,claude-rust core tests after the native-injection announcement (MPI-12)
+2026-12-01_103155Z_runtime-nns_cad580d,2026-12-01T10:31:55Z,runtime-nns,cad580d,414,cloud container,pass,901,0,6,NNS-5 runtime tests on main with PR #415 (batched gated FFN)
+2026-12-01_103228Z_claude-ui-mpi-click_417301d,2026-12-01T10:32:28Z,claude-ui-mpi-click,417301d,claude/project-thread-i2euww,cloud container,pass,,,,"Desktop click-through of mid-prompt injection (MPI-12), cloud"
+2026-12-01_103622Z_runtime-nns_c8c910d,2026-12-01T10:36:22Z,runtime-nns,c8c910d,414,cloud container,pass,838,0,3,NNS-5 tests on main with NT-06 (merge time)
 2026-12-01_103738Z_runtime-ogec_6496fdb,2026-12-01T10:37:38Z,runtime-ogec,6496fdb,,cloud container,pass,,,,"OGEC-6b native TTS, Q8_0 decoder layers with f32 output heads: speed, SNR, Whisper-tiny WER, smaller decode context"
 2026-12-01_104408Z_runtime-ogec_aa4ae27,2026-12-01T10:44:08Z,runtime-ogec,aa4ae27,,cloud container,pass,1,0,0,OGEC-3 text clock: nexus_timestamps on four streamed text routes
 2026-12-01_104409Z_runtime-ogec_aa4ae27,2026-12-01T10:44:09Z,runtime-ogec,aa4ae27,,cloud container,pass,,,,OGEC-6b native speech over HTTP with Q8 decoder and 20:10:3 plan (rerun of the OGEC-6 live checks)

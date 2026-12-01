@@ -1,0 +1,13 @@
+PASS Home opens on the real app core
+PASS Chat opens
+PASS “Add to answer” shows while the reply streams
+PASS The badge says the message is added live
+PASS Some of the reply showed before the message was added
+PASS The added message shows as its own turn
+PASS The reply finishes
+PASS The app core reports the injection was applied
+PASS Exactly one stream served the whole reply (native, no restart) (stream_0cbf171df99b71f1)
+PASS Text was generated after the injection ("9 Ninety\n10 Hundred\n11 Hundred\n12 Hundred\n13 Hundred\n14 Hundred\n15 Hundred\n16 Hundred\n17 Hundred\n18 Hundred\n19 Ninety\n20")
+PASS The model followed the added message (looked for BANANA after the injection)
+PASS No console or page errors
+12/12 checks passed; output in [REDACTED:hostname]/mpi12/run4

@@ -1,0 +1,17 @@
+    Finished `release` profile [optimized] target(s) in 0.25s
+     Running tests/nns_gate.rs (target/release/deps/nns_gate-ed1774ee7cd15e67)
+
+running 1 test
+       off: ppl   19.650  agree 1.000    82.75 ms/tok  skipped 0.000
+ sffn=0.75: ppl   20.105  agree 0.915    77.61 ms/tok  skipped 0.250
+test real_model_gate_quality_and_speed has been running for over 60 seconds
+  sffn=0.5: ppl   29.497  agree 0.734    72.64 ms/tok  skipped 0.500
+  pred=0.9: ppl   30.631  agree 0.678   109.01 ms/tok  skipped 0.000
+ pred=0.75: ppl   79.717  agree 0.422    97.34 ms/tok  skipped 0.000
+  pred=0.5: ppl  667.771  agree 0.181    89.90 ms/tok  skipped 0.000
+ pred=0.35: ppl 2713.452  agree 0.055    84.16 ms/tok  skipped 0.000
+NNS_RESULT {"model":"qwen05-q8.nexus","rows":[{"input_major_bytes":0,"ms_per_token":82.74584405527638,"next_token_agreement":1.0,"perplexity":19.649710658260403,"profile_bins":[646,170,1049,13676,38124,158019,369483,152593,50560],"setting":"off","skipped_fraction":0.0,"speedup_vs_off":1.0,"tokens":199},{"input_major_bytes":333398016,"ms_per_token":77.60585803015076,"next_token_agreement":0.914572864321608,"perplexity":20.104935736434538,"profile_bins":null,"setting":"sffn=0.75","skipped_fraction":0.25,"speedup_vs_off":1.066231933459568,"tokens":199},{"input_major_bytes":333398016,"ms_per_token":72.64063165326634,"next_token_agreement":0.7336683417085427,"perplexity":29.497089889541257,"profile_bins":null,"setting":"sffn=0.5","skipped_fraction":0.5,"speedup_vs_off":1.139112397180754,"tokens":199},{"input_major_bytes":333398016,"ms_per_token":109.01115576884422,"next_token_agreement":0.678391959798995,"perplexity":30.63095631882613,"profile_bins":null,"setting":"pred=0.9","skipped_fraction":0.0,"speedup_vs_off":0.7590584970104999,"tokens":199},{"input_major_bytes":333398016,"ms_per_token":97.34386398994975,"next_token_agreement":0.4221105527638191,"perplexity":79.71701326487249,"profile_bins":null,"setting":"pred=0.75","skipped_fraction":0.0,"speedup_vs_off":0.8500365679322064,"tokens":199},{"input_major_bytes":333398016,"ms_per_token":89.89629303517587,"next_token_agreement":0.18090452261306533,"perplexity":667.7711047241255,"profile_bins":null,"setting":"pred=0.5","skipped_fraction":0.0,"speedup_vs_off":0.9204589117250745,"tokens":199},{"input_major_bytes":333398016,"ms_per_token":84.15628408542715,"next_token_agreement":0.05527638190954774,"perplexity":2713.4519979251972,"profile_bins":null,"setting":"pred=0.35","skipped_fraction":0.0,"speedup_vs_off":0.9832402292297148,"tokens":199}]}
+test real_model_gate_quality_and_speed ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 168.49s
+

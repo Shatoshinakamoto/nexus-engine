@@ -450,3 +450,129 @@ fn cube_scheduler_drives_sessions_to_the_same_greedy_output_as_serial_runs() {
         }
     }
 }
+
+/// RCR-15 (formats hand-off): models loaded directly from GGUF files and safetensors folders, with no `.nexus`
+/// compile (NFL-1), take the same layer-range entry points: sliced passes equal their whole pass bit for bit.
+#[test]
+fn directly_loaded_models_slice_like_compiled_ones() {
+    let scratch = Scratch::new("direct");
+    let gguf = scratch.path().join("dense.gguf");
+    build_synthetic_transformer_gguf(&gguf).unwrap();
+    let mut sources = vec![("gguf-direct", gguf)];
+    for (label, build) in [
+        (
+            "moe-st-direct",
+            build_synthetic_moe_safetensors as fn(&Path) -> _,
+        ),
+        ("hybrid-st-direct", build_synthetic_hybrid_safetensors),
+    ] {
+        let d = scratch.path().join(label);
+        build(&d).unwrap();
+        sources.push((label, d));
+    }
+    for (label, src) in sources {
+        let engine = NexusEngine::load(&src, Some(512)).unwrap();
+        assert!(
+            engine.manifest().source.format.ends_with("-direct"),
+            "{label}: not loaded directly ({})",
+            engine.manifest().source.format
+        );
+        let layers = engine.manifest().layers.len();
+        let seqs: Vec<Vec<u32>> = vec![vec![4, 9, 3, 7], vec![5, 5, 2, 8]];
+        let want = reference(&engine, &seqs);
+        for n in [1, layers] {
+            let plan = plan_layer_slices(&engine, n).unwrap();
+            assert_eq!(
+                staggered(&engine, &seqs, &plan),
+                want,
+                "{label}: {n} slices"
+            );
+        }
+    }
+}
+
+/// RCR-3 part 2: an embedding block (an image's soft tokens) run through the model in layer slices gives the
+/// same logits, and leaves the same state for the next token, as one whole `forward_embeddings_block`, causal and
+/// bidirectional, on a plain and a Gemma 2 style model.
+#[test]
+fn embedding_blocks_slice_like_whole_blocks() {
+    let scratch = Scratch::new("embslices");
+    let dense_src = scratch.path().join("dense.gguf");
+    build_synthetic_transformer_gguf(&dense_src).unwrap();
+    let gemma_src = scratch.path().join("gemma2.gguf");
+    nexus_ollama::build_synthetic_variant_gguf(&gemma_src, "gemma2").unwrap();
+    for src in [dense_src, gemma_src] {
+        let engine = NexusEngine::load(&src, Some(512)).unwrap();
+        let hs = engine.manifest().architecture.hidden_size;
+        let layers = engine.manifest().layers.len();
+        // Deterministic image-like vectors, preceded by two text tokens.
+        let block: Vec<Vec<f32>> = (0..5)
+            .map(|i| {
+                (0..hs)
+                    .map(|j| (((i * 31 + j * 7) % 13) as f32 - 6.0) * 0.05)
+                    .collect()
+            })
+            .collect();
+        for bidirectional in [false, true] {
+            let mut a = engine.new_state().unwrap();
+            engine.forward_token(4, 0, &mut a).unwrap();
+            engine.forward_token(9, 1, &mut a).unwrap();
+            let want = engine
+                .forward_embeddings_block(&block, 2, &mut a, bidirectional)
+                .unwrap();
+            let want_next = engine.forward_token(3, 7, &mut a).unwrap();
+            for n in [1, layers] {
+                let plan = plan_layer_slices(&engine, n).unwrap();
+                let mut b = engine.new_state().unwrap();
+                engine.forward_token(4, 0, &mut b).unwrap();
+                engine.forward_token(9, 1, &mut b).unwrap();
+                let mut hidden = block.clone();
+                for s in &plan {
+                    engine
+                        .embeddings_block_layers(
+                            &mut hidden,
+                            2,
+                            &mut b,
+                            bidirectional,
+                            s.layer_start..s.layer_end,
+                        )
+                        .unwrap();
+                }
+                let got = engine.finish_embeddings_block(&hidden, &mut b).unwrap();
+                assert_eq!(
+                    bits(&got),
+                    bits(&want),
+                    "{src:?} bidi={bidirectional} {n} slices"
+                );
+                assert_eq!(b.tokens_processed, a.tokens_processed - 1);
+                let got_next = engine.forward_token(3, 7, &mut b).unwrap();
+                assert_eq!(
+                    bits(&got_next),
+                    bits(&want_next),
+                    "{src:?} next token, {n} slices"
+                );
+            }
+        }
+        // Misuse fails closed: empty or out-of-range layers, empty block, wrong width, non-finite values.
+        let mut s = engine.new_state().unwrap();
+        let mut h = block.clone();
+        assert!(engine
+            .embeddings_block_layers(&mut h, 0, &mut s, true, 0..0)
+            .is_err());
+        assert!(engine
+            .embeddings_block_layers(&mut h, 0, &mut s, true, 0..layers + 1)
+            .is_err());
+        assert!(engine
+            .embeddings_block_layers(&mut [], 0, &mut s, true, 0..1)
+            .is_err());
+        let mut narrow = vec![vec![0.0f32; hs - 1]];
+        assert!(engine
+            .embeddings_block_layers(&mut narrow, 0, &mut s, true, 0..1)
+            .is_err());
+        let mut nan = vec![vec![f32::NAN; hs]];
+        assert!(engine
+            .embeddings_block_layers(&mut nan, 0, &mut s, true, 0..1)
+            .is_err());
+        assert!(engine.finish_embeddings_block(&[], &mut s).is_err());
+    }
+}

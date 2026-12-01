@@ -160,9 +160,36 @@ runs.
 | 2026-12-01 10:44:09 | runtime-ogec | `aa4ae27` | pass | [OGEC-6b native speech over HTTP with Q8 decoder and 20:10:3 plan (rerun of the OGEC-6 live checks)](runs/2026-12-01_104409Z_runtime-ogec_aa4ae27/RUN.md) |
 | 2026-12-01 10:44:08 | runtime-ogec | `aa4ae27` | pass | [OGEC-3 text clock: nexus_timestamps on four streamed text routes](runs/2026-12-01_104408Z_runtime-ogec_aa4ae27/RUN.md) |
 | 2026-12-01 10:37:38 | runtime-ogec | `6496fdb` | pass | [OGEC-6b native TTS, Q8_0 decoder layers with f32 output heads: speed, SNR, Whisper-tiny WER, smaller decode context](runs/2026-12-01_103738Z_runtime-ogec_6496fdb/RUN.md) |
+| 2026-12-01 10:36:22 | runtime-nns | `c8c910d` | pass | [NNS-5 tests on main with NT-06 (merge time)](runs/2026-12-01_103622Z_runtime-nns_c8c910d/RUN.md) |
+| 2026-12-01 10:32:28 | claude-ui-mpi-click | `417301d` | pass | [Desktop click-through of mid-prompt injection (MPI-12), cloud](runs/2026-12-01_103228Z_claude-ui-mpi-click_417301d/RUN.md) |
+| 2026-12-01 10:31:55 | runtime-nns | `cad580d` | pass | [NNS-5 runtime tests on main with PR #415 (batched gated FFN)](runs/2026-12-01_103155Z_runtime-nns_cad580d/RUN.md) |
+| 2026-12-01 10:31:01 | claude-rust | `417301d` | pass | [claude-rust core tests after the native-injection announcement (MPI-12)](runs/2026-12-01_103101Z_claude-rust_417301d/RUN.md) |
+| 2026-12-01 10:27:40 | runtime-cube | `3eebedb` | pass | [RCR-3 part 2: layer-range embedding blocks, full runtime suite](runs/2026-12-01_102740Z_runtime-cube_3eebedb/RUN.md) |
+| 2026-12-01 10:27:22 | runtime-nns | `ffbafc3` | pass | [NNS-5 runtime tests after merging main again (merge time)](runs/2026-12-01_102722Z_runtime-nns_ffbafc3/RUN.md) |
+| 2026-12-01 10:22:31 | runtime-nns | `c199842` | pass | [NNS-5 runtime tests after merging main](runs/2026-12-01_102231Z_runtime-nns_c199842/RUN.md) |
+| 2026-12-01 10:19:20 | runtime | `ab7940a` | pass | [Full nexus-runtime lib and bin tests with NT-06](runs/2026-12-01_101920Z_runtime_ab7940a/RUN.md) |
+| 2026-12-01 10:19:19 | dp | `ab7940a` | pass | [NT-06 DP tests, rerun after the test fix](runs/2026-12-01_101919Z_dp_ab7940a/RUN.md) |
+| 2026-12-01 10:17:59 | runtime-nns | `c494395` | pass | [NNS-5 predicted-neuron modes: runtime lib, NNS, integration and claude-ui tests](runs/2026-12-01_101759Z_runtime-nns_c494395/RUN.md) |
+| 2026-12-01 10:17:14 | runtime-cube | `de9d944` | pass | [RCR-3 part 1: batched MoE and model variants, full runtime suite](runs/2026-12-01_101714Z_runtime-cube_de9d944/RUN.md) |
+| 2026-12-01 10:15:45 | runtime-mpi-image | `74f67ae` | pass | [Picture injected mid-answer: synthetic equality and real Gemma 3 4B](runs/2026-12-01_101545Z_runtime-mpi-image_74f67ae/RUN.md) |
 | 2026-12-01 10:15:00 | runtime-nns-moe-pc | `babcc61` | partial | [Qwen3-Coder-30B-A3B expert mass over 1,024 WikiText-2 tokens (PC)](runs/2026-12-01_101500Z_runtime-nns-moe-pc_babcc61/RUN.md) |
+| 2026-12-01 10:14:12 | runtime-nns-pred-real | `c494395` | pass | [NNS-5 gate-guided neurons (pred) on Phi-4-mini](runs/2026-12-01_101412Z_runtime-nns-pred-real_c494395-2/RUN.md) |
+| 2026-12-01 10:14:12 | runtime-nns-pred-real | `c494395` | pass | [NNS-5 gate-guided neurons (pred) on Qwen2.5 0.5B](runs/2026-12-01_101412Z_runtime-nns-pred-real_c494395/RUN.md) |
+| 2026-12-01 10:14:11 | runtime-nns-pred-real | `c494395` | pass | [NNS-5 low-rank neuron predictor on Qwen2.5 0.5B (negative)](runs/2026-12-01_101411Z_runtime-nns-pred-real_c494395/RUN.md) |
+| 2026-12-01 10:13:27 | dp | `04453c8` | fail | [NT-06 DP-SGD, accountant, passive privacy budget, dp_required verify](runs/2026-12-01_101327Z_dp_04453c8/RUN.md) |
+| 2026-12-01 10:13:09 | dp-accountant | `04453c8` | pass | [NT-06 RDP accountant vs Google dp-accounting 0.4.4 reference](runs/2026-12-01_101309Z_dp-accountant_04453c8/RUN.md) |
+| 2026-12-01 10:12:00 | runtime-cube | `de9d944` | pass | [RCR-3 real models: batched pass bit-identical, MoE tokens/s](runs/2026-12-01_101200Z_runtime-cube_de9d944/RUN.md) |
+| 2026-12-01 10:07:44 | swarm | `b4a28eb` | pass | [SWM-2 nexus-stuns static build runs unprivileged (UID 10001, no capabilities)](runs/2026-12-01_100744Z_swarm_b4a28eb/RUN.md) |
+| 2026-12-01 10:07:10 | swarm | `b4a28eb` | pass | [SWM-2 nexus-stuns: binary abuse tests, rendezvous mode, signed list, full nexus-swarm suite, clippy](runs/2026-12-01_100710Z_swarm_b4a28eb/RUN.md) |
+| 2026-12-01 10:03:19 | runtime-mpi-media | `2620250` | pass | [Media edits on real SD-Turbo, MusicGen small and Parler-TTS tiny](runs/2026-12-01_100319Z_runtime-mpi-media_2620250/RUN.md) |
 | 2026-12-01 10:00:38 | runtime-ogec | `e0162b9` | pass | [OGEC-6b native TTS with Q8_0 decoder weights: speed, SNR vs whole clip, Whisper-tiny WER](runs/2026-12-01_100038Z_runtime-ogec_e0162b9/RUN.md) |
+| 2026-12-01 09:53:57 | runtime-cube | `8cbbcb2` | pass | [RCR-5 part 2 + RCR-15 after rebase on main (MPI-4 merged)](runs/2026-12-01_095357Z_runtime-cube_8cbbcb2/RUN.md) |
+| 2026-12-01 09:48:58 | runtime-cube | `bb23805` | pass | [RCR-5 part 2: adapter library and per-request adapters](runs/2026-12-01_094858Z_runtime-cube_bb23805/RUN.md) |
 | 2026-12-01 09:47:09 | runtime-ogec | `eae11a7` | pass | [OGEC-6b native TTS speed-up: same measurement as OGEC-6 with cross-attention K/V cached once per request](runs/2026-12-01_094709Z_runtime-ogec_eae11a7/RUN.md) |
+| 2026-12-01 09:38:58 | runtime-mpi-tools | `6e833a9` | pass | [Injection on tool-enabled streamed chats, plus the existing injection HTTP contracts](runs/2026-12-01_093858Z_runtime-mpi-tools_6e833a9/RUN.md) |
+| 2026-12-01 09:38:18 | swarm | `062173e` | pass | [SWM-14 transport: blob topics, full nexus-swarm suite, clippy](runs/2026-12-01_093818Z_swarm_062173e/RUN.md) |
+| 2026-12-01 09:36:36 | runtime-mpi-families | `d168672` | pass | [Injection equals a longer prompt on every family: gate off, sffn, keep, adaptive experts (after NNS-2/NNS-3 merged)](runs/2026-12-01_093636Z_runtime-mpi-families_d168672/RUN.md) |
+| 2026-12-01 09:33:59 | runtime-cube | `cb207cb` | pass | [RCR-10 slice pipeline re-measured on a 12-core PC](runs/2026-12-01_093359Z_runtime-cube_cb207cb/RUN.md) |
 | 2026-12-01 09:20:42 | swarm | `78bddd0` | pass | [SWM-9 after merging main (#405): swarm suite and runtime swarm tests](runs/2026-12-01_092042Z_swarm_78bddd0/RUN.md) |
 | 2026-12-01 09:15:24 | runtime-nns | `c66c146` | pass | [NNS-13 route tests after merging main](runs/2026-12-01_091524Z_runtime-nns_c66c146/RUN.md) |
 | 2026-12-01 09:09:35 | runtime-nns | `babcc61` | pass | [NNS-13 runtime routes: lib, NNS, server integration and P2P profile tests](runs/2026-12-01_090935Z_runtime-nns_babcc61/RUN.md) |

@@ -1,0 +1,11 @@
+id: 2026-12-01_101200Z_runtime-cube_de9d944
+verdict: pass
+verdict_reason: not recorded
+passed: 7
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: de9d9445b928398eeafd37a9ac27f14f879a5db6
+machine: cloud

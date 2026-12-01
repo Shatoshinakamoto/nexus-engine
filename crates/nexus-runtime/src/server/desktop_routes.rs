@@ -304,6 +304,117 @@ pub(super) async fn handle_adapters_get(State(state): State<Arc<RuntimeAppState>
     Json(serde_json::json!({ "models": models }))
 }
 
+/// Loads `model` and verifies a `.nxu` (from a finished job or a path) against that exact base.
+///
+/// Security: the same checks as `POST /v1/nexus/adapters` (job id shape CWE-22, regular `.nxu` file, size cap,
+/// full signature and base-binding verification CWE-345) before an overlay exists.
+async fn verified_update_overlay(
+    state: &Arc<RuntimeAppState>,
+    model: &str,
+    job_id: Option<&str>,
+    path: Option<&str>,
+) -> std::result::Result<(Arc<NexusEngine>, crate::lora_overlay::LoraOverlay), String> {
+    let model_path = resolve_nexus_model(&state.models_dir, model)?;
+    if Path::new(model.trim()).is_absolute() {
+        return Err("name a model in the models folder".into());
+    }
+    let update = match (job_id, path) {
+        (Some(id), None) => job_update_file(&state.models_dir, id.trim())?,
+        (None, Some(p)) => crate::native_io::validate_input_file(p, "nxu", crate::nxu::DEFAULT_MAX_UPDATE_BYTES)?,
+        _ => return Err("give a job_id or a path".into()),
+    };
+    let engine = state
+        .get_or_load_engine(model)
+        .await
+        .map_err(|_| "the model could not be loaded".to_string())?;
+    let eng = Arc::clone(&engine);
+    let overlay = tokio::task::spawn_blocking(move || -> std::result::Result<_, String> {
+        use crate::lora_overlay::{file_sha256, LoraOverlay, NexusBase};
+        use crate::nxu;
+        let policy = nxu::VerifyPolicy::at(nxu::unix_now());
+        let bytes = nxu::read_update_file(&update, policy.max_update_bytes).map_err(|r| r.code().to_string())?;
+        let base = NexusBase::new(eng.file(), file_sha256(&model_path).map_err(|_| "the model could not be read".to_string())?);
+        LoraOverlay::from_nxu(&bytes, &base, &policy).map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|_| "the adapter could not be read".to_string())??;
+    Ok((engine, overlay))
+}
+
+/// `POST /v1/nexus/adapters/library` body: add a verified update to a model's adapter library.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct LibraryAddRequest {
+    pub model: String,
+    #[serde(default)]
+    pub job_id: Option<String>,
+    #[serde(default)]
+    pub path: Option<String>,
+}
+
+/// `POST /v1/nexus/adapters/library`: verify a `.nxu` against the model and add it to the model's adapter library,
+/// so chat requests can choose it with `nexus_adapter` (RCR-5 part 2). Does not change other requests. Management.
+pub(super) async fn handle_adapter_library_post(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<LibraryAddRequest>,
+) -> Response {
+    let refuse = |msg: String| {
+        (StatusCode::UNPROCESSABLE_ENTITY, Json(serde_json::json!({ "error": format!("the adapter was refused: {msg}") })))
+            .into_response()
+    };
+    let (engine, overlay) =
+        match verified_update_overlay(&state, &req.model, req.job_id.as_deref(), req.path.as_deref()).await {
+            Ok(v) => v,
+            Err(e) => return refuse(e),
+        };
+    let (projections, bytes) = (overlay.len(), overlay.bytes());
+    match engine.register_library_adapter(overlay) {
+        Ok(id) => Json(serde_json::json!({
+            "ok": true, "model": req.model, "update_id": id, "projections": projections, "bytes": bytes
+        }))
+        .into_response(),
+        Err(e) => refuse(e.to_string()),
+    }
+}
+
+/// `POST /v1/nexus/adapters/library/remove` body.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct LibraryRemoveRequest {
+    pub model: String,
+    pub update_id: String,
+}
+
+/// `POST /v1/nexus/adapters/library/remove`: take an adapter out of a loaded model's library. Requests already
+/// running with it finish with it. Management route.
+pub(super) async fn handle_adapter_library_remove(
+    State(state): State<Arc<RuntimeAppState>>,
+    Json(req): Json<LibraryRemoveRequest>,
+) -> Response {
+    let engine = state.engines.read().await.get(req.model.trim()).cloned();
+    let removed = engine.is_some_and(|e| e.remove_library_adapter(req.update_id.trim()));
+    Json(serde_json::json!({ "ok": removed, "model": req.model, "update_id": req.update_id })).into_response()
+}
+
+/// `GET /v1/nexus/adapters/library`: each loaded model's library adapters with their sizes. Management route.
+pub(super) async fn handle_adapter_library_get(State(state): State<Arc<RuntimeAppState>>) -> Json<serde_json::Value> {
+    let guard = state.engines.read().await;
+    let mut models: Vec<serde_json::Value> = guard
+        .iter()
+        .map(|(name, e)| {
+            let ads: Vec<_> = e
+                .library_adapters()
+                .into_iter()
+                .map(|(id, n, b)| serde_json::json!({ "update_id": id, "projections": n, "bytes": b }))
+                .collect();
+            let total: usize = e.library_adapters().iter().map(|a| a.2).sum();
+            serde_json::json!({ "model": name, "adapters": ads, "bytes": total })
+        })
+        .collect();
+    models.sort_by(|a, b| a["model"].as_str().cmp(&b["model"].as_str()));
+    Json(serde_json::json!({ "models": models }))
+}
+
 /// `POST /v1/nexus/updates/inspect` body.
 #[derive(Debug, Deserialize)]
 pub(super) struct UpdateInspectRequest {

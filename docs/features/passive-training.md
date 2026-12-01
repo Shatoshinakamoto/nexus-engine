@@ -19,7 +19,8 @@ real request stops a running job (NT-03b).
 
 **Not yet:** the desktop Training card
 (NT-09), LLM training (NT-07: today only the native small-MLP LoRA job exists, `kind: mlp_lora`), serving with a kept
-generation applied, and differential privacy (NT-06).
+generation applied. Differential privacy (NT-06) is available per model: see
+[`differential-privacy.md`](differential-privacy.md).
 
 ## 2. How it works
 

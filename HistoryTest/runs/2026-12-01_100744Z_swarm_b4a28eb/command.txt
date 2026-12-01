@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash /tmp/claude-0/-home-user/53c59253-8b02-52d6-8667-561ab8470ad9/scratchpad/stuns-smoke.sh

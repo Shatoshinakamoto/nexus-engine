@@ -1,0 +1,11 @@
+id: 2026-12-01_101327Z_dp_04453c8
+verdict: fail
+verdict_reason: The command ended with exit code 101.
+passed: 33
+failed: 1
+skipped: 0
+count_unit: tests
+exit_code: 101
+duration_s: 152.1
+commit: 04453c88
+machine: cloud

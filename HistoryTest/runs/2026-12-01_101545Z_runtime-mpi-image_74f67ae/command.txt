@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+env NEXUS_REAL_VISION_MODEL=[REDACTED:hostname]/visionmodels/gemma3-4b-q8.nexus cargo test --release -p nexus-runtime --test mpi_inject_image -- --nocapture

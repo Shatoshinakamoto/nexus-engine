@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "70b3dccc08491180561c3bb66dae6873102d1206274694059bb628687b9015ed",
+   "size": 1744
+  },
+  "command.txt": {
+   "sha256": "f137f97febc47cd508f52c58395482bb3204e488b48a2065dd7693493241d3e9",
+   "size": 101
+  },
+  "environment.md": {
+   "sha256": "2eeb24a53333ac9de5fe8ab579c55697adff3e4e7de10f0c410e2bc27d3f596f",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "026689eb562273a5cef3ffcf9562bf02c3796cec24f2393237ae38f119e03dc4",
+   "size": 87406
+  },
+  "results/summary.txt": {
+   "sha256": "c69aa51c5e5198035b08bc86db76a3f4a9c14d7c7ed5c7125f4d71c82d785ec9",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "361ca1d896269cd1b72f325bc502a8f485d168ba470a23346460fab51b808cc7",
+  "run_id": "2026-12-01_101714Z_runtime-cube_de9d944"
+ },
+ "run": {
+  "area": "runtime-cube",
+  "branch_or_pr": "claude/project-thread-60hfpv",
+  "collected_utc": "",
+  "commit": "3eebedb9dbdd5b7158695fbc02a433256db25499",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T10:27:40Z",
+  "dirty": true,
+  "duration_s": 386.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_102740Z_runtime-cube_3eebedb",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1028,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 33
+   }
+  },
+  "requested_by": "Claude",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RCR-3 part 2: layer-range embedding blocks, full runtime suite",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
