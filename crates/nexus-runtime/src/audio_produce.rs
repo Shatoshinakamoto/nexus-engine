@@ -146,6 +146,8 @@ async fn run(
     let (prompt, secs, temp, top_k) = (req.prompt.clone(), req.seconds, req.temperature, req.top_k);
     let (samples, model_sha) =
         tokio::task::spawn_blocking(move || -> Result<(Vec<i16>, String), String> {
+            // OGEC-7: marks the engine in use now and when this request ends (idle release timer).
+            let _in_use = st.generator_use.touch_guard(crate::ogec_lazy::Kind::Music);
             let mut slot = st
                 .audio_engine
                 .lock()
@@ -268,6 +270,8 @@ pub async fn produce_audio_stream(
         let (prompt, secs, temp, top_k) = (req.prompt.clone(), req.seconds, req.temperature, req.top_k);
         let mb = mailbox.clone();
         let res = tokio::task::spawn_blocking(move || -> Result<Option<(Vec<i16>, String, mg::StreamReport)>, String> {
+            // OGEC-7: marks the engine in use now and when this request ends (idle release timer).
+            let _in_use = st2.generator_use.touch_guard(crate::ogec_lazy::Kind::Music);
             let mut slot = st2
                 .audio_engine
                 .lock()

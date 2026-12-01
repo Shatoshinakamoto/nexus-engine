@@ -246,6 +246,9 @@ pub struct RuntimeAppState {
     /// OGEC-6: the native text-to-speech engine (Parler-TTS tiny), loaded on
     /// first use; one synthesis at a time (CWE-400).
     pub speech_engine: std::sync::Mutex<Option<crate::ogec_tts::ParlerTts>>,
+    /// OGEC-7: last-use times of the four generator slots above; the idle /
+    /// memory-pressure release loop (`ogec_lazy::run_loop`) reads them.
+    pub generator_use: crate::ogec_lazy::UseClock,
     /// The recorded review of each production tool (`UNX-SEC-19`); a tool
     /// is offered only after one review exists.
     pub tool_reviews: RwLock<crate::tool_review::ToolReviewRegistry>,
@@ -449,6 +452,7 @@ impl RuntimeAppState {
             image_sd2_engine: std::sync::Mutex::new(None),
             audio_engine: std::sync::Mutex::new(None),
             speech_engine: std::sync::Mutex::new(None),
+            generator_use: crate::ogec_lazy::UseClock::new(),
             tool_reviews: RwLock::new(crate::tool_review::ToolReviewRegistry::default()),
             modification_records: RwLock::new(
                 crate::modification_record::ModificationRecordStore::default(),
@@ -949,6 +953,8 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/nexus/models/convert",
     "/v1/nexus/media/",
     "/v1/nexus/memory/",
+    // SECURITY: OGEC-7 generator status shows free memory and usage times; owner's app only (CWE-200).
+    "/v1/nexus/generators",
     "/v1/nexus/adapters/",
     "/v1/nexus/tools/",
     "/v1/nexus/metadata/",
@@ -1646,6 +1652,8 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/audio/generate/stream",
             post(handle_audio_generate_stream_post),
         )
+        // OGEC-7: which generator engines are loaded, idle times, releases, policy.
+        .route("/v1/nexus/generators", get(handle_generators_get))
         // OGEC-6: native speech, answered as NDJSON chunks while generating.
         .route(
             "/v1/nexus/speech/generate/stream",
@@ -2146,6 +2154,8 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
     // NT-03b: the passive training loop (does nothing until a model is enabled
     // in passive-training.json; NEXUS_PASSIVE_SCHEDULER=0 turns it off).
     tokio::spawn(crate::passive_scheduler::run_loop(Arc::clone(&state)));
+    // OGEC-7: releases idle generator engines (NEXUS_GEN_IDLE_SECS, NEXUS_GEN_FREE_FLOOR_MB; 0 turns a rule off).
+    tokio::spawn(crate::ogec_lazy::run_loop(Arc::clone(&state)));
     // SWM-9: the peer swarm (does nothing until the user turns it on with consent; NEXUS_SWARM_NETWORK=0 keeps it
     // off whatever the settings say).
     tokio::spawn(crate::swarm_node::run_loop(config.models_dir.clone()));
@@ -6956,6 +6966,20 @@ async fn handle_video_contract_get(
 
 /// `GET /v1/nexus/audio/contract` (`UNX-RUN-10`): the audio-generation
 /// contract (the audio tasks only).
+/// `GET /v1/nexus/generators` (OGEC-7): loaded / idle / released state of the
+/// image, music and speech engines and the release policy. Read-only; needs the
+/// management token like the memory routes (CWE-200). Never blocks on a busy engine.
+async fn handle_generators_get(
+    State(state): State<Arc<RuntimeAppState>>,
+) -> Json<serde_json::Value> {
+    let st = Arc::clone(&state);
+    // The memory probe reads /proc; keep it off the async workers.
+    match tokio::task::spawn_blocking(move || crate::ogec_lazy::status_json(&st)).await {
+        Ok(v) => Json(v),
+        Err(_) => Json(serde_json::json!({"error": "status-unavailable"})),
+    }
+}
+
 async fn handle_audio_contract_get(
     State(state): State<Arc<RuntimeAppState>>,
 ) -> Json<serde_json::Value> {

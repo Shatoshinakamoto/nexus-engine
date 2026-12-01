@@ -382,6 +382,8 @@ async fn run(
         match backend {
             Backend::Turbo(dir) => {
                 let steps = req_steps.unwrap_or(1);
+                // OGEC-7: marks the engine in use now and when this request ends (idle release timer).
+                let _in_use = st.generator_use.touch_guard(crate::ogec_lazy::Kind::ImageTurbo);
                 let mut slot = st
                     .image_engine
                     .lock()
@@ -401,6 +403,8 @@ async fn run(
                 if init_px.is_some() {
                     return Err("image-to-image-unsupported-by-multistep-backend".into());
                 }
+                // OGEC-7: marks the engine in use now and when this request ends (idle release timer).
+                let _in_use = st.generator_use.touch_guard(crate::ogec_lazy::Kind::ImageMultiStep);
                 let mut slot = st
                     .image_sd2_engine
                     .lock()

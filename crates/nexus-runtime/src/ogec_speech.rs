@@ -208,6 +208,10 @@ fn run_engine(
     cancel: Option<Arc<std::sync::atomic::AtomicBool>>,
 ) -> Result<(Vec<i16>, String, StreamReport), String> {
     use crate::media_inject::EditKind;
+    // OGEC-7: marks the engine in use now and when this request ends (idle release timer).
+    let _in_use = state
+        .generator_use
+        .touch_guard(crate::ogec_lazy::Kind::Speech);
     let mut slot = state
         .speech_engine
         .lock()

@@ -572,7 +572,7 @@ fn probe_ram_macos() -> Option<(u64, u64)> {
 /// Probes `(total_ram_bytes, available_ram_bytes)`: Linux `/proc/meminfo`, Windows `GlobalMemoryStatusEx`, macOS
 /// `sysctl`/`vm_stat`; a conservative fallback only when the platform probe fails. (Before, Windows and macOS always
 /// got the 4 GiB fallback, so every tier showed "Fits: No" on a 96 GiB PC.)
-fn probe_system_ram() -> (u64, u64) {
+pub(crate) fn probe_system_ram() -> (u64, u64) {
     #[cfg(windows)]
     if let Some(r) = probe_ram_windows() {
         return r;
