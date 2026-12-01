@@ -402,6 +402,9 @@ pub struct LoraTrainer<'e> {
     opt: AdamW,
     steps: u64,
     rows: u64,
+    /// NNS-1d: activation sparsity applied in dense FFN layers, `(in_keep, down_keep)`, so the adapter learns to work
+    /// with the Neuro-Synaptic gate on. `None` (the default) trains the dense model.
+    ffn_sparsity: Option<(f32, f32)>,
 }
 
 /// Why a model cannot be trained here, or `Ok` when it can (checked before any weight is read).
@@ -626,6 +629,7 @@ impl<'e> LoraTrainer<'e> {
             opt,
             steps: 0,
             rows: 0,
+            ffn_sparsity: None,
         };
         if mode == TrainMode::Resident {
             let mut layers = Vec::with_capacity(m.layers.len());
@@ -990,10 +994,43 @@ impl<'e> LoraTrainer<'e> {
                 _ => "down_proj",
             }
         };
+        // NNS-1d: dense FFN layers only (the engine's gate does not touch shared experts either).
+        let sparsity = if prefix.is_empty() { self.ffn_sparsity } else { None };
+        let n_in;
+        let n = match sparsity {
+            Some((in_keep, _)) if in_keep < 1.0 => {
+                n_in = apply_top_mask(n, in_keep)?;
+                &n_in
+            }
+            _ => n,
+        };
         let gate = self.proj(lw, role("gate"), n)?;
         let up = self.proj(lw, role("up"), n)?;
         let act = if gelu { gate.gelu().map_err(ce)? } else { silu(&gate)? };
-        self.proj(lw, role("down"), &(act * up).map_err(ce)?)
+        let mid = (act * up).map_err(ce)?;
+        let mid = match sparsity {
+            Some((_, down_keep)) if down_keep < 1.0 => apply_top_mask(&mid, down_keep)?,
+            _ => mid,
+        };
+        self.proj(lw, role("down"), &mid)
+    }
+
+    /// Turns on activation sparsity in the dense FFN layers for training (NNS-1d): the normalised FFN input keeps its
+    /// `in_keep` largest-magnitude entries per token and the SwiGLU / GeGLU intermediate its `down_keep` largest, the
+    /// same rule as the engine's `sffn` gate (`neuro_gate::sparsify_top`). Gradients flow through the kept entries.
+    /// `None` turns it off.
+    ///
+    /// # Errors
+    /// A keep outside `neuro_gate::MIN_KEEP..=1` or not finite (CWE-20, NNS-SR-2).
+    pub fn set_ffn_sparsity(&mut self, keeps: Option<(f32, f32)>) -> Result<()> {
+        if let Some((a, b)) = keeps {
+            let ok = |k: f32| k.is_finite() && (crate::neuro_gate::MIN_KEEP..=1.0).contains(&k);
+            if !ok(a) || !ok(b) {
+                return Err(RuntimeError::InvalidInput("FFN sparsity keeps must be in 0.05..=1".into()));
+            }
+        }
+        self.ffn_sparsity = keeps;
+        Ok(())
     }
 
     /// DeepSeek MoE FFN on the normed input `n` `[T, hidden]` (llama.cpp `build_moe_ffn`, Hugging Face `DeepseekV2MoE`):
@@ -1412,6 +1449,70 @@ impl<'e> LoraTrainer<'e> {
         Ok(value)
     }
 
+    /// One optimiser step of distillation (NNS-1d): the loss is the cross-entropy between a teacher's next-token
+    /// distribution, given as its top-`k` token ids and probabilities per position (renormalised by the caller), and
+    /// this model's prediction at the same positions. Returns the loss before the step. Resident mode only.
+    ///
+    /// Distilling from the dense model teaches the sparse model to behave like it, with far more signal per token than
+    /// the sampled next token alone, so small training sets overfit less.
+    ///
+    /// # Errors
+    /// Swept mode, an empty sequence, a teacher row count other than `ids.len()`, rows of different widths, an id
+    /// outside the vocabulary, a non-finite or negative probability, or a non-finite loss.
+    ///
+    /// # Security
+    /// Every teacher value is checked before it enters the graph (CWE-20, CWE-754); a non-finite loss stops the step.
+    pub fn step_distill(&mut self, ids: &[u32], teacher: &[(Vec<u32>, Vec<f32>)]) -> Result<f64> {
+        if self.mode != TrainMode::Resident {
+            return Err(RuntimeError::InvalidInput("distillation needs the resident trainer".into()));
+        }
+        if ids.is_empty() || teacher.len() != ids.len() {
+            return Err(RuntimeError::InvalidInput("teacher rows must match the sequence".into()));
+        }
+        if self.steps as usize >= MAX_TRAIN_STEPS {
+            return Err(RuntimeError::Security("training step limit reached".into()));
+        }
+        let k = teacher[0].0.len();
+        let vocab = self.engine.manifest().architecture.vocab_size;
+        if k == 0 || k > 1024 {
+            return Err(RuntimeError::InvalidInput("teacher width must be 1..=1024".into()));
+        }
+        let (mut idx, mut prob) = (Vec::with_capacity(ids.len() * k), Vec::with_capacity(ids.len() * k));
+        for (ti, tp) in teacher {
+            if ti.len() != k || tp.len() != k {
+                return Err(RuntimeError::InvalidInput("teacher rows must all have the same width".into()));
+            }
+            for (&i, &p) in ti.iter().zip(tp) {
+                if i as usize >= vocab || !p.is_finite() || p < 0.0 {
+                    return Err(RuntimeError::InvalidInput("teacher row has an invalid id or probability".into()));
+                }
+                idx.push(i);
+                prob.push(p);
+            }
+        }
+        let t = ids.len();
+        let dt = self.cfg.dtype;
+        let logits = self.logits(ids)?;
+        let logp = candle_nn::ops::log_softmax(&logits, D::Minus1).map_err(ce)?;
+        let idx = Tensor::from_vec(idx, (t, k), &Device::Cpu).map_err(ce)?;
+        let prob = Tensor::from_vec(prob, (t, k), &Device::Cpu).and_then(|p| p.to_dtype(dt)).map_err(ce)?;
+        let picked = logp.contiguous().and_then(|l| l.gather(&idx, 1)).map_err(ce)?;
+        let loss = (picked * prob)
+            .and_then(|x| x.sum_all())
+            .and_then(|x| x.neg())
+            .and_then(|x| x / t as f64)
+            .map_err(ce)?;
+        let value = scalar(&loss)?;
+        // SECURITY: a non-finite loss would write NaN into every adapter weight (CWE-754).
+        if !value.is_finite() {
+            return Err(RuntimeError::Format("training loss is not finite; step refused".into()));
+        }
+        self.opt.backward_step(&loss).map_err(ce)?;
+        self.steps += 1;
+        self.rows += 1;
+        Ok(value)
+    }
+
     /// Gradient of the loss of `ex` with respect to one adapter matrix (`b == true` for B), as f64 values, computed
     /// the way the trainer's mode computes it. Used by the gradient checks.
     pub fn adapter_gradient(&self, target: &str, b: bool, ex: &TrainExample) -> Result<Vec<f64>> {
@@ -1518,6 +1619,28 @@ fn load_tensor(engine: &NexusEngine, dt: DType, name: &str, shape: &[usize]) -> 
         return Err(RuntimeError::Format(format!("tensor '{name}' holds non-finite values")));
     }
     Tensor::from_vec(v, shape, &Device::Cpu).and_then(|t| t.to_dtype(dt)).map_err(ce)
+}
+
+/// Multiplies `x` `[T, n]` by a constant 0/1 mask that keeps, in each row, the entries whose magnitude is at least
+/// the `ceil(keep * n)`-th largest (exactly the cut `neuro_gate::sparsify_top` uses, ties kept). The mask is computed
+/// on detached values, so the selection is not differentiated (straight-through for the kept entries).
+fn apply_top_mask(x: &Tensor, keep: f32) -> Result<Tensor> {
+    let (t, n) = x.dims2().map_err(ce)?;
+    let rows = x.to_dtype(DType::F32).and_then(|v| v.to_vec2::<f32>()).map_err(ce)?;
+    let k = ((keep * n as f32).ceil() as usize).clamp(1, n.max(1));
+    let mut mask = Vec::with_capacity(t * n);
+    for row in &rows {
+        if k >= n {
+            mask.extend(std::iter::repeat(1.0f32).take(n));
+            continue;
+        }
+        let mut mags: Vec<f32> = row.iter().map(|v| v.abs()).collect();
+        let (_, cut, _) = mags.select_nth_unstable_by(n - k, |a, b| a.total_cmp(b));
+        let cut = *cut;
+        mask.extend(row.iter().map(|v| if v.abs() < cut { 0.0 } else { 1.0 }));
+    }
+    let m = Tensor::from_vec(mask, (t, n), &Device::Cpu).and_then(|m| m.to_dtype(x.dtype())).map_err(ce)?;
+    (x * m).map_err(ce)
 }
 
 /// `silu(x) = x / (1 + e^-x)`, written with differentiable primitives.
