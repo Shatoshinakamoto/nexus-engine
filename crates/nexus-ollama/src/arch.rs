@@ -186,6 +186,68 @@ pub struct ArchVariant {
     /// MoE routing when it is not "softmax, top-k, renormalise" (NRT-3: DeepSeek). `None` keeps the default.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub moe_routing: Option<MoeRouting>,
+    /// The attention query projection also yields a per-head output gate (Qwen3.5 / Qwen3-Next full-attention layers):
+    /// `q_proj` rows are `[q_h | gate_h]` per head, and the attention output is multiplied by `sigmoid(gate)` before
+    /// `o_proj`.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub attn_output_gate: bool,
+    /// Gated DeltaNet linear-attention geometry (Qwen3.5, llama.cpp `qwen35` / `qwen35moe`). `None` without such layers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gated_delta: Option<GatedDeltaSpec>,
+    /// Multiplies the shared expert's output by `sigmoid(w . x)` with the layer's `shared.gate_inp` vector
+    /// (Qwen2-MoE / Qwen3.5-MoE `shared_expert_gate`). Read per layer from the tensor, so only documented here.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub shared_expert_gated: bool,
+}
+
+/// Geometry of a Gated DeltaNet layer (Yang, Kautz, Hatamizadeh 2024, "Gated Delta Networks"; Qwen3-Next / Qwen3.5).
+///
+/// One layer projects the normed input into `q, k, v` (through a depthwise causal conv of `conv_kernel` taps and
+/// SiLU), a gate `z`, and per value head `beta` (write strength) and `alpha` (decay). Each value head keeps a
+/// `head_k_dim x head_v_dim` state matrix `S` updated by the delta rule
+/// `S = exp(g) S; S += k (beta (v - S^T k))^T; o = S^T q` with L2-normalised `q`, `k` and `q` scaled by
+/// `1 / sqrt(head_k_dim)`, then `o` passes an RMS norm gated by `SiLU(z)`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct GatedDeltaSpec {
+    /// Key (and query) heads (`ssm.group_count`).
+    pub k_heads: usize,
+    /// Value heads (`ssm.time_step_rank`); a multiple of `k_heads`.
+    pub v_heads: usize,
+    /// Size of each key / query head (`ssm.state_size`).
+    pub head_k_dim: usize,
+    /// Size of each value head (`ssm.inner_size / v_heads`).
+    pub head_v_dim: usize,
+    /// Causal convolution taps (`ssm.conv_kernel`).
+    pub conv_kernel: usize,
+    /// `true` when value head `j` uses key head `j % k_heads` (llama.cpp's tiled order for `qwen35*`); `false` for
+    /// the grouped order `j / (v_heads / k_heads)` of the original checkpoints.
+    pub v_tiled: bool,
+}
+
+impl GatedDeltaSpec {
+    /// Channels of the convolved `q | k | v` vector.
+    pub fn conv_dim(&self) -> usize {
+        2 * self.k_heads * self.head_k_dim + self.v_heads * self.head_v_dim
+    }
+
+    /// Size of the value / output vector (`v_heads * head_v_dim`).
+    pub fn value_dim(&self) -> usize {
+        self.v_heads * self.head_v_dim
+    }
+
+    /// `true` when every size is non-zero, bounded, and the heads divide evenly (checked at conversion and load).
+    ///
+    /// # Security
+    /// Bounds keep the state allocation `v_heads * head_k_dim * head_v_dim` small and overflow-free (CWE-190,
+    /// CWE-400); a geometry that fails is refused instead of guessed (CWE-754).
+    pub fn is_valid(&self) -> bool {
+        (1..=256).contains(&self.k_heads)
+            && (1..=512).contains(&self.v_heads)
+            && self.v_heads % self.k_heads == 0
+            && (1..=1024).contains(&self.head_k_dim)
+            && (1..=1024).contains(&self.head_v_dim)
+            && (2..=16).contains(&self.conv_kernel)
+    }
 }
 
 /// Geometry of multi-head latent attention (DeepSeek-V2 paper, section 2.1; llama.cpp `build_deepseek2`).
@@ -407,6 +469,9 @@ pub enum LayerKind {
     /// pre-norm, followed by the layer's own FFN when it has one: dense SwiGLU, or MoE with an optional shared
     /// expert (Granite 4 hybrid; mock audit MA-25).
     Mamba2,
+    /// Gated DeltaNet linear attention ([`GatedDeltaSpec`]) behind the `attn_norm` pre-norm, then the layer's FFN
+    /// (dense SwiGLU, or MoE with a gated shared expert) behind `ffn_norm` (Qwen3.5; llama.cpp `qwen35`).
+    GatedDeltaNet,
 }
 
 /// Declarative per-layer execution descriptor referencing canonical `.nexus` tensor names.
@@ -670,6 +735,16 @@ fn map_gguf_layer_tail(idx: usize, tail: &str) -> Option<(String, String)> {
             "down_proj".into(),
         )),
         "ffn_gate_inp.weight" => Some((format!("layers.{idx}.moe.router.weight"), "router".into())),
+        // Qwen2-MoE / Qwen3.5-MoE shared-expert gate: one vector, `sigmoid(w . x)` scales the shared expert.
+        "ffn_gate_inp_shexp.weight" => Some((format!("layers.{idx}.moe.shared.gate_inp"), "shared.gate_inp".into())),
+        // Gated DeltaNet (Qwen3.5), separate-tensor layout: output gate `z`, write strength `beta`, decay `alpha`.
+        "attn_gate.weight" => Some((format!("layers.{idx}.gdn.in_proj_z.weight"), "gdn_z".into())),
+        "ssm_beta.weight" => Some((format!("layers.{idx}.gdn.in_proj_b.weight"), "gdn_beta".into())),
+        "ssm_alpha.weight" => Some((format!("layers.{idx}.gdn.in_proj_a.weight"), "gdn_alpha".into())),
+        // Fused Gated DeltaNet inputs: split into the parts above by the compiler (`fused_parts`); named here so the
+        // unmapped-tensor guard knows them.
+        "attn_qkv_gate.weight" => Some((format!("layers.{idx}.gdn.in_proj_qkvz.weight"), "gdn_qkvz".into())),
+        "ssm_beta_alpha.weight" => Some((format!("layers.{idx}.gdn.in_proj_ba.weight"), "gdn_ba".into())),
         // Dense MLP biases (Granite Code, an IBM `llama` GGUF with biased projections): added after each projection.
         "ffn_gate.bias" => Some((format!("layers.{idx}.mlp.gate_proj.bias"), "gate_bias".into())),
         "ffn_up.bias" => Some((format!("layers.{idx}.mlp.up_proj.bias"), "up_bias".into())),
@@ -870,6 +945,7 @@ fn build_layers_from_roles(
     ssm_d_state: Option<usize>,
     ssm_dt_rank: Option<usize>,
     mamba2: bool,
+    gated_delta: bool,
 ) -> (Vec<LayerDescriptor>, ModelArchitectureKind) {
     let mut layers = Vec::with_capacity(layer_maps.len());
     let mut has_attn = false;
@@ -883,7 +959,25 @@ fn build_layers_from_roles(
         let is_moe =
             tensors.contains_key("router") || tensors.keys().any(|k| k.starts_with("expert."));
 
-        if is_ssm && mamba2 {
+        if gated_delta && tensors.contains_key("gdn_qkv") {
+            // Gated DeltaNet (Qwen3.5): `attn_norm` pre-norm, the DeltaNet mixer, then `ffn_norm` and the FFN.
+            has_ssm = true;
+            if is_moe {
+                has_moe = true;
+            }
+            let n_exp = is_moe.then_some(default_num_experts).flatten();
+            layers.push(LayerDescriptor {
+                index,
+                kind: LayerKind::GatedDeltaNet,
+                tensors,
+                num_experts: n_exp,
+                top_k: n_exp.and(default_top_k),
+                ssm_d_inner: None,
+                ssm_d_conv: None,
+                ssm_d_state: None,
+                ssm_dt_rank: None,
+            });
+        } else if is_ssm && mamba2 {
             // Mamba-2 keeps `attn_norm` as its pre-norm: `ssm_norm` is the inner grouped norm after the gate.
             has_ssm = true;
             let n_exp = is_moe.then_some(default_num_experts).flatten();
@@ -1068,7 +1162,45 @@ fn gguf_rope_interleaved(family: &str) -> bool {
             | "gemma4"
             | "phi3"
             | "gpt-oss"
+            // Qwen3.5: llama.cpp IMROPE; with one position per text token every section sees the same position, so
+            // it is NeoX pairing over `rope.dimension_count` (the first 64 of 256 head dims).
+            | "qwen35"
+            | "qwen35moe"
     )
+}
+
+/// The block index of a `blk.N.*` GGUF tensor name.
+pub(crate) fn gguf_block_index(name: &str) -> Option<usize> {
+    name.strip_prefix("blk.")?.split('.').next()?.parse().ok()
+}
+
+/// The number of blocks in the forward graph: `block_count` minus the multi-token-prediction blocks
+/// (`nextn_predict_layers`) that follow the main stack. `None` when `block_count` is missing.
+pub(crate) fn gguf_main_layers(gguf: &GgufFile) -> Option<usize> {
+    let family = gguf.architecture().unwrap_or("llama").to_lowercase();
+    let u = |suffix: &str| gguf.get_meta(&format!("{family}.{suffix}")).and_then(|v| v.as_usize());
+    Some(u("block_count")?.saturating_sub(u("nextn_predict_layers").unwrap_or(0)))
+}
+
+/// The Gated DeltaNet geometry of a `qwen35` / `qwen35moe` GGUF, or `None` when the `ssm.*` keys are missing or out of
+/// range (the caller then refuses the file).
+///
+/// # Security
+/// Every value is bounds-checked by [`GatedDeltaSpec::is_valid`] before it sizes an allocation (CWE-190, CWE-400).
+pub(crate) fn gguf_gated_delta(gguf: &GgufFile, family: &str) -> Option<GatedDeltaSpec> {
+    let u = |suffix: &str| gguf.get_meta(&format!("{family}.{suffix}")).and_then(|v| v.as_usize());
+    let v_heads = u("ssm.time_step_rank")?;
+    let inner = u("ssm.inner_size")?;
+    let spec = GatedDeltaSpec {
+        k_heads: u("ssm.group_count")?,
+        v_heads,
+        head_k_dim: u("ssm.state_size")?,
+        head_v_dim: inner.checked_div(v_heads).filter(|d| d * v_heads == inner)?,
+        conv_kernel: u("ssm.conv_kernel")?,
+        // llama.cpp's converter reorders value heads into the tiled order for every `qwen35*` file it writes.
+        v_tiled: true,
+    };
+    spec.is_valid().then_some(spec)
 }
 
 /// Tensors the native `.nexus` graph has no operator for (`RRB-W2-06`).
@@ -1106,6 +1238,9 @@ pub(crate) struct FusedGeometry {
     pub ff: usize,
     /// The family stores gate and up as one `ffn_up` of `2 * ff` rows (Phi-3/4: gate first, then up).
     pub split_gate_up: bool,
+    /// Gated DeltaNet `(conv_dim, value_dim, v_heads)` for `qwen35*` files: splits `attn_qkv_gate` and
+    /// `ssm_beta_alpha`, and names a `conv_dim`-row `attn_qkv` as the DeltaNet input instead of Q/K/V.
+    pub gdn: Option<(usize, usize, usize)>,
 }
 
 /// One output slice of a fused source tensor: rows `row_start .. row_start + rows` become `canon` with `role`.
@@ -1140,6 +1275,8 @@ pub(crate) fn fused_geometry_gguf(gguf: &GgufFile) -> Option<FusedGeometry> {
         ff,
         // Phi-3/4 and GLM-4 store gate and up as one `ffn_up` of `2 * ff` rows, gate first (llama.cpp swiglu order).
         split_gate_up: matches!(family.as_str(), "phi3" | "glm4") && !has_gate && ff > 0,
+        gdn: if matches!(family.as_str(), "qwen35" | "qwen35moe") { gguf_gated_delta(gguf, &family) } else { None }
+            .map(|g| (g.conv_dim(), g.value_dim(), g.v_heads)),
     })
 }
 
@@ -1175,6 +1312,44 @@ pub(crate) fn fused_parts(
         row_start,
         rows,
     };
+    // Gated DeltaNet (Qwen3.5): the fused input projections are split at the boundaries the converter concatenated
+    // them on (llama.cpp `_merge_shared_input`: `[qkv | z]` and `[beta | alpha]`, both along the output rows).
+    if let Some((conv, value, nv)) = geometry.and_then(|g| g.gdn) {
+        let two_d = shape.len() == 2;
+        match tail {
+            "attn_qkv_gate.weight" => {
+                // SECURITY: the rows must be exactly conv + value, else refuse (CWE-20, CWE-754).
+                if !two_d || rows != conv + value {
+                    return fmt_err(format!(
+                        "fused DeltaNet input '{raw}' has shape {shape:?}; the declared heads need {} rows",
+                        conv + value
+                    ));
+                }
+                return Ok(Some(vec![
+                    part("gdn.in_proj_qkv.weight", "gdn_qkv", 0, conv),
+                    part("gdn.in_proj_z.weight", "gdn_z", conv, value),
+                ]));
+            }
+            "ssm_beta_alpha.weight" => {
+                if !two_d || rows != 2 * nv {
+                    return fmt_err(format!(
+                        "fused DeltaNet beta/alpha '{raw}' has shape {shape:?}; {} value heads need {} rows",
+                        nv,
+                        2 * nv
+                    ));
+                }
+                return Ok(Some(vec![
+                    part("gdn.in_proj_b.weight", "gdn_beta", 0, nv),
+                    part("gdn.in_proj_a.weight", "gdn_alpha", nv, nv),
+                ]));
+            }
+            // The separate layout names the DeltaNet `q | k | v` input `attn_qkv` too: keep it whole.
+            "attn_qkv.weight" if two_d && rows == conv => {
+                return Ok(Some(vec![part("gdn.in_proj_qkv.weight", "gdn_qkv", 0, conv)]));
+            }
+            _ => {}
+        }
+    }
     match tail {
         "attn_qkv.weight" | "attn_qkv.bias" => {
             let g = geometry.ok_or_else(|| {
@@ -1379,6 +1554,15 @@ fn gguf_variant(
         }
         "mamba2" => {
             v.ssm_groups = Some(u("ssm.group_count").unwrap_or(1));
+        }
+        "qwen35" | "qwen35moe" => {
+            // Qwen3.5 (llama.cpp `build_qwen35`): Gated DeltaNet layers, and gated full-attention layers every
+            // `full_attention_interval` layers with Q/K norms and partial NeoX RoPE (`rope_dim` above).
+            v.attn_output_gate = true;
+            v.gated_delta = Some(gguf_gated_delta(gguf, family).ok_or_else(|| {
+                Error::Format(format!("'{family}' file has missing or out-of-range Gated DeltaNet (ssm.*) metadata"))
+            })?);
+            v.shared_expert_gated = gguf.tensors.iter().any(|t| t.name.ends_with(".ffn_gate_inp_shexp.weight"));
         }
         "deepseek2" => {
             // DeepSeek-V2/V3 (llama.cpp `build_deepseek2`, NRT-3): multi-head latent attention, YaRN RoPE on the rotary
@@ -1598,11 +1782,15 @@ fn refused_family_reason(gguf: &GgufFile, family: &str) -> Option<String> {
                     .into(),
             )
         }
-        "qwen35" | "qwen35moe" | "qwen3next" => {
-            return Some(format!(
-                "architecture '{family}' (Qwen3.5 / Qwen3-Next) uses Gated DeltaNet linear-attention layers \
-                 (ssm_alpha, ssm_beta, attn_gate), which the native graph does not implement yet"
-            ))
+        "qwen3next" => {
+            // Qwen3.5 (`qwen35`, `qwen35moe`) runs natively; Qwen3-Next files keep `in_proj_ba` in its per-key-head
+            // grouped order (`ssm_ba`), which is not split yet.
+            return Some(
+                "architecture 'qwen3next' (Qwen3-Next) stores its Gated DeltaNet beta/alpha in the grouped `ssm_ba` \
+                 layout, which the native graph does not read yet; Qwen3.5 / Qwen3.6 files (architecture 'qwen35' or \
+                 'qwen35moe') run natively"
+                    .into(),
+            )
         }
         "bert" | "nomic-bert" | "nomic-bert-moe" | "jina-bert-v2" | "jina-bert-v3" | "modern-bert" | "neo-bert"
         | "t5encoder" | "gemma-embedding" => {
@@ -1668,11 +1856,20 @@ pub fn classify_gguf(gguf: &GgufFile) -> Result<(ArchitectureConfig, Vec<LayerDe
     let mut inferred_ssm_d_state = None;
     let mut inferred_ssm_dt_rank = None;
     let num_experts = meta_usize("expert_count");
+    // Blocks after the main stack are multi-token-prediction heads (`nextn_predict_layers`, Qwen3.5 / GLM-4.5 MTP);
+    // they are left out of the forward graph.
+    let main_layers = meta_usize("block_count")
+        .map(|b| b.saturating_sub(meta_usize("nextn_predict_layers").unwrap_or(0)))
+        .unwrap_or(usize::MAX);
     let mut packed_role_count = 0usize;
     let mut packed_counts = BTreeMap::<usize, usize>::new();
 
     let geometry = fused_geometry_gguf(gguf);
     for t in &gguf.tensors {
+        // Multi-token-prediction (`nextn`) blocks are a draft head, not part of the forward pass: left out whole.
+        if gguf_block_index(&t.name).is_some_and(|i| i >= main_layers) {
+            continue;
+        }
         if let Some(why) = unsupported_tensor_reason(&t.name) {
             return Err(Error::Unsupported(format!(
                 "architecture '{family}' is not supported: {why}"
@@ -1754,7 +1951,13 @@ pub fn classify_gguf(gguf: &GgufFile) -> Result<(ArchitectureConfig, Vec<LayerDe
                 inferred_ssm_dt_rank = Some(t.row_major_shape[1]);
             }
             // gpt-oss names its pre-MoE norm `post_attention_norm` (llama.cpp feeds it to the MoE, not a sandwich norm).
-            let role = if family == "gpt-oss" && role == "post_attn_norm" { "ffn_norm".to_string() } else { role };
+            // gpt-oss and Qwen3.5 name their pre-FFN norm `post_attention_norm` (llama.cpp feeds it to the FFN).
+            let role = if matches!(family.as_str(), "gpt-oss" | "qwen35" | "qwen35moe") && role == "post_attn_norm" {
+                "ffn_norm".to_string()
+            } else {
+                role
+            };
+
             let roles = layer_maps.entry(idx).or_default();
             if role.starts_with("expert.") && roles.contains_key(&role) {
                 return fmt_err(format!(
@@ -1780,9 +1983,10 @@ pub fn classify_gguf(gguf: &GgufFile) -> Result<(ArchitectureConfig, Vec<LayerDe
         ssm_d_state,
         ssm_dt_rank,
         matches!(family.as_str(), "granitehybrid" | "mamba2"),
+        matches!(family.as_str(), "qwen35" | "qwen35moe"),
     );
 
-    let num_layers = meta_usize("block_count").unwrap_or_else(|| layers.len().max(1));
+    let num_layers = if main_layers != usize::MAX { main_layers } else { layers.len().max(1) };
     let hidden_size = meta_usize("embedding_length").unwrap_or(inferred_hidden);
     if hidden_size == 0 {
         return fmt_err("unable to determine model hidden_size from GGUF metadata or embeddings");
@@ -1954,6 +2158,7 @@ pub fn classify_safetensors(
         ssm_d_state,
         ssm_dt_rank,
         false,
+        false,
     );
 
     let family = cfg
@@ -2070,6 +2275,7 @@ mod packed_expert_tests {
             kv_rows: 1024,
             ff: 8192,
             split_gate_up: true,
+            gdn: None,
         };
         let qkv = fused_parts("blk.4.attn_qkv.weight", &[5120, 3072], Some(&g))
             .unwrap()

@@ -1,0 +1,11 @@
+id: 2026-12-01_145349Z_runtime-diffusion_632b2e8
+verdict: fail
+verdict_reason: The command ended with exit code 101.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 101
+duration_s: 217.8
+commit: 632b2e8f3d32a2bdba71fca53d4e86e2de254b12
+machine: cloud

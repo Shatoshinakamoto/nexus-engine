@@ -236,6 +236,8 @@ pub struct RuntimeAppState {
     /// The resident SD-Turbo pipeline (loaded on first use; the mutex also
     /// allows one generation at a time, CWE-400).
     pub image_engine: std::sync::Mutex<Option<crate::image_diffusion_candle::SdTurbo>>,
+    /// NRT-7: the multi-step SD 2 pipeline, loaded on first use (one generation at a time, CWE-400).
+    pub image_sd2_engine: std::sync::Mutex<Option<crate::image_diffusion_sd::SdPipeline>>,
     /// The MusicGen engine; loaded on first audio request, one run at a time.
     pub audio_engine: std::sync::Mutex<Option<crate::audio_musicgen_candle::MusicGen>>,
     /// OGEC-6: the native text-to-speech engine (Parler-TTS tiny), loaded on
@@ -441,6 +443,7 @@ impl RuntimeAppState {
             content_gate: RwLock::new(crate::media_safety_models::build_gate(&models_dir_pb)),
             asr_engines: RwLock::new(HashMap::new()),
             image_engine: std::sync::Mutex::new(None),
+            image_sd2_engine: std::sync::Mutex::new(None),
             audio_engine: std::sync::Mutex::new(None),
             speech_engine: std::sync::Mutex::new(None),
             tool_reviews: RwLock::new(crate::tool_review::ToolReviewRegistry::default()),
@@ -6557,9 +6560,13 @@ async fn handle_image_generate_post(
             prompt: req.prompt.clone().unwrap_or_default(),
             width: req.width.unwrap_or(512),
             height: req.height.unwrap_or(512),
-            steps: req.steps.unwrap_or(1),
+            steps: req.steps,
             seed: req.seed,
             consent_id: req.consent_id.clone(),
+            // NRT-7: these choose and steer the multi-step backend (validated above by the image contract).
+            negative: req.negative_prompt.clone(),
+            guidance: req.cfg_scale,
+            sampler: req.sampler_name.clone(),
         };
         if let Some(done) = crate::image_produce::produce_image(&state, ireq).await {
             return match done {
@@ -6659,11 +6666,14 @@ async fn handle_openai_image_generations(
         prompt: req.prompt.clone(),
         width: w,
         height: h,
-        steps: req.steps.unwrap_or(1),
+        steps: req.steps,
         seed: req.seed,
         consent_id: req.consent_id.clone(),
         init: None,
         strength: 1.0,
+        negative: None,
+        guidance: None,
+        sampler: None,
     };
     match crate::image_produce::produce_image(&state, ireq).await {
         Some(Ok(o)) => {

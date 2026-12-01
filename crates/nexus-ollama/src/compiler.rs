@@ -768,10 +768,17 @@ pub(crate) fn emit_gguf<S: TensorSink>(
 
     let mut tally = ConversionTally { metrics: Vec::with_capacity(gguf.tensors.len()), ..Default::default() };
 
-    crate::arch::check_unmapped_layer_tensors(gguf.tensors.iter().map(|t| t.name.as_str()))?;
+    // Multi-token-prediction (`nextn`) blocks after the main stack (Qwen3.5) are a draft head the forward graph never
+    // runs: left out like the vision towers, so they are neither checked nor stored.
+    let main_layers = crate::arch::gguf_main_layers(gguf).unwrap_or(usize::MAX);
+    let in_graph = |name: &str| crate::arch::gguf_block_index(name).is_none_or(|i| i < main_layers);
+    crate::arch::check_unmapped_layer_tensors(gguf.tensors.iter().map(|t| t.name.as_str()).filter(|n| in_graph(n)))?;
     note_skipped_towers(gguf.tensors.iter().map(|t| t.name.as_str()));
     let geometry = crate::arch::fused_geometry_gguf(gguf);
     for info in &gguf.tensors {
+        if !in_graph(&info.name) {
+            continue;
+        }
         // The native graph is text-only: vision/audio tower tensors are left out (see `is_multimodal_tower_tensor`).
         if crate::arch::is_multimodal_tower_tensor(&info.name) {
             continue;

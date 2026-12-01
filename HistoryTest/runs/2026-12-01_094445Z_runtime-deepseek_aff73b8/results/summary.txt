@@ -1,0 +1,11 @@
+id: 2026-12-01_094445Z_runtime-deepseek_aff73b8
+verdict: pass
+verdict_reason: not recorded
+passed: 1
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 401.0
+commit: aff73b8
+machine: cloud

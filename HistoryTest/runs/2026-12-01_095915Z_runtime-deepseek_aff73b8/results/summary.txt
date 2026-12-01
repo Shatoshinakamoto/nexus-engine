@@ -1,0 +1,11 @@
+id: 2026-12-01_095915Z_runtime-deepseek_aff73b8
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 6
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 68.7
+commit: aff73b87d3929335481dd6df93643779fbd2d1ac
+machine: cloud

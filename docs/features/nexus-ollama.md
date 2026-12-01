@@ -48,7 +48,8 @@ block and read back unchanged.
 | `qwen3vl` (Qwen3-VL text) | Qwen3 text graph with split-half RoPE (llama.cpp IMROPE gives the same rotation for text) |
 | `llama` with MLP biases (Granite Code 3B/8B/20B/34B) | `ffn_gate`/`ffn_up`/`ffn_down` biases added after each projection, plus the Q/K/V/O biases already supported |
 | `gptoss` (no hyphen: Ollama's first gpt-oss layout) | refused with the fix: `ollama pull gpt-oss:20b` now downloads the llama.cpp layout (`gpt-oss`), which converts |
-| `qwen35`, `qwen3next` (Qwen3.5, Qwen3-Next) | refused: Gated DeltaNet linear-attention layers are not implemented |
+| `qwen35`, `qwen35moe` (Qwen3.5, Qwen3.6) | native since 2026-12-01: Gated DeltaNet layers, gated attention, `nextn` block left out ([native-qwen35.md](native-qwen35.md)) |
+| `qwen3next` (Qwen3-Next) | refused: its grouped `ssm_ba` beta/alpha layout is not split yet |
 | Embedding models (`bert`, `nomic-bert`, `gemma-embedding`, …, or any file with `pooling_type` set or `attention.causal = false`, such as embeddinggemma and qwen3-embedding) | refused: they produce vectors, not text, so a chat model made from them only prints garbage |
 | Gemma from safetensors | refused at conversion (the `1 + w` norm convention is not applied on that path yet); convert the GGUF build |
 

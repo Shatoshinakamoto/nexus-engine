@@ -1,0 +1,11 @@
+id: 2026-12-01_144858Z_runtime-deepseek-671b_169dfa6
+verdict: fail
+verdict_reason: The prefetch did not deliver the speed-up it was built for; correctness held (same answer).
+passed: 2
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 169dfa6e
+machine: pc

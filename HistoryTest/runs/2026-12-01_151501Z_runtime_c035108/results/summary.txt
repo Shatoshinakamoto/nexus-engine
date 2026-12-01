@@ -1,0 +1,11 @@
+id: 2026-12-01_151501Z_runtime_c035108
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 948
+failed: 0
+skipped: 3
+count_unit: tests
+exit_code: 0
+duration_s: 181.8
+commit: c03510856a43c83d59f4f6e8390dff1cc852f3c4
+machine: cloud
