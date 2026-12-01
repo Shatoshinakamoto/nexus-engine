@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>learn · NEXUS Engine</title>
-<meta name="description" content="stub">
+<title>Learn · NEXUS Engine</title>
+<meta name="description" content="Guides to how NEXUS works, written twice over - in plain English for everyone and in full technical detail for engineers.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
-<meta property="og:title" content="learn">
-<meta property="og:description" content="stub">
+<meta property="og:title" content="Learn">
+<meta property="og:description" content="Guides to how NEXUS works, written twice over - in plain English for everyone and in full technical detail for engineers.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../assets/site.css">
 <script src="../assets/theme.js"></script>
 </head>
-<body data-root="../" data-section="learn" data-notoc>
+<body data-root="../" data-section="learn">
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="top-in">
@@ -30,19 +30,46 @@
 </header>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Learn <span class="count">1</span></summary><ul><li><a href="../learn/index.html" aria-current="page">Overview</a></li></ul></details>
-<details class="side-group" open><summary>Start here <span class="count">1</span></summary><ul><li><a href="../learn/glossary.html">Glossary</a></li></ul></details></nav>
+<details class="side-group" open><summary>Start here <span class="count">2</span></summary><ul><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
+<details class="side-group" open><summary>Running big models <span class="count">1</span></summary><ul><li><a href="../learn/big-models.html">Running models bigger than your RAM</a></li></ul></details>
+<details class="side-group" open><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime</a></li><li><a href="../learn/mid-prompt-injection.html">Mid-prompt injection</a></li><li><a href="../learn/sweep-modes.html">Sweeps - reading documents longer than the model</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">The omnimodal generative cortex</a></li></ul></details>
+<details class="side-group" open><summary>Model files and formats <span class="count">2</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running GGUF, safetensors, Ollama and LM Studio models directly</a></li></ul></details>
+<details class="side-group" open><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Network training</a></li></ul></details></nav>
 <main id="main" class="main">
 <button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
 <p class="crumbs"><a href="../learn/index.html">Learn</a></p>
 <article class="content prose">
-<h1 id="learn">learn</h1>
-<p>stub</p>
+<h1 id="learn">Learn</h1>
+<p>Each guide explains one part of NEXUS twice: a plain-English version anyone can follow, then the full technical
+detail with the data flow, the math, the security controls and links to the exact source files. Every number on these
+pages comes from a recorded run in the repository's <code>HistoryTest/</code> archive, and each claim says whether it is shipped,
+partial or planned.</p>
+<aside class="callout plain"><p class="callout-title">What is NEXUS?</p><div class="callout-body">
+<p>NEXUS runs AI models on your own computer. It is made of a few programs that work together: a <strong>runtime</strong> that
+actually runs the models, a <strong>proxy</strong> that sits in front and makes prompts smaller and safer, and a <strong>gateway</strong> that
+lets models use tools under rules you set. Nothing leaves your machine unless you switch on a network feature and
+agree to it.</p>
+</div></aside>
+<h2 id="start-here">Start here</h2>
+<ul class="page-list"><li><a href="engine.html">How NEXUS fits together</a> <span class="muted">The runtime, the proxy, the MCP gateway and the desktop app - what each one does, which port it uses, and how a request flows through them.</span></li><li><a href="glossary.html">Glossary</a> <span class="muted">Plain-English meanings of the words used across the NEXUS site, with links to where each is explained in depth.</span></li></ul><h2 id="running-big-models">Running big models</h2>
+<ul class="page-list"><li><a href="big-models.html">Running models bigger than your RAM</a> <span class="muted">How NEXUS loads and runs models of hundreds of billions of parameters on a desktop - memory maps, slice plans, the RAM budget, dynamic re-slicing, sliced fusing - and what is measured versus still missing.</span></li></ul><h2 id="new-execution-methods">New execution methods</h2>
+<ul class="page-list"><li><a href="rubiks-cube-runtime.html">The Rubik's Cube runtime</a> <span class="muted">Treating a loaded model as a lattice of weight slices that sessions rotate through - what it enables (injection, checkpoints, cube folding), and what the measurements showed.</span></li><li><a href="mid-prompt-injection.html">Mid-prompt injection</a> <span class="muted">Adding a message to an answer while the model is still writing it - why it is cheaper than restarting, how the KV cache makes it possible, and how it stays safe.</span></li><li><a href="sweep-modes.html">Sweeps - reading documents longer than the model</a> <span class="muted">Why small context windows fail on long documents, how a grounded sweep works, the four modes, BM25 ranking, and the measured results.</span></li><li><a href="neuro-synaptic.html">The Neuro-Synaptic gate</a> <span class="muted">Skipping the weights whose inputs are near zero - block versus element gating, the input-major layout, measured speed and quality, and signed .nxn profiles.</span></li><li><a href="generative-cortex.html">The omnimodal generative cortex</a> <span class="muted">Pictures, music and speech generated inside NEXUS - tiled and tiny decoders, the patch-convergence profiler, streaming audio - with every measured cost.</span></li></ul><h2 id="model-files-and-formats">Model files and formats</h2>
+<ul class="page-list"><li><a href="file-formats.html">Model files and formats</a> <span class="muted">The file types NEXUS reads and writes - .nexus, .nxm, .nxu, .nxz, .nxn, swarm manifests - what each holds, how each is protected, and which ones are shipped.</span></li><li><a href="direct-loading.html">Running GGUF, safetensors, Ollama and LM Studio models directly</a> <span class="muted">How the native runtime opens models in other formats without converting them - zero-copy tensors, one-time transcoding, split sets - and the controls that keep a hostile file harmless.</span></li></ul><h2 id="the-peer-network">The peer network</h2>
+<ul class="page-list"><li><a href="peer-swarm.html">The peer swarm</a> <span class="muted">How NEXUS nodes find each other after consent, share verified model slices rarest first, and refuse bad peers - and what stays off by default.</span></li><li><a href="network-training.html">Network training</a> <span class="muted">Signed .nxu updates, how a node checks them, and how many updates are combined robustly so one bad peer cannot steer the model.</span></li></ul><h2 id="where-to-go-next">Where to go next</h2>
+<ul>
+<li><strong>Try it:</strong> <a href="../tutorials/index.html">Tutorials</a> walk you through real requests, and <a href="../examples/index.html">Examples</a>
+give you working web pages to copy.</li>
+<li><strong>See it:</strong> the <a href="../lab/index.html">Visual Lab</a> animates each mechanism in 3D, step by step, with the real numbers.</li>
+<li><strong>Look it up:</strong> the <a href="../api/index.html">HTTP API</a> lists every route read from the source, and the
+<a href="../reference/index.html">reference</a> holds every document in the repository.</li>
+<li><strong>Track it:</strong> the <a href="../roadmap/index.html">roadmap</a> counts what is shipped, partial and planned.</li>
+</ul>
 
 </article>
 
-<nav class="pager" aria-label="Previous and next page"><span></span><a class="pager-next" href="../learn/glossary.html"><span>Next</span>Glossary</a></nav>
+<nav class="pager" aria-label="Previous and next page"><span></span><a class="pager-next" href="../learn/engine.html"><span>Next</span>How NEXUS fits together</a></nav>
 </main>
-
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#start-here">Start here</a></li><li class="toc-l2"><a href="#running-big-models">Running big models</a></li><li class="toc-l2"><a href="#new-execution-methods">New execution methods</a></li><li class="toc-l2"><a href="#model-files-and-formats">Model files and formats</a></li><li class="toc-l2"><a href="#the-peer-network">The peer network</a></li><li class="toc-l2"><a href="#where-to-go-next">Where to go next</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

@@ -1,7 +1,51 @@
 ---
-title: learn
-description: stub
+title: Learn
+description: Guides to how NEXUS works, written twice over - in plain English for everyone and in full technical detail for engineers.
 ---
-# learn
+# Learn
 
-stub
+Each guide explains one part of NEXUS twice: a plain-English version anyone can follow, then the full technical
+detail with the data flow, the math, the security controls and links to the exact source files. Every number on these
+pages comes from a recorded run in the repository's `HistoryTest/` archive, and each claim says whether it is shipped,
+partial or planned.
+
+:::plain What is NEXUS?
+NEXUS runs AI models on your own computer. It is made of a few programs that work together: a **runtime** that
+actually runs the models, a **proxy** that sits in front and makes prompts smaller and safer, and a **gateway** that
+lets models use tools under rules you set. Nothing leaves your machine unless you switch on a network feature and
+agree to it.
+:::
+
+## Start here
+
+```gen pages section=learn group="Start here" style=list
+```
+
+## Running big models
+
+```gen pages section=learn group="Running big models" style=list
+```
+
+## New execution methods
+
+```gen pages section=learn group="New execution methods" style=list
+```
+
+## Model files and formats
+
+```gen pages section=learn group="Model files and formats" style=list
+```
+
+## The peer network
+
+```gen pages section=learn group="The peer network" style=list
+```
+
+## Where to go next
+
+- **Try it:** [Tutorials](../tutorials/index.html) walk you through real requests, and [Examples](../examples/index.html)
+  give you working web pages to copy.
+- **See it:** the [Visual Lab](../lab/index.html) animates each mechanism in 3D, step by step, with the real numbers.
+- **Look it up:** the [HTTP API](../api/index.html) lists every route read from the source, and the
+  [reference](../reference/index.html) holds every document in the repository.
+- **Track it:** the [roadmap](../roadmap/index.html) counts what is shipped, partial and planned.

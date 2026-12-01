@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Running models bigger than your RAM · NEXUS Engine</title>
+<meta name="description" content="How NEXUS loads and runs models of hundreds of billions of parameters on a desktop - memory maps, slice plans, the RAM budget, dynamic re-slicing, sliced fusing - and what is measured versus still missing.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Running models bigger than your RAM">
+<meta property="og:description" content="How NEXUS loads and runs models of hundreds of billions of parameters on a desktop - memory maps, slice plans, the RAM budget, dynamic re-slicing, sliced fusing - and what is measured versus still missing.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="learn">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html" aria-current="true">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Learn <span class="count">1</span></summary><ul><li><a href="../learn/index.html">Overview</a></li></ul></details>
+<details class="side-group" open><summary>Start here <span class="count">2</span></summary><ul><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
+<details class="side-group" open><summary>Running big models <span class="count">1</span></summary><ul><li><a href="../learn/big-models.html" aria-current="page">Running models bigger than your RAM</a></li></ul></details>
+<details class="side-group" open><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime</a></li><li><a href="../learn/mid-prompt-injection.html">Mid-prompt injection</a></li><li><a href="../learn/sweep-modes.html">Sweeps - reading documents longer than the model</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">The omnimodal generative cortex</a></li></ul></details>
+<details class="side-group" open><summary>Model files and formats <span class="count">2</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running GGUF, safetensors, Ollama and LM Studio models directly</a></li></ul></details>
+<details class="side-group" open><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Network training</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Running big models</span><span class="sep">/</span><span>Running models bigger than your RAM</span></p>
+<article class="content prose">
+<h1 id="running-models-bigger-than-your-ram">Running models bigger than your RAM</h1>
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>A very large AI model can be bigger than your computer's memory: DeepSeek-V3 at 4 bits is about 378 GB, and a good
+desktop has 64 to 128 GB of RAM. NEXUS handles this in two ways. To <strong>run</strong> such a model, it leaves the file on disk
+and lets the operating system bring in only the pieces each step needs, which works but is slow (seconds per word). To
+<strong>check, convert or merge</strong> such a model, it reads the file in slices, a few at a time, under a memory budget it keeps
+re-measuring, and fingerprints every slice so you know every byte was read correctly.</p>
+</div></aside>
+<h2 id="what-has-been-measured">What has been measured</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Machine</th>
+<th>What NEXUS did</th>
+<th>Result</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DeepSeek-V3-0324 671B, fused Q4_0, 9 GGUF shards (377.8 GB)</td>
+<td>Owner's PC, Ryzen 9 5900X, 96 GB RAM</td>
+<td><strong>Generated text natively</strong> in <code>nexus-runtime</code>, every tensor used in place from the memory-mapped shards</td>
+<td>About 11 s per prompt token of prefill and 9 to 12 s per generated token; 2 GB private memory</td>
+<td><code>HistoryTest/runs/2026-12-01_001000Z_runtime-deepseek-671b_d7a2639</code>, <a href="../reference/features/native-deepseek.html">native DeepSeek</a></td>
+</tr>
+<tr>
+<td>612B local composite, 671B DeepSeek <code>.nxm</code></td>
+<td>Owner's PC</td>
+<td>Sliced loads and verification, a sliced fuse of two models</td>
+<td>Loads and fuses within a fixed RAM budget</td>
+<td><a href="../reference/qa/real-run/w8-600b.html">W8 real-run record</a></td>
+</tr>
+<tr>
+<td>DeepSeek-Coder-V2-Lite 16B (2.4B active), q4_0</td>
+<td>4 cloud vCPUs</td>
+<td>Native generation</td>
+<td>About 0.8 tokens/s</td>
+<td><a href="../reference/features/native-deepseek.html">native DeepSeek</a></td>
+</tr>
+</tbody>
+</table></div>
+<aside class="callout honest"><p class="callout-title">What these numbers do and do not say</p><div class="callout-body">
+<p>Generating from the 671B model works, and it is slow: about ten seconds per token, because almost every token has to
+read expert weights from disk. It proves the engine can run the model natively; it is not a fast way to chat. A
+Q4_K_M copy would have to be transcoded into RAM (about 380 GB to Q4_0, about 710 GB to the default Q8_0) and does
+not fit; use Q4_0 or Q8_0 files, which run in place.</p>
+</div></aside>
+<h2 id="two-different-jobs">Two different jobs</h2>
+<figure class="diagram"><a class="only-dark" href="../diagrams/596202141b067f92-dark.svg" title="Open the diagram at full size"><img src="../diagrams/596202141b067f92-dark.svg" alt="Run versus load-and-verify paths for big models" loading="lazy"></a><a class="only-light" href="../diagrams/596202141b067f92-light.svg" title="Open the diagram at full size"><img src="../diagrams/596202141b067f92-light.svg" alt="Run versus load-and-verify paths for big models" loading="lazy"></a></figure>
+<h3 id="running-memory-maps-and-in-place-tensors">Running: memory maps and in-place tensors</h3>
+<p>The runtime maps each GGUF shard into its address space. A memory map does not read the file; the operating system
+loads a 4 KiB page the first time the program touches it and may drop it again when memory is short. Tensor types the
+native kernels run directly (q4_0, q8_0, f16) are used <strong>in place</strong>: the kernel reads the mapped bytes, so the
+private memory of the process stays small (2 GB for the 671B run). Types the kernels do not run (q4_k and other
+K-quants) must be <strong>transcoded</strong> to q8_0 in RAM when the model loads, which costs memory the size of the converted
+tensors. See <a href="direct-loading.html">direct loading</a>.</p>
+<aside class="callout formula"><p class="callout-title">Why the 671B model reads from disk on almost every token</p><div class="callout-body">
+<p>DeepSeek-V3 has 671B parameters but activates about 37B per token: the shared layers plus 8 routed experts out of 256
+in each MoE layer. At 4.5 bits per weight (q4_0 stores 32 weights in 18 bytes), 37B active parameters are about</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mn>37</mn><mo>×</mo><msup><mn>10</mn><mn>9</mn></msup><mo>×</mo><mfrac><mn>18</mn><mn>32</mn></mfrac><mtext> bytes</mtext><mo>≈</mo><mn>20.8</mn><mtext> GB per token</mtext><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">37 \times 10^9 \times \frac{18}{32}\ \text{bytes} \approx 20.8\ \text{GB per token}.</annotation></semantics></math></span></div>
+<p>Which experts are chosen changes from token to token, so the page cache (at most the 96 GB of RAM, minus everything
+else) cannot hold all 378 GB. Each token reads the experts it did not already have. At an NVMe read rate of a few GB/s
+that is several seconds per token, matching the 9 to 12 s measured.</p>
+</div></aside>
+<h3 id="loading-verifying-and-fusing-the-slice-loader">Loading, verifying and fusing: the slice loader</h3>
+<p><code>crates/nexus-ollama/src/big_model.rs</code> reads a model in <strong>slices</strong> in forward order: <code>head</code>, then for every layer a
+<code>core</code> slice (attention and shared weights) and expert groups <code>experts[a..b)</code> (the gate, up and down weights of the
+same experts), then <code>tail</code>. Oversized tensors are cut on row or expert boundaries.</p>
+<figure class="diagram"><a class="only-dark" href="../diagrams/8e380d3523a88336-dark.svg" title="Open the diagram at full size"><img src="../diagrams/8e380d3523a88336-dark.svg" alt="Slice loader byte gate" loading="lazy"></a><a class="only-light" href="../diagrams/8e380d3523a88336-light.svg" title="Open the diagram at full size"><img src="../diagrams/8e380d3523a88336-light.svg" alt="Slice loader byte gate" loading="lazy"></a></figure>
+<aside class="callout formula"><p class="callout-title">The byte gate</p><div class="callout-body">
+<p>With budget <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>B</mi></mrow><annotation encoding="application/x-tex">B</annotation></semantics></math></span>, minimum free memory <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mi>min</mi><mo>⁡</mo></msub></mrow><annotation encoding="application/x-tex">F_{\min}</annotation></semantics></math></span>, measured free RAM <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi></mrow><annotation encoding="application/x-tex">F</annotation></semantics></math></span> and bytes in flight <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi></mrow><annotation encoding="application/x-tex">I</annotation></semantics></math></span>, a slice of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi></mrow><annotation encoding="application/x-tex">s</annotation></semantics></math></span> bytes
+is admitted when</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>I</mi><mo>+</mo><mi>s</mi><mo>≤</mo><mi>min</mi><mo>⁡</mo><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><mi>B</mi><mo separator="true">,</mo><mtext>  </mtext><mi>I</mi><mo>+</mo><mi>F</mi><mo>−</mo><msub><mi>F</mi><mi>min</mi><mo>⁡</mo></msub><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">I + s \le \min\big(B,\; I + F - F_{\min}\big).</annotation></semantics></math></span></div>
+<p><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi></mrow><annotation encoding="application/x-tex">F</annotation></semantics></math></span> is measured again before every admission, so when another program takes memory the effective budget drops at
+once. A slice that can never fit is split in half until it does or reaches 1 MiB.</p>
+</div></aside>
+<p>The loader reads with positional reads (<code>read_at</code> / <code>seek_read</code>) into owned buffers, not through the memory map, so
+the private-memory figure it reports is exactly what it holds.</p>
+<p><strong>Sliced fusing</strong> merges two models of the same architecture (linear or SLERP) chunk by chunk and re-quantizes the
+result, so fusing two 400 GB models needs a few GB of RAM. SLERP between weight vectors <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">a</mi></mrow><annotation encoding="application/x-tex">\mathbf a</annotation></semantics></math></span> and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">b</mi></mrow><annotation encoding="application/x-tex">\mathbf b</annotation></semantics></math></span> at
+weight <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span>:</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>slerp</mtext><mo stretchy="false">(</mo><mi mathvariant="bold">a</mi><mo separator="true">,</mo><mi mathvariant="bold">b</mi><mo separator="true">;</mo><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><mfrac><mrow><mi>sin</mi><mo>⁡</mo><mo stretchy="false">(</mo><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>t</mi><mo stretchy="false">)</mo><mi>θ</mi><mo stretchy="false">)</mo></mrow><mrow><mi>sin</mi><mo>⁡</mo><mi>θ</mi></mrow></mfrac><mtext> </mtext><mi mathvariant="bold">a</mi><mo>+</mo><mfrac><mrow><mi>sin</mi><mo>⁡</mo><mo stretchy="false">(</mo><mi>t</mi><mi>θ</mi><mo stretchy="false">)</mo></mrow><mrow><mi>sin</mi><mo>⁡</mo><mi>θ</mi></mrow></mfrac><mtext> </mtext><mi mathvariant="bold">b</mi><mo separator="true">,</mo><mspace width="2em"/><mi>cos</mi><mo>⁡</mo><mi>θ</mi><mo>=</mo><mfrac><mrow><mi mathvariant="bold">a</mi><mo>⋅</mo><mi mathvariant="bold">b</mi></mrow><mrow><mo stretchy="false">∥</mo><mi mathvariant="bold">a</mi><mo stretchy="false">∥</mo><mo stretchy="false">∥</mo><mi mathvariant="bold">b</mi><mo stretchy="false">∥</mo></mrow></mfrac><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">\text{slerp}(\mathbf a, \mathbf b; t) = \frac{\sin((1-t)\theta)}{\sin\theta}\,\mathbf a + \frac{\sin(t\theta)}{\sin\theta}\,\mathbf b, \qquad \cos\theta = \frac{\mathbf a\cdot\mathbf b}{\lVert\mathbf a\rVert\lVert\mathbf b\rVert}.</annotation></semantics></math></span></div>
+<h2 id="see-it">See it</h2>
+<ul>
+<li><a href="../lab/dynamic-slicing.html">Visual Lab: dynamic slicing under a RAM budget</a>: the byte gate, re-slicing and
+verification, step by step.</li>
+<li><a href="../lab/sliced-execution.html">Visual Lab: sliced execution</a>: which slice is executing, what is transferred, and
+how the RAM object changes with each slice.</li>
+</ul>
+<h2 id="how-it-is-secure">How it is secure</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A hostile header makes the loader read out of range</td>
+<td>Bounds-checked GGUF reader; checked arithmetic on every split and chunk</td>
+<td>CWE-125, CWE-190</td>
+</tr>
+<tr>
+<td>A file makes the loader allocate without limit</td>
+<td>RAM budget gates every buffer; <code>try_reserve_exact</code> fails closed</td>
+<td>CWE-400, CWE-770</td>
+</tr>
+<tr>
+<td>A composite points outside its folder</td>
+<td>Members resolve only through approved roots; symlink escapes refused</td>
+<td>CWE-22</td>
+</tr>
+<tr>
+<td>Silent corruption</td>
+<td>SHA-256 of every slice and every written shard</td>
+<td>FIPS 180-4, CWE-345</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="limits">Limits</h2>
+<ul>
+<li>Generation from a model larger than RAM is bounded by disk speed: seconds per token, not tokens per second.</li>
+<li>Batched prefill does not cover MLA attention yet; prefill runs token by token for DeepSeek models.</li>
+<li>Fusing re-quantizes to Q8_0, Q4_0 or F16 only, and only makes sense for models that share a base.</li>
+<li>Native <code>.nxm</code> v2 conversion holds the model several times in RAM and does not scale to these sizes; use a linked
+<code>.nxm</code> v2.1 composite instead (<a href="file-formats.html">file formats</a>).</li>
+</ul>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/glossary.html"><span>Previous</span>Glossary</a><a class="pager-next" href="../learn/rubiks-cube-runtime.html"><span>Next</span>The Rubik's Cube runtime</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-has-been-measured">What has been measured</a></li><li class="toc-l2"><a href="#two-different-jobs">Two different jobs</a></li><li class="toc-l3"><a href="#running-memory-maps-and-in-place-tensors">Running: memory maps and in-place tensors</a></li><li class="toc-l3"><a href="#loading-verifying-and-fusing-the-slice-loader">Loading, verifying and fusing: the slice loader</a></li><li class="toc-l2"><a href="#see-it">See it</a></li><li class="toc-l2"><a href="#how-it-is-secure">How it is secure</a></li><li class="toc-l2"><a href="#limits">Limits</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../roadmap/index.html">Roadmap and status</a><a href="../reference/project/changelog.html">Changelog</a><a href="../gallery/index.html">Screenshots</a><a href="../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>

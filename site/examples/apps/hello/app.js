@@ -131,3 +131,10 @@ $('ask').addEventListener('click', async () => {
     btn.disabled = false;
   }
 });
+
+// The runtime's CORS rule answers only pages served from http://127.0.0.1 or http://localhost (NIST SC-7).
+// On any other origin (the public website, or a file:// page) explain how to run the page instead of failing silently.
+const servedLocally = ['127.0.0.1', 'localhost'].includes(location.hostname) && location.protocol === 'http:';
+if (!servedLocally) {
+  say($('connStatus'), 'This copy of the page is not served from your own computer, so the runtime will not answer it. Download this folder and serve it locally, for example: python3 -m http.server 8080 --bind 127.0.0.1, then open http://127.0.0.1:8080/', 'bad');
+}

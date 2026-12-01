@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The peer swarm · NEXUS Engine</title>
+<meta name="description" content="How NEXUS nodes find each other after consent, share verified model slices rarest first, and refuse bad peers - and what stays off by default.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="The peer swarm">
+<meta property="og:description" content="How NEXUS nodes find each other after consent, share verified model slices rarest first, and refuse bad peers - and what stays off by default.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="learn" data-notoc>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html" aria-current="true">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Learn <span class="count">1</span></summary><ul><li><a href="../learn/index.html">Overview</a></li></ul></details>
+<details class="side-group" open><summary>Start here <span class="count">2</span></summary><ul><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
+<details class="side-group" open><summary>Running big models <span class="count">1</span></summary><ul><li><a href="../learn/big-models.html">Running models bigger than your RAM</a></li></ul></details>
+<details class="side-group" open><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime</a></li><li><a href="../learn/mid-prompt-injection.html">Mid-prompt injection</a></li><li><a href="../learn/sweep-modes.html">Sweeps - reading documents longer than the model</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">The omnimodal generative cortex</a></li></ul></details>
+<details class="side-group" open><summary>Model files and formats <span class="count">2</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running GGUF, safetensors, Ollama and LM Studio models directly</a></li></ul></details>
+<details class="side-group" open><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html" aria-current="page">The peer swarm</a></li><li><a href="../learn/network-training.html">Network training</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>The peer network</span><span class="sep">/</span><span>The peer swarm</span></p>
+<article class="content prose">
+<h1 id="the-peer-swarm">The peer swarm</h1>
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>If other people near you, or on the internet, already have the model you want, NEXUS can download pieces of it from
+several of them at once, like a torrent, and check every piece against a fingerprint. It is off until you switch it
+on and accept the consent text, and one kill switch stops it.</p>
+</div></aside>
+<p>Animated, step by step: <a href="../lab/peer-swarm.html">Visual Lab: peer swarm</a>.</p>
+<h2 id="status-on-a-fresh-runtime">Status on a fresh runtime</h2>
+<div class="transcript"><p class="transcript-head"><span class="verb verb-get">GET</span> <code>/v1/nexus/swarm/status</code> <span class="chip chip-real">recorded from a real run</span></p><p class="live-meta">Response: HTTP 200 in 1 ms · recorded 2026-12-01T15:21:11Z at commit <code>0b7c3a04</code></p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;error&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;kill_engaged&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;lan_listen&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;last_event&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;networking&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;not running&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;node_id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;ok&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;peers&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;public_address&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;state&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;off&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;swarms&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<p><code>state: &quot;off&quot;</code>, no node id, no peers: nothing is exposed until you opt in.</p>
+<h2 id="the-steps">The steps</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>In short</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Consent</td>
+<td>Every switch in <code>swarm.json</code> stays off until you accept the current consent text; a kill switch overrides all</td>
+</tr>
+<tr>
+<td>Public address</td>
+<td>Two NEXUS STUN servers tell the node its public address (RFC 8489), from the same UDP socket the swarm uses</td>
+</tr>
+<tr>
+<td>LAN discovery</td>
+<td>Ed25519-signed adverts on the local network, with an expiry and a sequence number against replay</td>
+</tr>
+<tr>
+<td>Rendezvous</td>
+<td>A rendezvous server whose key is pinned looks up peers for a swarm id; nodes register only themselves</td>
+</tr>
+<tr>
+<td>Sessions</td>
+<td>QUIC with TLS 1.3 and raw public keys (RFC 7250): the key from the signed advert is pinned, no certificate authority</td>
+</tr>
+<tr>
+<td>Manifest</td>
+<td>Byte ranges plus SHA-256 per slice; accepted only if it hashes to the swarm id you asked for</td>
+</tr>
+<tr>
+<td>Slices</td>
+<td>Rarest first, 1 MiB chunks; each slice is hashed before it is kept; 3 bad slices ban a peer</td>
+</tr>
+<tr>
+<td>Publish</td>
+<td>Whole-file SHA-256, then the file appears under its final name; nothing is overwritten</td>
+</tr>
+</tbody>
+</table></div>
+<p>The full table with every limit is on the <a href="../lab/peer-swarm.html#the-steps-and-what-protects-each-one">Visual Lab page</a>.</p>
+<aside class="callout formula"><p class="callout-title">Why rarest first</p><div class="callout-body">
+<p>If slice <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>j</mi></mrow><annotation encoding="application/x-tex">j</annotation></semantics></math></span> is held by <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>c</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">c_j</annotation></semantics></math></span> peers, fetching the slice with the smallest <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>c</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">c_j</annotation></semantics></math></span> first maximises how long every slice
+stays available if peers leave. With random order, the chance that some slice is lost when a peer leaves grows with
+the number of slices that only that peer has.</p>
+</div></aside>
+<p>Configuration: <a href="../reference/configuration/swarm-json.html">swarm settings</a> · command: <a href="../reference/commands/swarm.html"><code>nexus-runtime swarm</code></a>.</p>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/direct-loading.html"><span>Previous</span>Running GGUF, safetensors, Ollama and LM Studio models directly</a><a class="pager-next" href="../learn/network-training.html"><span>Next</span>Network training</a></nav>
+</main>
+
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../roadmap/index.html">Roadmap and status</a><a href="../reference/project/changelog.html">Changelog</a><a href="../gallery/index.html">Screenshots</a><a href="../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>

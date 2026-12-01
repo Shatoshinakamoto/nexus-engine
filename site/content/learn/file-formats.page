@@ -1,0 +1,60 @@
+---
+title: Model files and formats
+description: The file types NEXUS reads and writes - .nexus, .nxm, .nxu, .nxz, .nxn, swarm manifests - what each holds, how each is protected, and which ones are shipped.
+group: Model files and formats
+order: 10
+---
+# Model files and formats
+
+:::plain In plain English
+A model file is a very large table of numbers plus a short description of how to use them. NEXUS has its own file
+types because it needs things common formats do not give: a fingerprint of the whole file so tampering is caught, a
+layout the computer can use straight from disk without copying, small signed "update" files that change a model
+without shipping it again, and a way to bundle text, vision and audio models together.
+:::
+
+## The formats at a glance
+
+
+| Format | Holds | Integrity | Writer | Reader | Status |
+|---|---|---|---|---|---|
+| `.nexus` v1 | one model: JSON manifest + tensors (F32, F16, Q8_0, Q4_0, ternary) | manifest SHA-256 in the 64-byte header | converter | zero-copy `memmap2` loader | implemented |
+| `.nxm` v2 | 8 segments: superblock, execution DAG, weights, SSM templates, engram index, grammar contracts, codecs, adapter ring | bounds, alignment and overlap checks; a stored Merkle root that the v2 parser does not recompute | `to_page_aligned_bytes` | page-aligned parser | implemented; large conversions do not scale yet |
+| `.nxm` v2.1 composite | many components (text, vision, audio …) by content address | ECDSA P-256 envelope, identity root, anti-polyglot guards | `create_composite` | `open_composite`, `verify_composite` | implemented |
+| `.nxu` | signed LoRA delta for one exact base | Ed25519, canonical JSON, body SHA-256, norm bound | passive training | fail-closed verifier | implemented |
+| `.nxz` | lossless transport of a `.nxu` (deflate or XOR-delta) | SHA-256 of the decoded `.nxu`, then the `.nxu` verifier | network sender | receiver | implemented |
+| `.nxn` | Neuro-Synaptic gate profile, no weights | Ed25519, per-section SHA-256 | gate calibration | loader (suggests only) | implemented |
+| swarm manifest | byte ranges + SHA-256 per 64 MiB slice | content-addressed, domain-separated swarm id | runtime | peers | implemented |
+| `.nexus-ir` | JSON inspection of a GGUF or safetensors file | none | `nexus-ir inspect` | `nexus-ir route` (simulation) | prototype |
+| `.umf` | universal model format from the track 2 specification | per specification | none | detection only | specified |
+
+## Which one do I use?
+
+```mermaid alt="Choosing a file format"
+flowchart TD
+    A{What do you have / want?} -->|A GGUF or safetensors model, run it now| D[Load it directly: no conversion]
+    A -->|Fastest start-up, signed manifest| N[".nexus v1 (convert once)"]
+    A -->|Text + vision + audio in one bundle, or a model bigger than one file| C[".nxm v2.1 composite (can link files in place)"]
+    A -->|Share a fine-tune without the base weights| U[".nxu signed LoRA update"]
+    A -->|Send that update over the network| Z[".nxz compressed transport of a .nxu"]
+    A -->|Suggest safe Neuro-Synaptic gate levels| G[".nxn profile (no weights)"]
+```
+
+## How integrity is checked
+
+| Check | Where | What it catches |
+|---|---|---|
+| SHA-256 of the manifest in the 64-byte `.nexus` header | `nexus_format.rs` | a manifest edited after conversion |
+| Bounds, alignment and overlap of every `.nxm` segment | `.nxm` parser | a crafted header pointing outside the file |
+| ECDSA P-256 envelope over a composite's directory | `verify_composite` | a component swapped or added |
+| Ed25519 over canonical JSON + body SHA-256 | `.nxu`, `.nxn` verifiers | a forged or altered update or profile |
+| Norm bound on an update ($\lVert \Delta W\rVert_F$ via Gram matrices) | `.nxu` verifier | an update that would overwrite the model |
+| SHA-256 per 64 MiB slice | swarm manifest | a bad slice from a peer |
+
+:::honest One check that is not done
+The `.nxm` v2 parser stores a Merkle root but does not recompute it. Integrity for `.nxm` files comes from the
+composite signature and the per-slice digests, not from that root.
+:::
+
+See every header byte animated: [Visual Lab: file formats](../lab/file-formats.html). Loading formats NEXUS does not
+own: [direct loading](direct-loading.html).

@@ -1,0 +1,67 @@
+---
+title: "Sweep a long document"
+description: "Calls /v1/nexus/sweep/run to answer a question over a document in slices, with grounded answers, incremental mode and a per-cycle report."
+group: Web pages that call the engine
+order: 50
+---
+# Sweep a long document
+
+Small models read only a little at a time. A sweep cuts the document into slices, shows the model a few slices per
+cycle, and accepts an answer only if the quoted evidence is really in one of the slices it was shown. You get a
+grounded answer or an honest "not found", never a confident invention.
+
+[Open the page](../examples/apps/sweep/) · tutorial: [Answer questions over long documents](../tutorials/sweep-long-documents.html) ·
+visual: [Visual Lab: sweep modes](../lab/sweep-modes.html)
+
+## What happened when we ran it
+
+A ten-paragraph staff handbook (1,830 characters, 5 slices of 400 characters) and the question "What time does the
+Oslo office close on Fridays?". The answer, 16:30, is in slice `text#2`.
+
+| Model | Mode | Result |
+|---|---|---|
+| Qwen2.5 0.5B q4_k_m | until_answered, ranked, 2 slices per cycle | `exhausted`: 3 cycles, all `NOT FOUND`, 850 prompt tokens, 23.2 s |
+| Qwen2.5 0.5B q4_k_m | until_answered, ranked, 1 slice per cycle | `exhausted`: 5 cycles, all `NOT FOUND`, 32.8 s |
+| Qwen2.5 0.5B q8_0 | until_answered, ranked, 1 slice per cycle | `exhausted`: 5 cycles, all `NOT FOUND`, 72.8 s |
+| Qwen2.5 0.5B q4_k_m in the page | incremental, ranked, 2 per cycle | two calls, `in_progress`, 80% coverage, no answer yet |
+
+:::honest This small model does not find the answer, and the sweep says so
+Ranking worked (the Oslo slice was shown first) but the 0.5B model replied `NOT FOUND` to every slice. The sweep
+reported `exhausted` with `answer: null` and no unverified guess. That is the point of a grounded sweep: a weak model
+gives you "not found", not a wrong time. With Llama 3.1 8B on the owner's PC the same sweep design answered 4 of 4
+questions correctly in the first cycle, with no wrong stops (run
+`HistoryTest/runs/2026-11-30_092102Z_runtime_9cc115a`, see [sweep modes](../reference/features/sweep-modes.html)).
+:::
+
+```gen transcript id=sweep-until-answered
+```
+
+## The page
+
+```gen source path=site/examples/apps/sweep/index.html lang=html
+```
+
+## The JavaScript
+
+```gen source path=site/examples/apps/sweep/app.js lang=javascript
+```
+
+## How a sweep decides
+
+```mermaid alt="Sweep decision flow"
+flowchart TD
+    A[Cut text into slices of slice_chars] --> B[Order slices: ranked BM25 / sequential / stratified]
+    B --> C[Cycle: show slices_per_cycle slices + notes]
+    C --> D{Model reply}
+    D -->|ANSWER + EVIDENCE| E{Is the quote in a shown slice?}
+    E -->|yes| F[grounded: accept, stop in until_answered]
+    E -->|no| G[ungrounded: keep as unverified candidate]
+    D -->|NOT FOUND| H[not_found]
+    D -->|anything else| I[unparsed]
+    G --> J{More slices and cycles left?}
+    H --> J
+    I --> J
+    J -->|yes| C
+    J -->|no slices| K[exhausted]
+    J -->|cycle cap| L[cycle_limit]
+```

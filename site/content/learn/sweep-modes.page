@@ -1,0 +1,51 @@
+---
+title: Sweeps - reading documents longer than the model
+description: Why small context windows fail on long documents, how a grounded sweep works, the four modes, BM25 ranking, and the measured results.
+group: New execution methods
+order: 30
+---
+# Sweeps: reading documents longer than the model
+
+:::plain In plain English
+Give a small model a 300-page manual and it either cannot fit it or quietly loses track. A sweep reads the manual a
+few pages at a time and asks, each time, "is the answer here? quote the sentence". The runtime then checks the quote
+is really on those pages. You get either an answer with its proof or an honest "not found".
+:::
+
+Hands-on: [tutorial](../tutorials/sweep-long-documents.html) · [example page](../examples/sweep.html) ·
+[animated](../lab/sweep-modes.html).
+
+## The grounding rule
+
+A cycle's reply is accepted only when its `EVIDENCE` quote, after normalising whitespace and case, is found in one of
+the slices shown in that cycle (`find_quote` in `crates/nexus-runtime/src/sweep_exec.rs`). An answer whose quote is
+not found is kept as `unverified_candidate` and never used as the answer. With `confirm: true`, an accepted answer is
+asked again and must repeat.
+
+## Modes, orders and schedules
+
+| Option | Values | Effect |
+|---|---|---|
+| `mode` | `until_answered`, `incremental`, `cycles`, `full` | When to stop: first grounded answer, one cycle per call, N cycles, or every slice |
+| `order` | `ranked` (BM25), `sequential`, `stratified` | Which slices come first |
+| `schedule` | `fixed`, `doubling` | Same number of slices per cycle, or 1, 2, 4 ... up to `slices_per_cycle` |
+| `slices_per_cycle` | 1 to 64 | Slices shown in one prompt |
+| `carry_notes` | on / off | Up to two `NOTE:` lines per cycle are carried into later cycles |
+| `confirm` | on / off | Re-ask before accepting |
+
+Options merge in this order, first wins: the request, the machine-wide [retrieval settings](../reference/configuration/retrieval-settings.html),
+the model file's own `retrieval` block, built-in defaults. The response's `resolved.sources` says where each came from.
+
+```gen transcript id=retrieval-settings
+```
+
+## Measured
+
+| Run | Model | Result |
+|---|---|---|
+| Owner's PC, 4 questions × 7 configurations | Llama 3.1 8B q4_0 | Ranked until-answered and incremental: 4/4 correct in the first cycle, 32–47% of the one-shot prompt tokens; no wrong stops in any configuration |
+| Cloud, 1 question × 4 configurations | Phi-4-mini Q4 | Every configuration correct; until-ranked-doubling used 197 prompt tokens against 649 for one-shot |
+| This site's recording | Qwen2.5 0.5B q4_k_m | `exhausted`, all cycles `NOT FOUND`: too small to answer; the sweep did not invent an answer |
+
+Sources: [sweep modes, section 8](../reference/features/sweep-modes.html) and the transcript in the
+[tutorial](../tutorials/sweep-long-documents.html).

@@ -1,0 +1,90 @@
+---
+title: How NEXUS fits together
+description: The runtime, the proxy, the MCP gateway and the desktop app - what each one does, which port it uses, and how a request flows through them.
+group: Start here
+order: 10
+---
+# How NEXUS fits together
+
+:::plain In plain English
+Think of NEXUS as a small kitchen on your computer. The **runtime** is the cook: it runs the model and writes the
+answer. The **proxy** is the waiter: it takes your order, removes repetition so the cook has less to read, and brings
+the answer back. The **gateway** is the pantry door: if the model wants to use a tool, the gateway checks the rules
+and, for anything risky, asks you first. The **desktop app** is the dining room where you sit.
+:::
+
+## The parts
+
+| Part | Crate / folder | Default address | What it does |
+|---|---|---|---|
+| Runtime | `crates/nexus-runtime` | `127.0.0.1:11436` | Loads models (`.nexus`, `.nxm`, GGUF, safetensors), runs them natively (CPU kernels; GPU kernels only where a parity test passed), serves OpenAI and Ollama-shaped HTTP, plus NEXUS routes: sweeps, injection, swarm, updates, growth |
+| Proxy | `crates/nexus-proxy` | `127.0.0.1:11435` | Packs prompts (deduplication, the Vision Airlock for pictures), routes requests by capability, forwards to the runtime or an Ollama upstream, relays mid-prompt injection |
+| MCP gateway | `packages/mcp-gateway` (TypeScript) | `127.0.0.1:11437` | Runs MCP tool servers under a policy: read-only, write and destructive levels, an operator allow-list, and an ask-the-owner approval for risky calls |
+| Desktop app | `claude-rust/`, `claude-electron/`, `claude-ui/` | local window | Chat, model library, settings; starts and supervises the runtime and proxy |
+| CLI tools | `nexus-runtime <command>`, `packages/nexus-cli`, `crates/nexus-ollama` | none | Convert, grow, verify, sign updates, sweep files, benchmark |
+
+Everything listens on loopback by default. A non-loopback address is refused unless a profile (for example the
+P2P-AI node profile, which also requires a bearer token) allows it.
+
+## How a chat request flows
+
+```mermaid alt="Request flow through proxy and runtime"
+sequenceDiagram
+    participant C as Client (app, web page, curl)
+    participant P as Proxy :11435
+    participant R as Runtime :11436
+    participant G as MCP gateway :11437
+    C->>P: POST /v1/chat/completions
+    P->>P: pack prompt (dedupe, airlock pictures), pick route
+    P->>R: forward (or to an Ollama upstream)
+    R->>R: load model on first use, prefill, generate
+    R-->>P: answer (streamed in checked windows)
+    alt the model asks for a tool
+        P->>G: tool call (verified against policy)
+        G-->>P: result, or 202 waiting for the owner's approval
+    end
+    P-->>C: answer
+```
+
+Clients can also talk to the runtime directly, which is what the [tutorials](../tutorials/index.html) do: it speaks
+the same OpenAI and Ollama shapes.
+
+## Inside the runtime
+
+```mermaid alt="Runtime internals"
+flowchart TB
+    H[HTTP router: axum] --> MW[middleware: localhost CORS, management token, body caps]
+    MW --> E[Engine cache: get_or_load_engine]
+    E --> L{File kind}
+    L -->|.nexus v1| Z[zero-copy memory map, manifest SHA-256]
+    L -->|.nxm v2 / v2.1| N[segment index, composite slots, signatures]
+    L -->|GGUF / safetensors| D[direct loading: in place or transcoded to RAM]
+    Z --> K[Kernels: q8_0, q4_0, f16, ternary; AVX2 / scalar; verified GPU paths]
+    N --> K
+    D --> K
+    K --> S[Serving: paged KV cache, batching scheduler, injection mailbox]
+    S --> G2[Content gate on prompts and streamed output]
+```
+
+| Piece | Where | Read more |
+|---|---|---|
+| Loader and formats | `crates/nexus-runtime/src/` (`nexus_format`, `direct_load`, composite loader) | [Model files](file-formats.html), [direct loading](direct-loading.html) |
+| Kernels | `crates/nexus-ternary-kernels` | [Ternary kernels](../reference/features/nexus-ternary-kernels.html) |
+| Serving | `serving.rs`, `server.rs` | [Serving runtime](../reference/features/serving-runtime.html) |
+| Content gate | `media_content_gate.rs`, `media_stream_gate.rs` | [Streaming tutorial](../tutorials/streaming-chat.html#why-text-arrives-in-pieces-of-about-160-bytes) |
+
+## Security model in one table
+
+| Boundary | Control | Standard |
+|---|---|---|
+| Other websites → runtime | CORS allow-list: only `http://localhost:*` and `http://127.0.0.1:*` origins can read answers | NIST SC-7 |
+| Anyone on this machine → settings | Management routes need a token (`POST` on policy routes, `GET` on job and production records) | CWE-306, NIST AC-3 |
+| Model → tools | Policy levels, operator allow-lists, owner approval, sandboxed helpers where the OS supports it | NIST AC-6, OWASP LLM07 |
+| Model output → user | Content gate on prompts and output, streamed output checked before release | OWASP LLM02 |
+| Downloads and peers → model files | SHA-256 manifests, signatures (Ed25519 / ECDSA P-256), verified slices, strikes for bad peers | NIST SI-7 |
+
+:::honest Formal compliance
+NEXUS's code follows controls from NIST SP 800-53, the OWASP ASVS and the DISA Application Security STIG, and each
+control is cited where it is applied. That does not make NEXUS "certified" or "compliant"; formal compliance needs an
+assessment.
+:::

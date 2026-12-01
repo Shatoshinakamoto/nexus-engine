@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Search by meaning with embeddings · NEXUS Engine</title>
+<meta name="description" content="Turn text into vectors with /v1/embeddings, rank by cosine similarity in the browser, and learn when a chat model&#39;s embeddings are good enough.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Search by meaning with embeddings">
+<meta property="og:description" content="Turn text into vectors with /v1/embeddings, rank by cosine similarity in the browser, and learn when a chat model&#39;s embeddings are good enough.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="tutorials">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html" aria-current="true">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Tutorials <span class="count">1</span></summary><ul><li><a href="../tutorials/index.html">Overview</a></li></ul></details>
+<details class="side-group" open><summary>First steps <span class="count">2</span></summary><ul><li><a href="../tutorials/run-the-runtime.html">Start the NEXUS runtime</a></li><li><a href="../tutorials/first-chat.html">Your first chat request</a></li></ul></details>
+<details class="side-group" open><summary>Build with the API <span class="count">4</span></summary><ul><li><a href="../tutorials/web-page-hello.html">Your first web page that calls NEXUS</a></li><li><a href="../tutorials/streaming-chat.html">Stream answers into a web page</a></li><li><a href="../tutorials/mid-prompt-injection.html">Change the question mid-answer</a></li><li><a href="../tutorials/semantic-search.html" aria-current="page">Search by meaning with embeddings</a></li></ul></details>
+<details class="side-group" open><summary>Run and shape models <span class="count">1</span></summary><ul><li><a href="../tutorials/sweep-long-documents.html">Answer questions over long documents</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../tutorials/index.html">Tutorials</a><span class="sep">/</span><span>Build with the API</span><span class="sep">/</span><span>Search by meaning with embeddings</span></p>
+<article class="content prose">
+<h1 id="search-by-meaning-with-embeddings">Search by meaning with embeddings</h1>
+<p>An embedding is a list of numbers that stands for the meaning of a piece of text. Texts about the same thing get
+vectors that point in similar directions. You will embed notes, embed a question, and rank the notes. The finished
+page is the <a href="../examples/semantic-search.html">semantic search example</a>.</p>
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>Imagine every sentence as an arrow in a space with hundreds of directions. Sentences that mean similar things point
+roughly the same way. To search, you draw the arrow for your question and pick the notes whose arrows point closest to
+it, even if they use different words.</p>
+</div></aside>
+<section class="step" id="step-1" data-step="1"><h3 class="step-title"><span class="step-num">1</span>Embed some text<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<div class="live" data-live="{&quot;method&quot;:&quot;POST&quot;,&quot;target&quot;:&quot;runtime&quot;,&quot;path&quot;:&quot;/v1/embeddings&quot;,&quot;id&quot;:&quot;embeddings&quot;,&quot;stream&quot;:false,&quot;token&quot;:false,&quot;body&quot;:&quot;{\n  \&quot;model\&quot;: \&quot;qwen2.5-0.5b-instruct-q4_k_m\&quot;,\n  \&quot;input\&quot;: [\&quot;The invoice is overdue.\&quot;, \&quot;Water the tomato plants.\&quot;]\n}&quot;}"><div class="live-head"><span class="verb verb-post">POST</span><span class="live-url"><code class="live-base" data-live-base="runtime">http://127.0.0.1:11436</code><input class="live-path" type="text" value="/v1/embeddings" spellcheck="false" autocomplete="off" aria-label="Request path"></span><span class="live-tags"></span></div><label class="live-label">Request body (edit it, then run)</label><textarea class="live-body" spellcheck="false" rows="5">{
+  "model": "qwen2.5-0.5b-instruct-q4_k_m",
+  "input": ["The invoice is overdue.", "Water the tomato plants."]
+}</textarea><div class="live-actions"><button type="button" class="btn btn-primary" data-live-run>Run against my engine</button><button type="button" class="btn" data-live-curl>Copy as curl</button><span class="live-status" role="status" aria-live="polite"></span></div><div class="live-out"><div class="live-pane" data-live-pane="recorded"><p class="live-meta">Recorded 2026-12-01T15:20:37Z · engine commit 0b7c3a04 · model qwen2.5-0.5b-instruct-q4_k_m · HTTP 200 in 5 ms</p><p class="live-meta">Shortened for display: a vector of 896 numbers is shown as its first 6.</p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;data&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+    <span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">&quot;embedding&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+        <span class="hljs-number">0.0013469667173922062</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-number">0.006038825027644634</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-number">-0.076882004737854</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-number">-0.03313745558261871</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-number">-0.008539055474102497</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-number">-0.036527398973703384</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-string">&quot;… 890 more numbers&quot;</span>
+      <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;index&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;object&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;embedding&quot;</span>
+    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">&quot;embedding&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+        <span class="hljs-number">0.029590662568807602</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-number">0.024900171905755997</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-number">-0.040446579456329346</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-number">0.007924054749310017</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-number">0.05072644352912903</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-number">-0.02442222088575363</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-string">&quot;… 890 more numbers&quot;</span>
+      <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;index&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;object&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;embedding&quot;</span>
+    <span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;model&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q4_k_m&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;nexus_embedding_space&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">&quot;dimension&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">896</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;l2_normalized&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;model_sha256&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;unpinned-source&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;pooling&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;mean&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;prompt_variant&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;passage&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;space_id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;embspace-5a8c1ed00b9709d5641387a4&quot;</span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;object&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;list&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;usage&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">&quot;prompt_tokens&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">10</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;total_tokens&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">10</span>
+  <span class="hljs-punctuation">}</span>
+<span class="hljs-punctuation">}</span></code></pre></div><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
+<p>Each item in <code>data</code> has an <code>embedding</code> of 896 numbers for this model (its hidden size). The recorded block shows the
+first 6 of each to keep the page readable. <code>nexus_embedding_space</code> names the space (model, pooling, normalisation),
+so you never compare vectors from two different models by mistake.</p>
+</div></section>
+<section class="step" id="step-2" data-step="2"><h3 class="step-title"><span class="step-num">2</span>Queries and passages<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<p>Some embedding models expect a different prefix for questions and for documents. Send <code>&quot;prompt_variant&quot;: &quot;query&quot;</code> for
+the question and <code>&quot;passage&quot;</code> (the default) for the notes; the runtime applies the model's own prefixes when it has
+them, and the answer's <code>nexus_embedding_space.prompt_variant</code> tells you which was used.</p>
+</div></section>
+<section class="step" id="step-3" data-step="3"><h3 class="step-title"><span class="step-num">3</span>Rank in the browser<label class="step-done"><input type="checkbox" data-step-check> done</label></h3><div class="step-body">
+<div class="code code-file" data-lang="javascript" data-title="examples/apps/semantic-search/app.js"><div class="code-title">examples/apps/semantic-search/app.js <span class="muted">lines 37 to 68</span></div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment">/** Scales a vector to length 1 so cosine similarity becomes a dot product. */</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">normalise</span>(<span class="hljs-params">v</span>) {
+  <span class="hljs-keyword">let</span> s = <span class="hljs-number">0</span>;
+  <span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> x <span class="hljs-keyword">of</span> v) s += x * x;
+  <span class="hljs-keyword">const</span> n = <span class="hljs-title class_">Math</span>.<span class="hljs-title function_">sqrt</span>(s) || <span class="hljs-number">1</span>;
+  <span class="hljs-keyword">return</span> <span class="hljs-title class_">Float32Array</span>.<span class="hljs-title function_">from</span>(v, <span class="hljs-function">(<span class="hljs-params">x</span>) =&gt;</span> x / n);
+}
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">dot</span>(<span class="hljs-params">a, b</span>) { <span class="hljs-keyword">let</span> s = <span class="hljs-number">0</span>; <span class="hljs-keyword">for</span> (<span class="hljs-keyword">let</span> i = <span class="hljs-number">0</span>; i &lt; a.<span class="hljs-property">length</span>; i += <span class="hljs-number">1</span>) s += a[i] * b[i]; <span class="hljs-keyword">return</span> s; }
+
+<span class="hljs-comment">/**
+ * Calls /v1/embeddings.
+ * <span class="hljs-doctag">@param</span> {<span class="hljs-type">string</span>} base  checked base URL
+ * <span class="hljs-doctag">@param</span> {<span class="hljs-type">string</span>} model model name
+ * <span class="hljs-doctag">@param</span> {<span class="hljs-type">string[]</span>} input texts
+ * <span class="hljs-doctag">@param</span> {<span class="hljs-type">&#x27;passage&#x27;|&#x27;query&#x27;</span>} <span class="hljs-variable">variant</span>
+ * <span class="hljs-doctag">@returns</span> {<span class="hljs-type">Promise&lt;{vecs: Float32Array[], body: object, ms: number</span>}&gt;}
+ */</span>
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">embed</span>(<span class="hljs-params">base, model, input, variant</span>) {
+  <span class="hljs-keyword">const</span> t0 = performance.<span class="hljs-title function_">now</span>();
+  <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${base}</span>/v1/embeddings`</span>, {
+    <span class="hljs-attr">method</span>: <span class="hljs-string">&#x27;POST&#x27;</span>,
+    <span class="hljs-attr">headers</span>: { <span class="hljs-string">&#x27;Content-Type&#x27;</span>: <span class="hljs-string">&#x27;application/json&#x27;</span> },
+    <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({ model, input, <span class="hljs-attr">prompt_variant</span>: variant }),
+    <span class="hljs-attr">signal</span>: <span class="hljs-title class_">AbortSignal</span>.<span class="hljs-title function_">timeout</span>(<span class="hljs-number">180000</span>), <span class="hljs-comment">// SECURITY: bounded wait (CWE-400)</span>
+  });
+  <span class="hljs-keyword">const</span> text = <span class="hljs-keyword">await</span> res.<span class="hljs-title function_">text</span>();
+  <span class="hljs-keyword">if</span> (!res.<span class="hljs-property">ok</span>) <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`HTTP <span class="hljs-subst">${res.status}</span>: <span class="hljs-subst">${text.slice(<span class="hljs-number">0</span>, <span class="hljs-number">300</span>)}</span>`</span>);
+  <span class="hljs-keyword">const</span> body = <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">parse</span>(text);
+  <span class="hljs-keyword">const</span> rows = [...(body.<span class="hljs-property">data</span> || [])].<span class="hljs-title function_">sort</span>(<span class="hljs-function">(<span class="hljs-params">a, b</span>) =&gt;</span> a.<span class="hljs-property">index</span> - b.<span class="hljs-property">index</span>);
+  <span class="hljs-keyword">if</span> (rows.<span class="hljs-property">length</span> !== input.<span class="hljs-property">length</span>) <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">&#x27;The runtime returned a different number of vectors.&#x27;</span>);
+  <span class="hljs-keyword">return</span> { <span class="hljs-attr">vecs</span>: rows.<span class="hljs-title function_">map</span>(<span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> <span class="hljs-title function_">normalise</span>(r.<span class="hljs-property">embedding</span>)), body, <span class="hljs-attr">ms</span>: performance.<span class="hljs-title function_">now</span>() - t0 };
+}</code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/site/examples/apps/semantic-search/app.js#L37-L68"><code>site/examples/apps/semantic-search/app.js</code></a>, read at build time.</p>
+</div></section>
+<h2 id="the-math">The math</h2>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>score</mtext><mo stretchy="false">(</mo><mi>q</mi><mo separator="true">,</mo><mi>d</mi><mo stretchy="false">)</mo><mo>=</mo><mi>cos</mi><mo>⁡</mo><mo stretchy="false">(</mo><msub><mi mathvariant="bold">e</mi><mi>q</mi></msub><mo separator="true">,</mo><msub><mi mathvariant="bold">e</mi><mi>d</mi></msub><mo stretchy="false">)</mo><mo>=</mo><mfrac><mrow><msub><mi mathvariant="bold">e</mi><mi>q</mi></msub><mo>⋅</mo><msub><mi mathvariant="bold">e</mi><mi>d</mi></msub></mrow><mrow><mo stretchy="false">∥</mo><msub><mi mathvariant="bold">e</mi><mi>q</mi></msub><mo stretchy="false">∥</mo><mtext> </mtext><mo stretchy="false">∥</mo><msub><mi mathvariant="bold">e</mi><mi>d</mi></msub><mo stretchy="false">∥</mo></mrow></mfrac></mrow><annotation encoding="application/x-tex">\text{score}(q, d) = \cos(\mathbf e_q, \mathbf e_d) = \frac{\mathbf e_q \cdot \mathbf e_d}{\lVert \mathbf e_q\rVert\,\lVert \mathbf e_d\rVert}</annotation></semantics></math></span></div>
+<p>The runtime builds each vector by <strong>mean pooling</strong>: it runs the text through the model and averages the last
+layer's hidden state over the <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi></mrow><annotation encoding="application/x-tex">T</annotation></semantics></math></span> tokens, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">e</mi><mo>=</mo><mfrac><mn>1</mn><mi>T</mi></mfrac><msub><mo>∑</mo><mi>t</mi></msub><msub><mi mathvariant="bold">h</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">\mathbf e = \frac{1}{T}\sum_t \mathbf h_t</annotation></semantics></math></span>, then scales it to length 1. With
+unit vectors the cosine is a plain dot product, which is what the page computes.</p>
+<figure class="diagram"><a class="only-dark" href="../diagrams/697da1622e5e9812-dark.svg" title="Open the diagram at full size"><img src="../diagrams/697da1622e5e9812-dark.svg" alt="Embedding pipeline" loading="lazy"></a><a class="only-light" href="../diagrams/697da1622e5e9812-light.svg" title="Open the diagram at full size"><img src="../diagrams/697da1622e5e9812-light.svg" alt="Embedding pipeline" loading="lazy"></a></figure>
+<h2 id="our-result">Our result</h2>
+<p>Question &quot;Which payments are late?&quot; over eight notes: the two notes about unpaid bills scored 0.302 and 0.271; the
+next note scored 0.190. Neither top note contains the words &quot;payments&quot; or &quot;late&quot;.</p>
+<aside class="callout honest"><p class="callout-title">Limits</p><div class="callout-body">
+<p>The runtime's embeddings come from whatever model you load. A small chat model gives rough rankings with scores close
+together; a model trained for embeddings (for example a sentence-transformers model) separates topics far better.
+Cosine scores from different models are not comparable.</p>
+</div></aside>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../tutorials/mid-prompt-injection.html"><span>Previous</span>Change the question mid-answer</a><a class="pager-next" href="../tutorials/sweep-long-documents.html"><span>Next</span>Answer questions over long documents</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l3"><a href="#step-1">1. Embed some text</a></li><li class="toc-l3"><a href="#step-2">2. Queries and passages</a></li><li class="toc-l3"><a href="#step-3">3. Rank in the browser</a></li><li class="toc-l2"><a href="#the-math">The math</a></li><li class="toc-l2"><a href="#our-result">Our result</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../roadmap/index.html">Roadmap and status</a><a href="../reference/project/changelog.html">Changelog</a><a href="../gallery/index.html">Screenshots</a><a href="../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+<script type="module" src="../assets/live.js"></script>
+</body>
+</html>

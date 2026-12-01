@@ -1,0 +1,109 @@
+---
+title: Change the question mid-answer
+description: Open a streamed answer for injection, read the session id, add a message while the model is still writing, and confirm where it entered.
+group: Build with the API
+order: 30
+---
+# Change the question mid-answer
+
+Most chat systems make you wait for the answer to finish, or stop it and start again. NEXUS lets you add a message to
+an answer that is still being written. The runtime feeds your message to the model at the next token boundary, and
+the model carries on with everything it has already worked out still in memory.
+
+:::plain In plain English
+You ask a question. Halfway through the answer you realise you meant something else. You type the correction, and the
+model reads it and changes course straight away, without starting over.
+:::
+
+What it costs: one extra prefill of your message (16 tokens in our run) instead of re-reading the whole conversation.
+How it works inside, with the KV cache drawn step by step: [Visual Lab: mid-prompt injection](../lab/mid-prompt-injection.html).
+
+::::step Open an injectable stream
+Add `"nexus_inject": true` to a streamed `/api/chat` (or `/v1/chat/completions`) request. A request that is not
+streamed is refused, because there would be nothing running to inject into.
+
+```live POST runtime /api/chat id=inject-chat stream
+{
+  "model": "qwen2.5-0.5b-instruct-q4_k_m",
+  "stream": true,
+  "nexus_inject": true,
+  "messages": [{ "role": "user", "content": "Count slowly from 1 to 60, one number per line." }],
+  "options": { "num_predict": 160, "temperature": 0 }
+}
+```
+
+The first NDJSON line carries the session:
+
+```json
+{"done":false,"message":{"content":"","role":"assistant"},"nexus_session":"<32 hex characters>","nexus_inject_url":"/v1/nexus/sessions/<id>/inject"}
+```
+::::
+
+::::step Inject while it is running
+Send a message to the session within the time the answer is still being written:
+
+```sh
+curl http://127.0.0.1:11436/v1/nexus/sessions/<id>/inject -d '{"content":"Stop counting. Say DONE."}'
+```
+
+```gen transcript id=inject-chat-inject
+```
+
+`202` means queued. `queued_tokens` is your message encoded as a user turn, with the model's own chat-template
+markers around it.
+
+| Body field | Values | Default | Meaning |
+|---|---|---|---|
+| `content` | text, 1 byte to the runtime's cap | (required) | What to add |
+| `as` | `user_turn`, `text` | `user_turn` | `user_turn` closes the reply and opens a new user turn; `text` appends raw text to the reply |
+| `images` | one base64 PNG or JPEG | none | A picture with a user turn, for vision models |
+::::
+
+::::step Check where it entered
+The last line lists the token positions where injections were applied:
+
+```json
+{"done":true,"done_reason":"stop","eval_count":23,"nexus_injections_applied":[22], ...}
+```
+
+In our run the model had written `1` to `10` and started `1`, then read "Stop counting. Say DONE." and wrote `DONE`.
+Without the injection the same prompt ran to 40 (110 tokens).
+::::
+
+::::step Do it from a web page
+The [mid-answer injection example](../examples/mid-prompt-inject.html) is a complete page: it starts the stream, turns
+on the **Inject** button when the session line arrives, and posts your message. The core of it:
+
+```gen source path=site/examples/apps/mid-prompt-inject/app.js from=88 to=130 lang=javascript
+```
+
+Or from a terminal: [inject.sh](../examples/inject-shell.html).
+::::
+
+## Timeline of our run
+
+```mermaid alt="Timeline of the recorded injection"
+gantt
+    dateFormat X
+    axisFormat %s
+    title Recorded run: tokens over time (approximate)
+    section Model
+    Prefill prompt (44 tokens)       :0, 1
+    Writes 1 to 10 (22 tokens)       :1, 3
+    Prefill injected turn (16 tokens):3, 4
+    Writes DONE                      :4, 4
+    section Client
+    Session line arrives             :milestone, 0, 0
+    POST inject (202)                :milestone, 3, 3
+```
+
+:::honest What is and is not exact
+The position in `nexus_injections_applied` is exact (counted by the runtime). The timeline above is approximate: it
+is drawn from the 3-second injection delay and the total time of 3.7 s, not from per-token timestamps.
+:::
+
+:::secure Security
+The session id is a random capability sent only to the client that opened the stream; unknown, malformed and finished
+ids all get the same `404` (CWE-639, CWE-204). Injected text passes the content gate and is always encoded as text, so
+typing `<|im_end|>` cannot forge a turn boundary (CWE-74, OWASP LLM01).
+:::

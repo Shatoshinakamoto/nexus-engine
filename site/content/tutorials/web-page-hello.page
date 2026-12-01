@@ -1,0 +1,95 @@
+---
+title: Your first web page that calls NEXUS
+description: Write a plain index.html and app.js that list the runtime's models and ask a question, serve it from your computer, and understand CORS on the way.
+group: Build with the API
+order: 10
+---
+# Your first web page that calls NEXUS
+
+You will build the [hello example](../examples/hello.html) from an empty folder: one HTML file, one JavaScript file,
+one stylesheet. No framework, no build step, no package manager.
+
+:::plain In plain English
+A web page can ask your NEXUS runtime questions with `fetch()`, the browser's built-in way of making HTTP requests.
+For safety the runtime only answers pages that come from your own computer, so you serve the page with a tiny local
+web server instead of opening the file directly.
+:::
+
+::::step Make the folder
+```sh
+mkdir hello && cd hello
+```
+
+Copy `style.css` from [the example](../examples/apps/hello/style.css) or write your own; the page works without it.
+::::
+
+::::step Write index.html
+The page has two parts: a **Connect** box with the runtime address and a **Ask** box with a model list and a prompt.
+There is no `<script>` code inside the HTML: the code lives in `app.js`, which lets the page run under a strict
+content security policy (`script-src 'self'`).
+
+```gen source path=site/examples/apps/hello/index.html lang=html
+```
+::::
+
+::::step Write app.js: check the address
+Before sending anything, the page checks that the address is plain `http` to this computer. Typing a different host
+would otherwise make the page send your prompt somewhere else.
+
+```gen source path=site/examples/apps/hello/app.js from=1 to=42 lang=javascript
+```
+::::
+
+::::step Write app.js: fetch with a timeout
+`getJson` wraps `fetch()`: it aborts after a time limit, parses JSON, and turns an HTTP error or a network failure
+into a readable message. A `TypeError` from `fetch` almost always means the runtime is not running or the page is not
+served from localhost (the browser hides which, on purpose).
+
+```gen source path=site/examples/apps/hello/app.js from=44 to=79 lang=javascript
+```
+::::
+
+::::step Write app.js: the two buttons
+**List models** calls `GET /v1/models` and fills the drop-down. **Ask** calls `POST /v1/chat/completions` and writes
+the answer with `textContent`. Using `textContent` matters: model output is untrusted, and `innerHTML` would run any
+HTML or script the model wrote.
+
+```gen source path=site/examples/apps/hello/app.js from=81 lang=javascript
+```
+::::
+
+::::step Serve it and open it
+```sh
+python3 -m http.server 8080 --bind 127.0.0.1
+# open http://127.0.0.1:8080/
+```
+
+Press **List models**, then **Ask**. This is what our run showed:
+
+```gen transcript id=chat-basic
+```
+::::
+
+## Why the page must come from localhost (CORS)
+
+```mermaid alt="CORS decision in the runtime"
+flowchart LR
+    A[Browser sends request with Origin header] --> B{Origin is http://localhost:PORT or http://127.0.0.1:PORT ?}
+    B -->|yes| C[Runtime adds Access-Control-Allow-Origin: that origin]
+    C --> D[Browser lets the page read the answer]
+    B -->|no: https://some-site.example, null, ...| E[No allow header]
+    E --> F[Browser blocks the page from reading the answer]
+```
+
+The rule lives in `is_allowed_localhost_origin` in `crates/nexus-runtime/src/server.rs`:
+
+```gen source path=crates/nexus-runtime/src/server.rs from=1053 to=1073 lang=rust
+```
+
+:::secure What this protects
+Any website you visit could try `fetch("http://127.0.0.1:11436/...")`. Because only localhost origins get the allow
+header, such a site cannot read your models' answers or anything else the runtime returns (NIST SC-7, OWASP A05).
+Management routes (settings, downloads, training) additionally need the management token.
+:::
+
+Next: [Stream answers into a web page](streaming-chat.html).

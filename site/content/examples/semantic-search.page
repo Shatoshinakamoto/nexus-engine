@@ -1,0 +1,59 @@
+---
+title: "Search notes by meaning"
+description: "Embeds your notes with /v1/embeddings, embeds a question, and ranks the notes by cosine similarity, all on your computer."
+group: Web pages that call the engine
+order: 40
+---
+# Search notes by meaning
+
+Type some notes, one per line. The page turns each note into an embedding (a list of numbers), turns your question
+into one too, and ranks the notes by how close their numbers are. Notes about the same thing rank high even when
+they share no words with the question.
+
+[Open the page](../examples/apps/semantic-search/) · tutorial: [Search by meaning with embeddings](../tutorials/semantic-search.html)
+
+## What happened when we ran it
+
+Eight notes, question "Which payments are late?", model `qwen2.5-0.5b-instruct-q4_k_m`:
+
+| Score | Note |
+|---|---|
+| 0.302 | The invoice for March is overdue by two weeks. |
+| 0.271 | The quarterly bill from the supplier has not been paid yet. |
+| 0.190 | Book a table for four on Friday night. |
+
+The two notes about late payments came first although neither contains the words "payments" or "late". Embedding all
+eight notes took 17 ms (94 tokens); each vector has 896 numbers, the hidden size of this model.
+
+:::honest A chat model is not an embedding model
+The runtime embeds with the loaded model's mean-pooled hidden states (`crates/nexus-runtime/src/embed_rerank.rs`).
+With a small chat model the scores are close together (0.19 to 0.30 here) and the ranking is rough. A model trained
+for embeddings separates topics much more clearly. The response says which space it used in `nexus_embedding_space`
+so you never compare vectors from two different models by mistake.
+:::
+
+```gen transcript id=embeddings
+```
+
+## The math
+
+Cosine similarity compares the direction of two vectors and ignores their length:
+
+$$\cos(\mathbf a, \mathbf b) = \frac{\mathbf a \cdot \mathbf b}{\lVert \mathbf a\rVert\,\lVert \mathbf b\rVert} = \frac{\sum_i a_i b_i}{\sqrt{\sum_i a_i^2}\,\sqrt{\sum_i b_i^2}}$$
+
+The page divides every vector by its length once (`normalise`), so ranking is just a dot product. The runtime already
+returns unit vectors (`"l2_normalized": true`), so this step changes nothing here, but it keeps the page correct for
+any server.
+
+Mean pooling turns the per-token hidden states $\mathbf h_1 \dots \mathbf h_T$ of the last layer into one vector:
+$\mathbf e = \frac{1}{T}\sum_{t=1}^{T} \mathbf h_t$, then $\mathbf e / \lVert \mathbf e \rVert$.
+
+## The page
+
+```gen source path=site/examples/apps/semantic-search/index.html lang=html
+```
+
+## The JavaScript
+
+```gen source path=site/examples/apps/semantic-search/app.js lang=javascript
+```

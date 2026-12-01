@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How NEXUS fits together · NEXUS Engine</title>
+<meta name="description" content="The runtime, the proxy, the MCP gateway and the desktop app - what each one does, which port it uses, and how a request flows through them.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="How NEXUS fits together">
+<meta property="og:description" content="The runtime, the proxy, the MCP gateway and the desktop app - what each one does, which port it uses, and how a request flows through them.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="learn">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html" aria-current="true">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Learn <span class="count">1</span></summary><ul><li><a href="../learn/index.html">Overview</a></li></ul></details>
+<details class="side-group" open><summary>Start here <span class="count">2</span></summary><ul><li><a href="../learn/engine.html" aria-current="page">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
+<details class="side-group" open><summary>Running big models <span class="count">1</span></summary><ul><li><a href="../learn/big-models.html">Running models bigger than your RAM</a></li></ul></details>
+<details class="side-group" open><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime</a></li><li><a href="../learn/mid-prompt-injection.html">Mid-prompt injection</a></li><li><a href="../learn/sweep-modes.html">Sweeps - reading documents longer than the model</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">The omnimodal generative cortex</a></li></ul></details>
+<details class="side-group" open><summary>Model files and formats <span class="count">2</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html">Running GGUF, safetensors, Ollama and LM Studio models directly</a></li></ul></details>
+<details class="side-group" open><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Network training</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Start here</span><span class="sep">/</span><span>How NEXUS fits together</span></p>
+<article class="content prose">
+<h1 id="how-nexus-fits-together">How NEXUS fits together</h1>
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>Think of NEXUS as a small kitchen on your computer. The <strong>runtime</strong> is the cook: it runs the model and writes the
+answer. The <strong>proxy</strong> is the waiter: it takes your order, removes repetition so the cook has less to read, and brings
+the answer back. The <strong>gateway</strong> is the pantry door: if the model wants to use a tool, the gateway checks the rules
+and, for anything risky, asks you first. The <strong>desktop app</strong> is the dining room where you sit.</p>
+</div></aside>
+<h2 id="the-parts">The parts</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Crate / folder</th>
+<th>Default address</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Runtime</td>
+<td><code>crates/nexus-runtime</code></td>
+<td><code>127.0.0.1:11436</code></td>
+<td>Loads models (<code>.nexus</code>, <code>.nxm</code>, GGUF, safetensors), runs them natively (CPU kernels; GPU kernels only where a parity test passed), serves OpenAI and Ollama-shaped HTTP, plus NEXUS routes: sweeps, injection, swarm, updates, growth</td>
+</tr>
+<tr>
+<td>Proxy</td>
+<td><code>crates/nexus-proxy</code></td>
+<td><code>127.0.0.1:11435</code></td>
+<td>Packs prompts (deduplication, the Vision Airlock for pictures), routes requests by capability, forwards to the runtime or an Ollama upstream, relays mid-prompt injection</td>
+</tr>
+<tr>
+<td>MCP gateway</td>
+<td><code>packages/mcp-gateway</code> (TypeScript)</td>
+<td><code>127.0.0.1:11437</code></td>
+<td>Runs MCP tool servers under a policy: read-only, write and destructive levels, an operator allow-list, and an ask-the-owner approval for risky calls</td>
+</tr>
+<tr>
+<td>Desktop app</td>
+<td><code>claude-rust/</code>, <code>claude-electron/</code>, <code>claude-ui/</code></td>
+<td>local window</td>
+<td>Chat, model library, settings; starts and supervises the runtime and proxy</td>
+</tr>
+<tr>
+<td>CLI tools</td>
+<td><code>nexus-runtime &lt;command&gt;</code>, <code>packages/nexus-cli</code>, <code>crates/nexus-ollama</code></td>
+<td>none</td>
+<td>Convert, grow, verify, sign updates, sweep files, benchmark</td>
+</tr>
+</tbody>
+</table></div>
+<p>Everything listens on loopback by default. A non-loopback address is refused unless a profile (for example the
+P2P-AI node profile, which also requires a bearer token) allows it.</p>
+<h2 id="how-a-chat-request-flows">How a chat request flows</h2>
+<figure class="diagram"><a class="only-dark" href="../diagrams/433b66e665bf3bc8-dark.svg" title="Open the diagram at full size"><img src="../diagrams/433b66e665bf3bc8-dark.svg" alt="Request flow through proxy and runtime" loading="lazy"></a><a class="only-light" href="../diagrams/433b66e665bf3bc8-light.svg" title="Open the diagram at full size"><img src="../diagrams/433b66e665bf3bc8-light.svg" alt="Request flow through proxy and runtime" loading="lazy"></a></figure>
+<p>Clients can also talk to the runtime directly, which is what the <a href="../tutorials/index.html">tutorials</a> do: it speaks
+the same OpenAI and Ollama shapes.</p>
+<h2 id="inside-the-runtime">Inside the runtime</h2>
+<figure class="diagram"><a class="only-dark" href="../diagrams/979ce806c2ac643e-dark.svg" title="Open the diagram at full size"><img src="../diagrams/979ce806c2ac643e-dark.svg" alt="Runtime internals" loading="lazy"></a><a class="only-light" href="../diagrams/979ce806c2ac643e-light.svg" title="Open the diagram at full size"><img src="../diagrams/979ce806c2ac643e-light.svg" alt="Runtime internals" loading="lazy"></a></figure>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Where</th>
+<th>Read more</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Loader and formats</td>
+<td><code>crates/nexus-runtime/src/</code> (<code>nexus_format</code>, <code>direct_load</code>, composite loader)</td>
+<td><a href="file-formats.html">Model files</a>, <a href="direct-loading.html">direct loading</a></td>
+</tr>
+<tr>
+<td>Kernels</td>
+<td><code>crates/nexus-ternary-kernels</code></td>
+<td><a href="../reference/features/nexus-ternary-kernels.html">Ternary kernels</a></td>
+</tr>
+<tr>
+<td>Serving</td>
+<td><code>serving.rs</code>, <code>server.rs</code></td>
+<td><a href="../reference/features/serving-runtime.html">Serving runtime</a></td>
+</tr>
+<tr>
+<td>Content gate</td>
+<td><code>media_content_gate.rs</code>, <code>media_stream_gate.rs</code></td>
+<td><a href="../tutorials/streaming-chat.html#why-text-arrives-in-pieces-of-about-160-bytes">Streaming tutorial</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="security-model-in-one-table">Security model in one table</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Boundary</th>
+<th>Control</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Other websites → runtime</td>
+<td>CORS allow-list: only <code>http://localhost:*</code> and <code>http://127.0.0.1:*</code> origins can read answers</td>
+<td>NIST SC-7</td>
+</tr>
+<tr>
+<td>Anyone on this machine → settings</td>
+<td>Management routes need a token (<code>POST</code> on policy routes, <code>GET</code> on job and production records)</td>
+<td>CWE-306, NIST AC-3</td>
+</tr>
+<tr>
+<td>Model → tools</td>
+<td>Policy levels, operator allow-lists, owner approval, sandboxed helpers where the OS supports it</td>
+<td>NIST AC-6, OWASP LLM07</td>
+</tr>
+<tr>
+<td>Model output → user</td>
+<td>Content gate on prompts and output, streamed output checked before release</td>
+<td>OWASP LLM02</td>
+</tr>
+<tr>
+<td>Downloads and peers → model files</td>
+<td>SHA-256 manifests, signatures (Ed25519 / ECDSA P-256), verified slices, strikes for bad peers</td>
+<td>NIST SI-7</td>
+</tr>
+</tbody>
+</table></div>
+<aside class="callout honest"><p class="callout-title">Formal compliance</p><div class="callout-body">
+<p>NEXUS's code follows controls from NIST SP 800-53, the OWASP ASVS and the DISA Application Security STIG, and each
+control is cited where it is applied. That does not make NEXUS &quot;certified&quot; or &quot;compliant&quot;; formal compliance needs an
+assessment.</p>
+</div></aside>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/index.html"><span>Previous</span>Overview</a><a class="pager-next" href="../learn/glossary.html"><span>Next</span>Glossary</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#the-parts">The parts</a></li><li class="toc-l2"><a href="#how-a-chat-request-flows">How a chat request flows</a></li><li class="toc-l2"><a href="#inside-the-runtime">Inside the runtime</a></li><li class="toc-l2"><a href="#security-model-in-one-table">Security model in one table</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../roadmap/index.html">Roadmap and status</a><a href="../reference/project/changelog.html">Changelog</a><a href="../gallery/index.html">Screenshots</a><a href="../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>

@@ -84,7 +84,7 @@ export function statusBadge(key) {
 }
 
 /** Files `gen source` may show. SECURITY: allow-list of prefixes, deny-list of sensitive names (CWE-22, CWE-200). */
-const SOURCE_PREFIXES = ['crates/', 'packages/', 'scripts/', 'site/examples/', 'site/assets/', 'tests/', 'claude-ui/', 'claude-rust/', 'claude-electron/', 'docs/', 'Cargo.toml'];
+const SOURCE_PREFIXES = ['crates/', 'packages/', 'scripts/', 'site/examples/', 'site/assets/', 'site/tools/', 'tests/', 'claude-ui/', 'claude-rust/', 'claude-electron/', 'docs/', 'Cargo.toml'];
 const SOURCE_DENY = /(^|\/)\.|\.env|\.pem$|\.key$|\.pk8$|\.p12$|secret|credential|token\.json/i;
 
 /** One table of struct fields. */

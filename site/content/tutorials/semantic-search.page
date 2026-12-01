@@ -1,0 +1,65 @@
+---
+title: Search by meaning with embeddings
+description: Turn text into vectors with /v1/embeddings, rank by cosine similarity in the browser, and learn when a chat model's embeddings are good enough.
+group: Build with the API
+order: 40
+---
+# Search by meaning with embeddings
+
+An embedding is a list of numbers that stands for the meaning of a piece of text. Texts about the same thing get
+vectors that point in similar directions. You will embed notes, embed a question, and rank the notes. The finished
+page is the [semantic search example](../examples/semantic-search.html).
+
+:::plain In plain English
+Imagine every sentence as an arrow in a space with hundreds of directions. Sentences that mean similar things point
+roughly the same way. To search, you draw the arrow for your question and pick the notes whose arrows point closest to
+it, even if they use different words.
+:::
+
+::::step Embed some text
+```live POST runtime /v1/embeddings id=embeddings
+{
+  "model": "qwen2.5-0.5b-instruct-q4_k_m",
+  "input": ["The invoice is overdue.", "Water the tomato plants."]
+}
+```
+
+Each item in `data` has an `embedding` of 896 numbers for this model (its hidden size). The recorded block shows the
+first 6 of each to keep the page readable. `nexus_embedding_space` names the space (model, pooling, normalisation),
+so you never compare vectors from two different models by mistake.
+::::
+
+::::step Queries and passages
+Some embedding models expect a different prefix for questions and for documents. Send `"prompt_variant": "query"` for
+the question and `"passage"` (the default) for the notes; the runtime applies the model's own prefixes when it has
+them, and the answer's `nexus_embedding_space.prompt_variant` tells you which was used.
+::::
+
+::::step Rank in the browser
+```gen source path=site/examples/apps/semantic-search/app.js from=37 to=68 lang=javascript
+```
+::::
+
+## The math
+
+$$\text{score}(q, d) = \cos(\mathbf e_q, \mathbf e_d) = \frac{\mathbf e_q \cdot \mathbf e_d}{\lVert \mathbf e_q\rVert\,\lVert \mathbf e_d\rVert}$$
+
+The runtime builds each vector by **mean pooling**: it runs the text through the model and averages the last
+layer's hidden state over the $T$ tokens, $\mathbf e = \frac{1}{T}\sum_t \mathbf h_t$, then scales it to length 1. With
+unit vectors the cosine is a plain dot product, which is what the page computes.
+
+```mermaid alt="Embedding pipeline"
+flowchart LR
+    T[Text] --> K[Tokenizer] --> M[Model layers] --> H["Hidden states h1..hT (896 each)"] --> P[Mean] --> N[Scale to length 1] --> E[Embedding]
+```
+
+## Our result
+
+Question "Which payments are late?" over eight notes: the two notes about unpaid bills scored 0.302 and 0.271; the
+next note scored 0.190. Neither top note contains the words "payments" or "late".
+
+:::honest Limits
+The runtime's embeddings come from whatever model you load. A small chat model gives rough rankings with scores close
+together; a model trained for embeddings (for example a sentence-transformers model) separates topics far better.
+Cosine scores from different models are not comparable.
+:::

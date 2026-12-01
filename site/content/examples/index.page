@@ -1,7 +1,67 @@
 ---
-title: examples
-description: stub
+title: Examples
+description: Real web pages and scripts that call a running NEXUS engine. Full source, how to run them, and what they returned when we ran them.
 ---
-# examples
+# Examples
 
-stub
+Every example here is a real program that talks to a real NEXUS runtime over HTTP. There is no mock engine and no
+"demo mode": if no engine is running, the page says so. Each page shows the complete source (read from the
+repository when this site was built), how to run it on your computer, and what it returned when we ran it against
+the runtime serving Qwen2.5 0.5B Instruct on a 4-core cloud machine.
+
+:::plain In plain English
+These are small web pages you can copy. Each one is a single `index.html` with one JavaScript file. Start the NEXUS
+runtime, serve the folder from your own computer, open the page, and it works. Read the code: it is short, every
+step is commented, and it uses nothing but the browser.
+:::
+
+## Web pages that call the engine
+
+```gen pages section=examples group="Web pages that call the engine"
+```
+
+## Scripts
+
+```gen pages section=examples group=Scripts
+```
+
+## How to run any of the web pages
+
+1. Start the runtime with a model folder. A GGUF file works directly when direct loading is on:
+
+   ```sh
+   NEXUS_DIRECT_LOAD=1 nexus-runtime serve --models-dir ~/models/qwen2.5-0.5b-instruct-gguf
+   # [nexus-runtime] listening on http://127.0.0.1:11436
+   ```
+
+2. Serve the example folder from your own computer. Any static server works; it must listen on `127.0.0.1` or
+   `localhost`:
+
+   ```sh
+   cd site/examples/apps/hello
+   python3 -m http.server 8080 --bind 127.0.0.1
+   ```
+
+   Or serve the whole site with the same security headers production uses: `node site/tools/serve.mjs --port 8080`,
+   then open `http://127.0.0.1:8080/examples/apps/hello/`.
+
+3. Open `http://127.0.0.1:8080/` in a browser.
+
+:::secure Why the page must be served from your computer
+The runtime answers browser pages only from `http://localhost:<port>` and `http://127.0.0.1:<port>` origins (its CORS
+allow-list, NIST SC-7). A page on the public internet, including the copy of these examples on this website, cannot
+read your engine's answers, so a website you visit cannot quietly use your models or read your files. A page opened
+straight from disk (`file://`) has the origin `null` and is refused too. Each example checks this when it opens and
+tells you what to do.
+:::
+
+## What all the examples have in common
+
+| Rule | How the examples follow it | Standard |
+|---|---|---|
+| Talk only to this computer | The engine address must be `http://127.0.0.1:<port>` or `http://localhost:<port>`; anything else is refused before a request is made | CWE-918, NIST SC-7 |
+| Model output is untrusted text | Written with `textContent` or text nodes, never `innerHTML` | CWE-79, OWASP A03 |
+| No inline code | One external `app.js` and `style.css`, so the strict content security policy (`script-src 'self'`) holds | ASVS V14.4 |
+| Nothing hangs forever | Every request has a timeout (`AbortController` / `AbortSignal.timeout`); streams have a Stop button | CWE-400 |
+| Inputs are bounded | Prompt and document lengths are capped in the page and again by the runtime | CWE-20, CWE-400 |
+| No secrets | The chat, embedding and sweep routes need no token on loopback; the examples store nothing | CWE-798 |
