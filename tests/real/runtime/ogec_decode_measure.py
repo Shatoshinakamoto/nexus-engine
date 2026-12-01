@@ -66,6 +66,9 @@ def main() -> int:
     ap.add_argument("--images", nargs="+", required=True)
     ap.add_argument("--sides", nargs="+", type=int, default=[512, 768])
     ap.add_argument("--tiles", nargs="+", default=["32:8", "48:8", "64:8"], help="latent tile:overlap pairs")
+    ap.add_argument("--shared", nargs="*", default=[],
+                    help="OGEC-1b: tile:overlap:stats triples (stats t<n>, d<side> or exact) for the shared-statistics tiled decode (adds native + shared modes)")
+    ap.add_argument("--skip-tiny", action="store_true", help="leave out the TAESD decoder")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     out = Path(a.out)
@@ -78,10 +81,14 @@ def main() -> int:
             to_ppm(Path(img), side, ppm)
             lat = out / f"{stem}.lat"
             run([a.bench, "encode", a.vae, str(ppm), str(lat)])
-            modes = [("full", a.vae, [])] + [("tiled", a.vae, t.split(":")) for t in a.tiles] + [("tiny", a.taesd, [])]
+            modes = [("full", a.vae, [])] + [("tiled", a.vae, t.split(":")) for t in a.tiles]
+            if a.shared:
+                modes += [("native", a.vae, [])] + [("shared", a.vae, t.split(":")) for t in a.shared]
+            if not a.skip_tiny:
+                modes += [("tiny", a.taesd, [])]
             full_png = None
             for mode, weights, extra in modes:
-                tag = mode + ("" if not extra else f"{extra[0]}o{extra[1]}")
+                tag = mode + ("" if not extra else f"{extra[0]}o{extra[1]}") + (f"_{extra[2]}" if len(extra) > 2 else "")
                 dst = out / f"{stem}_{tag}.ppm"
                 r = run([a.bench, "decode", mode, weights, str(lat), str(dst), *extra])
                 if mode == "full":

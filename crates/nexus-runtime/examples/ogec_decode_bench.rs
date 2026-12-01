@@ -9,6 +9,13 @@
 // Synopsis:
 //   ogec_decode_bench encode <vae-dir> <in.ppm> <out.lat>
 //   ogec_decode_bench decode <full|tiled|tiny> <vae-dir|taesd-file> <in.lat> <out.ppm> [tile overlap]
+//   ogec_decode_bench decode <native|shared> <vae-dir> <in.lat> <out.ppm> [tile overlap t<n>|d<side>|synced|oracle]
+//          native = NEXUS's own VAE decoder untiled (ogec_vae.rs, OGEC-1b);
+//          shared = its tiled decode with GroupNorm statistics shared by all
+//          tiles and the mid block on the whole latent; the last argument
+//          picks the statistics: t<n> (tiles, n refinement passes),
+//          d<side> (one decode at most side cells), synced (exact, layer-synchronous
+//          tiles) or oracle (statistics of a full decode).
 // Inputs:  binary P6 PPM pictures (made by the test script from public photos),
 //          latent files written by `encode` (or by SD-Turbo runs), MIT weights.
 // Outputs: a PPM picture and one JSON line on stdout:
@@ -29,6 +36,7 @@ use candle_core::{DType, Device, Tensor};
 use candle_nn::VarBuilder;
 use candle_transformers::models::stable_diffusion::vae;
 use nexus_runtime::ogec_decode::{self, TileSpec, TinyDecoder};
+use nexus_runtime::ogec_vae::VaeDecoder;
 
 const VAE_SCALE: f64 = 0.18215;
 const MAX_SIDE: usize = 4096;
@@ -163,11 +171,14 @@ fn main() {
                 tile: a.get(6).and_then(|s| s.parse().ok()).unwrap_or(32),
                 overlap: a.get(7).and_then(|s| s.parse().ok()).unwrap_or(8),
             };
+            let source_arg = a.get(8).cloned().unwrap_or_else(|| "t0".into());
+            let source = nexus_runtime::ogec_vae::StatsSource::parse(&source_arg).unwrap_or_else(|e| die(&e));
             // Load first, then reset the peak counter: we measure the decode.
-            let (full, tiny) = match mode {
-                "full" | "tiled" => (Some(load_vae(Path::new(&a[3]))), None),
-                "tiny" => (None, Some(TinyDecoder::load(Path::new(&a[3])).unwrap_or_else(|e| die(&e)))),
-                _ => die("mode must be full, tiled or tiny"),
+            let (full, tiny, native) = match mode {
+                "full" | "tiled" => (Some(load_vae(Path::new(&a[3]))), None, None),
+                "tiny" => (None, Some(TinyDecoder::load(Path::new(&a[3])).unwrap_or_else(|e| die(&e))), None),
+                "native" | "shared" => (None, None, Some(VaeDecoder::load(Path::new(&a[3])).unwrap_or_else(|e| die(&e)))),
+                _ => die("mode must be full, tiled, tiny, native or shared"),
             };
             reset_peak();
             let base = status_mb("VmRSS:");
@@ -195,6 +206,15 @@ fn main() {
                         })
                         .unwrap_or_else(|e| die(&e))
                     }
+                    "native" => native.as_ref().unwrap().decode_full(&lat).unwrap_or_else(|e| die(&e)),
+                    "shared" => {
+                        native
+                            .as_ref()
+                            .unwrap()
+                            .decode_tiled_shared(&lat, spec, source)
+                            .unwrap_or_else(|e| die(&e))
+                            .0
+                    }
                     _ => {
                         let px = tiny.as_ref().unwrap().decode(&lat).unwrap_or_else(|e| die(&e));
                         ogec_decode::tensor_to_unit(&px, 1.0, 0.0).unwrap()
@@ -206,13 +226,13 @@ fn main() {
             write_ppm(Path::new(&a[5]), lw * 8, lh * 8, &rgb);
             let min = times.iter().cloned().fold(f64::INFINITY, f64::min);
             println!(
-                "{{\"mode\":\"{mode}\",\"tile\":{},\"overlap\":{},\"latent_hw\":[{lh},{lw}],\"ms_min\":{min:.1},\"ms_runs\":{:?},\"rss_after_load_mb\":{base:.1},\"peak_rss_decode_mb\":{:.1}}}",
-                if mode == "tiled" { spec.tile } else { 0 },
-                if mode == "tiled" { spec.overlap } else { 0 },
+                "{{\"mode\":\"{mode}\",\"stats\":\"{source_arg}\",\"tile\":{},\"overlap\":{},\"latent_hw\":[{lh},{lw}],\"ms_min\":{min:.1},\"ms_runs\":{:?},\"rss_after_load_mb\":{base:.1},\"peak_rss_decode_mb\":{:.1}}}",
+                if mode == "tiled" || mode == "shared" { spec.tile } else { 0 },
+                if mode == "tiled" || mode == "shared" { spec.overlap } else { 0 },
                 times.iter().map(|t| (t * 10.0).round() / 10.0).collect::<Vec<_>>(),
                 status_mb("VmHWM:")
             );
         }
-        _ => die("usage: encode <vae-dir> <in.ppm> <out.lat> | decode <full|tiled|tiny> <weights> <in.lat> <out.ppm> [tile overlap]"),
+        _ => die("usage: encode <vae-dir> <in.ppm> <out.lat> | decode <full|tiled|tiny> <weights> <in.lat> <out.ppm> [tile overlap [stats]]"),
     }
 }

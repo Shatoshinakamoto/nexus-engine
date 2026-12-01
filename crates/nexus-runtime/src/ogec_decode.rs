@@ -265,12 +265,51 @@ fn ramp_weight(p: usize, size: usize, ramp: usize, lo: bool, hi: bool) -> f32 {
 ///
 /// Security: CWE-400 - latent size and tile spec validated first; the output
 /// buffer size is computed with checked arithmetic.
-pub fn decode_tiled<F>(latents: &Tensor, spec: TileSpec, mut decode: F) -> Result<Vec<f32>, String>
+pub fn decode_tiled<F>(latents: &Tensor, spec: TileSpec, decode: F) -> Result<Vec<f32>, String>
+where
+    F: FnMut(&Tensor) -> Result<Tensor, String>,
+{
+    let (h, w) = check_latents(latents)?;
+    tile_and_blend(latents, h, w, spec, decode)
+}
+
+/// Like [`decode_tiled`] but over feature maps `(1, C, h, w)` with any
+/// channel count 1..=1024 (OGEC-1b tiles the VAE's mid-block features, which
+/// have 512 channels); `decode` still returns pixels `(1, 3, 8*th, 8*tw)`.
+///
+/// Security: CWE-400 - same size caps as `decode_tiled`, plus a channel cap.
+pub fn decode_tiled_features<F>(
+    features: &Tensor,
+    spec: TileSpec,
+    decode: F,
+) -> Result<Vec<f32>, String>
+where
+    F: FnMut(&Tensor) -> Result<Tensor, String>,
+{
+    let (n, c, h, w) = features.dims4().map_err(|_| "latents-shape".to_string())?;
+    if n != 1
+        || !(1..=1024).contains(&c)
+        || h == 0
+        || w == 0
+        || h > MAX_LATENT_SIDE
+        || w > MAX_LATENT_SIDE
+    {
+        return Err("latents-shape".into());
+    }
+    tile_and_blend(features, h, w, spec, decode)
+}
+
+fn tile_and_blend<F>(
+    latents: &Tensor,
+    h: usize,
+    w: usize,
+    spec: TileSpec,
+    mut decode: F,
+) -> Result<Vec<f32>, String>
 where
     F: FnMut(&Tensor) -> Result<Tensor, String>,
 {
     spec.validate()?;
-    let (h, w) = check_latents(latents)?;
     let (ph, pw) = (h * LATENT_TO_PIXEL, w * LATENT_TO_PIXEL);
     let plane = ph.checked_mul(pw).ok_or("size-overflow")?;
     let total = plane.checked_mul(3).ok_or("size-overflow")?;
@@ -293,7 +332,10 @@ where
             if c != 3 || pth != th * LATENT_TO_PIXEL || ptw != tw * LATENT_TO_PIXEL {
                 return Err("tile-decode-shape".into());
             }
-            let v = px.flatten_all().and_then(|t| t.to_vec1::<f32>()).map_err(e2s)?;
+            let v = px
+                .flatten_all()
+                .and_then(|t| t.to_vec1::<f32>())
+                .map_err(e2s)?;
             let (lo_y, hi_y) = (yi > 0, yi + 1 < ys.len());
             let (lo_x, hi_x) = (xi > 0, xi + 1 < xs.len());
             let (oy, ox) = (y0 * LATENT_TO_PIXEL, x0 * LATENT_TO_PIXEL);
@@ -389,10 +431,30 @@ mod tests {
 
     #[test]
     fn tile_spec_rejects_bad_values() {
-        assert!(TileSpec { tile: 32, overlap: 8 }.validate().is_ok());
-        assert!(TileSpec { tile: 4, overlap: 0 }.validate().is_err());
-        assert!(TileSpec { tile: 32, overlap: 16 }.validate().is_err());
-        assert!(TileSpec { tile: 1024, overlap: 8 }.validate().is_err());
+        assert!(TileSpec {
+            tile: 32,
+            overlap: 8
+        }
+        .validate()
+        .is_ok());
+        assert!(TileSpec {
+            tile: 4,
+            overlap: 0
+        }
+        .validate()
+        .is_err());
+        assert!(TileSpec {
+            tile: 32,
+            overlap: 16
+        }
+        .validate()
+        .is_err());
+        assert!(TileSpec {
+            tile: 1024,
+            overlap: 8
+        }
+        .validate()
+        .is_err());
     }
 
     /// A per-cell decoder (every latent cell maps to an 8x8 pixel block of
@@ -402,7 +464,9 @@ mod tests {
     fn tiled_equals_full_for_a_local_decoder() {
         let dev = Device::Cpu;
         let (h, w) = (40usize, 56usize);
-        let vals: Vec<f32> = (0..4 * h * w).map(|i| ((i * 37) % 101) as f32 / 100.0).collect();
+        let vals: Vec<f32> = (0..4 * h * w)
+            .map(|i| ((i * 37) % 101) as f32 / 100.0)
+            .collect();
         let lat = Tensor::from_vec(vals, (1, 4, h, w), &dev).unwrap();
         let local = |t: &Tensor| -> Result<Tensor, String> {
             let (_, _, th, tw) = t.dims4().map_err(e2s)?;
@@ -411,7 +475,15 @@ mod tests {
             Tensor::cat(&[&up, &up, &up], 1).map_err(e2s)
         };
         let full = tensor_to_unit(&local(&lat).unwrap(), 1.0, 0.0).unwrap();
-        let tiled = decode_tiled(&lat, TileSpec { tile: 16, overlap: 4 }, local).unwrap();
+        let tiled = decode_tiled(
+            &lat,
+            TileSpec {
+                tile: 16,
+                overlap: 4,
+            },
+            local,
+        )
+        .unwrap();
         // Blending equal values is exact up to f32 rounding of the weights.
         assert_eq!(full.len(), tiled.len());
         let worst = full
@@ -425,7 +497,14 @@ mod tests {
     #[test]
     fn decode_tiled_rejects_oversized_latents() {
         let lat = Tensor::zeros((1, 4, MAX_LATENT_SIDE + 1, 8), DType::F32, &Device::Cpu).unwrap();
-        let r = decode_tiled(&lat, TileSpec { tile: 16, overlap: 4 }, |t| Ok(t.clone()));
+        let r = decode_tiled(
+            &lat,
+            TileSpec {
+                tile: 16,
+                overlap: 4,
+            },
+            |t| Ok(t.clone()),
+        );
         assert_eq!(r.unwrap_err(), "latents-shape");
     }
 
@@ -434,7 +513,9 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("ogec-taesd-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         assert_eq!(
-            TinyDecoder::load(&dir.join("absent.safetensors")).err().unwrap(),
+            TinyDecoder::load(&dir.join("absent.safetensors"))
+                .err()
+                .unwrap(),
             "weights-missing"
         );
         let bad = dir.join("bad.safetensors");
