@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Streaming MusicGen audio (OGEC-4)
+
+### Added
+- `MusicGen::generate_streaming` with `StreamPlan` (chunk / left-context / lookahead frames), `AudioChunk` (sample-offset timestamp, elapsed time, last flag), `StreamReport`, and cancel between chunks. `MusicGen::generate` is now the one-chunk case; its output is byte-identical to before.
+- Example `ogec_music_stream` (first-audio latency, SNR vs one-shot decode, cancel run).
+
+### Evidence
+- [`2026-12-01_031251Z_runtime-ogec_c843874`](../HistoryTest/runs/2026-12-01_031251Z_runtime-ogec_c843874/RUN.md): first audio about 4 s instead of 75 s for an 8 s clip; 2 s of left context keeps the stream within 27-28 dB of the one-shot decode; spec claim `OGEC-C6` (< 15 ms) not met on CPU. Unchanged output: [`2026-12-01_031242Z_runtime-ogec_c843874`](../HistoryTest/runs/2026-12-01_031242Z_runtime-ogec_c843874/RUN.md).
+
 ## 2026-12-01 - Omnimodal generative cortex plan, tiled / tiny decoding and patch-convergence profiler (OGEC-0..2)
 
 ### Added

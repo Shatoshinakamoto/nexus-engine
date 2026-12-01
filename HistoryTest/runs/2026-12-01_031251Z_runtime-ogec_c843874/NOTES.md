@@ -1,0 +1,5 @@
+# Notes for 2026-12-01_031251Z_runtime-ogec_c843874
+
+## 2026-12-01 03:26 UTC
+
+Analysis. MusicGen small on this 4 vCPU container needs about 9 s of compute per second of audio (8 s clip: 70-76 s whole). Time to first audio: whole clip 70.4-75.5 s; chunk 25 frames (0.5 s) 3.6-4.6 s; chunk 50 frames (1 s) 7.4-8.2 s. Total time grows at most 8 % (extra decoding of the left context). Joined stream vs one-shot decode (same tokens, so only the decode differs): no left context 11.9-12.2 dB SNR (boundary artefacts); 25 frames context + 3 lookahead 16.6-18.2 dB; 100 + 5: 27.4-28.3 dB; 150 + 5 with 1 s chunks: 33.3-36.6 dB. Chunk timestamps (sample offsets) were contiguous in every run. Cancel after the first chunk returned at 3.3-3.5 s with 0.5 s of audio and no further work. Verdict on claim OGEC-C6 (first audio < 15 ms): not met on CPU, first audio is 3.6 s, bounded by generating the first 28 frames; streaming still cuts first-audio time about 18x. Playback cannot be continuous on this CPU because generation is slower than real time; on a machine with a real-time factor below 1 it would be.

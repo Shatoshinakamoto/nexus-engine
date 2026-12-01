@@ -77,7 +77,7 @@ Corrections to the spec as written:
 | `OGEC-C3` | Most patches lock early (lateral inhibition) | Few-step samplers move nearly every patch every step. **Measured 2026-12-01: not supported for SD-Turbo (section 9.2).** | Per-patch update norms across steps on real SD-Turbo runs: fraction under several `τ_vis`, and the picture change when those patches are frozen. | `OGEC-2` |
 | `OGEC-C4` | Tiled micro-VAE decodes without large intermediates | True for memory; not lossless; slower with overlap. | Peak RSS, time, PSNR vs the full decode and vs the original photo. | `OGEC-1` (**measured**, section 9.1: memory yes, lossless no) |
 | `OGEC-C5` | Vocoder converts a 20 ms frame in < 0.8 ms | Depends on the vocoder and CPU; EnCodec's decoder is not tiny. | Time per decoded frame group for MusicGen's EnCodec decoder and the native TTS vocoder. | `OGEC-4`, `OGEC-6` |
-| `OGEC-C6` | Audio first-byte latency < 15 ms | Includes text encoding, the first generation steps and decode. | Request-to-first-PCM-chunk time, streamed vs whole-clip, for MusicGen and the native TTS. | `OGEC-4`, `OGEC-6` |
+| `OGEC-C6` | Audio first-byte latency < 15 ms | Includes text encoding, the first generation steps and decode. | Request-to-first-PCM-chunk time, streamed vs whole-clip, for MusicGen and the native TTS. **MusicGen measured 2026-12-01: 3.6 s, not 15 ms (section 9.3).** | `OGEC-4`, `OGEC-6` |
 | `OGEC-C7` | > 85 % of pixels predictable between frames; video at image cost | Scene-dependent; motion breaks it. | Fraction of patches below the error threshold after warping on fixed clips (static, pan, action), and the measured cost per frame. | `OGEC-9` |
 | `OGEC-C8` | Native lip-sync with zero post-hoc alignment | Requires a jointly trained audio-video model. | Only testable with a joint model; for separate models, measure the sync offset of timestamped chunks instead. | `OGEC-3`, `OGEC-12` |
 | `OGEC-C9` | Barge-in halts speech on the next 20 ms tick | Needs direct cancel and chunked output. | Speech-start event to last audio sample sent, over 20 trials. | `OGEC-5` |
@@ -169,7 +169,7 @@ Numbers only, validated like `GateProfile` (version, ranges, unknown keys refuse
 | `OGEC-1b` | Make tiling closer to lossless: global group-norm statistics shared by all tiles (two passes), larger overlap where it pays; then wire a decode choice into SD-Turbo (`full` / `tiled` / `tiny-preview`) as a small hook. | `ogec_decode.rs`, small hook in `image_diffusion_candle.rs` (agreed with `NRT`) | `OGEC-1` | Tiled PSNR vs full above 35 dB at lower peak memory than full, archived. | todo |
 | `OGEC-2` | Per-patch convergence profiler for SD-Turbo: per-step, per-patch update norms; fraction under `τ_vis`; picture change if frozen. | sampler-loop hook in `image_diffusion_candle.rs`, `ogec_sampler.rs` | none (SD-Turbo fetched by opt-in) | Table on a fixed prompt set, archived; decides whether `OGEC-M4` is worth building for U-Nets. | **done, mostly negative** 2026-12-01 (section 9.2): no early convergence; not worth building for U-Nets; re-test on DiTs in `OGEC-8` |
 | `OGEC-3` | Output chunk envelope: one session clock, timestamps on text tokens (from `applied_at()`), audio sample offsets and picture / frame ids; JSON stream fields. | `stream.rs`, new `ogec_output.rs` | `RCR-4` (merged) | Streamed responses carry monotonic timestamps; test checks ordering and offsets. | todo |
-| `OGEC-4` | MusicGen streaming decode: decode EnCodec frames in groups while the LM generates; stream PCM chunks; cancel between groups. | `audio_musicgen_candle.rs` (generate loop), `audio_produce.rs` | `OGEC-3` | First-audio latency vs whole-clip latency and the difference of the joined stream vs one-shot decode, archived. | todo |
+| `OGEC-4` | MusicGen streaming decode: decode EnCodec frames in groups while the LM generates; stream PCM chunks; cancel between groups. | `audio_musicgen_candle.rs` (generate loop), `audio_produce.rs` | `OGEC-3` | First-audio latency vs whole-clip latency and the difference of the joined stream vs one-shot decode, archived. | **done** 2026-12-01 (section 9.3); HTTP streaming route still to add with `OGEC-3` |
 | `OGEC-5` | Barge-in end to end: VAD speech start cancels the running response and drops queued audio chunks. | `realtime.rs`, `serving.rs` (`RunningRequest::cancel`, offered by `RCR`) | `OGEC-3`, `OGEC-4` or `OGEC-6` | Speech-start to silence time over 20 trials, archived. | todo |
 | `OGEC-6` | Native streaming TTS (Kokoro-82M class, Apache-2.0) on candle, sentence-chunked, through the text gate and provenance mark. | new `ogec_tts.rs`, `speech_synthesize.rs` route option | `OGEC-3`; converter for `.pth` | Word error rate with Whisper vs Piper, first-audio latency, real-time factor, archived. | todo |
 | `OGEC-7` | Lazy generator components: load on first request, release under `memory_arbiter.rs` pressure or idle timeout; text sessions never wait. | `image_produce.rs`, `audio_produce.rs`, `memory_arbiter.rs` | none | Idle RSS, first vs second request time, archived (claim `OGEC-C1`). | todo |
@@ -264,6 +264,33 @@ What this says about the spec (claim `OGEC-C3`):
   share is an upper bound for a diffusion transformer.
 - Next: repeat on a DiT and with more steps once `NRT-7` lands (`OGEC-8`), and add a perceptual metric (CLIP score)
   because PSNR against the unfrozen picture punishes harmless shifts.
+
+### 9.3 `OGEC-4`: streaming MusicGen audio while it generates
+
+Runs: [`2026-12-01_031251Z_runtime-ogec_c843874`](../../HistoryTest/runs/2026-12-01_031251Z_runtime-ogec_c843874/RUN.md)
+(measurement) and [`2026-12-01_031242Z_runtime-ogec_c843874`](../../HistoryTest/runs/2026-12-01_031242Z_runtime-ogec_c843874/RUN.md)
+(`generate()` output byte-identical before and after the change). Real MusicGen small, native candle CPU, 8 s clips,
+seed 42, two prompts. The same seed gives the same tokens in every run, so the SNR compares only the decoding.
+Plans are in 20 ms codec frames: chunk / already-sent frames decoded again on the left / frames held back on the right.
+
+| Plan | First audio (s) | Total (s) | SNR of joined stream vs one-shot decode (dB) |
+|---|---|---|---|
+| whole clip (before OGEC-4) | 70.4 to 75.5 | 70.4 to 75.5 | (reference) |
+| 25 / 0 / 0 | 3.6 to 3.9 | 70.2 to 74.5 | 11.9 to 12.2 |
+| 25 / 25 / 3 | 4.0 to 4.6 | 72.8 to 79.0 | 16.6 to 18.2 |
+| 25 / 100 / 5 | 4.2 to 4.5 | 79.3 to 81.3 | 27.4 to 28.3 |
+| 50 / 150 / 5 | 7.4 to 8.2 | 75.3 to 75.9 | 33.3 to 36.6 |
+
+- **Streaming cuts the wait for the first sound about 18x** (75 s to about 4 s) at a cost of at most 8 % more total
+  time. Chunk timestamps (sample offsets on the clip clock) were contiguous in every run.
+- **The codec needs left context.** Decoding each chunk alone leaves boundary artefacts (12 dB); 2 to 3 s of
+  already-sent frames decoded again brings the stream within 27 to 37 dB of the one-shot decode. Default chosen:
+  25 / 100 / 5.
+- **Cancel works at chunk granularity:** stopping after the first chunk returned at 3.3 to 3.5 s with no further work.
+- **Spec claim `OGEC-C6` (first audio under 15 ms) is not met on CPU**: the first chunk needs about 28 decoder steps
+  (the four-codebook delay plus the chunk), each about 130 ms here. On this machine MusicGen is about 9x slower than
+  real time, so playback would still pause between chunks; continuous playback needs a faster machine (owner's PC
+  run, later) or a smaller model.
 
 ---
 

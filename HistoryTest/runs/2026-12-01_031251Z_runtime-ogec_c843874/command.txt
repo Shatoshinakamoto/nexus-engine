@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c target/release/examples/ogec_music_stream /home/user/ogecmodels/musicgen-small /home/user/ogecdata/run4 8 42 25:0:0,25:25:3,25:100:5,50:150:5 -- "calm piano melody with soft strings" "upbeat electronic dance track with drums" | tee /home/user/ogecdata/run4/stdout.jsonl

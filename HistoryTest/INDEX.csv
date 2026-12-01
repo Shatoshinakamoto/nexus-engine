@@ -821,3 +821,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_023342Z_runtime-mpi-real-gate_505e0da,2026-12-01T02:33:42Z,runtime-mpi-real-gate,505e0da,claude/project-thread-i2euww,cloud container,pass,1,0,0,Real models: injected user turn equals a longer prompt (gate: sffn=0.6)
 2026-12-01_024614Z_runtime-ogec_37b67ad,2026-12-01T02:46:14Z,runtime-ogec,37b67ad,,cloud container,partial,,,,OGEC-2 visual review of SD-Turbo patch-freezing pictures
 2026-12-01_024712Z_runtime_c6d6f04,2026-12-01T02:47:12Z,runtime,c6d6f04,,cloud container,pass,971,0,6,nexus-runtime full test suite on the OGEC branch after merging main
+2026-12-01_031242Z_runtime-ogec_c843874,2026-12-01T03:12:42Z,runtime-ogec,c843874,,cloud container,pass,2,0,,MusicGen generate() output unchanged by the streaming refactor (byte-identical WAV)
+2026-12-01_031251Z_runtime-ogec_c843874,2026-12-01T03:12:51Z,runtime-ogec,c843874,,cloud container,pass,,,,"OGEC-4 MusicGen streaming: first-audio latency and stream fidelity, real musicgen-small, CPU"
+2026-12-01_032648Z_runtime_e247d4f,2026-12-01T03:26:48Z,runtime,e247d4f,,cloud container,pass,972,0,6,nexus-runtime full test suite on the OGEC-4 branch

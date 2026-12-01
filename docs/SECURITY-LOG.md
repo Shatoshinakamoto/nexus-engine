@@ -2,6 +2,14 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Bounded MusicGen streaming plans (OGEC-4)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/audio_musicgen_candle.rs` (`generate_streaming`, `StreamPlan`), example `ogec_music_stream.rs`
+- **What changed:** streaming plans are validated before any tensor is built (chunk 0 or 5..=500 frames, left context and lookahead at most 250 frames each); the clip, temperature and top-k ranges are unchanged; decode windows are sliced with checked bounds (`codec-output-short` instead of a panic). A cancel stops generation before the next decoder step. No HTTP route yet; when one is added, chunks follow `OGEC-SR-1` (only from a gated prompt) and the provenance mark covers the joined clip.
+- **Why it is secure now:** a client cannot make the backend hold or re-decode unbounded audio (NIST SC-5, SI-10).
+- **Verification:** unit test `stream_plan_is_validated`; real run [`2026-12-01_031251Z_runtime-ogec_c843874`](../HistoryTest/runs/2026-12-01_031251Z_runtime-ogec_c843874/RUN.md); byte-identical `generate()` check [`2026-12-01_031242Z_runtime-ogec_c843874`](../HistoryTest/runs/2026-12-01_031242Z_runtime-ogec_c843874/RUN.md).
 ## 2026-12-01 — OGEC tiled / tiny decoders and sampler step hook
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-502, CWE-400, CWE-190, CWE-20, CWE-532
