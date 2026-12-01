@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "22e5d31664dd2c70f5942a65bade378bca3efc1018e923ae67b15a506d501028",
+   "size": 1762
+  },
+  "command.txt": {
+   "sha256": "b0e595ad14294452b2dc96bc4563b615b43d7a9ed3dae574e4605ecc8bec8f03",
+   "size": 177
+  },
+  "environment.md": {
+   "sha256": "4a583b3dfdf6e41a48a0834e8b1ad733bc55f9d32b18724ddbe88fab02ffe087",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "b9890b712ad091539c1ffcd8c48820f7a26cc7b40866444ba28b7792efe373c8",
+   "size": 6736
+  },
+  "results/summary.txt": {
+   "sha256": "9ff7e21e1080f7255b8bf7739d24e358dd5b802c32cf155c999c254587b71b4a",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "29afd6454553cc6c70ac5841443b1fa77401a08c4f00119557f08e1b76010033",
+  "run_id": "2026-12-01_101500Z_runtime-nns-moe-pc_babcc61"
+ },
+ "run": {
+  "area": "swarm",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "062173eeed380b4c5d65e98d6f18eb7311a065f6",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T09:38:18Z",
+  "dirty": false,
+  "duration_s": 27.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_093818Z_swarm_062173e",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 79,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SWM-14 transport: blob topics, full nexus-swarm suite, clippy",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
