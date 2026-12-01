@@ -30,10 +30,10 @@
 </header>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (49)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (49)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (21)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
 <details class="side-group" open><summary>Roadmap and plans <span class="count">14</span></summary><ul><li><a href="../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/roadmap/mid-prompt-injection-plan.html" aria-current="page">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li></ul></details>
@@ -175,7 +175,7 @@ desktop have none.</p>
 <tr>
 <td>Native engine, DeepSeek MLA</td>
 <td>DeepSeek V2 / V3 / R1</td>
-<td>done on V2 and V3 fixtures (MLA + MoE)</td>
+<td>done on V2 and V3 fixtures (MLA + MoE); real DeepSeek-V2-Lite-Chat Q4_0 answers DONE</td>
 <td>native</td>
 <td>absorbed-MLA KV append</td>
 <td><code>engine.rs</code></td>
@@ -184,7 +184,7 @@ desktop have none.</p>
 <tr>
 <td>Native engine, Mamba / Mamba-2</td>
 <td>Mamba</td>
-<td>done on fixtures (RCR-4)</td>
+<td>done on fixtures (RCR-4); real mamba-130m equals the longer prompt</td>
 <td>native, append-only</td>
 <td>recurrent state advances over injected tokens; undo needs <code>RCR-6</code> snapshots</td>
 <td><code>engine.rs</code></td>
@@ -202,7 +202,7 @@ desktop have none.</p>
 <tr>
 <td>Native engine, vision chat</td>
 <td>Gemma 3 + SigLIP</td>
-<td>text injection done (MPI-3 part); <code>inject_image</code> open</td>
+<td>text injection done; <code>inject_image</code> done in the engine and over HTTP (MPI-3)</td>
 <td>native</td>
 <td>text injection into an image chat (the picture is already in KV); new <code>inject_image</code> puts a picture's soft tokens at the next positions through <code>forward_embeddings_block</code></td>
 <td><code>engine.rs</code> <code>GenSession</code>, <code>server.rs</code></td>
@@ -211,7 +211,7 @@ desktop have none.</p>
 <tr>
 <td>Native engine, tool calls</td>
 <td>Hermes / Qwen tools</td>
-<td>refused with tools</td>
+<td>done (MPI-4)</td>
 <td>native</td>
 <td>tool-call parsing runs on the final text, so injection is allowed when the stream is not buffered for tool parsing; buffered tool streams stay refused with a named error</td>
 <td><code>server.rs</code></td>
@@ -301,7 +301,7 @@ desktop have none.</p>
 <tr>
 <td>Image diffusion (SD-Turbo, later SD 1.5 / SDXL / FLUX)</td>
 <td>U-Net / DiT</td>
-<td>missing</td>
+<td>done (MPI-7 engine / MPI-8 HTTP)</td>
 <td>adapted</td>
 <td>conditioning switch: new text is content-gated, re-encoded, and used from the next denoising step; finished steps are kept (prompt scheduling)</td>
 <td><code>media_inject.rs</code> (mailbox, route); sampler hook owned by the cortex thread</td>
@@ -310,7 +310,7 @@ desktop have none.</p>
 <tr>
 <td>MusicGen</td>
 <td>text-to-music decoder</td>
-<td>missing</td>
+<td>done (MPI-7 engine / MPI-8 HTTP)</td>
 <td>adapted</td>
 <td>new T5 conditioning from the next frame group; generated codes are kept</td>
 <td><code>audio_musicgen_candle.rs</code> hook after cortex OGEC-4 chunked decode</td>
@@ -319,7 +319,7 @@ desktop have none.</p>
 <tr>
 <td>TTS (Piper worker today, native Kokoro-class later)</td>
 <td>TTS</td>
-<td>missing</td>
+<td>done on native Parler-TTS tiny (MPI-9); Piper worker not covered</td>
 <td>adapted</td>
 <td>append text to the speaking queue between sentences; &quot;replace&quot; cancels the rest (barge-in)</td>
 <td><code>speech_synthesize.rs</code>, cortex OGEC-5</td>
@@ -344,6 +344,33 @@ desktop have none.</p>
 <td><code>MPI-10</code> (cortex thread builds the drain)</td>
 </tr>
 <tr>
+<td>Peer swarm, distributed sliced inference (<code>SWM-11</code>, planned by the swarm thread)</td>
+<td>models split into pipeline stages on peers</td>
+<td>not built yet (swarm today shares slices and adapters, it runs no remote stages)</td>
+<td>native, planned</td>
+<td>the requesting node keeps the session and the <code>Injector</code>; an injected delta is prefilled through the same stages as a prompt chunk, so peers see it exactly like prompt tokens (covered by the owner's <code>SWM-D7</code> consent); the injection id never leaves the requesting node</td>
+<td>swarm <code>SWM-11</code> stage pipeline</td>
+<td>test with <code>SWM-11</code>: same tokens as a local run with the same injection</td>
+</tr>
+<tr>
+<td>Peer swarm, media stages (<code>SWM-18</code>, research)</td>
+<td>OGEC generators split across peers</td>
+<td>not built yet</td>
+<td>adapted, planned</td>
+<td>edits are gated and applied on the requesting node (media gate, locked child-safety rule); peers receive only the re-encoded conditioning</td>
+<td>swarm <code>SWM-18</code></td>
+<td>with <code>SWM-18</code></td>
+</tr>
+<tr>
+<td>Peer swarm, slice and adapter sharing (<code>SWM-4..9</code>, <code>SWM-14</code>)</td>
+<td>model files, <code>.nxu</code></td>
+<td>n/a</td>
+<td>not meaningful</td>
+<td>file transfer, no running generation</td>
+<td><code>nexus-swarm</code></td>
+<td>none</td>
+</tr>
+<tr>
 <td>Middleware proxy, runtime upstream</td>
 <td>models the native runtime lists</td>
 <td>done (MPI-11)</td>
@@ -364,7 +391,7 @@ desktop have none.</p>
 <tr>
 <td>Desktop chat (<code>claude-rust</code> shell + <code>claude-ui</code>)</td>
 <td>through the proxy</td>
-<td>done, click-through open (MPI-12)</td>
+<td>done; cloud click-through passed, PC window run open (MPI-12)</td>
 <td>as the proxy reports</td>
 <td>&quot;Add to running answer&quot; box while streaming; shows <code>native</code> or <code>restart</code></td>
 <td><code>core/src/chat.rs</code>, <code>views/Chat.tsx</code>, <code>lib/chat.ts</code></td>
@@ -438,13 +465,13 @@ desktop have none.</p>
 <td><code>MPI-2</code></td>
 <td>Per-family injection tests: MoE, DeepSeek MLA, LFM2, adapters, direct-loaded GGUF vs <code>.nxm</code>. Real runs on DeepSeek-V2-Lite and a Mamba/hybrid model.</td>
 <td>Bit-identical to a longer prompt on fixtures; real model changes course.</td>
-<td>fixtures done (10 loads, <code>tests/mpi_inject_families.rs</code>); real Qwen, Granite 4 hybrid, Gemma 3 continuations equal the longer prompt token for token; adapters covered by RCR-5; real DeepSeek-V2-Lite and pure Mamba open</td>
+<td>fixtures done (10 loads, <code>tests/mpi_inject_families.rs</code>); real Qwen, Granite 4 hybrid, Gemma 3 continuations equal the longer prompt token for token; adapters covered by RCR-5; real DeepSeek-V2-Lite-Chat (after its chat format was added) and pure mamba-130m equal the longer prompt; done</td>
 </tr>
 <tr>
 <td><code>MPI-3</code></td>
 <td>Vision: allow text injection into picture chats; <code>GenSession::inject_image</code>.</td>
 <td>Real Gemma 3 4B describes a second picture injected mid-answer.</td>
-<td>part done: text injection into picture chats; <code>inject_image</code> open</td>
+<td>done in the engine: <code>GenSession::inject_tokens_with_images</code> equals the longer prompt with the picture; real Gemma 3 4B answers &quot;Red&quot; for a red picture injected while counting. over HTTP the inject route takes one picture (<code>images</code>), also through the proxy; real Gemma 3 4B answers &quot;Red&quot; over HTTP; done</td>
 </tr>
 <tr>
 <td><code>MPI-4</code></td>
@@ -468,19 +495,19 @@ desktop have none.</p>
 <td><code>MPI-7</code></td>
 <td><code>media_inject.rs</code> mailbox + <code>POST /v1/nexus/jobs/{id}/inject</code> for media jobs; SD-Turbo step-loop drain (after the cortex thread's step hook merges).</td>
 <td>Real SD-Turbo image changes with an injection at step 2 of 4 vs none.</td>
-<td>planned</td>
+<td>done in the engine (<code>SdTurbo::generate_with_prompt_edits</code>; switch at step 0 equals the new prompt, at step 2 differs from both); mailbox + route <code>POST /v1/nexus/media/{id}/inject</code> done; no streamed picture route yet, so no HTTP picture edit</td>
 </tr>
 <tr>
 <td><code>MPI-8</code></td>
 <td>MusicGen conditioning switch at frame-group boundaries (after cortex OGEC-4).</td>
 <td>Real MusicGen small run differs after the switch point only.</td>
-<td>planned</td>
+<td>done: 5 chunks before the switch identical, 7 after changed; HTTP on the music stream</td>
 </tr>
 <tr>
 <td><code>MPI-9</code></td>
 <td>TTS append / replace between sentences.</td>
 <td>Real voice output includes the appended sentence.</td>
-<td>planned</td>
+<td>done (Parler-TTS tiny): <code>append</code> and <code>describe</code> between sentences over HTTP; clip 4.1 s -&gt; 6.6 s with one clip clock</td>
 </tr>
 <tr>
 <td><code>MPI-10</code></td>
@@ -498,7 +525,7 @@ desktop have none.</p>
 <td><code>MPI-12</code></td>
 <td>Desktop: shell <code>chat.inject</code>, UI box under a streaming answer, mode badge.</td>
 <td>Click-through on cloud and the owner's PC (A:).</td>
-<td>part done: shell <code>chat.inject</code> + UI <strong>Add to answer</strong>; click-through on cloud and PC open</td>
+<td>cloud done: real UI + app core + proxy + native runtime click-through passed (headless harness); run in the Tauri window on the PC open</td>
 </tr>
 </tbody>
 </table></div>
@@ -626,6 +653,30 @@ desktop have none.</p>
 <td><code>MPI-4</code></td>
 <td><code>/v1/chat/completions</code> with tools + <code>stream</code> + <code>nexus_inject</code> opens a session; the final chunk carries <code>nexus_injections_applied</code>; the id closes with the stream.</td>
 <td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_093858Z_runtime-mpi-tools_6e833a9/RUN.md" rel="noopener noreferrer" class="src-link"><code>runtime-mpi-tools</code></a></td>
+</tr>
+<tr>
+<td>2026-12-01</td>
+<td><code>MPI-7</code>, <code>MPI-8</code>, <code>MPI-9</code></td>
+<td><code>media_inject.rs</code> mailbox and route; SD-Turbo prompt switch between steps (engine); MusicGen prompt switch between decoder steps (HTTP); Parler-TTS <code>append</code> / <code>describe</code> between sentences (HTTP). Real models: SD-Turbo switch at step 0 equals the new prompt and at step 2 differs from both (mean abs diff 19.5 / 69.7); MusicGen keeps the 5 chunks before the switch and changes 7 after; Parler speaks the appended sentence (182784 -&gt; 291840 samples).</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_100319Z_runtime-mpi-media_2620250/RUN.md" rel="noopener noreferrer" class="src-link"><code>runtime-mpi-media</code></a></td>
+</tr>
+<tr>
+<td>2026-12-01</td>
+<td><code>MPI-3</code></td>
+<td><code>GenSession::inject_tokens_with_images</code> / <code>inject_image</code>: a picture span in the injected ids goes through the model as one bidirectional embedding block, like a picture in the prompt. Synthetic: equals <code>begin_session_with_images</code> on the longer prompt, and the picture changes the continuation. Real Gemma 3 4B (q8_0 with projector) answers &quot;Red&quot; to a red picture injected mid-count.</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_101545Z_runtime-mpi-image_74f67ae/RUN.md" rel="noopener noreferrer" class="src-link"><code>runtime-mpi-image</code></a></td>
+</tr>
+<tr>
+<td>2026-12-01</td>
+<td><code>MPI-12</code></td>
+<td>Cloud click-through: the real built UI in Chromium drives the real app core (<code>core/examples/headless_bridge.rs</code>), nexus-proxy and the native runtime with Qwen 2.5 0.5B; <strong>Add to answer</strong> mid-reply splits the turn and the model answers BANANA, one native stream. Found and fixed: the shell never confirmed a native injection (it waited for a <code>nexus_injected</code> line only restart mode sends); it now announces them from <code>nexus_injections_applied</code>.</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_103228Z_claude-ui-mpi-click_417301d/RUN.md" rel="noopener noreferrer" class="src-link">click-through 12/12</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_103101Z_claude-rust_417301d/RUN.md" rel="noopener noreferrer" class="src-link">shell 172</a></td>
+</tr>
+<tr>
+<td>2026-12-01</td>
+<td><code>MPI-2</code>, <code>MPI-3</code></td>
+<td>Pictures over HTTP: the mailbox carries picture spans, the inject route takes <code>images</code>, the proxy forwards them (native) or re-prompts with them (restart); real Gemma 3 4B answers &quot;Red&quot; over HTTP. Real DeepSeek-V2-Lite-Chat: the first run found that DeepSeek-V2 chats used the free-text fallback (no user turn to inject); the tokenizer now renders the model's own format, and the model answers DONE with the injected run equal to the longer prompt. Real mamba-130m: raw-text injection equals the longer prompt.</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_110749Z_runtime-mpi-image-http_062489a/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_110749Z_runtime-mpi-image-http_062489a</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_110525Z_proxy-mpi-image_062489a/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_110525Z_proxy-mpi-image_062489a</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_105358Z_runtime-mpi-real-deepseek_4488bba/RUN.md" rel="noopener noreferrer" class="src-link">DeepSeek fail</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_110515Z_runtime-mpi-real-deepseek_062489a/RUN.md" rel="noopener noreferrer" class="src-link">DeepSeek pass</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_105410Z_runtime-mpi-real-mamba_4488bba/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_105410Z_runtime-mpi-real-mamba_4488bba</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_111133Z_runtime-mpi-regress_062489a/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_111133Z_runtime-mpi-regress_062489a</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_111113Z_runtime-lib_062489a/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_111113Z_runtime-lib_062489a</code></a></td>
 </tr>
 </tbody>
 </table></div>

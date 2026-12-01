@@ -30,10 +30,10 @@
 </header>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (49)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (49)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (21)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
 <a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
@@ -295,6 +295,10 @@
 <tr>
 <td><a href="../files/nexus-stun-servers.html"><code>docs/files/nexus-stun-servers.md</code></a></td>
 <td>The default NEXUS STUN list: every entry, why, who asked, date; kept separate from P2P-AI's list.</td>
+</tr>
+<tr>
+<td><a href="../commands/nexus-stuns.html"><code>docs/commands/nexus-stuns.md</code></a></td>
+<td><code>nexus-stuns</code>: NEXUS public STUN server, rendezvous directory and signed server list; rootless UBI micro image.</td>
 </tr>
 <tr>
 <td><a href="../commands/swarm.html"><code>docs/commands/swarm.md</code></a></td>
@@ -618,6 +622,8 @@
 <li><a href="../features/compressed-updates.html"><code>features/compressed-updates.md</code></a> - lossless compressed <code>.nxu</code> transport (<code>.nxz</code>: byte-shuffle + DEFLATE, round deltas, bomb-safe decode) (roadmap NT-13). Command: <a href="../commands/update.html#update-pack"><code>commands/update.md</code></a>.</li>
 <li><a href="../features/robust-aggregation.html"><code>features/robust-aggregation.md</code></a> - robust local aggregation: combines verified <code>.nxu</code> updates with clipping, trimmed mean / median / Multi-Krum and trust weighting (roadmap NT-04). Command: <a href="../commands/update.html#update-aggregate"><code>commands/update.md</code></a>.</li>
 <li><a href="../features/auto-tuning.html"><code>features/auto-tuning.md</code></a> - per-model automatic training settings: a learning-rate sweep, then refinement over time, kept under the norm cap. Command: <a href="../commands/passive.html#tune-id"><code>commands/passive.md</code></a>.</li>
+<li><a href="../features/adapter-generations.html"><code>features/adapter-generations.md</code></a> - verified LoRA updates kept per <code>.nexus</code> model, linked into a provenance chain; the enabled one is applied whenever <code>serve</code> loads the model (NT-05). Command: <a href="../commands/generations.html"><code>commands/generations.md</code></a>; store format: <a href="../files/adapter-generations-store.html"><code>files/adapter-generations-store.md</code></a>.</li>
+<li><a href="../features/differential-privacy.html"><code>features/differential-privacy.md</code></a> - DP-SGD training, an RDP privacy accountant checked against Google's dp-accounting, a per-model privacy budget, and the <code>dp_required</code> check for shared updates (NT-06).</li>
 <li><a href="../features/passive-training.html"><code>features/passive-training.md</code></a> - passive training: per-model, off by default, under the growth limits; kept adapters become signed <code>.nxu</code> generations (roadmap NT-03). Command: <a href="../commands/passive.html"><code>commands/passive.md</code></a>. Config: <a href="../configuration/passive-training.html"><code>configuration/passive-training.md</code></a>.</li>
 <li><a href="../features/model-growth.html"><code>features/model-growth.md</code></a> - grow models: depth up-scaling, FFN widening and MoE up-cycling into GGUF and <code>.nxm</code> composites, with measured quality. Command: <a href="../commands/grow.html"><code>commands/grow.md</code></a>. Evidence: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-29_085332Z_grow_f24b639/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-29_085332Z_grow_f24b639</code></a>.</li>
 <li><a href="../features/native-production-backends.html"><code>features/native-production-backends.md</code></a> - real in-process merge (linear, slerp, TIES, DARE), LoRA merge, quantise and CPU train backends on the production job interface; NumPy byte parity, measured gates. Evidence: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_153706Z_native-backends_3d44f22/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_153706Z_native-backends_3d44f22</code></a>.</li>

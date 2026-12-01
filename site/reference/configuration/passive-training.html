@@ -30,10 +30,10 @@
 </header>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (49)</a>
 <details class="side-group" open><summary>Configuration <span class="count">12</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/ci-workflow.html">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/claude-desktop-json.html">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/passive-training.html" aria-current="page">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/swarm-json.html">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
-<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (49)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (21)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
 <a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
@@ -301,6 +301,61 @@ every tick, so <code>passive enable / disable</code> and <code>POST /v1/nexus/tr
 <td>no</td>
 <td>Choose and keep improving <code>lr</code>, <code>rank</code> and <code>alpha</code> per model (<a href="../features/auto-tuning.html">feature</a>); those three keys are then ignored. Security: the tuner only searches inside a fixed safe range and every run still meets the norm cap and growth limits. The profile is stored as <code>tune.json</code> in the model's state folder.</td>
 </tr>
+<tr>
+<td><code>dp</code></td>
+<td>object or absent</td>
+<td>absent (no DP)</td>
+<td>see below</td>
+<td>no</td>
+<td>Train this model with differential privacy (DP-SGD) and a privacy budget (<a href="../features/differential-privacy.html">feature</a>). Unknown keys inside are refused.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="modelsdp-keys"><code>models[].dp</code> keys</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>Required</th>
+<th>Description and security impact</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>noise_multiplier</code></td>
+<td>number</td>
+<td></td>
+<td>0.3 to 20</td>
+<td>yes</td>
+<td>Gaussian noise relative to the clip norm. Higher means more privacy and slower learning. Recommended 0.8 to 2.</td>
+</tr>
+<tr>
+<td><code>clip_norm</code></td>
+<td>number</td>
+<td>1.0</td>
+<td>above 0, at most 100</td>
+<td>no</td>
+<td>Largest gradient one row may contribute. Bounds each row's influence.</td>
+</tr>
+<tr>
+<td><code>delta</code></td>
+<td>number</td>
+<td>1e-5</td>
+<td>above 0, at most 0.001</td>
+<td>no</td>
+<td>Chance the ε bound fails. Keep it below <code>1 / rows</code>.</td>
+</tr>
+<tr>
+<td><code>max_epsilon</code></td>
+<td>number</td>
+<td>10.0</td>
+<td>0.1 to 100</td>
+<td>no</td>
+<td>Privacy budget for all runs on this model together. A run that would pass it is not kept (<code>dp_budget_spent</code>), and runs stop once it is spent. Recommended 8 or lower (design default). The spent amount is kept in the model's local state.</td>
+</tr>
 </tbody>
 </table></div>
 <p>The growth limits (<code>growth-limits.json</code>) apply to every run as well.</p>
@@ -331,7 +386,7 @@ every tick, so <code>passive enable / disable</code> and <code>POST /v1/nexus/tr
 <p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/configuration/passive-training.md"><code>docs/configuration/passive-training.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
 <nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/configuration/growth-limits.html"><span>Previous</span>growth-limits.json</a><a class="pager-next" href="../../reference/configuration/retrieval-settings.html"><span>Next</span>retrieval-settings.json</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#location-and-load-order">Location and load order</a></li><li class="toc-l2"><a href="#server-loop-environment-variables-nt-03b">Server loop environment variables (NT-03b)</a></li><li class="toc-l2"><a href="#top-level-keys">Top-level keys</a></li><li class="toc-l2"><a href="#models-keys">models[] keys</a></li><li class="toc-l2"><a href="#example-placeholders">Example (placeholders)</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#location-and-load-order">Location and load order</a></li><li class="toc-l2"><a href="#server-loop-environment-variables-nt-03b">Server loop environment variables (NT-03b)</a></li><li class="toc-l2"><a href="#top-level-keys">Top-level keys</a></li><li class="toc-l2"><a href="#models-keys">models[] keys</a></li><li class="toc-l3"><a href="#modelsdp-keys">models[].dp keys</a></li><li class="toc-l2"><a href="#example-placeholders">Example (placeholders)</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

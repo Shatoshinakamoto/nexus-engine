@@ -30,10 +30,10 @@
 </header>
 <div class="shell">
 <nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
-<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/features/index.html">Features (49)</a>
 <a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
-<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
-<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (49)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (21)</a>
 <a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
 <a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
 <details class="side-group" open><summary>Roadmap and plans <span class="count">14</span></summary><ul><li><a href="../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../reference/roadmap/rubiks-cube-runtime-plan.html" aria-current="page">Rubik's Cube runtime</a></li><li><a href="../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li></ul></details>
@@ -249,7 +249,7 @@ first after local tests, and closes only with test evidence in <code>HistoryTest
 <td>Step 1</td>
 <td><code>engine.rs</code> <code>forward_embeddings_block</code>, <code>run_sparse_moe_block</code>, <code>forward_batch</code></td>
 <td>Bit-identity tests per family; tokens/s for MoE with 4+ sessions.</td>
-<td>planned</td>
+<td>part 1 done: batched MoE (expert-major), batched Gemma 2/3/4, Phi, Granite variants, NNS gate honoured on batched prefill; part 2 done: image blocks through layer slices (<code>embeddings_block_layers</code>)</td>
 </tr>
 <tr>
 <td><code>RCR-4</code></td>
@@ -265,7 +265,7 @@ first after local tests, and closes only with test evidence in <code>HistoryTest
 <td>Step 5, phase 3</td>
 <td><code>engine.rs</code> <code>apply_adapter</code>, <code>linear_batch</code>; <code>lora_overlay.rs</code>; <code>serving.rs</code> request field</td>
 <td>Mixed-adapter batch equals separate runs; per-adapter RAM reported.</td>
-<td>part 1 done (session adapter on <code>InferenceState</code>, mixed batches, scheduler); adapter cache by digest, RAM report and HTTP selection next</td>
+<td>done: session adapters and mixed batches (#371), library by digest and <code>nexus_adapter</code> (#410), <code>/api/chat</code> / <code>/api/generate</code> and per-adapter MLA merge cache (part 3)</td>
 </tr>
 <tr>
 <td><code>RCR-6</code></td>
@@ -273,7 +273,7 @@ first after local tests, and closes only with test evidence in <code>HistoryTest
 <td>phase 2</td>
 <td><code>engine.rs</code> <code>KvLayerCache::truncate</code>, <code>InferenceState</code> snapshot</td>
 <td>Rollback restores bit-identical continuation for attention and SSM models.</td>
-<td>planned</td>
+<td>done (session API): <code>GenSession::checkpoint</code> / <code>rollback</code> / <code>fork</code>, copy-on-write KV pages; HTTP undo and batched-serving undo open</td>
 </tr>
 <tr>
 <td><code>RCR-7</code></td>
@@ -289,7 +289,7 @@ first after local tests, and closes only with test evidence in <code>HistoryTest
 <td>phase 4</td>
 <td><code>speculative.rs</code>, <code>cube.rs</code>, <code>GenSession</code> spec path</td>
 <td>Greedy output identical; acceptance and tokens/s measured on two real models.</td>
-<td>planned</td>
+<td>done: <code>NEXUS_SPECULATIVE=early-exit</code>, lossless on real models; slower than plain decoding on CPU so far (off by default)</td>
 </tr>
 <tr>
 <td><code>RCR-9</code></td>
@@ -345,7 +345,7 @@ first after local tests, and closes only with test evidence in <code>HistoryTest
 <td>-</td>
 <td>section 6 and 7</td>
 <td>Both threads confirm the interface.</td>
-<td>next</td>
+<td><strong>done</strong> (2026-12-01): formats proven by test, NNS confirmed</td>
 </tr>
 </tbody>
 </table></div>
@@ -355,14 +355,23 @@ first after local tests, and closes only with test evidence in <code>HistoryTest
 <li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>RCR-2: write <code>cube_sched.rs</code> (ring + work-stealing) as a pure scheduler with unit tests, like <code>batch.rs</code>.</li>
 <li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>RCR-2: benchmark decided against wiring the ring into serving for speed (section 3a); slice boundaries enter serving with RCR-4.</li>
 <li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>RCR-2: benchmark on a real Qwen 2.5 0.5B <code>.nexus</code> in the cloud (section 3a).</li>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>RCR-10: same matrix on the owner's PC (A:), more cores.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>RCR-10: same matrix on the owner's PC (A:), 12 cores: batched pass still fastest (section 3a).</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>RCR-10: measure on a 2-socket, GPU or multi-peer setup where slices own separate memory.</li>
 <li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>RCR-4: <code>GenSession::inject_tokens</code> / <code>inject_text</code> / <code>inject_user_turn</code> + tests with a real model.</li>
 <li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>RCR-4 part 2: injection mailbox in the batching scheduler (<code>submit_batched</code>, <code>Injector</code>), replay after preemption.</li>
 <li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>RCR-4 part 3: route <code>POST /v1/nexus/sessions/{id}/inject</code>; streamed chats opt in with <code>nexus_inject</code> and get a CSPRNG session id in their first frame.</li>
 <li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>RCR-4: turn markers for Gemma, Granite, GLM, Phi, Harmony, Mistral templates (ChatML and Llama 3 done).</li>
 <li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>RCR-5 part 1: per-session adapter in <code>InferenceState</code>; mixed-adapter batch and scheduler tests (dense, DeepSeek MLA).</li>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>RCR-5 part 2: adapter cache keyed by <code>.nxu</code> digest, per-adapter RAM in <code>/api/ps</code>, adapter choice per HTTP request.</li>
-<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>RCR-15: send the interface note to the formats and Neuro-Synaptic threads (done in thread messages 2026-11-30).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>RCR-5 part 2: adapter library keyed by <code>.nxu</code> digest with sizes (<code>GET /v1/nexus/adapters/library</code>), adapter choice per request (<code>nexus_adapter</code>).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>RCR-3 part 1: batched MoE and batched Gemma / Phi / Granite variants, bit-identical (section 4.3, 4.4).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>RCR-3 part 2: layer-range form of <code>forward_embeddings_block</code> (<code>embeddings_block_layers</code> + <code>finish_embeddings_block</code>).</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>RCR-3: measure expert-major MoE batching on models larger than RAM. The native-runtime thread saw batched prefill of the mapped 671B at 423 s to the first token vs 205 s token by token on 96 GB RAM (16B Lite in RAM: 2.7x faster); a profile is pending. Re-measured 2026-12-01 on the owner's PC (377.8 GB model, 96 GB RAM): batched 260 s and 346 s vs 176-197 s token by token; a 32-thread page-in prefetch made it worse (472 s) (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_144858Z_runtime-deepseek-671b_169dfa6/RUN.md" rel="noopener noreferrer" class="src-link">run</a>, native-runtime thread). That thread's next change makes single-request prefill skip the batched pass when the model is larger than half of RAM (<code>NEXUS_BATCHED_FORWARD=1</code> overrides) and prefetch opt-in; multi-session serving still batches.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>RCR-5 part 3: <code>nexus_adapter</code> on <code>/api/chat</code> and <code>/api/generate</code>, per-adapter MLA <code>kv_b_proj</code> merge cache.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>RCR-6: session checkpoints (<code>checkpoint</code>, <code>rollback</code>, <code>fork</code>), bit-identical continuation on attention, MoE, Mamba and hybrid models.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>RCR-8: early-exit self-speculation (<code>SpecOptions::early_exit</code>), greedy output identical on Qwen 2.5 0.5B, Gemma 2 2B, Granite 3 MoE; acceptance up to 0.87 at exit 22/24, but no speed gain on CPU yet.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>RCR-8: make verification cheaper than plain steps (batched verify of the draft through layers exit..L only, reusing the draft's lower-layer KV) so early exit can pay off.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>RCR-6: undo over HTTP (<code>/v1/nexus/sessions/{id}/undo</code>) and inside the batching scheduler.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>RCR-15: formats side proven by <code>directly_loaded_models_slice_like_compiled_ones</code> (GGUF and safetensors loaded directly slice bit-identically); Neuro-Synaptic thread confirmed 2026-12-01 that <code>.nxn</code> columns name half-open <code>[layer_start, layer_end)</code> ranges like <code>LayerSlice</code>, and its NNS-5 predicted mode falls back to dense for states with an adapter.</li>
 </ul>
 <h3 id="decisions-taken-owner-prefers-auto-decide-each-can-be-changed">Decisions taken (owner prefers auto-decide; each can be changed)</h3>
 <ol>
@@ -423,6 +432,49 @@ with one worker per slice comes close at 16 sessions (34.5 vs 37.4) but does not
 switched on in serving for speed. The ring's value on one machine is mutation windows (RCR-4), per-session
 adapters (RCR-5) and models larger than RAM (RCR-7). Pipeline speed is re-measured on the owner's PC (more cores,
 A:) and on multi-socket or GPU hardware under RCR-10.</p>
+<h3 id="re-measured-on-the-owners-pc-2026-12-01-rcr-10">Re-measured on the owner's PC (2026-12-01, RCR-10)</h3>
+<p>AMD Ryzen 9 5900X (12 cores, 24 threads), 96 GiB RAM, Windows, model Llama 3.2 1B q8_0 <code>.nexus</code> on the A: drive,
+16 tokens per session, 33 runs. All modes produced the same ids per session count. Run: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_093359Z_runtime-cube_cb207cb/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_093359Z_runtime-cube_cb207cb</code></a>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Sessions</th>
+<th>Serial</th>
+<th>Whole batched pass (8 thr)</th>
+<th>Best pipeline (slices x thr/stage)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>4</td>
+<td>9.95</td>
+<td><strong>25.74</strong></td>
+<td>24.84 (8 x 2)</td>
+</tr>
+<tr>
+<td>8</td>
+<td>9.81</td>
+<td><strong>39.42</strong></td>
+<td>20.52 (4 x 2)</td>
+</tr>
+<tr>
+<td>16</td>
+<td>8.08</td>
+<td><strong>30.15</strong></td>
+<td>26.68 (8 x 2)</td>
+</tr>
+<tr>
+<td>32</td>
+<td>9.76</td>
+<td><strong>52.47</strong></td>
+<td>35.02 (4 x 2)</td>
+</tr>
+</tbody>
+</table></div>
+<p>At 32 sessions the whole pass with 12 threads gave 42.53, below 8 threads (memory bandwidth, not cores, is the
+limit). <strong>Reading:</strong> with 3x the cores the batched pass still wins on one socket, so the decision above stands.
+A pipeline gain is expected only where slices sit on separate memory (NUMA nodes, GPU, peers), which stays open
+under RCR-10.</p>
 <h2 id="4-per-architecture-plan">4. Per-architecture plan</h2>
 <p>Features: <strong>Z</strong> depth slices (RCR-1/2/7), <strong>T</strong> session ring (RCR-2), <strong>M</strong> mutation windows (RCR-4/6),
 <strong>A</strong> per-session adapters (RCR-5), <strong>W</strong> width sub-models (RCR-9), <strong>F</strong> cube folding (RCR-8),
@@ -496,7 +548,7 @@ A:) and on multi-socket or GPU hardware under RCR-10.</p>
 <td>no</td>
 <td>yes</td>
 <td>yes</td>
-<td>Useful; injection append-only without snapshots (RCR-6).</td>
+<td>Useful; injections can be undone with session checkpoints (RCR-6).</td>
 </tr>
 <tr>
 <td>Hybrid attention + SSM (Jamba, Granite 4)</td>
@@ -624,9 +676,10 @@ schedules tiles (RCR-2), keeps an adapter per session (RCR-5).</li>
 <h3 id="43-gemma-and-phi-variants">4.3 Gemma and Phi variants</h3>
 <ul>
 <li><strong>Useful</strong> as dense. Sliding-window layers make injection cheap (only the window matters).</li>
-<li><strong>What changes:</strong> these run token by token today (<code>batched_forward_supported</code> is false), so cube tiles of
-several items fall back to per-item layer ranges: correct (tested for every non-batched family) but without
-the shared weight read. RCR-3 adds post-norms, soft-cap and Gemma 4 layer scale to the batched path.</li>
+<li><strong>Done (RCR-3 part 1, 2026-12-01):</strong> the batched layers now run every per-family step of the token path
+(sandwich post-norms, GeGLU, attention and final soft-caps, sliding windows, embedding / residual / logit scales,
+Gemma 4 layer scale, K-as-V), so these models share weight reads in batched serving and cube tiles,
+bit-identical to <code>forward_token</code> (synthetic Gemma 2 and Granite fixtures plus real Gemma 2 2B).</li>
 <li><strong>Where:</strong> <code>engine.rs</code> <code>forward_batch_layers</code>, <code>forward_batch_head</code> (add <code>logit_scale</code>, <code>final_softcap</code>).</li>
 </ul>
 <h3 id="44-sparse-moe">4.4 Sparse MoE</h3>
@@ -636,8 +689,10 @@ grouping the tile by expert reads each active expert once for all sessions that 
 gpt-oss this is the main batched gain.</li>
 <li><strong>Formats:</strong> <code>.nexus</code> v1 with <code>expert.N.*</code> roles; GGUF packed experts (<code>ffn_*_exps</code>) converted to per-expert
 tensors; MXFP4 (gpt-oss) dequantised.</li>
-<li><strong>What changes:</strong> an expert-major batched MoE block (RCR-3); the slice plan may cut big layers by expert
-groups exactly like <code>big_model.rs</code> slices (<code>experts[a..b)</code>).</li>
+<li><strong>Done (RCR-3 part 1, 2026-12-01):</strong> <code>batch_moe_block</code> groups the batch by routed expert and reads each
+selected expert once for every item that chose it, then sums each item's experts in its own routing order
+(bit-identical to <code>run_sparse_moe_block</code>, counters included). With the NNS gate or adaptive expert count on, each
+item runs the token block. <strong>Still open:</strong> cutting big layers by expert groups in the slice plan.</li>
 <li><strong>Where:</strong> <code>engine.rs</code> <code>run_sparse_moe_block</code>, <code>route_experts</code>; <code>nexus-ollama/src/big_model.rs</code> slice kinds.</li>
 </ul>
 <h3 id="45-deepseek-v2--v3-mla--moe">4.5 DeepSeek V2 / V3 (MLA + MoE)</h3>
@@ -655,7 +710,8 @@ absorption mixes heads into the latent projection).</li>
 <ul>
 <li><strong>Useful:</strong> constant-size state per session, so the ring scales to many sessions with almost no KV growth.</li>
 <li><strong>Limits:</strong> the recurrent state cannot be &quot;un-seen&quot;, so an injection is an append; undo needs a state snapshot
-(RCR-6). Width slicing changes the recurrence (no).</li>
+(RCR-6, <strong>done</strong>: <code>GenSession::checkpoint</code> copies the small SSM state and shares KV pages). Width slicing
+changes the recurrence (no).</li>
 <li><strong>Where:</strong> <code>engine.rs</code> <code>run_mamba_ssm_block</code>, <code>run_mamba2_block</code> (already reachable through
 <code>forward_token_layers</code>), <code>InferenceState::ssm_states</code> snapshots.</li>
 </ul>
@@ -665,8 +721,9 @@ absorption mixes heads into the latent projection).</li>
 the ring (a cheap, one-off forward).</li>
 <li><strong>New capability:</strong> a picture can be injected mid-conversation at a mutation window (its soft tokens enter as
 a delta prefill block with bidirectional attention inside the block).</li>
-<li><strong>What changes:</strong> a layer-range form of <code>forward_embeddings_block</code> (RCR-3) and an image variant of
-<code>inject</code> (RCR-4).</li>
+<li><strong>What changes:</strong> a layer-range form of <code>forward_embeddings_block</code> (RCR-3, <strong>done</strong>: <code>embeddings_block_layers</code>
+and <code>finish_embeddings_block</code>, bit-identical to the whole block, causal and bidirectional) and an image variant
+of <code>inject</code> (RCR-4).</li>
 <li><strong>Where:</strong> <code>engine.rs</code> <code>forward_embeddings_block</code>, <code>GenSession::prefill</code> image spans, <code>vision_gemma3.rs</code>.</li>
 </ul>
 <h3 id="48-embeddings-and-rerank">4.8 Embeddings and rerank</h3>
@@ -869,6 +926,42 @@ prefix pages are read-only (copy on write, existing).</li>
 <td><code>RunningRequest::cancel</code>, <code>Canceller</code>, <code>GenSession::cancel</code>: the scheduler ends a cancelled request at its next step boundary (asked for by the omnimodal barge-in and mid-prompt injection threads).</td>
 <td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_020223Z_runtime-cube_89b4a7b/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_020223Z_runtime-cube_89b4a7b</code></a> (831 passed, 0 failed)</td>
 </tr>
+<tr>
+<td>2026-12-01</td>
+<td>RCR-5 part 2, RCR-15</td>
+<td>Adapter library per model keyed by update digest, management routes <code>/v1/nexus/adapters/library</code>, <code>nexus_adapter</code> on <code>/v1/chat/completions</code> (equals the same update installed engine-wide; no leak into later requests). Directly loaded GGUF / safetensors models slice bit-identically; NNS confirmed the <code>.nxn</code> column range shape.</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_094858Z_runtime-cube_bb23805/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_094858Z_runtime-cube_bb23805</code></a> (1010 passed, 0 failed); after rebase on MPI-4 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_095357Z_runtime-cube_8cbbcb2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_095357Z_runtime-cube_8cbbcb2</code></a> (1011 passed, 0 failed); PC benchmark <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_093359Z_runtime-cube_cb207cb/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_093359Z_runtime-cube_cb207cb</code></a></td>
+</tr>
+<tr>
+<td>2026-12-01</td>
+<td>RCR-3 part 1</td>
+<td>Expert-major batched MoE; batched Gemma / Phi / Granite variants; activation gate honoured on batched prefill. Real Granite 3 MoE, Gemma 2 2B, Qwen 2.5 0.5B bit-identical; Granite 3 MoE 3.0x at 16 sessions (7.3 to 22.0 tok/s, 4 vCPU).</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_101200Z_runtime-cube_de9d944/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_101200Z_runtime-cube_de9d944</code></a>; full suite <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_101714Z_runtime-cube_de9d944/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_101714Z_runtime-cube_de9d944</code></a> (1017 passed, 0 failed)</td>
+</tr>
+<tr>
+<td>2026-12-01</td>
+<td>RCR-3 part 2</td>
+<td><code>embeddings_block_layers</code> / <code>finish_embeddings_block</code>: an image's soft tokens run through layer slices, bit-identical to the whole block (causal and bidirectional, plain and Gemma 2 style), same state for the next token.</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_102740Z_runtime-cube_3eebedb/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_102740Z_runtime-cube_3eebedb</code></a> (1028 passed, 0 failed)</td>
+</tr>
+<tr>
+<td>2026-12-01</td>
+<td>RCR-5 part 3</td>
+<td><code>nexus_adapter</code> on <code>/api/chat</code> and <code>/api/generate</code> (streamed equals non-streamed, equals engine-wide install, no leak); DeepSeek MLA session adapters cache one merged <code>kv_b_proj</code> per digest, dropped with the adapter.</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_104002Z_runtime-cube_480e787/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_104002Z_runtime-cube_480e787</code></a> (1035 passed, 0 failed)</td>
+</tr>
+<tr>
+<td>2026-12-01</td>
+<td>RCR-6</td>
+<td><code>GenSession::checkpoint</code> / <code>rollback</code> / <code>fork</code>: rollback after an injection continues token-identically (dense, MoE, Mamba, hybrid; greedy and sampled; real Qwen 2.5 0.5B, Gemma 2 2B, Granite 3 MoE).</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_105000Z_runtime-cube_95c6738/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_105000Z_runtime-cube_95c6738</code></a>; full suite <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_105504Z_runtime-cube_95c6738/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_105504Z_runtime-cube_95c6738</code></a> (1043 passed, 0 failed)</td>
+</tr>
+<tr>
+<td>2026-12-01</td>
+<td>RCR-8</td>
+<td>Early-exit drafts (first N layers + shared head) verified by the full model: all 18 configurations on Qwen 2.5 0.5B, Gemma 2 2B and Granite 3 MoE give the same greedy text as plain decoding. Acceptance 0.87 / 0.57 / 0.42 at the deepest exit, ~0 at half depth. Slower than plain decoding on 4 vCPU in every case (best Qwen 10.56 vs 12.72 tok/s), so it stays off by default.</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_111818Z_runtime-cube_93bb610/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_111818Z_runtime-cube_93bb610</code></a>; full suite <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_111824Z_runtime-cube_93bb610/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_111824Z_runtime-cube_93bb610</code></a> (1051 passed, 0 failed); after rebase <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_144820Z_runtime-cube_82b4e9f/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_144820Z_runtime-cube_82b4e9f</code></a> (1056 passed, 0 failed)</td>
+</tr>
 </tbody>
 </table></div>
 
@@ -876,7 +969,7 @@ prefix pages are read-only (copy on write, existing).</li>
 <p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md"><code>docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
 <nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/roadmap/network-training-roadmap.html"><span>Previous</span>Passive and network training roadmap (NT)</a><a class="pager-next" href="../../reference/roadmap/sweep-modes-roadmap.html"><span>Next</span>Sweep modes and selective retrieval — roadmap and TODO</a></nav>
 </main>
-<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-what-the-runtime-already-has-audit-of-the-code-2026-11-30">1. What the runtime already has (audit of the code, 2026-11-30)</a></li><li class="toc-l3"><a href="#honest-notes-on-the-specs-claims-to-be-measured-not-assumed">Honest notes on the spec's claims (to be measured, not assumed)</a></li><li class="toc-l2"><a href="#2-goals">2. Goals</a></li><li class="toc-l2"><a href="#3-task-list">3. Task list</a></li><li class="toc-l3"><a href="#todos-for-the-next-prs-rcr-2-first">Todos for the next PRs (RCR-2 first)</a></li><li class="toc-l3"><a href="#decisions-taken-owner-prefers-auto-decide-each-can-be-changed">Decisions taken (owner prefers auto-decide; each can be changed)</a></li><li class="toc-l2"><a href="#3a-first-measurement-2026-11-30-the-depth-ring-on-one-4-core-machine">3a. First measurement (2026-11-30): the depth ring on one 4-core machine</a></li><li class="toc-l2"><a href="#4-per-architecture-plan">4. Per-architecture plan</a></li><li class="toc-l3"><a href="#41-summary-matrix">4.1 Summary matrix</a></li><li class="toc-l3"><a href="#42-dense-decoder-transformers">4.2 Dense decoder transformers</a></li><li class="toc-l3"><a href="#43-gemma-and-phi-variants">4.3 Gemma and Phi variants</a></li><li class="toc-l3"><a href="#44-sparse-moe">4.4 Sparse MoE</a></li><li class="toc-l3"><a href="#45-deepseek-v2--v3-mla--moe">4.5 DeepSeek V2 / V3 (MLA + MoE)</a></li><li class="toc-l3"><a href="#46-ssm-mamba-mamba-2-and-hybrids-jamba-granite-4">4.6 SSM (Mamba, Mamba-2) and hybrids (Jamba, Granite 4)</a></li><li class="toc-l3"><a href="#47-vision-language-gemma-3-now-qwen-vl-pixtral-later">4.7 Vision-language (Gemma 3 now; Qwen-VL, Pixtral later)</a></li><li class="toc-l3"><a href="#48-embeddings-and-rerank">4.8 Embeddings and rerank</a></li><li class="toc-l3"><a href="#49-diffusion-sd-turbo-now-sd-15-sdxl-flux-with-nrt-7">4.9 Diffusion (SD-Turbo now; SD 1.5, SDXL, FLUX with NRT-7)</a></li><li class="toc-l3"><a href="#410-whisper-and-musicgen">4.10 Whisper and MusicGen</a></li><li class="toc-l3"><a href="#411-not-useful-or-not-applicable">4.11 Not useful or not applicable</a></li><li class="toc-l2"><a href="#5-format-matrix">5. Format matrix</a></li><li class="toc-l2"><a href="#6-what-the-lattice-needs-from-the-load-other-model-formats-natively-thread">6. What the lattice needs from the "Load other model formats natively" thread</a></li><li class="toc-l2"><a href="#7-dependencies-of-the-neuro-synaptic-plan-on-this-one">7. Dependencies of the Neuro-Synaptic plan on this one</a></li><li class="toc-l2"><a href="#8-security-applies-to-every-task">8. Security (applies to every task)</a></li><li class="toc-l2"><a href="#9-progress-log">9. Progress log</a></li></ul></nav>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-what-the-runtime-already-has-audit-of-the-code-2026-11-30">1. What the runtime already has (audit of the code, 2026-11-30)</a></li><li class="toc-l3"><a href="#honest-notes-on-the-specs-claims-to-be-measured-not-assumed">Honest notes on the spec's claims (to be measured, not assumed)</a></li><li class="toc-l2"><a href="#2-goals">2. Goals</a></li><li class="toc-l2"><a href="#3-task-list">3. Task list</a></li><li class="toc-l3"><a href="#todos-for-the-next-prs-rcr-2-first">Todos for the next PRs (RCR-2 first)</a></li><li class="toc-l3"><a href="#decisions-taken-owner-prefers-auto-decide-each-can-be-changed">Decisions taken (owner prefers auto-decide; each can be changed)</a></li><li class="toc-l2"><a href="#3a-first-measurement-2026-11-30-the-depth-ring-on-one-4-core-machine">3a. First measurement (2026-11-30): the depth ring on one 4-core machine</a></li><li class="toc-l3"><a href="#re-measured-on-the-owners-pc-2026-12-01-rcr-10">Re-measured on the owner's PC (2026-12-01, RCR-10)</a></li><li class="toc-l2"><a href="#4-per-architecture-plan">4. Per-architecture plan</a></li><li class="toc-l3"><a href="#41-summary-matrix">4.1 Summary matrix</a></li><li class="toc-l3"><a href="#42-dense-decoder-transformers">4.2 Dense decoder transformers</a></li><li class="toc-l3"><a href="#43-gemma-and-phi-variants">4.3 Gemma and Phi variants</a></li><li class="toc-l3"><a href="#44-sparse-moe">4.4 Sparse MoE</a></li><li class="toc-l3"><a href="#45-deepseek-v2--v3-mla--moe">4.5 DeepSeek V2 / V3 (MLA + MoE)</a></li><li class="toc-l3"><a href="#46-ssm-mamba-mamba-2-and-hybrids-jamba-granite-4">4.6 SSM (Mamba, Mamba-2) and hybrids (Jamba, Granite 4)</a></li><li class="toc-l3"><a href="#47-vision-language-gemma-3-now-qwen-vl-pixtral-later">4.7 Vision-language (Gemma 3 now; Qwen-VL, Pixtral later)</a></li><li class="toc-l3"><a href="#48-embeddings-and-rerank">4.8 Embeddings and rerank</a></li><li class="toc-l3"><a href="#49-diffusion-sd-turbo-now-sd-15-sdxl-flux-with-nrt-7">4.9 Diffusion (SD-Turbo now; SD 1.5, SDXL, FLUX with NRT-7)</a></li><li class="toc-l3"><a href="#410-whisper-and-musicgen">4.10 Whisper and MusicGen</a></li><li class="toc-l3"><a href="#411-not-useful-or-not-applicable">4.11 Not useful or not applicable</a></li><li class="toc-l2"><a href="#5-format-matrix">5. Format matrix</a></li><li class="toc-l2"><a href="#6-what-the-lattice-needs-from-the-load-other-model-formats-natively-thread">6. What the lattice needs from the "Load other model formats natively" thread</a></li><li class="toc-l2"><a href="#7-dependencies-of-the-neuro-synaptic-plan-on-this-one">7. Dependencies of the Neuro-Synaptic plan on this one</a></li><li class="toc-l2"><a href="#8-security-applies-to-every-task">8. Security (applies to every task)</a></li><li class="toc-l2"><a href="#9-progress-log">9. Progress log</a></li></ul></nav>
 </div>
 <footer class="foot">
   <div class="foot-in">

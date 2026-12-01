@@ -24,6 +24,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/tutorials/</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/api/runtime</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/api/proxy</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/adapter-generations</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/auto-tuning</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/baseline-runner</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/big-model-slicing</loc></url>
@@ -32,6 +33,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/desktop-app</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/desktop-model-intake</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/desktop-native-runtime</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/differential-privacy</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/direct-model-loading</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/growth-limits</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/mcp-gateway</loc></url>
@@ -100,6 +102,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/fetch-wikitext-eval</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/fido-signing-key</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/gen-container-token</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/generations</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/grow</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/growth-limits</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/history-test</loc></url>
@@ -107,6 +110,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nexus-ir</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nexus-ollama-big-model</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nexus-proxy</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nexus-stuns</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nexus-ternary</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/nxn</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/p2p-runtime-parity-gate</loc></url>
@@ -129,6 +133,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/verify-registry-attestations</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/voice-clone-worker</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/win-real-run</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/files/adapter-generations-store</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/files/claude-desktop-allowlists</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/files/claude-desktop-data-folder</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/files/claude-desktop-entitlements</loc></url>
