@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Mid-prompt injection allowed on tool-enabled streams (MPI-4)
+- **Type:** hardening (a refusal replaced by the same controls as text streams)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-639, CWE-613, CWE-74
+- **Severity:** not applicable
+- **Affected:** `crates/nexus-runtime/src/server.rs` (`/v1/chat/completions` tool branch)
+- **What changed:** a streamed tool request with `nexus_inject` now gets an injection session instead of a 400. The id goes only to the requesting client in the first chunk and is removed when the turn ends; injected content passes the same range, size and content-gate checks as on text streams; tool calls are still parsed only from the model's output and checked against the declared tools.
+- **Why it is secure now:** same capability-id controls as RCR-4 (CWE-639, CWE-613, NIST SC-23); injected text is encoded as text and cannot forge tool-call or template markers (CWE-74, OWASP LLM01); a request without streaming is still refused (CWE-20).
+- **Verification:** `cargo test -p nexus-runtime --test mpi_inject_http --test cube_inject_http`: 5 passed; [`2026-12-01_093858Z_runtime-mpi-tools_6e833a9`](../HistoryTest/runs/2026-12-01_093858Z_runtime-mpi-tools_6e833a9/RUN.md).
+
 ## 2026-12-01 — Swarm manager: consent-gated service, pinned rendezvous, cumulative caps (SWM-9)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (no new dependencies). CWE-295, CWE-918, CWE-400, CWE-770, CWE-20, CWE-22, CWE-306, CWE-200

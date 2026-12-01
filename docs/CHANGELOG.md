@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Mid-prompt injection on tool-enabled chats (MPI-4)
+
+### Changed
+- `/v1/chat/completions`: `"nexus_inject": true` is accepted on streamed requests with tools (before: refused). The tool turn stays buffered; the session id comes in the first chunk and `nexus_injections_applied` on the last ([run](../HistoryTest/runs/2026-12-01_093858Z_runtime-mpi-tools_6e833a9/RUN.md)).
+
 ## 2026-12-01 - Mid-prompt injection re-checked with the gate in MoE experts (MPI-6)
 
 ### Changed

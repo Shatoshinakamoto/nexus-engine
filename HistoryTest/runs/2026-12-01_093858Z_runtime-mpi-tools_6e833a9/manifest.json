@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2402396dbac689151fd96c940cf5a9b00c019d083672527fcc48479cf3c962b8",
+   "size": 1687
+  },
+  "command.txt": {
+   "sha256": "df92e6b0cb933488f77f47bcbcf87205f8b29f33e5427f5cef5b31bf52efc0d0",
+   "size": 138
+  },
+  "environment.md": {
+   "sha256": "18cb66501d63e8fe2943f3294f367471fe1fc36eecf30adec85f01dfb5852b0e",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "41e6ef27c681d5557b771f6b2fde19f7e1586ab19e480702b9c1d19d9672e056",
+   "size": 757
+  },
+  "results/summary.txt": {
+   "sha256": "e8e7c3a38dcfa72b3962be724649240b0bac8b605c40c206ab29806a2ab2394e",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "29afd6454553cc6c70ac5841443b1fa77401a08c4f00119557f08e1b76010033",
+  "run_id": "2026-12-01_101500Z_runtime-nns-moe-pc_babcc61"
+ },
+ "run": {
+  "area": "runtime-mpi-tools",
+  "branch_or_pr": "claude/project-thread-i2euww",
+  "collected_utc": "",
+  "commit": "6e833a9ff1d93d04c5f64a08c05e24fc628deec8",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T09:38:58Z",
+  "dirty": false,
+  "duration_s": 1.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_093858Z_runtime-mpi-tools_6e833a9",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "MPI-4",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Injection on tool-enabled streamed chats, plus the existing injection HTTP contracts",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
