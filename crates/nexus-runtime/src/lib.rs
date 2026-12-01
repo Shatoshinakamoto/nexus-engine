@@ -23,6 +23,7 @@
 //! paired with a Hardware-Adaptive `TierPlanner` and OpenAI/Ollama HTTP/SSE API.
 
 pub mod adapter_lifecycle;
+pub mod adapter_library;
 pub mod adapters;
 pub mod api_surface;
 pub mod audio_musicgen_candle;
@@ -43,7 +44,9 @@ pub mod cube;
 pub mod aggregate;
 /// Shared verify-combine-sign path of `update aggregate` and the aggregate job (NT-04, desktop 2026-11-30).
 pub mod aggregate_job;
+pub mod adapter_generations;
 pub mod auto_tune;
+pub mod dp;
 pub mod connector_training;
 pub mod conversion_lineage;
 pub mod cube_sched;
@@ -81,6 +84,7 @@ pub mod image_diffusion_candle;
 pub mod image_produce;
 pub mod image_video_production_backend;
 pub mod inject_routes;
+pub mod media_inject;
 pub mod isolation;
 pub mod jobs;
 pub mod lora_job;
@@ -106,6 +110,7 @@ pub mod modification_record;
 pub mod native_io;
 pub mod native_work;
 pub mod neuro_gate;
+pub mod neuro_predictor;
 pub mod nxn;
 pub mod nxu;
 pub mod nxu_wire;
@@ -182,8 +187,8 @@ pub use cube_sched::{CubeConfig, CubeMode, CubeOutcome, CubeScheduler, CubeStats
 pub use engine::{
     batched_forward_enabled, embed_lookup, matvec_tensor, matvec_tensor_batch,
     matvec_tensor_threads, sharded_matvec_count, BatchToken, GenSession, GenerationResult,
-    ImageSpan, InferenceState, KvLayerCache, NexusEngine, PrefixCacheStats, SpecOptions,
-    SpecReport, StepPlan, KV_PAGE_TOKENS, MAX_CHAT_IMAGES, MAX_EMBED_BLOCK, MAX_INJECT_TOKENS,
+    ImageSpan, InferenceState, KvLayerCache, NexusEngine, PrefixCacheStats, SessionCheckpoint, SpecOptions,
+    SpecReport, StepPlan, KV_PAGE_TOKENS, MAX_CHAT_IMAGES, MAX_EARLY_EXIT_DRAFT, MAX_EMBED_BLOCK, MAX_INJECT_TOKENS,
     MAX_PROMPT_BYTES,
 };
 pub use error::{Result, RuntimeError};

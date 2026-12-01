@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3b7bdefd6b01db8efc6323a9384595577348eb8a7ff2d2c5a2e2ae109a96460b",
+   "size": 1598
+  },
+  "command.txt": {
+   "sha256": "3abc1787384da78e90e4a838525eebb7c31abef7c95f6d782c089cad7b599c0b",
+   "size": 163
+  },
+  "environment.md": {
+   "sha256": "798918734bb1fb89f99b39e41c0d9ab7a5d09e93025447af2f84f2ef14693bab",
+   "size": 192
+  },
+  "logs/output.log": {
+   "sha256": "a025e9b43a9ac3fc2fa08cbc82d6185121df37ea76c1e7b85df3bb11c7f8fcba",
+   "size": 5605
+  },
+  "results/summary.txt": {
+   "sha256": "4e1dd9e6b82a176cb02d7e7ead93068849df5547a4ee7d1814bb674176c7ca1e",
+   "size": 217
+  }
+ },
+ "previous": {
+  "manifest_sha256": "29afd6454553cc6c70ac5841443b1fa77401a08c4f00119557f08e1b76010033",
+  "run_id": "2026-12-01_101500Z_runtime-nns-moe-pc_babcc61"
+ },
+ "run": {
+  "area": "dp",
+  "branch_or_pr": "claude/project-thread-ys5ujq",
+  "collected_utc": "",
+  "commit": "04453c88",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T10:13:27Z",
+  "dirty": false,
+  "duration_s": 152.1,
+  "exit_code": 101,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_101327Z_dp_04453c8",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 33,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NT-06 DP-SGD, accountant, passive privacy budget, dp_required verify",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

@@ -1,0 +1,21 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 2m 27s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-028b9e39363c7163)
+
+running 3 tests
+test adapter_generations::tests::tampering_a_changed_base_and_bad_input_are_refused ... ok
+test adapter_generations::tests::generations_add_enable_chain_and_delete_without_touching_the_base ... ok
+test adapter_generations::tests::growth_storage_cap_and_count_limit_bound_the_store ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 821 filtered out; finished in 0.06s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 6.10s
+     Running tests/adapter_generations_http.rs (target/release/deps/adapter_generations_http-09c94337c274f57e)
+
+running 2 tests
+test generations_cli_manages_the_store ... ok
+test generations_persist_apply_on_load_and_fail_closed ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+

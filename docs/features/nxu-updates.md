@@ -82,7 +82,9 @@ workspace. CVE status: no new dependency, so nothing new to check; see `docs/SEC
 
 ## 6. Limitations and known risks
 
-- Bases must be single-file `.safetensors` for now. GGUF and `.nxm` bases come with NT-05 / NT-07.
+- `update sign/verify` on the command line take single-file `.safetensors` bases. `.nexus` models (including those
+  converted from GGUF) are verified through `lora_overlay::NexusBase` by the server routes, `run --adapter` and
+  [adapter generations](adapter-generations.md) (NT-05).
 - `update sign` hashes the whole base file; for very large bases pass a known hash through the library API.
 - The relative-norm cap bounds the size of a change, not its direction: a small, targeted backdoor can pass. Robust
   aggregation, canaries and reversible generations (design section 7) are the next layers.
@@ -97,6 +99,7 @@ workspace. CVE status: no new dependency, so nothing new to check; see `docs/SEC
 | `norm_too_large` | The change is larger than the cap allows | Train with a smaller learning rate or alpha, or raise `--max-rel-norm` only for your own files. Measured: DeepSeek-Coder-V2-Lite at lr 1e-3 crossed the 5 % cap after 16 steps; use lr at or below 5e-4 for DeepSeek rounds |
 | `not_canonical` | The header or manifest is not in canonical form | Re-create the file with `update sign`; do not edit it with other tools |
 | `expired` | Older than its validity window | Re-sign a fresh copy |
+| `dp_required` | The verify policy requires differential privacy and the update has no claim, or a claim above the limit | Train with DP ([differential-privacy.md](differential-privacy.md)) |
 | `an adapter targets a tensor that updates may not change` | Adapter includes embeddings, norms or the output head | Train only attention / MLP projections |
 | `the output already exists` | Signing never overwrites | Choose a new `--out` |
 

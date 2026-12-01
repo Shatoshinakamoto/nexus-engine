@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e1281e48ed0fd6d9725e8a6d4b10639d969a9f0b19d14401a9bd0d1fa74fe5f0",
+   "size": 1699
+  },
+  "command.txt": {
+   "sha256": "a60b3577acec45db602cc255f7d82cefe4665e09500929a72830c086add93320",
+   "size": 197
+  },
+  "environment.md": {
+   "sha256": "a9dd33d4774adedfff6230d408f15c5ce3d76be21cb6e3819383788d0fa0eb9e",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "45542b827334a7a9f1acb28969933ca7984eb7b8ad04017b4539ea28d31f0ba4",
+   "size": 468
+  },
+  "results/summary.txt": {
+   "sha256": "a5a5bc74aae9474cc031a697d84dcd02b2ee7f1b1f855dc159b4f0fe2b725651",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e1e42a402e1a3cda046de3e5612e1e91a80c13d06b4e8b710802aff506209904",
+  "run_id": "2026-12-01_111113Z_runtime-lib_062489a"
+ },
+ "run": {
+  "area": "runtime-mpi-regress",
+  "branch_or_pr": "claude/project-thread-i2euww",
+  "collected_utc": "",
+  "commit": "062489a2fba1be040812ec2b3aaa006e570682ce",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T11:11:33Z",
+  "dirty": false,
+  "duration_s": 2.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_111133Z_runtime-mpi-regress_062489a",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 17,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Mid-prompt injection thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Injection regression tests after the picture mailbox change",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

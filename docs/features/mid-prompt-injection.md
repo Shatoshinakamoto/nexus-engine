@@ -16,9 +16,10 @@ This page covers what was added on top of RCR-4 (2026-12-01):
 |---|---|
 | `MPI-1` | User-turn injection for every chat template with a structured renderer: ChatML (Qwen), Llama 3, Gemma 2/3, Gemma 4, Granite 3/4, GLM-4, Phi 3/4, Harmony (gpt-oss), Codestral/Mistral, Llama 3.2 reference, Qwen3-Coder. |
 | `MPI-5` | `"nexus_inject": true` on the runtime's Ollama-shaped `/api/chat` and `/api/generate` streams (before: only `/v1/chat/completions`). |
-| `MPI-3` (part) | Injection into chats that carry pictures (the pictures are prefilled first). |
+| `MPI-3` | Injection into chats that carry pictures, and a new picture added mid-answer, in the engine (`GenSession::inject_image`) and over HTTP (`images` on the inject route, through the proxy too). |
 | `MPI-11` | The middleware proxy (`nexus-proxy`) takes injections for any model: natively for models the NEXUS runtime serves, by labelled cancel-and-resume for Ollama. |
 | `MPI-12` | The desktop chat shows **Add to answer** while a reply streams. |
+| `MPI-7..9` | Edits to running media generators: switch a music prompt, add a sentence or change the voice of streamed speech, switch a picture prompt between sampler steps (engine). |
 | `MPI-4` | `"nexus_inject": true` on streamed `/v1/chat/completions` requests with tools. |
 | `MPI-2`, `MPI-6` | Tested on every native family (dense, MoE, DeepSeek MLA, Mamba, hybrid, direct GGUF / safetensors loads), also with the Neuro-Synaptic gate on. |
 
@@ -71,8 +72,36 @@ response. The final line carries `nexus_inject_mode: "restart"` and `nexus_injec
 
 **Desktop (`MPI-12`).** `claude-rust/core/src/chat.rs`: `chat.start` accepts `inject: true`; the shell stores the
 proxy id per stream and emits `inject-ready` / `injected`; `chat.inject {streamId, content}` posts the user turn.
+In native mode the runtime lists applied injections only on its last line (`nexus_injections_applied`), so the shell
+announces each one not yet announced there (at most 64 per stream); restart mode announces them with its
+`nexus_injected` lines, and each injection is announced once.
 `claude-ui`: `lib/chat.ts` `injectMessage` closes the current reply, records your message as a user turn and streams
 the rest into a new assistant turn; `views/Chat.tsx` shows the mode badge and **Add to answer**.
+
+**Media edits (`MPI-7..9`).** `media_inject.rs` holds one bounded mailbox per running media stream and the route
+`POST /v1/nexus/media/{id}/inject` with a body `{"kind": ..., "content": ...}`. A streamed music or speech request with
+`"nexus_inject": true` gets `nexus_session`, `nexus_inject_url` and `nexus_inject_kinds` on its start line, and the
+done line lists `nexus_edits_applied`.
+
+| Generator | Edit kinds | What happens | Mode |
+|---|---|---|---|
+| MusicGen (`/v1/nexus/audio/generate/stream`) | `prompt` | The T5 conditioning is recomputed and used from the next decoder step (`MusicGen::generate_streaming_with_edits`). Frames already generated, the attention cache and the random sequence are kept, so everything sent before the switch is unchanged. Recorded in 20 ms frames. | adapted (conditioning switch) |
+| Parler-TTS (`/v1/nexus/speech/generate/stream`) | `append`, `describe` | Between sentences: `describe` changes the voice description, `append` is spoken next in the same stream. Chunks keep one clip clock; only the very last chunk is marked `last`. Recorded in samples. | adapted (between sentences) |
+| SD-Turbo (engine only) | prompt switch | `SdTurbo::generate_with_prompt_edits`: the text embedding is replaced from step `i` on; latents and noise are kept. A switch before step 0 equals generating with the new prompt. No streamed picture route exists yet, so there is no HTTP edit for pictures. | adapted |
+
+**Pictures mid-answer (`MPI-3`).** `GenSession::inject_image(content, picture)` derives the user turn with the
+template's own image markers (rendering `[user "x", assistant "1"/"2", user picture+content]` and keeping the shared
+tail), encodes the picture with the model's vision encoder and queues the ids with the picture span
+(`inject_tokens_with_images`). At the next step the text runs through the model as usual and the picture's soft
+tokens go through as one block with bidirectional attention, exactly as in prefill, so the result equals a prompt that
+already held the picture. A session that took a picture never feeds the prefix cache.
+
+Over HTTP, `POST /v1/nexus/sessions/{id}/inject` takes `"images": ["<base64 PNG or JPEG>"]` (one picture) with a
+user turn. The route decodes the picture with the chat-picture limits, builds the turn with
+`NexusEngine::image_turn_injection` (the vision encoder runs off the async workers) and queues the ids and the
+picture span as one mailbox entry (`Injector::inject_with_images`), so the serial paths and the batching scheduler
+(including its replay after a preemption) apply it whole. The proxy forwards `images` to the runtime in native
+mode and, in restart mode, puts them on the re-prompted Ollama user turn (Ollama's own `images` field).
 
 ## 3. How it is secure
 
@@ -83,6 +112,7 @@ the rest into a new assistant turn; `views/Chat.tsx` shows the mode badge and **
 | Resource exhaustion | 32 KiB content cap at every layer, 4096-token mailbox, 256 open streams per runtime and proxy, 4 queued injections per proxy stream, 8 restarts per stream, 1 MiB per upstream line, 1 MiB partial answer. | CWE-400, NIST SC-5 |
 | SSRF through injection | The client never names a URL; the proxy sends only to the upstream that served the stream (startup-validated) and honours the offline switch. | CWE-918, NIST SC-7 |
 | Unmoderated injected text | The runtime passes injected text through the same content gate as prompts. | W5-F6 |
+| Ungated media edits | Every media edit passes the same media content gate (locked child-safety rule, fail closed) as the request's own text before it is queued; kinds are allow-listed per stream; 1000 characters (speech: 600 / 300), 4 queued, 8 per stream, 64 open streams. | OGEC-SR-1, UNX-SEC-15, CWE-20, CWE-400 |
 | Misleading "live" claims | `restart` mode is labelled in the header, the first line, every marker line and the desktop badge. | MPI-D2 |
 
 Limits: the proxy itself has no content gate; injections relayed to Ollama are not moderated by NEXUS (same as
@@ -112,6 +142,28 @@ curl http://127.0.0.1:11435/api/nexus/sessions/<proxy id>/inject -d '{"content":
 Desktop: send a message, and while the reply is still streaming type another message and press **Add to answer**
 (or Enter). The badge says **Adds live** (native) or **Adds by restarting the reply** (restart).
 
+Cloud click-through (test only, no Tauri window): start `nexus-runtime serve` (11436) and `nexus-proxy --runtime-url
+http://127.0.0.1:11436` (11435), then
+
+```bash
+cd claude-rust && cargo run --example headless_bridge -- "$(mktemp -d)" 11500   # INSECURE — DEV ONLY: throwaway folder
+cd claude-ui && npm run build && node tests/mpi-desktop-click.mjs --bridge 11500 --model <model name> --out <dir>
+```
+
+Music or speech, with edits:
+
+```bash
+curl -N http://127.0.0.1:11436/v1/nexus/speech/generate/stream \
+  -d '{"input":"Hello there.","nexus_inject":true}'
+# start line: {"type":"start",...,"nexus_session":"<32 hex>","nexus_inject_url":"/v1/nexus/media/<id>/inject",
+#              "nexus_inject_kinds":["append","describe"]}
+curl http://127.0.0.1:11436/v1/nexus/media/<id>/inject -d '{"kind":"append","content":"One more sentence."}'
+# -> 202 {"queued":true,"kind":"append"}
+curl -N http://127.0.0.1:11436/v1/nexus/audio/generate/stream \
+  -d '{"task":"text-to-audio","prompt":"calm piano","duration_secs":10,"nexus_inject":true}'
+curl http://127.0.0.1:11436/v1/nexus/media/<id>/inject -d '{"kind":"prompt","content":"upbeat drums"}'
+```
+
 ## 5. Dependencies
 
 | Name | Version | Purpose | CVE check |
@@ -123,27 +175,42 @@ No other new dependency.
 ## 6. Limitations and known risks
 
 - Templates rendered only by the free-text fallback (`format_chat`) have no user-turn injection; inject raw text.
-- Injecting a **picture** mid-answer (`GenSession::inject_image`, `MPI-3` rest) is not built yet; text can be injected
-  into picture chats.
+- One picture per injected turn, vision models only (Gemma 3 with its projector today); the desktop's **Add to
+  answer** sends text only.
 - Tool-enabled streams (`MPI-4`) take injections, but the tool turn is buffered: the client gets the session id first and the reply (or the tool calls) at the end. Injected text is read while the model writes, and the tool calls are parsed from the whole turn.
 - Restart mode re-sends the conversation; cost depends on the upstream's prompt cache. Ollama's final `eval_count`
   covers only the last segment.
-- In the desktop, tokens already in flight when you press **Add to answer** may appear in the new reply turn.
+- In the desktop, text the model wrote before it read your message can appear at the start of the new reply turn:
+  the runtime's output safety gate (`media_stream_gate.rs`) holds back up to about 256 bytes until they are checked,
+  so the turn split is at your click, not at the exact token (seen in the cloud click-through).
+- The desktop click-through ran in the cloud against the real app core through a headless test harness
+  (`claude-rust/core/examples/headless_bridge.rs`), not inside the Tauri window; a run in the real window on the
+  owner's PC is still open.
 - The Neuro-Synaptic gate does not act on Mamba blocks, so gated injection on a pure Mamba model is the ungated result. Since NNS-2 the gate also acts inside MoE experts, and injection with it (and with the NNS-3 adaptive expert count) still equals a longer prompt.
-- Real-model checks for DeepSeek-V2-Lite and a pure Mamba model are still open (`MPI-2`).
-- Generators (diffusion, MusicGen, TTS) are planned (`MPI-7..9`) and wait for the cortex thread's sampler hooks.
+- Media edits are adapted, not native: a music prompt switch mixes conditionings for the frames in flight (the
+  delay pattern spans 4 steps); a speech `append` waits for the current sentence to end; pictures have no streamed
+  route, so picture edits exist only in the engine (`SdTurbo::generate_with_prompt_edits`).
+- The stored clip of an edited music or speech stream is the whole stream; the provenance record names the request,
+  not each edit.
 
 ## 7. Troubleshooting
 
 | Symptom | Cause / fix |
 |---|---|
+| `400 unsupported_kind` (media) | Music takes `prompt`; speech takes `append` and `describe`. |
+| `403 content_blocked` (media) | The edit failed the media content gate, like a blocked prompt would. |
+| `429 queue-full` / `edit-limit` (media) | At most 4 edits waiting and 8 per stream. |
+| `400 nexus_inject needs /v1/nexus/audio/generate/stream` | Edits need the streamed music route. |
 | `400 nexus_inject needs "stream": true` | Injection needs a streamed request. |
+| `400 at most 1 image per injection` / `images need "as": "user_turn"` | Send one picture, on a user turn. |
+| `400 this model has no vision encoder` (inject with `images`) | The running model is text-only. |
 | `400 ... and a live upstream` (proxy) | The proxy runs with the mock upstream; turn it off. |
 | `400 unsupported_in_restart_mode` | `"as": "text"` sent to an Ollama-served model; use a user turn. |
 | `409 not_ready` (proxy, native) | The runtime has not opened its side yet; retry after the first token. |
 | `404 session_not_found` | The stream already ended, or the id is wrong. |
 | `this model's chat format has no user-turn injection` | Free-text template; use `"as": "text"`. |
 | Desktop shows no **Add to answer** | Demo replies, or the proxy/upstream did not open the stream for injection. |
+| Click-through harness: replies stop after about 32 tokens | The runtime's `default_max_tokens`; raise it with `POST /v1/nexus/runtime/config {"default_max_tokens":400}` so there is time to click. |
 
 ## 8. Test evidence
 
@@ -155,3 +222,10 @@ No other new dependency.
 - Real models with the gate off and on (`MPI-2`, `MPI-6`): [gate off](../../HistoryTest/runs/2026-12-01_023321Z_runtime-mpi-real-gate_505e0da/RUN.md), [`sffn=0.6`](../../HistoryTest/runs/2026-12-01_023342Z_runtime-mpi-real-gate_505e0da/RUN.md): Qwen 2.5 0.5B, Granite 4.0 H 350M, Gemma 3 270M answer DONE and equal the longer prompt (pass). Set `NEXUS_REAL_INJECT_GATE` to a gate setting to repeat it.
 - After NNS-2 / NNS-3 (gate in MoE experts, adaptive expert count): [`2026-12-01_093636Z_runtime-mpi-families_d168672`](../../HistoryTest/runs/2026-12-01_093636Z_runtime-mpi-families_d168672/RUN.md) (40 comparisons equal, pass).
 - Tools (`MPI-4`): [`2026-12-01_093858Z_runtime-mpi-tools_6e833a9`](../../HistoryTest/runs/2026-12-01_093858Z_runtime-mpi-tools_6e833a9/RUN.md) (5 passed).
+- Desktop click-through (`MPI-12`), cloud: [`2026-12-01_103228Z_claude-ui-mpi-click_417301d`](../../HistoryTest/runs/2026-12-01_103228Z_claude-ui-mpi-click_417301d/RUN.md): the real UI, app core, proxy and native runtime with Qwen 2.5 0.5B; 12 of 12 checks, the model answers BANANA after **Add to answer** (pass). Shell after the announcement fix: [`2026-12-01_103101Z_claude-rust_417301d`](../../HistoryTest/runs/2026-12-01_103101Z_claude-rust_417301d/RUN.md) (172 passed).
+- Media edits (`MPI-7..9`) on real SD-Turbo, MusicGen small and Parler-TTS tiny: [`2026-12-01_100319Z_runtime-mpi-media_2620250`](../../HistoryTest/runs/2026-12-01_100319Z_runtime-mpi-media_2620250/RUN.md) (4 passed; the run folder holds the three SD-Turbo pictures).
+- Pictures over HTTP (`MPI-3`): [`2026-12-01_110749Z_runtime-mpi-image-http_062489a`](../../HistoryTest/runs/2026-12-01_110749Z_runtime-mpi-image-http_062489a/RUN.md) (synthetic mailbox equality and refusals; real Gemma 3 4B answers "Red" to a red picture posted to a running `/api/chat` stream; pass); proxy [`2026-12-01_110525Z_proxy-mpi-image_062489a`](../../HistoryTest/runs/2026-12-01_110525Z_proxy-mpi-image_062489a/RUN.md) (pass).
+- Real DeepSeek-V2-Lite-Chat (`MPI-2`): first run failed ([`2026-12-01_105358Z_runtime-mpi-real-deepseek_4488bba`](../../HistoryTest/runs/2026-12-01_105358Z_runtime-mpi-real-deepseek_4488bba/RUN.md): DeepSeek-V2 chats were rendered by the free-text fallback, so no user turn could be injected); after the fix [`2026-12-01_110515Z_runtime-mpi-real-deepseek_062489a`](../../HistoryTest/runs/2026-12-01_110515Z_runtime-mpi-real-deepseek_062489a/RUN.md): the injected run equals the longer prompt and the model answers DONE (pass).
+- Real pure Mamba (`MPI-2`): [`2026-12-01_105410Z_runtime-mpi-real-mamba_4488bba`](../../HistoryTest/runs/2026-12-01_105410Z_runtime-mpi-real-mamba_4488bba/RUN.md): mamba-130m (base model) with raw text injected continues token for token like the longer prompt (pass).
+- Regression after the picture mailbox change: [`2026-12-01_111133Z_runtime-mpi-regress_062489a`](../../HistoryTest/runs/2026-12-01_111133Z_runtime-mpi-regress_062489a/RUN.md) (all injection binaries), runtime library [`2026-12-01_111113Z_runtime-lib_062489a`](../../HistoryTest/runs/2026-12-01_111113Z_runtime-lib_062489a/RUN.md) (822 passed).
+- Picture injection (`MPI-3`): [`2026-12-01_101545Z_runtime-mpi-image_74f67ae`](../../HistoryTest/runs/2026-12-01_101545Z_runtime-mpi-image_74f67ae/RUN.md) (synthetic equality, refusals, real Gemma 3 4B answers "Red"; pass).

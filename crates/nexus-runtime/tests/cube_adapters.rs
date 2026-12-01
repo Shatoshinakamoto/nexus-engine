@@ -268,3 +268,325 @@ fn batching_scheduler_serves_mixed_adapters() {
         assert_eq!(got, reference(&path, ad.as_ref(), &prompt, 10));
     }
 }
+
+/// A signed `.nxu` for `engine`'s base whose every delta sits at 4.9 % of its base tensor's norm (under the
+/// verifier's 5 % cap), written to `out`.
+fn signed_update(engine: &NexusEngine, model: &Path, dir: &Path, seed: u32, out: &Path) {
+    use nexus_runtime::lora_overlay::{file_sha256, NexusBase};
+    use nexus_runtime::media_signing::SigningKey;
+    use nexus_runtime::nxu::{build_update, BaseRef, SignRequest, Stats};
+    let (r, alpha) = (2usize, 4.0f32);
+    let mut x = seed.wrapping_mul(2_654_435_761).max(1);
+    let mut next = move || {
+        x ^= x << 13;
+        x ^= x >> 17;
+        x ^= x << 5;
+        (x % 2001) as f32 / 1000.0 - 1.0
+    };
+    let mut tensors = Vec::new();
+    for layer in &engine.manifest().layers {
+        for role in [
+            "q_proj",
+            "k_proj",
+            "v_proj",
+            "o_proj",
+            "gate_proj",
+            "up_proj",
+            "down_proj",
+        ] {
+            let Some(name) = layer.tensors.get(role) else {
+                continue;
+            };
+            let entry = engine.file().tensor_entry(name).unwrap();
+            let (out_d, inp) = (entry.shape[0], entry.shape[1]);
+            let w = engine.file().read_tensor_f32(name).unwrap();
+            let wn = w.iter().map(|v| (*v as f64).powi(2)).sum::<f64>().sqrt();
+            let a: Vec<f32> = (0..r * inp).map(|_| next()).collect();
+            let mut b: Vec<f32> = (0..out_d * r).map(|_| next()).collect();
+            // Effective delta (alpha/r)·B·A, scaled to 4.9 % of the base norm.
+            let mut dn = 0.0f64;
+            for o in 0..out_d {
+                for i in 0..inp {
+                    let v: f32 = (0..r).map(|k| b[o * r + k] * a[k * inp + i]).sum::<f32>() * alpha
+                        / r as f32;
+                    dn += (v as f64).powi(2);
+                }
+            }
+            let s = (0.049 * wn / dn.sqrt()) as f32;
+            b.iter_mut().for_each(|v| *v *= s);
+            let stem = name.strip_suffix(".weight").unwrap();
+            for (suffix, shape, data) in
+                [("lora_A", vec![r, inp], a), ("lora_B", vec![out_d, r], b)]
+            {
+                tensors.push(AdapterTensor {
+                    name: format!("{stem}.{suffix}.weight"),
+                    dtype: Dt::F32,
+                    shape,
+                    data: data.iter().flat_map(|v| v.to_le_bytes()).collect(),
+                });
+            }
+        }
+    }
+    let key = SigningKey::load_or_create_at(&dir.join("test-update-key.pk8")).unwrap();
+    let sha = file_sha256(model).unwrap();
+    let base = NexusBase::new(engine.file(), sha.clone());
+    let req = SignRequest {
+        base: BaseRef {
+            sha256: sha,
+            arch: base.arch_id().to_string(),
+            params: base.param_count(),
+        },
+        alpha_milli: (alpha * 1000.0) as u64,
+        parent: None,
+        stats: Stats {
+            rows: 1,
+            steps: 1,
+            dp_epsilon_milli: None,
+            clip_norm_milli: 0,
+        },
+        issued_at: nexus_runtime::nxu::unix_now(),
+        lifetime_s: 3600,
+    };
+    fs::write(out, build_update(&key, &tensors, &req).unwrap()).unwrap();
+}
+
+/// RCR-5 part 2 over HTTP: a verified update joins the model's adapter library; a chat naming it with
+/// `nexus_adapter` answers exactly like the same update installed engine-wide; other chats are unaffected; unknown
+/// or removed ids are refused.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn chat_requests_choose_a_library_adapter() {
+    use nexus_runtime::{build_router, RuntimeAppState};
+    let dir = scratch("http");
+    let models = dir.0.join("models");
+    fs::create_dir_all(&models).unwrap();
+    let src = dir.0.join("dense.gguf");
+    build_synthetic_transformer_gguf(&src).unwrap();
+    let model = models.join("tiny.nexus");
+    compile(&src, &model);
+    let nxu = dir.0.join("a.nxu");
+    {
+        let e = NexusEngine::load(&model, Some(512)).unwrap();
+        signed_update(&e, &model, &dir.0, 7, &nxu);
+        use nexus_runtime::lora_overlay::{file_sha256, NexusBase};
+        let policy = nexus_runtime::nxu::VerifyPolicy::at(nexus_runtime::nxu::unix_now());
+        let ov = LoraOverlay::from_nxu(
+            &fs::read(&nxu).unwrap(),
+            &NexusBase::new(e.file(), file_sha256(&model).unwrap()),
+            &policy,
+        )
+        .unwrap();
+        let mut st = e.new_state().unwrap();
+        let l0 = e.forward_token(4, 0, &mut st).unwrap();
+        e.set_adapter(Some(ov));
+        let mut st = e.new_state().unwrap();
+        let l1 = e.forward_token(4, 0, &mut st).unwrap();
+        let d = l0
+            .iter()
+            .zip(&l1)
+            .map(|(a, b)| (a - b).abs())
+            .fold(0.0f32, f32::max);
+        assert!(d > 1e-2, "the update barely changes the logits ({d})");
+    }
+    let state = Arc::new(RuntimeAppState::new(&models, Some(512)));
+    let app = build_router(state);
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+    let c = reqwest::Client::new();
+    let post = |path: &str, body: serde_json::Value| {
+        let c = c.clone();
+        let url = format!("{base}{path}");
+        async move {
+            let r = c.post(url).json(&body).send().await.unwrap();
+            let st = r.status().as_u16();
+            (st, r.json::<serde_json::Value>().await.unwrap_or_default())
+        }
+    };
+    let chat = |adapter: Option<&str>| {
+        let mut b = serde_json::json!({
+            "model": "tiny", "messages": [{"role": "user", "content": "hello there"}],
+            "max_tokens": 12, "temperature": 0.0
+        });
+        if let Some(a) = adapter {
+            b["nexus_adapter"] = serde_json::json!(a);
+        }
+        b
+    };
+    let (st, added) = post(
+        "/v1/nexus/adapters/library",
+        serde_json::json!({"model": "tiny", "path": nxu.to_str().unwrap()}),
+    )
+    .await;
+    assert_eq!(st, 200, "{added}");
+    let id = added["update_id"].as_str().unwrap().to_string();
+    assert!(added["bytes"].as_u64().unwrap() > 0);
+    let listed: serde_json::Value = c
+        .get(format!("{base}/v1/nexus/adapters/library"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(listed["models"][0]["adapters"][0]["update_id"], id.as_str());
+
+    let text = |v: &serde_json::Value| {
+        v["choices"][0]["message"]["content"]
+            .as_str()
+            .unwrap()
+            .to_string()
+    };
+    // RCR-5 part 3: the Ollama-shaped routes take the same field.
+    let ollama = |path: &str, adapter: Option<&str>, stream: bool| {
+        let mut b = if path == "/api/chat" {
+            serde_json::json!({"model": "tiny", "messages": [{"role": "user", "content": "hello there"}]})
+        } else {
+            serde_json::json!({"model": "tiny", "prompt": "hello there"})
+        };
+        b["stream"] = serde_json::json!(stream);
+        b["options"] = serde_json::json!({"num_predict": 12, "temperature": 0.0});
+        if let Some(a) = adapter {
+            b["nexus_adapter"] = serde_json::json!(a);
+        }
+        let c = c.clone();
+        let url = format!("{base}{path}");
+        let chat_route = path == "/api/chat";
+        async move {
+            let r = c.post(url).json(&b).send().await.unwrap();
+            let st = r.status().as_u16();
+            let body = r.text().await.unwrap();
+            // Non-streamed: one JSON object; streamed: NDJSON lines whose pieces are concatenated.
+            let mut out = String::new();
+            for line in body.lines().filter(|l| !l.trim().is_empty()) {
+                let v: serde_json::Value = serde_json::from_str(line).unwrap_or_default();
+                let piece = if chat_route {
+                    &v["message"]["content"]
+                } else {
+                    &v["response"]
+                };
+                out.push_str(piece.as_str().unwrap_or(""));
+            }
+            (st, out)
+        }
+    };
+    let mut api_with = Vec::new();
+    let mut api_without = Vec::new();
+    for path in ["/api/chat", "/api/generate"] {
+        let (st, w) = ollama(path, Some(&id), false).await;
+        assert_eq!(st, 200, "{path}");
+        let (st, ws) = ollama(path, Some(&id), true).await;
+        assert_eq!(st, 200, "{path} streamed");
+        assert_eq!(ws, w, "{path}: streamed and non-streamed answers differ");
+        let (_, wo) = ollama(path, None, false).await;
+        assert_ne!(w, wo, "{path}: the adapter did not change the answer");
+        let (st, _) = ollama(path, Some(&"0".repeat(64)), false).await;
+        assert_eq!(st, 400, "{path}: unknown adapter");
+        api_with.push(w);
+        api_without.push(wo);
+    }
+
+    let (st, a) = post("/v1/chat/completions", chat(Some(&id))).await;
+    assert_eq!(st, 200, "{a}");
+    let (_, plain) = post("/v1/chat/completions", chat(None)).await;
+    assert_ne!(
+        text(&a),
+        text(&plain),
+        "the adapter did not change the answer (vacuous test)"
+    );
+    // The same update installed engine-wide gives the per-request answer.
+    let (st, _) = post(
+        "/v1/nexus/adapters",
+        serde_json::json!({"model": "tiny", "path": nxu.to_str().unwrap()}),
+    )
+    .await;
+    assert_eq!(st, 200);
+    let (_, wide) = post("/v1/chat/completions", chat(None)).await;
+    assert_eq!(text(&wide), text(&a));
+    for (i, path) in ["/api/chat", "/api/generate"].into_iter().enumerate() {
+        let (_, w) = ollama(path, None, false).await;
+        assert_eq!(
+            w, api_with[i],
+            "{path}: per-request adapter differs from engine-wide install"
+        );
+    }
+    let (st, _) = post("/v1/nexus/adapters", serde_json::json!({"model": "tiny"})).await;
+    assert_eq!(st, 200);
+    let (_, plain2) = post("/v1/chat/completions", chat(None)).await;
+    assert_eq!(
+        text(&plain2),
+        text(&plain),
+        "a per-request adapter leaked into a later request"
+    );
+    for (i, path) in ["/api/chat", "/api/generate"].into_iter().enumerate() {
+        let (_, w) = ollama(path, None, false).await;
+        assert_eq!(
+            w, api_without[i],
+            "{path}: adapter leaked into a later request"
+        );
+    }
+
+    // Unknown and removed ids are refused, never ignored.
+    let (st, _) = post("/v1/chat/completions", chat(Some(&"0".repeat(64)))).await;
+    assert_eq!(st, 400);
+    let (st, r) = post(
+        "/v1/nexus/adapters/library/remove",
+        serde_json::json!({"model": "tiny", "update_id": id}),
+    )
+    .await;
+    assert_eq!(st, 200);
+    assert_eq!(r["ok"], true);
+    let (st, _) = post("/v1/chat/completions", chat(Some(&id))).await;
+    assert_eq!(st, 400);
+}
+
+/// RCR-5 part 3: a DeepSeek MLA session with a verified (digest-carrying) adapter reuses one merged `kv_b_proj`
+/// per adapter instead of re-merging it every token; the answer equals the uncached merge, and the merges leave
+/// the cache when the adapter leaves the library.
+#[test]
+fn mla_session_adapter_merge_is_cached_per_digest() {
+    let dir = scratch("mla_cache");
+    let (_, path) = models(&dir.0).remove(1);
+    let engine = NexusEngine::load(&path, Some(512)).unwrap();
+    let prompt: Vec<u32> = vec![3, 17, 42, 9];
+    let uncached = adapter(&engine, 11);
+    assert!(uncached.update_id.is_none());
+    let want = run(engine
+        .begin_session_with_adapter(
+            prompt.clone(),
+            &params(8),
+            SpecOptions::off(),
+            uncached.clone(),
+        )
+        .unwrap());
+    assert_eq!(
+        engine.session_adapter_cache_bytes(),
+        0,
+        "an adapter without a digest is never cached"
+    );
+    let mut ov = (*uncached).clone();
+    let id = "ab".repeat(32);
+    ov.update_id = Some(id.clone());
+    let cached = Arc::new(ov.clone());
+    for _ in 0..2 {
+        let got = run(engine
+            .begin_session_with_adapter(
+                prompt.clone(),
+                &params(8),
+                SpecOptions::off(),
+                cached.clone(),
+            )
+            .unwrap());
+        assert_eq!(got, want, "cached merge changes the answer");
+    }
+    assert!(
+        engine.session_adapter_cache_bytes() > 0,
+        "merge was not cached"
+    );
+    assert_eq!(engine.register_library_adapter(ov).unwrap(), id);
+    assert!(engine.remove_library_adapter(&id));
+    assert_eq!(
+        engine.session_adapter_cache_bytes(),
+        0,
+        "removed adapter's merges stayed cached"
+    );
+}

@@ -6,6 +6,142 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Add to answer click-through hardened after the first Windows run (MPI-12)
+
+### Fixed
+- `claude-rust/tests/e2e/tauri-native-clickthrough.mjs`: the first real-window run on Windows failed the Add to answer check ([run](../HistoryTest/runs/2026-12-01_112040Z_desktop-mpi-window_4488bba/RUN.md)), most likely because the fast PC finished the 400-token reply before the separate type and click calls landed. The check now allows 4000 tokens, asks for 1 to 1000, types and clicks in one page call, fails clearly when the reply was no longer writing at the click, and reports any toast and the turn order.
+
+## 2026-12-01 - Pictures injected over HTTP; DeepSeek-V2 chat format; real DeepSeek and Mamba injection runs (MPI-2, MPI-3)
+
+### Added
+- `POST /v1/nexus/sessions/{id}/inject` takes `images` (one base64 picture) on a user turn for vision models; `NexusEngine::image_turn_injection`; `Injector::inject_with_images`. The proxy's inject routes forward `images` (native) or put them on the re-prompted Ollama user turn (restart) ([runtime](../HistoryTest/runs/2026-12-01_110749Z_runtime-mpi-image-http_062489a/RUN.md), [proxy](../HistoryTest/runs/2026-12-01_110525Z_proxy-mpi-image_062489a/RUN.md)).
+- Real-model pins `mamba-130m-hf` and `deepseek-v2-lite-chat-gguf` in `scripts/real/models.lock.json`; `NEXUS_REAL_INJECT_BASE_MODELS` in `tests/mpi_inject_real.rs` for base models.
+- `--mpi-only` and an **Add to answer** check in `claude-rust/tests/e2e/tauri-native-clickthrough.mjs` (real window).
+
+### Fixed
+- DeepSeek-V2 / V2-Lite chats were rendered by the free-text fallback (`User: ...\nAssistant:` without EOS); they now use the model's own format (`User: ...\n\n`, `Assistant: ...<EOS>`), which also gives them user-turn injection ([found](../HistoryTest/runs/2026-12-01_105358Z_runtime-mpi-real-deepseek_4488bba/RUN.md), [fixed](../HistoryTest/runs/2026-12-01_110515Z_runtime-mpi-real-deepseek_062489a/RUN.md)).
+
+## 2026-12-01 - Rubik's Cube runtime: cube folding, early-exit self-speculation (RCR-8)
+
+### Added
+- `SpecOptions::early_exit(exit, draft)` and `NEXUS_SPECULATIVE=early-exit` (`NEXUS_SPEC_EXIT_LAYERS`, `NEXUS_SPEC_DRAFT`): the model drafts with its first layers and the full model verifies, so greedy output is unchanged. Off by default: lossless on three real models but slower than plain decoding on CPU so far. Evidence: [`2026-12-01_111818Z_runtime-cube_93bb610`](../HistoryTest/runs/2026-12-01_111818Z_runtime-cube_93bb610/RUN.md); full suite [`2026-12-01_111824Z_runtime-cube_93bb610`](../HistoryTest/runs/2026-12-01_111824Z_runtime-cube_93bb610/RUN.md) (1051 passed, 0 failed); after rebase [`2026-12-01_144820Z_runtime-cube_82b4e9f`](../HistoryTest/runs/2026-12-01_144820Z_runtime-cube_82b4e9f/RUN.md) (1056 passed, 0 failed).
+
+## 2026-12-01 - Adapter generations applied at model load (NT-05)
+
+### Added
+- `crates/nexus-runtime/src/adapter_generations.rs`: verified `.nxu` updates kept per `.nexus` model in `<models_dir>/.nexus-generations/`, linked by their signed `parent` into a provenance chain; enable one, disable, delete (not the enabled one, not a stored parent), chain. Growth storage cap, free-space floor and 64 per model.
+- `serve` applies a model's enabled generation whenever it loads the model, after checking the model file hash, the stored copy's hash and the full verifier again; on any refusal the plain model answers and the reason is shown.
+- `GET/POST /v1/nexus/adapters/generations` (management token) and CLI `nexus-runtime generations list|add|enable|disable|delete|chain`.
+- Docs: [`features/adapter-generations.md`](features/adapter-generations.md), [`commands/generations.md`](commands/generations.md), [`files/adapter-generations-store.md`](files/adapter-generations-store.md) ([run](../HistoryTest/runs/2026-12-01_104427Z_generations_e620ac2/RUN.md)).
+
+## 2026-12-01 - Rubik's Cube runtime: rollback checkpoints and branches (RCR-6)
+
+### Added
+- `GenSession::checkpoint`, `rollback` and `fork` (`SessionCheckpoint`): undo an injection or a drafted branch and continue exactly as before, on attention, MoE, Mamba and hybrid models. KV pages are shared copy-on-write, so a checkpoint is cheap. Evidence: real models [`2026-12-01_105000Z_runtime-cube_95c6738`](../HistoryTest/runs/2026-12-01_105000Z_runtime-cube_95c6738/RUN.md); full suite [`2026-12-01_105504Z_runtime-cube_95c6738`](../HistoryTest/runs/2026-12-01_105504Z_runtime-cube_95c6738/RUN.md) (1043 passed, 0 failed).
+
+## 2026-12-01 - Predicted-neuron FFN modes (NNS-5)
+
+### Added
+- Gate modes `pred=<keep>` (the gate projection ranks FFN neurons; only the top neurons' `up_proj` rows and
+  `down_proj` columns run) and `lpred=<keep>` (research: a training-free rank-64 predictor picks them), new module
+  `crates/nexus-runtime/src/neuro_predictor.rs`. Off by default; dense FFN layers only. The desktop Speed tab offers
+  `pred`.
+
+### Evidence
+- Phi-4-mini: `pred=0.75` +4.2 % perplexity and 8.5 % faster, against +7.3 % and 10.5 % for `sffn=0.75`; Qwen2.5 0.5B:
+  no better than `sffn`; `lpred` much worse (negative). Plan section 7.11;
+  [`2026-12-01_101412Z_runtime-nns-pred-real_c494395-2`](../HistoryTest/runs/2026-12-01_101412Z_runtime-nns-pred-real_c494395-2/RUN.md).
+
+## 2026-12-01 - Rubik's Cube runtime: adapter per request on Ollama routes, MLA merge cache (RCR-5 part 3)
+
+### Added
+- `nexus_adapter` on `/api/chat` and `/api/generate` (streamed and not), the same verified library adapters as `/v1/chat/completions`; unknown ids get 400.
+- DeepSeek MLA sessions with a per-request adapter cache one merged `kv_b_proj` per adapter digest (own 1 GiB budget) instead of re-merging it every token; the merges leave with the adapter. `NexusEngine::session_adapter_cache_bytes`.
+- Evidence: [`2026-12-01_104002Z_runtime-cube_480e787`](../HistoryTest/runs/2026-12-01_104002Z_runtime-cube_480e787/RUN.md) (1035 passed, 0 failed).
+
+## 2026-12-01 - Desktop click-through of mid-prompt injection (MPI-12)
+
+### Added
+- `claude-rust/core/examples/headless_bridge.rs`: test harness that runs the real desktop app core without a window and serves its one window command on loopback (INSECURE — DEV ONLY, throwaway data folder).
+- `claude-ui/tests/mpi-desktop-click.mjs`: drives the built UI against that harness and clicks **Add to answer** mid-reply ([run](../HistoryTest/runs/2026-12-01_103228Z_claude-ui-mpi-click_417301d/RUN.md)).
+
+### Fixed
+- The desktop shell never confirmed a live (native) injection: it waited for a `nexus_injected` line that only the proxy's restart mode sends. It now announces injections listed in the last line's `nexus_injections_applied`, once each, at most 64 per stream ([shell tests](../HistoryTest/runs/2026-12-01_103101Z_claude-rust_417301d/RUN.md)).
+
+## 2026-12-01 - Differential privacy for training (NT-06)
+
+### Added
+- `crates/nexus-runtime/src/dp.rs`: RDP accountant for the Poisson-sampled Gaussian mechanism (orders 2 to 256, Balle et al. 2020 conversion), equal to Google `dp-accounting` 0.4.4 on fixed inputs; composition across runs; CSPRNG Gaussian noise and Poisson sampling; per-example clipping.
+- DP-SGD in the native trainer (`TrainParams.dp`, `fit_dp`); `TrainReport.dp` gives (ε, δ, steps).
+- Passive training: per-model `dp` setting (`noise_multiplier`, `clip_norm`, `delta`, `max_epsilon`), CLI `passive enable --dp-noise / --dp-clip / --dp-delta / --dp-max-epsilon`, privacy budget across runs (decision `dp_budget_spent`, then refusal), ε reported per run and signed into kept generations (`stats.dp_epsilon_milli`, `clip_norm_milli`).
+- `.nxu` verifier: `VerifyPolicy.max_dp_epsilon` and refusal code `dp_required`.
+- Docs: [`features/differential-privacy.md`](features/differential-privacy.md) ([runs](../HistoryTest/runs/2026-12-01_101919Z_dp_ab7940a/RUN.md), [reference](../HistoryTest/runs/2026-12-01_101309Z_dp-accountant_04453c8/RUN.md)).
+
+### Changed
+- Roadmap: NT-01, NT-03, NT-06 and NT-07 status brought up to date.
+
+## 2026-12-01 - Rubik's Cube runtime: image blocks through layer slices (RCR-3 part 2)
+
+### Added
+- `NexusEngine::embeddings_block_layers` (one layer range of an embedding block, such as an image's soft tokens) and `finish_embeddings_block` (logits after the last range). Consecutive ranges equal one `forward_embeddings_block`, causal or bidirectional; `forward_embeddings_block` now runs through them. Evidence: [`2026-12-01_102740Z_runtime-cube_3eebedb`](../HistoryTest/runs/2026-12-01_102740Z_runtime-cube_3eebedb/RUN.md) (1028 passed, 0 failed).
+
+### Changed
+- Rubik's Cube docs: expert-major MoE batching is measured in RAM only; on a model far larger than RAM, batched prefill was slower in the native-runtime thread's 671B run (profile pending).
+
+## 2026-12-01 - `nexus-stuns`: NEXUS STUN server, rendezvous directory, signed server list (SWM-2)
+
+### Added
+- `nexus-stuns` binary (crate `nexus-swarm`): `serve` (public STUN with rate limits; `--rendezvous-listen` for the
+  rendezvous directory), `identity`, `list sign`, `list verify`. Command page
+  [`commands/nexus-stuns.md`](commands/nexus-stuns.md).
+- `nexus_swarm::servers::{sign_list, verify_list, ServerList}` and the `server-list` envelope type.
+- `deploy/nexus-stuns/Containerfile`: UBI 9 micro (digest-pinned), static musl build, UID 10001, UDP 3478.
+- `docs/files/nexus-stun-servers.md`: the signed list format and rules.
+
+### Evidence
+- [`2026-12-01_100710Z_swarm_b4a28eb`](../HistoryTest/runs/2026-12-01_100710Z_swarm_b4a28eb/RUN.md): 86 of 86 tests, clippy clean.
+- [`2026-12-01_100744Z_swarm_b4a28eb`](../HistoryTest/runs/2026-12-01_100744Z_swarm_b4a28eb/RUN.md): static build runs unprivileged with no capabilities.
+
+## 2026-12-01 - Peer swarm plan: mid-answer injection on swarm stages (SWM-11, SWM-18)
+
+### Changed
+- `SWM-11` now states how mid-answer injection works across peers (delta prefill through the same stages, injector
+  and injection id stay on the requesting node) and adds a same-tokens-as-local test for an injection; `SWM-18` keeps
+  media edits on the requesting node. Agreed with the mid-prompt injection thread.
+
+## 2026-12-01 - Pictures injected mid-answer (MPI-3)
+
+### Added
+- `GenSession::inject_tokens_with_images` and `GenSession::inject_image`: a picture (with text) enters a running session at the next step, through the vision encoder and the template's image markers, exactly like a picture in the prompt ([run](../HistoryTest/runs/2026-12-01_101545Z_runtime-mpi-image_74f67ae/RUN.md)).
+- `tests/mpi_inject_image.rs`.
+
+## 2026-12-01 - Edits to running media generators (MPI-7, MPI-8, MPI-9)
+
+### Added
+- `crates/nexus-runtime/src/media_inject.rs`: bounded edit mailbox per streamed music or speech request and `POST /v1/nexus/media/{id}/inject` (`prompt`, `append`, `describe`); `"nexus_inject": true` on `/v1/nexus/audio/generate/stream` and `/v1/nexus/speech/generate/stream` puts the id on the start line; the done line lists `nexus_edits_applied`.
+- `MusicGen::generate_streaming_with_edits` (prompt switch between decoder steps) and `SdTurbo::generate_with_prompt_edits` (prompt switch between sampler steps).
+- Speech streams speak appended sentences in the same stream and can change the voice description between sentences.
+- `tests/mpi_media_real.rs` ([run](../HistoryTest/runs/2026-12-01_100319Z_runtime-mpi-media_2620250/RUN.md)).
+
+### Changed
+- `/v1/nexus/audio/generate` refuses `nexus_inject` (edits need the streamed route).
+
+### Fixed
+- `speech_asr_candle` test `only_quiet_windows_without_speech_count_as_silent` overflowed `i32` in debug builds (`i * 7919` for `i` up to 480000); it now multiplies in `u64`. Test-only change.
+
+## 2026-12-01 - Rubik's Cube runtime: batched MoE and model variants (RCR-3 part 1)
+
+### Added
+- Expert-major batched MoE block: the batched pass (serving, chunked prefill, cube tiles) groups items by routed expert and reads each chosen expert once for its group. Granite 3 MoE 1B, 16 sessions: 21.98 tok/s vs 7.33 serial (3.0x), before this MoE models ran item by item.
+- `nexus_ollama::build_synthetic_variant_gguf` (`gemma2`, `granite`, `granitemoe` fixtures).
+
+### Changed
+- `batched_forward_supported` is true for Gemma 2/3/4, Phi, Granite and biased-MLP models: the batched layers run sandwich norms, GeGLU, soft-caps, sliding windows, embedding / residual / logit scales and the Gemma 4 layer scale exactly as the token path. MLA, SSM and GPU-offload models still run item by item.
+
+### Fixed
+- With the Neuro-Synaptic activation gate on, batched prefill of dense models ignored the gate (logits differed from token-by-token decoding by up to 0.63 on the synthetic model); gated FFNs now run per item, equal to the token path.
+- Evidence: real models bit-identical (Granite 3 MoE, Gemma 2 2B, Qwen 2.5 0.5B) and MoE tokens/s, [`2026-12-01_101200Z_runtime-cube_de9d944`](../HistoryTest/runs/2026-12-01_101200Z_runtime-cube_de9d944/RUN.md); full suite [`2026-12-01_101714Z_runtime-cube_de9d944`](../HistoryTest/runs/2026-12-01_101714Z_runtime-cube_de9d944/RUN.md) (1017 passed, 0 failed). See [Rubik's Cube runtime](features/rubiks-cube-runtime.md).
+
 ## 2026-12-01 - Mid-prompt injection on tool-enabled chats (MPI-4)
 
 ### Changed
@@ -26,6 +162,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 - `tests/mpi_inject_families.rs` also runs with the NNS-3 adaptive expert count; with NNS-2 the gate now acts inside MoE experts and injection still equals a longer prompt ([run](../HistoryTest/runs/2026-12-01_093636Z_runtime-mpi-families_d168672/RUN.md)).
+## 2026-12-01 - Rubik's Cube runtime: adapter per request (RCR-5 part 2) and format hand-off (RCR-15)
+
+### Added
+- Adapter library per loaded model, keyed by the `.nxu` digest: `POST /v1/nexus/adapters/library` (verify and add, by `path` or `job_id`), `GET /v1/nexus/adapters/library` (adapters and sizes), `POST /v1/nexus/adapters/library/remove`. Management routes.
+- `nexus_adapter` on `/v1/chat/completions`: the request runs with that library adapter; other requests are unaffected. Rust: `NexusEngine::register_library_adapter`, `library_adapter`, `remove_library_adapter`, `library_adapters`, `adapter_library::RequestAdapterGuard`, `LoraOverlay::bytes`.
+- Test that GGUF and safetensors models loaded directly (no compile) slice bit-identically through the cube entry points.
+- RCR-10: slice pipeline re-measured on the owner's 12-core PC; the batched pass stays fastest (52.5 vs 35.0 tok/s at 32 sessions), [`2026-12-01_093359Z_runtime-cube_cb207cb`](../HistoryTest/runs/2026-12-01_093359Z_runtime-cube_cb207cb/RUN.md).
+- Evidence: [`2026-12-01_094858Z_runtime-cube_bb23805`](../HistoryTest/runs/2026-12-01_094858Z_runtime-cube_bb23805/RUN.md) (1010 passed, 0 failed); after rebase [`2026-12-01_095357Z_runtime-cube_8cbbcb2`](../HistoryTest/runs/2026-12-01_095357Z_runtime-cube_8cbbcb2/RUN.md) (1011 passed, 0 failed). See [Rubik's Cube runtime](features/rubiks-cube-runtime.md).
 
 ## 2026-12-01 - Swarm manager runs inside `serve` (SWM-9)
 

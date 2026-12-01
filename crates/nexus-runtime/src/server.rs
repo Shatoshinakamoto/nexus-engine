@@ -213,6 +213,11 @@ pub struct RuntimeAppState {
     pub dialect_adapters: RwLock<std::collections::BTreeSet<String>>,
     /// Streamed chats open for mid-generation injection (RCR-4 part 3); bounded, in memory only.
     pub inject_sessions: crate::inject_routes::InjectRegistry,
+    /// NT-05: what happened to each model's enabled adapter generation the last time it loaded (`applied`, a
+    /// refusal code, or nothing). Bounded by the number of models; fixed-format strings only.
+    pub generation_load: std::sync::Mutex<HashMap<String, String>>,
+    /// MPI-8 / MPI-9: music and speech streams open for edits (`POST /v1/nexus/media/{id}/inject`).
+    pub media_inject: crate::media_inject::MediaInjectRegistry,
     /// Published speech measurement reports (`UNX-QA-04`); bounded, in
     /// memory only, validated to carry hardware and settings.
     pub speech_reports: RwLock<crate::speech_measure::ReportStore>,
@@ -426,6 +431,8 @@ impl RuntimeAppState {
             documents: RwLock::new(crate::documents::DocumentIndex::default()),
             dialect_adapters: RwLock::new(std::collections::BTreeSet::new()),
             inject_sessions: crate::inject_routes::InjectRegistry::default(),
+            generation_load: std::sync::Mutex::new(HashMap::new()),
+            media_inject: crate::media_inject::MediaInjectRegistry::default(),
             speech_reports: RwLock::new(crate::speech_measure::ReportStore::default()),
             media_safety: RwLock::new(crate::media_safeguards::MediaSafetyState::new()),
             production_consent: RwLock::new(
@@ -571,8 +578,13 @@ impl RuntimeAppState {
         }
 
         let budget = self.ram_budget_mb;
+        // NT-05: the `.nexus` file a model loaded from, for applying its enabled adapter generation.
+        let mut generation_base: Option<PathBuf> = None;
         let engine = match resolve_model_path(&self.models_dir, model_name) {
             Ok(path) => {
+                if path.extension().and_then(|e| e.to_str()).map(|e| e.eq_ignore_ascii_case("nexus")) == Some(true) {
+                    generation_base = Some(path.clone());
+                }
                 // SECURITY: Verify container magic and extension agreement (`UNX-FMT-02`, `CWE-436`)
                 // before loading `.nexus` v1 or compiled `.nxm` v2 (`UNX-CON-13`).
                 let _ = container_kind(&path)?;
@@ -612,8 +624,70 @@ impl RuntimeAppState {
         if batching.enabled {
             arc.enable_batching(batching)?;
         }
-        guard.insert(clean, Arc::clone(&arc));
+        guard.insert(clean.clone(), Arc::clone(&arc));
+        drop(guard);
+        if let Some(p) = generation_base {
+            self.apply_enabled_generation(&clean, p, &arc).await;
+        }
         Ok(arc)
+    }
+
+    /// NT-05: applies `model`'s enabled adapter generation to a freshly loaded engine and records the outcome.
+    ///
+    /// Nothing is hashed unless the model has an enabled generation. The stored copy must match its pinned hash,
+    /// the base file must be the one the generations were made for, and the full `.nxu` verifier runs again
+    /// before any value is used.
+    ///
+    /// Security: fail closed (CWE-345, CWE-353, CWE-494): on any refusal the model serves its plain base, the
+    /// refusal code is shown by `GET /v1/nexus/adapters/generations` and logged with the validated model name only
+    /// (no paths, CWE-532).
+    pub(crate) async fn apply_enabled_generation(&self, model: &str, base_path: PathBuf, engine: &Arc<NexusEngine>) {
+        let store = crate::adapter_generations::Store::for_models_dir(&self.models_dir);
+        let name = model.to_string();
+        let eng = Arc::clone(engine);
+        let outcome = tokio::task::spawn_blocking(move || -> std::result::Result<Option<String>, String> {
+            use crate::lora_overlay::{file_sha256, LoraOverlay, NexusBase};
+            match store.load(&name)? {
+                Some(i) if i.active.is_some() => {}
+                _ => return Ok(None),
+            }
+            let sha = file_sha256(&base_path).map_err(|_| "base_unreadable".to_string())?;
+            let Some((g, bytes)) = store.active_bytes(&name, &sha)? else {
+                return Ok(None);
+            };
+            let base = NexusBase::new(eng.file(), sha);
+            // SECURITY: full verification again before the adapter can change any answer (CWE-345).
+            let overlay = LoraOverlay::from_nxu(&bytes, &base, &crate::adapter_generations::Store::load_policy(&g))
+                .map_err(|e| e.to_string())?;
+            eng.set_adapter(Some(overlay));
+            Ok(Some(g.update_id))
+        })
+        .await
+        .unwrap_or_else(|_| Err("the generation check stopped unexpectedly".into()));
+        let status = match outcome {
+            Ok(None) => return self.set_generation_status(model, None),
+            Ok(Some(id)) => format!("applied {id}"),
+            Err(e) => {
+                // SECURITY: fail closed: the model serves its plain base, never an older adapter left in place.
+                engine.set_adapter(None);
+                eprintln!("[nexus-runtime] model {model}: enabled adapter generation not applied ({e})");
+                format!("refused: {e}")
+            }
+        };
+        self.set_generation_status(model, Some(status));
+    }
+
+    fn set_generation_status(&self, model: &str, status: Option<String>) {
+        if let Ok(mut m) = self.generation_load.lock() {
+            match status {
+                Some(s) => {
+                    m.insert(model.to_string(), s);
+                }
+                None => {
+                    m.remove(model);
+                }
+            }
+        }
     }
 
     /// Discovers all `.nexus` v1 and `.nxm` v2 files directly inside `self.models_dir` (non-recursive).
@@ -794,6 +868,10 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/jobs",
     "/v1/nexus/supervisor",
     "/v1/nexus/adapters",
+    // RCR-5 part 2: the adapter library listing reveals which updates are installed.
+    "/v1/nexus/adapters/library",
+    // NT-05: the generations listing shows which updates each model keeps and which one is enabled.
+    "/v1/nexus/adapters/generations",
     // SECURITY: the listing scans the Ollama and LM Studio folders of this machine (CWE-200).
     "/v1/nexus/direct-load/models",
 ];
@@ -1170,6 +1248,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/sessions/:id/inject",
             post(crate::inject_routes::handle_session_inject),
+        )
+        // MPI-8 / MPI-9: edit a running music or speech stream (capability id from the stream's start line).
+        .route(
+            "/v1/nexus/media/:id/inject",
+            post(crate::media_inject::handle_media_inject),
         )
         .route("/api/show", post(crate::unx_routes::handle_api_show))
         .route("/api/chat", post(handle_api_chat))
@@ -1587,6 +1670,21 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/adapters",
             get(desktop_routes::handle_adapters_get).post(desktop_routes::handle_adapters_post),
+        )
+        // RCR-5 part 2: per-request adapters (verified updates a chat request can name with `nexus_adapter`).
+        .route(
+            "/v1/nexus/adapters/library",
+            get(desktop_routes::handle_adapter_library_get)
+                .post(desktop_routes::handle_adapter_library_post),
+        )
+        .route(
+            "/v1/nexus/adapters/library/remove",
+            post(desktop_routes::handle_adapter_library_remove),
+        )
+        // NT-05: persistent adapter generations (applied when the model loads).
+        .route(
+            "/v1/nexus/adapters/generations",
+            get(desktop_routes::handle_generations_get).post(desktop_routes::handle_generations_post),
         )
         .route("/v1/nexus/updates/inspect", post(desktop_routes::handle_updates_inspect_post))
         .route("/v1/nexus/grow/scan", post(desktop_routes::handle_grow_scan_post))
@@ -2190,6 +2288,9 @@ pub(crate) struct OpenAiChatRequest {
     /// RCR-4 part 3: open this streamed chat for injection; the first chunk carries `nexus_session`.
     #[serde(default)]
     nexus_inject: bool,
+    /// RCR-5 part 2: run this request with a library adapter of the model (its update digest).
+    #[serde(default)]
+    nexus_adapter: Option<String>,
     /// Unknown fields beyond the stated subset, captured by `serde(flatten)`
     /// and validated against the neutral schema's named reasons (`UNX-API-13`).
     #[serde(flatten)]
@@ -2266,6 +2367,9 @@ pub(crate) async fn handle_v1_chat_completions(
         gate_chat_text(&state, &m.content, crate::media_content_gate::Stage::Prompt).await?;
     }
     let engine = state.get_or_load_engine(&clean_model).await?;
+    // RCR-5 part 2: `nexus_adapter` names a verified adapter in this model's library; the request runs with it as
+    // its own session adapter (other requests are unaffected). Unknown ids are refused, never ignored (CWE-20).
+    let request_adapter = resolve_request_adapter(&engine, req.nexus_adapter.as_deref())?;
     // NRT-1: a model with a native vision encoder SEES the pictures. Remote URLs are never fetched (CWE-918), so a
     // vision request must carry its pictures inline. Models without an encoder keep the received-not-grounded report.
     let pictures = if engine.supports_vision() && vision.image_parts > 0 {
@@ -2367,6 +2471,8 @@ pub(crate) async fn handle_v1_chat_completions(
         let mut sg = crate::media_stream_gate::StreamGate::new(&state, "chat-stream").await;
 
         tokio::task::spawn_blocking(move || {
+            // Scoped to this worker thread for this request only; restored when the closure ends.
+            let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
             if !tools.is_empty() && tool_choice != crate::tool_calls::NormalizedToolChoice::None {
                 // When tools are active, buffer the assistant turn so `<tool_call>` JSON blocks
                 // are emitted as clean OpenAI `delta.tool_calls` SSE chunks (`NX-P8`).
@@ -2580,7 +2686,10 @@ pub(crate) async fn handle_v1_chat_completions(
     }
 
     let res =
-        tokio::task::spawn_blocking(move || engine.generate_chat_images(&messages, &pictures, &params, |_, _| true))
+        tokio::task::spawn_blocking(move || {
+            let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
+            engine.generate_chat_images(&messages, &pictures, &params, |_, _| true)
+        })
             .await
             .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;
     // W5-F6: the output passes the content gate before it is returned.
@@ -3163,7 +3272,9 @@ struct OllamaChatRequest {
     options: Option<OllamaOptions>,
     /// MPI-5: open this streamed chat for mid-answer injection; the first NDJSON line carries `nexus_session`.
     #[serde(default)]
-    nexus_inject: bool,
+    nexus_inject: bool,    /// RCR-5 part 3: run this request with a library adapter of the model (its `.nxu` update digest).
+    #[serde(default)]
+    nexus_adapter: Option<String>,
 }
 
 /// One Ollama `/api/chat` message: role, text and optional base64 pictures (NRT-1).
@@ -3175,6 +3286,28 @@ struct OllamaChatMessage {
     /// Base64 pictures (no data-URL prefix), as Ollama clients send them.
     #[serde(default)]
     images: Vec<String>,
+}
+
+/// Resolves a request's `nexus_adapter` (RCR-5 parts 2 and 3) to a verified adapter in `engine`'s library.
+///
+/// `None` means the request runs without a per-request adapter. The library only holds adapters that passed `.nxu`
+/// verification and are keyed by their 64-hex update digest.
+///
+/// # Errors
+/// An id that is not in the library is refused with 400, never ignored (CWE-20); the message names the route that
+/// adds adapters and nothing about the library's contents (CWE-204).
+fn resolve_request_adapter(
+    engine: &Arc<NexusEngine>,
+    id: Option<&str>,
+) -> std::result::Result<Option<Arc<crate::lora_overlay::LoraOverlay>>, ApiError> {
+    match id {
+        None => Ok(None),
+        Some(id) => engine.library_adapter(id.trim()).map(Some).ok_or_else(|| {
+            ApiError(RuntimeError::InvalidInput(
+                "nexus_adapter is not in this model's adapter library (POST /v1/nexus/adapters/library)".into(),
+            ))
+        }),
+    }
 }
 
 /// An open injectable stream: its capability id, injector and registry guard (RCR-4 part 3, MPI-5).
@@ -3243,6 +3376,8 @@ async fn handle_api_chat(
         gate_chat_text(&state, &m.content, crate::media_content_gate::Stage::Prompt).await?;
     }
     let engine = state.get_or_load_engine(&clean_model).await?;
+    // RCR-5 part 3: the same per-request adapter as `/v1/chat/completions` (unknown ids refused, CWE-20).
+    let request_adapter = resolve_request_adapter(&engine, req.nexus_adapter.as_deref())?;
     // NRT-1: pictures go to the model's native vision encoder; a text-only model refuses them instead of silently
     // answering without seeing them (CWE-754). Caps and decoding live in `vision_input` (CWE-400, CWE-409).
     let image_total: usize = req.messages.iter().map(|m| m.images.len()).sum();
@@ -3301,6 +3436,8 @@ async fn handle_api_chat(
         let mut sg = crate::media_stream_gate::StreamGate::new(&state, "ollama-chat-stream").await;
 
         tokio::task::spawn_blocking(move || {
+            // RCR-5: scoped to this blocking task and restored when it ends, so no other request sees it.
+            let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
             let line_of = |text: &str| {
                 let mut line = serde_json::json!({
                     "model": model_clone,
@@ -3390,7 +3527,10 @@ async fn handle_api_chat(
     }
 
     let res =
-        tokio::task::spawn_blocking(move || engine.generate_chat_images(&messages, &pictures, &params, |_, _| true))
+        tokio::task::spawn_blocking(move || {
+            let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
+            engine.generate_chat_images(&messages, &pictures, &params, |_, _| true)
+        })
             .await
             .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;
     // W5-F6: the output passes the content gate before it is returned.
@@ -3422,7 +3562,9 @@ struct OllamaGenerateRequest {
     options: Option<OllamaOptions>,
     /// MPI-5: open this streamed generation for mid-answer injection (see [`OllamaChatRequest::nexus_inject`]).
     #[serde(default)]
-    nexus_inject: bool,
+    nexus_inject: bool,    /// RCR-5 part 3: run this request with a library adapter of the model (its `.nxu` update digest).
+    #[serde(default)]
+    nexus_adapter: Option<String>,
 }
 
 async fn handle_api_generate(
@@ -3438,6 +3580,7 @@ async fn handle_api_generate(
     )
     .await?;
     let engine = state.get_or_load_engine(&clean_model).await?;
+    let request_adapter = resolve_request_adapter(&engine, req.nexus_adapter.as_deref())?;
     let opts = req.options.unwrap_or_default();
     let rt_cfg = state.runtime_config.read().await.clone();
     let params = build_gen_params(
@@ -3462,6 +3605,7 @@ async fn handle_api_generate(
             crate::media_stream_gate::StreamGate::new(&state, "ollama-generate-stream").await;
 
         tokio::task::spawn_blocking(move || {
+            let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
             let line_of = |text: &str| {
                 let mut line = serde_json::json!({
                     "model": model_clone,
@@ -3551,7 +3695,10 @@ async fn handle_api_generate(
     }
 
     let prompt = req.prompt;
-    let res = tokio::task::spawn_blocking(move || engine.generate(&prompt, &params, |_, _| true))
+    let res = tokio::task::spawn_blocking(move || {
+        let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
+        engine.generate(&prompt, &params, |_, _| true)
+    })
         .await
         .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;
     // W5-F6: the output passes the content gate before it is returned.
@@ -6547,6 +6694,9 @@ async fn handle_openai_image_generations(
 #[derive(Debug, Deserialize)]
 struct MediaGenerationRequest {
     task: Option<String>,
+    /// MPI-8: a streamed music request may ask to be open for prompt edits (`/v1/nexus/media/{id}/inject`).
+    #[serde(default)]
+    nexus_inject: bool,
     prompt: Option<String>,
     #[serde(default)]
     negative_prompt: Option<String>,
@@ -6665,7 +6815,14 @@ async fn handle_audio_generate_post(
         temperature: req.temperature.unwrap_or(1.0) as f32,
         top_k: req.top_k.unwrap_or(250) as usize,
         consent_id: req.consent_id.clone(),
+        nexus_inject: false,
     };
+    // MPI-8: edits need the streamed route; the flag is refused here instead of being ignored (CWE-20).
+    if req.nexus_inject {
+        return Err(ApiError(RuntimeError::InvalidInput(
+            "nexus_inject needs /v1/nexus/audio/generate/stream".into(),
+        )));
+    }
     media_generation_refusal_response(req)?;
     if real {
         if let Some(done) = crate::audio_produce::produce_audio(&state, areq).await {
@@ -6714,6 +6871,7 @@ async fn handle_audio_generate_stream_post(
         temperature: req.temperature.unwrap_or(1.0) as f32,
         top_k: req.top_k.unwrap_or(250) as usize,
         consent_id: req.consent_id.clone(),
+        nexus_inject: req.nexus_inject,
     };
     media_generation_refusal_response(req)?;
     if real {

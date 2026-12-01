@@ -162,10 +162,10 @@ No new crates.
 - DeepSeek (MLA + MoE) trains since `NRT-3b`, but slowly on CPU: about 2.5 minutes per swept step of 4 short
   examples for the 16B Lite on 4 vCPUs, most of it reading the chosen experts. The 671B needs the owner's PC and the
   sliced loader; routed experts are never adapted.
-- The server (`serve`) does not load adapters yet; use `run --adapter`, or the network plan's adapter generations
-  (`NT-05`) once they land.
+- `serve` applies a model's enabled adapter generation every time it loads the model
+  ([adapter-generations.md](adapter-generations.md), `NT-05`); `run` uses `--adapter`.
 - Dense models and DeepSeek only (no other MoE family, SSM, Gemma 2/3/4 or Phi yet).
-- No differential privacy yet (`NT-06`); do not train on personal data you will share.
+- `train-lora` has no differential privacy yet; passive native training does (`NT-06`, [differential-privacy.md](differential-privacy.md)). Do not share LLM adapters trained on personal data.
 - Small datasets overfit fast: watch the held-out loss (`--eval`) and use replay rows.
 
 ## 7. Troubleshooting

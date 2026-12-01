@@ -8,6 +8,8 @@
 
 /// Buffers tokens until neither UTF-8 decoding nor a possible stop is incomplete.
 /// Callback text may therefore be associated with a later token in the batch.
+/// `Clone` lets a session checkpoint keep its pending text (RCR-6).
+#[derive(Clone)]
 pub(crate) struct OutputBuffer<'a> {
     stops: std::borrow::Cow<'a, [String]>,
     pending_text: String,

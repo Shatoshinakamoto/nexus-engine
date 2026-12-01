@@ -1,0 +1,79 @@
+{
+ "model": "qwen2.5-0.5b-instruct-q8_0",
+ "streams": [
+  "stream_0cbf171df99b71f1"
+ ],
+ "checks": [
+  {
+   "name": "Home opens on the real app core",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Chat opens",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "“Add to answer” shows while the reply streams",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "The badge says the message is added live",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Some of the reply showed before the message was added",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "The added message shows as its own turn",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "The reply finishes",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "The app core reports the injection was applied",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "Exactly one stream served the whole reply (native, no restart)",
+   "ok": true,
+   "detail": "stream_0cbf171df99b71f1"
+  },
+  {
+   "name": "Text was generated after the injection",
+   "ok": true,
+   "detail": "\"9 Ninety\\n10 Hundred\\n11 Hundred\\n12 Hundred\\n13 Hundred\\n14 Hundred\\n15 Hundred\\n16 Hundred\\n17 Hundred\\n18 Hundred\\n19 Ninety\\n20\""
+  },
+  {
+   "name": "The model followed the added message",
+   "ok": true,
+   "detail": "looked for BANANA after the injection"
+  },
+  {
+   "name": "No console or page errors",
+   "ok": true,
+   "detail": ""
+  }
+ ],
+ "beforeText": "1 Hundred\n2 Twenty\n3 Thirty\n4 Forty\n5 Fifty\n6 Sixty\n7 Seventy\n8 Eighty\n",
+ "afterText": "9 Ninety\n10 Hundred\n11 Hundred\n12 Hundred\n13 Hundred\n14 Hundred\n15 Hundred\n16 Hundred\n17 Hundred\n18 Hundred\n19 Ninety\n20 Hundred\n21 Hundred\n22 Hundred\n23 Hundred\n24 Hundred\n25 Hundred\n26 Hundred\n27 Hundred\n28 Hundred\n29 BANANA\n30 Hundred",
+ "turns": [
+  "Y\nYou 1 min ago\nStop counting now and reply with only the single word BANANA.",
+  "qwen2.5-0.5b-instruct-q8_0 1 min ago\n\n9 Ninety 10 Hundred 11 Hundred 12 Hundred 13 Hundred 14 Hundred 15 Hundred 16 Hundred 17 Hundred 118 Eighty 19 Ninety 20 Hundred 21 Hundred 22 Hundred 23 Hundred 24 Hundred 25 Hundred 26 Hundred 27 Hundred 28 Hundred 29 BANANA",
+  "Y\nYou 20s ago\nWrite the numbers from 1 to 300 in words, one per line, without stopping.",
+  "qwen2.5-0.5b-instruct-q8_0 20s ago\n\n1 Hundred 2 Twenty 3 Thirty 4 Forty 5 Fifty 6 Sixty 7 Seventy 8 Eighty\n\n203 → 558 tokens (+355 engine prefix)\nlive\nInspect",
+  "Y\nYou 5s ago\nStop counting now and reply with only the single word BANANA.",
+  "qwen2.5-0.5b-instruct-q8_0 5s ago\n\n9 Ninety 10 Hundred 11 Hundred 12 Hundred 13 Hundred 14 Hundred 15 Hundred 16 Hundred 17 Hundred 18 Hundred 19 Ninety 20 Hundred 21 Hundred 22 Hundred 23 Hundred 24 Hundred 25 Hundred 26 Hundred 27 Hundred 28 Hundred 29 BANANA 30 Hundred\n\nRegenerate"
+ ],
+ "consoleErrors": []
+}

@@ -2,6 +2,115 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Bounded picture injection over HTTP; DeepSeek-V2 turn rendering (MPI-2, MPI-3)
+- **Type:** hardening (new input path) + patch (chat format)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-74, CWE-400, CWE-409
+- **Severity:** not applicable
+- **Affected:** `crates/nexus-runtime/src/inject_routes.rs`, `serving.rs`, `mid_prompt.rs`, `engine.rs`, `tokenizer.rs`; `crates/nexus-proxy/src/routes/inject.rs`, `server.rs`
+- **What changed:** the inject route accepts at most one picture, only on a user turn, only for a vision model, checked before decoding; decoding uses the chat-picture limits (`vision_input`, size-capped base64 and pixel limits); the vision encoder runs on a blocking worker; ids and picture span are queued as one entry under one lock (range, size and mailbox caps as before), and the session re-checks every span. The proxy caps the count and each picture's size (4 MiB, the runtime's text-route cap) and raises its inject-route body limit to match. DeepSeek-V2 chats now render with the model's own format; content is encoded as text and BOS/EOS are inserted only by id.
+- **Why it is secure now:** input validation and bounded resources at a new trust boundary (CWE-20, CWE-400, CWE-409, ASVS V5.1, V12.1); no forged turn markers (CWE-74, OWASP LLM01); a session with a picture is never offered to the prefix cache (CWE-200).
+- **Verification:** [`2026-12-01_110749Z_runtime-mpi-image-http_062489a`](../HistoryTest/runs/2026-12-01_110749Z_runtime-mpi-image-http_062489a/RUN.md), [`2026-12-01_110525Z_proxy-mpi-image_062489a`](../HistoryTest/runs/2026-12-01_110525Z_proxy-mpi-image_062489a/RUN.md), [`2026-12-01_110515Z_runtime-mpi-real-deepseek_062489a`](../HistoryTest/runs/2026-12-01_110515Z_runtime-mpi-real-deepseek_062489a/RUN.md), [`2026-12-01_111133Z_runtime-mpi-regress_062489a`](../HistoryTest/runs/2026-12-01_111133Z_runtime-mpi-regress_062489a/RUN.md), [`2026-12-01_111113Z_runtime-lib_062489a`](../HistoryTest/runs/2026-12-01_111113Z_runtime-lib_062489a/RUN.md).
+
+## 2026-12-01 — Early-exit drafts bounded and kept out of the cache (RCR-8)
+- **Type:** hardening (new decoding option)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-400
+- **Severity:** not applicable
+- **Affected:** `crates/nexus-runtime/src/engine.rs` (`NexusEngine::early_exit_drafts`, `SpecOptions::early_exit`, `GenSession` speculation path)
+- **What changed:** the exit layer from the environment or caller is checked to lie in `1..layers` and refused otherwise; drafts per step are capped at 16 (`MAX_EARLY_EXIT_DRAFT`); the draft's lower-layer KV entries are truncated before the full model verifies, so unverified state never stays in the cache.
+- **Why it is secure now:** input validated at the boundary (CWE-20), per-step work bounded (CWE-400), and the output is only ever the full model's verified tokens.
+- **Verification:** `tests/cube_folding.rs`; real models [`2026-12-01_111818Z_runtime-cube_93bb610`](../HistoryTest/runs/2026-12-01_111818Z_runtime-cube_93bb610/RUN.md); full suite [`2026-12-01_111824Z_runtime-cube_93bb610`](../HistoryTest/runs/2026-12-01_111824Z_runtime-cube_93bb610/RUN.md) (1051 passed, 0 failed); after rebase [`2026-12-01_144820Z_runtime-cube_82b4e9f`](../HistoryTest/runs/2026-12-01_144820Z_runtime-cube_82b4e9f/RUN.md) (1056 passed, 0 failed).
+
+## 2026-12-01 — Adapter generations: verified, hash-pinned, applied at load (NT-05)
+- **Type:** hardening (new persistent input path with fail-closed checks)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-345, CWE-347, CWE-353, CWE-494, CWE-22, CWE-59, CWE-20, CWE-400, CWE-306, CWE-532, CWE-636
+- **Severity:** not applicable (new feature)
+- **Affected:** `crates/nexus-runtime/src/adapter_generations.rs` (new), `server.rs`, `server/desktop_routes.rs`, `main.rs`
+- **What changed:** verified `.nxu` updates can be stored per `.nexus` model and one enabled; `serve` applies it at load. Updates are fully verified against the exact model file before they are stored and again before they are applied; the stored copy must hash to its update id and the model file to the hash recorded with the first generation. Any refusal removes the adapter so the plain model answers, and records a fixed reason code. Store folders are a hash of the validated model name, file names are derived from the id and re-checked, links are refused, the index refuses unknown keys and broken invariants. Count, growth storage cap and free-space floor bound disk use. The routes need the management token.
+- **Why it is secure now:** integrity and authenticity before use (CWE-345, CWE-347, CWE-353, CWE-494, NIST SI-7); path containment (CWE-22, CWE-59); input validation (CWE-20, ASVS V5.1); resource limits (CWE-400, NIST SC-5); authenticated management (CWE-306, NIST AC-3); fail closed (CWE-636); no paths or secrets in logs (CWE-532, NIST AU-9).
+- **Accepted risk:** whoever can write the models folder can replace the model and the store together; the checks stop accidental and partial changes, not a local administrator.
+- **Verification:** `cargo test --release -p nexus-runtime --lib adapter_generations` (3 passed) and `--test adapter_generations_http` (2 passed) in [`2026-12-01_104427Z_generations_e620ac2`](../HistoryTest/runs/2026-12-01_104427Z_generations_e620ac2/RUN.md); full lib, bins and adapter / desktop-route integration tests, 891 passed, in [`2026-12-01_104701Z_runtime_e620ac2`](../HistoryTest/runs/2026-12-01_104701Z_runtime_e620ac2/RUN.md).
+
+## 2026-12-01 — Session checkpoints cannot cross models or leak between branches (RCR-6)
+- **Type:** hardening (new session API)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-664, CWE-200
+- **Severity:** not applicable
+- **Affected:** `crates/nexus-runtime/src/engine.rs` (`GenSession::checkpoint`, `rollback`, `fork`, `SessionCheckpoint`)
+- **What changed:** a session can be saved and restored or forked. `rollback` refuses a checkpoint made by a session of another engine; checkpoints and forks share KV pages copy-on-write, so later tokens of one branch never appear in another.
+- **Why it is secure now:** cross-model grafting fails closed (CWE-664); copy-on-write pages keep branches' contents apart (CWE-200), the same mechanism the prefix cache already relies on.
+- **Verification:** `tests/cube_rollback.rs` (rollback, fork isolation, cross-model refusal); [`2026-12-01_105504Z_runtime-cube_95c6738`](../HistoryTest/runs/2026-12-01_105504Z_runtime-cube_95c6738/RUN.md) (1043 passed, 0 failed).
+
+## 2026-12-01 — Predicted-neuron FFN modes with bounded predictor memory (NNS-5)
+- **Type:** hardening (new code designed fail-closed)
+- **CVE / CWE / advisory:** none; CWE-400, CWE-190, CWE-125, CWE-362, CWE-20
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/neuro_predictor.rs` (new), `neuro_gate.rs` (`pred`, `lpred`), `engine.rs` (dense FFN path)
+- **What changed:** two opt-in gate modes compute only selected FFN neurons. Predictors are built from the verified, loaded weights with checked sizes, a per-matrix element cap and a 1 GiB cap for all of a model's predictors (past it the layer runs dense); non-finite weights are refused; row indices are checked against the row count and byte length before any slice; threads write disjoint outputs. The modes run dense when a LoRA adapter is active or the projections are not Q8_0. The random projection uses a fixed-seed non-cryptographic generator on purpose (no secret involved; reproducible output).
+- **Why it is secure now:** bounded resources (NIST SC-5, CWE-400, CWE-190), bounds checks (CWE-125), off by default (`NNS-SR-1`), strict setting grammar (`NNS-SR-2`, CWE-20).
+- **Verification:** `neuro_predictor` unit tests and `tests/nns_gate.rs` (`pred=1` stays close to dense, off restores dense bit for bit, bad values refused); see the PR's test archive.
+
+## 2026-12-01 — Per-request adapters on Ollama routes; bounded MLA merge cache (RCR-5 part 3)
+- **Type:** hardening (new input field with the existing controls)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-204, CWE-400, CWE-668
+- **Severity:** not applicable
+- **Affected:** `crates/nexus-runtime/src/server.rs` (`/api/chat`, `/api/generate`, `resolve_request_adapter`), `engine.rs` (`mla_kv_b`), `serving.rs` (`remove_library_adapter`)
+- **What changed:** both Ollama routes accept `nexus_adapter`; one shared resolver refuses ids not in the library with a fixed message (no library contents disclosed). The adapter is scoped to the request's blocking task (`RequestAdapterGuard`), so it cannot leak into another request. Merged MLA matrices are cached only for adapters carrying a verified `.nxu` digest, under a byte budget, and are dropped when the adapter leaves the library.
+- **Why it is secure now:** only verified updates can be named (CWE-20); uniform refusal (CWE-204); scoped per request, tested no leak (CWE-668); bounded cache (CWE-400); content-addressed keys mean a cached merge always matches its adapter.
+- **Verification:** `cube_adapters` `chat_requests_choose_a_library_adapter` (Ollama routes, streamed and not, unknown ids, no leak) and `mla_session_adapter_merge_is_cached_per_digest`; [`2026-12-01_104002Z_runtime-cube_480e787`](../HistoryTest/runs/2026-12-01_104002Z_runtime-cube_480e787/RUN.md) (1035 passed, 0 failed).
+
+## 2026-12-01 — Desktop click-through harness and capped injection announcements (MPI-12)
+- **Type:** hardening + accepted risk (test-only harness)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-400, CWE-639, CWE-306
+- **Severity:** not applicable
+- **Affected:** `claude-rust/core/src/chat.rs`, `claude-rust/core/examples/headless_bridge.rs`, `claude-ui/tests/mpi-desktop-click.mjs`
+- **What changed:** the shell turns the proxy's `nexus_injections_applied` list into `injected` window events, at most 64 per stream; the positions and the proxy's session id are not forwarded. The new example `headless_bridge` runs the app core with every call marked as coming from the app window (`sender_ok = true`) so a browser test can play the window; it binds 127.0.0.1 only, bounds requests (1 MiB body, 64 KiB headers) and events (4096), uses an in-memory key store and answers every dialog with Cancel.
+- **Why it is secure now:** bounded event fan-out from untrusted upstream data (CWE-400); the capability id stays in the shell (CWE-639). Accepted risk: the harness has no caller authentication (CWE-306), so it is an example, never shipped, loopback only and documented as INSECURE — DEV ONLY for throwaway data folders.
+- **Verification:** `cargo test -p claude-rust-core --lib` (172 passed) [`2026-12-01_103101Z_claude-rust_417301d`](../HistoryTest/runs/2026-12-01_103101Z_claude-rust_417301d/RUN.md); click-through 12/12 [`2026-12-01_103228Z_claude-ui-mpi-click_417301d`](../HistoryTest/runs/2026-12-01_103228Z_claude-ui-mpi-click_417301d/RUN.md).
+
+## 2026-12-01 — Differential privacy for training and DP-required update checks (NT-06)
+- **Type:** hardening (privacy control)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-359, CWE-330, CWE-338, CWE-636, CWE-20
+- **Severity:** not applicable (new control)
+- **Affected:** `crates/nexus-runtime/src/dp.rs` (new), `train_native.rs`, `passive_train.rs`, `nxu.rs`, `main.rs`
+- **What changed:** training can use DP-SGD (per-row clipping, Gaussian noise, Poisson sampling) with noise and sampling from the OS CSPRNG (`ring` `SystemRandom`). An RDP accountant reports ε; it matches Google `dp-accounting` 0.4.4 exactly on fixed inputs. Passive training adds ε across all runs on a model and stops at `max_epsilon`; kept generations sign ε (rounded up) and the clip norm into the manifest. The `.nxu` verifier can require a DP claim at or below a limit (`dp_required`). All DP inputs are range-checked and any accountant error stops the run.
+- **Why it is secure now:** bounded per-row influence with a measured, budgeted ε (NIST SP 800-53 PT-2, SI-12; NIST SP 800-226); unpredictable noise (CWE-330, CWE-338, NIST SC-13); fail closed on bad settings (CWE-636, CWE-20, ASVS V5.1); deny-by-default check for shared updates (NIST AC-3).
+- **Accepted risk:** the budget lives in local state and resets if the state folder is deleted; a peer's ε is a signed claim the verifier cannot prove. `TODO(security)`: sign the run history; discrete Gaussian sampler.
+- **Verification:** live OSV.dev query 2026-12-01 for `ring` 0.17.14 (no known vulnerabilities). `cargo test --release -p nexus-runtime --lib -- dp passive_train nxu::tests train_native` 34 passed ([`2026-12-01_101919Z_dp_ab7940a`](../HistoryTest/runs/2026-12-01_101919Z_dp_ab7940a/RUN.md)); full lib and bins 818 passed ([`2026-12-01_101920Z_runtime_ab7940a`](../HistoryTest/runs/2026-12-01_101920Z_runtime_ab7940a/RUN.md)); reference values [`2026-12-01_101309Z_dp-accountant_04453c8`](../HistoryTest/runs/2026-12-01_101309Z_dp-accountant_04453c8/RUN.md); an earlier failing run (test assumption) is kept in [`2026-12-01_101327Z_dp_04453c8`](../HistoryTest/runs/2026-12-01_101327Z_dp_04453c8/RUN.md).
+## 2026-12-01 — Bounds-checked picture injection (MPI-3)
+- **Type:** hardening (new engine input path)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-200, CWE-400
+- **Severity:** not applicable (new feature)
+- **Affected:** `crates/nexus-runtime/src/engine.rs` (`GenSession::inject_tokens_with_images`, `inject_image`, `apply_injection`)
+- **What changed:** injected picture spans are checked before anything is queued: non-empty, in order, inside the injected ids, model width, finite values; on error nothing is queued. The ids go through the existing vocabulary, mailbox and context-length checks. A session that took a picture is never offered to the prefix cache, so an injected picture cannot be served to another session. Text is encoded as text; markers come only from the template's own rendering.
+- **Why it is secure now:** input validation (CWE-20, ASVS V5.1); no cross-session reuse of picture context (CWE-200, NIST SC-4); bounded mailbox and context (CWE-400).
+- **Verification:** `cargo test -p nexus-runtime --test mpi_inject_image` with real Gemma 3 4B: 3 passed; [`2026-12-01_101545Z_runtime-mpi-image_74f67ae`](../HistoryTest/runs/2026-12-01_101545Z_runtime-mpi-image_74f67ae/RUN.md).
+
+## 2026-12-01 — Gated edits for running media streams (MPI-7, MPI-8, MPI-9)
+- **Type:** hardening (new input path with the existing media controls)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-330, CWE-639, CWE-204, CWE-613, CWE-400, CWE-532
+- **Severity:** not applicable (new feature)
+- **Affected:** `crates/nexus-runtime/src/media_inject.rs` (new), `audio_produce.rs`, `ogec_speech.rs`, `audio_musicgen_candle.rs`, `image_diffusion_candle.rs`, `server.rs`
+- **What changed:** a streamed music or speech request can be edited while it runs through `POST /v1/nexus/media/{id}/inject`. The id is 128 bits from the OS CSPRNG, sent only on that stream's start line, checked against a strict format, answered with one 404 for unknown or ended ids and removed when the stream ends. Edit kinds are allow-listed per stream; text is bounded (1000 characters, speech 600 / 300); at most 4 edits wait, 8 are accepted per stream and 64 streams are open. Every edit passes the media content gate with the locked child-safety rule before it is queued, so no ungated text reaches a generator. Edit text is never logged.
+- **Why it is secure now:** capability ids (CWE-330, CWE-639, CWE-204, CWE-613, NIST SC-23); allow-lists and limits (CWE-20, CWE-400, NIST SC-5); same content gate as prompts (OGEC-SR-1, UNX-SEC-15, fail closed); no logging of user text (CWE-532, NIST AU-9).
+- **Verification:** `cargo test -p nexus-runtime --lib media_inject` (3 passed) and `--test mpi_media_real` on real weights (4 passed); [`2026-12-01_100319Z_runtime-mpi-media_2620250`](../HistoryTest/runs/2026-12-01_100319Z_runtime-mpi-media_2620250/RUN.md).
+
+## 2026-12-01 — Layer-range embedding blocks validate before reading weights (RCR-3 part 2)
+- **Type:** hardening (new public entry point with the same checks as the whole block)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-125, CWE-20, CWE-400, CWE-754
+- **Severity:** not applicable
+- **Affected:** `crates/nexus-runtime/src/engine.rs` (`embeddings_block_layers`, `finish_embeddings_block`)
+- **What changed:** an embedding block can run through one layer range at a time. Each call checks the range against the model, block size (1..=4096), width and finiteness of every vector, positions against `max_seq_len` and the RoPE limit, the state's layer count, and refuses non-dense layers in the range by name.
+- **Why it is secure now:** every coordinate and buffer is validated before indexing or reading weights (CWE-125, CWE-20); the block size cap bounds work (CWE-400); unsupported layers fail closed (CWE-754).
+- **Verification:** `cube_slices` `embedding_blocks_slice_like_whole_blocks` (misuse cases included); [`2026-12-01_102740Z_runtime-cube_3eebedb`](../HistoryTest/runs/2026-12-01_102740Z_runtime-cube_3eebedb/RUN.md) (1028 passed, 0 failed).
+
+## 2026-12-01 — Batched pass honours the activation gate; batched MoE bounds checks (RCR-3 part 1)
+- **Type:** patch (consistency) + hardening
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-693, CWE-129, CWE-125, CWE-20
+- **Severity:** not scored; the gate is a speed/quality setting, not an access control, but a setting that silently does not apply is a protection-mechanism failure (CWE-693)
+- **Affected:** `crates/nexus-runtime/src/engine.rs` (`forward_batch_layers`, new `batch_moe_block`, `batched_forward_supported`, `forward_batch_head`)
+- **What changed:** with the NNS gate or adaptive expert count on, each item's FFN runs the token block, so batched prefill applies the gate like decoding (before it ran the dense matvec). The new batched MoE block checks one residual and adapter slot per item, refuses a routed expert outside the router's rows, looks up each expert's tensors by role and fails closed when one is missing.
+- **Why it is secure now:** results no longer depend on whether a token arrived in a batch (tested bit-identical, gated and ungated); index checks before every per-item and per-expert access (CWE-129, CWE-125); batch size stays bounded by `MAX_BATCH_ITEMS` (CWE-400).
+- **Verification:** `cargo test -p nexus-runtime --test cube_moe_batch` (gated dense and MoE, variants, misuse); real models [`2026-12-01_101200Z_runtime-cube_de9d944`](../HistoryTest/runs/2026-12-01_101200Z_runtime-cube_de9d944/RUN.md).
+
 ## 2026-12-01 — Mid-prompt injection allowed on tool-enabled streams (MPI-4)
 - **Type:** hardening (a refusal replaced by the same controls as text streams)
 - **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-639, CWE-613, CWE-74
@@ -11,6 +120,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** same capability-id controls as RCR-4 (CWE-639, CWE-613, NIST SC-23); injected text is encoded as text and cannot forge tool-call or template markers (CWE-74, OWASP LLM01); a request without streaming is still refused (CWE-20).
 - **Verification:** `cargo test -p nexus-runtime --test mpi_inject_http --test cube_inject_http`: 5 passed; [`2026-12-01_093858Z_runtime-mpi-tools_6e833a9`](../HistoryTest/runs/2026-12-01_093858Z_runtime-mpi-tools_6e833a9/RUN.md).
 
+## 2026-12-01 — Hardened public STUN / rendezvous server and signed server list (SWM-2)
+- **Type:** hardening
+- **CVE / CWE / advisory:** no new crates. Base images pinned by digest: `ubi9/ubi-micro` 9.9 (build 9.9-1794478307, Red Hat freshness grade A on 2026-12-01) and `rust:1.90-bookworm` (build stage only; nothing but the static binary is copied out). No image scan run (no container engine in the cloud); run `trivy image nexus-stuns:dev` after the first build. CWE-406, CWE-770, CWE-20, CWE-117, CWE-347, CWE-295, CWE-294, CWE-250
+- **Severity:** not applicable (new feature)
+- **Affected:** `crates/nexus-swarm/src/bin/nexus-stuns.rs` (new), `servers.rs`, `envelope.rs`, `settings.rs` (`valid_host_port` public); `deploy/nexus-stuns/Containerfile` (new)
+- **What changed:** a public server binary that drops reserved sources, rate-limits per prefix and globally, never answers larger than request + 24 bytes, logs counters only and refuses unknown flags; `--lab` is the only way to answer private sources and is marked dev-only. Rendezvous mode serves only the directory (own-advert registration, capped lookups) and prunes expired adverts. The server list is signed with a domain-separated envelope, verified against a pinned key with exact body keys, a 90-day maximum window and entry checks. The image runs as UID 10001 without capabilities on a read-only root, from digest-pinned bases.
+- **Why it is secure now:** anti-reflection and rate limits (CWE-406, CWE-770; SWM-SR-2); least privilege (CWE-250, NIST AC-6; CIS Docker 4.1, 5.3, 5.12; OpenShift restricted-v2); supply chain pinning (SLSA, NIST SP 800-161); signed configuration with a pinned signer (CWE-347, CWE-295) and rollback protection by `seq` (CWE-294).
+- **Verification:** `cargo test -p nexus-swarm`: 86 of 86; clippy clean; [`2026-12-01_100710Z_swarm_b4a28eb`](../HistoryTest/runs/2026-12-01_100710Z_swarm_b4a28eb/RUN.md). Static binary as UID 10001, CapEff 0, no-new-privs, STUN answered, clean stop: [`2026-12-01_100744Z_swarm_b4a28eb`](../HistoryTest/runs/2026-12-01_100744Z_swarm_b4a28eb/RUN.md).
+
 ## 2026-12-01 — Hash-checked blob topics for training updates (SWM-14 transport)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (no new dependencies). CWE-345, CWE-494, CWE-20, CWE-190, CWE-400, CWE-770
@@ -19,6 +137,14 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** training updates move between peers on a topic per base model. Publishing, subscribing and answering need `share_nxu` (off by default), consent and a released kill switch, checked per request. A blob is handed on only after its whole SHA-256 matches; chunk sizes must be exact; a mismatch strikes the peer (refused at three). Requests are fixed length; have-lists, blob sizes, held bytes and the seen-set are capped; uploads share the slice upload cap.
 - **Why it is secure now:** content addressing (CWE-345, CWE-494); deny by default (NIST AC-3, SWM-D3); resource limits (CWE-400, CWE-770); input bounds (CWE-20, CWE-190). Accepted risk: the swarm does not check signatures or the base model; the training side must (it does, with the `.nxu` verifier) before using a blob.
 - **Verification:** `cargo test -p nexus-swarm`: 79 of 79 passed; clippy clean; [`2026-12-01_093818Z_swarm_062173e`](../HistoryTest/runs/2026-12-01_093818Z_swarm_062173e/RUN.md).
+## 2026-12-01 — Adapter per request (Rubik's Cube RCR-5 part 2)
+- **Type:** hardening (new way for a request to change which weights answer it)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-345, CWE-400, CWE-668
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/adapter_library.rs` (new), `server/desktop_routes.rs` (library routes), `server.rs` (`nexus_adapter`, management read path), `engine.rs`, `serving.rs`
+- **What changed:** only `.nxu` updates verified against this exact base (signature, base digest, 5 % norm cap) can join a model's library, through management routes (token, same-origin); the library is capped at 16 adapters and 2 GiB. A chat request can only name an id already in the library (64-hex format checked; unknown ids refused with 400). The choice is scoped to the request by a guard restored on drop; adapter sessions skip the shared prefix cache.
+- **Why it is secure now:** NIST AC-3 (only management installs, requests select), SI-7 (verified updates only), SC-4 (no cross-request state), SC-5 (bounded memory).
+- **Verification:** `tests/cube_adapters.rs` `chat_requests_choose_a_library_adapter` (unknown and removed ids refused, no leak into a later request), `adapter_library` unit tests; run [`2026-12-01_094858Z_runtime-cube_bb23805`](../HistoryTest/runs/2026-12-01_094858Z_runtime-cube_bb23805/RUN.md) (1010 passed, 0 failed).
 
 ## 2026-12-01 — Swarm manager: consent-gated service, pinned rendezvous, cumulative caps (SWM-9)
 - **Type:** hardening

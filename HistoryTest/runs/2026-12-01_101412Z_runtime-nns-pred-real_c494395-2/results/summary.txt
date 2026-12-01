@@ -1,0 +1,11 @@
+id: 2026-12-01_101412Z_runtime-nns-pred-real_c494395-2
+verdict: pass
+verdict_reason: not recorded
+passed: 1
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: c4943953e159379e8aa30e096e41e7856bf3eb67
+machine: cloud

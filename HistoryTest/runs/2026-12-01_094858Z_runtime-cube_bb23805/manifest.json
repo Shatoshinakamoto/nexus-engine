@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0ec56ba6d87ccb354eee8a3f8fdccc4e0910ae40cf372dde9ca664846a7b3a7e",
+   "size": 1547
+  },
+  "command.txt": {
+   "sha256": "f137f97febc47cd508f52c58395482bb3204e488b48a2065dd7693493241d3e9",
+   "size": 101
+  },
+  "environment.md": {
+   "sha256": "f8bd565ac2107d8f8d47b6d10ffa6f4282671536c4f031d0f07dd8d190ba37f1",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "a53ec891a7980ee2e31bf63a01e3c658874ee17617ffd29da83a87ff6e014772",
+   "size": 85664
+  },
+  "results/summary.txt": {
+   "sha256": "8462d1921f3e46823d51948678450371c145c5ed050e337a6a3db07d4baa73b4",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "29afd6454553cc6c70ac5841443b1fa77401a08c4f00119557f08e1b76010033",
+  "run_id": "2026-12-01_101500Z_runtime-nns-moe-pc_babcc61"
+ },
+ "run": {
+  "area": "runtime-cube",
+  "branch_or_pr": "claude/project-thread-60hfpv",
+  "collected_utc": "",
+  "commit": "bb2380576b652e07157c972c843f77e273b143c0",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T09:48:58Z",
+  "dirty": true,
+  "duration_s": 164.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_094858Z_runtime-cube_bb23805",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1010,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 33
+   }
+  },
+  "requested_by": "Claude (project thread)",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RCR-5 part 2: adapter library and per-request adapters",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

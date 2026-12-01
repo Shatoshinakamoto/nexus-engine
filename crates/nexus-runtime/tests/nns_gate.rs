@@ -3,6 +3,7 @@
 // Purpose: Tests for the Neuro-Synaptic activation gate (NNS-0 / NNS-1, docs/roadmap/NEURO-SYNAPTIC-PLAN.md).
 //   1. Synthetic model (always runs): the gate changes the down projection only as configured, turning it off
 //      restores the dense logits bit for bit, and counters record skipped blocks.
+//      NNS-5: the `pred=<keep>` predicted-neuron mode stays close at keep 1 and off restores dense.
 //   2. Real model (runs only when NEXUS_NNS_MODEL names a `.nexus` file): teacher-forced perplexity, next-token
 //      agreement and time per token for gate off and several keep / tau levels, printed as one JSON line for
 //      the HistoryTest archive. Weights are never stored in the repository.
@@ -96,6 +97,30 @@ fn input_major_modes_stay_close_to_dense_when_nothing_is_dropped() {
     }
     engine.set_activation_gate(ActivationGate::default());
     assert_eq!(logits(&engine, &SEQ), dense);
+}
+
+#[test]
+fn predicted_neurons_stay_close_at_full_keep_and_off_restores_dense() {
+    // NNS-5: `pred=1` computes every neuron (only the input-major down copy's re-quantisation differs); `pred=0.5`
+    // drops half the neurons and must still give finite logits; turning the gate off restores dense bit for bit.
+    let engine = synthetic_q8("pred");
+    let dense = logits(&engine, &SEQ);
+    let scale = dense.iter().flatten().map(|v| v.abs()).fold(0.0f32, f32::max);
+    engine.set_activation_gate(ActivationGate { mode: ActivationGate::parse_mode("pred=1").unwrap(), profile: false });
+    let full = logits(&engine, &SEQ);
+    let max = dense.iter().flatten().zip(full.iter().flatten()).map(|(a, b)| (a - b).abs()).fold(0.0f32, f32::max);
+    assert!(max <= 0.05 * (1.0 + scale), "pred=1: logits moved by {max} (scale {scale})");
+    engine.set_activation_gate(ActivationGate { mode: ActivationGate::parse_mode("pred=0.5").unwrap(), profile: false });
+    let half = logits(&engine, &SEQ);
+    assert!(half.iter().flatten().all(|v| v.is_finite()), "pred=0.5 gave a non-finite logit");
+    engine.set_activation_gate(ActivationGate::default());
+    assert_eq!(logits(&engine, &SEQ), dense);
+    // Range checks (NNS-SR-2).
+    for bad in ["pred=0", "pred=1.5", "pred=x", "pred=nan"] {
+        assert!(ActivationGate::parse_mode(bad).is_err(), "{bad}");
+    }
+    assert_eq!(ActivationGate::parse_mode("pred=0.5").unwrap(), GateMode::Predict(0.5));
+    assert_eq!(GateMode::Predict(0.5).setting(), "pred=0.5");
 }
 
 /// Fixed English passage for teacher-forced perplexity (written for this test; no third-party text).

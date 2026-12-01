@@ -27,6 +27,7 @@ export interface NeuroModelSettings {
 export const GATE_KINDS = [
   { value: "off", label: "Off (full model)", hint: "Every part of the model runs. Answers are exactly the model's own." },
   { value: "sffn", label: "Skip quiet FFN work (sffn)", hint: "Skips the weakest feed-forward activations. Measured: 0.5 keeps answers close on MoE models." },
+  { value: "pred", label: "Skip weak neurons (pred)", hint: "The gate projection picks the strongest neurons; only those run. Measured on Phi-4-mini: 0.75 was 8% faster for +4% perplexity." },
   { value: "sdown", label: "Skip quiet down-projection work (sdown)", hint: "Like sffn but only in the last FFN step; smaller effect on answers." },
   { value: "profile", label: "Use the model's signed profile", hint: "Per-layer levels measured for this model (.nxn profile). Needs a profile installed." },
   { value: "keep", label: "Keep top channels (keep)", hint: "Research setting: keeps a fraction of FFN channels." },

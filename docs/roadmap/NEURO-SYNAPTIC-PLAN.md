@@ -213,7 +213,7 @@ native run. "Depends" lists other tasks, `RCR-*` (Rubik's Cube plan) and `NRT-*`
 | `NNS-2` | Same gate inside MoE experts and the shared expert. | `run_sparse_moe_block` | `NNS-1` | Table on Qwen3-MoE / DeepSeek-V2-Lite. | done (2026-12-01, measured on Granite 4.0 H Tiny instead, section 7.8) |
 | `NNS-3` | Adaptive top-k experts (drop weak experts below a router-weight threshold). | `route_experts` | `NNS-2` | Expert reads per token and quality, archived. | done (2026-12-01, section 7.9: modest trade-off, off by default) |
 | `NNS-4` | Exact reuse caches: image embeddings by SHA-256, document embeddings by content hash, Whisper skipping non-voiced windows. | `vision_gemma3.rs`, `embed_rerank.rs`, `speech_asr_candle.rs`, `speech_vad.rs` | none | Hit rate and saved time; outputs bit-identical on a hit. | done (2026-12-01, section 7.4) |
-| `NNS-5` | Predictor-based neuron skipping for `gate/up_proj` rows (Deja Vu style), predictor trained from `NNS-0` profiles. | `engine.rs`, new `neuro_predictor.rs` | `NNS-1`, `NNS-6` | Better speed than `NNS-1` at equal perplexity, archived. | todo |
+| `NNS-5` | Predictor-based neuron skipping for `gate/up_proj` rows (Deja Vu style), predictor trained from `NNS-0` profiles. | `engine.rs`, new `neuro_predictor.rs` | `NNS-1`, `NNS-6` | Better speed than `NNS-1` at equal perplexity, archived. | partial: training-free predictors built and measured (section 7.11); `pred` beats `sffn` on quality on Phi-4-mini, not on speed; a trained predictor is open |
 | `NNS-6` | `.nxn` v1 profile container: writer, fuzzed reader, signature, base-digest check, `nexus-runtime nxn profile` command that measures and writes safe thresholds. | new `crates/nexus-runtime/src/nxn.rs`, `fuzz/` | `NNS-1` | Round trip + fuzz + tampered-file refusal tests; a real profile for Qwen2.5 0.5B. | done (2026-12-01, section 7.5; auto-loading added 2026-12-01 with `NEXUS_NNS_NXN`; cargo-fuzz target still open) |
 | `NNS-7` | Diffusion step cache (DeepCache-style) for the candle U-Net: cache block features between steps, inside the U-Net forward only (region-only recompute moved to `OGEC` per-patch freezing). | `image_diffusion_candle.rs` | `NRT-7` (multi-step schedulers) | Fixed-seed pictures: time saved and a similarity score versus no cache, safety gate on. | blocked on `NRT-7` (checked 2026-12-01: the only native diffusion model, SD-Turbo, runs 1 to 8 steps, so there is too little to cache between steps) |
 | `NNS-8` | `ThalamusMux`: typed packet queue per session, wake-on-packet for every back end, no polling. | `capability_router.rs`, `serving.rs` | `RCR` scheduler and `ControlPlaneMailbox` | Idle CPU and RSS measurements; full-duplex voice test (listen while speaking). | todo |
@@ -484,6 +484,39 @@ with a native confirmation in the Rust shell. The routes are not part of the P2P
 [`2026-12-01_090935Z_runtime-nns_babcc61`](../../HistoryTest/runs/2026-12-01_090935Z_runtime-nns_babcc61/RUN.md),
 [`2026-12-01_090935Z_claude-ui_babcc61`](../../HistoryTest/runs/2026-12-01_090935Z_claude-ui_babcc61/RUN.md).
 Open: a click-through on a real desktop build with a loaded model.
+
+### 7.11 `NNS-5` predicted neurons (2026-12-01, 4 vCPU cloud, built-in passage)
+
+Two training-free ways to choose which FFN neurons run for each token, both off by default:
+
+- `lpred=<keep>`: a rank-64 copy of `gate_proj` and `up_proj` (seeded randomised range finder with one power
+  iteration, `neuro_predictor.rs`) predicts `|act(gate) * up|`; only the top neurons' rows of `gate_proj` / `up_proj`
+  and columns of `down_proj` run.
+- `pred=<keep>` (gate-guided, as in CATS 2024): `gate_proj` runs in full and `|act(gate)|` ranks the neurons; only the
+  top neurons' rows of `up_proj` and columns of `down_proj` (input-major copy) run.
+
+| Model | Setting | Perplexity | ms / token |
+|---|---|---|---|
+| Qwen2.5 0.5B | off | 19.65 | 82 |
+| | `sffn=0.75` | 20.11 | 68 |
+| | `pred=0.75` | 20.24 | 71 |
+| | `pred=0.5` | 39.96 | 68 |
+| | `lpred=0.9` | 30.63 | 109 |
+| | `lpred=0.75` | 79.72 | 97 |
+| Phi-4-mini 3.8B | off | 13.79 | 519 |
+| | `sffn=0.75` | 14.80 (+7.3 %) | 464 (-10.5 %) |
+| | `pred=0.75` | 14.37 (+4.2 %) | 475 (-8.5 %) |
+| | `sffn=0.6` | 15.89 | 410 |
+| | `pred=0.6` | 16.07 | 445 |
+
+The low-rank predictor ranks neurons badly (a rank-64 copy keeps too little of each layer) and costs more than it
+saves: a negative result, kept as `lpred` for comparison. The gate-guided `pred=0.75` keeps more quality than
+`sffn=0.75` on Phi-4-mini for a little less speed, and is no better on Qwen2.5 0.5B. Neither reaches the plan's bar
+(better speed than `NNS-1` at equal perplexity). The open part of `NNS-5` is a predictor trained on activations
+(Deja Vu), which needs a calibration corpus pass per model and would be stored in `.nxn` section 3. Runs:
+[`2026-12-01_101411Z_runtime-nns-pred-real_c494395`](../../HistoryTest/runs/2026-12-01_101411Z_runtime-nns-pred-real_c494395/RUN.md) (low-rank; its rows are labelled `pred` because the mode was renamed `lpred` before commit),
+[`2026-12-01_101412Z_runtime-nns-pred-real_c494395`](../../HistoryTest/runs/2026-12-01_101412Z_runtime-nns-pred-real_c494395/RUN.md),
+[`2026-12-01_101412Z_runtime-nns-pred-real_c494395-2`](../../HistoryTest/runs/2026-12-01_101412Z_runtime-nns-pred-real_c494395-2/RUN.md).
 
 ## 8. Coordination
 
