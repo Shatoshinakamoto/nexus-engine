@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "988d92d194e6a7862675b51132a9fa139a30b783b5f4c429ecd5fec9949baf07",
+   "size": 2262
+  },
+  "command.txt": {
+   "sha256": "7b08afe3148dd513b626b4f7e38cb7c70a4d8ef5037a2027710838c7f4041974",
+   "size": 220
+  },
+  "environment.md": {
+   "sha256": "7b718adc164914b6912e590623707892a42983c237d586f3a640862e80279bf5",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "abfb23854ec743463d1c465e3fc28d9f92a7378940ef3ca0bca5277cfb941a43",
+   "size": 786
+  },
+  "results/summary.txt": {
+   "sha256": "fd08e4423b07865099809448bb68463d70b1a5745a6db1db1543d48dc0234b1f",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "29afd6454553cc6c70ac5841443b1fa77401a08c4f00119557f08e1b76010033",
+  "run_id": "2026-12-01_101500Z_runtime-nns-moe-pc_babcc61"
+ },
+ "run": {
+  "area": "runtime-mpi-image",
+  "branch_or_pr": "claude/project-thread-i2euww",
+  "collected_utc": "",
+  "commit": "74f67aeb75f642d85433cc3e8c00f1b3564c3b9a",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T10:15:45Z",
+  "dirty": false,
+  "duration_s": 110.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_101545Z_runtime-mpi-image_74f67ae",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "hostname": 1
+   }
+  },
+  "requested_by": "MPI-3",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Picture injected mid-answer: synthetic equality and real Gemma 3 4B",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
