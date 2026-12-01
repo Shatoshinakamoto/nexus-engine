@@ -161,6 +161,7 @@ runs.
 | 2026-12-01 10:32:28 | claude-ui-mpi-click | `417301d` | pass | [Desktop click-through of mid-prompt injection (MPI-12), cloud](runs/2026-12-01_103228Z_claude-ui-mpi-click_417301d/RUN.md) |
 | 2026-12-01 10:31:55 | runtime-nns | `cad580d` | pass | [NNS-5 runtime tests on main with PR #415 (batched gated FFN)](runs/2026-12-01_103155Z_runtime-nns_cad580d/RUN.md) |
 | 2026-12-01 10:31:01 | claude-rust | `417301d` | pass | [claude-rust core tests after the native-injection announcement (MPI-12)](runs/2026-12-01_103101Z_claude-rust_417301d/RUN.md) |
+| 2026-12-01 10:27:40 | runtime-cube | `3eebedb` | pass | [RCR-3 part 2: layer-range embedding blocks, full runtime suite](runs/2026-12-01_102740Z_runtime-cube_3eebedb/RUN.md) |
 | 2026-12-01 10:27:22 | runtime-nns | `ffbafc3` | pass | [NNS-5 runtime tests after merging main again (merge time)](runs/2026-12-01_102722Z_runtime-nns_ffbafc3/RUN.md) |
 | 2026-12-01 10:22:31 | runtime-nns | `c199842` | pass | [NNS-5 runtime tests after merging main](runs/2026-12-01_102231Z_runtime-nns_c199842/RUN.md) |
 | 2026-12-01 10:19:20 | runtime | `ab7940a` | pass | [Full nexus-runtime lib and bin tests with NT-06](runs/2026-12-01_101920Z_runtime_ab7940a/RUN.md) |

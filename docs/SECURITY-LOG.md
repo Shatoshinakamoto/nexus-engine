@@ -48,6 +48,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** capability ids (CWE-330, CWE-639, CWE-204, CWE-613, NIST SC-23); allow-lists and limits (CWE-20, CWE-400, NIST SC-5); same content gate as prompts (OGEC-SR-1, UNX-SEC-15, fail closed); no logging of user text (CWE-532, NIST AU-9).
 - **Verification:** `cargo test -p nexus-runtime --lib media_inject` (3 passed) and `--test mpi_media_real` on real weights (4 passed); [`2026-12-01_100319Z_runtime-mpi-media_2620250`](../HistoryTest/runs/2026-12-01_100319Z_runtime-mpi-media_2620250/RUN.md).
 
+## 2026-12-01 — Layer-range embedding blocks validate before reading weights (RCR-3 part 2)
+- **Type:** hardening (new public entry point with the same checks as the whole block)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-125, CWE-20, CWE-400, CWE-754
+- **Severity:** not applicable
+- **Affected:** `crates/nexus-runtime/src/engine.rs` (`embeddings_block_layers`, `finish_embeddings_block`)
+- **What changed:** an embedding block can run through one layer range at a time. Each call checks the range against the model, block size (1..=4096), width and finiteness of every vector, positions against `max_seq_len` and the RoPE limit, the state's layer count, and refuses non-dense layers in the range by name.
+- **Why it is secure now:** every coordinate and buffer is validated before indexing or reading weights (CWE-125, CWE-20); the block size cap bounds work (CWE-400); unsupported layers fail closed (CWE-754).
+- **Verification:** `cube_slices` `embedding_blocks_slice_like_whole_blocks` (misuse cases included); [`2026-12-01_102740Z_runtime-cube_3eebedb`](../HistoryTest/runs/2026-12-01_102740Z_runtime-cube_3eebedb/RUN.md) (1028 passed, 0 failed).
+
 ## 2026-12-01 — Batched pass honours the activation gate; batched MoE bounds checks (RCR-3 part 1)
 - **Type:** patch (consistency) + hardening
 - **CVE / CWE / advisory:** none (no new dependencies). CWE-693, CWE-129, CWE-125, CWE-20
