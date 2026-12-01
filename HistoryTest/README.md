@@ -158,9 +158,12 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-01 14:52:02 | network-training | `7857456` | pass | [NT-08 tests after the publish change and merging main](runs/2026-12-01_145202Z_network-training_7857456/RUN.md) |
+| 2026-12-01 14:48:20 | runtime-cube | `82b4e9f` | pass | [nexus-runtime full suite with RCR-8 after rebase on main](runs/2026-12-01_144820Z_runtime-cube_82b4e9f/RUN.md) |
 | 2026-12-01 11:21:30 | runtime | `ad9b3cb` | pass | [Full nexus-runtime lib/bin tests and adapter, desktop-route, swarm, network training integration tests with NT-08](runs/2026-12-01_112130Z_runtime_ad9b3cb/RUN.md) |
 | 2026-12-01 11:20:40 | desktop-mpi-window | `4488bba` | fail | [MPI-12 Add to answer in the real NEXUS Desktop window on Windows (--mpi-only)](runs/2026-12-01_112040Z_desktop-mpi-window_4488bba/RUN.md) |
 | 2026-12-01 11:19:07 | network-training | `ad9b3cb` | pass | [NT-08 network training: quarantine, strikes, rounds, poisoning, two-node swarm lab](runs/2026-12-01_111907Z_network-training_ad9b3cb/RUN.md) |
+| 2026-12-01 11:18:24 | runtime-cube | `93bb610` | pass | [nexus-runtime full test suite with RCR-8 early-exit drafts](runs/2026-12-01_111824Z_runtime-cube_93bb610/RUN.md) |
+| 2026-12-01 11:18:18 | runtime-cube | `93bb610` | pass | [RCR-8 early-exit self-speculation on real models (Qwen 2.5 0.5B, Gemma 2 2B, Granite 3 MoE)](runs/2026-12-01_111818Z_runtime-cube_93bb610/RUN.md) |
 | 2026-12-01 11:11:33 | runtime-mpi-regress | `062489a` | pass | [Injection regression tests after the picture mailbox change](runs/2026-12-01_111133Z_runtime-mpi-regress_062489a/RUN.md) |
 | 2026-12-01 11:11:13 | runtime-lib | `062489a` | pass | [nexus-runtime library tests after DeepSeek-V2 chat format and picture mailbox](runs/2026-12-01_111113Z_runtime-lib_062489a/RUN.md) |
 | 2026-12-01 11:07:49 | runtime-mpi-image-http | `062489a` | pass | [Pictures injected into running streams over HTTP (MPI-3), synthetic + real Gemma 3 4B](runs/2026-12-01_110749Z_runtime-mpi-image-http_062489a/RUN.md) |
