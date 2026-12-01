@@ -157,6 +157,13 @@ path = "fuzz_targets/fuzz_swarm_frame.rs"
 test = false
 doc = false
 
+# Swarm directory answers, LAN packets and exchange requests from peers (peer swarm plan SWM-7, SWM-8).
+[[bin]]
+name = "fuzz_swarm_directory"
+path = "fuzz_targets/fuzz_swarm_directory.rs"
+test = false
+doc = false
+
 # Keep the fuzz crate's own dependency tree quiet about unused warnings.
 [lints.rust]
 unexpected_cfgs = { level = "allow" }
