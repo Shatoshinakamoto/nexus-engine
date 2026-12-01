@@ -19,6 +19,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   no better than `sffn`; `lpred` much worse (negative). Plan section 7.11;
   [`2026-12-01_101412Z_runtime-nns-pred-real_c494395-2`](../HistoryTest/runs/2026-12-01_101412Z_runtime-nns-pred-real_c494395-2/RUN.md).
 
+
+## 2026-12-01 - Differential privacy for training (NT-06)
+
+### Added
+- `crates/nexus-runtime/src/dp.rs`: RDP accountant for the Poisson-sampled Gaussian mechanism (orders 2 to 256, Balle et al. 2020 conversion), equal to Google `dp-accounting` 0.4.4 on fixed inputs; composition across runs; CSPRNG Gaussian noise and Poisson sampling; per-example clipping.
+- DP-SGD in the native trainer (`TrainParams.dp`, `fit_dp`); `TrainReport.dp` gives (ε, δ, steps).
+- Passive training: per-model `dp` setting (`noise_multiplier`, `clip_norm`, `delta`, `max_epsilon`), CLI `passive enable --dp-noise / --dp-clip / --dp-delta / --dp-max-epsilon`, privacy budget across runs (decision `dp_budget_spent`, then refusal), ε reported per run and signed into kept generations (`stats.dp_epsilon_milli`, `clip_norm_milli`).
+- `.nxu` verifier: `VerifyPolicy.max_dp_epsilon` and refusal code `dp_required`.
+- Docs: [`features/differential-privacy.md`](features/differential-privacy.md) ([runs](../HistoryTest/runs/2026-12-01_101919Z_dp_ab7940a/RUN.md), [reference](../HistoryTest/runs/2026-12-01_101309Z_dp-accountant_04453c8/RUN.md)).
+
+### Changed
+- Roadmap: NT-01, NT-03, NT-06 and NT-07 status brought up to date.
 ## 2026-12-01 - `nexus-stuns`: NEXUS STUN server, rendezvous directory, signed server list (SWM-2)
 
 ### Added

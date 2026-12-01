@@ -1,0 +1,75 @@
+   Compiling nexus-swarm v0.1.0 (/home/user/nexus-engine/crates/nexus-swarm)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 2m 31s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-028b9e39363c7163)
+
+running 34 tests
+test dp::tests::composition_of_identical_runs_equals_one_long_run ... ok
+test merge_native::tests::linear_endpoints_equal_the_parents ... ok
+test nxu::tests::a_delta_too_large_for_the_base_is_refused ... ok
+test nxu::tests::an_extra_or_missing_tensor_is_refused ... ok
+test nxu::tests::canonical_json_sorts_keys_and_refuses_floats ... ok
+test nxu::tests::gram_trick_matches_the_naive_product_norm ... ok
+test nxu::tests::non_canonical_headers_and_manifests_are_refused ... ok
+test nxu::tests::non_finite_and_oversized_values_are_refused ... ok
+test nxu::tests::safetensors_base_and_files_on_disk_work_end_to_end ... ok
+test nxu::tests::signed_update_round_trips_and_verifies ... ok
+test nxu::tests::structural_attacks_are_refused ... ok
+test nxu::tests::tampering_with_any_signed_byte_is_refused ... ok
+test nxu::tests::targets_outside_the_allow_list_are_refused ... ok
+test dp::tests::the_accountant_matches_the_dp_accounting_reference ... ok
+test dp::tests::epsilon_moves_the_right_way_and_bad_inputs_fail_closed ... ok
+test nxu::tests::unknown_missing_or_out_of_range_manifest_fields_are_refused ... ok
+test nxu::tests::verified_deltas_expand_scale_b_a_and_respect_the_element_cap ... ok
+test nxu::tests::wrong_base_and_base_shape_mismatch_are_refused ... ok
+test nxu::tests::validity_window_and_peer_policy_are_enforced ... ok
+test passive_train::tests::a_stop_hook_preempts_the_run_keeps_nothing_and_still_charges_the_budget ... ok
+test passive_train::tests::default_policy_trains_nothing_and_bad_files_fail_closed ... ok
+test passive_train::tests::caps_budget_and_limits_refuse_before_training ... ok
+test passive_train::tests::gate_denies_by_default_and_fails_closed_on_unknown_power ... ok
+test passive_train::tests::keep_rule_needs_real_heldout_gain_over_base_and_best ... ok
+test passive_train::tests::run_once_trains_keeps_a_verified_signed_generation_and_never_touches_the_base ... ok
+test dp::tests::noise_is_gaussian_unpredictable_and_clipping_bounds_norms ... ok
+test server::tests::test_auto_configure_and_runtime_config_endpoints ... ok
+safeguard receipt key unavailable, using an in-memory key: No such file or directory (os error 2)
+trial phase=probe lr=0.0001 rank=4 steps=40 heldout 1.277 -> 1.036 max_rel_norm=0.092 outcome=Improved kept=true
+trial phase=refine lr=0.000195 rank=4 steps=40 heldout 1.277 -> 1.016 max_rel_norm=0.070 outcome=Improved kept=true
+trial phase=exploit lr=0.000195 rank=4 steps=40 heldout 1.277 -> 1.046 max_rel_norm=0.120 outcome=Improved kept=false
+trial phase=exploit lr=0.000195 rank=4 steps=40 heldout 1.277 -> 1.006 max_rel_norm=0.145 outcome=Improved kept=false
+trial phase=explore lr=0.00013 rank=4 steps=40 heldout 1.277 -> 1.156 max_rel_norm=0.073 outcome=Improved kept=false
+trial phase=exploit lr=0.000195 rank=4 steps=40 heldout 1.277 -> 0.963 max_rel_norm=0.085 outcome=Improved kept=true
+trial phase=exploit lr=0.000195 rank=4 steps=40 heldout 1.277 -> 0.901 max_rel_norm=0.115 outcome=Improved kept=true
+trial phase=exploit lr=0.000195 rank=4 steps=40 heldout 1.277 -> 1.071 max_rel_norm=0.061 outcome=Improved kept=false
+trial phase=explore lr=0.00013 rank=4 steps=40 heldout 1.277 -> 1.151 max_rel_norm=0.070 outcome=Improved kept=false
+trial phase=exploit lr=0.000195 rank=4 steps=40 heldout 1.277 -> 1.097 max_rel_norm=0.070 outcome=Improved kept=false
+test server::tests::test_fourth_mode_developer_api_endpoints_end_to_end ... ok
+test passive_train::tests::auto_tune_sweeps_rates_records_every_run_and_keeps_improving ... ok
+test train_native::tests::params_are_range_checked ... ok
+test train_native::tests::splitmix_is_deterministic_and_in_range ... ok
+dp run 0: kept=false decision=delta_too_large loss 1.277 -> 0.213
+test server::tests::test_governor_p2p_sweep_and_format_verify_endpoints ... ok
+dp run 1: kept=true decision=improved_on_heldout loss 1.277 -> 0.094
+DP-SGD: held-out loss 1.7772 -> 0.0679, accuracy 0.525 -> 0.970, epsilon 3.562
+test train_native::tests::dp_sgd_still_learns_and_reports_the_accountant_epsilon ... ok
+dp run 2: kept=false decision=accuracy_regressed loss 1.277 -> 0.205
+dp epsilon after each run [3.7398671693970025, 4.914464648456134, 5.827766158268368]
+
+thread 'passive_train::tests::dp_runs_report_the_accountant_epsilon_and_sign_it_into_kept_generations' (11407) panicked at crates/nexus-runtime/src/passive_train.rs:1484:53:
+called `Result::unwrap()` on an `Err` value: DpRequired
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: core::result::unwrap_failed
+   3: nexus_runtime::passive_train::tests::dp_runs_report_the_accountant_epsilon_and_sign_it_into_kept_generations
+   4: <nexus_runtime::passive_train::tests::dp_runs_report_the_accountant_epsilon_and_sign_it_into_kept_generations::{closure#0} as core::ops::function::FnOnce<()>>::call_once
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+test passive_train::tests::dp_runs_report_the_accountant_epsilon_and_sign_it_into_kept_generations ... FAILED
+
+failures:
+
+failures:
+    passive_train::tests::dp_runs_report_the_accountant_epsilon_and_sign_it_into_kept_generations
+
+test result: FAILED. 33 passed; 1 failed; 0 ignored; 0 measured; 787 filtered out; finished in 0.43s
+
+error: test failed, to rerun pass `-p nexus-runtime --lib`

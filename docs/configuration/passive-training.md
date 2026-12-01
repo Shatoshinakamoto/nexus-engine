@@ -53,6 +53,16 @@ every tick, so `passive enable / disable` and `POST /v1/nexus/training/passive` 
 | `lr` | number | 0.05 | above 0, at most 10 | no | Learning rate. Large values make big changes that the norm cap then drops. |
 | `batch` | integer | 32 | 1-4096 | no | Batch size. |
 | `auto_tune` | boolean | `false` | `true`, `false` | no | Choose and keep improving `lr`, `rank` and `alpha` per model ([feature](../features/auto-tuning.md)); those three keys are then ignored. Security: the tuner only searches inside a fixed safe range and every run still meets the norm cap and growth limits. The profile is stored as `tune.json` in the model's state folder. |
+| `dp` | object or absent | absent (no DP) | see below | no | Train this model with differential privacy (DP-SGD) and a privacy budget ([feature](../features/differential-privacy.md)). Unknown keys inside are refused. |
+
+### `models[].dp` keys
+
+| Key | Type | Default | Allowed | Required | Description and security impact |
+|---|---|---|---|---|---|
+| `noise_multiplier` | number | | 0.3 to 20 | yes | Gaussian noise relative to the clip norm. Higher means more privacy and slower learning. Recommended 0.8 to 2. |
+| `clip_norm` | number | 1.0 | above 0, at most 100 | no | Largest gradient one row may contribute. Bounds each row's influence. |
+| `delta` | number | 1e-5 | above 0, at most 0.001 | no | Chance the ε bound fails. Keep it below `1 / rows`. |
+| `max_epsilon` | number | 10.0 | 0.1 to 100 | no | Privacy budget for all runs on this model together. A run that would pass it is not kept (`dp_budget_spent`), and runs stop once it is spent. Recommended 8 or lower (design default). The spent amount is kept in the model's local state. |
 
 The growth limits (`growth-limits.json`) apply to every run as well.
 

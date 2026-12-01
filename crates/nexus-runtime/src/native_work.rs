@@ -650,6 +650,7 @@ impl NativeWork {
                     lr: *lr,
                     batch: *batch,
                     seed: *seed,
+                    dp: None,
                 }
                 .validate()?;
             }
@@ -670,6 +671,7 @@ impl NativeWork {
                     lr: *lr,
                     batch: *batch,
                     seed: *seed,
+                    dp: None,
                 }
                 .validate()?;
             }
@@ -1082,6 +1084,7 @@ fn execute(
                 lr: *lr,
                 batch: *batch,
                 seed: *seed,
+                dp: None,
             };
             let rep = crate::train_native::run_train(&inputs[0], &params, out, max_bytes, stop)?;
             Ok(train_outcome(&rep, false))
@@ -1103,6 +1106,7 @@ fn execute(
                 lr: *lr,
                 batch: *batch,
                 seed: *seed,
+                dp: None,
             };
             let rep = crate::train_native::run_finetune(
                 &inputs[0], &inputs[1], &params, out, max_bytes, stop,
