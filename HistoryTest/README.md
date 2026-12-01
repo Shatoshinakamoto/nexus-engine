@@ -158,7 +158,9 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-01 11:01:16 | runtime | `e853349` | pass | [nexus-runtime full suite on the second OGEC-6b merge head (after RCR-5 adapters landed)](runs/2026-12-01_110116Z_runtime_e853349/RUN.md) |
+| 2026-12-01 10:55:04 | runtime-cube | `95c6738` | pass | [RCR-6: session checkpoints, rollback and fork, full runtime suite](runs/2026-12-01_105504Z_runtime-cube_95c6738/RUN.md) |
 | 2026-12-01 10:51:56 | generations | `ae1388a` | pass | [NT-05 generations and adapter tests after merging main (RCR-5 part 3 adapter changes)](runs/2026-12-01_105156Z_generations_ae1388a/RUN.md) |
+| 2026-12-01 10:50:00 | runtime-cube | `95c6738` | pass | [RCR-6 real models: rollback over an injection is exact](runs/2026-12-01_105000Z_runtime-cube_95c6738/RUN.md) |
 | 2026-12-01 10:48:54 | runtime | `0d22e57` | pass | [nexus-runtime full suite on the OGEC-6b / OGEC-3-text merge head (live Parler tests on)](runs/2026-12-01_104854Z_runtime_0d22e57/RUN.md) |
 | 2026-12-01 10:47:01 | runtime | `e620ac2` | pass | [Full nexus-runtime lib/bin tests and adapter, desktop-route, cube adapter integration tests with NT-05](runs/2026-12-01_104701Z_runtime_e620ac2/RUN.md) |
 | 2026-12-01 10:44:27 | generations | `e620ac2` | pass | [NT-05 adapter generations: store, auto-apply at load, routes, CLI](runs/2026-12-01_104427Z_generations_e620ac2/RUN.md) |

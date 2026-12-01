@@ -20,6 +20,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **Accepted risk:** whoever can write the models folder can replace the model and the store together; the checks stop accidental and partial changes, not a local administrator.
 - **Verification:** `cargo test --release -p nexus-runtime --lib adapter_generations` (3 passed) and `--test adapter_generations_http` (2 passed) in [`2026-12-01_104427Z_generations_e620ac2`](../HistoryTest/runs/2026-12-01_104427Z_generations_e620ac2/RUN.md); full lib, bins and adapter / desktop-route integration tests, 891 passed, in [`2026-12-01_104701Z_runtime_e620ac2`](../HistoryTest/runs/2026-12-01_104701Z_runtime_e620ac2/RUN.md).
 
+## 2026-12-01 — Session checkpoints cannot cross models or leak between branches (RCR-6)
+- **Type:** hardening (new session API)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-664, CWE-200
+- **Severity:** not applicable
+- **Affected:** `crates/nexus-runtime/src/engine.rs` (`GenSession::checkpoint`, `rollback`, `fork`, `SessionCheckpoint`)
+- **What changed:** a session can be saved and restored or forked. `rollback` refuses a checkpoint made by a session of another engine; checkpoints and forks share KV pages copy-on-write, so later tokens of one branch never appear in another.
+- **Why it is secure now:** cross-model grafting fails closed (CWE-664); copy-on-write pages keep branches' contents apart (CWE-200), the same mechanism the prefix cache already relies on.
+- **Verification:** `tests/cube_rollback.rs` (rollback, fork isolation, cross-model refusal); [`2026-12-01_105504Z_runtime-cube_95c6738`](../HistoryTest/runs/2026-12-01_105504Z_runtime-cube_95c6738/RUN.md) (1043 passed, 0 failed).
+
 ## 2026-12-01 — Predicted-neuron FFN modes with bounded predictor memory (NNS-5)
 - **Type:** hardening (new code designed fail-closed)
 - **CVE / CWE / advisory:** none; CWE-400, CWE-190, CWE-125, CWE-362, CWE-20
