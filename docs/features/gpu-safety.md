@@ -88,7 +88,9 @@ No new dependency: `wgpu` 0.20 (already used; `default-features = false`, `wgsl`
 - A timeout on the CPU side cannot cancel a job already on the GPU; GS-3 keeps every job short so that never matters
   in practice.
 - Some drivers may still flicker when a new device is created; the confirmation says so.
-- Not yet re-verified on the owner's Windows PC at the time of writing (see Test evidence).
+- Re-verified on the owner's Windows PC on 2026-12-01 (see Test evidence): no display-driver events. One older adapter
+  (an RX 580) fails the strict parity check and is therefore never offered for the benchmark; the cause is not
+  investigated yet.
 
 ## 7. Troubleshooting
 
@@ -104,4 +106,4 @@ No new dependency: `wgpu` 0.20 (already used; `default-features = false`, `wgsl`
 - [`2026-12-01_105316Z_gpu-safety_9fd5094`](../../HistoryTest/runs/2026-12-01_105316Z_gpu-safety_9fd5094/RUN.md): kernels 44 + 2, runtime GPU unit tests, desktop task routes (listing runs no kernel, 428 without confirmation), runtime integration 60 passed; the shell part failed to compile (action table sizes).
 - [`2026-12-01_105825Z_gpu-safety_586aa5d`](../../HistoryTest/runs/2026-12-01_105825Z_gpu-safety_586aa5d/RUN.md): shell core re-run after the fix, 172 + 13 passed.
 - [`2026-12-01_145226Z_desktop-e2e_aaa1e45`](../../HistoryTest/runs/2026-12-01_145226Z_desktop-e2e_aaa1e45/RUN.md): cloud real-window click-through on the GPU-safe code, 14 of 14 (GPU check: listing ran no kernel, the test ran only after the confirmation).
-- The Windows PC click-through result is linked from the CHANGELOG entry.
+- [`2026-12-01_152501Z_desktop-e2e_90c2060`](../../HistoryTest/runs/2026-12-01_152501Z_desktop-e2e_90c2060/RUN.md): Windows PC click-through on the A: drive, 15 of 15. Test GPUs ran only after the confirmation, the RX 7900 XT passed and its benchmark matched the CPU; the System event log showed no display-driver resets.

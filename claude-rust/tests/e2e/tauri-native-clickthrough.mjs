@@ -851,7 +851,7 @@ await check("Runtime › GPU: List GPUs runs nothing on them; Test GPUs needs th
   const bench = await waitTaskDone("GPU benchmark", 1_800_000);
   await wd.screenshot("27-gpu-bench.png");
   expect(/Same answer on CPU and GPU/.test(bench), "the CPU and GPU answers differ");
-  return { check: result, adapters: adapters.length, cpu: (bench.match(/CPU\s+([^\n]+)/) ?? [])[1], gpu: (bench.match(/With GPU matrix\s+([^\n]+)/) ?? [])[1] };
+  return { check: result, adapters: adapters.length, cpu: (bench.match(/(?:^|\n)CPU\s+(\d[^\n]*)/) ?? [])[1], gpu: (bench.match(/With GPU matrix\s+([^\n]+)/) ?? [])[1] };
 });
 
 await check("Updates (.nxu): a LoRA adapter is signed (confirmed), packed to .nxz and unpacked back to the same bytes", async () => {
@@ -902,13 +902,19 @@ async function studioClip(kind, label, button, promptValue, shot) {
   if (kind === "music") await setField("#studio-music-seconds", "4");
   await setField(`#studio-${kind}-seed`, "7");
   await wd.click(`//button[contains(concat(' ',@class,' '),' primary ') and normalize-space()='${button}']`);
-  const t = await waitTaskDone(label, 2_400_000);
+  await waitTaskDone(label, 2_400_000);
   await wd.screenshot(shot);
+  // Read only this kind's card: both Studio cards are on one page, so the page text would hold the music card's
+  // result while the speech check runs (PC run 2026-12-01 recorded the music detail for speech).
+  const t = await wd.exec(`return document.getElementById("studio-${kind}-prompt").closest("section.card").innerText;`);
   expect(/AI-generated/.test(t), "no AI-generated label");
   const secs = Number((t.match(/([\d.]+) s received/) ?? [])[1] ?? 0);
   expect(secs > 0, "no audio received");
   expect(/SHA-256/.test(t), "no stored output record (SHA-256)");
-  return { seconds: secs, firstAudio: (t.match(/First audio after\s+([^\n]+)/) ?? [])[1] ?? "", model: (t.match(/Model\s+([^\n]+)/) ?? [])[1] ?? "" };
+  const model = ((t.match(/Model\s+([^\n]+)/) ?? [])[1] ?? "").trim();
+  const want = kind === "music" ? "musicgen-small" : "parler-tts-tiny";
+  expect(model.includes(want), `the ${kind} card reports model "${model}", expected ${want}`);
+  return { seconds: secs, firstAudio: (t.match(/First audio after\s+([^\n]+)/) ?? [])[1] ?? "", model };
 }
 
 await check("Studio: music (MusicGen small) streams from the native runtime, labelled AI-generated and stored", async () => {
