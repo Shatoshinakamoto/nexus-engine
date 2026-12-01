@@ -158,6 +158,8 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-01 06:52:10 | swarm | `3cf2674` | pass | [SWM-1 fuzz_stun: STUN codec + responder, 300 s libFuzzer](runs/2026-12-01_065210Z_swarm_3cf2674/RUN.md) |
+| 2026-12-01 06:51:34 | runtime-nns | `3f9161d` | pass | [NNS-3 tests: expert mass parsing, trimming, synthetic MoE](runs/2026-12-01_065134Z_runtime-nns_3f9161d/RUN.md) |
+| 2026-12-01 06:51:34 | runtime-nns-moe-real | `3f9161d` | partial | [NNS-3: expert mass on Granite 4.0 H Tiny (Q8_0), with the NNS-2 gate rows repeated](runs/2026-12-01_065134Z_runtime-nns-moe-real_3f9161d/RUN.md) |
 | 2026-12-01 06:43:34 | swarm | `3cf2674` | pass | [SWM-1 on the owner's PC: nexus-swarm tests and real public STUN probe](runs/2026-12-01_064334Z_swarm_3cf2674/RUN.md) |
 | 2026-12-01 06:37:55 | swarm | `b6f3af3` | fail | [SWM-1 real public STUN probe from the cloud container](runs/2026-12-01_063755Z_swarm_b6f3af3/RUN.md) |
 | 2026-12-01 06:37:47 | swarm | `b6f3af3` | pass | [SWM-1 NEXUS STUN codec, client and responder: unit + loopback integration tests](runs/2026-12-01_063747Z_swarm_b6f3af3/RUN.md) |

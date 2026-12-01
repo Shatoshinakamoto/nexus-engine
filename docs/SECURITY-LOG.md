@@ -11,6 +11,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** input validation and bounded work (NIST SI-10, SC-5), anti-reflection limits (CWE-406), SSRF guard (NIST SC-7, CWE-918), unpredictable ids (SC-13 CSPRNG via `ring`). No new dependency.
 - **Verification:** `cargo test -p nexus-swarm` 20 of 20 in [`2026-12-01_063747Z_swarm_b6f3af3`](../HistoryTest/runs/2026-12-01_063747Z_swarm_b6f3af3/RUN.md); owner's PC run [`2026-12-01_064334Z_swarm_3cf2674`](../HistoryTest/runs/2026-12-01_064334Z_swarm_3cf2674/RUN.md) (20 of 20, real STUN 3 of 3); `fuzz_stun` 300 s, 42.2 million inputs, clean [`2026-12-01_065210Z_swarm_3cf2674`](../HistoryTest/runs/2026-12-01_065210Z_swarm_3cf2674/RUN.md). The PC run found the probe printing the public /24; fixed to keep only the port (CWE-532).
 
+## 2026-12-01 — Expert-mass setting validated and off by default (NNS-3)
+- **Type:** hardening (new setting designed fail-safe)
+- **CVE / CWE / advisory:** none; CWE-20
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/neuro_gate.rs` (`parse_expert_mass`, `trim_experts`), `engine.rs` (`set_expert_mass`, `run_sparse_moe_block`)
+- **What changed:** the new expert-mass setting accepts only `off` or `mass=<f>` with a finite `f` in 0.5..1 (32-character limit); `set_expert_mass` refuses anything else and keeps the previous value; a bad `NEXUS_NNS_EXPERTS` leaves it off with one warning. At least one expert always runs. Changing it clears the prefix and text-embedding caches so no state from another setting is reused.
+- **Why it is secure now:** input validation (NIST SI-10), secure defaults (NNS-SR-1, NNS-SR-2).
+- **Verification:** [`2026-12-01_065134Z_runtime-nns_3f9161d`](../HistoryTest/runs/2026-12-01_065134Z_runtime-nns_3f9161d/RUN.md).
+
 ## 2026-12-01 — `.nxn` auto-loading and a cap on sparse weight copies (NNS-6, NNS-2)
 - **Type:** hardening (new input path designed fail-closed; resource cap)
 - **CVE / CWE / advisory:** none; CWE-345, CWE-20, CWE-400, CWE-532

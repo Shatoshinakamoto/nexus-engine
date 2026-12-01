@@ -1,4 +1,4 @@
-# Neuro-Synaptic activation gate (`NNS-0`, `NNS-1`, `NNS-1b` to `NNS-1e`, `NNS-2`)
+# Neuro-Synaptic activation gate (`NNS-0`, `NNS-1`, `NNS-1b` to `NNS-1e`, `NNS-2`, `NNS-3`)
 
 ## 1. Overview
 
@@ -124,6 +124,9 @@ No new third-party dependencies. Uses `nexus-ternary-kernels` and `nexus-ollama`
   `sdown`, `ekeep` and profile keeps; the block modes `keep=` / `tau=` stay dense-only). Attention projections and
   batched prefill are not gated. On Granite 4.0 H Tiny the MoE gate costs +2 to +6 % perplexity but gives almost no
   speed-up and holds about 5 GiB of sparse copies (plan section 7.8).
+- Adaptive expert count (`NNS-3`, `NEXUS_NNS_EXPERTS=mass=<0.5..1>`, separate from `NEXUS_NNS_GATE`): skips the
+  weakest routed experts of each token. On Granite 4.0 H Tiny `mass=0.8` skips a quarter of the experts for +5.8 %
+  perplexity; `mass=0.7` skips 39 % for +11.7 % and about 10 % speed (plan section 7.9). Off by default.
 - The sparse copies of all projections are capped at 6 GiB per engine (CWE-400); projections past the cap run the
   dense kernel on the sparsified input (same output, no speed-up). `NexusEngine::input_major_bytes()` reports the use.
 - Measured on one small model so far; larger models may tolerate more sparsity and must be measured before a level is
@@ -157,4 +160,5 @@ No new third-party dependencies. Uses `nexus-ternary-kernels` and `nexus-ollama`
   [`2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-3`](../../HistoryTest/runs/2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-3/RUN.md). Plan section 7.6.
 - `NNS-1e` corpus distillation, stopped at 112.5k tokens: [`2026-12-01_061444Z_runtime-nns-recover-real_57c1a4d`](../../HistoryTest/runs/2026-12-01_061444Z_runtime-nns-recover-real_57c1a4d/RUN.md). `NNS-2` on Granite 4.0 H Tiny:
   [`2026-12-01_062424Z_runtime-nns-moe-real_57c1a4d`](../../HistoryTest/runs/2026-12-01_062424Z_runtime-nns-moe-real_57c1a4d/RUN.md); synthetic MoE, auto-load and recovery tests, 21 passed: [`2026-12-01_062424Z_runtime-nns_57c1a4d`](../../HistoryTest/runs/2026-12-01_062424Z_runtime-nns_57c1a4d/RUN.md).
+- `NNS-3` expert mass on Granite 4.0 H Tiny: [`2026-12-01_065134Z_runtime-nns-moe-real_3f9161d`](../../HistoryTest/runs/2026-12-01_065134Z_runtime-nns-moe-real_3f9161d/RUN.md); tests: [`2026-12-01_065134Z_runtime-nns_3f9161d`](../../HistoryTest/runs/2026-12-01_065134Z_runtime-nns_3f9161d/RUN.md).
 - `NNS-1c` unit and synthetic tests on the merge head, 23 passed: [`2026-12-01_004410Z_runtime_e4a68cf`](../../HistoryTest/runs/2026-12-01_004410Z_runtime_e4a68cf/RUN.md).

@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "50aab40312dcabd2e9cfc6c45705bb2982b9bcf3eb7077e54b51ff54fc7ef697",
+   "size": 2487
+  },
+  "command.txt": {
+   "sha256": "44f561ea3e553e429d1d83d2db0e2f137e076deb9bfaf0c6907decd0174fb99b",
+   "size": 132
+  },
+  "environment.md": {
+   "sha256": "6a30286e462796047d0ac1feabddaac68fddc0dbd825b576d5950050abe9e9e1",
+   "size": 210
+  },
+  "logs/moe2.log": {
+   "sha256": "cba937095e14566b9cf899a1b05601357a8bfc3d9f360edaf0bc18eaf442c2bd",
+   "size": 1920
+  },
+  "logs/output.log": {
+   "sha256": "1150521aa7239a0b69b3821750aedc1f68ed8ca09791118ed052f0bb77479499",
+   "size": 54
+  },
+  "results/moe2.json": {
+   "sha256": "3d431188011da14bb8795f64c6ea65d49a279f588a940a2adc2188179fb304f2",
+   "size": 1044
+  },
+  "results/summary.txt": {
+   "sha256": "b1cdfa2853307bb36468b3f576c02e672bd4e89ba22d9092130b39f63d9b291a",
+   "size": 271
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f45181d6d466048f3400440cb8e87382d63fb916a829c73e17b878aa66a1aae2",
+  "run_id": "2026-12-01_063201Z_runtime-nns_3d8a5d9"
+ },
+ "run": {
+  "area": "runtime-nns-moe-real",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "3f9161d9",
+  "count_unit": "",
+  "date_utc": "2026-12-01T06:51:34Z",
+  "dirty": false,
+  "duration_s": 0.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_065134Z_runtime-nns-moe-real_3f9161d",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NNS-3",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-3: expert mass on Granite 4.0 H Tiny (Q8_0), with the NNS-2 gate rows repeated",
+  "verdict": "partial",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

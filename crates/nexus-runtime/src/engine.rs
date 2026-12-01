@@ -538,6 +538,8 @@ pub struct NexusEngine {
     nns_gate: std::sync::RwLock<crate::neuro_gate::ActivationGate>,
     /// Input-major Q8_0 copies of FFN projections, built on first use by the `sdown` / `sffn` modes (`NNS-1b`).
     nns_input_major: std::sync::Mutex<HashMap<String, std::sync::Arc<crate::neuro_gate::InputMajorQ8>>>,
+    /// NNS-3 expert mass (`None` = every routed expert runs, the default). See [`crate::neuro_gate::trim_experts`].
+    nns_expert_mass: std::sync::RwLock<Option<f32>>,
     /// Bytes held by `nns_input_major`, kept under [`crate::neuro_gate::MAX_INPUT_MAJOR_CACHE_BYTES`] (NNS-2).
     nns_input_major_bytes: std::sync::atomic::AtomicUsize,
     /// Calibrated per-layer keep fractions used by `GateMode::Profile` (`NNS-1c`).
@@ -921,6 +923,7 @@ impl NexusEngine {
             nns_gate: std::sync::RwLock::new(crate::neuro_gate::ActivationGate::from_env()),
             nns_input_major: std::sync::Mutex::new(HashMap::new()),
             nns_input_major_bytes: std::sync::atomic::AtomicUsize::new(0),
+            nns_expert_mass: std::sync::RwLock::new(crate::neuro_gate::expert_mass_from_env()),
             nns_profile: std::sync::RwLock::new(None),
             nns_calib: std::sync::Mutex::new(HashMap::new()),
             reuse_images: crate::reuse_cache::ExactCache::new(
@@ -1118,6 +1121,32 @@ impl NexusEngine {
             .map_err(|r| RuntimeError::Security(r.code().to_string()))?;
         self.set_gate_profile(Some(p.gate.clone()));
         Ok(p)
+    }
+
+    /// Sets the NNS-3 expert mass: `None` runs every routed expert (default); `Some(m)` keeps the strongest routed
+    /// experts holding `m` of the router weight on each token. Clears the prefix and text-embedding caches, which
+    /// depend on it.
+    ///
+    /// # Errors
+    /// `m` outside [`crate::neuro_gate::MIN_EXPERT_MASS`]..=1 or not finite (NNS-SR-2, CWE-20).
+    pub fn set_expert_mass(&self, mass: Option<f32>) -> Result<()> {
+        if let Some(m) = mass {
+            if !(m.is_finite() && (crate::neuro_gate::MIN_EXPERT_MASS..=1.0).contains(&m)) {
+                return Err(RuntimeError::InvalidInput("expert mass must be between 0.5 and 1".into()));
+            }
+        }
+        *self.nns_expert_mass.write().unwrap_or_else(|e| e.into_inner()) = mass;
+        if let Ok(mut c) = self.prefix_cache.lock() {
+            c.clear();
+        }
+        // NNS-4: cached text embeddings were computed with the previous expert set.
+        self.reuse_texts.clear();
+        Ok(())
+    }
+
+    /// The current NNS-3 expert mass (`None` = off).
+    pub fn expert_mass(&self) -> Option<f32> {
+        *self.nns_expert_mass.read().unwrap_or_else(|e| e.into_inner())
     }
 
     /// The installed calibrated gate profile, if any (NNS-1c / NNS-6); a copy, so callers cannot change it in place.
@@ -2857,7 +2886,11 @@ impl NexusEngine {
         self.linear(router_name, norm_buf, &mut router_logits, state)?;
         self.add_bias(layer, "router_bias", &mut router_logits)?;
 
-        let selected = self.route_experts(layer, &router_logits, top_k)?;
+        let mut selected = self.route_experts(layer, &router_logits, top_k)?;
+        // NNS-3: optionally skip the weakest routed experts of this token (off by default).
+        if let Some(mass) = self.expert_mass() {
+            crate::neuro_gate::trim_experts(&mut selected, mass);
+        }
         let evaluated = selected.len() as u64;
         let skipped = (num_experts.saturating_sub(selected.len())) as u64;
         state.experts_evaluated = state.experts_evaluated.saturating_add(evaluated);

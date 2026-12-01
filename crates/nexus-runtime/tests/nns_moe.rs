@@ -6,7 +6,9 @@
 //            - gate off: logits are bit-identical before and after a gated run (NNS-D3, nothing left behind);
 //            - `sffn` and `sdown` change the logits of an MoE model by a bounded amount (the experts are gated);
 //            - with separate expert tensors the gate builds input-major copies for the experts it ran;
-//            - the copies stay under the engine-wide byte cap.
+//            - the copies stay under the engine-wide byte cap;
+//            - NNS-3 expert mass: off by default, `mass=1` is bit-identical, lower mass runs fewer experts and out-of-range
+//              values are refused.
 //          With `NEXUS_NNS_MOE_MODEL` set to a real MoE `.nexus`, `real_moe_model_gate_table` prints perplexity and
 //          milliseconds per token for off and several `sffn` / `sdown` levels (`NNS_MOE` JSON line, plan section 7.7).
 // Trust boundaries: synthetic model files written to a per-test temporary folder; an optional local model file.
@@ -91,6 +93,38 @@ fn sffn_and_sdown_gate_packed_moe_experts() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
+#[test]
+fn expert_mass_runs_fewer_experts_and_full_mass_changes_nothing() {
+    let dir = tmp("mass");
+    let (src, out) = (dir.join("src"), dir.join("m.nexus"));
+    std::fs::create_dir_all(&src).unwrap();
+    build_synthetic_moe_safetensors(&src).unwrap();
+    compile_safetensors(&src, &out, &opts()).unwrap();
+    let engine = NexusEngine::load(&out, Some(512)).unwrap();
+    assert_eq!(engine.expert_mass(), None, "off by default");
+    let count = |engine: &NexusEngine| {
+        let mut st = engine.new_state().unwrap();
+        let l: Vec<Vec<f32>> = IDS.iter().enumerate().map(|(p, &t)| engine.forward_token(t, p, &mut st).unwrap()).collect();
+        (l, st.experts_evaluated)
+    };
+    let (dense, n_all) = count(&engine);
+    engine.set_expert_mass(Some(1.0)).unwrap();
+    assert_eq!(count(&engine), (dense.clone(), n_all), "mass=1 is bit-identical");
+    engine.set_expert_mass(Some(0.5)).unwrap();
+    let (fewer, n_few) = count(&engine);
+    eprintln!("experts evaluated: all {n_all}, mass 0.5 {n_few}; rel diff {:.4}", rel_diff(&dense, &fewer));
+    assert!(n_few < n_all, "lower mass skips experts");
+    assert!(fewer.iter().flatten().all(|v| v.is_finite()));
+    // SECURITY: out-of-range values are refused and leave the setting unchanged (NNS-SR-2).
+    for bad in [0.4f32, 1.5, f32::NAN] {
+        assert!(engine.set_expert_mass(Some(bad)).is_err());
+    }
+    assert_eq!(engine.expert_mass(), Some(0.5));
+    engine.set_expert_mass(None).unwrap();
+    assert_eq!(count(&engine), (dense, n_all), "off again restores the full output");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 /// Held-out English passage for the real-model table (same text as `tests/nns_recover.rs`, first passage).
 const PASSAGE: &str = "The library opened at nine every morning, and the first visitors were usually students who \
 needed a quiet place to work before their classes began. On the ground floor there were long wooden tables, a row \
@@ -135,5 +169,28 @@ fn real_moe_model_gate_table() {
             "copies_mib": engine.input_major_bytes() >> 20}));
     }
     engine.set_activation_gate(ActivationGate::default());
+    // NNS-3: expert mass levels with the gate off; experts per token from the state counters.
+    for mass in [0.95f32, 0.9, 0.8, 0.7] {
+        engine.set_expert_mass(Some(mass)).unwrap();
+        let mut st = engine.new_state().unwrap();
+        let t = Instant::now();
+        let mut nll = 0.0f64;
+        for (p, &tok) in ids.iter().enumerate() {
+            let l = engine.forward_token(tok, p, &mut st).unwrap();
+            if let Some(&next) = ids.get(p + 1) {
+                let m = l.iter().cloned().fold(f32::NEG_INFINITY, f32::max);
+                let lse = m as f64 + l.iter().map(|v| ((v - m) as f64).exp()).sum::<f64>().ln();
+                nll += lse - l[next as usize] as f64;
+            }
+        }
+        let ms = t.elapsed().as_secs_f64() * 1000.0 / ids.len() as f64;
+        let p = (nll / (ids.len() - 1) as f64).exp();
+        let share = st.experts_evaluated as f64 / (st.experts_evaluated + st.experts_skipped).max(1) as f64;
+        let label = format!("mass={mass}");
+        eprintln!("{label:>10}: ppl {p:.3}  {ms:.1} ms/token  experts run {:.1} %", 100.0 * share);
+        rows.push(serde_json::json!({"setting": label, "ppl": p, "ms_per_token": ms, "experts_evaluated": st.experts_evaluated,
+            "experts_skipped": st.experts_skipped}));
+    }
+    engine.set_expert_mass(None).unwrap();
     println!("NNS_MOE {}", serde_json::json!({"tokens": ids.len(), "rows": rows}));
 }

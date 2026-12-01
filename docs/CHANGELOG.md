@@ -25,6 +25,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 - `stun_probe` printed the public /24 of the tester's address; it now keeps only the port (`addr::redact_for_log`, CWE-532).
 
+## 2026-12-01 - Adaptive expert count for MoE models (NNS-3)
+
+### Added
+- `NEXUS_NNS_EXPERTS=mass=<f>` and `NexusEngine::set_expert_mass` / `expert_mass`: keep the strongest routed experts until they hold `f` of the router weight; off by default, `mass=1` bit-identical. `neuro_gate::parse_expert_mass`, `trim_experts`, `MIN_EXPERT_MASS`.
+- Tests in `tests/nns_moe.rs` and `neuro_gate` unit tests.
+
+### Evidence
+- Granite 4.0 H Tiny: `mass=0.8` skips 25 % of experts for +5.8 % perplexity; `mass=0.7` skips 39 % for +11.7 % and about 10 % speed [`2026-12-01_065134Z_runtime-nns-moe-real_3f9161d`](../HistoryTest/runs/2026-12-01_065134Z_runtime-nns-moe-real_3f9161d/RUN.md). Tests [`2026-12-01_065134Z_runtime-nns_3f9161d`](../HistoryTest/runs/2026-12-01_065134Z_runtime-nns_3f9161d/RUN.md).
+
 ## 2026-12-01 - Neuro-Synaptic gate in MoE experts, `.nxn` auto-loading, recovery at scale (NNS-2, NNS-6, NNS-1e)
 
 ### Added
