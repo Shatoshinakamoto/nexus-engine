@@ -436,6 +436,55 @@ async fn chat_requests_choose_a_library_adapter() {
             .unwrap()
             .to_string()
     };
+    // RCR-5 part 3: the Ollama-shaped routes take the same field.
+    let ollama = |path: &str, adapter: Option<&str>, stream: bool| {
+        let mut b = if path == "/api/chat" {
+            serde_json::json!({"model": "tiny", "messages": [{"role": "user", "content": "hello there"}]})
+        } else {
+            serde_json::json!({"model": "tiny", "prompt": "hello there"})
+        };
+        b["stream"] = serde_json::json!(stream);
+        b["options"] = serde_json::json!({"num_predict": 12, "temperature": 0.0});
+        if let Some(a) = adapter {
+            b["nexus_adapter"] = serde_json::json!(a);
+        }
+        let c = c.clone();
+        let url = format!("{base}{path}");
+        let chat_route = path == "/api/chat";
+        async move {
+            let r = c.post(url).json(&b).send().await.unwrap();
+            let st = r.status().as_u16();
+            let body = r.text().await.unwrap();
+            // Non-streamed: one JSON object; streamed: NDJSON lines whose pieces are concatenated.
+            let mut out = String::new();
+            for line in body.lines().filter(|l| !l.trim().is_empty()) {
+                let v: serde_json::Value = serde_json::from_str(line).unwrap_or_default();
+                let piece = if chat_route {
+                    &v["message"]["content"]
+                } else {
+                    &v["response"]
+                };
+                out.push_str(piece.as_str().unwrap_or(""));
+            }
+            (st, out)
+        }
+    };
+    let mut api_with = Vec::new();
+    let mut api_without = Vec::new();
+    for path in ["/api/chat", "/api/generate"] {
+        let (st, w) = ollama(path, Some(&id), false).await;
+        assert_eq!(st, 200, "{path}");
+        let (st, ws) = ollama(path, Some(&id), true).await;
+        assert_eq!(st, 200, "{path} streamed");
+        assert_eq!(ws, w, "{path}: streamed and non-streamed answers differ");
+        let (_, wo) = ollama(path, None, false).await;
+        assert_ne!(w, wo, "{path}: the adapter did not change the answer");
+        let (st, _) = ollama(path, Some(&"0".repeat(64)), false).await;
+        assert_eq!(st, 400, "{path}: unknown adapter");
+        api_with.push(w);
+        api_without.push(wo);
+    }
+
     let (st, a) = post("/v1/chat/completions", chat(Some(&id))).await;
     assert_eq!(st, 200, "{a}");
     let (_, plain) = post("/v1/chat/completions", chat(None)).await;
@@ -453,6 +502,13 @@ async fn chat_requests_choose_a_library_adapter() {
     assert_eq!(st, 200);
     let (_, wide) = post("/v1/chat/completions", chat(None)).await;
     assert_eq!(text(&wide), text(&a));
+    for (i, path) in ["/api/chat", "/api/generate"].into_iter().enumerate() {
+        let (_, w) = ollama(path, None, false).await;
+        assert_eq!(
+            w, api_with[i],
+            "{path}: per-request adapter differs from engine-wide install"
+        );
+    }
     let (st, _) = post("/v1/nexus/adapters", serde_json::json!({"model": "tiny"})).await;
     assert_eq!(st, 200);
     let (_, plain2) = post("/v1/chat/completions", chat(None)).await;
@@ -461,6 +517,13 @@ async fn chat_requests_choose_a_library_adapter() {
         text(&plain),
         "a per-request adapter leaked into a later request"
     );
+    for (i, path) in ["/api/chat", "/api/generate"].into_iter().enumerate() {
+        let (_, w) = ollama(path, None, false).await;
+        assert_eq!(
+            w, api_without[i],
+            "{path}: adapter leaked into a later request"
+        );
+    }
 
     // Unknown and removed ids are refused, never ignored.
     let (st, _) = post("/v1/chat/completions", chat(Some(&"0".repeat(64)))).await;
@@ -474,4 +537,56 @@ async fn chat_requests_choose_a_library_adapter() {
     assert_eq!(r["ok"], true);
     let (st, _) = post("/v1/chat/completions", chat(Some(&id))).await;
     assert_eq!(st, 400);
+}
+
+/// RCR-5 part 3: a DeepSeek MLA session with a verified (digest-carrying) adapter reuses one merged `kv_b_proj`
+/// per adapter instead of re-merging it every token; the answer equals the uncached merge, and the merges leave
+/// the cache when the adapter leaves the library.
+#[test]
+fn mla_session_adapter_merge_is_cached_per_digest() {
+    let dir = scratch("mla_cache");
+    let (_, path) = models(&dir.0).remove(1);
+    let engine = NexusEngine::load(&path, Some(512)).unwrap();
+    let prompt: Vec<u32> = vec![3, 17, 42, 9];
+    let uncached = adapter(&engine, 11);
+    assert!(uncached.update_id.is_none());
+    let want = run(engine
+        .begin_session_with_adapter(
+            prompt.clone(),
+            &params(8),
+            SpecOptions::off(),
+            uncached.clone(),
+        )
+        .unwrap());
+    assert_eq!(
+        engine.session_adapter_cache_bytes(),
+        0,
+        "an adapter without a digest is never cached"
+    );
+    let mut ov = (*uncached).clone();
+    let id = "ab".repeat(32);
+    ov.update_id = Some(id.clone());
+    let cached = Arc::new(ov.clone());
+    for _ in 0..2 {
+        let got = run(engine
+            .begin_session_with_adapter(
+                prompt.clone(),
+                &params(8),
+                SpecOptions::off(),
+                cached.clone(),
+            )
+            .unwrap());
+        assert_eq!(got, want, "cached merge changes the answer");
+    }
+    assert!(
+        engine.session_adapter_cache_bytes() > 0,
+        "merge was not cached"
+    );
+    assert_eq!(engine.register_library_adapter(ov).unwrap(), id);
+    assert!(engine.remove_library_adapter(&id));
+    assert_eq!(
+        engine.session_adapter_cache_bytes(),
+        0,
+        "removed adapter's merges stayed cached"
+    );
 }

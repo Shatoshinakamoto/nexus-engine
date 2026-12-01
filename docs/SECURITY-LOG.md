@@ -11,6 +11,14 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** bounded resources (NIST SC-5, CWE-400, CWE-190), bounds checks (CWE-125), off by default (`NNS-SR-1`), strict setting grammar (`NNS-SR-2`, CWE-20).
 - **Verification:** `neuro_predictor` unit tests and `tests/nns_gate.rs` (`pred=1` stays close to dense, off restores dense bit for bit, bad values refused); see the PR's test archive.
 
+## 2026-12-01 — Per-request adapters on Ollama routes; bounded MLA merge cache (RCR-5 part 3)
+- **Type:** hardening (new input field with the existing controls)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-204, CWE-400, CWE-668
+- **Severity:** not applicable
+- **Affected:** `crates/nexus-runtime/src/server.rs` (`/api/chat`, `/api/generate`, `resolve_request_adapter`), `engine.rs` (`mla_kv_b`), `serving.rs` (`remove_library_adapter`)
+- **What changed:** both Ollama routes accept `nexus_adapter`; one shared resolver refuses ids not in the library with a fixed message (no library contents disclosed). The adapter is scoped to the request's blocking task (`RequestAdapterGuard`), so it cannot leak into another request. Merged MLA matrices are cached only for adapters carrying a verified `.nxu` digest, under a byte budget, and are dropped when the adapter leaves the library.
+- **Why it is secure now:** only verified updates can be named (CWE-20); uniform refusal (CWE-204); scoped per request, tested no leak (CWE-668); bounded cache (CWE-400); content-addressed keys mean a cached merge always matches its adapter.
+- **Verification:** `cube_adapters` `chat_requests_choose_a_library_adapter` (Ollama routes, streamed and not, unknown ids, no leak) and `mla_session_adapter_merge_is_cached_per_digest`; [`2026-12-01_104002Z_runtime-cube_480e787`](../HistoryTest/runs/2026-12-01_104002Z_runtime-cube_480e787/RUN.md) (1035 passed, 0 failed).
 
 ## 2026-12-01 — Desktop click-through harness and capped injection announcements (MPI-12)
 - **Type:** hardening + accepted risk (test-only harness)
