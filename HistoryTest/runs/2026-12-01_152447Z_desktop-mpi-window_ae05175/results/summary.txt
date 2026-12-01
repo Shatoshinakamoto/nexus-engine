@@ -1,0 +1,11 @@
+id: 2026-12-01_152447Z_desktop-mpi-window_ae05175
+verdict: pass
+verdict_reason: not recorded
+passed: 3
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: ae05175980e2548046e8b39697e2402195bd7969
+machine: pc

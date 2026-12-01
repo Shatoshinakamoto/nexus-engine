@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cf7ef69b05d53c836455984606ef8e5af9c792498e9fd1dd55ae9a848f5f2138",
+   "size": 1590
+  },
+  "command.txt": {
+   "sha256": "881dce63d6e526bbee061d27101827f6d98eca0fc39c0f9f0510228008417c38",
+   "size": 120
+  },
+  "environment.md": {
+   "sha256": "fc8389a5e3e80653cab7687dda85d3294d4ae3f0962f4285e40dfd56b3ef664b",
+   "size": 210
+  },
+  "logs/output.log": {
+   "sha256": "ab2a47502deeff2b4a3b2b883b5d9a9ef3681a93d7c5c79915afa2d34749b530",
+   "size": 13070
+  },
+  "results/summary.txt": {
+   "sha256": "152646a770241329d96f49f5283bd526643bf71fef381e56bd98c1644479966a",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0ba47d21352ede7d88a00cabdceb776d30c22db3649843e6c5856ffc10a6f83e",
+  "run_id": "2026-12-01_153919Z_proxy-mpi-undo_e1964e5"
+ },
+ "run": {
+  "area": "claude-rust-mpi-undo",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "e1964e535f79c61f8536301ccebd7db1420c521a",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T15:39:22Z",
+  "dirty": false,
+  "duration_s": 4.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_153922Z_claude-rust-mpi-undo_e1964e5",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 186,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "mid-prompt injection thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-rust-core tests with chat.undo and rollback events",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

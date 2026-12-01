@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b6765e818c47351a89ec43608e62f1680e1df6037004453d020818b7d1fb52ae",
+   "size": 1949
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "1ef7494ead398e7d15c92ae20ad291a3f3aeec82a963e64bf60a59743a84bd41",
+   "size": 139
+  },
+  "results/summary.txt": {
+   "sha256": "3c3a96cad0af8f89ddcf5fa93480edcc6f877b132fbb29d20991820f818b2855",
+   "size": 365
+  },
+  "results/tap.txt": {
+   "sha256": "a4208702c6ac7f15428a770904d27a89cc4f4b506e41dda5bac10ab66728a8e5",
+   "size": 126
+  }
+ },
+ "previous": {
+  "manifest_sha256": "92c51e664b1f704fe39dd6abee1ec1fd671ffad91130289e566efa47d5a42c2e",
+  "run_id": "2026-12-01_151252Z_proxy-mpi-ready_b89eeab"
+ },
+ "run": {
+  "area": "desktop-mpi-window",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-01T15:19:40Z",
+  "commit": "ae05175980e2548046e8b39697e2402195bd7969",
+  "count_unit": "",
+  "date_utc": "2026-12-01T15:16:51Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_151651Z_desktop-mpi-window_ae05175",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 0,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "mid-prompt injection thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "MPI-12 real-window run 4 on Windows: blocked, the app under test did not start",
+  "verdict": "invalid",
+  "verdict_reason": "The app under test never started because another desktop instance held the single-instance lock; no product result."
+ },
+ "schema": 1
+}

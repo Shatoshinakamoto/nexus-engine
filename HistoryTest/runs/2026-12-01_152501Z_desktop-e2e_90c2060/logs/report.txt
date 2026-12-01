@@ -1,0 +1,46 @@
+NEXUS Desktop real-window click-through, Windows PC (A: drive), commit 90c2060 — as reported by the run on the PC.
+
+ok 1 - the app starts its real proxy and native runtime (no mock upstream, no Ollama)
+ok 2 - Convert: the detected model is queued and the GGUF converts to .nexus (the Windows folder dialog is not driven)
+ok 3 - Chat lists the converted .nexus model (served by the native runtime) and answers a typed message
+ok 4 - Train LoRA: a native training job runs to the end, the update is inspected and installed as the chat adapter
+ok 5 - Merge: two copies of the model merge (SLERP) through the confirmed fuse job
+ok 6 - Grow: the scan lists the model and a depth grow job writes a deeper model into the models folder
+ok 7 - Updates (.nxu): verify and inspect the trained update, combine three peers' updates from an inbox, use the result in chat
+ok 8 - Peer swarm: shows the opt-in consent, turns on through the native confirmation, the kill switch turns it off
+ok 9 - Big models: slice plan, a confirmed slice run with every check passing, a confirmed slice fuse of two copies
+ok 10 - Runtime > GPU: List GPUs runs nothing on them; Test GPUs needs the native confirmation; the benchmark runs when an adapter passed
+ok 11 - Updates (.nxu): a LoRA adapter is signed (confirmed), packed to .nxz and unpacked back to the same bytes
+ok 12 - Studio: music (MusicGen small) streams from the native runtime, labelled AI-generated and stored
+ok 13 - Studio: speech (Parler-TTS tiny) streams from the native runtime, labelled AI-generated and stored
+ok 14 - Add to answer: a message added while the reply streams is read by the native model (MPI-12)
+ok 15 - every main view opens without page errors
+# 15 passed, 0 failed
+# could not remove A:\nexus-tests\ct\nexus-native-ct-<random>
+Node exited 0 after 458 s.
+
+Step details (results.json, summarised):
+1 16.9 s proxy running, runtime running, gateway stopped, ollama stopped
+2 43.7 s converted qwen2.5-0.5b-instruct-q8_0-copy.gguf -> .nexus (q8_0)
+3 9.4 s reply "Paris is the capital of France." (3.1 s, 7 output tokens)
+4 38.6 s loss 1.0336 -> 0.0001; adapter reply "Item 3 is blue."
+5 24.3 s merge job completed
+6 15.0 s depth grow 0.63B -> 0.66B parameters, 26 layers
+7 25.3 s combined 3 of 4 updates; reply "Item 5 is blue."
+8 6.8 s Swarm on -> Swarm killed, saved enabled false
+9 16.1 s 30 slices (largest 64 MB); 0.82 / 0.84 GiB/s; fused similarity 1.0000 / 1.0000
+10 14.7 s GPU check done in 2.8 s; adapter 0 AMD Radeon RX 7900 XT (Vulkan, discrete) passed; adapter 1 AMD Radeon RX 580 2048SP (Vulkan, discrete) failed parity (no reason shown); overall "failed". Benchmark on adapter 0, output.weight 151936x896, 8 tokens: same answer on CPU and GPU; CPU 12.55 tokens/s (first token 93 ms), with GPU matrix 7.34 tokens/s (first token 555 ms).
+11 7.1 s signed 7406192 bytes, packed 6658752 bytes, unpacked identical
+12 101.1 s 8 s of audio, first audio 5943 ms, musicgen-small
+13 19.9 s passed; detail recorded the music card's values (test bug, fixed after this run: the check now reads only its own card)
+14 4.9 s added message read live; reply ended "BANANA"
+15 32.7 s every main view opened, no page errors
+
+Display safety (owner rule 2026-12-01): the warning "One of these GPUs may be drawing your screen" was shown; Test GPUs ran only after the native confirmation. The Windows System event log was watched for the whole run (Display 4101, dxgkrnl, amdkmdag, LiveKernel events): none. Screenshots rendered normally; no stall. Nobody watched the physical monitor.
+
+Test-script notes found in this run (fixed in the following commit): the GPU detail "cpu" regex matched "Same answer on CPU and GPU"; the speech detail read the music card.
+Model: the existing A:\nexus-tests\models\qwen2.5-0.5b-instruct-q8_0.gguf was used (nothing downloaded).
+
+Versions: node v24.21.0, rustc 1.99.1, Windows 11 Pro 10.0.26300.9974, WebView2 158.0.4370.45.
+Timings: worktree 10 s; runtime+proxy build 177 s; peer_updates 103 s; npm ci 3 s (0 vulnerabilities); npm run build 5 s; claude-rust release build 292 s; click-through 458 s.
+Outputs kept on the PC: A:\nexus-tests\ct-out-90c2060 (results.json, summary.txt, driver.log, 50 screenshots). The worktree was removed afterwards.

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1e5887c8409a643d7fac42308b4133c33e036eff34317d4dddb8aeff3065149c",
+   "size": 1743
+  },
+  "command.txt": {
+   "sha256": "d6f6724c427dd8fb2f2e54f567d6fc635a0c73416c7e7509f0c7366d568f9e53",
+   "size": 329
+  },
+  "environment.md": {
+   "sha256": "42e5c48aa7c6c846bcb2d149815f23e61e79e88554845f89d46633d92a5d7a2d",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "b1f7bab371157ab9dfae902350aeefcd2fb398b62f55c3bb28a26772e952bdf9",
+   "size": 956
+  },
+  "results/summary.txt": {
+   "sha256": "dd31abadd3f7e9118e281e4f7960fd9bc9811b23d26493535d32ccf45c595feb",
+   "size": 292
+  }
+ },
+ "previous": {
+  "manifest_sha256": "18fffa399b2c279696cdd3210d6c587c756030f6943f556b93768c388aaf042b",
+  "run_id": "2026-12-01_102451Z_desktop-e2e_aa089f2"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "#417",
+  "collected_utc": "",
+  "commit": "131dc3c4dbcf0088094e72af2790b2cccee0a9b2",
+  "count_unit": "",
+  "date_utc": "2026-12-01T10:32:24Z",
+  "dirty": false,
+  "duration_s": 45.5,
+  "exit_code": 101,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_103224Z_runtime_131dc3c",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread Desktop parity part 2",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "After merging main: runtime desktop task tests, nexus-ollama big_model, clippy-free build of the merge",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

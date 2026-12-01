@@ -25,6 +25,8 @@ export const BRIDGE_METHODS = [
   "chat.cancel",
   // Mid-prompt injection (MPI-12, 2026-12-01): add a user turn to a reply that is still streaming.
   "chat.inject",
+  // RCR-6 follow-up (2026-12-01): take back the last added message of a streaming reply.
+  "chat.undo",
   "models.scan",
   "models.pull",
   "catalog.search",

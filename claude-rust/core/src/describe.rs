@@ -654,6 +654,92 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
             ],
             "Apply settings",
         ),
+        // Desktop parity part 2 (owner 2026-12-01).
+        "swarmSettingsSet" => {
+            let on = b.get("enabled").and_then(Value::as_bool) == Some(true);
+            req(
+                act,
+                body,
+                "peer swarm".into(),
+                if on { "Turn the peer swarm on?".into() } else { "Change the peer swarm settings?".into() },
+                vec![
+                    if on {
+                        "This computer will find other NEXUS computers on your network and on the internet, share the model slices you allow and download ones you ask for. The kill switch turns it off at once.".into()
+                    } else {
+                        "Changes what this computer shares with other NEXUS computers.".into()
+                    },
+                    format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+                ],
+                if on { "Turn on" } else { "Apply settings" },
+            )
+        }
+        "swarmFetch" => req(
+            act,
+            body,
+            quote_value(nullish_or(b.get("swarm"), Some(&s("swarm"))), 80),
+            "Download this model from peers?".into(),
+            vec![
+                "Downloads the model's slices from other NEXUS computers into your models folder. Every slice is checked against the swarm's signed manifest; a peer that sends a wrong slice is banned.".into(),
+                format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+            ],
+            "Download",
+        ),
+        "sliceRunStart" => req(
+            act,
+            body,
+            quote_value(nullish_or(b.get("model"), Some(&s("model"))), 80),
+            "Load every slice of this model?".into(),
+            vec![
+                "Reads the whole model slice by slice under the RAM budget and measures it. It can use a lot of memory and disk reading for a long time; you can cancel it. Nothing is written.".into(),
+                format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+            ],
+            "Start slice run",
+        ),
+        "sliceFuseStart" => req(
+            act,
+            body,
+            quote_value(nullish_or(b.get("output_name"), Some(&s("fused-model"))), 80),
+            "Fuse these two models slice by slice?".into(),
+            vec![
+                "Reads both GGUF models and writes a new merged model folder into the runtime models folder. It can use a lot of disk space and time; you can cancel it.".into(),
+                format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+            ],
+            "Start fuse",
+        ),
+        "gpuCheckStart" => req(
+            act,
+            body,
+            "GPU test".into(),
+            "Run the GPU test on this computer's graphics cards?".into(),
+            vec![
+                "Runs two tiny test calculations on every graphics card, one of which may be drawing your screen. Each one is kept far below the time Windows allows before it resets the display, only one runs at a time, and NEXUS stops waiting after 1.5 seconds.".into(),
+                "Save your work in games or video tools first; on some drivers the screen can flicker briefly.".into(),
+            ],
+            "Run GPU test",
+        ),
+        "gpuBenchStart" => req(
+            act,
+            body,
+            quote_value(nullish_or(b.get("model"), Some(&s("model"))), 80),
+            "Run the GPU offload benchmark?".into(),
+            vec![
+                "Experimental: answers one prompt on the CPU, then again with one matrix on the chosen GPU, and compares the answers and speed. It loads the model twice.".into(),
+                "The chosen GPU may be drawing your screen: each GPU job is size-capped and time-limited and only one runs at a time, but the screen can flicker briefly on some drivers.".into(),
+                format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+            ],
+            "Run benchmark",
+        ),
+        "nxuSignStart" => req(
+            act,
+            body,
+            quote_value(nullish_or(b.get("output_name"), Some(&s("update"))), 80),
+            "Sign this adapter as a model update?".into(),
+            vec![
+                "Signs the LoRA adapter with this computer's update key into a new .nxu file in the models folder's updates folder. Anyone who trusts this key will accept the update.".into(),
+                format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
+            ],
+            "Sign update",
+        ),
         "passiveSet" => {
             let on = b.get("enabled").and_then(Value::as_bool).unwrap_or(false);
             req(

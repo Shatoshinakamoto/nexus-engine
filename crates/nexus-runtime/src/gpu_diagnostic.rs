@@ -1,5 +1,9 @@
 //! Opt-in, strict per-adapter WGPU kernel diagnostics. This is not model inference.
 //! Security: CWE-400: bounded fixture and adapter diagnostics; hardware failures are reported.
+//! GPU safety (2026-12-01, owner report of a Windows display stall during the desktop GPU check): adapters are listed
+//! through `nexus_ternary_kernels::gpu_safety` (Vulkan/DX12/Metal only, never OpenGL), and test kernels run only when
+//! the caller opts in (`run_kernels`), because WGPU cannot tell which adapter drives the screen. Each kernel is a
+//! bounded job with a bounded wait, one at a time (GS-1..GS-6, docs/features/gpu-safety.md).
 
 use nexus_ternary_kernels::{
     f32_to_f16, gpu_q8::matvec_q8_0_wgpu_on_adapter, matvec_q8_0, QuantizedTernaryMatrix,
@@ -55,12 +59,13 @@ pub(crate) fn max_abs_error(reference: &[f32], actual: &[f32]) -> std::result::R
 /// each hardware adapter. Individual adapters may represent the same physical
 /// device on different graphics APIs; WGPU does not expose enough identity or
 /// VRAM information here to safely merge or deduplicate them.
-pub fn run_gpu_diagnostic() -> std::result::Result<GpuDiagnostic, String> {
-    let adapters = std::panic::catch_unwind(|| {
-        let instance = wgpu::Instance::default();
-        instance.enumerate_adapters(wgpu::Backends::all())
-    })
-    .map_err(|_| "WGPU adapter enumeration panicked".to_string())?;
+///
+/// @param run_kernels false: only list the adapters (no device is created, nothing runs on any GPU); true: also run
+///        the two tiny parity kernels on each hardware adapter. Any adapter may be the one drawing the screen, so
+///        callers pass true only after the person agreed (desktop: native confirmation; CLI: `gpu-test`).
+pub fn run_gpu_diagnostic(run_kernels: bool) -> std::result::Result<GpuDiagnostic, String> {
+    // SECURITY (GS-1): primary backends only; driver panics during enumeration are caught.
+    let adapters = nexus_ternary_kernels::gpu_safety::enumerate_adapters()?;
 
     let rows = 17;
     let cols = 19; // Deliberately exercise packed rows that are not byte-aligned.
@@ -90,12 +95,7 @@ pub fn run_gpu_diagnostic() -> std::result::Result<GpuDiagnostic, String> {
     let mut results = Vec::new();
     for (index, adapter) in adapters.iter().enumerate() {
         let info = adapter.get_info();
-        let is_hardware = matches!(
-            info.device_type,
-            wgpu::DeviceType::DiscreteGpu
-                | wgpu::DeviceType::IntegratedGpu
-                | wgpu::DeviceType::VirtualGpu
-        );
+        let is_hardware = nexus_ternary_kernels::gpu_safety::is_hardware(&info);
         let mut result = AdapterDiagnostic {
             index,
             name: info.name,
@@ -103,12 +103,13 @@ pub fn run_gpu_diagnostic() -> std::result::Result<GpuDiagnostic, String> {
             device_id: info.device,
             backend: format!("{:?}", info.backend),
             device_type: format!("{:?}", info.device_type),
-            status: "skipped_software_or_unknown".to_string(),
+            status: if is_hardware { "listed_not_tested" } else { "skipped_software_or_unknown" }.to_string(),
             max_abs_error: None,
             q8_max_abs_error: None,
             error: None,
         };
-        if is_hardware {
+        // SECURITY: no GPU work at all unless the person opted in (the adapter may be drawing the screen).
+        if is_hardware && run_kernels {
             let calculation = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 matrix.matmul_wgpu_on_adapter(&input, adapter)
             }));
@@ -152,8 +153,11 @@ pub fn run_gpu_diagnostic() -> std::result::Result<GpuDiagnostic, String> {
     }
     let passed = results.iter().filter(|r| r.status == "passed").count();
     let failed = results.iter().any(|r| r.status == "failed");
+    let listed = results.iter().any(|r| r.status == "listed_not_tested");
     let status = if failed {
         "failed"
+    } else if !run_kernels && listed {
+        "listed_not_tested"
     } else if passed == 0 {
         "no_hardware_compute_tested"
     } else {

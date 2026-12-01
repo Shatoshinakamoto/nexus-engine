@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test --release -p nexus-ternary-kernels 2>&1 && cargo test --release -p nexus-runtime --lib gpu_ 2>&1 && cargo test --release -p nexus-runtime --test desktop_tasks_server 2>&1 && cargo test --release -p nexus-runtime --test runtime_integration 2>&1 && cd claude-rust && cargo test -p claude-rust-core 2>&1

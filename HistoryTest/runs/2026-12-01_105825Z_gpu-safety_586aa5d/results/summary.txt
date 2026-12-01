@@ -1,0 +1,11 @@
+id: 2026-12-01_105825Z_gpu-safety_586aa5d
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 185
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 4.1
+commit: 586aa5d02915f02d605dc2a9ee18294a8cf37f60
+machine: cloud

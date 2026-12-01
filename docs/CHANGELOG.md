@@ -6,6 +6,69 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Undo an added message in the desktop chat; proxy relays undo (RCR-6 follow-up, MPI-12)
+
+### Added
+- Proxy: `POST /api/nexus/sessions/{id}/undo` (alias `/v1/...`) relays the runtime's undo for native streams; the first line of a native injectable stream carries `nexus_undo_url`; restart-mode streams refuse undo (`400 unsupported_in_restart_mode`). Rollback lines pass through unchanged.
+- Desktop: bridge method `chat.undo`; the app core turns `nexus_rollback` into a `rollback` event; the chat shows **Undo added message** while a native reply with an added message streams, trims the reply on a rollback (by Unicode code points) and puts the message back in the composer.
+- `claude-ui/tests/mpi-desktop-click.mjs` has an Undo phase; real cloud run 18 of 18 ([run](../HistoryTest/runs/2026-12-01_153643Z_claude-ui-mpi-undo_6b36d53/RUN.md)).
+
+### Changed
+- The app core waits up to 75 s for an inject answer (the proxy may hold an early message up to 60 s).
+
+## 2026-12-01 - GPU safety: NEXUS never stalls the GPU that draws the screen
+
+### Fixed
+- The desktop GPU check stalled the Windows display on the owner's PC. All GPU code now uses
+  `nexus_ternary_kernels::gpu_safety`: Vulkan/DX12/Metal only (no OpenGL), one GPU job at a time, a 256 Mi
+  multiply-add cap per GPU job, a 1.5 s bounded wait instead of an endless one, downlevel device limits, hardware
+  adapters only.
+
+### Added
+- `GET /v1/nexus/gpu/adapters` and the desktop action `gpuAdapters` (**List GPUs**): adapter names without creating a
+  device or running anything.
+- [`features/gpu-safety.md`](./features/gpu-safety.md) and the standing rules
+  [`security/gpu-safety-rules.md`](./security/gpu-safety-rules.md); a "GPU work" block in `CLAUDE.md` section 3.
+
+### Changed
+- **Test GPUs** (`gpuCheckStart`) is now a sensitive action with a native confirmation; the runtime refuses the GPU test
+  and the GPU benchmark without `confirmed: true` (428). Both confirmations warn that the GPU may draw the screen.
+- `run_gpu_diagnostic(run_kernels)`; adapters that were only listed report `listed_not_tested`.
+
+### Evidence
+- [`2026-12-01_105316Z_gpu-safety_9fd5094`](../HistoryTest/runs/2026-12-01_105316Z_gpu-safety_9fd5094/RUN.md) (kernels, runtime GPU and task routes pass; shell failed to compile) and [`2026-12-01_105825Z_gpu-safety_586aa5d`](../HistoryTest/runs/2026-12-01_105825Z_gpu-safety_586aa5d/RUN.md) (shell 172 + 13 pass).
+- [`2026-12-01_145226Z_desktop-e2e_aaa1e45`](../HistoryTest/runs/2026-12-01_145226Z_desktop-e2e_aaa1e45/RUN.md): real-window click-through on the GPU-safe code, 14 of 14 (List GPUs runs nothing; Test GPUs only after the native confirmation).
+- [`2026-12-01_152501Z_desktop-e2e_90c2060`](../HistoryTest/runs/2026-12-01_152501Z_desktop-e2e_90c2060/RUN.md): Windows PC click-through, 15 of 15, no display-driver events (owner's PC, A: drive).
+
+## 2026-12-01 - Desktop parity part 2: command-line-only tools in NEXUS Desktop
+
+### Added
+- Runtime **desktop tasks** (`crates/nexus-runtime/src/desktop_tasks.rs`): long work and streamed audio run as tasks
+  the desktop polls (`GET /v1/nexus/tasks`, `GET /v1/nexus/tasks/{id}?from=N`, `POST /v1/nexus/tasks/{id}/cancel`).
+- Runtime routes (`server/desktop_task_routes.rs`): `POST /v1/nexus/slices/plan`,
+  `POST /v1/nexus/tasks/{slice-run, slice-fuse, gpu-check, gpu-bench, nxu-sign, music, speech}`,
+  `POST /v1/nexus/gpu/tensors`, `POST /v1/nexus/updates/{pack, unpack}`.
+- `nexus-ollama` `RunControl` (stop flag and progress counter) for slice runs and fuses.
+- Desktop: **Swarm & Graph › Peer swarm** (status, opt-in consent, switches, scopes, kill switch, download from peers),
+  **Model Workshop › Big models** (slice plan, load every slice, merge two big GGUF models), **Runtime › GPU** (adapter
+  parity check, one-matrix offload benchmark), **Updates (.nxu) › Sign and send updates** (sign, pack, unpack) and a
+  new **Studio** page (music and speech played while they stream).
+- 20 shell actions (`swarm*`, `slicesPlan`, `sliceRunStart`, `sliceFuseStart`, `gpuAdapters`, `gpuCheckStart`, `gpuTensors`,
+  `gpuBenchStart`, `nxuSignStart`, `nxuPack`, `nxuUnpack`, `musicStart`, `speechStart`, `tasksList`, `taskGet`,
+  `taskCancel`), 7 of them sensitive (native confirmation and audit).
+- The real-window click-through (`claude-rust/tests/e2e/tauri-native-clickthrough.mjs`) covers the new screens
+  (`--lora`, `--lora-base`, `--audio-models`).
+- Docs: [`features/desktop-command-line-tools.md`](./features/desktop-command-line-tools.md).
+
+### Evidence
+- [`2026-12-01_102451Z_desktop-e2e_aa089f2`](../HistoryTest/runs/2026-12-01_102451Z_desktop-e2e_aa089f2/RUN.md): real-window click-through, 14 of 14 (Linux, Qwen2.5 0.5B Q8_0, MusicGen small, Parler-TTS tiny). Earlier run [`2026-12-01_102438Z_desktop-e2e_f03d9a0`](../HistoryTest/runs/2026-12-01_102438Z_desktop-e2e_f03d9a0/RUN.md) failed 2 of 14 (disk floor, a test waiting for an invisible label) after a first run found two UI bugs, fixed here.
+- [`2026-12-01_100007Z_claude-ui_f03d9a0`](../HistoryTest/runs/2026-12-01_100007Z_claude-ui_f03d9a0/RUN.md): UI 217 of 217, i18n and build. [`2026-12-01_100824Z_claude-rust_f03d9a0`](../HistoryTest/runs/2026-12-01_100824Z_claude-rust_f03d9a0/RUN.md): shell core 184 of 184. [`2026-12-01_100210Z_runtime_f03d9a0`](../HistoryTest/runs/2026-12-01_100210Z_runtime_f03d9a0/RUN.md): runtime task registry, task routes over HTTP, nexus-ollama big_model 11 of 11.
+
+## 2026-12-01 - Add to answer verified in the real Windows desktop window (MPI-12)
+
+### Added
+- Test evidence: the real-window click-through on the owner's PC passes 3 of 3 at ae05175 ([run 4b](../HistoryTest/runs/2026-12-01_152447Z_desktop-mpi-window_ae05175/RUN.md)); an earlier attempt that could not start because another desktop run held the window is kept as invalid ([run 4](../HistoryTest/runs/2026-12-01_151651Z_desktop-mpi-window_ae05175/RUN.md)).
+
 ## 2026-12-01 - Rubik's Cube runtime: undo an injection while it runs (RCR-6 follow-up)
 
 ### Added

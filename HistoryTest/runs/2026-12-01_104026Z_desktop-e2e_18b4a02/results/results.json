@@ -1,0 +1,174 @@
+{
+  "model": "qwen2.5-0.5b-instruct-q8_0.gguf",
+  "ports": {
+    "proxy": 32997,
+    "runtime": 43771,
+    "gateway": 44921,
+    "ollama": 46517
+  },
+  "results": [
+    {
+      "n": 1,
+      "name": "the app starts its real proxy and native runtime (no mock upstream, no Ollama)",
+      "ok": true,
+      "ms": 2530,
+      "detail": [
+        "proxy:running",
+        "runtime:running",
+        "gateway:stopped",
+        "ollama:stopped"
+      ]
+    },
+    {
+      "n": 2,
+      "name": "Convert: Browse folder… adds the model folder through the GTK dialog, and the GGUF converts to .nexus",
+      "ok": true,
+      "ms": 18363,
+      "detail": {
+        "queue": "completed qwen2.5-0.5b-instruct-q8_0-copy.gguf → qwen2.5-0.5b-instruct-q8_0-copy-q8_0.nexus "
+      }
+    },
+    {
+      "n": 3,
+      "name": "Chat lists the converted .nexus model (served by the native runtime) and answers a typed message",
+      "ok": true,
+      "ms": 9590,
+      "detail": {
+        "reply": "qwen2.5-0.5b-instruct-q8_0-copy-q8_0 9s ago\nParis is the capital of France.\n15 → 290 tokens (+275 engine prefix)\nlive\n8.0 s\n7 output tokens\nInspect\nRegenerate\n"
+      }
+    },
+    {
+      "n": 4,
+      "name": "Train LoRA: a native training job runs to the end, the update is inspected and installed as the chat adapter",
+      "ok": true,
+      "ms": 62176,
+      "detail": {
+        "losses": "Loss 1.0336 → 0.0001",
+        "replyWithAdapter": "qwen2.5-0.5b-instruct-q8_0-copy-q8_0 15s ago\nItem 3 is blue.\n\n28 → 323 tokens (+295 engine prefix)\nlive\n14.5 s\n6 output tokens\nInspect\nRegenerate\n"
+      }
+    },
+    {
+      "n": 5,
+      "name": "Merge: two copies of the model merge (SLERP) through the confirmed fuse job",
+      "ok": true,
+      "ms": 28370,
+      "detail": {
+        "status": "Merge job: completed"
+      }
+    },
+    {
+      "n": 6,
+      "name": "Grow: the scan lists the model and a depth grow job writes a deeper model into the models folder",
+      "ok": true,
+      "ms": 8146,
+      "detail": {
+        "grow": "depth: 0.63B → 0.66B parameters, 26 layers"
+      }
+    },
+    {
+      "n": 7,
+      "name": "Updates (.nxu): verify and inspect the trained update, combine three peers' updates from an inbox, use the result in chat",
+      "ok": true,
+      "ms": 41228,
+      "detail": {
+        "combined": "Combined 3 of 4 updates",
+        "reply": "qwen2.5-0.5b-instruct-q8_0-copy-q8_0 24s ago\nItem 5 is blue.\n37 → 352 tokens (+315 engine prefix)\nlive\n23.5 s\n6 output tokens\nInspect\nRegenerate\n"
+      }
+    },
+    {
+      "n": 8,
+      "name": "Peer swarm: shows the opt-in consent, turns on through the native confirmation, the kill switch turns it off",
+      "ok": true,
+      "ms": 2851,
+      "detail": {
+        "on": "Swarm on",
+        "after": "Swarm killed",
+        "savedEnabled": null
+      }
+    },
+    {
+      "n": 9,
+      "name": "Big models: slice plan, a confirmed slice run with every check passing, a confirmed slice fuse of two copies",
+      "ok": true,
+      "ms": 21909,
+      "detail": {
+        "plan": "Slices\n30 (largest 64 MB, 0 expert groups)",
+        "speed": "0.62 GiB/s in 1.0 s · 0.53 GiB/s in 1.2 s",
+        "fused": "/home/[REDACTED:username]/ct/work/nexus-native-ct-MkZRfO/models/ct-fused",
+        "similarity": "1.0000 / 1.0000"
+      }
+    },
+    {
+      "n": 10,
+      "name": "Runtime › GPU: the adapter check ends; the offload benchmark runs when an adapter passed",
+      "ok": true,
+      "ms": 1725,
+      "detail": {
+        "check": "no_hardware_compute_tested",
+        "adapters": 0,
+        "bench": "skipped: no adapter passed the strict parity check (software adapters are skipped)"
+      }
+    },
+    {
+      "n": 11,
+      "name": "Updates (.nxu): a LoRA adapter is signed (confirmed), packed to .nxz and unpacked back to the same bytes",
+      "ok": true,
+      "ms": 4586,
+      "detail": {
+        "signedBytes": 7406192,
+        "packedBytes": 6658756,
+        "identical": true
+      }
+    },
+    {
+      "n": 12,
+      "name": "Studio: music (MusicGen small) streams from the native runtime, labelled AI-generated and stored",
+      "ok": true,
+      "ms": 108244,
+      "detail": {
+        "seconds": 8,
+        "firstAudio": "6594 ms",
+        "model": "musicgen-small"
+      }
+    },
+    {
+      "n": 13,
+      "name": "Studio: speech (Parler-TTS tiny) streams from the native runtime, labelled AI-generated and stored",
+      "ok": true,
+      "ms": 34627,
+      "detail": {
+        "seconds": 8,
+        "firstAudio": "6594 ms",
+        "model": "musicgen-small"
+      }
+    },
+    {
+      "n": 14,
+      "name": "every main view opens without page errors",
+      "ok": true,
+      "ms": 13882,
+      "detail": {
+        "views": [
+          "Home",
+          "Chat",
+          "Models",
+          "Studio",
+          "Tools",
+          "Workflows",
+          "Memory",
+          "Runtime",
+          "API",
+          "Connections",
+          "Router",
+          "Swarm & Graph",
+          "Fourth mode",
+          "Research",
+          "Activity",
+          "Help",
+          "Settings",
+          "Collapse"
+        ]
+      }
+    }
+  ]
+}

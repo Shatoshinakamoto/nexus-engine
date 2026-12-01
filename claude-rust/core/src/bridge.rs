@@ -98,10 +98,14 @@ use crate::vault::{vault_name, Vault};
 use crate::workspace::{is_workspace_id, Workspace, Workspaces};
 
 /// Proxy and runtime actions that may run longer than the normal 30 s (tool and workflow runs, file checks).
-const LONG_ACTIONS: [&str; 3] = [
+const LONG_ACTIONS: [&str; 6] = [
     "proxy.toolsExecute",
     "proxy.workflowsExecute",
     "runtime.formatVerify",
+    // Plans of split 600B+ GGUF sets read every shard header; packing and unpacking `.nxu` files hash them.
+    "runtime.slicesPlan",
+    "runtime.nxuPack",
+    "runtime.nxuUnpack",
 ];
 
 /// The services as the bridge needs them (the supervisor in the app, a fake in tests).
@@ -147,6 +151,8 @@ pub trait ChatPort: Send + Sync {
     fn cancel(&self, stream_id: Option<&Value>) -> Result<(), BridgeError>;
     /// MPI-12: adds a user turn to a streaming reply; `{ok: true, mode}` or `{ok: false, error}`.
     fn inject(&self, stream_id: Option<Value>, content: Option<Value>) -> BoxFuture<Value>;
+    /// RCR-6 follow-up: takes back the last added message; `{ok: true, undo}` or `{ok: false, error}`.
+    fn undo(&self, stream_id: Option<Value>) -> BoxFuture<Value>;
 }
 
 impl ChatPort for Arc<ChatStreams> {
@@ -159,6 +165,10 @@ impl ChatPort for Arc<ChatStreams> {
     fn inject(&self, stream_id: Option<Value>, content: Option<Value>) -> BoxFuture<Value> {
         let me = Arc::clone(self);
         Box::pin(async move { ChatStreams::inject(&me, stream_id.as_ref(), content.as_ref()).await })
+    }
+    fn undo(&self, stream_id: Option<Value>) -> BoxFuture<Value> {
+        let me = Arc::clone(self);
+        Box::pin(async move { ChatStreams::undo(&me, stream_id.as_ref()).await })
     }
 }
 
@@ -510,6 +520,9 @@ impl Bridge {
                 .chat
                 .inject(field(&p, "streamId").cloned(), field(&p, "content").cloned())
                 .await),
+
+            // RCR-6 follow-up: take back the last added message; the window names only its stream id.
+            "chat.undo" => Ok(d.chat.undo(field(&p, "streamId").cloned()).await),
 
             "models.scan" => {
                 let roots = field(&p, "roots").cloned();
@@ -1773,6 +1786,9 @@ mod tests {
             }
         }
         fn inject(&self, _stream_id: Option<Value>, _content: Option<Value>) -> BoxFuture<Value> {
+            Box::pin(async { json!({"ok": false, "error": "This reply has already finished."}) })
+        }
+        fn undo(&self, _stream_id: Option<Value>) -> BoxFuture<Value> {
             Box::pin(async { json!({"ok": false, "error": "This reply has already finished."}) })
         }
     }
