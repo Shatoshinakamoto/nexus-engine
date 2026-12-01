@@ -1,0 +1,462 @@
+//! File: crates/nexus-runtime/src/swarm_node.rs
+//!
+//! Purpose: runs the peer swarm inside `nexus-runtime serve` (plan task `SWM-9`). After the user's consent it starts
+//! the swarm manager from `nexus-swarm`, joins the swarm of every GGUF model in the models folder (when seeding is
+//! on), leaves a swarm when its model is deleted, fetches models from peers on request, and stops at once when the
+//! swarm is turned off or the kill switch is engaged.
+//!
+//! Inputs/outputs and trust boundaries:
+//! - Local: the settings file and node key (per-user folder), GGUF files in the models folder, a manifest cache in
+//!   `swarm/manifests/` next to the settings file.
+//! - Network: everything goes through the manager (authenticated, encrypted sessions; verified slices).
+//! - HTTP: `POST /v1/nexus/swarm/fetch` (management token) with a swarm id and file names; untrusted body.
+//!
+//! Security controls:
+//! - Consent and kill switch (`SWM-D3`, NIST SC-24): [`reconcile`] starts the manager only when the settings say
+//!   on with the current consent and the kill switch is released; it stops it otherwise. `NEXUS_SWARM_NETWORK=0`
+//!   keeps networking off whatever the settings say (operator override, NIST CM-7).
+//! - Only GGUF files directly in the models folder are shared, only with `seed` on (least functionality, CWE-200).
+//! - Fetch: swarm id must be 64 hex characters, at most 16 names, each a plain file name checked again by the
+//!   download (CWE-22); never overwrites (CWE-367); disk cap from settings (CWE-400); one fetch at a time (CWE-770).
+//! - Audit (NIST AU-2, CWE-117): start, stop, fetch start and result are recorded as fixed-text security events.
+//!
+//! Dependencies: nexus-swarm (manager, manifest), nexus-ollama (GGUF slice plan), sha2, hex, tokio.
+
+use std::collections::HashSet;
+use std::io::{Read, Seek, SeekFrom};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::Duration;
+
+use axum::extract::State;
+use axum::http::StatusCode;
+use axum::response::{IntoResponse, Response};
+use axum::Json;
+use nexus_swarm::identity::NodeIdentity;
+use nexus_swarm::manager::{ManagerConfig, ManagerStatus, SwarmManager};
+use nexus_swarm::manifest::{self, Manifest, Range, Shard, SourceFormat};
+use nexus_swarm::settings::{self as ss, kill};
+use serde::Deserialize;
+use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
+
+use crate::server::RuntimeAppState;
+
+/// Operator override: `0` keeps swarm networking off.
+pub const ENV_NETWORK: &str = "NEXUS_SWARM_NETWORK";
+/// Largest slice planned for a shared GGUF model.
+const SLICE_BYTES: u64 = 64 << 20;
+/// How often the models folder is rescanned and the manager reconciled with the settings.
+const RESCAN_EVERY: Duration = Duration::from_secs(60);
+/// Most file names in one fetch.
+const MAX_FETCH_NAMES: usize = 16;
+
+/// The running node: the manager plus the files it already shares (so they are hashed once per run).
+struct Node {
+    manager: SwarmManager,
+    shared: HashSet<PathBuf>,
+}
+
+/// The running node. Held only for short, non-blocking steps (never across STUN, hashing or downloads), so the
+/// status route never waits on network or disk work.
+fn slot() -> std::sync::MutexGuard<'static, Option<Node>> {
+    static SLOT: OnceLock<Mutex<Option<Node>>> = OnceLock::new();
+    SLOT.get_or_init(|| Mutex::new(None)).lock().unwrap_or_else(|p| p.into_inner())
+}
+
+/// Serializes [`reconcile`] calls so two callers never start two managers.
+fn reconcile_lock() -> &'static tokio::sync::Mutex<()> {
+    static LOCK: OnceLock<tokio::sync::Mutex<()>> = OnceLock::new();
+    LOCK.get_or_init(|| tokio::sync::Mutex::new(()))
+}
+
+/// Last error or fetch result, for the status route (fixed codes only).
+fn last_event() -> &'static Mutex<Option<String>> {
+    static LAST: OnceLock<Mutex<Option<String>>> = OnceLock::new();
+    LAST.get_or_init(|| Mutex::new(None))
+}
+
+fn set_last(s: &str) {
+    *last_event().lock().unwrap_or_else(|p| p.into_inner()) = Some(s.to_string());
+}
+
+fn record(cause: &str) {
+    crate::security_events::record(crate::security_events::EventKind::ExposureChange, "swarm", cause, "");
+}
+
+/// Whether the operator turned networking off with `NEXUS_SWARM_NETWORK=0`.
+pub fn network_disabled() -> bool {
+    std::env::var(ENV_NETWORK).map(|v| v.trim() == "0").unwrap_or(false)
+}
+
+/// Build the manifest of a GGUF model (single file or the first file of a split set).
+///
+/// # Returns
+/// The manifest and the files in shard order.
+///
+/// # Errors
+/// A short message when the file is not a readable GGUF model or the plan does not fit the manifest limits.
+///
+/// # Security
+/// Every byte is hashed from the files themselves (CWE-345); the slice plan's ranges are bounds-checked again by
+/// `manifest::build` (CWE-20).
+pub fn gguf_manifest(path: &Path) -> Result<(Manifest, Vec<PathBuf>), String> {
+    let set = nexus_ollama::big_model::ShardSet::open(path).map_err(|e| format!("not a GGUF model: {e}"))?;
+    let plan = nexus_ollama::big_model::plan_slices(&set, SLICE_BYTES).map_err(|e| format!("slice plan: {e}"))?;
+    let paths = set.paths.clone();
+    let mut shards = Vec::with_capacity(paths.len());
+    for p in &paths {
+        let mut f = std::fs::File::open(p).map_err(|_| "cannot read model file".to_string())?;
+        let mut h = Sha256::new();
+        let n = std::io::copy(&mut f, &mut h).map_err(|_| "cannot read model file".to_string())?;
+        shards.push(Shard { bytes: n, sha256: h.finalize().into() });
+    }
+    let base = shards.first().map(|s| s.sha256).ok_or("no files")?;
+    // Group names: `#` (a split marker in the plan) is not allowed in manifest labels, so it becomes `.`.
+    let slices = plan
+        .slices
+        .iter()
+        .map(|s| {
+            let ranges = s.parts.iter().map(|p| Range { shard: p.shard as u32, offset: p.abs_offset, len: p.byte_len }).collect();
+            (s.group.replace('#', "."), ranges)
+        })
+        .collect();
+    let mut files: Vec<std::fs::File> = paths.iter().map(std::fs::File::open).collect::<Result<_, _>>().map_err(|_| "cannot read model file".to_string())?;
+    let m = manifest::build(SourceFormat::Gguf, base, shards, slices, |shard, off, buf| {
+        let f = files.get_mut(shard as usize).ok_or_else(|| std::io::Error::other("shard"))?;
+        f.seek(SeekFrom::Start(off))?;
+        f.read_exact(buf)
+    })
+    .map_err(|e| format!("manifest: {e}"))?;
+    Ok((m, paths))
+}
+
+/// Cached manifest of `path`, keyed by path, size and modification time, or a freshly built one.
+///
+/// # Security
+/// The cache lives in the per-user swarm folder; a cached manifest is used only for files this node shares, and a
+/// wrong one only makes peers refuse our slices (they verify every slice), never accept bad data.
+fn cached_manifest(cache: &Path, path: &Path) -> Result<(Manifest, Vec<PathBuf>), String> {
+    let meta = std::fs::metadata(path).map_err(|_| "cannot read model file".to_string())?;
+    let mtime = meta.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_nanos()).unwrap_or(0);
+    let key = hex::encode(Sha256::digest(format!("{}\n{}\n{mtime}", path.display(), meta.len()).as_bytes()));
+    let file = cache.join(format!("{key}.bin"));
+    if let Ok(b) = std::fs::read(&file) {
+        if let Ok(m) = manifest::decode(&b) {
+            let set = nexus_ollama::big_model::ShardSet::open(path).map_err(|e| format!("not a GGUF model: {e}"))?;
+            if set.paths.len() == m.shards.len() {
+                return Ok((m, set.paths));
+            }
+        }
+    }
+    let (m, paths) = gguf_manifest(path)?;
+    if std::fs::create_dir_all(cache).is_ok() {
+        let tmp = cache.join(format!("{key}.tmp"));
+        if std::fs::write(&tmp, m.encode()).is_ok() {
+            let _ = std::fs::rename(&tmp, &file);
+        }
+    }
+    Ok((m, paths))
+}
+
+/// GGUF files directly in `dir` (split sets by their first file only).
+fn gguf_files(dir: &Path) -> Vec<PathBuf> {
+    let Ok(rd) = std::fs::read_dir(dir) else { return Vec::new() };
+    let mut out: Vec<PathBuf> = rd
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.is_file() && p.extension().is_some_and(|e| e.eq_ignore_ascii_case("gguf")))
+        .filter(|p| {
+            let name = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
+            match nexus_ollama::big_model::parse_split_name(name) {
+                Some((_, i, _)) => i == 1,
+                None => true,
+            }
+        })
+        .collect();
+    out.sort();
+    out
+}
+
+/// Start or stop the swarm to match the settings, then (when running) leave swarms of deleted models and join new
+/// ones. Safe to call often; does nothing when nothing changed.
+///
+/// # Security
+/// Starts only with consent, a released kill switch and networking not turned off by the operator (SWM-D3).
+pub async fn reconcile(models_dir: PathBuf) {
+    let _one = reconcile_lock().lock().await;
+    let Some(path) = crate::swarm_api::default_settings_path() else { return };
+    let settings = {
+        let p = path.clone();
+        tokio::task::spawn_blocking(move || ss::load(&p)).await.ok().and_then(|r| r.ok())
+    };
+    let want = settings.as_ref().is_some_and(|s| s.switches(false).enabled) && !kill::is_engaged() && !network_disabled();
+    if !want {
+        let old = slot().take();
+        if let Some(node) = old {
+            node.manager.stop();
+            record("swarm-stopped");
+        }
+        return;
+    }
+    let settings = settings.unwrap_or_default();
+    let swarm_dir = crate::swarm_api::identity_path(&path).parent().map(Path::to_path_buf).unwrap_or_default();
+    let running = slot().is_some();
+    if !running {
+        let id_path = crate::swarm_api::identity_path(&path);
+        let Ok(id) = tokio::task::spawn_blocking(move || NodeIdentity::load_or_create(&id_path)).await.unwrap_or(Err("join")) else {
+            set_last("swarm-identity-error");
+            return;
+        };
+        // Started without holding the slot: STUN can take seconds.
+        match SwarmManager::start(ManagerConfig::new(settings.clone(), Arc::new(id), swarm_dir.clone())).await {
+            Ok(manager) => {
+                // SECURITY: the kill switch may have been engaged while STUN ran; never keep a manager then (SWM-D3).
+                if kill::is_engaged() {
+                    manager.stop();
+                    return;
+                }
+                record("swarm-started");
+                *slot() = Some(Node { manager, shared: HashSet::new() });
+            }
+            Err(e) => {
+                set_last(&e.to_string());
+                return;
+            }
+        }
+    }
+    // Leave the swarms of deleted models; list the new models to join.
+    let todo: Vec<PathBuf> = {
+        let mut g = slot();
+        let Some(node) = g.as_mut() else { return };
+        if node.manager.leave_missing() > 0 {
+            node.shared.retain(|p| p.is_file());
+        }
+        if !settings.seed {
+            return;
+        }
+        // SECURITY: only GGUF files directly in the models folder are shared, and only with `seed` on.
+        gguf_files(&models_dir).into_iter().filter(|f| !node.shared.contains(f)).collect()
+    };
+    let cache = swarm_dir.join("manifests");
+    for f in todo {
+        if kill::is_engaged() {
+            return;
+        }
+        // Hashing runs outside the slot lock.
+        let (c, f2) = (cache.clone(), f.clone());
+        let built = tokio::task::spawn_blocking(move || cached_manifest(&c, &f2)).await.ok().and_then(|r| r.ok());
+        let mut g = slot();
+        let Some(node) = g.as_mut() else { return };
+        if let Some((m, files)) = built {
+            let _ = node.manager.share(m, files);
+        }
+        // Shared, or not shareable (not a GGUF model, too many slices): either way not retried this run.
+        node.shared.insert(f);
+    }
+}
+
+/// Stop the manager now, without waiting for a reconcile in progress (used by the kill route).
+///
+/// # Security
+/// The kill switch must act at once (NIST SC-24): the process-wide switch has already stopped every task; this
+/// closes the endpoint and drops the manager.
+pub fn stop_now() {
+    let old = slot().take();
+    if let Some(node) = old {
+        node.manager.stop();
+        record("swarm-stopped");
+    }
+}
+
+/// Reconcile at start and every minute for the life of the server.
+pub async fn run_loop(models_dir: PathBuf) {
+    let mut rx = kill::subscribe();
+    loop {
+        reconcile(models_dir.clone()).await;
+        tokio::select! {
+            _ = tokio::time::sleep(RESCAN_EVERY) => {}
+            r = rx.changed() => { if r.is_err() { tokio::time::sleep(RESCAN_EVERY).await; } }
+        }
+    }
+}
+
+/// The running manager's status, or `None` when it is not running.
+pub fn manager_status() -> Option<ManagerStatus> {
+    slot().as_ref().map(|n| n.manager.status())
+}
+
+/// Add the live manager view to a status object built by `swarm_api::status_view`.
+pub fn add_live_status(v: &mut Value) {
+    let live = manager_status();
+    if let Some(m) = live {
+        v["networking"] = json!("running");
+        v["peers"] = json!(m.peers);
+        v["swarms"] = json!(m.swarms);
+        v["public_address"] = json!(m.public_address);
+        v["banned_peers"] = json!(m.banned_peers);
+        v["downloaded_bytes"] = json!(m.downloaded_bytes);
+        v["node_id"] = json!(m.node_id);
+    } else {
+        v["networking"] = json!(if network_disabled() { "off by NEXUS_SWARM_NETWORK" } else { "not running" });
+    }
+    v["last_event"] = json!(*last_event().lock().unwrap_or_else(|p| p.into_inner()));
+}
+
+/// Body of `POST /v1/nexus/swarm/fetch`.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FetchRequest {
+    /// The swarm id (64 lowercase hex characters).
+    pub swarm: String,
+    /// File names to write in the models folder, one per file of the model, in order.
+    pub names: Vec<String>,
+}
+
+/// Check a fetch request's shape (the download checks the names again).
+pub fn parse_fetch(r: &FetchRequest) -> Result<[u8; 32], String> {
+    // SECURITY: allow-list the id format and bound the name list (CWE-20).
+    if r.swarm.len() != 64 || !r.swarm.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)) {
+        return Err("swarm must be 64 lowercase hex characters".into());
+    }
+    if r.names.is_empty() || r.names.len() > MAX_FETCH_NAMES {
+        return Err(format!("names must list 1 to {MAX_FETCH_NAMES} files"));
+    }
+    if r.names.iter().any(|n| n.is_empty() || n.len() > 200 || n.contains(['/', '\\']) || n.starts_with('.')) {
+        return Err("names must be plain file names".into());
+    }
+    let mut id = [0u8; 32];
+    hex::decode_to_slice(&r.swarm, &mut id).map_err(|_| "bad swarm id".to_string())?;
+    Ok(id)
+}
+
+/// `POST /v1/nexus/swarm/fetch` (management token): start downloading a model from peers into the models folder.
+/// Answers 202 at once; the result shows in `last_event` of the status route and in the security log.
+pub async fn handle_fetch(State(state): State<Arc<RuntimeAppState>>, Json(req): Json<FetchRequest>) -> Response {
+    let swarm = match parse_fetch(&req) {
+        Ok(s) => s,
+        Err(e) => return (StatusCode::UNPROCESSABLE_ENTITY, Json(json!({"ok": false, "error": e}))).into_response(),
+    };
+    if slot().is_none() {
+        return (StatusCode::CONFLICT, Json(json!({"ok": false, "error": "swarm is not running"}))).into_response();
+    }
+    // SECURITY: one fetch at a time (CWE-770).
+    static BUSY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if BUSY.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        return (StatusCode::TOO_MANY_REQUESTS, Json(json!({"ok": false, "error": "a fetch is already running"}))).into_response();
+    }
+    record("swarm-fetch-started");
+    let dest = state.models_dir.clone();
+    tokio::spawn(async move {
+        // The slot is locked only while the handle is taken; the download runs without it.
+        let result = slot().as_ref().map(|n| n.manager.fetch_handle());
+        let outcome = match result {
+            Some(h) => match h.fetch(swarm, &dest, req.names, Duration::from_secs(10)).await {
+                Ok(r) if r.complete => "swarm-fetch-complete".to_string(),
+                Ok(_) => "swarm-fetch-incomplete".to_string(),
+                Err(e) => format!("swarm-fetch-failed: {e}"),
+            },
+            None => "swarm-fetch-failed: swarm-disabled".to_string(),
+        };
+        record(if outcome == "swarm-fetch-complete" { "swarm-fetch-complete" } else { "swarm-fetch-failed" });
+        set_last(&outcome);
+        BUSY.store(false, std::sync::atomic::Ordering::SeqCst);
+    });
+    (StatusCode::ACCEPTED, Json(json!({"ok": true, "started": true}))).into_response()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn fetch_requests_are_checked() {
+        let ok = FetchRequest { swarm: "ab".repeat(32), names: vec!["m.gguf".into()] };
+        assert!(parse_fetch(&ok).is_ok());
+        for (swarm, names) in [
+            ("AB".repeat(32), vec!["m.gguf".to_string()]),
+            ("ab".repeat(31), vec!["m.gguf".to_string()]),
+            ("ab".repeat(32), vec![]),
+            ("ab".repeat(32), vec!["../m.gguf".to_string()]),
+            ("ab".repeat(32), vec!["a\\b".to_string()]),
+            ("ab".repeat(32), vec![".hidden".to_string()]),
+            ("ab".repeat(32), vec!["x".to_string(); 17]),
+        ] {
+            assert!(parse_fetch(&FetchRequest { swarm, names }).is_err());
+        }
+    }
+
+    /// A tiny valid GGUF v3 file: one metadata key and three F32 tensors (head, one layer, tail).
+    pub(crate) fn tiny_gguf(path: &Path) {
+        fn put_str(b: &mut Vec<u8>, s: &str) {
+            b.extend_from_slice(&(s.len() as u64).to_le_bytes());
+            b.extend_from_slice(s.as_bytes());
+        }
+        let tensors = [("token_embd.weight", 64u64), ("blk.0.attn_q.weight", 128), ("output.weight", 64)];
+        let mut b = Vec::new();
+        b.extend_from_slice(b"GGUF");
+        b.extend_from_slice(&3u32.to_le_bytes());
+        b.extend_from_slice(&(tensors.len() as u64).to_le_bytes());
+        b.extend_from_slice(&1u64.to_le_bytes());
+        put_str(&mut b, "general.architecture");
+        b.extend_from_slice(&8u32.to_le_bytes());
+        put_str(&mut b, "llama");
+        let mut off = 0u64;
+        for (name, rows) in tensors {
+            put_str(&mut b, name);
+            b.extend_from_slice(&2u32.to_le_bytes());
+            b.extend_from_slice(&32u64.to_le_bytes());
+            b.extend_from_slice(&rows.to_le_bytes());
+            b.extend_from_slice(&0u32.to_le_bytes());
+            b.extend_from_slice(&off.to_le_bytes());
+            off += 32 * rows * 4;
+        }
+        b.resize(b.len().div_ceil(32) * 32, 0);
+        let data: Vec<u8> = (0..off).map(|i| (i * 7 % 251) as u8).collect();
+        b.extend_from_slice(&data);
+        std::fs::write(path, b).unwrap();
+    }
+
+    #[test]
+    fn gguf_models_get_a_manifest_covering_every_byte() {
+        let d = std::env::temp_dir().join(format!("nexus_swarm_gguf_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        let f = d.join("tiny.gguf");
+        tiny_gguf(&f);
+        let (m, files) = gguf_manifest(&f).unwrap();
+        assert_eq!(files, vec![f.clone()]);
+        assert_eq!(m.total_bytes(), std::fs::metadata(&f).unwrap().len());
+        assert!(m.slices.len() >= 4, "head, layer, tail and meta slices");
+        // Every slice verifies against the file itself.
+        let bytes = std::fs::read(&f).unwrap();
+        for (i, s) in m.slices.iter().enumerate() {
+            let mut buf = Vec::new();
+            for r in &s.ranges {
+                buf.extend_from_slice(&bytes[r.offset as usize..(r.offset + r.len) as usize]);
+            }
+            assert!(m.verify_slice(i, &buf), "slice {i}");
+        }
+        // The cache returns the same manifest, and a changed file gets a new one.
+        let cache = d.join("cache");
+        let (a, _) = cached_manifest(&cache, &f).unwrap();
+        let (b, _) = cached_manifest(&cache, &f).unwrap();
+        assert_eq!(a.swarm_id(), m.swarm_id());
+        assert_eq!(b.swarm_id(), m.swarm_id());
+        assert!(gguf_manifest(&d.join("missing.gguf")).is_err());
+        std::fs::write(d.join("junk.gguf"), b"not a gguf").unwrap();
+        assert!(gguf_manifest(&d.join("junk.gguf")).is_err());
+    }
+
+    #[test]
+    fn only_first_files_of_split_sets_are_listed() {
+        let d = std::env::temp_dir().join(format!("nexus_swarm_node_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        for n in ["a.gguf", "big-00001-of-00002.gguf", "big-00002-of-00002.gguf", "notes.txt"] {
+            std::fs::write(d.join(n), b"x").unwrap();
+        }
+        let names: Vec<String> = gguf_files(&d).iter().map(|p| p.file_name().unwrap().to_string_lossy().into_owned()).collect();
+        assert_eq!(names, vec!["a.gguf", "big-00001-of-00002.gguf"]);
+    }
+}

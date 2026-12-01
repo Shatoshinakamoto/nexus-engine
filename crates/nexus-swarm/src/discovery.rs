@@ -101,8 +101,10 @@ pub struct PeerEntry {
     pub advert: Advert,
     /// The signed envelope, passed on unchanged in lookups.
     pub wire: Vec<u8>,
-    /// Address a directory or the LAN saw it from (a hint, not signed).
+    /// Address a directory saw it from (a hint, not signed).
     pub observed: Option<SocketAddr>,
+    /// Heard on the local network (its private addresses may be dialed with `punch_connect_lan`).
+    pub lan: bool,
 }
 
 impl PeerEntry {
@@ -140,6 +142,15 @@ impl PeerTable {
     /// # Security
     /// Signature, network, time and replay checks (SWM-SR-5); capped size (CWE-770).
     pub fn accept(&self, wire: &[u8], observed: Option<SocketAddr>, now: u64) -> Result<Advert, AdvertError> {
+        self.accept_from(wire, observed, false, now)
+    }
+
+    /// [`PeerTable::accept`] for an advert heard on the local network.
+    pub fn accept_lan(&self, wire: &[u8], now: u64) -> Result<Advert, AdvertError> {
+        self.accept_from(wire, None, true, now)
+    }
+
+    fn accept_from(&self, wire: &[u8], observed: Option<SocketAddr>, lan: bool, now: u64) -> Result<Advert, AdvertError> {
         let ad = advert::verify(wire, now)?;
         if ad.node == self.own {
             return Err(AdvertError::Replayed);
@@ -155,7 +166,7 @@ impl PeerTable {
                 return Err(AdvertError::BookFull);
             }
         }
-        e.insert(ad.node, PeerEntry { advert: ad.clone(), wire: wire.to_vec(), observed });
+        e.insert(ad.node, PeerEntry { advert: ad.clone(), wire: wire.to_vec(), observed, lan });
         Ok(ad)
     }
 
@@ -251,7 +262,7 @@ pub async fn lan_listen(sock: Arc<tokio::net::UdpSocket>, table: Arc<PeerTable>)
         }
         *tokens -= 1.0;
         if let Some(wire) = parse_lan_packet(&buf[..n]) {
-            let _ = table.accept(wire, None, unix_now());
+            let _ = table.accept_lan(wire, unix_now());
         }
     }
 }

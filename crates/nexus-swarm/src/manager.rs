@@ -1,0 +1,547 @@
+// =============================================================================
+// File: crates/nexus-swarm/src/manager.rs
+// Purpose: The swarm manager (peer swarm plan SWM-9): after the user's consent it starts everything the earlier
+//          tasks built — one UDP socket, STUN, the QUIC endpoint, LAN discovery, rendezvous registration and lookup,
+//          the slice server and directory — joins the swarm of every model it is given, fetches models from peers
+//          on request, seeds what it holds within the user's caps, leaves a swarm when its model goes away, and
+//          stops everything under the kill switch.
+// Inputs:  the user's settings (consent, switches, caps, STUN and rendezvous lists, trusted peers), this node's
+//          identity, the models the runtime chooses to share (manifest + files), fetch requests.
+// Outputs: running network tasks, adverts, downloaded models, a status view.
+// Security controls:
+//   - Starts only with consent and a released kill switch; every task stops when the kill switch is engaged
+//     (SWM-D3, SWM-SR-7, NIST SC-24).
+//   - Private LAN addresses are dialed only for peers heard on the LAN; peers learned from a rendezvous or another
+//     peer are dialed on public addresses only (CWE-918, SWM-SR-8).
+//   - The rendezvous key is pinned from settings (`<node id>@host:port`), like any peer (CWE-295).
+//   - Peers that sent a bad slice collect strikes; at three they are refused for the life of the manager
+//     (SWM-SR-6, SWM-SR-9).
+//   - Downloads are capped by `max_disk_mb` and uploads by `max_upload_kbps` (SWM-D10, CWE-400, CWE-770).
+//   - Status shows the public address only redacted (port only) unless asked for the full value (CWE-200).
+// Dependencies: crate modules only.
+// =============================================================================
+
+use std::collections::HashMap;
+use std::net::{Ipv4Addr, SocketAddr};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use crate::advert::{self, ModelEntry};
+use crate::capability::{Capability, CapabilitySwitches};
+use crate::discovery::{self, Directory, PeerEntry, PeerTable, SeqCounter};
+use crate::exchange::{self, Download, DownloadOptions, Report, SliceServer};
+use crate::identity::NodeIdentity;
+use crate::manifest::Manifest;
+use crate::settings::{kill, parse_rendezvous, SwarmSettings};
+use crate::transport::{EndpointOptions, Session, SwarmEndpoint};
+
+/// Strikes after which a peer is refused.
+pub const MAX_STRIKES: u32 = 3;
+/// Peers dialed at once for one fetch.
+const FETCH_PEERS: usize = 8;
+
+/// Why the manager could not do something (fixed codes).
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum ManagerError {
+    #[error("swarm-disabled")]
+    Disabled,
+    #[error("swarm-killed")]
+    Killed,
+    #[error("swarm-socket")]
+    Socket,
+    #[error("swarm-transport")]
+    Transport,
+    #[error("swarm-no-peers")]
+    NoPeers,
+    #[error("{0}")]
+    Exchange(#[from] exchange::ExchangeError),
+}
+
+/// How the manager runs.
+#[derive(Debug, Clone)]
+pub struct ManagerConfig {
+    pub settings: SwarmSettings,
+    pub identity: Arc<NodeIdentity>,
+    /// Folder for the advert counter (normally `swarm/` next to the settings file).
+    pub state_dir: PathBuf,
+    /// Local address to bind (default `0.0.0.0:<settings.port>`).
+    pub bind: SocketAddr,
+    /// LAN multicast group and port, or `None` for no LAN discovery.
+    pub lan: Option<(Ipv4Addr, u16)>,
+    /// How often to announce and refresh rendezvous registrations.
+    pub announce_every: Duration,
+    /// Whether the OGEC output gate is ready (from the runtime).
+    pub ogec_gate_ready: bool,
+    /// Lab mode: loopback and private addresses everywhere, no public STUN. Tests only.
+    pub lab: bool,
+}
+
+impl ManagerConfig {
+    /// Defaults for real use from the user's settings.
+    pub fn new(settings: SwarmSettings, identity: Arc<NodeIdentity>, state_dir: PathBuf) -> Self {
+        let bind = SocketAddr::from((Ipv4Addr::UNSPECIFIED, settings.port));
+        Self {
+            settings,
+            identity,
+            state_dir,
+            bind,
+            lan: Some((discovery::LAN_GROUP_V4, discovery::LAN_PORT)),
+            announce_every: discovery::ANNOUNCE_EVERY,
+            ogec_gate_ready: false,
+            lab: false,
+        }
+    }
+}
+
+/// A model this node is in the swarm of.
+#[derive(Debug, Clone)]
+struct Joined {
+    files: Vec<PathBuf>,
+}
+
+/// What the manager is doing, for the status route and the desktop.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct ManagerStatus {
+    pub node_id: String,
+    pub running: bool,
+    pub peers: usize,
+    pub swarms: Vec<String>,
+    /// Public address from STUN, redacted to the port.
+    pub public_address: Option<String>,
+    pub banned_peers: usize,
+    /// Bytes downloaded by the swarm and kept, counted against `max_disk_mb`.
+    pub downloaded_bytes: u64,
+}
+
+struct Inner {
+    cfg: ManagerConfig,
+    switches: CapabilitySwitches,
+    endpoint: Arc<SwarmEndpoint>,
+    table: Arc<PeerTable>,
+    slices: Arc<SliceServer>,
+    joined: Mutex<HashMap<[u8; 32], Joined>>,
+    public: Mutex<Option<SocketAddr>>,
+    lan_addr: Option<SocketAddr>,
+    strikes: Mutex<HashMap<[u8; 32], u32>>,
+    /// Bytes this manager has downloaded and kept, counted against `max_disk_mb` (SWM-D10).
+    downloaded: std::sync::atomic::AtomicU64,
+    seq: SeqCounter,
+    tasks: Mutex<Vec<tokio::task::JoinHandle<()>>>,
+}
+
+/// A cloneable handle for downloads (see [`SwarmManager::fetch_handle`]).
+#[derive(Clone)]
+pub struct FetchHandle {
+    inner: Arc<Inner>,
+}
+
+impl std::fmt::Debug for FetchHandle {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("FetchHandle").finish_non_exhaustive()
+    }
+}
+
+impl FetchHandle {
+    /// Same as [`SwarmManager::fetch`].
+    ///
+    /// # Errors
+    /// As [`SwarmManager::fetch`].
+    pub async fn fetch(&self, swarm: [u8; 32], dest: &Path, names: Vec<String>, deadline: Duration) -> Result<Report, ManagerError> {
+        self.inner.fetch(swarm, dest, names, deadline).await
+    }
+}
+
+/// The running swarm manager. Dropping it stops its tasks.
+pub struct SwarmManager {
+    inner: Arc<Inner>,
+}
+
+impl std::fmt::Debug for SwarmManager {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SwarmManager").field("node", &self.inner.cfg.identity.node_id()).finish_non_exhaustive()
+    }
+}
+
+/// The address the OS would use for the LAN (no packet is sent: `connect` on UDP only picks a route).
+fn lan_ip() -> Option<std::net::IpAddr> {
+    let s = std::net::UdpSocket::bind("0.0.0.0:0").ok()?;
+    s.connect("192.0.2.1:9").ok()?;
+    let ip = s.local_addr().ok()?.ip();
+    crate::addr::is_lan_ip(ip).then_some(ip)
+}
+
+impl SwarmManager {
+    /// Start the swarm. Must run inside a tokio runtime.
+    ///
+    /// # Errors
+    /// [`ManagerError::Disabled`] without consent, [`ManagerError::Killed`] under the kill switch, socket or
+    /// transport errors.
+    pub async fn start(cfg: ManagerConfig) -> Result<Self, ManagerError> {
+        let switches = cfg.settings.switches(cfg.ogec_gate_ready);
+        if kill::is_engaged() {
+            return Err(ManagerError::Killed);
+        }
+        if !switches.enabled {
+            return Err(ManagerError::Disabled);
+        }
+        let std_sock = std::net::UdpSocket::bind(cfg.bind).map_err(|_| ManagerError::Socket)?;
+        std_sock.set_nonblocking(true).map_err(|_| ManagerError::Socket)?;
+        // STUN first, on the same socket QUIC will use, so peers see the same mapping (SWM-6).
+        let mut public = None;
+        if !cfg.lab {
+            let tsock = tokio::net::UdpSocket::from_std(std_sock.try_clone().map_err(|_| ManagerError::Socket)?).map_err(|_| ManagerError::Socket)?;
+            let opts = crate::client::QueryOptions { total_timeout: Duration::from_secs(4), ..Default::default() };
+            for s in cfg.settings.stun_servers.iter().take(3) {
+                let Ok(addrs) = crate::client::resolve_server(s, false).await else { continue };
+                let Some(a) = addrs.first() else { continue };
+                if let Ok(p) = crate::client::binding(&tsock, *a, &opts).await {
+                    public = Some(p);
+                    break;
+                }
+            }
+            drop(tsock);
+        }
+        let local = std_sock.local_addr().map_err(|_| ManagerError::Socket)?;
+        let options = EndpointOptions { lab: cfg.lab, allow_lan: cfg.settings.lan_listen, ..Default::default() };
+        let endpoint = Arc::new(SwarmEndpoint::bind(std_sock, Arc::clone(&cfg.identity), &switches, options).map_err(|_| ManagerError::Transport)?);
+        let lan_addr = if cfg.lab { Some(local) } else { lan_ip().map(|ip| SocketAddr::new(ip, local.port())) };
+        let table = Arc::new(PeerTable::new(cfg.identity.public_key(), 10_000));
+        let slices = Arc::new(SliceServer::new(switches.clone(), cfg.settings.trusted_set(), cfg.settings.max_upload_kbps));
+        std::fs::create_dir_all(&cfg.state_dir).map_err(|_| ManagerError::Socket)?;
+        let seq = SeqCounter::open(&cfg.state_dir.join("advert-seq"));
+        let inner = Arc::new(Inner {
+            cfg,
+            switches,
+            endpoint,
+            table,
+            slices,
+            joined: Mutex::new(HashMap::new()),
+            public: Mutex::new(public),
+            lan_addr,
+            strikes: Mutex::new(HashMap::new()),
+            downloaded: std::sync::atomic::AtomicU64::new(0),
+            seq,
+            tasks: Mutex::new(Vec::new()),
+        });
+        let m = Self { inner };
+        m.spawn_tasks()?;
+        Ok(m)
+    }
+
+    fn spawn_tasks(&self) -> Result<(), ManagerError> {
+        let mut tasks = Vec::new();
+        // Accept loop: serve slices and the directory (peer exchange) to every authenticated caller.
+        let inner = Arc::clone(&self.inner);
+        let directory = Arc::new(Directory::new(Arc::clone(&inner.table), false, || !kill::is_engaged()));
+        tasks.push(tokio::spawn(async move {
+            while let Some(s) = inner.endpoint.accept().await {
+                if inner.is_banned(&s.peer_key()) {
+                    s.close();
+                    continue;
+                }
+                tokio::spawn(discovery::serve_node_session(s, Some(Arc::clone(&inner.slices)), Some(Arc::clone(&directory))));
+            }
+        }));
+        // LAN discovery: listen (and announce, since the manager runs only with consent).
+        if let (true, Some((group, port))) = (self.inner.cfg.settings.lan_listen, self.inner.cfg.lan) {
+            let sock = Arc::new(discovery::lan_socket(group, port).map_err(|_| ManagerError::Socket)?);
+            tasks.push(tokio::spawn(discovery::lan_listen(Arc::clone(&sock), Arc::clone(&self.inner.table))));
+            let inner = Arc::clone(&self.inner);
+            let every = self.inner.cfg.announce_every;
+            tasks.push(tokio::spawn(discovery::lan_announce(
+                sock,
+                SocketAddr::from((group, port)),
+                every,
+                || !kill::is_engaged(),
+                move || inner.advert(),
+            )));
+        }
+        // Rendezvous: register this node's advert and look up every joined swarm.
+        if !self.inner.cfg.settings.rendezvous.is_empty() {
+            let inner = Arc::clone(&self.inner);
+            tasks.push(tokio::spawn(async move {
+                loop {
+                    if !kill::is_engaged() {
+                        inner.rendezvous_round().await;
+                    }
+                    tokio::time::sleep(inner.cfg.announce_every).await;
+                }
+            }));
+        }
+        // Kill switch: stop every task (the endpoint closes itself).
+        let inner = Arc::clone(&self.inner);
+        let mut rx = kill::subscribe();
+        tasks.push(tokio::spawn(async move {
+            loop {
+                if *rx.borrow_and_update() {
+                    inner.abort_tasks();
+                    return;
+                }
+                if rx.changed().await.is_err() {
+                    return;
+                }
+            }
+        }));
+        self.inner.tasks.lock().unwrap_or_else(|p| p.into_inner()).extend(tasks);
+        Ok(())
+    }
+
+    /// Join a model's swarm and seed it (if seeding is on): `manifest` must have been built from `files` by this
+    /// node. Returns the swarm id.
+    pub fn share(&self, manifest: Manifest, files: Vec<PathBuf>) -> Result<[u8; 32], ManagerError> {
+        self.inner.share(manifest, files)
+    }
+
+    /// Leave a swarm (the model was deleted or the user stopped sharing it).
+    pub fn leave(&self, swarm: &[u8; 32]) {
+        self.inner.slices.remove(swarm);
+        self.inner.joined.lock().unwrap_or_else(|p| p.into_inner()).remove(swarm);
+    }
+
+    /// Leave every swarm whose files are gone.
+    pub fn leave_missing(&self) -> usize {
+        let gone: Vec<[u8; 32]> = self
+            .inner
+            .joined
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .iter()
+            .filter(|(_, j)| j.files.iter().any(|f| !f.is_file()))
+            .map(|(k, _)| *k)
+            .collect();
+        gone.iter().for_each(|s| self.leave(s));
+        gone.len()
+    }
+
+    /// The swarms this node is in.
+    pub fn swarms(&self) -> Vec<[u8; 32]> {
+        self.inner.joined.lock().unwrap_or_else(|p| p.into_inner()).keys().copied().collect()
+    }
+
+    /// The table of peers heard so far.
+    pub fn peers(&self) -> &Arc<PeerTable> {
+        &self.inner.table
+    }
+
+    /// This node's endpoint (for tests and the runtime).
+    pub fn endpoint(&self) -> &Arc<SwarmEndpoint> {
+        &self.inner.endpoint
+    }
+
+    /// A fresh signed advert for this node, or `None` if it cannot be built.
+    pub fn advert(&self) -> Option<Vec<u8>> {
+        self.inner.advert()
+    }
+
+    /// Run one rendezvous round now (also done every `announce_every`).
+    pub async fn refresh(&self) {
+        self.inner.rendezvous_round().await;
+    }
+
+    /// Download the model of `swarm` from peers into `dest` as `names`, then seed it.
+    ///
+    /// # Errors
+    /// [`ManagerError::NoPeers`] when no peer could be reached; exchange errors otherwise.
+    ///
+    /// # Security
+    /// Disk cap from `max_disk_mb`; peers that lie get strikes (SWM-SR-6).
+    pub async fn fetch(&self, swarm: [u8; 32], dest: &Path, names: Vec<String>, deadline: Duration) -> Result<Report, ManagerError> {
+        self.inner.fetch(swarm, dest, names, deadline).await
+    }
+
+    /// A handle that can run [`FetchHandle::fetch`] without holding the manager (it does not stop the swarm when
+    /// dropped).
+    pub fn fetch_handle(&self) -> FetchHandle {
+        FetchHandle { inner: Arc::clone(&self.inner) }
+    }
+
+    /// Status for the route and the desktop.
+    pub fn status(&self) -> ManagerStatus {
+        let i = &self.inner;
+        ManagerStatus {
+            node_id: i.cfg.identity.node_id(),
+            running: !kill::is_engaged(),
+            peers: i.table.len(),
+            swarms: self.swarms().iter().map(hex::encode).collect(),
+            public_address: (*i.public.lock().unwrap_or_else(|p| p.into_inner())).map(crate::addr::redact_for_log),
+            banned_peers: i.strikes.lock().unwrap_or_else(|p| p.into_inner()).values().filter(|n| **n >= MAX_STRIKES).count(),
+            downloaded_bytes: i.downloaded.load(std::sync::atomic::Ordering::SeqCst),
+        }
+    }
+
+    /// Stop every task and close the endpoint.
+    pub fn stop(&self) {
+        self.inner.abort_tasks();
+        self.inner.endpoint.close();
+    }
+}
+
+impl Drop for SwarmManager {
+    fn drop(&mut self) {
+        self.stop();
+    }
+}
+
+impl Inner {
+    fn share(&self, manifest: Manifest, files: Vec<PathBuf>) -> Result<[u8; 32], ManagerError> {
+        let id = self.slices.add_complete(manifest, files.clone())?;
+        self.joined.lock().unwrap_or_else(|p| p.into_inner()).insert(id, Joined { files });
+        Ok(id)
+    }
+
+    async fn fetch(&self, swarm: [u8; 32], dest: &Path, names: Vec<String>, deadline: Duration) -> Result<Report, ManagerError> {
+        if kill::is_engaged() {
+            return Err(ManagerError::Killed);
+        }
+        // A swarm this node is not in yet is looked up at the rendezvous first (LAN peers are already in the table).
+        if !self.cfg.settings.rendezvous.is_empty() && !self.joined.lock().unwrap_or_else(|p| p.into_inner()).contains_key(&swarm) {
+            self.rendezvous(None, &[swarm]).await;
+        }
+        let now = discovery::unix_now();
+        let peers: Vec<PeerEntry> = self
+            .table
+            .offering(&swarm, &Capability::ShareSlices, now)
+            .into_iter()
+            .filter(|p| !self.is_banned(&p.advert.node))
+            .take(FETCH_PEERS)
+            .collect();
+        let mut sessions: Vec<Session> = Vec::new();
+        let mut dials = tokio::task::JoinSet::new();
+        for p in peers {
+            let ep = Arc::clone(&self.endpoint);
+            dials.spawn(async move {
+                // SECURITY: private addresses only for peers heard on the LAN (CWE-918).
+                if p.lan {
+                    ep.punch_connect_lan(&p.candidates(), p.advert.node, deadline).await
+                } else {
+                    ep.punch_connect(&p.candidates(), p.advert.node, deadline).await
+                }
+            });
+        }
+        while let Some(r) = dials.join_next().await {
+            if let Ok(Ok(s)) = r {
+                sessions.push(s);
+            }
+        }
+        if sessions.is_empty() {
+            return Err(ManagerError::NoPeers);
+        }
+        let mut manifest = None;
+        for s in &sessions {
+            if let Ok(m) = exchange::fetch_manifest(s, swarm).await {
+                manifest = Some(m);
+                break;
+            }
+        }
+        let manifest = manifest.ok_or(ManagerError::NoPeers)?;
+        // SECURITY: the disk cap covers every model this manager has downloaded, not just this one (CWE-400).
+        let used = self.downloaded.load(std::sync::atomic::Ordering::SeqCst);
+        let room = self.cfg.settings.max_disk_mb.saturating_mul(1 << 20).saturating_sub(used);
+        let opts = DownloadOptions { max_total_bytes: room, ..Default::default() };
+        let mut d = Download::open(dest, manifest.clone(), names, opts)?;
+        let report = d.run(sessions).await?;
+        {
+            let mut st = self.strikes.lock().unwrap_or_else(|p| p.into_inner());
+            for b in &report.banned {
+                if let Ok(Ok(k)) = hex::decode(b).map(<[u8; 32]>::try_from) {
+                    *st.entry(k).or_default() += 1;
+                }
+            }
+        }
+        if report.complete {
+            self.downloaded.fetch_add(manifest.total_bytes(), std::sync::atomic::Ordering::SeqCst);
+        }
+        if report.complete && self.switches.seed {
+            let _ = self.share(manifest, report.files.clone());
+        }
+        Ok(report)
+    }
+
+    fn is_banned(&self, node: &[u8; 32]) -> bool {
+        self.strikes.lock().unwrap_or_else(|p| p.into_inner()).get(node).is_some_and(|n| *n >= MAX_STRIKES)
+    }
+
+    fn abort_tasks(&self) {
+        for t in self.tasks.lock().unwrap_or_else(|p| p.into_inner()).drain(..) {
+            t.abort();
+        }
+    }
+
+    fn advert(&self) -> Option<Vec<u8>> {
+        if kill::is_engaged() {
+            return None;
+        }
+        let mut addrs: Vec<SocketAddr> = Vec::new();
+        if let Some(p) = *self.public.lock().unwrap_or_else(|p| p.into_inner()) {
+            addrs.push(p);
+        }
+        if let Some(l) = self.lan_addr {
+            addrs.push(l);
+        }
+        let caps: Vec<Capability> = [Capability::ShareSlices].into_iter().filter(|c| self.switches.advertisable(c)).collect();
+        let models: Vec<ModelEntry> = self
+            .joined
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .keys()
+            .take(advert::MAX_MODELS)
+            .map(|s| ModelEntry { swarm: *s, caps: caps.clone() })
+            .collect();
+        let seq = self.seq.next().ok()?;
+        advert::build(&self.cfg.identity, seq, discovery::unix_now(), discovery::ADVERT_VALIDITY_SECS, &addrs, &models, &self.switches).ok()
+    }
+
+    /// Register this node's advert with every pinned rendezvous and look up every joined swarm.
+    async fn rendezvous_round(&self) {
+        let Some(ad) = self.advert() else { return };
+        let swarms: Vec<[u8; 32]> = self.joined.lock().unwrap_or_else(|p| p.into_inner()).keys().copied().collect();
+        self.rendezvous(Some(&ad), &swarms).await;
+    }
+
+    /// Talk to every pinned rendezvous: register `ad` (if given) and look up `swarms`. Answers are verified advert by
+    /// advert by [`discovery::lookup`] (SWM-SR-8).
+    async fn rendezvous(&self, ad: Option<&[u8]>, swarms: &[[u8; 32]]) {
+        for entry in &self.cfg.settings.rendezvous {
+            let Some((key, hp)) = parse_rendezvous(entry) else { continue };
+            let Ok(addrs) = crate::client::resolve_server(hp, self.cfg.lab).await else { continue };
+            let Some(addr) = addrs.first().copied() else { continue };
+            let Ok(s) = self.endpoint.connect(addr, key).await else { continue };
+            if let Some(Ok(Some(seen))) = match ad {
+                Some(ad) => Some(discovery::register(&s, ad).await),
+                None => None,
+            } {
+                // The rendezvous's view of us is a public-address hint when STUN did not answer.
+                let mut p = self.public.lock().unwrap_or_else(|p| p.into_inner());
+                if p.is_none() && (self.cfg.lab || crate::addr::is_public_ip(seen.ip())) {
+                    *p = Some(seen);
+                }
+            }
+            for sw in swarms {
+                let _ = discovery::lookup(&s, sw, &self.table).await;
+            }
+            s.close();
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn lan_ip_is_private_or_none() {
+        if let Some(ip) = lan_ip() {
+            assert!(crate::addr::is_lan_ip(ip));
+        }
+    }
+
+    #[test]
+    fn needs_consent() {
+        let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        let id = Arc::new(NodeIdentity::ephemeral().unwrap());
+        let d = std::env::temp_dir().join(format!("nexus_mgr_{}", std::process::id()));
+        let cfg = ManagerConfig::new(SwarmSettings::default(), id, d);
+        assert_eq!(rt.block_on(SwarmManager::start(cfg)).unwrap_err(), ManagerError::Disabled);
+    }
+}

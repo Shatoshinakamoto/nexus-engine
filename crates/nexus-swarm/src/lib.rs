@@ -45,6 +45,7 @@ pub mod envelope;
 pub mod exchange;
 pub mod frame;
 pub mod identity;
+pub mod manager;
 pub mod manifest;
 pub mod responder;
 pub mod servers;
