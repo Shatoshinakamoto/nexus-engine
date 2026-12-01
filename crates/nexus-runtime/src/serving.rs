@@ -451,6 +451,39 @@ pub struct BatchingStats {
     pub injected: AtomicU64,
     /// Logged injections re-applied after a recompute preemption (RCR-4).
     pub injections_replayed: AtomicU64,
+    /// RCR-14: KV pages in use after the last tick, and the most ever in use.
+    pub kv_pages_used: AtomicU64,
+    pub kv_pages_peak: AtomicU64,
+    /// RCR-14: pages in the KV budget.
+    pub kv_pages_total: AtomicU64,
+    /// RCR-14: tokens held by all sequences after the last tick (for fragmentation: tokens vs page capacity).
+    pub kv_tokens_held: AtomicU64,
+    /// RCR-14: sum of per-tick fragmentation (thousandths) and ticks counted, for the average over busy ticks.
+    pub kv_frag_sum_permille: AtomicU64,
+    pub kv_frag_ticks: AtomicU64,
+}
+
+impl BatchingStats {
+    /// RCR-14: share of reserved KV page capacity not holding a token after the last tick, in thousandths
+    /// (internal fragmentation of the paged cache; 0 when nothing is held).
+    pub fn kv_fragmentation_permille(&self) -> u64 {
+        let pages = self.kv_pages_used.load(Ordering::Relaxed);
+        let cap = pages.saturating_mul(KV_PAGE_TOKENS as u64);
+        if cap == 0 {
+            return 0;
+        }
+        let held = self.kv_tokens_held.load(Ordering::Relaxed).min(cap);
+        (cap - held) * 1000 / cap
+    }
+
+    /// RCR-14: average fragmentation over the ticks that held any KV, in thousandths.
+    pub fn kv_fragmentation_avg_permille(&self) -> u64 {
+        let ticks = self.kv_frag_ticks.load(Ordering::Relaxed);
+        if ticks == 0 {
+            return 0;
+        }
+        self.kv_frag_sum_permille.load(Ordering::Relaxed) / ticks
+    }
 }
 
 impl BatchingStats {
@@ -461,6 +494,10 @@ impl BatchingStats {
             "admitted": g(&self.admitted), "preempted": g(&self.preempted), "finished": g(&self.finished),
             "refused": g(&self.refused), "peak_running": g(&self.peak_running),
             "injected": g(&self.injected), "injections_replayed": g(&self.injections_replayed),
+            "kv_pages_used": g(&self.kv_pages_used), "kv_pages_peak": g(&self.kv_pages_peak),
+            "kv_pages_total": g(&self.kv_pages_total), "kv_tokens_held": g(&self.kv_tokens_held),
+            "kv_fragmentation_permille": self.kv_fragmentation_permille(),
+            "kv_fragmentation_avg_permille": self.kv_fragmentation_avg_permille(),
         })
     }
 }
@@ -824,6 +861,21 @@ fn scheduler_thread(
             stats
                 .peak_running
                 .fetch_max(active.len() as u64, Ordering::Relaxed);
+            // RCR-14 telemetry: KV page use and fill after admission (cheap: one entry per running sequence).
+            {
+                let kv = sched.cache_mut().stats();
+                let held: u64 = kv.seqs.iter().map(|q| u64::from(q.seq_len)).sum();
+                stats.kv_pages_used.store(u64::from(kv.pages_used), Ordering::Relaxed);
+                stats.kv_pages_peak.fetch_max(u64::from(kv.pages_used), Ordering::Relaxed);
+                stats.kv_pages_total.store(u64::from(kv.pages_total), Ordering::Relaxed);
+                stats.kv_tokens_held.store(held, Ordering::Relaxed);
+                if kv.pages_used > 0 {
+                    stats
+                        .kv_frag_sum_permille
+                        .fetch_add(stats.kv_fragmentation_permille(), Ordering::Relaxed);
+                    stats.kv_frag_ticks.fetch_add(1, Ordering::Relaxed);
+                }
+            }
             // 3. One iteration. Prefill chunks run per request (each is already one batched weight pass over its
             //    chunk); every decoding request then joins ONE batched forward over all of them, so the weights
             //    are read once per tick instead of once per request (the CPU form of continuous batching).

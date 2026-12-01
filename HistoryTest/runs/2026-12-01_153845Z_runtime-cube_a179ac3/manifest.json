@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c87360a622fe5dc5f7a226a233dd0f9b1399613da9c64d20b271f547097921fd",
+   "size": 2657
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "c5586d40b41818144d84146a54745b7537e066ab5ac1d1d49ae7715fbcbedfd0",
+   "size": 131
+  },
+  "logs/bench_granite.jsonl": {
+   "sha256": "05b6bf15f80e888fc988f936a35972493232a83345e47ad5b46a8c9a435a7eb0",
+   "size": 3769
+  },
+  "logs/bench_qwen.jsonl": {
+   "sha256": "5a520e63d4946cae9d91f84a50a255d181137a1b6756d84a0f0ccd2e28d99d91",
+   "size": 3780
+  },
+  "results/summary.txt": {
+   "sha256": "7cfde893345397e65d3ab0d4386e3ad975982f75ee4366fb34d4ff25b915680e",
+   "size": 234
+  }
+ },
+ "previous": {
+  "manifest_sha256": "71ed8ac25cf9dc37af5081b8a35631df82d2153c7dcdaf53a152e7cb190139ee",
+  "run_id": "2026-12-01_152059Z_runtime-cube_5e657c7"
+ },
+ "run": {
+  "area": "runtime-cube",
+  "branch_or_pr": "claude/project-thread-60hfpv",
+  "collected_utc": "2026-12-01T15:38:45Z",
+  "commit": "a179ac3",
+  "count_unit": "",
+  "date_utc": "2026-12-01T15:38:45Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_153845Z_runtime-cube_a179ac3",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "RCR-14 benchmarks",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RCR-14 benchmark matrix in the cloud: Qwen 2.5 0.5B q8 and Granite 3 MoE 1B",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

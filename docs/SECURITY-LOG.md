@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Benchmark script without code splicing; integrity check caught a corrupted model (RCR-14)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-78, CWE-94, CWE-20, CWE-354
+- **Severity:** not applicable
+- **Affected:** `benchmarks/cube_bench_report.sh`, `crates/nexus-runtime/examples/serve_bench.rs`, `crates/nexus-runtime/src/serving.rs` (read-only KV gauges)
+- **What changed:** the benchmark script quotes every variable and compares numbers through `awk` variables instead of building code from program output; `serve_bench` bounds its arguments. The new telemetry is counters only (no request content). During the PC run the runtime's payload SHA-256 check refused a model file with one flipped bit caused by a storage or memory fault on that machine; the check worked as designed and a fresh copy was used.
+- **Why it is secure now:** no command or code injection path from output or arguments (CWE-78, CWE-94); bounded inputs (CWE-20); corrupted weights are refused at load (CWE-354).
+- **Verification:** cloud [`2026-12-01_153845Z_runtime-cube_a179ac3`](../HistoryTest/runs/2026-12-01_153845Z_runtime-cube_a179ac3/RUN.md); PC [`2026-12-01_153100Z_runtime-cube_a179ac3`](../HistoryTest/runs/2026-12-01_153100Z_runtime-cube_a179ac3/RUN.md).
+
 ## 2026-12-01 — Undo relayed by the proxy and offered in the desktop (RCR-6 follow-up)
 - **Type:** hardening (new route and bridge method)
 - **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-204, CWE-400, CWE-639, CWE-918

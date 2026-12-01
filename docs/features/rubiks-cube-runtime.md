@@ -171,6 +171,13 @@ curl -s -X POST http://127.0.0.1:11434/v1/nexus/sessions/$SID/undo
 # {"undo":"scheduled"}
 ```
 
+### Benchmarks and KV telemetry (RCR-14)
+
+`/api/ps` (`batching`) now also reports `kv_pages_used`, `kv_pages_peak`, `kv_pages_total`, `kv_tokens_held`,
+`kv_fragmentation_permille` (last tick) and `kv_fragmentation_avg_permille` (average over busy ticks).
+`benchmarks/cube_bench_report.sh` measures the served path and the slice axis and names the fastest slice count;
+results are in the [report](../reports/20261201-rubiks-cube-benchmarks.md).
+
 ### Cube folding: early-exit drafts (RCR-8)
 
 The model drafts its own next tokens with only its first layers and the shared LM head, then the full model checks
@@ -371,6 +378,8 @@ unchanged by this feature.
 
 ## 8. Test evidence
 
+- KV telemetry, full runtime suite: [`2026-12-01_154408Z_runtime-cube_4187498`](../../HistoryTest/runs/2026-12-01_154408Z_runtime-cube_4187498/RUN.md) (1097 passed, 0 failed).
+- Benchmarks (RCR-14): [report](../reports/20261201-rubiks-cube-benchmarks.md); cloud [`2026-12-01_153845Z_runtime-cube_a179ac3`](../../HistoryTest/runs/2026-12-01_153845Z_runtime-cube_a179ac3/RUN.md), PC [`2026-12-01_153100Z_runtime-cube_a179ac3`](../../HistoryTest/runs/2026-12-01_153100Z_runtime-cube_a179ac3/RUN.md).
 - Undo (`tests/cube_undo.rs`: serial on dense, Mamba and hybrid; batched with siblings; dequeue, refusal, bound; HTTP 404s and undo URL; real Qwen 2.5 0.5B over HTTP): [`2026-12-01_150652Z_runtime-cube_0c08649`](../../HistoryTest/runs/2026-12-01_150652Z_runtime-cube_0c08649/RUN.md); full suite [`2026-12-01_150652Z_runtime-cube_0c08649-2`](../../HistoryTest/runs/2026-12-01_150652Z_runtime-cube_0c08649-2/RUN.md) (1062 passed, 0 failed); after merging main [`2026-12-01_151246Z_runtime-cube_e7aacc0`](../../HistoryTest/runs/2026-12-01_151246Z_runtime-cube_e7aacc0/RUN.md) (1067 passed, 0 failed).
 - Cube folding (`tests/cube_folding.rs`: greedy output kept, SSM fallback, bad depth refused; real models): [`2026-12-01_111818Z_runtime-cube_93bb610`](../../HistoryTest/runs/2026-12-01_111818Z_runtime-cube_93bb610/RUN.md); full suite [`2026-12-01_111824Z_runtime-cube_93bb610`](../../HistoryTest/runs/2026-12-01_111824Z_runtime-cube_93bb610/RUN.md) (1051 passed, 0 failed); after rebase [`2026-12-01_144820Z_runtime-cube_82b4e9f`](../../HistoryTest/runs/2026-12-01_144820Z_runtime-cube_82b4e9f/RUN.md) (1056 passed, 0 failed).
 - `crates/nexus-runtime/tests/cube_slices.rs` (4 tests): staggered sessions at every slice count bit-identical to
