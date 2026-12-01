@@ -437,3 +437,58 @@ fn chat_injectable_matches_across_paths_and_a_longer_prompt() {
     }
     assert_eq!(serial, s.finish(&mut cb).token_ids);
 }
+
+/// Barge-in support: a `Canceller` used from another thread ends a batched request at its next step boundary with
+/// finish reason "cancelled"; cancelling at once stops it before it decodes much; other requests are unaffected.
+#[test]
+fn batched_request_cancels_from_another_thread() {
+    let scratch = Scratch::new("cancel");
+    let src = scratch.path().join("dense.gguf");
+    build_synthetic_transformer_gguf(&src).unwrap();
+    let path = scratch.path().join("dense.nexus");
+    compile_gguf(&src, &path, &opts()).unwrap();
+    let engine = std::sync::Arc::new(NexusEngine::load(&path, Some(512)).unwrap());
+    engine
+        .enable_batching(BatchingConfig {
+            enabled: true,
+            ..BatchingConfig::default()
+        })
+        .unwrap();
+    let want = {
+        let mut s = engine
+            .begin_session(vec![5, 1, 9], &params(8), SpecOptions::off())
+            .unwrap();
+        while s.needs_prefill() {
+            s.prefill(64).unwrap();
+        }
+        run_steps(&mut s, 8)
+    };
+    let long = params(400);
+    // Cancelled at once, before waiting.
+    let req = engine.submit_batched(vec![4, 9, 3], &long).unwrap();
+    let sibling = engine.submit_batched(vec![5, 1, 9], &params(8)).unwrap();
+    req.cancel();
+    req.cancel(); // idempotent
+    let r = req.wait(|_, _| true).unwrap();
+    assert_eq!(r.finish_reason, "cancelled");
+    assert!(r.generated_tokens < 400);
+    // Cancelled from another thread while `wait` blocks.
+    let req = engine.submit_batched(vec![4, 9, 3], &long).unwrap();
+    let c = req.canceller();
+    let mut n = 0usize;
+    let r = req
+        .wait(|_, _| {
+            n += 1;
+            if n == 3 {
+                let c = c.clone();
+                std::thread::spawn(move || c.cancel()).join().unwrap();
+            }
+            true
+        })
+        .unwrap();
+    assert!(c.is_cancelled());
+    assert_eq!(r.finish_reason, "cancelled");
+    assert!(r.generated_tokens >= 3 && r.generated_tokens < 400);
+    // The sibling submitted alongside was not touched.
+    assert_eq!(sibling.wait(|_, _| true).unwrap().token_ids, want);
+}

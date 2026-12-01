@@ -96,6 +96,11 @@ the log is replayed at the same emitted counts, so the output does not change. A
 the KV pool this tick stays queued for a later boundary. Counters `injected` and `injections_replayed` appear in
 the batching stats.
 
+**Cancel (barge-in).** `RunningRequest::cancel()`, or a cloneable `Canceller` from `RunningRequest::canceller()` used
+on another thread while `wait` blocks, ends the request at its next step boundary, before any more prefill or decode,
+with finish reason `"cancelled"`; `wait` returns the tokens produced so far. `GenSession::cancel()` does the same
+for a stepwise session. The serial `generate_chat_injectable` path does not take a canceller yet.
+
 **Over HTTP (RCR-4 part 3).** A streamed chat opts in with `"nexus_inject": true`:
 
 ```sh
@@ -235,6 +240,8 @@ unchanged by this feature.
   `embeddings_native`, `vision_native` suites pass with the refactored `forward_token` / `forward_batch`.
 - `cube_sched.rs` unit tests (8) and `cube_scheduler_drives_sessions_to_the_same_greedy_output_as_serial_runs`: [`2026-11-30_224037Z_runtime-cube_e76d6c6`](../../HistoryTest/runs/2026-11-30_224037Z_runtime-cube_e76d6c6/RUN.md) (14 passed, 0 failed).
 - Benchmark: [`2026-11-30_225412Z_runtime-cube_f12f56c`](../../HistoryTest/runs/2026-11-30_225412Z_runtime-cube_f12f56c/RUN.md) (real model, identical outputs in every mode).
+- Cancel (`batched_request_cancels_from_another_thread`) with lib, injection, adapter and serving tests:
+  [`2026-12-01_020223Z_runtime-cube_89b4a7b`](../../HistoryTest/runs/2026-12-01_020223Z_runtime-cube_89b4a7b/RUN.md) (831 passed, 0 failed).
 - Per-session adapters (`tests/cube_adapters.rs`: session vs engine-wide on dense and DeepSeek MLA, mixed batched pass,
   batching scheduler), full runtime suite: [`2026-11-30_235636Z_runtime-cube_d816b3c`](../../HistoryTest/runs/2026-11-30_235636Z_runtime-cube_d816b3c/RUN.md) (914 passed, 0 failed).
 - HTTP route and injectable chat path (`tests/cube_inject_http.rs`, `chat_injectable_matches_across_paths_and_a_longer_prompt`), full runtime suite:
