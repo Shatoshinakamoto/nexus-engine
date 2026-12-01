@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+cargo test --release -p nexus-ollama -p nexus-runtime --lib --test direct_load --test batched_mla_moe --test cube_moe_batch --test nns_moe --test qwen35_synthetic

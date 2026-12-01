@@ -21,6 +21,7 @@ export const NAV: NavItem[] = [
   { id: "home", label: "Home", icon: "home", group: "Work", description: "Services, savings and getting started" },
   { id: "chat", label: "Chat", icon: "chat", group: "Work", description: "Talk to models through the NEXUS proxy" },
   { id: "models", label: "Models", icon: "cube", group: "Work", description: "Installed, local files, downloads and conversion" },
+  { id: "studio", label: "Studio", icon: "sparkles", group: "Work", description: "Make music and speech with the native runtime", badge: "Experimental" },
   { id: "tools", label: "Tools", icon: "wrench", group: "Engine", description: "ToolCards, routing, toolkits and the MCP gateway" },
   { id: "workflows", label: "Workflows", icon: "flow", group: "Engine", description: "Multi-step tool runs" },
   { id: "memory", label: "Memory", icon: "memory", group: "Engine", description: "Memories, failures, Airlock artifacts and storage" },

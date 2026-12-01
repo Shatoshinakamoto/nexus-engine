@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "272da277c3323c6961742937cb18f3a959a3953b3ede33781ab1f152bb9dfc27",
+   "size": 2697
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "0814b72b288176798f97c0273f8db40fc97718c858d3a2d3df850bb54fa87540",
+   "size": 133
+  },
+  "logs/bench_pc.jsonl": {
+   "sha256": "d670e8abfe62b970a1b03fd6f77803f51a7efbc7e400e07c2b9c081ab6dfd27d",
+   "size": 3679
+  },
+  "results/summary.txt": {
+   "sha256": "57e4920b7703689396f0289896b21aa4fa54d74d5412ea7aa54f44fcf1d99a5c",
+   "size": 264
+  }
+ },
+ "previous": {
+  "manifest_sha256": "29a3670e18daab729cc72edfa352797abc46319cc88e8ffc6fc9fe0dd8bf1892",
+  "run_id": "2026-12-01_153845Z_runtime-cube_a179ac3"
+ },
+ "run": {
+  "area": "runtime-cube",
+  "branch_or_pr": "claude/project-thread-60hfpv",
+  "collected_utc": "2026-12-01T15:42:49Z",
+  "commit": "a179ac34fe4467d31c7dd12bce4907ea6f58bf14",
+  "count_unit": "",
+  "date_utc": "2026-12-01T15:31:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_153100Z_runtime-cube_a179ac3",
+  "kind": "eval",
+  "machine": "pc",
+  "passed": 8,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "RCR-14 benchmarks",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RCR-14 benchmark matrix on the owner's PC (Ryzen 9 5900X, llama3.2:1b q8_0)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

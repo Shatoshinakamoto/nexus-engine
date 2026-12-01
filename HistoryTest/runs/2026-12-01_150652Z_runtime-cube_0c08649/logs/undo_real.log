@@ -1,0 +1,19 @@
+    Finished `release` profile [optimized] target(s) in 0.34s
+     Running tests/cube_undo.rs (target/release/deps/cube_undo-44c334e17b8cd672)
+
+running 6 tests
+compared families: ["dense", "mamba", "hybrid"]
+test serial_undo_continues_as_if_never_injected ... ok
+test undo_of_queued_or_missing_injection ... ok
+test undo_requests_are_bounded ... ok
+test batched_undo_continues_as_if_never_injected ... ok
+inject 404 Not Found undo 404 : applied 0, undone 0
+inject 202 Accepted undo 202 scheduled: applied 0, undone 1
+inject 202 Accepted undo 202 scheduled: applied 0, undone 1
+rollback notices 2, scheduled+undone 2
+test http_undo_takes_back_an_injection ... ok
+{"applied":[],"client_text_equals_plain":true,"model":"qwen2.5-0.5b-q8.nexus","plain_chars":160,"rollback":{"keep_bytes":0,"keep_chars":0,"tokens":38},"undo":"scheduled","undone":[38]}
+test real_model_http_undo_restores_the_plain_answer ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.47s
+

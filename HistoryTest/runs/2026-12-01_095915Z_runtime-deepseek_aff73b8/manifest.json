@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ca93577c49b7d4d6be552a7814545e9e33ed330597b4786b236d1a5b2123d1fa",
+   "size": 1866
+  },
+  "command.txt": {
+   "sha256": "ab78f129ce6d55101d74b8bb81617db1de49d86199042ae4f551fa8ac05cf26f",
+   "size": 156
+  },
+  "environment.md": {
+   "sha256": "540d805109591029965075f62069d0ebe704b6e2cbc5088fd63972134c59e8ae",
+   "size": 352
+  },
+  "logs/output.log": {
+   "sha256": "35d0af35668a5446eeceb00932eae6c86bb448d902c5d02e5147c488a8aa2304",
+   "size": 875
+  },
+  "results/summary.txt": {
+   "sha256": "5c9cd70166a65d520a0e2af4e0862ff6e37d74f0f294a94706e11bc8b2116464",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "29afd6454553cc6c70ac5841443b1fa77401a08c4f00119557f08e1b76010033",
+  "run_id": "2026-12-01_101500Z_runtime-nns-moe-pc_babcc61"
+ },
+ "run": {
+  "area": "runtime-deepseek",
+  "branch_or_pr": "claude/project-thread-hn5ooy",
+  "collected_utc": "",
+  "commit": "aff73b87d3929335481dd6df93643779fbd2d1ac",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T09:59:15Z",
+  "dirty": true,
+  "duration_s": 68.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_095915Z_runtime-deepseek_aff73b8",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build full native NEXUS runtime (NRT-4 batched MLA/MoE prefill)",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Batched DeepSeek/MoE prefill: bit-identity and real DeepSeek-Coder-V2-Lite prefill speed",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

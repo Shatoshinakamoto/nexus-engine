@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "62fb2b4e289d64e3fd53c88c07e6c2a5e20dad02243fd0409d8e1c323f42edd0",
+   "size": 1949
+  },
+  "command.txt": {
+   "sha256": "7410d4ec0e2344b27cdbf5afd7e04b31995b7192c3bd3d8db2680fcb9431c18d",
+   "size": 383
+  },
+  "environment.md": {
+   "sha256": "61dc0cad7c8edd4affd4a8f175a41832f2662ac5e0b70386361f08db1a3336cd",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "1f99ce3b93914d378e66a90ed6e92fbfa4e91ef2953afd40b1f73c74307d9fbd",
+   "size": 12109
+  },
+  "results/summary.txt": {
+   "sha256": "45843f5c031a9078d7d333da7a8466c30bbbab07f582d563702d9beebb1139e3",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "888d9b5dde7bc151ae5edc6cae696311612a13e956cc7bc998214cba5fc8317c",
+  "run_id": "2026-12-01_104124Z_claude-ui_d18a227"
+ },
+ "run": {
+  "area": "gpu-safety",
+  "branch_or_pr": "#417",
+  "collected_utc": "",
+  "commit": "9fd50946f1abe95eecd56dd8666e1b8eac697130",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T10:53:16Z",
+  "dirty": false,
+  "duration_s": 286.3,
+  "exit_code": 101,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_105316Z_gpu-safety_9fd5094",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 112,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread Desktop parity part 2",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "GPU safety: kernels crate, runtime GPU and desktop task routes, shell core, after the display-stall fix",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

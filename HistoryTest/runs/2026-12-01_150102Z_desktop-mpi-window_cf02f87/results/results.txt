@@ -1,0 +1,6 @@
+model qwen2.5-0.5b-instruct-q8_0.gguf (675710816 bytes); ports proxy 59248, runtime 59249, gateway 59250, ollama 59251
+1 ok, 17115 ms
+2 FAIL, 538368 ms: at the click the button was shown, enabled and the reply writing; no "upstream stream failed" any more; the reply ran 8 min 53 s to "1000" (3,892 output tokens); turns You(90) > Assistant(4023); no toast at the end
+3 ok, 30520 ms: 17 views opened without page errors
+mpi-01-streaming.png: the assistant bubble was still empty (no token yet) just before the click.
+mpi-02-after.png: two turns only; no BANANA; the added message is still in the composer.

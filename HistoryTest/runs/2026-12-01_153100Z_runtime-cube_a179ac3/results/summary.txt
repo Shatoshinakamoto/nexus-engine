@@ -1,0 +1,11 @@
+id: 2026-12-01_153100Z_runtime-cube_a179ac3
+verdict: pass
+verdict_reason: not recorded
+passed: 8
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: a179ac34fe4467d31c7dd12bce4907ea6f58bf14
+machine: pc

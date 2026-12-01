@@ -21,6 +21,7 @@ use thiserror::Error;
 
 pub mod block_sparse;
 pub mod gpu_q8;
+pub mod gpu_safety;
 pub mod grouped;
 pub mod ops;
 pub mod simd;
@@ -411,7 +412,8 @@ impl QuantizedTernaryMatrix {
     /// WGPU compute pipeline execution on the default adapter. The higher-level
     /// [`Self::matmul`] may fall back to CPU; this method returns errors instead.
     pub fn matmul_wgpu(&self, x: &[f32]) -> Result<Vec<f32>, String> {
-        let instance = wgpu::Instance::default();
+        // SECURITY (GPU safety GS-1): primary backends only, never the OpenGL backend.
+        let instance = gpu_safety::instance();
         let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
             power_preference: wgpu::PowerPreference::HighPerformance,
             compatible_surface: None,
@@ -436,6 +438,13 @@ impl QuantizedTernaryMatrix {
         if self.rows == 0 || self.cols == 0 || x.len() != self.cols {
             return Err("Invalid matrix or input dimensions".to_string());
         }
+        // SECURITY (GS-3, GS-6): bounded GPU job on a hardware adapter only, so the display GPU is never starved.
+        gpu_safety::check_submission(self.rows, self.cols)?;
+        if !gpu_safety::is_hardware(&adapter.get_info()) {
+            return Err("GPU work runs only on hardware adapters".to_string());
+        }
+        // SECURITY (GS-2): one NEXUS GPU job at a time, held until the readback ends.
+        let _gpu = gpu_safety::lock();
         // WGSL indexing uses u32, including the flattened row offset.
         if elements > u32::MAX as usize {
             return Err("Matrix exceeds GPU u32 indexing limit".to_string());
@@ -470,7 +479,8 @@ impl QuantizedTernaryMatrix {
             &wgpu::DeviceDescriptor {
                 label: Some("nexus-ternary-device"),
                 required_features: wgpu::Features::empty(),
-                required_limits: wgpu::Limits::default(),
+                // SECURITY (GS-5): downlevel limits raised only for buffer sizes and workgroup counts.
+                required_limits: gpu_safety::device_limits(adapter),
             },
             None,
         ))
@@ -647,12 +657,8 @@ impl QuantizedTernaryMatrix {
         buffer_slice.map_async(wgpu::MapMode::Read, move |res| {
             let _ = sender.send(res);
         });
-        device.poll(wgpu::Maintain::Wait);
-
-        receiver
-            .recv()
-            .map_err(|e| format!("Channel receive error: {}", e))?
-            .map_err(|e| format!("Buffer map error: {}", e))?;
+        // SECURITY (GS-4): bounded wait; a hung or reset device is released instead of held forever.
+        gpu_safety::wait_for_map(&device, &receiver, gpu_safety::SUBMISSION_TIMEOUT)?;
 
         let data = buffer_slice.get_mapped_range();
         let result: &[f32] = bytemuck::cast_slice(&data[..output_size as usize]);

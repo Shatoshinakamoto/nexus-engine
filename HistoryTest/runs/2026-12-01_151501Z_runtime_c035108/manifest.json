@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4b9d2603169cccac043b95fa4bfe45d17b1baf7410aa542436f544ea8ba8512b",
+   "size": 1707
+  },
+  "command.txt": {
+   "sha256": "4ad45119b32a1e61f848e477e874066e1f0eba5538085bd2cfe61ea1f382723a",
+   "size": 247
+  },
+  "environment.md": {
+   "sha256": "655c81046be82e08ebe0bc8dac52570b2024772302ab7041566d2a79ad0828ac",
+   "size": 284
+  },
+  "logs/output.log": {
+   "sha256": "e7f221f278812df1a536ee1f0979d6a5c3fe2a0e9e83e2b7545433e573530a16",
+   "size": 75930
+  },
+  "results/summary.txt": {
+   "sha256": "503e72c25d45bd9a7e362faf1cbc410c3d28be94d9365e64b913b98bd3b7f3ab",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ac2a7fc1cc0c714230616094c34ba97e16f62128ba87eb170905b1f6077d13e4",
+  "run_id": "2026-12-01_150818Z_runtime_e9d03c0"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c03510856a43c83d59f4f6e8390dff1cc852f3c4",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T15:15:01Z",
+  "dirty": false,
+  "duration_s": 181.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_151501Z_runtime_c035108",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 948,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 35
+   }
+  },
+  "requested_by": "Build full native NEXUS runtime (NRT-3, NRT-4, NRT-7)",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Regression after merging main again (RCR-8, NT-08, MPI-12): nexus-ollama all tests, nexus-runtime lib + related integrat",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

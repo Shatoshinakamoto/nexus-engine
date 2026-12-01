@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b4897a5f294a70c5f348667474ffd09dd39a787b74e2451f78762e0811754538",
+   "size": 1714
+  },
+  "command.txt": {
+   "sha256": "c9a0ffdd1fb3e0f078b71686d1f9a2d2857b6357997fd61913048c4654c2b808",
+   "size": 226
+  },
+  "environment.md": {
+   "sha256": "bd0ae023693303750ffdfd8c99b07257eed919f651f728a57ea521967d351566",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "97f4ff42052dec00ff050557491c597e723e0d942c0841fd83c442e102b3256a",
+   "size": 576
+  },
+  "results/summary.txt": {
+   "sha256": "517d523a11dd55b540a4a3350fa9ae43e1577eda5356267bb4b713b5263c9cf5",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "80ca8ac92847ed234cda07687df46281ba10cabc96b215dd72a6340ff4b6266a",
+  "run_id": "2026-12-01_112113Z_runtime-qwen35_632b2e8"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "632b2e8f3d32a2bdba71fca53d4e86e2de254b12",
+  "count_unit": "",
+  "date_utc": "2026-12-01T11:22:31Z",
+  "dirty": true,
+  "duration_s": 150.9,
+  "exit_code": 101,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_112231Z_runtime_632b2e8",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build full native NEXUS runtime (NRT-3 Gated DeltaNet)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Regression after Gated DeltaNet + NRT-7: nexus-ollama all tests, nexus-runtime lib + related integration tests",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

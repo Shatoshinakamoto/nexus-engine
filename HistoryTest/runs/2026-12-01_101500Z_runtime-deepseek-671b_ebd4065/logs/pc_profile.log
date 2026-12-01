@@ -1,0 +1,30 @@
+Owner's PC (Ryzen 9 5900X, 24 logical cores, 96 GB RAM; A: on the same PCIe 4.0 NVMe as C:). Worktree A:\nexus-tests\wt-671b detached at
+ebd4065ceb1aa0fccdedf650fc8e921d7f6da378, rustc 1.99.1 (58cf8f9c3 2026-10-13). Build: "Finished `release` profile [optimized] target(s) in 1m 41s".
+Command: nexus-runtime run A:\nexus-600b\runs\fuse-671b\out\fused-00001-of-00009.gguf --chat --prompt "What is the capital of France? Answer in one sentence." --max-tokens 1
+NEXUS_LAYER_PROFILE=1 in all runs; a and c with NEXUS_BATCHED_FORWARD=0. Watchdog 40 GB private / 1500 s (not triggered).
+CPU % = (user+kernel delta) / (wall delta x 24). Disk = PhysicalDisk counter for the NVMe holding C: and A:.
+
+| run | ttft_ms | wall_s | attention_s | moe_block_s | routed_experts_s | dense_ffn_s | expert_passes | peak private / WS GB | CPU % avg / peak (prefill) | read MB/s avg / peak (prefill) | GB read in prefill | CPU-s |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| a token by token | 197007 | 218.1 | 53.20 | 141.67 | 136.71 | 1.26 | 8352 | 2.01 / 68.51 | 8.4 / 13.1 | 901 / 1465 | 174 | 414 |
+| b batched | 259902 | 274.7 | 59.38 | 197.96 | 193.56 | 2.11 | 4140 | 2.01 / 67.52 | 6.0 / 12.0 | 745 / 1588 | 185 | 380 |
+| c token by token | 175727 | 188.4 | 45.33 | 128.33 | 122.88 | 1.20 | 8352 | 2.01 / 70.47 | 8.5 / 17.2 | 880 / 1450 | 155 | 367 |
+
+Per-10 s CPU % avg/peak | read MB/s avg/peak
+a: 0-10 7.0/8.6|1142/1319; 10 8.3/10.0|1100/1259; 20 7.4/8.3|1165/1465; 30 7.0/9.3|1155/1426; 40 7.2/8.7|1117/1412; 50 7.9/10.0|1099/1358; 60 8.0/9.3|994/1222; 70 8.7/11.1|979/1317; 80 6.9/9.9|743/1237; 90 8.9/11.0|589/830; 100 8.8/11.4|960/1201; 110 9.0/13.1|835/1173; 120 8.8/11.0|868/1127; 130 8.0/9.2|890/1247; 140 9.4/10.9|858/1189; 150 8.0/12.3|476/1156; 160 10.4/11.9|704/981; 170 9.3/10.6|824/1175; 180 8.7/9.9|805/1378; 190 8.6/11.2|620/1102; 200 3.7/4.2|147/331; 210 3.2/4.0|38/59
+b: 10-20 2.0/4.1|244/635; 20 1.4/1.9|169/225; 30 1.5/3.2|177/252; 40 5.2/8.7|720/1310; 50 6.6/12.0|863/1406; 60 4.4/10.6|557/1588; 70 0.5/1.5|74/156; 80 0.7/1.9|126/232; 90 2.6/6.6|339/829; 100 7.3/9.9|931/1251; 110 6.8/10.9|758/1199; 120 7.6/8.6|943/1440; 130 8.3/10.5|1059/1488; 140 8.6/10.5|942/1547; 150 8.7/10.7|896/1404; 160 8.7/10.4|911/1374; 170 7.2/9.3|706/1188; 180 8.1/10.3|922/1392; 190 6.5/11.0|598/1471; 200 7.8/9.7|1086/1574; 210 7.8/9.7|1071/1533; 220 8.1/11.9|1025/1527; 230 7.1/8.4|1076/1393; 240 6.3/8.3|935/1263; 250 6.6/7.8|1070/1415; 260 5.7/8.9|491/1387; 270 3.3/4.2|178/253
+c: 0-10 6.9/8.5|1205/1266; 10 10.2/17.2|767/1129; 20 9.3/15.8|1015/1412; 30 8.6/15.6|988/1450; 40 10.0/14.5|891/1333; 50 9.8/14.2|679/1276; 60 7.8/13.5|1038/1291; 70 7.7/11.3|969/1201; 80 9.2/10.7|906/1361; 90 6.7/9.6|673/1224; 100 8.5/10.8|891/1203; 110 7.6/8.8|1024/1375; 120 7.8/10.1|1019/1371; 130 6.7/9.3|693/1191; 140 9.3/10.6|839/1271; 150 8.4/10.4|773/1065; 160 8.2/9.2|932/1337; 170 8.8/11.8|751/1175; 180 3.8/4.2|10/43
+
+a stderr:
+[nexus-runtime] loaded 'fused-00001-of-00009.gguf' directly (gguf-direct): 45395 of 45395 tensors used in place, 0 MiB transcoded into RAM
+[nexus-runtime] prompt_tokens=18 generated_tokens=1 ttft_ms=197007.19 tok/s=0.01 active_ratio=0.057 kv_bytes=5059584 ssm_bytes=0 simd=avx2
+[nexus-runtime] layer_profile attention_s=53.20 moe_block_s=141.67 routed_experts_s=136.71 dense_ffn_s=1.26 expert_passes=8352
+a stdout: " The"
+b stderr: (same load line)
+[nexus-runtime] prompt_tokens=18 generated_tokens=1 ttft_ms=259901.81 tok/s=0.00 active_ratio=0.057 kv_bytes=5059584 ssm_bytes=0 simd=avx2
+[nexus-runtime] layer_profile attention_s=59.38 moe_block_s=197.96 routed_experts_s=193.56 dense_ffn_s=2.11 expert_passes=4140
+b stdout: " The"
+c stderr: (same load line)
+[nexus-runtime] prompt_tokens=18 generated_tokens=1 ttft_ms=175726.55 tok/s=0.01 active_ratio=0.057 kv_bytes=5059584 ssm_bytes=0 simd=avx2
+[nexus-runtime] layer_profile attention_s=45.33 moe_block_s=128.33 routed_experts_s=122.88 dense_ffn_s=1.20 expert_passes=8352
+c stdout: " The"

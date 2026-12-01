@@ -18,6 +18,152 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - [`2026-12-01_094709Z_runtime-ogec_eae11a7`](../HistoryTest/runs/2026-12-01_094709Z_runtime-ogec_eae11a7/RUN.md), [`2026-12-01_100038Z_runtime-ogec_e0162b9`](../HistoryTest/runs/2026-12-01_100038Z_runtime-ogec_e0162b9/RUN.md) (failed all-Q8 attempt), [`2026-12-01_103738Z_runtime-ogec_6496fdb`](../HistoryTest/runs/2026-12-01_103738Z_runtime-ogec_6496fdb/RUN.md), [`2026-12-01_104409Z_runtime-ogec_aa4ae27`](../HistoryTest/runs/2026-12-01_104409Z_runtime-ogec_aa4ae27/RUN.md) (19 of 19 live), [`2026-12-01_104408Z_runtime-ogec_aa4ae27`](../HistoryTest/runs/2026-12-01_104408Z_runtime-ogec_aa4ae27/RUN.md).
+## 2026-12-01 - Desktop Runtime > Sessions tab (RCR-13 part 1)
+
+### Added
+- NEXUS Desktop **Runtime > Sessions**: live session lanes per loaded model (busy and free scheduler slots), peak, finished, preempted, refused and injection counts, KV page meter and fragmentation, refreshed every 2 s from `/api/ps`. Parser in `claude-ui/src/lib/sessions.ts`, view in `claude-ui/src/views/RuntimeSessions.tsx`.
+- `/api/ps` (`batching`) reports `running` and `max_running`.
+
+### Changed
+- The batching scheduler sets its live gauges (`running`, `kv_pages_used`, `kv_tokens_held`) back to 0 when it goes idle; peaks and totals stay.
+
+### Tests
+- Real `/api/ps` capture from `nexus-runtime serve` (4 concurrent requests on Qwen 2.5 0.5B, then idle) kept as a fixture: [`2026-12-01_161637Z_runtime-cube_76f0b7d`](../HistoryTest/runs/2026-12-01_161637Z_runtime-cube_76f0b7d/RUN.md).
+- claude-ui unit tests [`2026-12-01_161614Z_claude-ui_76f0b7d`](../HistoryTest/runs/2026-12-01_161614Z_claude-ui_76f0b7d/RUN.md) (224 passed, 0 failed); UI smoke [`2026-12-01_161645Z_claude-ui_76f0b7d`](../HistoryTest/runs/2026-12-01_161645Z_claude-ui_76f0b7d/RUN.md) (225 passed, 0 failed); full runtime suite [`2026-12-01_161610Z_runtime-cube_76f0b7d`](../HistoryTest/runs/2026-12-01_161610Z_runtime-cube_76f0b7d/RUN.md) (1097 passed, 0 failed).
+
+## 2026-12-01 - Faster batched MoE: experts on parallel threads
+
+### Changed
+- The batched MoE pass runs experts on several threads instead of one after another (each expert's matrix products stay on its own thread, `SerialMatvecGuard`). Output is bit-identical. Granite 3 MoE 1B at 8 sessions: 15.7 to 28.7 tok/s on 4 vCPU. Evidence: [`2026-12-01_160040Z_runtime-cube_2d137b9`](../HistoryTest/runs/2026-12-01_160040Z_runtime-cube_2d137b9/RUN.md); full suite [`2026-12-01_160041Z_runtime-cube_2d137b9`](../HistoryTest/runs/2026-12-01_160041Z_runtime-cube_2d137b9/RUN.md) (1097 passed, 0 failed).
+
+## 2026-12-01 - Rubik's Cube runtime: benchmark report and KV telemetry (RCR-14)
+
+### Added
+- `serve_bench` example (served path: tok/s, per GB, TTFT, inter-token, injection and undo latency, KV use) and `benchmarks/cube_bench_report.sh` (matrix plus slice auto-tune); [command page](commands/cube-bench-report.md).
+- Scheduler telemetry in `/api/ps`: KV pages used / peak / total, tokens held, fragmentation (last tick and average).
+- Full runtime suite: [`2026-12-01_154408Z_runtime-cube_4187498`](../HistoryTest/runs/2026-12-01_154408Z_runtime-cube_4187498/RUN.md) (1097 passed, 0 failed).
+- [Report](reports/20261201-rubiks-cube-benchmarks.md): cloud [`2026-12-01_153845Z_runtime-cube_a179ac3`](../HistoryTest/runs/2026-12-01_153845Z_runtime-cube_a179ac3/RUN.md), PC [`2026-12-01_153100Z_runtime-cube_a179ac3`](../HistoryTest/runs/2026-12-01_153100Z_runtime-cube_a179ac3/RUN.md).
+
+## 2026-12-01 - Undo an added message in the desktop chat; proxy relays undo (RCR-6 follow-up, MPI-12)
+
+### Added
+- Proxy: `POST /api/nexus/sessions/{id}/undo` (alias `/v1/...`) relays the runtime's undo for native streams; the first line of a native injectable stream carries `nexus_undo_url`; restart-mode streams refuse undo (`400 unsupported_in_restart_mode`). Rollback lines pass through unchanged.
+- Desktop: bridge method `chat.undo`; the app core turns `nexus_rollback` into a `rollback` event; the chat shows **Undo added message** while a native reply with an added message streams, trims the reply on a rollback (by Unicode code points) and puts the message back in the composer.
+- `claude-ui/tests/mpi-desktop-click.mjs` has an Undo phase; real cloud run 18 of 18 ([run](../HistoryTest/runs/2026-12-01_153643Z_claude-ui-mpi-undo_6b36d53/RUN.md)).
+
+### Changed
+- The app core waits up to 75 s for an inject answer (the proxy may hold an early message up to 60 s).
+
+## 2026-12-01 - GPU safety: NEXUS never stalls the GPU that draws the screen
+
+### Fixed
+- The desktop GPU check stalled the Windows display on the owner's PC. All GPU code now uses
+  `nexus_ternary_kernels::gpu_safety`: Vulkan/DX12/Metal only (no OpenGL), one GPU job at a time, a 256 Mi
+  multiply-add cap per GPU job, a 1.5 s bounded wait instead of an endless one, downlevel device limits, hardware
+  adapters only.
+
+### Added
+- `GET /v1/nexus/gpu/adapters` and the desktop action `gpuAdapters` (**List GPUs**): adapter names without creating a
+  device or running anything.
+- [`features/gpu-safety.md`](./features/gpu-safety.md) and the standing rules
+  [`security/gpu-safety-rules.md`](./security/gpu-safety-rules.md); a "GPU work" block in `CLAUDE.md` section 3.
+
+### Changed
+- **Test GPUs** (`gpuCheckStart`) is now a sensitive action with a native confirmation; the runtime refuses the GPU test
+  and the GPU benchmark without `confirmed: true` (428). Both confirmations warn that the GPU may draw the screen.
+- `run_gpu_diagnostic(run_kernels)`; adapters that were only listed report `listed_not_tested`.
+
+### Evidence
+- [`2026-12-01_105316Z_gpu-safety_9fd5094`](../HistoryTest/runs/2026-12-01_105316Z_gpu-safety_9fd5094/RUN.md) (kernels, runtime GPU and task routes pass; shell failed to compile) and [`2026-12-01_105825Z_gpu-safety_586aa5d`](../HistoryTest/runs/2026-12-01_105825Z_gpu-safety_586aa5d/RUN.md) (shell 172 + 13 pass).
+- [`2026-12-01_145226Z_desktop-e2e_aaa1e45`](../HistoryTest/runs/2026-12-01_145226Z_desktop-e2e_aaa1e45/RUN.md): real-window click-through on the GPU-safe code, 14 of 14 (List GPUs runs nothing; Test GPUs only after the native confirmation).
+- [`2026-12-01_152501Z_desktop-e2e_90c2060`](../HistoryTest/runs/2026-12-01_152501Z_desktop-e2e_90c2060/RUN.md): Windows PC click-through, 15 of 15, no display-driver events (owner's PC, A: drive).
+
+## 2026-12-01 - Desktop parity part 2: command-line-only tools in NEXUS Desktop
+
+### Added
+- Runtime **desktop tasks** (`crates/nexus-runtime/src/desktop_tasks.rs`): long work and streamed audio run as tasks
+  the desktop polls (`GET /v1/nexus/tasks`, `GET /v1/nexus/tasks/{id}?from=N`, `POST /v1/nexus/tasks/{id}/cancel`).
+- Runtime routes (`server/desktop_task_routes.rs`): `POST /v1/nexus/slices/plan`,
+  `POST /v1/nexus/tasks/{slice-run, slice-fuse, gpu-check, gpu-bench, nxu-sign, music, speech}`,
+  `POST /v1/nexus/gpu/tensors`, `POST /v1/nexus/updates/{pack, unpack}`.
+- `nexus-ollama` `RunControl` (stop flag and progress counter) for slice runs and fuses.
+- Desktop: **Swarm & Graph › Peer swarm** (status, opt-in consent, switches, scopes, kill switch, download from peers),
+  **Model Workshop › Big models** (slice plan, load every slice, merge two big GGUF models), **Runtime › GPU** (adapter
+  parity check, one-matrix offload benchmark), **Updates (.nxu) › Sign and send updates** (sign, pack, unpack) and a
+  new **Studio** page (music and speech played while they stream).
+- 20 shell actions (`swarm*`, `slicesPlan`, `sliceRunStart`, `sliceFuseStart`, `gpuAdapters`, `gpuCheckStart`, `gpuTensors`,
+  `gpuBenchStart`, `nxuSignStart`, `nxuPack`, `nxuUnpack`, `musicStart`, `speechStart`, `tasksList`, `taskGet`,
+  `taskCancel`), 7 of them sensitive (native confirmation and audit).
+- The real-window click-through (`claude-rust/tests/e2e/tauri-native-clickthrough.mjs`) covers the new screens
+  (`--lora`, `--lora-base`, `--audio-models`).
+- Docs: [`features/desktop-command-line-tools.md`](./features/desktop-command-line-tools.md).
+
+### Evidence
+- [`2026-12-01_102451Z_desktop-e2e_aa089f2`](../HistoryTest/runs/2026-12-01_102451Z_desktop-e2e_aa089f2/RUN.md): real-window click-through, 14 of 14 (Linux, Qwen2.5 0.5B Q8_0, MusicGen small, Parler-TTS tiny). Earlier run [`2026-12-01_102438Z_desktop-e2e_f03d9a0`](../HistoryTest/runs/2026-12-01_102438Z_desktop-e2e_f03d9a0/RUN.md) failed 2 of 14 (disk floor, a test waiting for an invisible label) after a first run found two UI bugs, fixed here.
+- [`2026-12-01_100007Z_claude-ui_f03d9a0`](../HistoryTest/runs/2026-12-01_100007Z_claude-ui_f03d9a0/RUN.md): UI 217 of 217, i18n and build. [`2026-12-01_100824Z_claude-rust_f03d9a0`](../HistoryTest/runs/2026-12-01_100824Z_claude-rust_f03d9a0/RUN.md): shell core 184 of 184. [`2026-12-01_100210Z_runtime_f03d9a0`](../HistoryTest/runs/2026-12-01_100210Z_runtime_f03d9a0/RUN.md): runtime task registry, task routes over HTTP, nexus-ollama big_model 11 of 11.
+
+## 2026-12-01 - Add to answer verified in the real Windows desktop window (MPI-12)
+
+### Added
+- Test evidence: the real-window click-through on the owner's PC passes 3 of 3 at ae05175 ([run 4b](../HistoryTest/runs/2026-12-01_152447Z_desktop-mpi-window_ae05175/RUN.md)); an earlier attempt that could not start because another desktop run held the window is kept as invalid ([run 4](../HistoryTest/runs/2026-12-01_151651Z_desktop-mpi-window_ae05175/RUN.md)).
+
+## 2026-12-01 - Rubik's Cube runtime: undo an injection while it runs (RCR-6 follow-up)
+
+### Added
+- `Injector::request_undo`, `undone_at`, `undo_refused`: take back the last injection; the session returns to its checkpoint from just before it (serial path and batching scheduler, up to 8 checkpoints per request).
+- `POST /v1/nexus/sessions/{id}/undo`, `nexus_undo_url` in the first frame, `nexus_rollback` stream notice and `nexus_injections_undone` / `nexus_undo_refused` in the last frame (`/v1/chat/completions`, `/api/chat`, `/api/generate`). Evidence: [`2026-12-01_150652Z_runtime-cube_0c08649`](../HistoryTest/runs/2026-12-01_150652Z_runtime-cube_0c08649/RUN.md); full suite [`2026-12-01_150652Z_runtime-cube_0c08649-2`](../HistoryTest/runs/2026-12-01_150652Z_runtime-cube_0c08649-2/RUN.md) (1062 passed, 0 failed); after merging main [`2026-12-01_151246Z_runtime-cube_e7aacc0`](../HistoryTest/runs/2026-12-01_151246Z_runtime-cube_e7aacc0/RUN.md) (1067 passed, 0 failed).
+
+## 2026-12-01 - Diffusion step skipping for step caches (NNS-7 support)
+
+### Added
+- `SdPipeline::generate_with_hooks` with a `SkipHook`: a pre-step decision that skips the U-Net and reuses the previous guided noise prediction (refused at step 0), and `SdOutput.skipped_steps`. See [`features/native-multistep-diffusion.md`](features/native-multistep-diffusion.md#4-how-to-use-it).
+
+## 2026-12-01 - Large models from disk: prefetch opt-in, token-by-token prefill (NRT-4)
+
+### Changed
+- The weight page-in prefetch (`NEXUS_EXPERT_PREFETCH`) is now off unless set to `1`; it was on by default for models larger than half the RAM.
+- Models whose weights exceed half the physical RAM prefill one token at a time; `NEXUS_BATCHED_FORWARD=1` forces the batched pass. Results are identical; only the order changes. See [`features/native-deepseek.md`](features/native-deepseek.md#6-limitations-and-known-risks).
+
+### Evidence
+- [`2026-12-01_144858Z_runtime-deepseek-671b_169dfa6`](../HistoryTest/runs/2026-12-01_144858Z_runtime-deepseek-671b_169dfa6/RUN.md): 671B on the owner's PC, prefetch 472 s vs 346 s without to the first token; token by token with prefetch no token in 1500 s.
+
+## 2026-12-01 - Qwen3.5 / Qwen3.6 run natively: Gated DeltaNet (NRT-3)
+
+### Added
+- Gated DeltaNet layers (`LayerKind::GatedDeltaNet`, `gated_delta.rs`), gated attention (`attn_output_gate`), the gated shared expert (`ffn_gate_inp_shexp`) and the `qwen35` pre-tokenizer. Feature page [`features/native-qwen35.md`](features/native-qwen35.md).
+- Converter: `qwen35` / `qwen35moe` files convert (fused `attn_qkv_gate` / `ssm_beta_alpha` split, separate layout read, `nextn` blocks left out). `build_synthetic_qwen35_gguf` test fixture.
+- `fetch_models.py` lock entry `qwen35-0.8b-gguf`.
+
+### Changed
+- `qwen35` / `qwen35moe` are no longer refused; `qwen3next` stays refused with a narrower reason (grouped `ssm_ba`).
+
+### Evidence
+- [`2026-12-01_112113Z_runtime-qwen35_632b2e8`](../HistoryTest/runs/2026-12-01_112113Z_runtime-qwen35_632b2e8/RUN.md): 7 of 7; real Qwen3.5-0.8B logits within 1e-5 of an independent float64 reference.
+
+## 2026-12-01 - Native multi-step diffusion in the image routes (NRT-7)
+
+### Added
+- `image_diffusion_sd.rs`: SD 2 family (SD 2.1-base) text-to-image on candle with DDIM and UniPC, classifier-free guidance, negative prompt, 1-100 steps and a per-step hook (`StepHook`) for the NNS-7 step cache and OGEC samplers. Feature page [`features/native-multistep-diffusion.md`](features/native-multistep-diffusion.md).
+- `fetch_models.py` lock entry `sd21-base` (SD 2.1-base from the pinned community mirror, CreativeML Open RAIL++-M).
+
+### Changed
+- `POST /v1/nexus/image/generate` picks the multi-step model when a request asks for more than 8 steps, `cfg_scale` above 1, a `negative_prompt` or a `sampler_name` ("DDIM" runs DDIM, other names UniPC), or when it is the only text-to-image model installed; SD-Turbo keeps the rest and all image-to-image. Same consent, prompt and output gates.
+
+### Evidence
+- [`2026-12-01_100500Z_runtime-diffusion_ebd4065`](../HistoryTest/runs/2026-12-01_100500Z_runtime-diffusion_ebd4065/RUN.md): real SD 2.1-base, both schedulers, determinism, step hook, four 512 x 512 pictures.
+- [`2026-12-01_105434Z_runtime-diffusion_169dfa6`](../HistoryTest/runs/2026-12-01_105434Z_runtime-diffusion_169dfa6/RUN.md): 7 of 7, including a real guided 12-step DDIM request through the image pipeline.
+
+## 2026-12-01 - Add to answer works before the first token (MPI-12)
+
+### Fixed
+- `crates/nexus-proxy/src/routes/inject.rs`: the desktop shows **Add to answer** as soon as the proxy's first line arrives, before the native runtime has sent its session line. A message added in that gap got `409 not_ready`, and the desktop showed a short refusal toast and kept the message in the box (third Windows run, [run](../HistoryTest/runs/2026-12-01_150102Z_desktop-mpi-window_cf02f87/RUN.md)). A native injection now waits up to 60 s (`NATIVE_READY_WAIT`) for the runtime's side and is then relayed; regression test `inject_before_the_runtime_session_line_waits_and_is_relayed` ([run](../HistoryTest/runs/2026-12-01_151252Z_proxy-mpi-ready_b89eeab/RUN.md), 61 passed).
+- `claude-rust/tests/e2e/tauri-native-clickthrough.mjs` reads toasts right after the click as well as at the end.
+
+## 2026-12-01 - Stable picture-refusal injection test (MPI-3)
+
+### Fixed
+- `crates/nexus-runtime/tests/mpi_inject_http.rs`: `inject_route_refuses_pictures_it_cannot_use` failed once under heavy load with `session_not_found` (its 64-token stream ended before the refusals were checked; reported from the OGEC thread's full run `2026-12-01_144533Z_runtime_6b29dc6`). It now opens a 4096-token stream and drops it at the end ([run](../HistoryTest/runs/2026-12-01_150537Z_runtime-mpi-http_cf02f87/RUN.md), 4 passed).
+
 ## 2026-12-01 - Network training over the peer swarm (NT-08, training half)
 
 ### Added
@@ -27,6 +173,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 - `update aggregate` and the aggregate job: the combined update carries a DP claim (the largest input ε and clip norm) when every input has one; `aggregate_job::combine_updates_linked` sets the signed parent.
+
 ## 2026-12-01 - Long desktop replies no longer cut at 30 s (MPI-12)
 
 ### Fixed
@@ -188,6 +335,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 - `tests/mpi_inject_families.rs` also runs with the NNS-3 adaptive expert count; with NNS-2 the gate now acts inside MoE experts and injection still equals a longer prompt ([run](../HistoryTest/runs/2026-12-01_093636Z_runtime-mpi-families_d168672/RUN.md)).
+
 ## 2026-12-01 - Rubik's Cube runtime: adapter per request (RCR-5 part 2) and format hand-off (RCR-15)
 
 ### Added
@@ -324,6 +472,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   may not offer federation or client access). `VerifiedP2pAdvert` gains `sandbox_os` and `dev_orchestrator`; callers
   that join gateways must skip `dev_orchestrator` records unless their owner opted in.
 - `tests/vectors/p2p-ai-advert-fields.json` refreshed with P2P-AI's ADR-039 vectors (21 new cases).
+
 ## 2026-12-01 - Swarm node identity, signed adverts and capabilities (SWM-3, SWM-15)
 
 ### Added
@@ -374,6 +523,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - Granite 4.0 H Tiny: `sffn=0.5` +4.7 % perplexity, almost no speed-up [`2026-12-01_062424Z_runtime-nns-moe-real_57c1a4d`](../HistoryTest/runs/2026-12-01_062424Z_runtime-nns-moe-real_57c1a4d/RUN.md). WikiText distillation plateaus at 16 to 61 % recovery [`2026-12-01_061444Z_runtime-nns-recover-real_57c1a4d`](../HistoryTest/runs/2026-12-01_061444Z_runtime-nns-recover-real_57c1a4d/RUN.md). Tests [`2026-12-01_062424Z_runtime-nns_57c1a4d`](../HistoryTest/runs/2026-12-01_062424Z_runtime-nns_57c1a4d/RUN.md). NNS-7 marked blocked on NRT-7 (plan).
+
 ## 2026-12-01 - Automatic peering and model slice swarms plan (SWM-0)
 
 ### Added
@@ -452,6 +602,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Evidence
 - OGEC-1: [`2026-12-01_014503Z_runtime-ogec_70c4366`](../HistoryTest/runs/2026-12-01_014503Z_runtime-ogec_70c4366/RUN.md): tiled decoding cuts working memory 7x at 768 px but is 1.8x slower and 3-5 dB lossier; TAESD 9-11x faster.
 - OGEC-2: [`2026-12-01_022748Z_runtime-ogec_37b67ad`](../HistoryTest/runs/2026-12-01_022748Z_runtime-ogec_37b67ad/RUN.md), visual review [`2026-12-01_024614Z_runtime-ogec_37b67ad`](../HistoryTest/runs/2026-12-01_024614Z_runtime-ogec_37b67ad/RUN.md): SD-Turbo patches do not converge early; spec claim `OGEC-C3` not supported as written.
+
 ## 2026-12-01 - Signed `.nxn` profiles (NNS-6)
 
 ### Added
@@ -503,6 +654,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - Gemma 3 4B picture 59.5 s to 1.3 ms on repeat; Qwen3-Embedding 2374 ms to 0.011 ms; Whisper 4.3 s to 3.1 s with 2 silent windows skipped: [`2026-12-01_014714Z_runtime_70135ed`](../HistoryTest/runs/2026-12-01_014714Z_runtime_70135ed/RUN.md), unit tests [`2026-12-01_015131Z_runtime_70135ed`](../HistoryTest/runs/2026-12-01_015131Z_runtime_70135ed/RUN.md).
+
 ## 2026-12-01 - Rubik's Cube runtime: cancel for batched requests
 
 ### Added
@@ -557,6 +709,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Direct loading and the converter accept split GGUF sets (`<name>-00001-of-0000N.gguf`): `GgufFile::open_split` opens every shard, and the direct loader maps each shard as its own region, so a Q4_0 / Q8_0 set loads with nothing copied however many files it spans. The models folder lists a set once, by name without the shard suffix, with the size of all shards; LM Studio shards 2..N are no longer listed as separate models. Requested by the native runtime work for the 9-shard DeepSeek-V3 run on the owner's PC. See [direct model loading](features/direct-model-loading.md).
 
 Test runs: [`2026-11-30_235509Z_runtime_80b9b6c`](../HistoryTest/runs/2026-11-30_235509Z_runtime_80b9b6c/RUN.md) (nexus-ollama, runtime lib 745 passed, direct_load 14 passed), [`2026-11-30_235727Z_runtime_80b9b6c`](../HistoryTest/runs/2026-11-30_235727Z_runtime_80b9b6c/RUN.md) (runtime_integration 60 passed).
+
 ## 2026-11-30 - Real DeepSeek adapter sizes in the network-training docs (NT-14)
 
 ### Changed

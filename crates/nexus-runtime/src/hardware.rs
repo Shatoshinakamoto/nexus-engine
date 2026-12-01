@@ -413,6 +413,7 @@ impl TierPlanner {
                 LayerKind::AttentionMoe => "attention_moe",
                 LayerKind::MambaSsm => "mamba_ssm",
                 LayerKind::Mamba2 => "mamba2",
+                LayerKind::GatedDeltaNet => "gated_deltanet",
             }
             .to_string();
 
@@ -625,7 +626,9 @@ fn probe_system_ram() -> (u64, u64) {
 fn probe_wgpu_adapter() -> (bool, Option<String>, Option<String>, Option<String>) {
     // SECURITY: Isolate GPU driver probing in `catch_unwind` to avoid DoS/panics on headless hosts (CWE-755).
     let probe = std::panic::catch_unwind(|| {
-        let instance = wgpu::Instance::default();
+        // SECURITY (GPU safety GS-1): primary backends only (never OpenGL); only an adapter is requested, no device,
+        // so this probe puts no work on any GPU.
+        let instance = nexus_ternary_kernels::gpu_safety::instance();
         let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
             power_preference: wgpu::PowerPreference::HighPerformance,
             compatible_surface: None,

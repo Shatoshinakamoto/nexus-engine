@@ -1,0 +1,110 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 2m 09s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-028b9e39363c7163)
+
+running 1 test
+test desktop_tasks::tests::tasks_run_report_and_cancel ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 824 filtered out; finished in 0.13s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 5.18s
+     Running tests/desktop_tasks_server.rs (target/release/deps/desktop_tasks_server-726355acbd97a508)
+
+running 1 test
+error: XDG_RUNTIME_DIR is invalid or not set in the environment.
+error: XDG_RUNTIME_DIR is invalid or not set in the environment.
+test desktop_tasks_cover_slices_gpu_updates_and_media ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 1.14s
+     Running tests/swarm_routes.rs (target/release/deps/swarm_routes-4671690d84676c6b)
+
+running 3 tests
+test swarm_cli_needs_accept_and_creates_identity_with_tight_permissions ... ok
+test swarm_routes_are_off_by_default_need_consent_and_token_and_kill ... ok
+test swarm_manager_runs_inside_serve_after_consent_and_stops_on_kill ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+    Finished `release` profile [optimized] target(s) in 30.75s
+     Running unittests src/lib.rs (target/release/deps/nexus_ollama-395fa533ecabc3b7)
+
+running 11 tests
+test big_model::tests::chop_and_split_keep_row_alignment ... ok
+test big_model::tests::full_precision_tensors_keep_full_precision ... ok
+test big_model::tests::mem_probe_reports_ram ... ok
+test big_model::tests::mla_split_layout_is_rebuilt_exactly ... ok
+test big_model::tests::plan_covers_every_byte_and_groups_experts ... ok
+test big_model::tests::run_and_fuse_stop_when_asked_and_count_progress ... ok
+test big_model::tests::run_loads_everything_deterministically ... ok
+test big_model::tests::split_name_parsing ... ok
+test big_model::tests::fuse_resume_rewrites_only_a_cut_short_shard ... ok
+test big_model::tests::fuse_with_itself_reproduces_the_parent_and_reloads ... ok
+test big_model::tests::dynamic_slicing_splits_under_pressure ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 62 filtered out; finished in 0.31s
+
+     Running unittests src/main.rs (target/release/deps/nexus_ollama-fb33abb69090ee50)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/compiler_integration.rs (target/release/deps/compiler_integration-2ecf646b515f2182)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 11 filtered out; finished in 0.00s
+
+     Running tests/ggml_ternary_bridge_integration.rs (target/release/deps/ggml_ternary_bridge_integration-41e5e8cc78a9650b)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/golden_container_corpus.rs (target/release/deps/golden_container_corpus-023a9533c682c149)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+     Running tests/nxm_cmp_batch_integration.rs (target/release/deps/nxm_cmp_batch_integration-2d391f7c12f8ee5c)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.00s
+
+     Running tests/nxm_compile_integration.rs (target/release/deps/nxm_compile_integration-b2d49578a4be48ab)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+     Running tests/nxm_composite_v21_integration.rs (target/release/deps/nxm_composite_v21_integration-6016dbb1d5617fff)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/nxm_con02_con03_integration.rs (target/release/deps/nxm_con02_con03_integration-c3223168c009fef5)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/real_tq_bridge.rs (target/release/deps/real_tq_bridge-b9112013ab41d0b6)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests/universal_container_integration.rs (target/release/deps/universal_container_integration-b4fb7eb712e8229a)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s
+

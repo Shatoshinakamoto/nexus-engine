@@ -10,6 +10,106 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** the text clock is opt-in and carries only counts and times (no text, no prompt: CWE-532); it is stamped on chunks that already passed the stream content gate, so it reveals nothing the gate held back. The quantised decoder is built in memory from the same size-capped safetensors (no new file format read, CWE-502 unchanged); the faster engine keeps every limit (text, description, 30 s cap, one synthesis at a time).
 - **Why it is secure now:** no new input surface beyond one boolean per request (ignored on non-streamed requests); the speech route's gate, mark and registry are unchanged (OGEC-SR-1, OGEC-SR-4, OGEC-SR-5).
 - **Verification:** [`2026-12-01_104408Z_runtime-ogec_aa4ae27`](../HistoryTest/runs/2026-12-01_104408Z_runtime-ogec_aa4ae27/RUN.md) (no field without the flag; monotonic stamps), [`2026-12-01_104409Z_runtime-ogec_aa4ae27`](../HistoryTest/runs/2026-12-01_104409Z_runtime-ogec_aa4ae27/RUN.md) (19 of 19 speech checks with the Q8 engine).
+## 2026-12-01 — Desktop Sessions tab reads runtime counters defensively (RCR-13)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-400, CWE-915, CWE-79
+- **Severity:** not applicable
+- **Affected:** `claude-ui/src/lib/sessions.ts`, `claude-ui/src/views/RuntimeSessions.tsx`, `crates/nexus-runtime/src/serving.rs` (two read-only gauges)
+- **What changed:** the desktop parses `/api/ps` through an allow-list of numeric fields: anything that is not a finite non-negative number becomes 0, unknown keys are ignored, the model list is capped at 64 rows and names at 200 characters, and text is rendered by React (escaped), never as HTML. The runtime adds counters only, no request content. While capturing the fixture, a symlinked model in the models folder was refused (`resolved model path escapes models_dir`), as designed.
+- **Why it is secure now:** input validation at the bridge boundary (CWE-20), bounded rendering (CWE-400), no mass assignment from replies (CWE-915), output encoding (CWE-79); symlink escape stays blocked (CWE-59).
+- **Verification:** `claude-ui/tests/sessions.test.ts` (hostile and real replies) in [`2026-12-01_161614Z_claude-ui_76f0b7d`](../HistoryTest/runs/2026-12-01_161614Z_claude-ui_76f0b7d/RUN.md); live capture [`2026-12-01_161637Z_runtime-cube_76f0b7d`](../HistoryTest/runs/2026-12-01_161637Z_runtime-cube_76f0b7d/RUN.md); full runtime suite [`2026-12-01_161610Z_runtime-cube_76f0b7d`](../HistoryTest/runs/2026-12-01_161610Z_runtime-cube_76f0b7d/RUN.md) (1097 passed, 0 failed).
+
+## 2026-12-01 — Parallel MoE experts with a bounded thread count
+- **Type:** hardening (performance change with bounds)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-400, CWE-362
+- **Severity:** not applicable
+- **Affected:** `crates/nexus-runtime/src/engine.rs` (`batch_moe_block`), `crates/nexus-runtime/src/lib.rs` (`SerialMatvecGuard`, `matvec_threads`)
+- **What changed:** experts of a batched MoE layer run on at most `matvec_threads()` scoped threads (itself capped at 16), and those threads run their matrix products unsharded, so the total thread count stays at the existing cap instead of multiplying. Scoped threads are joined before the layer returns; each writes only its own experts' outputs; a panicking worker becomes an error, not a crash.
+- **Why it is secure now:** bounded concurrency (CWE-400), no shared mutable state between workers (CWE-362), results unchanged (bit-identity tests).
+- **Verification:** `tests/cube_moe_batch.rs` incl. real Granite 3 MoE and Qwen; [`2026-12-01_160040Z_runtime-cube_2d137b9`](../HistoryTest/runs/2026-12-01_160040Z_runtime-cube_2d137b9/RUN.md); full suite [`2026-12-01_160041Z_runtime-cube_2d137b9`](../HistoryTest/runs/2026-12-01_160041Z_runtime-cube_2d137b9/RUN.md) (1097 passed, 0 failed).
+
+## 2026-12-01 — Benchmark script without code splicing; integrity check caught a corrupted model (RCR-14)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-78, CWE-94, CWE-20, CWE-354
+- **Severity:** not applicable
+- **Affected:** `benchmarks/cube_bench_report.sh`, `crates/nexus-runtime/examples/serve_bench.rs`, `crates/nexus-runtime/src/serving.rs` (read-only KV gauges)
+- **What changed:** the benchmark script quotes every variable and compares numbers through `awk` variables instead of building code from program output; `serve_bench` bounds its arguments. The new telemetry is counters only (no request content). During the PC run the runtime's payload SHA-256 check refused a model file with one flipped bit caused by a storage or memory fault on that machine; the check worked as designed and a fresh copy was used.
+- **Why it is secure now:** no command or code injection path from output or arguments (CWE-78, CWE-94); bounded inputs (CWE-20); corrupted weights are refused at load (CWE-354).
+- **Verification:** cloud [`2026-12-01_153845Z_runtime-cube_a179ac3`](../HistoryTest/runs/2026-12-01_153845Z_runtime-cube_a179ac3/RUN.md); PC [`2026-12-01_153100Z_runtime-cube_a179ac3`](../HistoryTest/runs/2026-12-01_153100Z_runtime-cube_a179ac3/RUN.md).
+
+## 2026-12-01 — Undo relayed by the proxy and offered in the desktop (RCR-6 follow-up)
+- **Type:** hardening (new route and bridge method)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-204, CWE-400, CWE-639, CWE-918
+- **Severity:** not applicable
+- **Affected:** `crates/nexus-proxy/src/routes/inject.rs`, `server.rs`; `claude-rust/core/src/chat.rs`, `bridge.rs`, `methods.rs`; `claude-ui/src/lib/chat.ts`, `views/Chat.tsx`, `bridge/*`
+- **What changed:** the proxy undo route takes no body and the same allow-listed 128-bit capability id as inject, answers unknown and ended ids with the same `404`, sends only to the runtime that serves the stream (through the offline switch), passes on only the allow-listed outcome, and strips the runtime's own `nexus_undo_url` from relayed lines. The app core's `chat.undo` takes only a stream id (pattern-checked; the proxy id stays in the shell) and allow-lists the outcome; a rollback's `keep_chars` must be a non-negative integer and is capped at 1,000,000. The window never keeps more than it received.
+- **Why it is secure now:** capability ids stay where they were (CWE-639, CWE-204); input and numbers from upstream are validated and bounded (CWE-20, CWE-400); no client-chosen URL (CWE-918).
+- **Verification:** proxy [`2026-12-01_153919Z_proxy-mpi-undo_e1964e5`](../HistoryTest/runs/2026-12-01_153919Z_proxy-mpi-undo_e1964e5/RUN.md) (62 passed), app core [`2026-12-01_153922Z_claude-rust-mpi-undo_e1964e5`](../HistoryTest/runs/2026-12-01_153922Z_claude-rust-mpi-undo_e1964e5/RUN.md) (186 passed), UI [`2026-12-01_153926Z_claude-ui-mpi-undo-unit_e1964e5`](../HistoryTest/runs/2026-12-01_153926Z_claude-ui-mpi-undo-unit_e1964e5/RUN.md) (212 passed, typecheck clean); real click-through [`2026-12-01_153643Z_claude-ui-mpi-undo_6b36d53`](../HistoryTest/runs/2026-12-01_153643Z_claude-ui-mpi-undo_6b36d53/RUN.md), 18 of 18).
+
+## 2026-12-01 — GPU safety: the desktop GPU check stalled the Windows display
+- **Type:** patch (availability) and hardening
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-400, CWE-835, CWE-662, CWE-755
+- **Severity:** not scored; local availability of the user's own display; KEV no
+- **Affected:** `crates/nexus-ternary-kernels/src/{gpu_safety.rs (new), gpu_q8.rs, lib.rs}`, `crates/nexus-runtime/src/{gpu_diagnostic,gpu_inference,gpu_model_check,hardware,main}.rs`, `server.rs`, `server/desktop_task_routes.rs`; `claude-rust/core` (`methods`, `endpoints`, `describe`); `claude-ui` (`RuntimeGpu.tsx`, endpoints, types, mock); `CLAUDE.md`
+- **What changed:** owner report: while NEXUS Desktop ran its GPU check on Windows, the display stopped responding until the test was stopped. The exact driver event was not captured, so every plausible cause is closed: the OpenGL backend is never opened; GPU jobs are serialized by a process-wide lock; each submission is capped at 256 Mi multiply-adds; results are polled with a 1.5 s deadline and the device is dropped on timeout; devices use downlevel limits without debug layers; only hardware adapters run work. Listing GPUs creates no device; the GPU test and benchmark need a native confirmation (and `confirmed: true` at the runtime) that warns the GPU may draw the screen. Standing rules were added for all future GPU code.
+- **Why it is secure now:** resource availability and bounded waits (NIST SC-5, CWE-400, CWE-835), synchronized use of a shared device (CWE-662), consent before acting on the person's hardware with an audited confirmation (NIST AC-3, AU-2), fail-safe errors (CWE-755), least functionality (NIST CM-7). Accepted risk: a CPU-side timeout cannot cancel a job already on the GPU (kept short by the cap); some drivers may flicker on device creation (stated in the confirmation).
+- **Verification:** [`2026-12-01_105316Z_gpu-safety_9fd5094`](../HistoryTest/runs/2026-12-01_105316Z_gpu-safety_9fd5094/RUN.md) (kernels, runtime GPU and task routes pass; shell failed to compile) and [`2026-12-01_105825Z_gpu-safety_586aa5d`](../HistoryTest/runs/2026-12-01_105825Z_gpu-safety_586aa5d/RUN.md) (shell 172 + 13 pass); [`2026-12-01_145226Z_desktop-e2e_aaa1e45`](../HistoryTest/runs/2026-12-01_145226Z_desktop-e2e_aaa1e45/RUN.md) real-window click-through, 14 of 14; [`2026-12-01_152501Z_desktop-e2e_90c2060`](../HistoryTest/runs/2026-12-01_152501Z_desktop-e2e_90c2060/RUN.md) Windows PC click-through, 15 of 15, no display-driver events during the confirmed GPU test.
+
+## 2026-12-01 — Desktop tasks and desktop screens for command-line-only tools
+- **Type:** hardening (new management routes and desktop actions designed fail-closed)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-306, CWE-915, CWE-20, CWE-22, CWE-59, CWE-73, CWE-400, CWE-409, CWE-770, CWE-345, CWE-209, CWE-79, CWE-94
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/desktop_tasks.rs` (new), `server/desktop_task_routes.rs` (new), `server.rs` (management prefixes), `crates/nexus-ollama/src/big_model.rs`; `claude-rust/core` (`methods`, `endpoints`, `describe`, `bridge`); `claude-ui` (endpoints, types, mock, `lib/desktopTasks.ts`, new components and views)
+- **What changed:** slice planning/runs/fuses, GPU checks and benchmarks, `.nxu` signing/packing/unpacking, the peer swarm settings and streamed music/speech are reachable from the desktop. Every new route needs the management token; the shell forwards only allow-listed actions with picked keys; six actions that write files, sign, use the network or load models are confirmed natively and audited. Task ids are random and checked by pattern everywhere; tasks are limited in number, per kind, in chunk bytes and per poll. Paths must be absolute, free of `..` and not symlinks; outputs are new plain names (409 when they exist). Signing uses only this computer's update key. Unpacking caps the declared size and checks length, SHA-256 and signature before writing. Music and speech run the public routes' limits, consent and content checks and are labelled AI-generated. Errors are short; a task panic shows a fixed message. Studio plays audio from in-memory Web Audio buffers, so the Content-Security-Policy is unchanged.
+- **Why it is secure now:** authentication and least functionality (NIST AC-3, CM-7, CWE-306, CWE-915); input validation (NIST SI-10, CWE-20, CWE-22, CWE-59, CWE-73); resource limits (CWE-400, CWE-409, CWE-770); integrity (NIST SI-7, CWE-345); key management (NIST SC-12); audit (NIST AU-2); safe errors and rendering (CWE-209, CWE-79, CWE-94). Accepted risk: tasks are kept in memory only, and a cancelled fuse leaves a partial output folder.
+- **Verification:** [`2026-12-01_102451Z_desktop-e2e_aa089f2`](../HistoryTest/runs/2026-12-01_102451Z_desktop-e2e_aa089f2/RUN.md): real-window click-through, 14 of 14 (Linux, Qwen2.5 0.5B Q8_0, MusicGen small, Parler-TTS tiny). Earlier run [`2026-12-01_102438Z_desktop-e2e_f03d9a0`](../HistoryTest/runs/2026-12-01_102438Z_desktop-e2e_f03d9a0/RUN.md) failed 2 of 14 (disk floor, a test waiting for an invisible label) after a first run found two UI bugs, fixed here.
+- [`2026-12-01_100007Z_claude-ui_f03d9a0`](../HistoryTest/runs/2026-12-01_100007Z_claude-ui_f03d9a0/RUN.md): UI 217 of 217, i18n and build. [`2026-12-01_100824Z_claude-rust_f03d9a0`](../HistoryTest/runs/2026-12-01_100824Z_claude-rust_f03d9a0/RUN.md): shell core 184 of 184. [`2026-12-01_100210Z_runtime_f03d9a0`](../HistoryTest/runs/2026-12-01_100210Z_runtime_f03d9a0/RUN.md): runtime task registry, task routes over HTTP, nexus-ollama big_model 11 of 11.
+
+## 2026-12-01 — Undo of injections bounded, scoped and gated (RCR-6 follow-up)
+- **Type:** hardening (new route and session control)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-639, CWE-204, CWE-400, CWE-129
+- **Severity:** not applicable
+- **Affected:** `crates/nexus-runtime/src/serving.rs` (`Injector::request_undo`, scheduler undo), `mid_prompt.rs` (`drive`), `inject_routes.rs` (`handle_session_undo`, `RollbackTracker`), `media_stream_gate.rs` (`StreamGate::rewind`), `paged_kv.rs` (`seq_len`)
+- **What changed:** an injection can be taken back. Undo works only through the request's own injector or the stream's 128-bit capability id, with the same uniform 404 as `inject`; waiting undo requests are capped at 16 and checkpoints at 8 per request; undone KV rows return to the shared pool; a missing checkpoint is refused and counted, never guessed. Rewinding the output gate releases nothing, and later text is checked as before (windows plus the whole text at the end).
+- **Why it is secure now:** capability-scoped access (CWE-639), no id probing (CWE-204), bounded memory and queues (CWE-400), rollback offsets clamped to what the response saw (CWE-129), and the content gate cannot be bypassed by a rollback.
+- **Verification:** `tests/cube_undo.rs`, `media_stream_gate` unit test `rewind_keeps_released_prefix_and_rechecks`; [`2026-12-01_150652Z_runtime-cube_0c08649`](../HistoryTest/runs/2026-12-01_150652Z_runtime-cube_0c08649/RUN.md); full suite [`2026-12-01_150652Z_runtime-cube_0c08649-2`](../HistoryTest/runs/2026-12-01_150652Z_runtime-cube_0c08649-2/RUN.md) (1062 passed, 0 failed); after merging main [`2026-12-01_151246Z_runtime-cube_e7aacc0`](../HistoryTest/runs/2026-12-01_151246Z_runtime-cube_e7aacc0/RUN.md) (1067 passed, 0 failed).
+
+## 2026-12-01 — Disk-bound models: background page-in readers off by default (NRT-4)
+- **Type:** hardening (resource use)
+- **CVE / CWE / advisory:** none. CWE-400
+- **Severity:** not applicable (performance and availability)
+- **Affected:** `crates/nexus-runtime/src/engine.rs` (`prefetch_on`, `batched_prefill_fits_ram`)
+- **What changed:** the 32-thread weight prefetch no longer starts on its own for models larger than half the RAM; it needs `NEXUS_EXPERT_PREFETCH=1`. Such models also prefill token by token unless `NEXUS_BATCHED_FORWARD=1`. The model-size sum saturates instead of overflowing.
+- **Why it is secure now:** fewer background threads and less disk pressure by default; on the owner's PC the prefetch held the drive busy enough that a token-by-token prompt made no progress in 25 minutes (CWE-400, NIST SC-5). Read-only either way; results unchanged.
+- **Verification:** PC A/B [`2026-12-01_144858Z_runtime-deepseek-671b_169dfa6`](../HistoryTest/runs/2026-12-01_144858Z_runtime-deepseek-671b_169dfa6/RUN.md); cloud regression in the same change.
+
+## 2026-12-01 — Gated DeltaNet geometry and tensor checks (NRT-3, Qwen3.5)
+- **Type:** hardening (new model family accepted from untrusted files)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-125, CWE-190, CWE-400, CWE-754, CWE-787
+- **Severity:** not applicable (new feature)
+- **Affected:** `crates/nexus-ollama/src/arch.rs`, `compiler.rs`, `synth.rs`; `crates/nexus-runtime/src/gated_delta.rs` (new), `engine.rs`, `tokenizer.rs`, `hardware.rs`
+- **What changed:** `qwen35` / `qwen35moe` GGUFs are accepted. The DeltaNet geometry from metadata is bounded (`GatedDeltaSpec::is_valid`) before it sizes any state; fused tensors are split only when their rows add up exactly; at load every DeltaNet tensor length and projection row count is checked and `A` must be finite and not positive; each token step checks every buffer length before indexing and writes nothing on error. Multi-token-prediction blocks are dropped by block index, before the unmapped-tensor guard, so no other tensor is let through. `qwen3next` stays refused rather than guessed.
+- **Why it is secure now:** input validation and bounds (CWE-20, CWE-125, CWE-787, ASVS V5.1); overflow-free sizing (CWE-190); bounded memory (CWE-400, NIST SC-5); fail closed on unknown layouts (CWE-754, NIST SI-10).
+- **Verification:** `cargo test -p nexus-runtime --test qwen35_native --test qwen35_synthetic` (real Qwen3.5-0.8B and synthetic files): 7 passed; [`2026-12-01_112113Z_runtime-qwen35_632b2e8`](../HistoryTest/runs/2026-12-01_112113Z_runtime-qwen35_632b2e8/RUN.md).
+
+## 2026-12-01 — Multi-step diffusion backend behind the image gates (NRT-7)
+- **Type:** hardening (new generation path with the existing media controls)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-400, CWE-502, CWE-494, CWE-754, CWE-532
+- **Severity:** not applicable (new feature)
+- **Affected:** `crates/nexus-runtime/src/image_diffusion_sd.rs` (new), `image_produce.rs`, `image_diffusion_candle.rs` (helpers made crate-visible), `server.rs`, `scripts/real/fetch_models.py`, `scripts/real/models.lock.json`
+- **What changed:** SD 2.1-base runs natively with DDIM / UniPC and guidance. Weights are safetensors read with per-component size caps (no pickle, no mmap, no `unsafe`); the scheduler and prediction type come from allow-lists; steps 1..=100, guidance 1.0..=20.0 (NaN refused), sides 64..=768 in multiples of 64, prompt and negative prompt at most 2000 characters, each refusal named. The route sends a request here only for text-to-image and through the same consent check, prompt gate, no-classifier refusal, output gate, provenance mark and consent link as SD-Turbo. The mirror is pinned by revision and SHA-256. The prompt is never logged.
+- **Why it is secure now:** input validation and resource limits (CWE-20, CWE-400, ASVS V5.1, NIST SC-5); safe deserialisation (CWE-502); integrity-pinned download (CWE-494, NIST SI-7); fail closed on unknown configs and without an image classifier (CWE-754, NIST SC-24); no prompt logging (CWE-532, NIST AU-9).
+- **Verification:** `cargo test -p nexus-runtime --lib image_produce` with real SD 2.1-base: 7 passed; [`2026-12-01_105434Z_runtime-diffusion_169dfa6`](../HistoryTest/runs/2026-12-01_105434Z_runtime-diffusion_169dfa6/RUN.md); `tests/sd_multistep_real.rs`: [`2026-12-01_100500Z_runtime-diffusion_ebd4065`](../HistoryTest/runs/2026-12-01_100500Z_runtime-diffusion_ebd4065/RUN.md).
+
+## 2026-12-01 — Native injections wait a bounded time for the runtime session (MPI-12)
+- **Type:** patch (availability)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-400
+- **Severity:** not applicable (functional failure: early messages refused)
+- **Affected:** `crates/nexus-proxy/src/routes/inject.rs` (`inject_handler`, `wait_native_ready`)
+- **What changed:** when a native stream's runtime session is not known yet, the inject route polls in-process state every 50 ms for up to 60 s and stops at once if the stream ends (then `404`, as for any ended stream). Before, it answered `409 not_ready` immediately.
+- **Why it is secure now:** the wait is bounded in time and only reads proxy memory (CWE-400, NIST SC-5); ids, size and count checks still run first; the runtime URL is still the proxy's own upstream (CWE-918).
+- **Verification:** [`2026-12-01_151252Z_proxy-mpi-ready_b89eeab`](../HistoryTest/runs/2026-12-01_151252Z_proxy-mpi-ready_b89eeab/RUN.md) (61 passed); failing PC run [`2026-12-01_150102Z_desktop-mpi-window_cf02f87`](../HistoryTest/runs/2026-12-01_150102Z_desktop-mpi-window_cf02f87/RUN.md).
+
 ## 2026-12-01 — Network training inbox: quarantine, verdicts, robust rounds (NT-08)
 - **Type:** hardening (new network input path, off by default)
 - **CVE / CWE / advisory:** none (no new dependencies). CWE-345, CWE-347, CWE-409, CWE-400, CWE-770, CWE-294, CWE-502, CWE-359, CWE-22, CWE-59, CWE-306, CWE-117, CWE-532
@@ -19,6 +119,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** integrity before use (CWE-345, CWE-347, NIST SI-7); bomb and flood bounds (CWE-409, CWE-400, CWE-770, CWE-294, NIST SC-5); data-only updates (CWE-502); privacy rule for sharing (CWE-359, NT-06); deny by default and authenticated changes (NIST AC-3, CM-7, CWE-306); fixed codes in status and logs (CWE-117, CWE-532).
 - **Accepted risk:** DP claims are the signer's word; Sybil resistance (reputation, new-key caps) is NT-10.
 - **Verification:** [`2026-12-01_111907Z_network-training_ad9b3cb`](../HistoryTest/runs/2026-12-01_111907Z_network-training_ad9b3cb/RUN.md) (24 passed, including the two-node swarm lab and the poisoning test); [`2026-12-01_112130Z_runtime_ad9b3cb`](../HistoryTest/runs/2026-12-01_112130Z_runtime_ad9b3cb/RUN.md) (986 passed, 6 ignored, including all `nexus-swarm` tests).
+
 ## 2026-12-01 — Injectable proxy streams: bounded total and idle time instead of the 30 s request timeout (MPI-12)
 - **Type:** patch (availability) + hardening
 - **CVE / CWE / advisory:** none (no new dependencies). CWE-400
@@ -101,6 +202,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** bounded per-row influence with a measured, budgeted ε (NIST SP 800-53 PT-2, SI-12; NIST SP 800-226); unpredictable noise (CWE-330, CWE-338, NIST SC-13); fail closed on bad settings (CWE-636, CWE-20, ASVS V5.1); deny-by-default check for shared updates (NIST AC-3).
 - **Accepted risk:** the budget lives in local state and resets if the state folder is deleted; a peer's ε is a signed claim the verifier cannot prove. `TODO(security)`: sign the run history; discrete Gaussian sampler.
 - **Verification:** live OSV.dev query 2026-12-01 for `ring` 0.17.14 (no known vulnerabilities). `cargo test --release -p nexus-runtime --lib -- dp passive_train nxu::tests train_native` 34 passed ([`2026-12-01_101919Z_dp_ab7940a`](../HistoryTest/runs/2026-12-01_101919Z_dp_ab7940a/RUN.md)); full lib and bins 818 passed ([`2026-12-01_101920Z_runtime_ab7940a`](../HistoryTest/runs/2026-12-01_101920Z_runtime_ab7940a/RUN.md)); reference values [`2026-12-01_101309Z_dp-accountant_04453c8`](../HistoryTest/runs/2026-12-01_101309Z_dp-accountant_04453c8/RUN.md); an earlier failing run (test assumption) is kept in [`2026-12-01_101327Z_dp_04453c8`](../HistoryTest/runs/2026-12-01_101327Z_dp_04453c8/RUN.md).
+
 ## 2026-12-01 — Bounds-checked picture injection (MPI-3)
 - **Type:** hardening (new engine input path)
 - **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-200, CWE-400
@@ -163,6 +265,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** training updates move between peers on a topic per base model. Publishing, subscribing and answering need `share_nxu` (off by default), consent and a released kill switch, checked per request. A blob is handed on only after its whole SHA-256 matches; chunk sizes must be exact; a mismatch strikes the peer (refused at three). Requests are fixed length; have-lists, blob sizes, held bytes and the seen-set are capped; uploads share the slice upload cap.
 - **Why it is secure now:** content addressing (CWE-345, CWE-494); deny by default (NIST AC-3, SWM-D3); resource limits (CWE-400, CWE-770); input bounds (CWE-20, CWE-190). Accepted risk: the swarm does not check signatures or the base model; the training side must (it does, with the `.nxu` verifier) before using a blob.
 - **Verification:** `cargo test -p nexus-swarm`: 79 of 79 passed; clippy clean; [`2026-12-01_093818Z_swarm_062173e`](../HistoryTest/runs/2026-12-01_093818Z_swarm_062173e/RUN.md).
+
 ## 2026-12-01 — Adapter per request (Rubik's Cube RCR-5 part 2)
 - **Type:** hardening (new way for a request to change which weights answer it)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-345, CWE-400, CWE-668
@@ -249,6 +352,7 @@ This log records every security control, hardening change, vulnerability check, 
   all fields inside the Ed25519-signed body (CWE-345); a private hub cannot pose as a public gateway (NIST AC-6).
 - **Verification:** `cargo test -p nexus-p2p-profile` (advert vectors 7/7, node core 3/3, unit 10/10), clippy clean;
   HistoryTest run linked in the PR.
+
 ## 2026-12-01 — Swarm identity, signed adverts and capability switches (SWM-3, SWM-15)
 - **Type:** hardening (new trust boundary designed fail-closed)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-294, CWE-347, CWE-400, CWE-436, CWE-532, CWE-732
@@ -304,6 +408,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Accepted risk:** as for the music stream, raw PCM chunks are unmarked while streaming; the `start` line says `ai_generated` and the stored WAV carries the signed provenance mark. The voice description is free text: it can ask for a kind of voice (gender, pace, pitch, recording quality) but the engine takes no reference audio, so it cannot clone a given person's voice (UNX-SEC-18 consent rules for cloning are unchanged). Generation routes are not management routes (UNX-API-06), the same posture as the other generation routes.
 - **Why it is secure now:** the native path has the same gate, limits, mark and registry as the existing generation routes (NIST SI-10, SC-5, AU-10 for the signed output); no new dependency (candle 0.11.1 already pinned).
 - **Verification:** `ogec_tts::tests`, `ogec_speech::tests` (limits named, plan valid, missing folder refused); live run [`2026-12-01_041128Z_runtime-ogec_90cd6b9`](../HistoryTest/runs/2026-12-01_041128Z_runtime-ogec_90cd6b9/RUN.md) (19 of 19: gate refusals on text and description before audio, named 400s, signed output, disconnect stores nothing); measurement [`2026-12-01_035954Z_runtime-ogec_b7a33ae`](../HistoryTest/runs/2026-12-01_035954Z_runtime-ogec_b7a33ae/RUN.md).
+
 ## 2026-12-01 — Validated distillation training step (NNS-1d)
 - **Type:** hardening (new input path designed fail-closed)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-754, CWE-400
@@ -323,6 +428,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Accepted risk:** raw PCM chunks carry no embedded provenance mark while streaming; the `start` line labels the stream `ai_generated` and the stored WAV is signed. A listener who records only the raw chunks gets unmarked audio, as with any audio played through a speaker. Generation routes, including this one, are not management routes (UNX-API-06): on the loopback server they do not need the management token, the same posture as the existing whole-clip route.
 - **Why it is secure now:** no new way around the gate, the consent rules or the size limits (NIST SI-10, SC-5); work stops when the client leaves.
 - **Verification:** `ogec_output::tests` (escaping, contract checker, AI label, no prompt); live run [`2026-12-01_033838Z_runtime-ogec_af30849`](../HistoryTest/runs/2026-12-01_033838Z_runtime-ogec_af30849/RUN.md) (refusals before audio, signed output, disconnect stores nothing).
+
 ## 2026-12-01 — Bounded MusicGen streaming plans (OGEC-4)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-400
@@ -331,6 +437,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** streaming plans are validated before any tensor is built (chunk 0 or 5..=500 frames, left context and lookahead at most 250 frames each); the clip, temperature and top-k ranges are unchanged; decode windows are sliced with checked bounds (`codec-output-short` instead of a panic). A cancel stops generation before the next decoder step. No HTTP route yet; when one is added, chunks follow `OGEC-SR-1` (only from a gated prompt) and the provenance mark covers the joined clip.
 - **Why it is secure now:** a client cannot make the backend hold or re-decode unbounded audio (NIST SC-5, SI-10).
 - **Verification:** unit test `stream_plan_is_validated`; real run [`2026-12-01_031251Z_runtime-ogec_c843874`](../HistoryTest/runs/2026-12-01_031251Z_runtime-ogec_c843874/RUN.md); byte-identical `generate()` check [`2026-12-01_031242Z_runtime-ogec_c843874`](../HistoryTest/runs/2026-12-01_031242Z_runtime-ogec_c843874/RUN.md).
+
 ## 2026-12-01 — OGEC tiled / tiny decoders and sampler step hook
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-502, CWE-400, CWE-190, CWE-20, CWE-532
@@ -339,6 +446,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** the TAESD decoder loads safetensors only from a size-capped buffer (64 MiB cap, no mmap, no pickle); latent tensors are refused above 512 cells per side or with the wrong shape; tile specs are range-checked (tile 8..=256, overlap below half a tile) and buffer sizes use checked multiplication; the step hook's replacement prediction must keep the shape (`step-hook-shape`) and the profiler validates patch size, threshold and per-step shape. The hook and tiny decoder are not reachable over HTTP; rule `OGEC-SR-1` keeps previews and partial media behind the content gate. New model pins are MIT (`sd-vae-ft-mse`, `taesd`); SD-Turbo and MusicGen stay opt-in (`--accept-licence`, owner OK for cloud tests 2026-12-01). No new crates.
 - **Why it is secure now:** untrusted weight files cannot execute code or exhaust memory (NIST SI-10, SC-5); no new network or HTTP surface.
 - **Verification:** unit tests `ogec_decode::tests` (missing / garbage weights, oversized latents, bad tile specs) and `ogec_sampler::tests` (config and shape refusals); real runs [`2026-12-01_014503Z_runtime-ogec_70c4366`](../HistoryTest/runs/2026-12-01_014503Z_runtime-ogec_70c4366/RUN.md) and [`2026-12-01_022748Z_runtime-ogec_37b67ad`](../HistoryTest/runs/2026-12-01_022748Z_runtime-ogec_37b67ad/RUN.md).
+
 ## 2026-12-01 — `.nxn` profile parser and signer (NNS-6)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-345, CWE-347, CWE-400, CWE-125, CWE-190, CWE-20, CWE-502, CWE-367, CWE-209
@@ -383,6 +491,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** the profile file name is the base SHA-256 only after it is checked to be 64 lowercase hex characters; the profile is read only from a regular file (symlinks and folders refused) of at most 256 KiB with the strict `auto_tune` parser (prior re-applied); a profile for another base or model kind is discarded; writes go to a fresh owner-only temporary file (`create_new`, 0600) that is synced and renamed, never through a symlink. The chosen settings still pass the trainer's range checks and the verifier's 5 % norm cap, which fails closed.
 - **Why it is secure now:** NIST SI-10 input validation; AC-6 owner-only file; atomic replace prevents a half-written or planted profile.
 - **Verification:** `lora_tune` unit tests (symlink, oversize, unknown-field, digest-path) and the real run [`2026-12-01_003752Z_runtime-training_9248539`](../HistoryTest/runs/2026-12-01_003752Z_runtime-training_9248539/RUN.md).
+
 ## 2026-12-01 — Tuning profiles cannot widen the training search space
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-22
@@ -391,6 +500,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** the per-model `tune.json` is parsed with unknown fields refused; the search space is always rebuilt from the built-in prior, so a stored file cannot ask for a rate or rank outside it; out-of-space trials are dropped; history is capped at 64; the file path comes from the allow-listed model id. A broken profile fails the run closed until `passive tune --reset`.
 - **Why it is secure now:** the tuner only chooses settings inside a fixed safe range (NIST SI-10); the norm cap, keep rule, growth limits and budget still decide every run (NTD-07).
 - **Verification:** [`2026-12-01_002031Z_auto-tune_953dbaa`](../HistoryTest/runs/2026-12-01_002031Z_auto-tune_953dbaa/RUN.md) (tampered-profile test), [`2026-12-01_002329Z_runtime_953dbaa`](../HistoryTest/runs/2026-12-01_002329Z_runtime_953dbaa/RUN.md) full suite passed.
+
 ## 2026-12-01 — Per-session adapters (Rubik's Cube RCR-5 part 1)
 - **Type:** hardening (adapters scoped to one session instead of the whole engine)
 - **CVE / CWE / advisory:** none; CWE-129, CWE-668, CWE-787
@@ -409,6 +519,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** NIST SI-10, SC-5, AC-3, SC-23 (session id bound to one stream); OWASP LLM01 control/data separation.
 - **Accepted risk:** the id is a bearer capability: whoever can read the stream can inject into it.
 - **Verification:** `tests/cube_inject_http.rs` (`injection_misuse_is_refused`, stream test), `inject_routes` unit test; run [`2026-11-30_234000Z_runtime-cube_898c007`](../HistoryTest/runs/2026-11-30_234000Z_runtime-cube_898c007/RUN.md) (905 passed, 0 failed).
+
 ## 2026-11-30 — Split GGUF sets in the direct loader and converter
 - **Type:** hardening (new multi-file input)
 - **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-125, CWE-345, CWE-367, CWE-400, CWE-754
@@ -631,6 +742,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** training can hold one layer of the base at a time. With `--max-resident-mb` the memory need of both modes is estimated from the tensor table before any weight is dequantised; the trainer sweeps when the resident base would not fit and refuses when one layer plus the LM head would not, instead of exhausting memory. Each loaded layer is still shape- and finiteness-checked; non-finite losses still stop training.
 - **Why it is secure now:** NIST SP 800-53 SC-5 (resource availability), SI-10; CISA Secure by Design (fail closed on resource limits).
 - **Verification:** `tests/lora_native.rs` (`swept_training_equals_resident_training`); real run [`2026-11-30_094931Z_runtime-training_1860ed7`](../HistoryTest/runs/2026-11-30_094931Z_runtime-training_1860ed7/RUN.md) (budget 6000 MiB, peak heap 2812 MiB, 6 passed).
+
 ## 2026-11-30 — Native LoRA training and adapters: bounded, verified, fail closed
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400, CWE-20, CWE-59, CWE-367, CWE-754, CWE-345, CWE-347, CWE-502, CWE-209
@@ -639,6 +751,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** training data is size-, row- and field-capped with an exact JSON shape; all settings are range-checked; a non-finite loss stops training; frozen weights never receive gradients. A trained update must pass the node's own `.nxu` verifier (finite, bounded, relative norm <= 5 %) before it is written, and is written without overwriting. `run --adapter` applies only updates that pass the full verifier against the exact base SHA-256; installing an adapter clears the prefix cache.
 - **Why it is secure now:** NIST SP 800-53 SI-7 (integrity of updates), SI-10 (input validation), SC-5 (bounded resources); OWASP ASVS V5.1; CISA Secure by Design (fail closed, data-only formats).
 - **Verification:** real run [`2026-11-30_090328Z_runtime-training_b9bae9a`](../HistoryTest/runs/2026-11-30_090328Z_runtime-training_b9bae9a/RUN.md) (tampered and wrong-base updates refused, no overwrite; 5 + 5 passed). No new crates.
+
 ## 2026-11-30 — Native embedding models: bounded input, checked projections, fail closed
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400, CWE-20, CWE-754, CWE-209

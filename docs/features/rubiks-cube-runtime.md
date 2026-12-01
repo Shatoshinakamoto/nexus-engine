@@ -145,6 +145,48 @@ let mut branch = session.fork();        // a second session from this point; the
   it (`SessionCheckpoint::generated` gives the count at the checkpoint).
 - Evidence: real models [`2026-12-01_105000Z_runtime-cube_95c6738`](../../HistoryTest/runs/2026-12-01_105000Z_runtime-cube_95c6738/RUN.md); full suite [`2026-12-01_105504Z_runtime-cube_95c6738`](../../HistoryTest/runs/2026-12-01_105504Z_runtime-cube_95c6738/RUN.md) (1043 passed, 0 failed).
 
+### Undo an injection while it runs (RCR-6 follow-up)
+
+A running request can take back its last injection. The session goes back to a checkpoint taken just before the
+injection and continues exactly as if it had never been sent.
+
+- Engine: `Injector::request_undo()` returns `Dequeued` (the injection had not entered yet and was removed from
+  the queue) or `Scheduled` (it is undone at the next step boundary). `Injector::undone_at()` lists the token
+  counts the generation was rolled back to; a client drops what it received after that many tokens.
+  `Injector::undo_refused()` counts undos that had nothing to take back.
+- Serial path and batching scheduler both keep up to `MAX_UNDO_POINTS` (8) checkpoints per request, oldest
+  dropped first. In the scheduler the undone KV rows go back to the shared pool. A request that was preempted
+  (recomputed) since its injection has no checkpoint for it, so that undo is refused, not guessed.
+- HTTP: `POST /v1/nexus/sessions/{id}/undo` with the stream's capability id answers `202 {"undo": "dequeued" |
+  "scheduled"}`. The first stream frame now also carries `nexus_undo_url`. On a rollback the stream sends a frame
+  with `"nexus_rollback": {"tokens": n, "keep_bytes": b, "keep_chars": c}` before the regenerated text: keep the
+  first `c` characters (`b` bytes) of the content received so far and append from there. The last frame lists
+  `nexus_injections_undone` and `nexus_undo_refused`. Works on `/v1/chat/completions`, `/api/chat` and
+  `/api/generate`; a tool-call turn is buffered, so it only reports the counts.
+- The middleware proxy relays undo for native streams (`POST /api/nexus/sessions/{id}/undo`) and the desktop chat
+  shows **Undo added message** (see `mid-prompt-injection.md`, 2026-12-01).
+
+```bash
+curl -s -X POST http://127.0.0.1:11434/v1/nexus/sessions/$SID/undo
+# {"undo":"scheduled"}
+```
+
+### Benchmarks and KV telemetry (RCR-14)
+
+`/api/ps` (`batching`) now also reports `kv_pages_used`, `kv_pages_peak`, `kv_pages_total`, `kv_tokens_held`,
+`kv_fragmentation_permille` (last tick) and `kv_fragmentation_avg_permille` (average over busy ticks).
+`benchmarks/cube_bench_report.sh` measures the served path and the slice axis and names the fastest slice count;
+results are in the [report](../reports/20261201-rubiks-cube-benchmarks.md).
+
+### Desktop Sessions tab (RCR-13 part 1)
+
+NEXUS Desktop has a **Runtime > Sessions** tab. Every 2 seconds it reads `/api/ps` through the proxy and shows, per
+loaded model, one lane per scheduler slot (busy or free), the peak, finished, preempted and refused counts, injections,
+and a KV page meter with fragmentation. `/api/ps` (`batching`) now also has `running` and `max_running`; the live
+gauges (`running`, `kv_pages_used`, `kv_tokens_held`) return to 0 when the scheduler goes idle, while peaks and totals
+stay. Models served without batching (or by Ollama) show a note instead of lanes. The parser (`claude-ui/src/lib/sessions.ts`)
+accepts only finite non-negative numbers, caps the list at 64 rows and model names at 200 characters.
+
 ### Cube folding: early-exit drafts (RCR-8)
 
 The model drafts its own next tokens with only its first layers and the shared LM head, then the full model checks
@@ -166,7 +208,7 @@ let spec = SpecOptions::early_exit(22, 2);   // exit layer (0 = 3/4 depth), toke
 - Measured (64 greedy tokens, 4 vCPU): output identical in all 18 runs. Acceptance at the deepest exit: Qwen 2.5
   0.5B 0.87 (exit 22/24), Gemma 2 2B 0.57 (24/26), Granite 3 MoE 0.42 (22/24); half-depth exits accept almost
   nothing. **No speed gain yet**: best case Qwen 10.56 vs 12.72 tok/s plain, because checking a draft here costs
-  as much as plain steps. It stays off by default; cheaper verification is a listed follow-up.
+  as much as plain steps. It stays off by default. Reusing the draft's lower layers in verification was analysed and would at best break even on these models, because only deep exits are accepted; a gain needs early-exit-trained models or a GPU (see the plan).
 - Evidence: [`2026-12-01_111818Z_runtime-cube_93bb610`](../../HistoryTest/runs/2026-12-01_111818Z_runtime-cube_93bb610/RUN.md).
 
 ### Per-session adapters (RCR-5)
@@ -345,6 +387,10 @@ unchanged by this feature.
 
 ## 8. Test evidence
 
+- Desktop Sessions tab (RCR-13 part 1): live capture [`2026-12-01_161637Z_runtime-cube_76f0b7d`](../../HistoryTest/runs/2026-12-01_161637Z_runtime-cube_76f0b7d/RUN.md); claude-ui [`2026-12-01_161614Z_claude-ui_76f0b7d`](../../HistoryTest/runs/2026-12-01_161614Z_claude-ui_76f0b7d/RUN.md) (224 passed, 0 failed); smoke [`2026-12-01_161645Z_claude-ui_76f0b7d`](../../HistoryTest/runs/2026-12-01_161645Z_claude-ui_76f0b7d/RUN.md) (225 passed, 0 failed); full runtime suite [`2026-12-01_161610Z_runtime-cube_76f0b7d`](../../HistoryTest/runs/2026-12-01_161610Z_runtime-cube_76f0b7d/RUN.md) (1097 passed, 0 failed).
+- KV telemetry, full runtime suite: [`2026-12-01_154408Z_runtime-cube_4187498`](../../HistoryTest/runs/2026-12-01_154408Z_runtime-cube_4187498/RUN.md) (1097 passed, 0 failed).
+- Benchmarks (RCR-14): [report](../reports/20261201-rubiks-cube-benchmarks.md); cloud [`2026-12-01_153845Z_runtime-cube_a179ac3`](../../HistoryTest/runs/2026-12-01_153845Z_runtime-cube_a179ac3/RUN.md), PC [`2026-12-01_153100Z_runtime-cube_a179ac3`](../../HistoryTest/runs/2026-12-01_153100Z_runtime-cube_a179ac3/RUN.md).
+- Undo (`tests/cube_undo.rs`: serial on dense, Mamba and hybrid; batched with siblings; dequeue, refusal, bound; HTTP 404s and undo URL; real Qwen 2.5 0.5B over HTTP): [`2026-12-01_150652Z_runtime-cube_0c08649`](../../HistoryTest/runs/2026-12-01_150652Z_runtime-cube_0c08649/RUN.md); full suite [`2026-12-01_150652Z_runtime-cube_0c08649-2`](../../HistoryTest/runs/2026-12-01_150652Z_runtime-cube_0c08649-2/RUN.md) (1062 passed, 0 failed); after merging main [`2026-12-01_151246Z_runtime-cube_e7aacc0`](../../HistoryTest/runs/2026-12-01_151246Z_runtime-cube_e7aacc0/RUN.md) (1067 passed, 0 failed).
 - Cube folding (`tests/cube_folding.rs`: greedy output kept, SSM fallback, bad depth refused; real models): [`2026-12-01_111818Z_runtime-cube_93bb610`](../../HistoryTest/runs/2026-12-01_111818Z_runtime-cube_93bb610/RUN.md); full suite [`2026-12-01_111824Z_runtime-cube_93bb610`](../../HistoryTest/runs/2026-12-01_111824Z_runtime-cube_93bb610/RUN.md) (1051 passed, 0 failed); after rebase [`2026-12-01_144820Z_runtime-cube_82b4e9f`](../../HistoryTest/runs/2026-12-01_144820Z_runtime-cube_82b4e9f/RUN.md) (1056 passed, 0 failed).
 - `crates/nexus-runtime/tests/cube_slices.rs` (4 tests): staggered sessions at every slice count bit-identical to
   `forward_token` for dense, MoE, Mamba and hybrid fixtures; multi-session tiles identical to `forward_batch`;

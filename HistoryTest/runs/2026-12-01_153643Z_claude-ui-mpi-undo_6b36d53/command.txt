@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cd claude-ui && node tests/mpi-desktop-click.mjs --bridge 11500 --model qwen2.5-0.5b-instruct-q8_0 --out [REDACTED:hostname]/-home-user/08f109ef-98ff-5a6c-bc00-b2a3e8be8ad5/scratchpad/undo/out

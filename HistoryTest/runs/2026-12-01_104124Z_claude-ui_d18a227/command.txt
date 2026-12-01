@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cd claude-ui && npm test 2>&1 && npm run build 2>&1 && cd ../claude-rust && cargo test -p claude-rust-core 2>&1 && cd .. && cargo build --release -p nexus-runtime 2>&1

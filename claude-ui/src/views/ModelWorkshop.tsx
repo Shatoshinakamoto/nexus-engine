@@ -22,12 +22,18 @@
  *              `aggregateStart` combines received updates into one signed update (lib/nxuTools.ts checks the form).
  *            - Growth limits (owner 2026-11-30): the most parameters and disk space a growing model may reach, and the
  *              free space to keep; read with `growthLimitsGet`, saved with `growthLimitsSet`.
+ *            - Big models (owner 2026-12-01): slice plan / slice run / slice fuse of GGUF models of any size
+ *              (components/BigModelTools.tsx; `slicesPlan`, `sliceRunStart`, `sliceFuseStart` runtime tasks).
+ *            - Updates (.nxu) also signs adapters and packs / unpacks `.nxz` files (components/UpdatePackaging.tsx;
+ *              `nxuSignStart`, `nxuPack`, `nxuUnpack`, owner 2026-12-01).
  * Inputs: local model scan (shell), runtime job records. Outputs: runtime job submissions.
  * Security: Mutating runtime calls (`modelsConvert`, `modelsFuse`, `compositeCreate`, `growthLimitsSet`, `loraTrain`,
- *           `adapterSet`, `growStart`, `passiveSet`, `aggregateStart`) go through
+ *           `adapterSet`, `growStart`, `passiveSet`, `aggregateStart`, `sliceRunStart`, `sliceFuseStart`, `nxuSignStart`) go through
  *           `SENSITIVE_RUNTIME_ACTIONS` with native shell confirmation & audit (NIST AC-3, AU-2). Request bodies are
  *           built by allow-listing helpers in `lib/unxModels.ts` (CWE-20); the runtime re-validates paths (CWE-22).
  */
+import { BigModelTools } from "../components/BigModelTools";
+import { UpdatePackaging } from "../components/UpdatePackaging";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Badge, Button, Callout, Card, CodeBlock, Field, Input, Segmented, Select, Skeleton, Switch, TextArea, fmtBytes } from "../components/ui";
 import { depthLayers, depthUpscale, growPlan, growProblem, type GrowForm, type GrowMethod, type GrowSegment } from "../lib/growPlan";
@@ -1321,7 +1327,7 @@ function UpdateTools({ models }: { models: LocalModel[] }) {
 
 export function ModelWorkshop() {
   const list = useLocalModels();
-  const [step, setStep] = useState<"convert" | "merge" | "fuse" | "grow" | "train" | "passive" | "updates" | "compose" | "provenance" | "limits">("convert");
+  const [step, setStep] = useState<"convert" | "merge" | "fuse" | "big" | "grow" | "train" | "passive" | "updates" | "compose" | "provenance" | "limits">("convert");
   const models = useMemo(() => (list.data as LocalModel[] | undefined) ?? [], [list.data]);
   if (list.loading && !list.data) return <Skeleton lines={6} />;
   return (
@@ -1334,6 +1340,7 @@ export function ModelWorkshop() {
           { value: "convert", label: "Convert" },
           { value: "merge", label: "Merge" },
           { value: "fuse", label: "Fuse" },
+          { value: "big", label: "Big models" },
           { value: "grow", label: "Grow" },
           { value: "train", label: "Train LoRA" },
           { value: "passive", label: "Passive training" },
@@ -1343,7 +1350,12 @@ export function ModelWorkshop() {
           { value: "limits", label: "Growth limits" },
         ]}
       />
-      {step === "convert" ? <Convert models={models} /> : step === "merge" ? <Fuse key="merge" models={models} mode="merge" /> : step === "fuse" ? <Fuse key="fuse" models={models} mode="fuse" /> : step === "grow" ? <Grow models={models} /> : step === "train" ? <TrainLora models={models} /> : step === "passive" ? <PassiveTraining /> : step === "updates" ? <UpdateTools models={models} /> : step === "compose" ? <Compose models={models} /> : step === "limits" ? <GrowthLimitsCard /> : <Provenance />}
+      {step === "convert" ? <Convert models={models} /> : step === "merge" ? <Fuse key="merge" models={models} mode="merge" /> : step === "fuse" ? <Fuse key="fuse" models={models} mode="fuse" /> : step === "big" ? <BigModelTools models={models} /> : step === "grow" ? <Grow models={models} /> : step === "train" ? <TrainLora models={models} /> : step === "passive" ? <PassiveTraining /> : step === "updates" ? (
+        <>
+          <UpdateTools models={models} />
+          <UpdatePackaging />
+        </>
+      ) : step === "compose" ? <Compose models={models} /> : step === "limits" ? <GrowthLimitsCard /> : <Provenance />}
     </div>
   );
 }

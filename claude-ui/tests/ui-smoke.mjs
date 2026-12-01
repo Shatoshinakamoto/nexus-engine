@@ -211,7 +211,7 @@ async function run(theme) {
   await openView(page, "Runtime");
   await page.getByRole("button", { name: "Start runtime" }).click();
   await page.getByRole("tab", { name: "Overview" }).waitFor({ timeout: 5000 });
-  for (const tab of ["Overview", "Device tuner", "Governor", "Safeguards", "Quorums", "P2P peers", "State commits"]) {
+  for (const tab of ["Overview", "Device tuner", "Governor", "Sessions", "Safeguards", "Quorums", "P2P peers", "State commits"]) {
     await page.getByRole("tab", { name: tab }).click();
     await page.waitForTimeout(200);
     if (tab === "Device tuner") {

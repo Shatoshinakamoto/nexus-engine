@@ -92,8 +92,16 @@ reference implementation of the Hugging Face DeepSeek-V2 model; the tokenizer fi
 
 ## 6. Limitations and known risks
 
-- **Speed**: about 0.8 tokens/s for the 16B Lite (q4_0) on 4 cloud vCPUs. Prefill runs token by token (the batched
-  path does not cover MLA yet).
+- **Speed**: about 0.8 tokens/s for the 16B Lite (q4_0) on 4 cloud vCPUs. Since `NRT-4` the prompt goes through the
+  batched pass (MLA projections and experts shared across the prompt's tokens, results bit-identical), 2.4-3.3x faster
+  prefill on the Lite model.
+- **Models larger than half the RAM prefill token by token.** For the 671B read from disk the batched pass was slower
+  (260 s and 346 s to the first token against 176-197 s token by token), so the engine skips it when the weights are
+  more than half the physical RAM. `NEXUS_BATCHED_FORWARD=1` forces it, `=0` turns it off everywhere.
+- **Weight prefetch is opt-in** (`NEXUS_EXPERT_PREFETCH=1`). It paged weights in from 32 threads ahead of use; on the
+  owner's PC it made the 671B slower (472 s against 346 s batched; token by token gave no token in 25 minutes), so it is
+  off by default ([`2026-12-01_144858Z_runtime-deepseek-671b_169dfa6`](../../HistoryTest/runs/2026-12-01_144858Z_runtime-deepseek-671b_169dfa6/RUN.md)).
+- **Profiling**: `NEXUS_LAYER_PROFILE=1` prints the time spent in attention, MoE blocks, routed experts and dense FFNs.
 - **The 671B** runs natively on the owner's PC (Ryzen 9 5900X, 96 GB RAM) from the fused Q4_0 split GGUF (9 shards,
   377.8 GB), loaded directly with every tensor used in place (no RAM transcoding, 2 GB private memory). It takes about
   11 s per prompt token of prefill and 9 to 12 s per generated token, reading the memory-mapped shards from disk. A

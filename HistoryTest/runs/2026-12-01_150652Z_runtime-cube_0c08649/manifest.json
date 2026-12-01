@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7046b53bbb68d5f332fff5a753ec0c2b7edd967ac2a9339bca95a4991afe92b4",
+   "size": 2446
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "e9ebb8e45ca49aa1182fc097cf1d728f09996ca5cd6849b457828ffa89775fa7",
+   "size": 131
+  },
+  "logs/undo_real.log": {
+   "sha256": "b2e63db812c05d81e2f8245ddc2d626983be6f3b38c85f8cc2cc2fb7b74fe458",
+   "size": 1003
+  },
+  "results/summary.txt": {
+   "sha256": "4900090e0e9e166af5d9c34cd3dd902126d4364fec64f7d6ab1573e0d41f9ba0",
+   "size": 235
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1a276b76d609de92bf72f839ef1b09b76e0e495af0580a904d9de4b461390b85",
+  "run_id": "2026-12-01_144820Z_runtime-cube_82b4e9f"
+ },
+ "run": {
+  "area": "runtime-cube",
+  "branch_or_pr": "claude/project-thread-60hfpv",
+  "collected_utc": "2026-12-01T15:06:52Z",
+  "commit": "0c086492",
+  "count_unit": "",
+  "date_utc": "2026-12-01T15:06:52Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_150652Z_runtime-cube_0c08649",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "RCR-6 undo follow-up",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RCR-6 undo of an injection: serial, batched, HTTP and real Qwen 2.5 0.5B",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

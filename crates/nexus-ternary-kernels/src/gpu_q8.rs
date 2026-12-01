@@ -100,11 +100,19 @@ impl PreparedQ8Matvec {
         if cfg!(target_endian = "big") {
             return Err("Q8_0 GPU matvec currently requires a little-endian host".to_string());
         }
+        // SECURITY (GPU safety GS-3, GS-6): every later matvec is one bounded job on a hardware adapter.
+        crate::gpu_safety::check_submission(rows, cols)?;
+        if !crate::gpu_safety::is_hardware(&adapter.get_info()) {
+            return Err("GPU work runs only on hardware adapters".to_string());
+        }
+        // SECURITY (GS-2): device creation and the weight upload count as GPU work too.
+        let _gpu = crate::gpu_safety::lock();
         let (device, queue) = pollster::block_on(adapter.request_device(
             &wgpu::DeviceDescriptor {
                 label: Some("nexus-q8-diagnostic-device"),
                 required_features: wgpu::Features::empty(),
-                required_limits: wgpu::Limits::default(),
+                // SECURITY (GS-5): downlevel limits raised only for buffer sizes and workgroup counts.
+                required_limits: crate::gpu_safety::device_limits(adapter),
             },
             None,
         ))
@@ -230,6 +238,8 @@ impl PreparedQ8Matvec {
         let staging = &self.staging;
         let pipeline = &self.pipeline;
         let group = &self.group;
+        // SECURITY (GS-2): one NEXUS GPU job at a time, from upload to readback.
+        let _gpu = crate::gpu_safety::lock();
         queue.write_buffer(&self.input, 0, bytemuck::cast_slice(x));
         let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor {
             label: Some("q8-matvec-encoder"),
@@ -250,11 +260,10 @@ impl PreparedQ8Matvec {
         slice.map_async(wgpu::MapMode::Read, move |result| {
             let _ = sender.send(result);
         });
-        device.poll(wgpu::Maintain::Wait);
-        receiver
-            .recv()
-            .map_err(|e| format!("Q8_0 readback channel failed: {e}"))?
-            .map_err(|e| format!("Q8_0 readback failed: {e}"))?;
+        // SECURITY (GS-4): bounded wait instead of Maintain::Wait; on timeout the caller drops this matrix and
+        // with it the device, which releases the GPU.
+        crate::gpu_safety::wait_for_map(device, &receiver, crate::gpu_safety::SUBMISSION_TIMEOUT)
+            .map_err(|e| format!("Q8_0: {e}"))?;
         let mapped = slice.get_mapped_range();
         let readback = bytemuck::try_cast_slice::<u8, f32>(&mapped)
             .map(|values| result.copy_from_slice(values))
@@ -284,7 +293,7 @@ mod tests {
     #[test]
     #[ignore = "requires a real WGPU hardware adapter"]
     fn prepared_q8_reuses_resources_for_distinct_inputs() {
-        let adapters = wgpu::Instance::default().enumerate_adapters(wgpu::Backends::all());
+        let adapters = crate::gpu_safety::enumerate_adapters().unwrap();
         let adapter = adapters
             .iter()
             .find(|adapter| {

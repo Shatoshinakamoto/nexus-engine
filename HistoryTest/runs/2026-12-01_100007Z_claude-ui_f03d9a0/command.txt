@@ -1,0 +1,2 @@
+# run in repository folder `claude-ui`, as an argument list (no shell)
+bash -c npm test 2>&1 && npm run check:i18n 2>&1 && npm run build 2>&1

@@ -133,6 +133,17 @@ SPEC = {
                             "unet/config.json", "unet/diffusion_pytorch_model.safetensors", "vae/config.json", "vae/diffusion_pytorch_model.safetensors"],
                      role="small one-step text-to-image model (SD-Turbo, 512x512) for the image backend; user-installed, never bundled",
                      licence_override=("stabilityai-community", "Stability AI Community License (LICENSE.md in the repository): research and non-commercial use free, limited commercial use needs registration; user-installed, never bundled (UNX-LEG)")),
+    # NRT-7 (2026-12-01): a multi-step text-to-image model for the native deterministic schedulers (DDIM, UniPC) with
+    # classifier-free guidance. Stable Diffusion 2.1-base (512x512, epsilon prediction) under CreativeML Open RAIL++-M,
+    # which is on the allow-list. Stability AI took its own repository down; this is the community mirror, so the
+    # pinned revision and SHA-256 below are what make it trustworthy (CWE-494). Half-precision files are read as f32.
+    "sd21-base": dict(repo="sd2-community/stable-diffusion-2-1-base",
+                      files=["model_index.json", "scheduler/scheduler_config.json", "text_encoder/config.json",
+                             "text_encoder/model.fp16.safetensors", "tokenizer/merges.txt", "tokenizer/special_tokens_map.json",
+                             "tokenizer/tokenizer_config.json", "tokenizer/vocab.json", "unet/config.json",
+                             "unet/diffusion_pytorch_model.fp16.safetensors", "vae/config.json",
+                             "vae/diffusion_pytorch_model.fp16.safetensors"],
+                      role="multi-step text-to-image model (SD 2.1-base, 512x512) for the native schedulers and the NNS-7 step cache"),
     # OGEC-1 (2026-12-01): MIT-licensed SD-family autoencoders for the tiled / tiny decode measurements. sd-vae-ft-mse is
     # the full KL autoencoder (same layout as the SD-Turbo VAE); taesd is the tiny decoder/encoder pair (about 1 M params each).
     "sd-vae-ft-mse": dict(repo="stabilityai/sd-vae-ft-mse",
@@ -179,6 +190,10 @@ SPEC = {
                                     role="Granite 4.0 H Tiny 7B (granitehybrid with 64-expert MoE and a shared expert) as GGUF Q4_K_M; 3.9 GiB"),
     "gemma-4-12b-it-gguf": dict(repo="unsloth/gemma-4-12b-it-GGUF", files=["gemma-4-12b-it-Q4_K_M.gguf"], large=True,
                                 role="Gemma 4 12B instruct (gemma4 family: per-layer head sizes, K used as V on global layers, proportional RoPE, layer output scale, gemma4 BPE tokenizer) as GGUF Q4_K_M; 6.6 GiB"),
+    # NRT-3 (2026-12-01): Qwen3.5-0.8B, the smallest Qwen3.5 (Gated DeltaNet + gated attention, `qwen35`), Q8_0 GGUF
+    # from ggml-org (llama.cpp's own conversion, fused attn_qkv_gate / ssm_beta_alpha layout); Apache-2.0; 0.8 GB.
+    "qwen35-0.8b-gguf": dict(repo="ggml-org/Qwen3.5-0.8B-GGUF", files=["Qwen3.5-0.8B-Q8_0.gguf"],
+                             role="Qwen3.5-0.8B (Gated DeltaNet linear attention, qwen35 family) as GGUF Q8_0 for the native Gated DeltaNet tests"),
     "glm-4.6v-flash-gguf": dict(repo="lmstudio-community/GLM-4.6V-Flash-GGUF", files=["GLM-4.6V-Flash-Q4_K_M.gguf"], large=True,
                                 role="GLM-4.6V-Flash 9.4B text model (glm4 family: fused gate/up, sandwich norms, Q/K/V biases, partial RoPE with M-RoPE sections, [gMASK]<sop> chat) as GGUF Q4_K_M; 5.7 GiB"),
     # MPI-2 (2026-12-01): real models for the two families the mid-prompt injection plan had only on fixtures.

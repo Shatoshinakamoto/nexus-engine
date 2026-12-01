@@ -1,0 +1,17 @@
+   Compiling nexus-ollama v0.1.0 (/home/user/nexus-engine/crates/nexus-ollama)
+   Compiling nexus-swarm v0.1.0 (/home/user/nexus-engine/crates/nexus-swarm)
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+error[E0063]: missing field `nexus_inject` in initializer of `server::MediaGenerationRequest`
+   --> crates/nexus-runtime/src/server/desktop_task_routes.rs:831:17
+    |
+831 |     let media = MediaGenerationRequest {
+    |                 ^^^^^^^^^^^^^^^^^^^^^^ missing `nexus_inject`
+
+error[E0063]: missing field `nexus_inject` in initializer of `AudioRequest`
+   --> crates/nexus-runtime/src/server/desktop_task_routes.rs:858:16
+    |
+858 |     let areq = crate::audio_produce::AudioRequest {
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ missing `nexus_inject`
+
+For more information about this error, try `rustc --explain E0063`.
+error: could not compile `nexus-runtime` (lib test) due to 2 previous errors
