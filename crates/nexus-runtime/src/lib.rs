@@ -103,6 +103,7 @@ pub mod lora_tune;
 pub mod native_io;
 pub mod native_work;
 pub mod neuro_gate;
+pub mod ogec_decode;
 pub mod aggregate;
 /// Shared verify-combine-sign path of `update aggregate` and the aggregate job (NT-04, desktop 2026-11-30).
 pub mod aggregate_job;

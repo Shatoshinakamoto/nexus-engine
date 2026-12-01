@@ -133,6 +133,14 @@ SPEC = {
                             "unet/config.json", "unet/diffusion_pytorch_model.safetensors", "vae/config.json", "vae/diffusion_pytorch_model.safetensors"],
                      role="small one-step text-to-image model (SD-Turbo, 512x512) for the image backend; user-installed, never bundled",
                      licence_override=("stabilityai-community", "Stability AI Community License (LICENSE.md in the repository): research and non-commercial use free, limited commercial use needs registration; user-installed, never bundled (UNX-LEG)")),
+    # OGEC-1 (2026-12-01): MIT-licensed SD-family autoencoders for the tiled / tiny decode measurements. sd-vae-ft-mse is
+    # the full KL autoencoder (same layout as the SD-Turbo VAE); taesd is the tiny decoder/encoder pair (about 1 M params each).
+    "sd-vae-ft-mse": dict(repo="stabilityai/sd-vae-ft-mse",
+                          files=["config.json", "diffusion_pytorch_model.safetensors"],
+                          role="full Stable Diffusion KL autoencoder (MIT); reference decoder for the OGEC tiled / tiny decode tests"),
+    "taesd": dict(repo="madebyollin/taesd",
+                  files=["config.json", "taesd_decoder.safetensors", "taesd_encoder.safetensors"],
+                  role="tiny autoencoder for SD 1/2 latents (MIT); the OGEC micro-decoder candidate"),
     "musicgen-small": dict(repo="facebook/musicgen-small",
                            files=["config.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json", "special_tokens_map.json", "spiece.model"],
                            role="small text-to-music model (MusicGen small, 32 kHz mono) for the audio backend; user-installed, never bundled",
