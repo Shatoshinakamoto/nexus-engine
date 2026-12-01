@@ -883,10 +883,22 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_101200Z_runtime-cube_de9d944,2026-12-01T10:12:00Z,runtime-cube,de9d944,claude/project-thread-60hfpv,cloud container,pass,7,0,,"RCR-3 real models: batched pass bit-identical, MoE tokens/s"
 2026-12-01_101309Z_dp-accountant_04453c8,2026-12-01T10:13:09Z,dp-accountant,04453c8,claude/project-thread-ys5ujq,cloud container,pass,,,,NT-06 RDP accountant vs Google dp-accounting 0.4.4 reference
 2026-12-01_101327Z_dp_04453c8,2026-12-01T10:13:27Z,dp,04453c8,claude/project-thread-ys5ujq,cloud container,fail,33,1,0,"NT-06 DP-SGD, accountant, passive privacy budget, dp_required verify"
+2026-12-01_101411Z_runtime-nns-pred-real_c494395,2026-12-01T10:14:11Z,runtime-nns-pred-real,c494395,claude/project-thread-d4u7oq,cloud container,pass,1,0,,NNS-5 low-rank neuron predictor on Qwen2.5 0.5B (negative)
+2026-12-01_101412Z_runtime-nns-pred-real_c494395,2026-12-01T10:14:12Z,runtime-nns-pred-real,c494395,claude/project-thread-d4u7oq,cloud container,pass,1,0,,NNS-5 gate-guided neurons (pred) on Qwen2.5 0.5B
+2026-12-01_101412Z_runtime-nns-pred-real_c494395-2,2026-12-01T10:14:12Z,runtime-nns-pred-real,c494395,claude/project-thread-d4u7oq,cloud container,pass,1,0,,NNS-5 gate-guided neurons (pred) on Phi-4-mini
 2026-12-01_101500Z_runtime-nns-moe-pc_babcc61,2026-12-01T10:15:00Z,runtime-nns-moe-pc,babcc61,claude/project-thread-d4u7oq,user PC (Windows),partial,0,1,,"Qwen3-Coder-30B-A3B expert mass over 1,024 WikiText-2 tokens (PC)"
 2026-12-01_101545Z_runtime-mpi-image_74f67ae,2026-12-01T10:15:45Z,runtime-mpi-image,74f67ae,claude/project-thread-i2euww,cloud container,pass,3,0,0,Picture injected mid-answer: synthetic equality and real Gemma 3 4B
 2026-12-01_101714Z_runtime-cube_de9d944,2026-12-01T10:17:14Z,runtime-cube,de9d944,claude/project-thread-60hfpv,cloud container,pass,1017,0,6,"RCR-3 part 1: batched MoE and model variants, full runtime suite"
+2026-12-01_101759Z_runtime-nns_c494395,2026-12-01T10:17:59Z,runtime-nns,c494395,claude/project-thread-d4u7oq,cloud container,pass,1099,0,7,"NNS-5 predicted-neuron modes: runtime lib, NNS, integration and claude-ui tests"
 2026-12-01_101919Z_dp_ab7940a,2026-12-01T10:19:19Z,dp,ab7940a,claude/project-thread-ys5ujq,cloud container,pass,34,0,0,"NT-06 DP tests, rerun after the test fix"
 2026-12-01_101920Z_runtime_ab7940a,2026-12-01T10:19:20Z,runtime,ab7940a,claude/project-thread-ys5ujq,cloud container,pass,819,0,3,Full nexus-runtime lib and bin tests with NT-06
+2026-12-01_102231Z_runtime-nns_c199842,2026-12-01T10:22:31Z,runtime-nns,c199842,claude/project-thread-d4u7oq,cloud container,pass,895,0,6,NNS-5 runtime tests after merging main
+2026-12-01_102722Z_runtime-nns_ffbafc3,2026-12-01T10:27:22Z,runtime-nns,ffbafc3,414,cloud container,pass,895,0,6,NNS-5 runtime tests after merging main again (merge time)
+2026-12-01_102740Z_runtime-cube_3eebedb,2026-12-01T10:27:40Z,runtime-cube,3eebedb,claude/project-thread-60hfpv,cloud container,pass,1028,0,6,"RCR-3 part 2: layer-range embedding blocks, full runtime suite"
+2026-12-01_103101Z_claude-rust_417301d,2026-12-01T10:31:01Z,claude-rust,417301d,claude/project-thread-i2euww,cloud container,pass,172,0,0,claude-rust core tests after the native-injection announcement (MPI-12)
+2026-12-01_103155Z_runtime-nns_cad580d,2026-12-01T10:31:55Z,runtime-nns,cad580d,414,cloud container,pass,901,0,6,NNS-5 runtime tests on main with PR #415 (batched gated FFN)
+2026-12-01_103228Z_claude-ui-mpi-click_417301d,2026-12-01T10:32:28Z,claude-ui-mpi-click,417301d,claude/project-thread-i2euww,cloud container,pass,,,,"Desktop click-through of mid-prompt injection (MPI-12), cloud"
+2026-12-01_103622Z_runtime-nns_c8c910d,2026-12-01T10:36:22Z,runtime-nns,c8c910d,414,cloud container,pass,838,0,3,NNS-5 tests on main with NT-06 (merge time)
+2026-12-01_104002Z_runtime-cube_480e787,2026-12-01T10:40:02Z,runtime-cube,480e787,claude/project-thread-60hfpv,cloud container,pass,1035,0,6,"RCR-5 part 3: nexus_adapter on Ollama routes, MLA merge cache, full runtime suite"
 2026-12-01_104427Z_generations_e620ac2,2026-12-01T10:44:27Z,generations,e620ac2,claude/project-thread-ys5ujq,cloud container,pass,5,0,0,"NT-05 adapter generations: store, auto-apply at load, routes, CLI"
 2026-12-01_104701Z_runtime_e620ac2,2026-12-01T10:47:01Z,runtime,e620ac2,claude/project-thread-ys5ujq,cloud container,pass,891,0,6,"Full nexus-runtime lib/bin tests and adapter, desktop-route, cube adapter integration tests with NT-05"

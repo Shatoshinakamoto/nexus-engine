@@ -11,6 +11,32 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** integrity and authenticity before use (CWE-345, CWE-347, CWE-353, CWE-494, NIST SI-7); path containment (CWE-22, CWE-59); input validation (CWE-20, ASVS V5.1); resource limits (CWE-400, NIST SC-5); authenticated management (CWE-306, NIST AC-3); fail closed (CWE-636); no paths or secrets in logs (CWE-532, NIST AU-9).
 - **Accepted risk:** whoever can write the models folder can replace the model and the store together; the checks stop accidental and partial changes, not a local administrator.
 - **Verification:** `cargo test --release -p nexus-runtime --lib adapter_generations` (3 passed) and `--test adapter_generations_http` (2 passed) in [`2026-12-01_104427Z_generations_e620ac2`](../HistoryTest/runs/2026-12-01_104427Z_generations_e620ac2/RUN.md); full lib, bins and adapter / desktop-route integration tests, 891 passed, in [`2026-12-01_104701Z_runtime_e620ac2`](../HistoryTest/runs/2026-12-01_104701Z_runtime_e620ac2/RUN.md).
+## 2026-12-01 — Predicted-neuron FFN modes with bounded predictor memory (NNS-5)
+- **Type:** hardening (new code designed fail-closed)
+- **CVE / CWE / advisory:** none; CWE-400, CWE-190, CWE-125, CWE-362, CWE-20
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/neuro_predictor.rs` (new), `neuro_gate.rs` (`pred`, `lpred`), `engine.rs` (dense FFN path)
+- **What changed:** two opt-in gate modes compute only selected FFN neurons. Predictors are built from the verified, loaded weights with checked sizes, a per-matrix element cap and a 1 GiB cap for all of a model's predictors (past it the layer runs dense); non-finite weights are refused; row indices are checked against the row count and byte length before any slice; threads write disjoint outputs. The modes run dense when a LoRA adapter is active or the projections are not Q8_0. The random projection uses a fixed-seed non-cryptographic generator on purpose (no secret involved; reproducible output).
+- **Why it is secure now:** bounded resources (NIST SC-5, CWE-400, CWE-190), bounds checks (CWE-125), off by default (`NNS-SR-1`), strict setting grammar (`NNS-SR-2`, CWE-20).
+- **Verification:** `neuro_predictor` unit tests and `tests/nns_gate.rs` (`pred=1` stays close to dense, off restores dense bit for bit, bad values refused); see the PR's test archive.
+
+## 2026-12-01 — Per-request adapters on Ollama routes; bounded MLA merge cache (RCR-5 part 3)
+- **Type:** hardening (new input field with the existing controls)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-204, CWE-400, CWE-668
+- **Severity:** not applicable
+- **Affected:** `crates/nexus-runtime/src/server.rs` (`/api/chat`, `/api/generate`, `resolve_request_adapter`), `engine.rs` (`mla_kv_b`), `serving.rs` (`remove_library_adapter`)
+- **What changed:** both Ollama routes accept `nexus_adapter`; one shared resolver refuses ids not in the library with a fixed message (no library contents disclosed). The adapter is scoped to the request's blocking task (`RequestAdapterGuard`), so it cannot leak into another request. Merged MLA matrices are cached only for adapters carrying a verified `.nxu` digest, under a byte budget, and are dropped when the adapter leaves the library.
+- **Why it is secure now:** only verified updates can be named (CWE-20); uniform refusal (CWE-204); scoped per request, tested no leak (CWE-668); bounded cache (CWE-400); content-addressed keys mean a cached merge always matches its adapter.
+- **Verification:** `cube_adapters` `chat_requests_choose_a_library_adapter` (Ollama routes, streamed and not, unknown ids, no leak) and `mla_session_adapter_merge_is_cached_per_digest`; [`2026-12-01_104002Z_runtime-cube_480e787`](../HistoryTest/runs/2026-12-01_104002Z_runtime-cube_480e787/RUN.md) (1035 passed, 0 failed).
+
+## 2026-12-01 — Desktop click-through harness and capped injection announcements (MPI-12)
+- **Type:** hardening + accepted risk (test-only harness)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-400, CWE-639, CWE-306
+- **Severity:** not applicable
+- **Affected:** `claude-rust/core/src/chat.rs`, `claude-rust/core/examples/headless_bridge.rs`, `claude-ui/tests/mpi-desktop-click.mjs`
+- **What changed:** the shell turns the proxy's `nexus_injections_applied` list into `injected` window events, at most 64 per stream; the positions and the proxy's session id are not forwarded. The new example `headless_bridge` runs the app core with every call marked as coming from the app window (`sender_ok = true`) so a browser test can play the window; it binds 127.0.0.1 only, bounds requests (1 MiB body, 64 KiB headers) and events (4096), uses an in-memory key store and answers every dialog with Cancel.
+- **Why it is secure now:** bounded event fan-out from untrusted upstream data (CWE-400); the capability id stays in the shell (CWE-639). Accepted risk: the harness has no caller authentication (CWE-306), so it is an example, never shipped, loopback only and documented as INSECURE — DEV ONLY for throwaway data folders.
+- **Verification:** `cargo test -p claude-rust-core --lib` (172 passed) [`2026-12-01_103101Z_claude-rust_417301d`](../HistoryTest/runs/2026-12-01_103101Z_claude-rust_417301d/RUN.md); click-through 12/12 [`2026-12-01_103228Z_claude-ui-mpi-click_417301d`](../HistoryTest/runs/2026-12-01_103228Z_claude-ui-mpi-click_417301d/RUN.md).
 
 ## 2026-12-01 — Differential privacy for training and DP-required update checks (NT-06)
 - **Type:** hardening (privacy control)
@@ -38,6 +64,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** a streamed music or speech request can be edited while it runs through `POST /v1/nexus/media/{id}/inject`. The id is 128 bits from the OS CSPRNG, sent only on that stream's start line, checked against a strict format, answered with one 404 for unknown or ended ids and removed when the stream ends. Edit kinds are allow-listed per stream; text is bounded (1000 characters, speech 600 / 300); at most 4 edits wait, 8 are accepted per stream and 64 streams are open. Every edit passes the media content gate with the locked child-safety rule before it is queued, so no ungated text reaches a generator. Edit text is never logged.
 - **Why it is secure now:** capability ids (CWE-330, CWE-639, CWE-204, CWE-613, NIST SC-23); allow-lists and limits (CWE-20, CWE-400, NIST SC-5); same content gate as prompts (OGEC-SR-1, UNX-SEC-15, fail closed); no logging of user text (CWE-532, NIST AU-9).
 - **Verification:** `cargo test -p nexus-runtime --lib media_inject` (3 passed) and `--test mpi_media_real` on real weights (4 passed); [`2026-12-01_100319Z_runtime-mpi-media_2620250`](../HistoryTest/runs/2026-12-01_100319Z_runtime-mpi-media_2620250/RUN.md).
+
+## 2026-12-01 — Layer-range embedding blocks validate before reading weights (RCR-3 part 2)
+- **Type:** hardening (new public entry point with the same checks as the whole block)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-125, CWE-20, CWE-400, CWE-754
+- **Severity:** not applicable
+- **Affected:** `crates/nexus-runtime/src/engine.rs` (`embeddings_block_layers`, `finish_embeddings_block`)
+- **What changed:** an embedding block can run through one layer range at a time. Each call checks the range against the model, block size (1..=4096), width and finiteness of every vector, positions against `max_seq_len` and the RoPE limit, the state's layer count, and refuses non-dense layers in the range by name.
+- **Why it is secure now:** every coordinate and buffer is validated before indexing or reading weights (CWE-125, CWE-20); the block size cap bounds work (CWE-400); unsupported layers fail closed (CWE-754).
+- **Verification:** `cube_slices` `embedding_blocks_slice_like_whole_blocks` (misuse cases included); [`2026-12-01_102740Z_runtime-cube_3eebedb`](../HistoryTest/runs/2026-12-01_102740Z_runtime-cube_3eebedb/RUN.md) (1028 passed, 0 failed).
 
 ## 2026-12-01 — Batched pass honours the activation gate; batched MoE bounds checks (RCR-3 part 1)
 - **Type:** patch (consistency) + hardening

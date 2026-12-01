@@ -2369,14 +2369,7 @@ pub(crate) async fn handle_v1_chat_completions(
     let engine = state.get_or_load_engine(&clean_model).await?;
     // RCR-5 part 2: `nexus_adapter` names a verified adapter in this model's library; the request runs with it as
     // its own session adapter (other requests are unaffected). Unknown ids are refused, never ignored (CWE-20).
-    let request_adapter = match req.nexus_adapter.as_deref() {
-        None => None,
-        Some(id) => Some(engine.library_adapter(id.trim()).ok_or_else(|| {
-            ApiError(RuntimeError::InvalidInput(
-                "nexus_adapter is not in this model's adapter library (POST /v1/nexus/adapters/library)".into(),
-            ))
-        })?),
-    };
+    let request_adapter = resolve_request_adapter(&engine, req.nexus_adapter.as_deref())?;
     // NRT-1: a model with a native vision encoder SEES the pictures. Remote URLs are never fetched (CWE-918), so a
     // vision request must carry its pictures inline. Models without an encoder keep the received-not-grounded report.
     let pictures = if engine.supports_vision() && vision.image_parts > 0 {
@@ -3279,7 +3272,9 @@ struct OllamaChatRequest {
     options: Option<OllamaOptions>,
     /// MPI-5: open this streamed chat for mid-answer injection; the first NDJSON line carries `nexus_session`.
     #[serde(default)]
-    nexus_inject: bool,
+    nexus_inject: bool,    /// RCR-5 part 3: run this request with a library adapter of the model (its `.nxu` update digest).
+    #[serde(default)]
+    nexus_adapter: Option<String>,
 }
 
 /// One Ollama `/api/chat` message: role, text and optional base64 pictures (NRT-1).
@@ -3291,6 +3286,28 @@ struct OllamaChatMessage {
     /// Base64 pictures (no data-URL prefix), as Ollama clients send them.
     #[serde(default)]
     images: Vec<String>,
+}
+
+/// Resolves a request's `nexus_adapter` (RCR-5 parts 2 and 3) to a verified adapter in `engine`'s library.
+///
+/// `None` means the request runs without a per-request adapter. The library only holds adapters that passed `.nxu`
+/// verification and are keyed by their 64-hex update digest.
+///
+/// # Errors
+/// An id that is not in the library is refused with 400, never ignored (CWE-20); the message names the route that
+/// adds adapters and nothing about the library's contents (CWE-204).
+fn resolve_request_adapter(
+    engine: &Arc<NexusEngine>,
+    id: Option<&str>,
+) -> std::result::Result<Option<Arc<crate::lora_overlay::LoraOverlay>>, ApiError> {
+    match id {
+        None => Ok(None),
+        Some(id) => engine.library_adapter(id.trim()).map(Some).ok_or_else(|| {
+            ApiError(RuntimeError::InvalidInput(
+                "nexus_adapter is not in this model's adapter library (POST /v1/nexus/adapters/library)".into(),
+            ))
+        }),
+    }
 }
 
 /// An open injectable stream: its capability id, injector and registry guard (RCR-4 part 3, MPI-5).
@@ -3359,6 +3376,8 @@ async fn handle_api_chat(
         gate_chat_text(&state, &m.content, crate::media_content_gate::Stage::Prompt).await?;
     }
     let engine = state.get_or_load_engine(&clean_model).await?;
+    // RCR-5 part 3: the same per-request adapter as `/v1/chat/completions` (unknown ids refused, CWE-20).
+    let request_adapter = resolve_request_adapter(&engine, req.nexus_adapter.as_deref())?;
     // NRT-1: pictures go to the model's native vision encoder; a text-only model refuses them instead of silently
     // answering without seeing them (CWE-754). Caps and decoding live in `vision_input` (CWE-400, CWE-409).
     let image_total: usize = req.messages.iter().map(|m| m.images.len()).sum();
@@ -3417,6 +3436,8 @@ async fn handle_api_chat(
         let mut sg = crate::media_stream_gate::StreamGate::new(&state, "ollama-chat-stream").await;
 
         tokio::task::spawn_blocking(move || {
+            // RCR-5: scoped to this blocking task and restored when it ends, so no other request sees it.
+            let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
             let line_of = |text: &str| {
                 let mut line = serde_json::json!({
                     "model": model_clone,
@@ -3506,7 +3527,10 @@ async fn handle_api_chat(
     }
 
     let res =
-        tokio::task::spawn_blocking(move || engine.generate_chat_images(&messages, &pictures, &params, |_, _| true))
+        tokio::task::spawn_blocking(move || {
+            let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
+            engine.generate_chat_images(&messages, &pictures, &params, |_, _| true)
+        })
             .await
             .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;
     // W5-F6: the output passes the content gate before it is returned.
@@ -3538,7 +3562,9 @@ struct OllamaGenerateRequest {
     options: Option<OllamaOptions>,
     /// MPI-5: open this streamed generation for mid-answer injection (see [`OllamaChatRequest::nexus_inject`]).
     #[serde(default)]
-    nexus_inject: bool,
+    nexus_inject: bool,    /// RCR-5 part 3: run this request with a library adapter of the model (its `.nxu` update digest).
+    #[serde(default)]
+    nexus_adapter: Option<String>,
 }
 
 async fn handle_api_generate(
@@ -3554,6 +3580,7 @@ async fn handle_api_generate(
     )
     .await?;
     let engine = state.get_or_load_engine(&clean_model).await?;
+    let request_adapter = resolve_request_adapter(&engine, req.nexus_adapter.as_deref())?;
     let opts = req.options.unwrap_or_default();
     let rt_cfg = state.runtime_config.read().await.clone();
     let params = build_gen_params(
@@ -3578,6 +3605,7 @@ async fn handle_api_generate(
             crate::media_stream_gate::StreamGate::new(&state, "ollama-generate-stream").await;
 
         tokio::task::spawn_blocking(move || {
+            let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
             let line_of = |text: &str| {
                 let mut line = serde_json::json!({
                     "model": model_clone,
@@ -3667,7 +3695,10 @@ async fn handle_api_generate(
     }
 
     let prompt = req.prompt;
-    let res = tokio::task::spawn_blocking(move || engine.generate(&prompt, &params, |_, _| true))
+    let res = tokio::task::spawn_blocking(move || {
+        let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
+        engine.generate(&prompt, &params, |_, _| true)
+    })
         .await
         .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;
     // W5-F6: the output passes the content gate before it is returned.

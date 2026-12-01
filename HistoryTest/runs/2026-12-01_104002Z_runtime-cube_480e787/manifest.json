@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c7dc421f40a187661963d54cc368744fe094c8dcdff3e8d94ae1dcc01ce3fe2b",
+   "size": 1745
+  },
+  "command.txt": {
+   "sha256": "f137f97febc47cd508f52c58395482bb3204e488b48a2065dd7693493241d3e9",
+   "size": 101
+  },
+  "environment.md": {
+   "sha256": "4225b7dcd28ac5586f50ebbe4ca0e70e611ab9f20e60d8a681f5a60264e2c1a4",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "719363bb87f38df218bbc6a109ab5db4126404250963dc0de3b1e9e5ed316d30",
+   "size": 87886
+  },
+  "results/summary.txt": {
+   "sha256": "7a6862a8ec9ff44221d721a866a5d604b56f1c1ce308470a2711c3ab1a8f68b1",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fede9168ff69ebba390fa38f213c3b0e36669e5428f7aedc42c1e38a2e2b02c3",
+  "run_id": "2026-12-01_103228Z_claude-ui-mpi-click_417301d"
+ },
+ "run": {
+  "area": "runtime-cube",
+  "branch_or_pr": "claude/project-thread-60hfpv",
+  "collected_utc": "",
+  "commit": "480e78791ff2d1ed6e54024a7e0fecea733e5a28",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T10:40:02Z",
+  "dirty": true,
+  "duration_s": 400.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_104002Z_runtime-cube_480e787",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1035,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 33
+   }
+  },
+  "requested_by": "Claude",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RCR-5 part 3: nexus_adapter on Ollama routes, MLA merge cache, full runtime suite",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
