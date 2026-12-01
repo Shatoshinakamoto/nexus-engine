@@ -18,7 +18,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Affected:** `crates/nexus-runtime/src/engine.rs` (`NexusEngine::early_exit_drafts`, `SpecOptions::early_exit`, `GenSession` speculation path)
 - **What changed:** the exit layer from the environment or caller is checked to lie in `1..layers` and refused otherwise; drafts per step are capped at 16 (`MAX_EARLY_EXIT_DRAFT`); the draft's lower-layer KV entries are truncated before the full model verifies, so unverified state never stays in the cache.
 - **Why it is secure now:** input validated at the boundary (CWE-20), per-step work bounded (CWE-400), and the output is only ever the full model's verified tokens.
-- **Verification:** `tests/cube_folding.rs`; real models [`2026-12-01_111818Z_runtime-cube_93bb610`](../HistoryTest/runs/2026-12-01_111818Z_runtime-cube_93bb610/RUN.md); full suite [`2026-12-01_111824Z_runtime-cube_93bb610`](../HistoryTest/runs/2026-12-01_111824Z_runtime-cube_93bb610/RUN.md) (1051 passed, 0 failed).
+- **Verification:** `tests/cube_folding.rs`; real models [`2026-12-01_111818Z_runtime-cube_93bb610`](../HistoryTest/runs/2026-12-01_111818Z_runtime-cube_93bb610/RUN.md); full suite [`2026-12-01_111824Z_runtime-cube_93bb610`](../HistoryTest/runs/2026-12-01_111824Z_runtime-cube_93bb610/RUN.md) (1051 passed, 0 failed); after rebase [`2026-12-01_144820Z_runtime-cube_82b4e9f`](../HistoryTest/runs/2026-12-01_144820Z_runtime-cube_82b4e9f/RUN.md) (1056 passed, 0 failed).
 
 ## 2026-12-01 — Adapter generations: verified, hash-pinned, applied at load (NT-05)
 - **Type:** hardening (new persistent input path with fail-closed checks)

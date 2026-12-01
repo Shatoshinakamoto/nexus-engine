@@ -345,7 +345,7 @@ unchanged by this feature.
 
 ## 8. Test evidence
 
-- Cube folding (`tests/cube_folding.rs`: greedy output kept, SSM fallback, bad depth refused; real models): [`2026-12-01_111818Z_runtime-cube_93bb610`](../../HistoryTest/runs/2026-12-01_111818Z_runtime-cube_93bb610/RUN.md); full suite [`2026-12-01_111824Z_runtime-cube_93bb610`](../../HistoryTest/runs/2026-12-01_111824Z_runtime-cube_93bb610/RUN.md) (1051 passed, 0 failed).
+- Cube folding (`tests/cube_folding.rs`: greedy output kept, SSM fallback, bad depth refused; real models): [`2026-12-01_111818Z_runtime-cube_93bb610`](../../HistoryTest/runs/2026-12-01_111818Z_runtime-cube_93bb610/RUN.md); full suite [`2026-12-01_111824Z_runtime-cube_93bb610`](../../HistoryTest/runs/2026-12-01_111824Z_runtime-cube_93bb610/RUN.md) (1051 passed, 0 failed); after rebase [`2026-12-01_144820Z_runtime-cube_82b4e9f`](../../HistoryTest/runs/2026-12-01_144820Z_runtime-cube_82b4e9f/RUN.md) (1056 passed, 0 failed).
 - `crates/nexus-runtime/tests/cube_slices.rs` (4 tests): staggered sessions at every slice count bit-identical to
   `forward_token` for dense, MoE, Mamba and hybrid fixtures; multi-session tiles identical to `forward_batch`;
   misuse refused; plans cover all layers and bytes.

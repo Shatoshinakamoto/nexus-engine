@@ -914,3 +914,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_111133Z_runtime-mpi-regress_062489a,2026-12-01T11:11:33Z,runtime-mpi-regress,062489a,claude/project-thread-i2euww,cloud container,pass,17,0,0,Injection regression tests after the picture mailbox change
 2026-12-01_111818Z_runtime-cube_93bb610,2026-12-01T11:18:18Z,runtime-cube,93bb610,claude/project-thread-60hfpv,cloud container,pass,1,0,,"RCR-8 early-exit self-speculation on real models (Qwen 2.5 0.5B, Gemma 2 2B, Granite 3 MoE)"
 2026-12-01_111824Z_runtime-cube_93bb610,2026-12-01T11:18:24Z,runtime-cube,93bb610,claude/project-thread-60hfpv,cloud container,pass,1051,0,6,nexus-runtime full test suite with RCR-8 early-exit drafts
+2026-12-01_144820Z_runtime-cube_82b4e9f,2026-12-01T14:48:20Z,runtime-cube,82b4e9f,claude/project-thread-60hfpv,cloud container,pass,1056,0,6,nexus-runtime full suite with RCR-8 after rebase on main
