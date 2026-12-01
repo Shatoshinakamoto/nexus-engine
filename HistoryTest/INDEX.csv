@@ -928,3 +928,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_145006Z_runtime_632b2e8,2026-12-01T14:50:06Z,runtime,632b2e8,,cloud container,pass,931,0,3,"Regression after Gated DeltaNet + prefetch opt-in: nexus-ollama all tests, nexus-runtime lib + related integration tests"
 2026-12-01_145349Z_runtime-diffusion_632b2e8,2026-12-01T14:53:49Z,runtime-diffusion,632b2e8,,cloud container,fail,,,,"Diffusion pre-step skip hook on real SD 2.1-base, plus image library tests"
 2026-12-01_145739Z_runtime-diffusion_632b2e8,2026-12-01T14:57:39Z,runtime-diffusion,632b2e8,,cloud container,pass,44,0,1,"Diffusion pre-step skip hook on real SD 2.1-base, plus image library tests (rerun after compile fix)"
+2026-12-01_150818Z_runtime_e9d03c0,2026-12-01T15:08:18Z,runtime,e9d03c0,,cloud container,pass,944,0,3,"Regression after merging main: nexus-ollama all tests, nexus-runtime lib + related integration tests"
