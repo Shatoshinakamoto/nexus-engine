@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Reuse caches off by default (NNS-4 follow-up)
+
+### Changed
+- The exact reuse caches from NNS-4 now start **off**, as the plan's rule `NNS-SR-1` requires for every NNSR cache; `NEXUS_NNS_REUSE=on` or `NexusEngine::set_reuse_caches(true)` turns them on. An unknown value leaves them off with one warning (`NNS-SR-2`); turning them off at run time drops every entry.
+
+### Evidence
+- [`2026-12-01_020156Z_runtime_19ecffb`](../HistoryTest/runs/2026-12-01_020156Z_runtime_19ecffb/RUN.md): unit tests and the real-model tests, all pass.
+
 ## 2026-12-01 - Exact reuse caches (NNS-4)
 
 ### Added

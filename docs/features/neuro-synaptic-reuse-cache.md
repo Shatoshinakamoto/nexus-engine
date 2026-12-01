@@ -120,7 +120,7 @@ to check (2026-12-01).
 
 ## 8. Test evidence
 
-- Off by default (`NNS-SR-1`), 2026-12-01 follow-up: see the run linked in the changelog entry "Reuse caches off by default".
+- Off by default (`NNS-SR-1`), 2026-12-01 follow-up, unit and real-model tests: [`2026-12-01_020156Z_runtime_19ecffb`](../../HistoryTest/runs/2026-12-01_020156Z_runtime_19ecffb/RUN.md).
 - Real models, all exact: [`2026-12-01_014714Z_runtime_70135ed`](../../HistoryTest/runs/2026-12-01_014714Z_runtime_70135ed/RUN.md).
   Gemma 3 4B picture: 59.5 s encode, 1.3 ms hit, one changed pixel 55.6 s. Qwen3-Embedding 0.6B: 2374 ms for 8
   passages, 0.011 ms on repeat. Whisper tiny on 4 windows (speech, silence, speech, faint noise): 4.3 s to 3.1 s,

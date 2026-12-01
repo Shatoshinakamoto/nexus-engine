@@ -1,0 +1,31 @@
+    Finished `release` profile [optimized] target(s) in 0.19s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-9e0689cbd27f0f18)
+
+running 10 tests
+test reuse_cache::tests::a_hit_returns_the_stored_value_and_counts_saved_time ... ok
+test reuse_cache::tests::errors_are_not_cached_and_disabled_never_stores ... ok
+test reuse_cache::tests::caches_are_off_unless_explicitly_on ... ok
+test reuse_cache::tests::byte_and_entry_caps_evict_least_recently_used ... ok
+test reuse_cache::tests::keys_are_length_prefixed_and_domain_separated ... ok
+test speech_asr_candle::tests::a_16k_mono_wav_decodes_unchanged_and_stereo_is_averaged ... ok
+test speech_asr_candle::tests::the_mel_filter_bank_has_the_librosa_shape_and_known_values ... ok
+test speech_asr_candle::tests::resampling_changes_the_length_by_the_rate_ratio ... ok
+test speech_asr_candle::tests::hostile_wav_files_are_refused_by_name ... ok
+test speech_asr_candle::tests::only_quiet_windows_without_speech_count_as_silent ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 758 filtered out; finished in 0.05s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 1m 51s
+     Running tests/nns_reuse.rs (target/release/deps/nns_reuse-00e04ba266f59833)
+
+running 3 tests
+test real_image_embedding_reuse_is_exact ... NNS_REUSE_RESULT {"kind":"image","tokens":256,"miss_ms":59989.0,"hit_ms":1.202,"one_pixel_changed_ms":58122.9,"speedup":49894,"bytes":10510432,"bit_identical":true}
+ok
+test real_text_embedding_reuse_is_exact ... NNS_REUSE_RESULT {"kind":"text","inputs":8,"miss_ms":2909.4,"hit_ms":0.020,"speedup":144200,"bytes":33024,"bit_identical":true}
+ok
+test real_whisper_skips_silent_windows ... NNS_REUSE_RESULT {"kind":"asr","windows":4,"skipped":2,"full_ms":4943,"skip_ms":3516,"full_text":"And so my fellow Americans ask not what your country can do for you ask what you can do for your country. you And so my fellow Americans ask not what your country can do for you ask what you can do for your country. you","skip_text":"And so my fellow Americans ask not what your country can do for you ask what you can do for your country. And so my fellow Americans ask not what your country can do for you ask what you can do for your country."}
+ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 258.35s
+
