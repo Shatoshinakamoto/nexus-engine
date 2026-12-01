@@ -6,6 +6,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Swarm peer sessions: QUIC + TLS 1.3, compressed frames, hole punching (SWM-6)
+
+### Added
+- `nexus_swarm::transport`: QUIC + TLS 1.3 sessions on the STUN socket, both ends authenticated by their Ed25519
+  node keys as raw public keys (RFC 7250); trusted-only listener mode; request / response API; `punch_connect`
+  races dials over a peer's candidate addresses for hole punching.
+- `nexus_swarm::frame`: per-message DEFLATE (only when smaller) with a size-capped inflate, inside the encrypted
+  session (`SWM-D11`).
+- Fuzz target `fuzz_swarm_frame` (8 seeds from `examples/frame_seeds.rs`).
+- Workspace pins `quinn =0.11.12` and `rustls =0.23.46` (both already in Cargo.lock).
+
+### Fixed
+- The swarm kill switch could keep a stale state when it changed while nothing was subscribed (`watch::send` drops
+  the value without receivers); it now uses `send_replace`.
+
+### Evidence
+- [`2026-12-01_080742Z_swarm_2fefbfe`](../HistoryTest/runs/2026-12-01_080742Z_swarm_2fefbfe/RUN.md): 52 of 52 tests, including hole punching through simulated NATs.
+- [`2026-12-01_081800Z_swarm_2fefbfe`](../HistoryTest/runs/2026-12-01_081800Z_swarm_2fefbfe/RUN.md): `fuzz_swarm_frame`, 2.8 million inputs, clean.
+
 ## 2026-12-01 - Swarm settings, consent, kill switch, routes and CLI (SWM-5)
 
 ### Added

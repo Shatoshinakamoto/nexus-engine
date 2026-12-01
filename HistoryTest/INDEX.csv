@@ -857,3 +857,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_073323Z_p2p-profile_84571fa,2026-12-01T07:33:23Z,p2p-profile,84571fa,,cloud container,pass,20,0,0,nexus-p2p-profile at merge head of ADR-039 M0
 2026-12-01_073523Z_swarm_d009259,2026-12-01T07:35:23Z,swarm,d009259,,cloud container,pass,,,,"SWM-4 fuzz_swarm_manifest: manifest decode + have-maps, 300 s libFuzzer"
 2026-12-01_075715Z_swarm_b3b8878,2026-12-01T07:57:15Z,swarm,b3b8878,claude/project-thread-u4polm,cloud container,pass,47,0,0,"SWM-5 swarm settings, consent, kill switch, routes and CLI"
+2026-12-01_080742Z_swarm_2fefbfe,2026-12-01T08:07:42Z,swarm,2fefbfe,claude/project-thread-u4polm,cloud container,pass,52,0,0,"SWM-6 QUIC + TLS 1.3 sessions, compressed frames, hole punching through simulated NATs"
+2026-12-01_081800Z_swarm_2fefbfe,2026-12-01T08:18:00Z,swarm,2fefbfe,claude/project-thread-u4polm,cloud container,pass,,,,fuzz_swarm_frame 300 s (SWM-6)
