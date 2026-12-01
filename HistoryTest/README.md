@@ -158,6 +158,7 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-01 10:15:00 | runtime-nns-moe-pc | `babcc61` | partial | [Qwen3-Coder-30B-A3B expert mass over 1,024 WikiText-2 tokens (PC)](runs/2026-12-01_101500Z_runtime-nns-moe-pc_babcc61/RUN.md) |
+| 2026-12-01 09:38:18 | swarm | `062173e` | pass | [SWM-14 transport: blob topics, full nexus-swarm suite, clippy](runs/2026-12-01_093818Z_swarm_062173e/RUN.md) |
 | 2026-12-01 09:36:36 | runtime-mpi-families | `d168672` | pass | [Injection equals a longer prompt on every family: gate off, sffn, keep, adaptive experts (after NNS-2/NNS-3 merged)](runs/2026-12-01_093636Z_runtime-mpi-families_d168672/RUN.md) |
 | 2026-12-01 09:20:42 | swarm | `78bddd0` | pass | [SWM-9 after merging main (#405): swarm suite and runtime swarm tests](runs/2026-12-01_092042Z_swarm_78bddd0/RUN.md) |
 | 2026-12-01 09:15:24 | runtime-nns | `c66c146` | pass | [NNS-13 route tests after merging main](runs/2026-12-01_091524Z_runtime-nns_c66c146/RUN.md) |

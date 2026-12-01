@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Blob topics for training updates over the swarm (SWM-14, transport)
+
+### Added
+- `nexus_swarm::topic`: topic per base model (`topic_id`), `TopicServer` (`have` / `get`, request types 32 and 33),
+  `have_list`, `get_blob` (4 MiB chunks, SHA-256 over the whole blob, at most 256 MiB).
+- `SwarmManager::publish_blob`, `subscribe_blobs`, `report_bad_blob`; held topics are advertised with `share.nxu`
+  and looked up at rendezvous servers; `discovery::serve_node_session_with_topics`.
+
+### Evidence
+- [`2026-12-01_093818Z_swarm_062173e`](../HistoryTest/runs/2026-12-01_093818Z_swarm_062173e/RUN.md): 79 of 79 `nexus-swarm` tests, clippy clean.
+
 ## 2026-12-01 - Mid-prompt injection re-checked with the gate in MoE experts (MPI-6)
 
 ### Changed

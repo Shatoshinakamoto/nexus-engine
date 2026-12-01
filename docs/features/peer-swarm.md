@@ -202,6 +202,34 @@ flowchart TB
 - A peer that sends a bad slice gets a strike per run; at three strikes it is refused for the life of the manager.
 - `max_disk_mb` covers every model the manager downloads in a run, not just one.
 
+### Blob topics for training updates (`SWM-14`, transport half)
+
+Signed `.nxu` / `.nxz` updates travel on a topic per base model: `topic_id(base) = SHA-256("NEXUS-SWARM-V1\nnxu-topic\n"
+|| base)`. A node holding updates advertises the topic with `share.nxu`; a subscriber pulls.
+
+```mermaid
+sequenceDiagram
+  participant T as trainer (network-training)
+  participant A as manager A
+  participant B as manager B
+  participant U as B's training inbox
+  T->>A: publish_blob(base, .nxz bytes)
+  A-->>B: advert: topic, share.nxu (LAN / rendezvous)
+  B->>A: have(topic)
+  A->>B: [sha256, size] x <=256
+  B->>A: get(topic, sha, offset, <=4 MiB) ...
+  B->>B: SHA-256 of whole blob = have entry?
+  B->>U: ReceivedBlob { sha256, from_node, bytes }
+  U-->>B: report_bad_blob(from_node) if the update fails its checks
+```
+
+- API: `SwarmManager::publish_blob`, `subscribe_blobs` (a `tokio` channel of `topic::ReceivedBlob`),
+  `report_bad_blob`; wire helpers in `nexus_swarm::topic` (`have_list`, `get_blob`, `TopicServer`).
+- Request types 32 (`have`) and 33 (`get`) on the same sessions as slices; blobs at most 256 MiB (`MAX_BLOB_BYTES`),
+  256 per topic, 1 GiB held in all; one upload cap for slices and blobs.
+- The swarm checks only the hash. Signature, base model, one-update-per-signer and aggregation are the training side
+  (`NT-*`), which also decides when to report a peer.
+
 ## 3. How it is secure
 
 Threat model: every datagram is from the internet and may have a spoofed source; STUN servers and DNS may lie; the
@@ -258,6 +286,10 @@ responder may be used for reflection attacks.
 | Cumulative disk cap across downloads; one fetch at a time; fetch body allow-listed (hex id, 1 to 16 plain names), management token | `manager::fetch`, `swarm_node::handle_fetch` | CWE-400, CWE-770, CWE-20, CWE-22, CWE-306 |
 | Only GGUF files directly in the models folder are shared, only with `seed` on; status shows the public address as a port only and no paths | `swarm_node` | CWE-200; NIST AC-6 |
 | Start, stop and fetch results are security events with fixed text | `swarm_node::record` | NIST AU-2; CWE-117 |
+| Blob topics: `share.nxu` (off by default) needed to publish, subscribe or answer, checked per request with scope, consent and kill | `topic::TopicServer::handle`, `manager` | NIST AC-3; `SWM-D3`, `SWM-SR-7` |
+| Blob delivered only when the whole blob hashes to the have-list entry; exact chunk sizes; mismatch = strike | `topic::get_blob`, `manager::pull_round` | CWE-345, CWE-494; `SWM-SR-6` |
+| Fixed-length requests, have-list capped at 256 entries and exact length, blob size checked before allocation, checked offsets, held bytes capped, bounded seen-set | `topic` | CWE-20, CWE-190, CWE-400, CWE-770 |
+| Topic ids domain-separated from model swarm ids | `topic::topic_id` | CWE-347 (domain separation) |
 
 STUN is unauthenticated by design; NEXUS uses an answer only as "what that server saw". Peers are authenticated by
 the session handshake above.
@@ -414,6 +446,9 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
 - The manager shares GGUF files directly in the models folder only; Ollama blobs, `.nxm`, safetensors and `.nxn` are
   not shared yet. A fetch names its files; there is no browse-by-name of what peers offer (swarm ids come from the
   sharing user).
+- Blob topics are pull-only from the node that published: a subscriber does not re-share what it received, so an
+  update reaches only nodes that can reach its publisher (or a later aggregator that republishes it). The have-list
+  parser and topic requests are unit-tested but have no fuzz target yet.
 - The two-machine run over real NATs (and the runtime fetching from a second runtime) is part of `SWM-13` (cloud +
   owner's PC); the cloud blocks outbound UDP, so cloud tests use loopback and LAN multicast.
 - `.nxm` and safetensors manifests are not built yet (GGUF only), so only GGUF models can be exchanged today.
@@ -501,3 +536,6 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
   swarm), a pinned rendezvous introduces managers, the cumulative disk cap refuses over-cap models, the kill switch
   stops a manager and blocks a restart, and `serve` joins a GGUF model's swarm after consent, checks fetch requests
   and stops on kill.
+- [`2026-12-01_093818Z_swarm_062173e`](../../HistoryTest/runs/2026-12-01_093818Z_swarm_062173e/RUN.md): `SWM-14` transport: 79 of 79 `nexus-swarm` tests: a 9 MiB update reaches two
+  subscribers once, verified, with the sender's key; nothing flows without `share_nxu`; a peer serving altered bytes
+  is struck out and nothing unverified is delivered.

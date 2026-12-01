@@ -330,6 +330,19 @@ impl SliceServer {
         self.models.write().unwrap_or_else(|p| p.into_inner()).remove(swarm);
     }
 
+    /// Whether `peer` may use `cap` now (the user's switches, trusted list and the kill switch). Shared with the topic
+    /// server so both answer to the same settings.
+    pub(crate) fn allows(&self, cap: &Capability, peer: &[u8; 32]) -> bool {
+        let sw = self.switches.read().unwrap_or_else(|p| p.into_inner());
+        let trusted = self.trusted.read().unwrap_or_else(|p| p.into_inner());
+        sw.authorize(cap, peer, &trusted).is_ok() && !crate::settings::kill::is_engaged()
+    }
+
+    /// Take `n` bytes from the upload cap; shared with the topic server so one cap covers all uploads (CWE-770).
+    pub(crate) fn take_upload(&self, n: u64) -> bool {
+        self.bucket.lock().unwrap_or_else(|p| p.into_inner()).take(n)
+    }
+
     /// Answer one request from `peer` (its node key from the session handshake).
     pub async fn handle(&self, peer: &[u8; 32], request: &[u8]) -> Vec<u8> {
         let Some(req) = Request::decode(request) else {

@@ -34,6 +34,7 @@ use crate::exchange::{self, Download, DownloadOptions, Report, SliceServer};
 use crate::identity::NodeIdentity;
 use crate::manifest::Manifest;
 use crate::settings::{kill, parse_rendezvous, SwarmSettings};
+use crate::topic;
 use crate::transport::{EndpointOptions, Session, SwarmEndpoint};
 
 /// Strikes after which a peer is refused.
@@ -56,6 +57,8 @@ pub enum ManagerError {
     NoPeers,
     #[error("{0}")]
     Exchange(#[from] exchange::ExchangeError),
+    #[error("{0}")]
+    Topic(#[from] topic::TopicError),
 }
 
 /// How the manager runs.
@@ -120,6 +123,10 @@ struct Inner {
     endpoint: Arc<SwarmEndpoint>,
     table: Arc<PeerTable>,
     slices: Arc<SliceServer>,
+    /// Blob topics this node holds (`SWM-14`).
+    topics: Arc<topic::TopicServer>,
+    /// Topics this node pulls, with their subscriber.
+    subs: Mutex<HashMap<[u8; 32], Subscription>>,
     joined: Mutex<HashMap<[u8; 32], Joined>>,
     public: Mutex<Option<SocketAddr>>,
     lan_addr: Option<SocketAddr>,
@@ -128,6 +135,27 @@ struct Inner {
     downloaded: std::sync::atomic::AtomicU64,
     seq: SeqCounter,
     tasks: Mutex<Vec<tokio::task::JoinHandle<()>>>,
+}
+
+/// One pulled topic: where verified blobs go and which ones were already delivered (bounded).
+struct Subscription {
+    tx: tokio::sync::mpsc::Sender<topic::ReceivedBlob>,
+    seen: std::collections::HashSet<[u8; 32]>,
+    order: std::collections::VecDeque<[u8; 32]>,
+}
+
+impl Subscription {
+    /// Remember a delivered blob; the oldest are forgotten past 4096 (CWE-400).
+    fn remember(&mut self, sha: [u8; 32]) {
+        if self.seen.insert(sha) {
+            self.order.push_back(sha);
+            if self.order.len() > 4096 {
+                if let Some(old) = self.order.pop_front() {
+                    self.seen.remove(&old);
+                }
+            }
+        }
+    }
 }
 
 /// A cloneable handle for downloads (see [`SwarmManager::fetch_handle`]).
@@ -208,6 +236,7 @@ impl SwarmManager {
         let lan_addr = if cfg.lab { Some(local) } else { lan_ip().map(|ip| SocketAddr::new(ip, local.port())) };
         let table = Arc::new(PeerTable::new(cfg.identity.public_key(), 10_000));
         let slices = Arc::new(SliceServer::new(switches.clone(), cfg.settings.trusted_set(), cfg.settings.max_upload_kbps));
+        let topics = Arc::new(topic::TopicServer::new(Arc::clone(&slices)));
         std::fs::create_dir_all(&cfg.state_dir).map_err(|_| ManagerError::Socket)?;
         let seq = SeqCounter::open(&cfg.state_dir.join("advert-seq"));
         let inner = Arc::new(Inner {
@@ -216,6 +245,8 @@ impl SwarmManager {
             endpoint,
             table,
             slices,
+            topics,
+            subs: Mutex::new(HashMap::new()),
             joined: Mutex::new(HashMap::new()),
             public: Mutex::new(public),
             lan_addr,
@@ -240,7 +271,12 @@ impl SwarmManager {
                     s.close();
                     continue;
                 }
-                tokio::spawn(discovery::serve_node_session(s, Some(Arc::clone(&inner.slices)), Some(Arc::clone(&directory))));
+                tokio::spawn(discovery::serve_node_session_with_topics(
+                    s,
+                    Some(Arc::clone(&inner.slices)),
+                    Some(Arc::clone(&directory)),
+                    Some(Arc::clone(&inner.topics)),
+                ));
             }
         }));
         // LAN discovery: listen (and announce, since the manager runs only with consent).
@@ -356,6 +392,66 @@ impl SwarmManager {
         FetchHandle { inner: Arc::clone(&self.inner) }
     }
 
+    /// Publish a blob (a `.nxz` training update) on the topic of `base_sha256`. Returns its SHA-256.
+    ///
+    /// # Errors
+    /// [`ManagerError::Killed`], [`ManagerError::Disabled`] when `share_nxu` is off, or
+    /// [`ManagerError::Topic`] for size and room limits.
+    pub fn publish_blob(&self, base_sha256: [u8; 32], bytes: Vec<u8>) -> Result<[u8; 32], ManagerError> {
+        if kill::is_engaged() {
+            return Err(ManagerError::Killed);
+        }
+        if !self.inner.switches.advertisable(&Capability::ShareNxu) {
+            return Err(ManagerError::Disabled);
+        }
+        Ok(self.inner.topics.publish(topic::topic_id(&base_sha256), bytes)?)
+    }
+
+    /// Pull blobs other peers publish on the topic of `base_sha256`. Each blob arrives once, after its SHA-256 is
+    /// checked; drop the receiver to stop. Blobs this node published are not delivered.
+    ///
+    /// # Errors
+    /// [`ManagerError::Killed`], or [`ManagerError::Disabled`] when `share_nxu` is off.
+    ///
+    /// # Security
+    /// Taking part in a topic needs the same switch as offering one (`share_nxu`, SWM-D3). What a blob means is the
+    /// caller's to verify (signature, base, size of the update).
+    pub fn subscribe_blobs(&self, base_sha256: [u8; 32]) -> Result<tokio::sync::mpsc::Receiver<topic::ReceivedBlob>, ManagerError> {
+        if kill::is_engaged() {
+            return Err(ManagerError::Killed);
+        }
+        if !self.inner.switches.advertisable(&Capability::ShareNxu) {
+            return Err(ManagerError::Disabled);
+        }
+        let t = topic::topic_id(&base_sha256);
+        let (tx, rx) = tokio::sync::mpsc::channel(8);
+        let mut sub = Subscription { tx, seen: std::collections::HashSet::new(), order: std::collections::VecDeque::new() };
+        // Our own blobs on this topic are never delivered back.
+        for r in self.inner.topics.held(&t) {
+            sub.remember(r.sha256);
+        }
+        let first = self.inner.subs.lock().unwrap_or_else(|p| p.into_inner()).insert(t, sub).is_none();
+        if first {
+            let inner = Arc::clone(&self.inner);
+            let task = tokio::spawn(async move {
+                loop {
+                    if !inner.pull_round(t).await {
+                        return;
+                    }
+                    tokio::time::sleep(inner.cfg.announce_every).await;
+                }
+            });
+            self.inner.tasks.lock().unwrap_or_else(|p| p.into_inner()).push(task);
+        }
+        Ok(rx)
+    }
+
+    /// Record that a blob from `node` failed the caller's checks (bad signature, wrong base): a strike; three
+    /// strikes and the peer is refused (SWM-SR-6).
+    pub fn report_bad_blob(&self, node: [u8; 32]) {
+        self.inner.strike(node);
+    }
+
     /// Status for the route and the desktop.
     pub fn status(&self) -> ManagerStatus {
         let i = &self.inner;
@@ -384,28 +480,11 @@ impl Drop for SwarmManager {
 }
 
 impl Inner {
-    fn share(&self, manifest: Manifest, files: Vec<PathBuf>) -> Result<[u8; 32], ManagerError> {
-        let id = self.slices.add_complete(manifest, files.clone())?;
-        self.joined.lock().unwrap_or_else(|p| p.into_inner()).insert(id, Joined { files });
-        Ok(id)
-    }
-
-    async fn fetch(&self, swarm: [u8; 32], dest: &Path, names: Vec<String>, deadline: Duration) -> Result<Report, ManagerError> {
-        if kill::is_engaged() {
-            return Err(ManagerError::Killed);
-        }
-        // A swarm this node is not in yet is looked up at the rendezvous first (LAN peers are already in the table).
-        if !self.cfg.settings.rendezvous.is_empty() && !self.joined.lock().unwrap_or_else(|p| p.into_inner()).contains_key(&swarm) {
-            self.rendezvous(None, &[swarm]).await;
-        }
+    /// Open sessions to up to [`FETCH_PEERS`] peers offering `cap` for `swarm` (banned peers skipped).
+    async fn dial_offering(&self, swarm: &[u8; 32], cap: &Capability, deadline: Duration) -> Vec<Session> {
         let now = discovery::unix_now();
-        let peers: Vec<PeerEntry> = self
-            .table
-            .offering(&swarm, &Capability::ShareSlices, now)
-            .into_iter()
-            .filter(|p| !self.is_banned(&p.advert.node))
-            .take(FETCH_PEERS)
-            .collect();
+        let peers: Vec<PeerEntry> =
+            self.table.offering(swarm, cap, now).into_iter().filter(|p| !self.is_banned(&p.advert.node)).take(FETCH_PEERS).collect();
         let mut sessions: Vec<Session> = Vec::new();
         let mut dials = tokio::task::JoinSet::new();
         for p in peers {
@@ -424,6 +503,76 @@ impl Inner {
                 sessions.push(s);
             }
         }
+        sessions
+    }
+
+    fn strike(&self, node: [u8; 32]) {
+        *self.strikes.lock().unwrap_or_else(|p| p.into_inner()).entry(node).or_default() += 1;
+    }
+
+    /// One pull round on a subscribed topic: ask peers offering it for their have-lists and fetch new blobs.
+    /// Returns `false` when the subscriber has gone away.
+    ///
+    /// # Security
+    /// Blobs are delivered only after their SHA-256 matches; a mismatch strikes the peer (SWM-SR-6). One blob at a
+    /// time, so at most 256 MiB is in memory per topic (CWE-400).
+    async fn pull_round(&self, topic: [u8; 32]) -> bool {
+        if kill::is_engaged() {
+            return true;
+        }
+        for s in self.dial_offering(&topic, &Capability::ShareNxu, Duration::from_secs(10)).await {
+            let Ok(list) = topic::have_list(&s, &topic).await else { continue };
+            for b in list {
+                let fresh = {
+                    let subs = self.subs.lock().unwrap_or_else(|p| p.into_inner());
+                    match subs.get(&topic) {
+                        Some(sub) => !sub.seen.contains(&b.sha256),
+                        None => return false,
+                    }
+                };
+                if !fresh || kill::is_engaged() {
+                    continue;
+                }
+                match topic::get_blob(&s, &topic, b).await {
+                    Ok(bytes) => {
+                        let tx = {
+                            let mut subs = self.subs.lock().unwrap_or_else(|p| p.into_inner());
+                            let Some(sub) = subs.get_mut(&topic) else { return false };
+                            sub.remember(b.sha256);
+                            sub.tx.clone()
+                        };
+                        if tx.send(topic::ReceivedBlob { sha256: b.sha256, from_node: s.peer_key(), bytes }).await.is_err() {
+                            self.subs.lock().unwrap_or_else(|p| p.into_inner()).remove(&topic);
+                            return false;
+                        }
+                    }
+                    Err(topic::TopicError::HashMismatch) => {
+                        self.strike(s.peer_key());
+                        break;
+                    }
+                    Err(_) => break,
+                }
+            }
+            s.close();
+        }
+        true
+    }
+
+    fn share(&self, manifest: Manifest, files: Vec<PathBuf>) -> Result<[u8; 32], ManagerError> {
+        let id = self.slices.add_complete(manifest, files.clone())?;
+        self.joined.lock().unwrap_or_else(|p| p.into_inner()).insert(id, Joined { files });
+        Ok(id)
+    }
+
+    async fn fetch(&self, swarm: [u8; 32], dest: &Path, names: Vec<String>, deadline: Duration) -> Result<Report, ManagerError> {
+        if kill::is_engaged() {
+            return Err(ManagerError::Killed);
+        }
+        // A swarm this node is not in yet is looked up at the rendezvous first (LAN peers are already in the table).
+        if !self.cfg.settings.rendezvous.is_empty() && !self.joined.lock().unwrap_or_else(|p| p.into_inner()).contains_key(&swarm) {
+            self.rendezvous(None, &[swarm]).await;
+        }
+        let sessions = self.dial_offering(&swarm, &Capability::ShareSlices, deadline).await;
         if sessions.is_empty() {
             return Err(ManagerError::NoPeers);
         }
@@ -480,7 +629,7 @@ impl Inner {
             addrs.push(l);
         }
         let caps: Vec<Capability> = [Capability::ShareSlices].into_iter().filter(|c| self.switches.advertisable(c)).collect();
-        let models: Vec<ModelEntry> = self
+        let mut models: Vec<ModelEntry> = self
             .joined
             .lock()
             .unwrap_or_else(|p| p.into_inner())
@@ -488,6 +637,11 @@ impl Inner {
             .take(advert::MAX_MODELS)
             .map(|s| ModelEntry { swarm: *s, caps: caps.clone() })
             .collect();
+        // Blob topics held, offered as `share.nxu` only when the user turned that on (SWM-14).
+        if self.switches.advertisable(&Capability::ShareNxu) {
+            let room = advert::MAX_MODELS.saturating_sub(models.len());
+            models.extend(self.topics.topics().into_iter().take(room).map(|t| ModelEntry { swarm: t, caps: vec![Capability::ShareNxu] }));
+        }
         let seq = self.seq.next().ok()?;
         advert::build(&self.cfg.identity, seq, discovery::unix_now(), discovery::ADVERT_VALIDITY_SECS, &addrs, &models, &self.switches).ok()
     }
@@ -495,7 +649,8 @@ impl Inner {
     /// Register this node's advert with every pinned rendezvous and look up every joined swarm.
     async fn rendezvous_round(&self) {
         let Some(ad) = self.advert() else { return };
-        let swarms: Vec<[u8; 32]> = self.joined.lock().unwrap_or_else(|p| p.into_inner()).keys().copied().collect();
+        let mut swarms: Vec<[u8; 32]> = self.joined.lock().unwrap_or_else(|p| p.into_inner()).keys().copied().collect();
+        swarms.extend(self.subs.lock().unwrap_or_else(|p| p.into_inner()).keys().copied());
         self.rendezvous(Some(&ad), &swarms).await;
     }
 
