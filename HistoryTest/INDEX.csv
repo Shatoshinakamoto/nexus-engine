@@ -1000,3 +1000,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_161645Z_claude-ui_76f0b7d,2026-12-01T16:16:45Z,claude-ui,76f0b7d,,cloud container,pass,,,,claude-ui smoke with RCR-13 Sessions tab
 2026-12-01_185148Z_site_04519e9,2026-12-01T18:51:48Z,site,04519e9,,cloud container,pass,,,,Site build and link check before merging PR #437
 2026-12-01_185710Z_runtime_2077e43,2026-12-01T18:57:10Z,runtime,2077e43,,cloud container,pass,1100,0,7,OGEC-6b merge head after RCR-6/13/14: full nexus-runtime suite
+2026-12-01_191527Z_runtime-ogec_efb6a81,2026-12-01T19:15:27Z,runtime-ogec,efb6a81,,cloud container,pass,,,,"OGEC-5 barge-in: 20 trials, step cancel (Parler Q8, live VAD, 20 ms ticks)"
+2026-12-01_191646Z_runtime-ogec_efb6a81,2026-12-01T19:16:46Z,runtime-ogec,efb6a81,,cloud container,pass,,,,"OGEC-5 barge-in: 20 trials, chunk cancel (Parler Q8, live VAD, 20 ms ticks)"
+2026-12-01_192117Z_runtime-ogec_5d8f232,2026-12-01T19:21:17Z,runtime-ogec,5d8f232,,cloud container,pass,,,,"OGEC-5 barge-in: 20 trials, step cancel incl. check before chunk decode (Parler Q8, live VAD, 20 ms ticks)"
+2026-12-01_192308Z_runtime-ogec_5d8f232,2026-12-01T19:23:08Z,runtime-ogec,5d8f232,,cloud container,pass,,,,OGEC-5: live speech stream over HTTP with the stream-closed watcher (engine freed before the next step)
+2026-12-01_192501Z_runtime_a38e666,2026-12-01T19:25:01Z,runtime,a38e666,,cloud container,pass,1103,0,7,OGEC-5 branch: full nexus-runtime suite

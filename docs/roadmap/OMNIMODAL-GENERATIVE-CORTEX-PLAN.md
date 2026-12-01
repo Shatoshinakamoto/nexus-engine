@@ -170,7 +170,7 @@ Numbers only, validated like `GateProfile` (version, ranges, unknown keys refuse
 | `OGEC-2` | Per-patch convergence profiler for SD-Turbo: per-step, per-patch update norms; fraction under `τ_vis`; picture change if frozen. | sampler-loop hook in `image_diffusion_candle.rs`, `ogec_sampler.rs` | none (SD-Turbo fetched by opt-in) | Table on a fixed prompt set, archived; decides whether `OGEC-M4` is worth building for U-Nets. | **done, mostly negative** 2026-12-01 (section 9.2): no early convergence; not worth building for U-Nets; re-test on DiTs in `OGEC-8` |
 | `OGEC-3` | Output chunk envelope: one session clock, timestamps on text tokens (from `applied_at()`), audio sample offsets and picture / frame ids; JSON stream fields. | `stream.rs`, new `ogec_output.rs` | `RCR-4` (merged) | Streamed responses carry monotonic timestamps; test checks ordering and offsets. | done (2026-12-01): audio (#388) and text (`nexus_timestamps`, `nexus_clock` {seq, tokens, t_ms}); picture / frame ids follow with `OGEC-9` |
 | `OGEC-4` | MusicGen streaming decode: decode EnCodec frames in groups while the LM generates; stream PCM chunks; cancel between groups. | `audio_musicgen_candle.rs` (generate loop), `audio_produce.rs` | `OGEC-3` | First-audio latency vs whole-clip latency and the difference of the joined stream vs one-shot decode, archived. | **done** 2026-12-01 (section 9.3); HTTP streaming route still to add with `OGEC-3` |
-| `OGEC-5` | Barge-in end to end: VAD speech start cancels the running response and drops queued audio chunks. | `realtime.rs`, `serving.rs` (`RunningRequest::cancel`, offered by `RCR`) | `OGEC-3`, `OGEC-4` or `OGEC-6` | Speech-start to silence time over 20 trials, archived. | todo |
+| `OGEC-5` | Barge-in end to end: VAD speech start cancels the running response and drops queued audio chunks. | `speech_vad.rs` (`StreamingVad`), new `ogec_barge.rs`, `ogec_tts.rs` (cancel flag), `ogec_speech.rs` | `OGEC-3`, `OGEC-4` or `OGEC-6` | Speech-start to silence time over 20 trials, archived. | done (2026-12-01, section 9.9); the realtime channel itself (`UNX-D6`) and the desktop UI (`OGEC-14`) are still to come |
 | `OGEC-6` | Native streaming TTS (Parler-TTS tiny v1, Apache-2.0) on candle, chunked like the music stream, through the text gate (text and voice description) and provenance mark; `/v1/audio/speech` uses it when no Piper worker is installed. | `ogec_tts.rs`, `ogec_speech.rs`, `server.rs` / `unx_routes.rs` routes | `OGEC-3` | Word error rate with Whisper tiny, first-audio latency, real-time factor, archived (section 9.5); comparison with Piper on the owner's PC still to do. | done (2026-12-01) |
 | `OGEC-6b` | Speed up native speech: description attention computed once per request; optional Q8_0 decoder layers (output heads f32); smaller codec context for streaming. | `ogec_tts.rs` (`FastDecoder`, `Precision`), `ogec_speech.rs` | `OGEC-6` | Real-time factor, first audio and Whisper WER before/after, archived (section 9.6). | done (2026-12-01); Piper comparison on the owner's PC done (section 9.8) |
 | `OGEC-6c` | Native fast voice: a non-autoregressive VITS / Piper-class model on candle inside NEXUS, so speech is faster than real time on CPU without an external process. | new `ogec_vits.rs` | `OGEC-6` | Real-time factor below 1 on 4 vCPU and Whisper WER no worse than Parler on the 9.5 sentences, archived. | todo |
@@ -380,6 +380,32 @@ Run [`2026-12-01_150926Z_ogec-tts-pc_0224562`](../../HistoryTest/runs/2026-12-01
 - Decision (auto-decided, recommended option): keep Piper as the preferred speech engine when it is installed (the
   routes already do this) and keep native Parler as the no-install fallback that runs inside NEXUS. A native
   non-autoregressive voice (a VITS / Piper-class model on candle) is the way to real time on CPU: `OGEC-6c`.
+
+### 9.9 `OGEC-5`: barge-in
+
+Harness `examples/ogec_barge_in.rs`: native Parler (Q8, plan 20:10:3) speaks a long answer into a `PlaybackQueue`
+drained by a 20 ms playback tick; a simulated microphone feeds 20 ms pieces into the live VAD
+(`speech_vad::StreamingVad`, threshold 0.5, 60 ms to confirm). The "person" is Parler's own voice with another
+description, resampled to 16 kHz with a low noise floor, starting at a different moment in each of 20 trials. On the
+confirmed start, `barge_in()` drops the queue and raises the engine's cancel flag.
+
+| Run | Cancel | Speech start to silence | Engine freed after detection (median / p95 / max) |
+|---|---|---|---|
+| [`191646Z`](../../HistoryTest/runs/2026-12-01_191646Z_runtime-ogec_efb6a81/RUN.md) | chunk only (before OGEC-5) | 95-104 ms, median 100 ms | 1103 / 1629 / 1757 ms |
+| [`191527Z`](../../HistoryTest/runs/2026-12-01_191527Z_runtime-ogec_efb6a81/RUN.md) | flag before every decoder step | 95-104 ms, median 100 ms | 486 / 959 / 1026 ms |
+| [`192117Z`](../../HistoryTest/runs/2026-12-01_192117Z_runtime-ogec_5d8f232/RUN.md) | also before each codec decode (shipped) | 95-104 ms, median 100 ms | 446 / 1019 / 1487 ms |
+
+- Silence: the time is the VAD's confirmation delay (30 ms frame, causal smoothing, 60 ms of speech); dropping the
+  queue takes under 1 microsecond, so the next 20 ms tick is silent. Claim `OGEC-C9` ("halts on the next 20 ms tick")
+  holds from the moment speech is confirmed; from the true voice onset it is about 100 ms.
+- Engine: the per-step flag frees the engine about 2x sooner; what remains is the DAC decode of a chunk already
+  running, which cannot be interrupted (up to about 1 s on 4 vCPU).
+- Over HTTP the stream route now watches for the client closing the stream and raises the same flag: in the live
+  test the next request's first chunk came after 1.3 s instead of 2.7 s
+  ([`192308Z`](../../HistoryTest/runs/2026-12-01_192308Z_runtime-ogec_5d8f232/RUN.md), 19 of 19).
+- Limits: the microphone must not hear the speaker (headphones or echo cancellation); an energy VAD cannot tell the
+  person from our own voice on a loudspeaker. The realtime WebSocket channel (`UNX-D6`) is still a refusal; a client
+  barges in by closing the stream and dropping its own queue (`OGEC-14` does this in the desktop).
 
 ---
 

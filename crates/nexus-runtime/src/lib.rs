@@ -120,6 +120,7 @@ pub mod neuro_predictor;
 pub mod nxn;
 pub mod nxu;
 pub mod nxu_wire;
+pub mod ogec_barge;
 pub mod ogec_decode;
 pub mod ogec_output;
 pub mod ogec_sampler;

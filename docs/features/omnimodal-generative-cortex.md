@@ -1,4 +1,4 @@
-# Omnimodal generative cortex: tiled and tiny decoding, patch-convergence profiler, streaming music and speech (OGEC-1 to OGEC-4, OGEC-6)
+# Omnimodal generative cortex: tiled and tiny decoding, patch-convergence profiler, streaming music and speech, barge-in (OGEC-1 to OGEC-6)
 
 *Added 2026-12-01. Plan: [`docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md`](../roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md).
 Spec: [`omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md`](../architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md).*
@@ -23,6 +23,9 @@ This page covers the first two measured pieces:
 - **`OGEC-6`**: a native text-to-speech engine that runs inside NEXUS (`ogec_tts.rs`, Parler-TTS tiny v1,
   Apache-2.0), streamed on `POST /v1/nexus/speech/generate/stream` and used by `POST /v1/audio/speech` when no Piper
   worker is installed, so speech no longer needs an external process.
+- **`OGEC-5`**: barge-in. A live voice-activity detector (`speech_vad::StreamingVad`) fed in 20 ms pieces, a
+  `PlaybackQueue` (`ogec_barge.rs`) whose `barge_in()` drops unplayed audio and raises the engine's cancel flag, and
+  a cancel check before every Parler decoder step and codec decode. Over HTTP, closing the stream raises the flag.
 
 ## 2. How it works
 
@@ -74,6 +77,14 @@ flowchart LR
   generated tokens at that moment, the same unit as `nexus_injections_applied`, so injections line up with text.
   Without the flag the shapes are unchanged.
 
+- `OGEC-5` barge-in: `StreamingVad::push(samples)` runs the batch detector's features (30 ms frames, 10 ms hop,
+  band energy and spectral flatness) on live audio, with a noise floor from the last 3 s, causal smoothing and a
+  confirmation length, and returns `SpeechStarted` / `SpeechStopped`. The playback side calls
+  `PlaybackQueue::barge_in()` on `SpeechStarted`: the queue is emptied and the shared `AtomicBool` given to
+  `ParlerTts::set_cancel_flag` is set; the engine checks it before each decoder step and before each chunk decode.
+  `speech_stream` spawns a watcher on `Sender::closed()`, so a client that closes the stream stops the engine the
+  same way.
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
@@ -86,7 +97,9 @@ flowchart LR
 | Streamed audio bypassing the gate or the mark | prompt gate, consent and limits run before the first byte; the `start` line labels the stream `ai_generated`; the finished clip is stored, signed and announced; a cancelled stream stores nothing. Raw PCM chunks carry no embedded mark (accepted risk, SECURITY-LOG) | OGEC-SR-1, OGEC-SR-5, EU AI Act Art. 50 |
 | Speech that bypasses the gate | the text and the voice description each pass the content gate (locked child-safety rule) before the engine starts; limits first (text 1..=600 chars, description <=300, temperature 0..=2, 1..=30 s), token counts capped again | OGEC-SR-1, UNX-SEC-15, CWE-20, CWE-400 |
 | Voice cloning without consent | the native engine takes no reference audio, only a text description of a voice; cloning keeps its consent rules | UNX-SEC-18 |
-| Client disconnect leaving work running | the failed send cancels generation at the next chunk; engine freed (measured) | OGEC-SR-4, CWE-400 |
+| Client disconnect leaving work running | the failed send cancels generation at the next chunk; a watcher on the closed stream raises the engine's cancel flag, checked before every decoder step and codec decode (next request's first chunk 1.3 s instead of 2.7 s, measured) | OGEC-SR-4, CWE-400, NIST SC-5 |
+| Barge-in queue growing without bound | `PlaybackQueue` has a sample cap and refuses pushes after a barge-in; `StreamingVad` keeps one frame and 3 s of energies | CWE-400 |
+| Race between the barge-in thread and the engine | one `AtomicBool` with release / acquire ordering; the engine only reads it; each run installs its own flag, so a stale flag never stops a later request | CWE-362 |
 | Leaking prompts | nothing in these modules logs prompts or pixels | CWE-532 |
 | Licence misuse | SD-Turbo and MusicGen fetched only with `--accept-licence` (owner OK 2026-12-01 for cloud tests), never bundled; SD VAE and TAESD are MIT | UNX-LEG |
 
@@ -116,8 +129,11 @@ curl -N -X POST http://127.0.0.1:11436/v1/nexus/speech/generate/stream -H 'conte
   -d '{"input":"The weather is sunny and warm this afternoon.","description":"A calm male speaker with a low pitch.","seed":7}'
 curl -X POST http://127.0.0.1:11436/v1/audio/speech -H 'content-type: application/json' \
   -d '{"model":"tts-1","input":"Good morning.","voice":"default","response_format":"wav"}' -o speech.wav
-cargo build --release -p nexus-runtime --example ogec_tts_stream
+cargo build --release -p nexus-runtime --example ogec_tts_stream --example ogec_barge_in
 OGEC_TTS_PRECISION=q8 target/release/examples/ogec_tts_stream ~/models/parler-tts-tiny ~/models/whisper-tiny /tmp/ogec6 42 20:10:3,43:20:3 -- "Hello there."
+
+# OGEC-5: 20 barge-in trials (step = shipped cancel, chunk = old behaviour for comparison)
+target/release/examples/ogec_barge_in ~/models/parler-tts-tiny step 20 42
 
 # OGEC-3 text clock on any streamed text route
 curl -N http://127.0.0.1:11436/api/generate -d '{"model":"<model>","prompt":"Hello","stream":true,"nexus_timestamps":true}'
@@ -153,6 +169,10 @@ are unchanged (candle 0.11.1 status in `docs/SECURITY-LOG.md`).
   accepts only `voice: default`, `speed: 1.0` and `wav`. On the owner's PC (Ryzen 9 5900X) Piper synthesises
   80-150 times faster than NEXUS Q8 with comparable intelligibility (plan section 9.8), so Piper stays the preferred
   engine when installed and Parler is the no-install fallback; a native fast voice is planned as `OGEC-6c`.
+- Barge-in assumes the microphone does not hear the speaker (headphones or echo cancellation). The time from the
+  voice onset to silence is about 100 ms (the VAD's confirmation); the engine itself stops 0.4-1.0 s later when a
+  codec decode is already running. The realtime WebSocket channel is not served yet; clients barge in by closing the
+  stream.
 - Freezing patches saves compute only in token-skipping models (diffusion transformers); SD-Turbo's U-Net still
   computes every position. The profiler measures the opportunity, not a speed-up.
 
@@ -191,5 +211,9 @@ are unchanged (candle 0.11.1 status in `docs/SECURITY-LOG.md`).
   rerun [`2026-12-01_104409Z_runtime-ogec_aa4ae27`](../../HistoryTest/runs/2026-12-01_104409Z_runtime-ogec_aa4ae27/RUN.md) (19 of 19).
 - Native speech vs Piper on the owner's PC: [`2026-12-01_150926Z_ogec-tts-pc_0224562`](../../HistoryTest/runs/2026-12-01_150926Z_ogec-tts-pc_0224562/RUN.md)
   (Q8 real-time factor 2.5-4.3, first audio about 1 s; Piper in process 67-142 ms per 3 s sentence; WER comparable).
+- `OGEC-5` barge-in: 20 trials each, chunk-only cancel [`191646Z`](../../HistoryTest/runs/2026-12-01_191646Z_runtime-ogec_efb6a81/RUN.md),
+  per-step cancel [`191527Z`](../../HistoryTest/runs/2026-12-01_191527Z_runtime-ogec_efb6a81/RUN.md) and shipped
+  [`192117Z`](../../HistoryTest/runs/2026-12-01_192117Z_runtime-ogec_5d8f232/RUN.md): silence 95-104 ms after the voice starts, engine freed
+  median 0.45-0.49 s instead of 1.10 s; live HTTP [`192308Z`](../../HistoryTest/runs/2026-12-01_192308Z_runtime-ogec_5d8f232/RUN.md) (19 of 19, next request 1.3 s instead of 2.7 s).
 - `OGEC-3` text clock: [`2026-12-01_104408Z_runtime-ogec_aa4ae27`](../../HistoryTest/runs/2026-12-01_104408Z_runtime-ogec_aa4ae27/RUN.md) (`tests/ogec_text_clock_http.rs`, four routes).
-- Unit tests: `ogec_tts::tests` (includes `live_fast_decoder_matches_candle_generate`), `ogec_speech::tests`, `ogec_output::tests::text_clock_counts_tokens_and_chunks`, `ogec_output::tests` (4), `ogec_decode::tests` (6), `ogec_sampler::tests` (5), `audio_musicgen_candle::tests::stream_plan_is_validated`, run in the suite archived with the PR.
+- Unit tests: `ogec_barge::tests` (2), `speech_vad::tests::streaming_detector_finds_speech_start_and_end_in_20ms_pieces`, `ogec_tts::tests` (includes `live_fast_decoder_matches_candle_generate`), `ogec_speech::tests`, `ogec_output::tests::text_clock_counts_tokens_and_chunks`, `ogec_output::tests` (4), `ogec_decode::tests` (6), `ogec_sampler::tests` (5), `audio_musicgen_candle::tests::stream_plan_is_validated`, run in the suite archived with the PR.

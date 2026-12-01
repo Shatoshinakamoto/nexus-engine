@@ -28,12 +28,17 @@
 //   - CWE-502: safetensors only, read into memory (no pickle, no mmap).
 //   - CWE-532: nothing here logs the text or the description.
 //   - Cancel: `on_chunk` returning false stops before the next decoder step
-//     (OGEC-SR-4), so a client that leaves frees the engine.
+//     (OGEC-SR-4), so a client that leaves frees the engine. A shared cancel
+//     flag (`set_cancel_flag`, OGEC-5 barge-in) is also checked before every
+//     decoder step, so a cancel between chunks stops within one step (about
+//     60 ms on CPU) instead of one chunk.
 // Dependencies: candle-core, candle-nn, candle-transformers 0.11.1 (parler_tts,
 //          dac, t5; already pinned in the workspace), tokenizers. No new crates.
 // =============================================================================
 
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 
 use candle_core::{DType, Device, IndexOp, Module, Tensor};
 use candle_nn::{
@@ -395,6 +400,9 @@ pub struct ParlerTts {
     device: Device,
     /// SHA-256 of the weights file, for the provenance mark.
     pub model_sha256: String,
+    /// OGEC-5: set by another thread (barge-in, client gone) to stop the
+    /// running generation before its next decoder step.
+    cancel: Option<Arc<AtomicBool>>,
 }
 
 impl ParlerTts {
@@ -473,7 +481,24 @@ impl ParlerTts {
             num_codebooks: cfg.decoder.num_codebooks,
             device,
             model_sha256,
+            cancel: None,
         })
+    }
+
+    /// Installs (or clears with `None`) the shared cancel flag checked
+    /// before every decoder step (OGEC-5). The flag is read only; the engine
+    /// never resets it, so the owner decides when a new run may start.
+    ///
+    /// Security: lets a barge-in or a departed client free the engine within
+    /// one decoder step (CWE-400, NIST SC-5), without killing the thread.
+    pub fn set_cancel_flag(&mut self, flag: Option<Arc<AtomicBool>>) {
+        self.cancel = flag;
+    }
+
+    fn cancelled(&self) -> bool {
+        self.cancel
+            .as_ref()
+            .is_some_and(|f| f.load(Ordering::Acquire))
     }
 
     fn tokens(&self, s: &str, cap: usize) -> Result<Tensor, String> {
@@ -577,6 +602,13 @@ impl ParlerTts {
             if step >= max_steps {
                 break;
             }
+            // OGEC-5: a barge-in or a departed client stops here, before the
+            // next step's work; no further chunk is emitted.
+            if self.cancelled() {
+                report.cancelled = true;
+                report.total_ms = t_start.elapsed().as_secs_f64() * 1000.0;
+                return Ok(report);
+            }
             let input =
                 Tensor::from_slice(cur.as_slice(), (1, ncb, 1), &self.device).map_err(e2s)?;
             let (phs, pos) = if step == 0 {
@@ -613,6 +645,14 @@ impl ParlerTts {
                 && chunk != usize::MAX
                 && complete > sent + chunk + plan.lookahead_frames
             {
+                // OGEC-5: a cancel raised during the step skips the codec
+                // decode (the longest uninterruptible piece, up to about 1 s
+                // on 4 vCPU), so the engine is freed sooner.
+                if self.cancelled() {
+                    report.cancelled = true;
+                    report.total_ms = t_start.elapsed().as_secs_f64() * 1000.0;
+                    return Ok(report);
+                }
                 let end = sent + chunk;
                 let c = self.chunk_at(&per_cb, sent, end, complete, &plan, t_start, false)?;
                 if !emit(c, &mut report, &mut sent, end, on_chunk) {
@@ -623,6 +663,12 @@ impl ParlerTts {
         }
         // Flush the rest as the last chunk (frames 0..complete are all known).
         let complete = complete_frames(&per_cb);
+        // OGEC-5: no final decode for a run that was cancelled meanwhile.
+        if self.cancelled() {
+            report.cancelled = true;
+            report.total_ms = t_start.elapsed().as_secs_f64() * 1000.0;
+            return Ok(report);
+        }
         if complete > sent {
             let c = self.chunk_at(&per_cb, sent, complete, complete, &plan, t_start, true)?;
             emit(c, &mut report, &mut sent, complete, on_chunk);
