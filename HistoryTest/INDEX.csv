@@ -850,3 +850,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_065134Z_runtime-nns_3f9161d,2026-12-01T06:51:34Z,runtime-nns,3f9161d,,cloud container,pass,13,0,0,"NNS-3 tests: expert mass parsing, trimming, synthetic MoE"
 2026-12-01_065210Z_swarm_3cf2674,2026-12-01T06:52:10Z,swarm,3cf2674,,cloud container,pass,,,,"SWM-1 fuzz_stun: STUN codec + responder, 300 s libFuzzer"
 2026-12-01_070128Z_p2p-profile_2ec4927,2026-12-01T07:01:28Z,p2p-profile,2ec4927,,cloud container,pass,20,0,0,nexus-p2p-profile tests after P2P-AI ADR-039 M0 advert fields
+2026-12-01_071041Z_p2p-profile_80fd632,2026-12-01T07:10:41Z,p2p-profile,80fd632,,cloud container,pass,20,0,0,nexus-p2p-profile after merging main into ADR-039 M0 branch
