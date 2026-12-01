@@ -971,3 +971,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_153919Z_proxy-mpi-undo_e1964e5,2026-12-01T15:39:19Z,proxy-mpi-undo,e1964e5,,cloud container,pass,62,0,0,nexus-proxy library tests with the undo relay
 2026-12-01_153922Z_claude-rust-mpi-undo_e1964e5,2026-12-01T15:39:22Z,claude-rust-mpi-undo,e1964e5,,cloud container,pass,186,0,0,claude-rust-core tests with chat.undo and rollback events
 2026-12-01_153926Z_claude-ui-mpi-undo-unit_e1964e5,2026-12-01T15:39:26Z,claude-ui-mpi-undo-unit,e1964e5,,cloud container,pass,212,0,0,claude-ui tests and typecheck with Undo added message
+2026-12-01_154408Z_runtime-cube_4187498,2026-12-01T15:44:08Z,runtime-cube,4187498,claude/project-thread-60hfpv,cloud container,pass,1097,0,7,nexus-runtime full suite with RCR-14 KV telemetry
