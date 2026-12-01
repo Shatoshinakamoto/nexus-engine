@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Content-verified slice exchange (SWM-8)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-345, CWE-494, CWE-20, CWE-22, CWE-125, CWE-190, CWE-367, CWE-400, CWE-732, CWE-770
+- **Severity:** not applicable (new feature)
+- **Affected:** `crates/nexus-swarm/src/exchange.rs` (new)
+- **What changed:** peers exchange model slices by index only; a peer's manifest must hash to the swarm id the user chose; each slice comes from one peer and is hashed as it arrives, so a mismatch bans exactly that peer; unfinished bytes stay in a private partial folder; each file is hashed in full before it is hard-linked to its final name (no overwrite); every peer number is bounds-checked against the manifest with checked arithmetic; serving re-checks the user's switches per request and is rate-limited by the upload cap; the disk cap is checked before space is reserved. No new dependency.
+- **Why it is secure now:** integrity by content addressing (SWM-D4, SWM-SR-6; CWE-345, CWE-494), input validation (CWE-20, CWE-22), deny by default per request (NIST AC-3, SWM-SR-7), resource limits (CWE-400, CWE-770).
+- **Verification:** `cargo test -p nexus-swarm`: 59 of 59 passed; [`2026-12-01_082855Z_swarm_0694f1d`](../HistoryTest/runs/2026-12-01_082855Z_swarm_0694f1d/RUN.md).
+
 ## 2026-12-01 — Authenticated, compressed-then-encrypted swarm sessions; kill switch state fix (SWM-6)
 - **Type:** hardening + patch
 - **CVE / CWE / advisory:** none in the code; dependencies checked on OSV 2026-12-01: quinn 0.11.12, quinn-proto 0.11.19, rustls 0.23.46, rustls-webpki 0.103.17, ring 0.17.14, miniz_oxide 0.9.1 no advisories; quinn-udp 0.5.16 is the fixed version for RUSTSEC-2026-0538 (receive loop spin on some BSD/Apple targets). CWE-295, CWE-287, CWE-319, CWE-294, CWE-409, CWE-406, CWE-918, CWE-400, CWE-667 (kill state)

@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Swarm slice exchange: verified, resumable multi-peer downloads (SWM-8)
+
+### Added
+- `nexus_swarm::exchange`: `manifest / have / chunk` protocol over swarm sessions; `SliceServer` (shares complete or
+  partial models, checks `share.slices` per request, upload cap); `Download` (rarest first from several peers,
+  per-slice hash on arrival, liar banned and slices refetched, resumable partial folder, whole-file verify, no
+  overwrite); `fetch_manifest` (accepted only if it hashes to the swarm id).
+
+### Evidence
+- [`2026-12-01_082855Z_swarm_0694f1d`](../HistoryTest/runs/2026-12-01_082855Z_swarm_0694f1d/RUN.md): 59 of 59 tests.
+
 ## 2026-12-01 - Swarm peer sessions: QUIC + TLS 1.3, compressed frames, hole punching (SWM-6)
 
 ### Added

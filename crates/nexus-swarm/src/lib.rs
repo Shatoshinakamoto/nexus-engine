@@ -41,6 +41,7 @@ pub mod advert;
 pub mod capability;
 pub mod client;
 pub mod envelope;
+pub mod exchange;
 pub mod frame;
 pub mod identity;
 pub mod manifest;
