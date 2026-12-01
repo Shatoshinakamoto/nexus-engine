@@ -46,15 +46,20 @@ use crate::server::RuntimeAppState;
 /// Model name recorded in outputs and the start line.
 pub const MODEL_NAME: &str = "parler-tts-tiny-v1";
 /// Producer recorded in the provenance mark.
-pub const BACKEND: &str = "candle-parler-tts";
+pub const BACKEND: &str = "candle-parler-tts-q8";
 /// Streaming plan for the HTTP route (DAC frames of about 11.6 ms): chunks of
-/// 43 frames (0.5 s), one second of left context, 3 frames of lookahead. The
-/// measured trade-off is in the plan, section 9.5.
+/// 20 frames (0.23 s), 10 frames of left context, 3 of lookahead. Measured
+/// (plan section 9.6): first audio about 1.2 s, +17-22 % total time, 31-34 dB
+/// from the whole clip; more left context only added work (the codec's
+/// receptive field is shorter than 20 frames).
 pub const STREAM_PLAN: StreamPlan = StreamPlan {
-    chunk_frames: 43,
-    context_frames: 86,
+    chunk_frames: 20,
+    context_frames: 10,
     lookahead_frames: 3,
 };
+/// Decoder precision served over HTTP: Q8_0 decoder layers, f32 output heads
+/// (about 2.3x faster than f32 with the same Whisper word error rate, 9.6).
+pub const PRECISION: crate::ogec_tts::Precision = crate::ogec_tts::Precision::Q8;
 
 /// One speech request after JSON parsing.
 #[derive(Debug, Clone, serde::Deserialize)]
@@ -189,7 +194,7 @@ fn run_engine(
         .lock()
         .map_err(|_| "engine-lock-poisoned".to_string())?;
     if slot.is_none() {
-        *slot = Some(ParlerTts::load(dir)?);
+        *slot = Some(ParlerTts::load_with(dir, PRECISION)?);
     }
     let engine = slot.as_mut().ok_or("engine-missing")?;
     let mut all = Vec::new();
