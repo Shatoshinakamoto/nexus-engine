@@ -30,6 +30,15 @@ Built in `SWM-3` / `SWM-15`: node identity and signed adverts.
   `train.lora.slice`, `train.aggregate`) and the switches: consent, seeding, `.nxn` / `.nxu` sharing, inference and
   training each with peer scope `Trusted` or `All`, and the OGEC gate requirement.
 
+Built in `SWM-4`: slice manifests and swarm ids.
+
+- `nexus_swarm::manifest`: a manifest lists every slice of a model as byte ranges plus SHA-256; tensor slices
+  come from the runtime's slice plan and `meta.<file>.<n>` slices cover headers and padding, so the slices tile
+  every byte of every file. Swarm id = SHA-256(`NEXUS-SWARM-V1\nswarm\n` + model identity + manifest digest).
+  `HaveMap` bitmaps and `rarest_first` ordering prepare slice exchange (`SWM-8`).
+- `nexus_runtime::swarm_manifest::gguf_manifest`: builds the manifest of a GGUF model (single or split) from
+  `big_model::plan_slices`; the model identity defaults to the file's SHA-256 (equal to its Ollama blob digest).
+
 Nothing is wired into `serve`, the CLI or the desktop yet; there is no outbound traffic from a default install.
 
 ## 2. How it works
@@ -63,6 +72,15 @@ A node advertises only what its switches allow, and every request is checked aga
 grants nothing. `All` scope lets any authenticated peer use the node for inference or training (owner decision
 2026-12-01, `SWM-D7`); they can see the prompts or data they compute on.
 
+### Slices and swarm ids
+
+```mermaid
+flowchart LR
+  F[model files] --> P[big_model::plan_slices] --> M[manifest::build: tensor slices + meta gaps, SHA-256 each]
+  M --> D[digest] --> S[swarm id = H(domain, model id, digest)]
+  R[slice bytes from a peer] --> V[verify_slice: length + SHA-256] -->|ok| W[write into the file ranges]
+```
+
 ## 3. How it is secure
 
 Threat model: every datagram is from the internet and may have a spoofed source; STUN servers and DNS may lie; the
@@ -85,6 +103,8 @@ responder may be used for reflection attacks.
 | Canonical JSON (sorted keys, integers only, ASCII, depth / item caps), verified over the parsed value | `envelope` | CWE-347, CWE-436, CWE-400 |
 | Exact key sets, closed capability names, count caps, network must be `nexus-swarm/1` | `envelope`, `advert`, `capability` | CWE-20; `SWM-D1` |
 | Validity ≤ 600 s, 60 s skew, increasing counter per key, capped book | `advert` | CWE-294, CWE-400 |
+| Content addressing: slice SHA-256 from the user's own files, checked before a slice leaves quarantine; swarm id bound to model identity and manifest | `manifest`, `swarm_manifest` | CWE-345, CWE-494; `SWM-SR-6`, `SWM-D4` |
+| Manifest decode: caps checked against remaining bytes before allocation, ranges in bounds, ranges tile every file (no gap, no overlap), exact length, one encoding | `manifest::decode` | CWE-20, CWE-400, CWE-789, CWE-190 |
 | Deny by default; re-check on each request; `Trusted` / `All` scope; OGEC needs the local gate | `capability` | NIST AC-3; `SWM-D7`, `SWM-SR-7` |
 
 STUN is unauthenticated by design; NEXUS uses an answer only as "what that server saw". Peer authentication and
@@ -121,6 +141,16 @@ let ad = book.accept(&wire, now)?;              // verified, newer than any earl
 switches.authorize(&Capability::ShareSlices, &ad.node, &trusted)?;   // on every request
 ```
 
+Build a model's manifest and swarm id:
+
+```rust
+let m = nexus_runtime::swarm_manifest::gguf_manifest(&gguf_path, 256 << 20, None)?;
+let swarm = m.swarm_id();             // advertise this in the node's advert
+let wire = m.encode();                // sent to peers in SWM-8
+let back = nexus_swarm::manifest::decode(&wire)?;
+assert!(back.verify_slice(3, &bytes_from_peer));
+```
+
 Run a responder for LAN peers in code: `responder::serve(&sock, Responder::new(ResponderConfig { public_only: false,
 ..Default::default() }), shutdown)`.
 
@@ -143,6 +173,8 @@ No new third-party crate: CRC-32 is a 20-line table function (not cryptography).
 - Requests with unknown comprehension-required attributes are dropped rather than answered with 420 (deliberate,
   no reflection material).
 - Every STUN server learns the node's public address; nothing is sent before the user opts in (`SWM-D3`).
+- Manifests are built for GGUF today; `.nxm` chunk-tree and safetensors builders come with `SWM-8` (the format
+  enum already has them). Building a manifest hashes the whole model once (minutes for very large models).
 - On Windows the identity key relies on the per-user profile folder's ACL (no extra ACL is set yet).
 - The replay counter is remembered only while an advert is unexpired; a node must persist its own counter
   (`SWM-5`) so a restart does not reuse numbers.
@@ -176,3 +208,7 @@ No new third-party crate: CRC-32 is a 20-line table function (not cryptography).
   clean: key handling, canonical JSON, envelope tampering, foreign-domain signatures refused, advert rules, replay
   book, capability switches and scopes.
 - [`2026-12-01_071242Z_swarm_b25a362`](../../HistoryTest/runs/2026-12-01_071242Z_swarm_b25a362/RUN.md): `fuzz_swarm_advert`, 300 s, 3,472,450 inputs, no crash.
+- [`2026-12-01_072635Z_swarm_d009259`](../../HistoryTest/runs/2026-12-01_072635Z_swarm_d009259/RUN.md): `SWM-4`: 38 of 38 `nexus-swarm` tests and the runtime GGUF manifest
+  test (copy = same swarm id, one flipped byte = different id), clippy clean.
+- [`2026-12-01_073523Z_swarm_d009259`](../../HistoryTest/runs/2026-12-01_073523Z_swarm_d009259/RUN.md): `fuzz_swarm_manifest`, 300 s, 19,111,974 inputs, no crash or failed
+  property.

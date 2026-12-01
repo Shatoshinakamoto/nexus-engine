@@ -851,3 +851,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_065210Z_swarm_3cf2674,2026-12-01T06:52:10Z,swarm,3cf2674,,cloud container,pass,,,,"SWM-1 fuzz_stun: STUN codec + responder, 300 s libFuzzer"
 2026-12-01_070406Z_swarm_b25a362,2026-12-01T07:04:06Z,swarm,b25a362,,cloud container,pass,33,0,0,"SWM-3/SWM-15 identity, signed envelopes, adverts, capabilities: nexus-swarm tests + clippy"
 2026-12-01_071242Z_swarm_b25a362,2026-12-01T07:12:42Z,swarm,b25a362,,cloud container,pass,,,,"SWM-3 fuzz_swarm_advert: envelopes, adverts, advert book, 300 s libFuzzer"
+2026-12-01_072635Z_swarm_d009259,2026-12-01T07:26:35Z,swarm,d009259,,cloud container,pass,39,0,0,SWM-4 slice manifests and swarm ids: nexus-swarm tests + runtime GGUF manifest test
+2026-12-01_073523Z_swarm_d009259,2026-12-01T07:35:23Z,swarm,d009259,,cloud container,pass,,,,"SWM-4 fuzz_swarm_manifest: manifest decode + have-maps, 300 s libFuzzer"
