@@ -9,7 +9,7 @@ This log records every security control, hardening change, vulnerability check, 
 - **Affected:** `crates/nexus-proxy/src/routes/inject.rs` (`inject_handler`, `wait_native_ready`)
 - **What changed:** when a native stream's runtime session is not known yet, the inject route polls in-process state every 50 ms for up to 60 s and stops at once if the stream ends (then `404`, as for any ended stream). Before, it answered `409 not_ready` immediately.
 - **Why it is secure now:** the wait is bounded in time and only reads proxy memory (CWE-400, NIST SC-5); ids, size and count checks still run first; the runtime URL is still the proxy's own upstream (CWE-918).
-- **Verification:** proxy library tests (see the CHANGELOG entry); failing PC run [`2026-12-01_150102Z_desktop-mpi-window_cf02f87`](../HistoryTest/runs/2026-12-01_150102Z_desktop-mpi-window_cf02f87/RUN.md).
+- **Verification:** [`2026-12-01_151252Z_proxy-mpi-ready_b89eeab`](../HistoryTest/runs/2026-12-01_151252Z_proxy-mpi-ready_b89eeab/RUN.md) (61 passed); failing PC run [`2026-12-01_150102Z_desktop-mpi-window_cf02f87`](../HistoryTest/runs/2026-12-01_150102Z_desktop-mpi-window_cf02f87/RUN.md).
 
 ## 2026-12-01 — Network training inbox: quarantine, verdicts, robust rounds (NT-08)
 - **Type:** hardening (new network input path, off by default)
