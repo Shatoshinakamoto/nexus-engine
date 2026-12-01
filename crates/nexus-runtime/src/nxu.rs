@@ -116,6 +116,9 @@ pub enum Refusal {
     ValueTooLarge,
     NormTooLarge,
     BaseUnreadable,
+    /// The policy requires differential privacy and the update does not
+    /// claim it, or claims a larger epsilon than allowed (NT-06).
+    DpRequired,
 }
 
 impl Refusal {
@@ -144,6 +147,7 @@ impl Refusal {
             Refusal::ValueTooLarge => "value_too_large",
             Refusal::NormTooLarge => "norm_too_large",
             Refusal::BaseUnreadable => "base_unreadable",
+            Refusal::DpRequired => "dp_required",
         }
     }
 }
@@ -496,6 +500,11 @@ pub struct VerifyPolicy {
     pub banned_peers: BTreeSet<String>,
     /// When set, only these public keys are accepted ("trusted peers only").
     pub trusted_peers: Option<BTreeSet<String>>,
+    /// When set, only updates whose signed manifest claims DP training with
+    /// an epsilon at most this value are accepted (`require_dp`, NT-06). The
+    /// claim is the signer's: it filters honest peers' non-private updates,
+    /// it cannot prove a malicious peer trained privately.
+    pub max_dp_epsilon: Option<f64>,
     /// Current time, unix seconds.
     pub now: i64,
 }
@@ -508,6 +517,7 @@ impl VerifyPolicy {
             max_rel_norm: DEFAULT_MAX_REL_NORM,
             banned_peers: BTreeSet::new(),
             trusted_peers: None,
+            max_dp_epsilon: None,
             now,
         }
     }
@@ -679,6 +689,16 @@ pub fn parse_and_authenticate(
     if let Some(trusted) = &policy.trusted_peers {
         if !trusted.contains(&manifest.peer) {
             return Err(Refusal::PeerNotTrusted);
+        }
+    }
+    // SECURITY: require_dp (NT-06): no claim, or a claim above the cap, is refused.
+    if let Some(max) = policy.max_dp_epsilon {
+        let ok = manifest
+            .stats
+            .dp_epsilon_milli
+            .is_some_and(|e| e as f64 / 1000.0 <= max && manifest.stats.clip_norm_milli > 0);
+        if !ok {
+            return Err(Refusal::DpRequired);
         }
     }
 
@@ -1838,6 +1858,21 @@ mod tests {
         );
         p.trusted_peers = Some(BTreeSet::from([k.public_key_hex()]));
         assert!(verify(&g, &base(), &p).is_ok());
+        // require_dp (NT-06): the signed claim (epsilon 8) must be within the cap.
+        let mut p = VerifyPolicy::at(NOW);
+        p.max_dp_epsilon = Some(10.0);
+        assert!(verify(&g, &base(), &p).is_ok());
+        p.max_dp_epsilon = Some(5.0);
+        assert_eq!(verify(&g, &base(), &p).unwrap_err(), Refusal::DpRequired);
+        let mut r = req();
+        r.stats.dp_epsilon_milli = None;
+        let no_dp = build_update(&k, &adapter(1.0), &r).unwrap();
+        p.max_dp_epsilon = Some(1000.0);
+        assert_eq!(
+            verify(&no_dp, &base(), &p).unwrap_err(),
+            Refusal::DpRequired
+        );
+        assert_eq!(Refusal::DpRequired.code(), "dp_required");
     }
 
     #[test]
