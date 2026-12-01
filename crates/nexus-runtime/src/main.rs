@@ -139,15 +139,19 @@ enum Commands {
         /// Output `.nxu` file (must not exist).
         #[arg(long)]
         out: PathBuf,
-        /// Adapter rank (1..=64).
-        #[arg(long, default_value_t = 8)]
-        rank: usize,
-        /// LoRA alpha (the update is alpha / rank * B A).
-        #[arg(long, default_value_t = 16.0)]
-        alpha: f32,
-        /// AdamW learning rate.
-        #[arg(long, default_value_t = 1e-3)]
-        lr: f64,
+        /// Adapter rank (1..=64). Default 8, or the tuner's choice with `--lr auto`.
+        #[arg(long)]
+        rank: Option<usize>,
+        /// LoRA alpha (the update is alpha / rank * B A). Default 16, or the tuner's choice with `--lr auto`.
+        #[arg(long)]
+        alpha: Option<f32>,
+        /// AdamW learning rate, or `auto`: the per-model tuner picks the rate (and the rank and alpha unless given)
+        /// from this base model's earlier runs, and records this run's result for the next one.
+        #[arg(long, default_value = "1e-3")]
+        lr: String,
+        /// Tuning profile file for `--lr auto`. Default: `<config>/nexus/lora-tune/<base sha256>.json`.
+        #[arg(long)]
+        tune_profile: Option<PathBuf>,
         /// Optimiser steps.
         #[arg(long, default_value_t = 100)]
         steps: usize,
@@ -1040,6 +1044,14 @@ fn install_adapter(
 
 /// `train-lora`: native LoRA training on a `.nexus` model, written as a signed `.nxu` update (NRT-9).
 #[allow(clippy::too_many_arguments)]
+/// `train-lora --lr auto` settings: where the profile is, and which settings the user fixed themselves.
+struct AutoTune {
+    profile: Option<PathBuf>,
+    rank_given: bool,
+    alpha_given: bool,
+}
+
+#[allow(clippy::too_many_arguments)]
 fn train_lora_command(
     model: &std::path::Path,
     data: &std::path::Path,
@@ -1053,6 +1065,7 @@ fn train_lora_command(
     sweep: bool,
     max_resident_mb: Option<u64>,
     export_dtype: &str,
+    auto: Option<AutoTune>,
 ) -> nexus_runtime::Result<()> {
     use nexus_runtime::lora_overlay::{file_sha256, NexusBase};
     use nexus_runtime::lora_train::{
@@ -1075,8 +1088,43 @@ fn train_lora_command(
     if std::fs::symlink_metadata(out).is_ok() {
         return Err(RuntimeError::InvalidInput("the output file already exists".into()));
     }
+    let mut cfg = cfg;
     let engine = NexusEngine::load(model, None)?;
     let train = load_jsonl_examples(&engine, data)?;
+    let base_sha = file_sha256(model)?;
+    // The relative-norm cap the finished update must meet (the verifier's), which the tuner plans under.
+    let norm_cap = nxu::VerifyPolicy::at(nxu::unix_now()).max_rel_norm;
+    // Per-model automatic settings: the profile of this exact base file (by digest) chooses rate, rank and alpha.
+    let tuning = match &auto {
+        Some(a) => {
+            let path = match &a.profile {
+                Some(p) => p.clone(),
+                None => nexus_runtime::lora_tune::default_profile_path(&base_sha).ok_or_else(|| {
+                    RuntimeError::InvalidInput("no configuration folder for the tuning profile: pass --tune-profile".into())
+                })?,
+            };
+            let params_b = NexusBase::new(engine.file(), base_sha.clone()).param_count() as f64 / 1e9;
+            let prof = nexus_runtime::lora_tune::load_profile(&path, &base_sha, params_b)?;
+            let choice = prof.next(Some(steps as u64), norm_cap);
+            cfg.lr = choice.lr;
+            if !a.rank_given {
+                cfg.rank = choice.rank;
+            }
+            if !a.alpha_given {
+                cfg.alpha = choice.alpha as f32;
+            }
+            eprintln!(
+                "[nexus-runtime] train-lora: auto settings ({} after {} earlier runs): lr {:.3e}, rank {}, alpha {}",
+                choice.phase,
+                prof.trials.len(),
+                cfg.lr,
+                cfg.rank,
+                cfg.alpha
+            );
+            Some((path, prof, choice.phase))
+        }
+        None => None,
+    };
     let held = match eval {
         Some(p) => load_jsonl_examples(&engine, p)?,
         None => Vec::new(),
@@ -1130,6 +1178,41 @@ fn train_lora_command(
         Ok(Some(losses.iter().sum::<f64>() / held.len() as f64))
     };
     let eval_before = mean_eval(&tr)?;
+    // The tuner's score: held-out loss when given, else the mean loss of the first (up to) 8 training examples.
+    let score_set: &[nexus_runtime::lora_train::TrainExample] =
+        if held.is_empty() { &train[..train.len().min(8)] } else { &held };
+    let score = |tr: &LoraTrainer<'_>| -> nexus_runtime::Result<f64> {
+        Ok(tr.eval_losses(score_set)?.iter().sum::<f64>() / score_set.len().max(1) as f64)
+    };
+    let score_before = match (&tuning, eval_before) {
+        (None, _) => f64::NAN,
+        (Some(_), Some(v)) => v,
+        (Some(_), None) => score(&tr)?,
+    };
+    // Records this run in the profile (every finished or diverged run; an interrupted process records nothing).
+    let record = |tuning: &Option<(PathBuf, nexus_runtime::auto_tune::Profile, String)>,
+                  tr: &LoraTrainer<'_>,
+                  after: f64,
+                  max_rel: f64|
+     -> nexus_runtime::Result<()> {
+        if let Some((path, prof, _)) = tuning {
+            let mut prof = prof.clone();
+            let c = tr.config();
+            prof.record(nexus_runtime::lora_tune::trial_of_run(
+                c.lr,
+                c.rank,
+                c.alpha as f64,
+                tr.steps(),
+                score_before,
+                after,
+                max_rel,
+                norm_cap,
+                nxu::unix_now(),
+            ));
+            nexus_runtime::lora_tune::save_profile(path, &prof)?;
+        }
+        Ok(())
+    };
     eprintln!(
         "[nexus-runtime] train-lora: {} examples, {} held out, {} trainable parameters, eval loss before {:?}",
         train.len(),
@@ -1141,11 +1224,25 @@ fn train_lora_command(
     let mut losses = Vec::with_capacity(steps);
     for step in 0..steps {
         let b: Vec<_> = (0..batch).map(|i| train[(step * batch + i) % train.len()].clone()).collect();
-        let loss = tr.step(&b)?;
+        let loss = match tr.step(&b) {
+            Ok(l) => l,
+            Err(e) => {
+                // A diverged run is the tuner's most useful signal: it lowers the rate ceiling.
+                if e.to_string().contains("not finite") {
+                    record(&tuning, &tr, f64::NAN, 0.0)?;
+                }
+                return Err(e);
+            }
+        };
         losses.push(loss);
         eprintln!("[nexus-runtime] step {} loss {loss:.4} ({:.1} s)", step + 1, t0.elapsed().as_secs_f64());
     }
     let eval_after = mean_eval(&tr)?;
+    let score_after = match (&tuning, eval_after) {
+        (None, _) => f64::NAN,
+        (Some(_), Some(v)) => v,
+        (Some(_), None) => score(&tr)?,
+    };
     sampling.store(false, std::sync::atomic::Ordering::Relaxed);
     let _ = sampler.join();
     let dt = match export_dtype {
@@ -1154,7 +1251,7 @@ fn train_lora_command(
         _ => nexus_runtime::native_io::Dt::Bf16,
     };
     let tensors = tr.adapter_tensors_as(dt)?;
-    let base = NexusBase::new(engine.file(), file_sha256(model)?);
+    let base = NexusBase::new(engine.file(), base_sha.clone());
     let req = nxu::SignRequest {
         base: nxu::BaseRef {
             sha256: nxu::BaseView::sha256(&base).to_string(),
@@ -1168,6 +1265,17 @@ fn train_lora_command(
         lifetime_s: lifetime_hours * 3600,
     };
     let bytes = nxu::build_update(&signing, &tensors, &req).map_err(RuntimeError::InvalidInput)?;
+    if tuning.is_some() {
+        // Measure the relative weight change with the cap lifted, so the tuner learns it even when the real check
+        // below refuses the update. Nothing is written from this pass.
+        let mut measure = nxu::VerifyPolicy::at(nxu::unix_now());
+        measure.max_rel_norm = f64::MAX;
+        let max_rel = match nxu::verify(&bytes, &base, &measure) {
+            Ok(v) => v.rel_norms.values().fold(0f64, |m, x| m.max(*x)),
+            Err(_) => f64::NAN,
+        };
+        record(&tuning, &tr, score_after, max_rel)?;
+    }
     // The update must pass this node's own verifier before it is written (fail closed).
     let policy = nxu::VerifyPolicy::at(nxu::unix_now());
     let verified = nxu::verify(&bytes, &base, &policy)
@@ -1194,6 +1302,14 @@ fn train_lora_command(
             "swept_estimate_mb": swept / (1024 * 1024),
             "peak_rss_mb": peak_rss_bytes().map(|b| b / (1024 * 1024)),
             "peak_heap_mb": peak_anon.load(std::sync::atomic::Ordering::Relaxed) / (1024 * 1024),
+            "lr": tr.config().lr,
+            "alpha": tr.config().alpha,
+            "auto_tune": tuning.as_ref().map(|(_, p, phase)| serde_json::json!({
+                "phase": phase,
+                "earlier_runs": p.trials.len(),
+                "score_before": score_before,
+                "score_after": score_after,
+            })),
         })
     );
     Ok(())
@@ -1371,6 +1487,7 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             rank,
             alpha,
             lr,
+            tune_profile,
             steps,
             batch,
             roles,
@@ -1381,7 +1498,27 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             max_resident_mb,
             export_dtype,
         } => {
-            let mut cfg = nexus_runtime::lora_train::LoraConfig { rank, alpha, lr, seed, ..Default::default() };
+            // SECURITY: `auto` or a plain finite number; anything else is refused (CWE-20). The range is checked by
+            // LoraConfig::validate.
+            let auto = lr.eq_ignore_ascii_case("auto");
+            let lr_value = if auto {
+                1e-3
+            } else {
+                lr.parse::<f64>()
+                    .ok()
+                    .filter(|v| v.is_finite())
+                    .ok_or_else(|| nexus_runtime::RuntimeError::InvalidInput("--lr must be a number or 'auto'".into()))?
+            };
+            if tune_profile.is_some() && !auto {
+                return Err(nexus_runtime::RuntimeError::InvalidInput("--tune-profile needs --lr auto".into()));
+            }
+            let mut cfg = nexus_runtime::lora_train::LoraConfig {
+                rank: rank.unwrap_or(8),
+                alpha: alpha.unwrap_or(16.0),
+                lr: lr_value,
+                seed,
+                ..Default::default()
+            };
             if !roles.is_empty() {
                 cfg.roles = roles;
             }
@@ -1399,6 +1536,7 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
                 sweep,
                 max_resident_mb,
                 &export_dtype,
+                auto.then_some(AutoTune { profile: tune_profile, rank_given: rank.is_some(), alpha_given: alpha.is_some() }),
             )
         }
         Commands::Serve {

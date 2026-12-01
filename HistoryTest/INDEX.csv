@@ -790,3 +790,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_002031Z_auto-tune_953dbaa,2026-12-01T00:20:31Z,auto-tune,953dbaa,claude/project-thread-ys5ujq,cloud container,pass,19,0,0,Per-model auto-tuning: tuner and passive integration
 2026-12-01_002329Z_runtime_953dbaa,2026-12-01T00:23:29Z,runtime,953dbaa,claude/project-thread-ys5ujq,cloud container,pass,754,0,3,Full nexus-runtime lib + bins suite (auto-tune)
 2026-12-01_002858Z_auto-tune_fec8793,2026-12-01T00:28:58Z,auto-tune,fec8793,claude/project-thread-ys5ujq,cloud container,pass,757,0,3,Auto-tune checks after merging main
+2026-12-01_003752Z_runtime-training_9248539,2026-12-01T00:37:52Z,runtime-training,9248539,,cloud container,pass,,,,train-lora --lr auto: three runs on Qwen 2.5 0.5B with one tuning profile
+2026-12-01_004206Z_runtime_9248539,2026-12-01T00:42:06Z,runtime,9248539,claude/project-thread-hn5ooy,cloud container,fail,779,1,3,nexus-runtime full test suite with train-lora --lr auto
+2026-12-01_004341Z_runtime_9248539,2026-12-01T00:43:41Z,runtime,9248539,claude/project-thread-hn5ooy,cloud container,pass,3,0,0,Re-run of the one failing test after freeing disk space

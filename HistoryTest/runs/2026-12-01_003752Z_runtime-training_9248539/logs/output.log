@@ -1,0 +1,13 @@
+RUN 0: exit 0
+[nexus-runtime] train-lora: auto settings (probe after 0 earlier runs): lr 4.000e-5, rank 8, alpha 16
+REPORT {"lr": 4e-05, "rank": 8, "alpha": 16.0, "eval_loss_before": 2.618052363395691, "eval_loss_after": 1.4403671026229858, "max_rel_norm": 0.00204443057287421, "auto_tune": {"earlier_runs": 0, "phase": "probe", "score_after": 1.4403671026229858, "score_before": 2.618052363395691}}
+PROFILE trials 1 ceiling None norm_per_lr_step 6.388845540231906 outcomes ['improved'] lrs [4e-05]
+RUN 1: exit 0
+[nexus-runtime] train-lora: auto settings (probe after 1 earlier runs): lr 1.060e-4, rank 8, alpha 16
+REPORT {"lr": 0.000106, "rank": 8, "alpha": 16.0, "eval_loss_before": 2.618052363395691, "eval_loss_after": 0.5645769685506821, "max_rel_norm": 0.004521699209804755, "auto_tune": {"earlier_runs": 1, "phase": "probe", "score_after": 0.5645769685506821, "score_before": 2.618052363395691}}
+PROFILE trials 2 ceiling None norm_per_lr_step 6.388845540231906 outcomes ['improved', 'improved'] lrs [4e-05, 0.000106]
+RUN 2: exit 0
+[nexus-runtime] train-lora: auto settings (probe after 2 earlier runs): lr 2.830e-4, rank 8, alpha 16
+REPORT {"lr": 0.000283, "rank": 8, "alpha": 16.0, "eval_loss_before": 2.618052363395691, "eval_loss_after": 0.04998270981013775, "max_rel_norm": 0.010479016067494493, "auto_tune": {"earlier_runs": 2, "phase": "probe", "score_after": 0.04998270981013775, "score_before": 2.618052363395691}}
+PROFILE trials 3 ceiling None norm_per_lr_step 6.388845540231906 outcomes ['improved', 'improved', 'improved'] lrs [4e-05, 0.000106, 0.000283]
+RESULT pass improved 3

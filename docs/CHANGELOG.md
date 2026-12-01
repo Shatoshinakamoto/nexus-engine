@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - `train-lora --lr auto`
+
+### Added
+- `nexus-runtime train-lora --lr auto [--tune-profile FILE]`: the per-model tuner picks the learning rate, and the rank and alpha unless given; one profile per base SHA-256 (`<config>/nexus/lora-tune/`), scored on held-out loss before and after, with the measured relative weight change; runs refused by the norm cap or diverging are recorded. New module `lora_tune.rs`; JSON report gains `lr`, `alpha`, `auto_tune`.
+- `tests/real/runtime/test_lora_auto_lr_real.py`. Evidence: [`2026-12-01_003752Z_runtime-training_9248539`](../HistoryTest/runs/2026-12-01_003752Z_runtime-training_9248539/RUN.md). Suite: [`2026-12-01_004206Z_runtime_9248539`](../HistoryTest/runs/2026-12-01_004206Z_runtime_9248539/RUN.md) (779 passed, 1 failed on low disk space) and its re-run [`2026-12-01_004341Z_runtime_9248539`](../HistoryTest/runs/2026-12-01_004341Z_runtime_9248539/RUN.md) (3 passed).
+
 ## 2026-12-01 - Per-model automatic training settings
 
 ### Added
