@@ -538,6 +538,8 @@ pub struct NexusEngine {
     nns_gate: std::sync::RwLock<crate::neuro_gate::ActivationGate>,
     /// Input-major Q8_0 copies of FFN projections, built on first use by the `sdown` / `sffn` modes (`NNS-1b`).
     nns_input_major: std::sync::Mutex<HashMap<String, std::sync::Arc<crate::neuro_gate::InputMajorQ8>>>,
+    /// Bytes held by `nns_input_major`, kept under [`crate::neuro_gate::MAX_INPUT_MAJOR_CACHE_BYTES`] (NNS-2).
+    nns_input_major_bytes: std::sync::atomic::AtomicUsize,
     /// Calibrated per-layer keep fractions used by `GateMode::Profile` (`NNS-1c`).
     nns_profile: std::sync::RwLock<Option<std::sync::Arc<crate::neuro_gate::GateProfile>>>,
     /// Samples collected during `calibrate_gate`: layer index -> (FFN input keeps, intermediate keeps).
@@ -628,7 +630,42 @@ impl NexusEngine {
                 ),
             }
         }
-        Self::from_nexus_file(file, ram_budget_mb)
+        let engine = Self::from_nexus_file(file, ram_budget_mb)?;
+        engine.autoload_nxn(path_ref);
+        Ok(engine)
+    }
+
+    /// Loads the `.nxn` profile that `NEXUS_NNS_NXN` names for this model (NNS-6 auto-loading). Off unless the
+    /// variable is set. Never fails the model load and never turns the gate on (NNS-D3): a missing, refused or
+    /// untrusted file prints one warning with its refusal code and the model runs without the profile.
+    ///
+    /// # Security
+    /// The file is untrusted input: size-capped read, then [`Self::load_nxn`] (signature by a trusted key, base
+    /// digest, strict layout; NNS-SR-3). Trust is this installation's existing update key plus the ids an operator
+    /// lists in `NEXUS_NNS_NXN_TRUST`; a malformed trust list trusts nobody (CWE-20, CWE-345).
+    fn autoload_nxn(&self, model: &Path) {
+        let Some(nxn_path) = crate::nxn::autoload_path(std::env::var(crate::nxn::ENV_NXN).ok().as_deref(), model)
+        else {
+            return;
+        };
+        let outcome = crate::nxn::autoload_trusted_keys().and_then(|trusted| {
+            let bytes = crate::nxn::read_capped(&nxn_path)?;
+            self.load_nxn(&bytes, &trusted).map_err(|e| e.to_string())
+        });
+        // SECURITY: the log names the file and the refusal code only, no contents (CWE-532); a refused profile is
+        // an audit event (NIST AU-2).
+        match outcome {
+            Ok(p) => eprintln!(
+                "[nexus-runtime] loaded .nxn profile '{}' (signer {}, suggested {}); the gate stays off until set",
+                nxn_path.display(),
+                p.key_id,
+                p.suggestion.gate_setting()
+            ),
+            Err(e) => eprintln!(
+                "[nexus-runtime] warning: .nxn profile '{}' not loaded: {e}",
+                nxn_path.display()
+            ),
+        }
     }
 
     /// Builds an engine over a model opened directly from a GGUF / safetensors source (`NFL-1`, see
@@ -883,6 +920,7 @@ impl NexusEngine {
             mla_kv_b: std::sync::Mutex::new((0, HashMap::new())),
             nns_gate: std::sync::RwLock::new(crate::neuro_gate::ActivationGate::from_env()),
             nns_input_major: std::sync::Mutex::new(HashMap::new()),
+            nns_input_major_bytes: std::sync::atomic::AtomicUsize::new(0),
             nns_profile: std::sync::RwLock::new(None),
             nns_calib: std::sync::Mutex::new(HashMap::new()),
             reuse_images: crate::reuse_cache::ExactCache::new(
@@ -957,16 +995,30 @@ impl NexusEngine {
         let cached = self.nns_input_major.lock().ok().and_then(|c| c.get(name).cloned());
         let im = match cached {
             Some(im) => im,
-            None => match crate::neuro_gate::InputMajorQ8::build(&self.file, name) {
-                Ok(im) => {
-                    let im = std::sync::Arc::new(im);
-                    if let Ok(mut c) = self.nns_input_major.lock() {
-                        c.insert(name.to_string(), im.clone());
-                    }
-                    im
+            None => {
+                // SECURITY: the copies of all projections together stay under a byte cap (CWE-400). An MoE model
+                // has hundreds of expert projections; once the cap is reached the rest run the dense kernel on the
+                // same sparsified input (same output, no speed-up) instead of building more copies.
+                let planned = crate::neuro_gate::InputMajorQ8::planned_bytes(&self.file, name);
+                let held = self.nns_input_major_bytes.load(std::sync::atomic::Ordering::Relaxed);
+                match planned {
+                    Some(b) if held.saturating_add(b) <= crate::neuro_gate::MAX_INPUT_MAJOR_CACHE_BYTES => {}
+                    _ => return self.linear(name, x, out, state),
                 }
-                Err(_) => return self.linear(name, x, out, state),
-            },
+                match crate::neuro_gate::InputMajorQ8::build(&self.file, name) {
+                    Ok(im) => {
+                        let im = std::sync::Arc::new(im);
+                        if let Ok(mut c) = self.nns_input_major.lock() {
+                            if c.insert(name.to_string(), im.clone()).is_none() {
+                                self.nns_input_major_bytes
+                                    .fetch_add(im.bytes(), std::sync::atomic::Ordering::Relaxed);
+                            }
+                        }
+                        im
+                    }
+                    Err(_) => return self.linear(name, x, out, state),
+                }
+            }
         };
         let threads = if im.in_dim * im.out_dim >= crate::MATVEC_PARALLEL_MIN_ELEMS {
             crate::matvec_threads()
@@ -1066,6 +1118,11 @@ impl NexusEngine {
             .map_err(|r| RuntimeError::Security(r.code().to_string()))?;
         self.set_gate_profile(Some(p.gate.clone()));
         Ok(p)
+    }
+
+    /// The installed calibrated gate profile, if any (NNS-1c / NNS-6); a copy, so callers cannot change it in place.
+    pub fn gate_profile(&self) -> Option<crate::neuro_gate::GateProfile> {
+        self.nns_profile.read().unwrap_or_else(|e| e.into_inner()).as_deref().cloned()
     }
 
     /// Installs (or removes) a calibrated gate profile (NNS-1c). Takes effect in `GateMode::Profile`.
@@ -2724,6 +2781,53 @@ impl NexusEngine {
         Ok(())
     }
 
+    /// Gate and up projections of one SwiGLU FFN (an MoE expert or the shared expert, NNS-2): dense when
+    /// `sparse_in` is `None`, otherwise from the input-major copies over the kept inputs only.
+    #[allow(clippy::too_many_arguments)]
+    fn nns_gate_up(
+        &self,
+        gate_name: &str,
+        up_name: &str,
+        x: &[f32],
+        sparse_in: Option<&(Vec<f32>, Vec<u32>)>,
+        gate: &mut [f32],
+        up: &mut [f32],
+        state: &mut InferenceState,
+    ) -> Result<()> {
+        match sparse_in {
+            Some((xs, idx)) => {
+                self.linear_input_major(gate_name, xs, idx, gate, state)?;
+                self.linear_input_major(up_name, xs, idx, up, state)
+            }
+            None => {
+                self.linear(gate_name, x, gate, state)?;
+                self.linear(up_name, x, up, state)
+            }
+        }
+    }
+
+    /// Down projection of one SwiGLU FFN (NNS-2): the element-level measurement mode (`ekeep`) applies first; with
+    /// a down keep the largest intermediate elements are kept and only their rows of the input-major copy are read.
+    fn nns_down(
+        &self,
+        nns: &crate::neuro_gate::ActivationGate,
+        down_keep: Option<f32>,
+        down_name: &str,
+        swiglu: &mut [f32],
+        out: &mut [f32],
+        state: &mut InferenceState,
+    ) -> Result<()> {
+        crate::neuro_gate::apply_elements(nns, swiglu);
+        match down_keep {
+            Some(keep) => {
+                let mut active = Vec::new();
+                crate::neuro_gate::sparsify_top(swiglu, keep, Some(&mut active));
+                self.linear_input_major(down_name, swiglu, &active, out, state)
+            }
+            None => self.linear(down_name, swiglu, out, state),
+        }
+    }
+
     /// Executes TRUE sparse Top-k Mixture-of-Experts routing: ONLY evaluates
     /// `expert.{e}.{gate,up,down}_proj` for the selected `top_k` experts,
     /// skipping all inactive experts in both compute and memory access.
@@ -2761,6 +2865,18 @@ impl NexusEngine {
 
         let mut moe_accum = vec![0.0f32; hidden.len()];
 
+        // NNS-2: the same keep fractions as a dense layer (fixed `sdown` / `sffn`, or this layer's profile row). The
+        // sparsified input is computed once and shared by every selected expert and the shared expert. Block modes
+        // (`keep=` / `tau=`) stay dense-layer only: they lost too much quality there (plan section 7.1).
+        let nns = self.activation_gate();
+        let (in_keep, down_keep) = self.nns_keeps(&nns, layer.index);
+        let sparse_in = in_keep.map(|keep| {
+            let mut xs = norm_buf.to_vec();
+            let mut idx = Vec::new();
+            crate::neuro_gate::sparsify_top(&mut xs, keep, Some(&mut idx));
+            (xs, idx)
+        });
+
         // TRUE sparse execution: inactive expert weight tensors are never touched!
         for (expert_idx, weight) in selected {
             let gate_role = format!("expert.{expert_idx}.gate_proj");
@@ -2776,8 +2892,8 @@ impl NexusEngine {
             let mut up = vec![0.0f32; inter];
             let mut swiglu = vec![0.0f32; inter];
 
-            self.linear(gate_name, norm_buf, &mut gate, state)?;
-            self.linear(up_name, norm_buf, &mut up, state)?;
+            // NNS-2: under `sffn` (or a profile row with an input keep) every expert reads only the kept inputs.
+            self.nns_gate_up(gate_name, up_name, norm_buf, sparse_in.as_ref(), &mut gate, &mut up, state)?;
             self.add_bias(layer, &format!("expert.{expert_idx}.gate_bias"), &mut gate)?;
             self.add_bias(layer, &format!("expert.{expert_idx}.up_bias"), &mut up)?;
             match (arch.variant.expert_activation.as_deref(), arch.variant.expert_activation_params) {
@@ -2791,7 +2907,7 @@ impl NexusEngine {
                 }
                 _ => swiglu_elementwise(&gate, &up, &mut swiglu)?,
             }
-            self.linear(down_name, &swiglu, proj_buf, state)?;
+            self.nns_down(&nns, down_keep, down_name, &mut swiglu, proj_buf, state)?;
             self.add_bias(layer, &format!("expert.{expert_idx}.down_bias"), proj_buf)?;
 
             for (acc, &v) in moe_accum.iter_mut().zip(proj_buf.iter()) {
@@ -2807,10 +2923,9 @@ impl NexusEngine {
             let mut gate = vec![0.0f32; inter];
             let mut up = vec![0.0f32; inter];
             let mut swiglu = vec![0.0f32; inter];
-            self.linear(gate_name, norm_buf, &mut gate, state)?;
-            self.linear(up_name, norm_buf, &mut up, state)?;
+            self.nns_gate_up(gate_name, up_name, norm_buf, sparse_in.as_ref(), &mut gate, &mut up, state)?;
             swiglu_elementwise(&gate, &up, &mut swiglu)?;
-            self.linear(down_name, &swiglu, proj_buf, state)?;
+            self.nns_down(&nns, down_keep, down_name, &mut swiglu, proj_buf, state)?;
             for (acc, &v) in moe_accum.iter_mut().zip(proj_buf.iter()) {
                 *acc += v;
             }

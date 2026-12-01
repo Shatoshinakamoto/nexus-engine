@@ -5,7 +5,9 @@
 //            - a profile calibrated on the model, signed and loaded back, installs the per-layer keeps but leaves
 //              the gate OFF (NNS-D3), so logits are unchanged until the caller turns the gate on;
 //            - the same file is refused by a different model (base digest binding) and by an untrusted key;
-//            - `profile_model` restores the gate to off and returns a suggestion inside the allowed range.
+//            - `profile_model` restores the gate to off and returns a suggestion inside the allowed range;
+//            - `NEXUS_NNS_NXN=auto` loads a trusted sidecar with the model (gate still off) and a tampered sidecar
+//              only warns: the model loads without the profile.
 //          The byte-level parser tests (every byte flip, hostile tables, fuzz pass) are unit tests in `src/nxn.rs`.
 // Trust boundaries: model files and keys are created here in a per-test temporary folder.
 // Security controls exercised: CWE-345 (signature, trusted keys), base binding, NNS-D3 (no silent gate change).
@@ -90,5 +92,40 @@ fn profile_model_restores_the_gate_and_suggests_a_valid_level() {
     let base = engine.base_payload_sha256().unwrap();
     let bytes = nxn::build(base, &r.gate, r.suggestion, Some(r.ppl_off as f32), r.ppl_suggested.map(|p| p as f32), &key).unwrap();
     assert!(engine.load_nxn(&bytes, &BTreeSet::from([key.key_id()])).is_ok());
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn sidecar_autoload_installs_a_trusted_profile_and_skips_a_tampered_one() {
+    let (engine, dir) = synthetic("auto", QuantPolicy::Q8_0);
+    let key = SigningKey::load_or_create_at(&dir.join("key/ed25519.pk8")).unwrap();
+    let profile = engine.calibrate_gate(&SEQ, 0.05, 0.9).unwrap();
+    let bytes = nxn::build(engine.base_payload_sha256().unwrap(), &profile, Suggestion::Sffn { keep: 0.7 }, None, None, &key)
+        .unwrap();
+    drop(engine);
+    let (model, sidecar) = (dir.join("m.nexus"), dir.join("m.nexus.nxn"));
+    std::fs::write(&sidecar, &bytes).unwrap();
+    // Environment variables are process-wide; the other tests in this file load models from their own folders, where
+    // no sidecar exists, so at most they print a warning.
+    std::env::set_var(nxn::ENV_NXN, "auto");
+    std::env::set_var(nxn::ENV_NXN_TRUST, key.key_id());
+    let loaded = NexusEngine::load(&model, None).unwrap();
+    assert_eq!(loaded.gate_profile(), Some(profile.clone()), "trusted sidecar installed");
+    assert_eq!(loaded.activation_gate(), ActivationGate::default(), "NNS-D3: the gate stays off");
+    drop(loaded);
+    // SECURITY: one flipped byte: the model still loads, without the profile (fail safe, NNS-SR-3).
+    let mut bad = bytes.clone();
+    let n = bad.len();
+    bad[n / 2] ^= 1;
+    std::fs::write(&sidecar, &bad).unwrap();
+    let loaded = NexusEngine::load(&model, None).unwrap();
+    assert_eq!(loaded.gate_profile(), None, "tampered sidecar refused");
+    // An untrusted signer is refused too.
+    std::fs::write(&sidecar, &bytes).unwrap();
+    std::env::set_var(nxn::ENV_NXN_TRUST, "0000000000000000");
+    let loaded = NexusEngine::load(&model, None).unwrap();
+    std::env::remove_var(nxn::ENV_NXN);
+    std::env::remove_var(nxn::ENV_NXN_TRUST);
+    assert_eq!(loaded.gate_profile(), None, "untrusted signer refused");
     let _ = std::fs::remove_dir_all(dir);
 }

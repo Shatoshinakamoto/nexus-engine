@@ -451,6 +451,11 @@ pub struct InputMajorQ8 {
 /// (CWE-400). 1 << 31 elements is about 2.1 GB as Q8_0.
 pub const MAX_INPUT_MAJOR_ELEMS: usize = 1 << 31;
 
+/// Most bytes all input-major copies of one engine may hold together (NNS-2, CWE-400). Dense models stay far below
+/// it (Phi-4-mini: about 2.5 GiB for every FFN projection); MoE models with many experts reach it, and projections past
+/// the cap run the dense kernel on the sparsified input.
+pub const MAX_INPUT_MAJOR_CACHE_BYTES: usize = 6 << 30;
+
 impl InputMajorQ8 {
     /// Builds the copy from a `.nexus` tensor of any dtype (dequantised to f32, transposed, re-quantised).
     ///
@@ -498,6 +503,21 @@ impl InputMajorQ8 {
     }
 
     /// Heap bytes held by this copy.
+    /// Bytes a copy of tensor `name` would take (34 bytes per 32 weights), or `None` when no copy can be built
+    /// (missing or non-2D tensor, output size not a multiple of 32, too many elements). Reads only the tensor's shape.
+    pub fn planned_bytes(nf: &NexusFile, name: &str) -> Option<usize> {
+        let entry = nf.tensor_entry(name)?;
+        if entry.shape.len() != 2 {
+            return None;
+        }
+        let (out_dim, in_dim) = (entry.shape[0], entry.shape[1]);
+        let elems = out_dim.checked_mul(in_dim).filter(|&e| e <= MAX_INPUT_MAJOR_ELEMS)?;
+        if out_dim == 0 || in_dim == 0 || out_dim % GATE_BLOCK != 0 {
+            return None;
+        }
+        Some(elems / GATE_BLOCK * 34)
+    }
+
     pub fn bytes(&self) -> usize {
         self.data.len()
     }
