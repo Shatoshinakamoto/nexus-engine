@@ -102,7 +102,7 @@ The example apps and scripts have no dependencies (browser `fetch`, Python stand
 | `transcript <id> not recorded` warning | Run `capture.mjs` against a runtime, or remove the block |
 | A live panel says "public copy of this site" | Serve the site locally with `serve.mjs` |
 | An example says "Could not reach the runtime" | Start the runtime, and open the example from `http://127.0.0.1:<port>/` |
-| `check.mjs` reports `javascript: URL` | A page's visible text contains "JavaScript:" followed by a colon; reword it |
+| `check.mjs` reports a `javascript` URL | Visible page text has the word javascript directly followed by a colon; reword it |
 
 ## 8. Test evidence
 
