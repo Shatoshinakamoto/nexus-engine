@@ -1,0 +1,20 @@
+{"id": "OGEC6-001", "pass": true, "detail": {"status": 200, "content_type": "application/x-ndjson"}}
+{"id": "OGEC6-002", "pass": true, "detail": {"type": "start", "model": "parler-tts-tiny-v1", "sample_rate": 44100, "ai_generated": true}}
+{"id": "OGEC6-003", "pass": true, "detail": {"chunks": 6, "samples": 114176}}
+{"id": "OGEC6-004", "pass": true, "detail": {"audio_s": 2.59}}
+{"id": "OGEC6-005", "pass": true, "detail": {"first_chunk_s": 8.81, "stream_end_s": 42.99}}
+{"id": "OGEC6-006", "pass": true, "detail": {"type": "done", "media": "speech", "error": null}}
+{"id": "OGEC6-007", "pass": true, "detail": {"status": 200, "signature": "valid"}}
+{"id": "OGEC6-010", "pass": true, "detail": {"status": 403, "field": ["input"]}}
+{"id": "OGEC6-011", "pass": true, "detail": {"status": 403, "field": ["description"]}}
+{"id": "OGEC6-012", "pass": true, "detail": {"status": 400, "kw": ["input"]}}
+{"id": "OGEC6-013", "pass": true, "detail": {"status": 400, "kw": ["input"]}}
+{"id": "OGEC6-014", "pass": true, "detail": {"status": 400, "kw": ["temperature"]}}
+{"id": "OGEC6-015", "pass": true, "detail": {"status": 400, "kw": ["max_seconds"]}}
+{"id": "OGEC6-016", "pass": true, "detail": {"status": 400, "kw": ["description"]}}
+{"id": "OGEC6-020", "pass": true, "detail": {"status": 200, "sample_rate": 44100, "provenance": "marked"}}
+{"id": "OGEC6-021", "pass": true, "detail": {"speed_voice_format_status": [400, 400, 400]}}
+{"id": "OGEC6-022", "pass": true, "detail": {"status": 403}}
+{"id": "OGEC6-030", "pass": true, "detail": {"next_request_first_chunk_s": 13.1}}
+{"id": "OGEC6-031", "pass": true, "detail": {"speech_outputs_before": 2, "after": 3, "note": "the cancelled sentence stored nothing; the short one did"}}
+{"summary": "live_ogec_speech_stream", "checks": 19, "failed": 0, "findings": 0}

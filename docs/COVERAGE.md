@@ -193,6 +193,7 @@ explicitly PLANNED scopes need docs and are labeled as not yet tested.
 | `POST /v1/nexus/video/generate` | yes |
 | `POST /v1/nexus/audio/generate` | yes |
 | `POST /v1/nexus/audio/generate/stream` | yes |
+| `POST /v1/nexus/speech/generate/stream` | yes |
 | `GET /v1/nexus/realtime/contract` | yes |
 | `POST /v1/nexus/realtime/channel` | yes |
 | `GET /v1/nexus/jobs/events` | yes |

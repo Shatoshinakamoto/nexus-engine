@@ -826,3 +826,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_032648Z_runtime_e247d4f,2026-12-01T03:26:48Z,runtime,e247d4f,,cloud container,pass,972,0,6,nexus-runtime full test suite on the OGEC-4 branch
 2026-12-01_033838Z_runtime-ogec_af30849,2026-12-01T03:38:38Z,runtime-ogec,af30849,,cloud container,pass,,,,"OGEC-3 streamed text-to-music over HTTP: chunk contract, gate, provenance, disconnect, real MusicGen"
 2026-12-01_034050Z_runtime_b37e691,2026-12-01T03:40:50Z,runtime,b37e691,,cloud container,pass,976,0,6,nexus-runtime full test suite on the OGEC-3 branch
+2026-12-01_035954Z_runtime-ogec_b7a33ae,2026-12-01T03:59:54Z,runtime-ogec,b7a33ae,,cloud container,pass,,,,"OGEC-6 native streaming TTS (Parler-TTS tiny): first audio, RTF, SNR vs whole clip, Whisper-tiny WER, cancel"
+2026-12-01_041128Z_runtime-ogec_90cd6b9,2026-12-01T04:11:28Z,runtime-ogec,90cd6b9,,cloud container,pass,,,,"OGEC-6 native speech over HTTP: stream contract, gate on text and description, /v1/audio/speech in process, disconnect"

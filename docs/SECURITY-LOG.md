@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Native in-process text-to-speech (OGEC-6)
+- **Type:** hardening; accepted risk
+- **CVE / CWE / advisory:** none; CWE-400, CWE-20, CWE-502, CWE-532, CWE-116
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/ogec_tts.rs` (new), `ogec_speech.rs` (new), `server.rs` (`/v1/nexus/speech/generate/stream`, `speech_engine` state), `unx_routes.rs` (`/v1/audio/speech` falls back to the native engine), `scripts/real/fetch_models.py` / `models.lock.json` (`parler-tts-tiny`, Apache-2.0, pinned by commit and SHA-256)
+- **What changed:** speech can now be made in process (no external worker). Before the engine runs, the text and the optional voice description each pass the content gate (locked child-safety rule, fail closed; OGEC-SR-1, UNX-SEC-15). Limits are checked first: text 1..=600 characters, description at most 300, temperature 0..=2, length 1..=30 s; token counts are capped again after tokenising (CWE-20, CWE-400). Weights are safetensors read into memory through a 2 GiB cap and the config through a 1 MiB cap (CWE-502, CWE-400). One synthesis runs at a time (engine mutex); the stream channel holds at most 8 lines; a closed connection stops generation at the next chunk and stores nothing (OGEC-SR-4). Lines are built with serde_json and never contain the text (CWE-116, CWE-532). `/v1/audio/speech` on this engine serves only `wav`, voice `default` and speed 1.0, with named 400s otherwise.
+- **Accepted risk:** as for the music stream, raw PCM chunks are unmarked while streaming; the `start` line says `ai_generated` and the stored WAV carries the signed provenance mark. The voice description is free text: it can ask for a kind of voice (gender, pace, pitch, recording quality) but the engine takes no reference audio, so it cannot clone a given person's voice (UNX-SEC-18 consent rules for cloning are unchanged). Generation routes are not management routes (UNX-API-06), the same posture as the other generation routes.
+- **Why it is secure now:** the native path has the same gate, limits, mark and registry as the existing generation routes (NIST SI-10, SC-5, AU-10 for the signed output); no new dependency (candle 0.11.1 already pinned).
+- **Verification:** `ogec_tts::tests`, `ogec_speech::tests` (limits named, plan valid, missing folder refused); live run [`2026-12-01_041128Z_runtime-ogec_90cd6b9`](../HistoryTest/runs/2026-12-01_041128Z_runtime-ogec_90cd6b9/RUN.md) (19 of 19: gate refusals on text and description before audio, named 400s, signed output, disconnect stores nothing); measurement [`2026-12-01_035954Z_runtime-ogec_b7a33ae`](../HistoryTest/runs/2026-12-01_035954Z_runtime-ogec_b7a33ae/RUN.md).
+
 ## 2026-12-01 — Streamed music route (OGEC-3)
 - **Type:** hardening; accepted risk
 - **CVE / CWE / advisory:** none; CWE-400, CWE-116, CWE-532, CWE-20
