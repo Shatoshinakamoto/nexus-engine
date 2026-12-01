@@ -99,6 +99,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** input validation and fail-closed errors (NIST SI-10, ASVS V5.1), bounded resources (NIST SC-5), memory safety by construction (exclusive `&mut` state borrows), weight integrity check at load unchanged (NIST SI-7).
 - **Verification:** `crates/nexus-runtime/tests/cube_slices.rs` `slice_misuse_fails_closed` and three equivalence tests; run [`2026-11-30_223428Z_runtime-cube_088ac04`](../HistoryTest/runs/2026-11-30_223428Z_runtime-cube_088ac04/RUN.md) (80 passed, 0 failed).
 
+## 2026-12-01 — Gate profile parser (NNS-1c)
+- **Type:** hardening (new parser for an untrusted file format)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-915
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/neuro_gate.rs` (`GateProfile::from_json`), `engine.rs` (`calibrate_gate`, `set_gate_profile`)
+- **What changed:** profiles are parsed with `deny_unknown_fields`, a 1 MiB input cap, version check, at most 4096 layers, keep fractions in `0.05..=1` and no repeated layer index. Calibration caps input at 4096 tokens and range-checks `eps` and `percentile`; it restores the previous gate afterwards.
+- **Why it is secure now:** NIST SI-10 / CWE-20 (validated values), CWE-400 (size and count caps), CWE-915 (strict schema); a profile holds only numbers.
+- **Verification:** `needed_keep_and_profile_validation` (bad version, unknown key, out-of-range keep, repeated layer refused), `calibrated_profile_runs_and_off_restores_dense` (empty input and eps 0.9 refused; gate restored; off is bit-exact).
+
 ## 2026-11-30 — Input-major sparse FFN kernel and weight copies (NNS-1b)
 - **Type:** hardening (new opt-in compute path with `unsafe` SIMD, deny by default)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-125, CWE-190, CWE-362, CWE-400

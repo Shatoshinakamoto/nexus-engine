@@ -1,0 +1,14 @@
+    Finished `release` profile [optimized] target(s) in 0.22s
+     Running tests/nns_gate.rs (target/release/deps/nns_gate-663a2df8821e6937)
+
+running 1 test
+       off: ppl   19.650    66.34 ms/tok
+test real_model_calibrated_profile has been running for over 60 seconds
+  eps=0.1  : ppl   23.017  agree 0.854    61.44 ms/tok  speedup 1.080  mean keep in 0.650 down 0.621  calib 35.9s
+  eps=0.2  : ppl   39.753  agree 0.593    74.09 ms/tok  speedup 0.895  mean keep in 0.433 down 0.450  calib 33.0s
+  eps=0.3  : ppl  340.846  agree 0.302    63.81 ms/tok  speedup 1.040  mean keep in 0.292 down 0.342  calib 28.4s
+NNS_CAL [{"ms_per_token":66.33985049748745,"perplexity":19.649710658260403,"setting":"off"},{"calibration_seconds":35.854551126,"calibration_tokens":170,"input_major_bytes":333398016,"mean_down_keep":0.6208333969116211,"mean_in_keep":0.6500000953674316,"ms_per_token":61.435041964824116,"next_token_agreement":0.8542713567839196,"perplexity":23.01707503422069,"setting":"profile eps=0.1","speedup_vs_off":1.0798373106910495},{"calibration_seconds":33.002281867,"calibration_tokens":170,"input_major_bytes":333398016,"mean_down_keep":0.45000001788139343,"mean_in_keep":0.43333330750465393,"ms_per_token":74.0894930753769,"next_token_agreement":0.592964824120603,"perplexity":39.752784026726474,"setting":"profile eps=0.2","speedup_vs_off":0.8954015980375902},{"calibration_seconds":28.420138324,"calibration_tokens":170,"input_major_bytes":333398016,"mean_down_keep":0.3416667878627777,"mean_in_keep":0.2916666567325592,"ms_per_token":63.810305934673366,"next_token_agreement":0.3015075376884422,"perplexity":340.84607391791343,"setting":"profile eps=0.3","speedup_vs_off":1.0396416303881026}]
+test real_model_calibrated_profile ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 5 filtered out; finished in 158.11s
+
