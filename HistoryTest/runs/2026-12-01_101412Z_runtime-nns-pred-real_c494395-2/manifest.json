@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e99d45e874f1be586868c2f08ad4486d7fa3c854db8ad1aaf0f07ad41a4f6021",
+   "size": 1895
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "12c132088d2884c13b016e48b7f30ab2152b665456432870960675308a7a9901",
+   "size": 142
+  },
+  "logs/pred-phi4-summary.log": {
+   "sha256": "4135a61d9dd0f098bbc2e304c61e4b3175ce42d67dde5a5d9c55498e5877f3c9",
+   "size": 443
+  },
+  "results/summary.txt": {
+   "sha256": "4d5f6042450fdba7e75c724f55f894641452e897a3fc9a6d7263991061b9375e",
+   "size": 278
+  }
+ },
+ "previous": {
+  "manifest_sha256": "29afd6454553cc6c70ac5841443b1fa77401a08c4f00119557f08e1b76010033",
+  "run_id": "2026-12-01_101500Z_runtime-nns-moe-pc_babcc61"
+ },
+ "run": {
+  "area": "runtime-nns-pred-real",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "collected_utc": "2026-12-01T10:14:12Z",
+  "commit": "c4943953e159379e8aa30e096e41e7856bf3eb67",
+  "count_unit": "",
+  "date_utc": "2026-12-01T10:14:12Z",
+  "dirty": true,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_101412Z_runtime-nns-pred-real_c494395-2",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NNS-5 predictor",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-5 gate-guided neurons (pred) on Phi-4-mini",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

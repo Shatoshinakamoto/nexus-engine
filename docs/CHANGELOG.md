@@ -30,6 +30,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - [`2026-12-01_102451Z_desktop-e2e_aa089f2`](../HistoryTest/runs/2026-12-01_102451Z_desktop-e2e_aa089f2/RUN.md): real-window click-through, 14 of 14 (Linux, Qwen2.5 0.5B Q8_0, MusicGen small, Parler-TTS tiny). Earlier run [`2026-12-01_102438Z_desktop-e2e_f03d9a0`](../HistoryTest/runs/2026-12-01_102438Z_desktop-e2e_f03d9a0/RUN.md) failed 2 of 14 (disk floor, a test waiting for an invisible label) after a first run found two UI bugs, fixed here.
 - [`2026-12-01_100007Z_claude-ui_f03d9a0`](../HistoryTest/runs/2026-12-01_100007Z_claude-ui_f03d9a0/RUN.md): UI 217 of 217, i18n and build. [`2026-12-01_100824Z_claude-rust_f03d9a0`](../HistoryTest/runs/2026-12-01_100824Z_claude-rust_f03d9a0/RUN.md): shell core 184 of 184. [`2026-12-01_100210Z_runtime_f03d9a0`](../HistoryTest/runs/2026-12-01_100210Z_runtime_f03d9a0/RUN.md): runtime task registry, task routes over HTTP, nexus-ollama big_model 11 of 11.
 
+## 2026-12-01 - Predicted-neuron FFN modes (NNS-5)
+
+### Added
+- Gate modes `pred=<keep>` (the gate projection ranks FFN neurons; only the top neurons' `up_proj` rows and
+  `down_proj` columns run) and `lpred=<keep>` (research: a training-free rank-64 predictor picks them), new module
+  `crates/nexus-runtime/src/neuro_predictor.rs`. Off by default; dense FFN layers only. The desktop Speed tab offers
+  `pred`.
+
+### Evidence
+- Phi-4-mini: `pred=0.75` +4.2 % perplexity and 8.5 % faster, against +7.3 % and 10.5 % for `sffn=0.75`; Qwen2.5 0.5B:
+  no better than `sffn`; `lpred` much worse (negative). Plan section 7.11;
+  [`2026-12-01_101412Z_runtime-nns-pred-real_c494395-2`](../HistoryTest/runs/2026-12-01_101412Z_runtime-nns-pred-real_c494395-2/RUN.md).
+
+
+## 2026-12-01 - Desktop click-through of mid-prompt injection (MPI-12)
+
+### Added
+- `claude-rust/core/examples/headless_bridge.rs`: test harness that runs the real desktop app core without a window and serves its one window command on loopback (INSECURE — DEV ONLY, throwaway data folder).
+- `claude-ui/tests/mpi-desktop-click.mjs`: drives the built UI against that harness and clicks **Add to answer** mid-reply ([run](../HistoryTest/runs/2026-12-01_103228Z_claude-ui-mpi-click_417301d/RUN.md)).
+
+### Fixed
+- The desktop shell never confirmed a live (native) injection: it waited for a `nexus_injected` line that only the proxy's restart mode sends. It now announces injections listed in the last line's `nexus_injections_applied`, once each, at most 64 per stream ([shell tests](../HistoryTest/runs/2026-12-01_103101Z_claude-rust_417301d/RUN.md)).
+
 ## 2026-12-01 - Differential privacy for training (NT-06)
 
 ### Added
@@ -41,6 +64,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 - Roadmap: NT-01, NT-03, NT-06 and NT-07 status brought up to date.
+
+## 2026-12-01 - Rubik's Cube runtime: image blocks through layer slices (RCR-3 part 2)
+
+### Added
+- `NexusEngine::embeddings_block_layers` (one layer range of an embedding block, such as an image's soft tokens) and `finish_embeddings_block` (logits after the last range). Consecutive ranges equal one `forward_embeddings_block`, causal or bidirectional; `forward_embeddings_block` now runs through them. Evidence: [`2026-12-01_102740Z_runtime-cube_3eebedb`](../HistoryTest/runs/2026-12-01_102740Z_runtime-cube_3eebedb/RUN.md) (1028 passed, 0 failed).
+
+### Changed
+- Rubik's Cube docs: expert-major MoE batching is measured in RAM only; on a model far larger than RAM, batched prefill was slower in the native-runtime thread's 671B run (profile pending).
+
 ## 2026-12-01 - `nexus-stuns`: NEXUS STUN server, rendezvous directory, signed server list (SWM-2)
 
 ### Added

@@ -1,0 +1,90 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ab8c269a4175e9a42bf1ba816d2835ccc1aaac13a19c5190a084dab2c265b63b",
+   "size": 2846
+  },
+  "artifacts/01-home.png": {
+   "sha256": "718423e3a075e8e47fb96e7328f62b1456b3cd042be89b666faa20d2e1f4a343",
+   "size": 191399
+  },
+  "artifacts/02-chat.png": {
+   "sha256": "1ee03864e97ec85b2a1d76384b63385375c380ee7f43b1bfc09e2801434cd133",
+   "size": 222517
+  },
+  "artifacts/03-streaming.png": {
+   "sha256": "00b036d524e653012c41d5c7ad191c7dfc40584d8fb0ea2a29089784ca968dbb",
+   "size": 223341
+  },
+  "artifacts/04-after.png": {
+   "sha256": "bff83e0cae1261ba17f21116d54f7e360b4b4df25c75d00d46045d726b9d7777",
+   "size": 218094
+  },
+  "command.txt": {
+   "sha256": "dfd3328d56badfb119ee30a289b9af17504ee7a519263e2bc03fbea17d6bccd7",
+   "size": 191
+  },
+  "environment.md": {
+   "sha256": "0a6ec177e050f14171ae43eb17777ca2124a1d1fd0ca5ba07508a4abf153a50b",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "fa7916902a11c844e454e9012c67f6506c2a0259ffb3011b5e7a7172886ec6e7",
+   "size": 783
+  },
+  "results/checks.json": {
+   "sha256": "99f8b204ba6d162f4a8ca6564a0294981a3bfe2795485878dea5fc6b3d413163",
+   "size": 1255
+  },
+  "results/events.json": {
+   "sha256": "afed6de05a5467d6498a8e732455143ef3393a2c3d0f75a9641b45b2891c8e22",
+   "size": 1478
+  },
+  "results/report.json": {
+   "sha256": "1a22e563809f1541c379d3f0f8e626b8465a3aa5b508526776a7394639c3c113",
+   "size": 2828
+  },
+  "results/summary.txt": {
+   "sha256": "78bd33db4d856b823d1e995dec1f59f8333b41ac51967d754dd75aa7a2020510",
+   "size": 300
+  }
+ },
+ "previous": {
+  "manifest_sha256": "23fa3b1e72dbe0981fea6104e955818dcf714da988d86d1be2c0076e55251e22",
+  "run_id": "2026-12-01_103101Z_claude-rust_417301d"
+ },
+ "run": {
+  "area": "claude-ui-mpi-click",
+  "branch_or_pr": "claude/project-thread-i2euww",
+  "collected_utc": "",
+  "commit": "417301d32f1f2ad1dae011e13f63db9c9a38f04d",
+  "count_unit": "",
+  "date_utc": "2026-12-01T10:32:28Z",
+  "dirty": false,
+  "duration_s": 60.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_103228Z_claude-ui-mpi-click_417301d",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "hostname": 1
+   }
+  },
+  "requested_by": "Mid-prompt injection thread, MPI-12",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop click-through of mid-prompt injection (MPI-12), cloud",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

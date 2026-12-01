@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0df4447b08582445556ef45237e71900e620e73feeb467fac263a663c142088b",
+   "size": 2007
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "9959542abef26b28fafd1f62e53e382157d21115f63a2fb39b05504fc85e962a",
+   "size": 130
+  },
+  "logs/nns5-test.log": {
+   "sha256": "081ebf8d541250d7ed11cffbe78426321f8925a5191ca73d05c52a7116f3b67c",
+   "size": 113935
+  },
+  "results/summary.txt": {
+   "sha256": "2f0250421a65c7b0840efbfef6112b9f0365fde64a50f42192b21500696cd2f8",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "29afd6454553cc6c70ac5841443b1fa77401a08c4f00119557f08e1b76010033",
+  "run_id": "2026-12-01_101500Z_runtime-nns-moe-pc_babcc61"
+ },
+ "run": {
+  "area": "runtime-nns",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "collected_utc": "2026-12-01T10:17:59Z",
+  "commit": "c4943953e159379e8aa30e096e41e7856bf3eb67",
+  "count_unit": "",
+  "date_utc": "2026-12-01T10:17:59Z",
+  "dirty": true,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_101759Z_runtime-nns_c494395",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1099,
+  "record": "imported",
+  "redactions": {
+   "logs/nns5-test.log": {
+    "secret": 33
+   }
+  },
+  "requested_by": "NNS-5 predictor",
+  "shortened_logs": [],
+  "skipped": 7,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-5 predicted-neuron modes: runtime lib, NNS, integration and claude-ui tests",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

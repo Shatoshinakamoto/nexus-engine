@@ -72,6 +72,9 @@ response. The final line carries `nexus_inject_mode: "restart"` and `nexus_injec
 
 **Desktop (`MPI-12`).** `claude-rust/core/src/chat.rs`: `chat.start` accepts `inject: true`; the shell stores the
 proxy id per stream and emits `inject-ready` / `injected`; `chat.inject {streamId, content}` posts the user turn.
+In native mode the runtime lists applied injections only on its last line (`nexus_injections_applied`), so the shell
+announces each one not yet announced there (at most 64 per stream); restart mode announces them with its
+`nexus_injected` lines, and each injection is announced once.
 `claude-ui`: `lib/chat.ts` `injectMessage` closes the current reply, records your message as a user turn and streams
 the rest into a new assistant turn; `views/Chat.tsx` shows the mode badge and **Add to answer**.
 
@@ -132,6 +135,14 @@ curl http://127.0.0.1:11435/api/nexus/sessions/<proxy id>/inject -d '{"content":
 Desktop: send a message, and while the reply is still streaming type another message and press **Add to answer**
 (or Enter). The badge says **Adds live** (native) or **Adds by restarting the reply** (restart).
 
+Cloud click-through (test only, no Tauri window): start `nexus-runtime serve` (11436) and `nexus-proxy --runtime-url
+http://127.0.0.1:11436` (11435), then
+
+```bash
+cd claude-rust && cargo run --example headless_bridge -- "$(mktemp -d)" 11500   # INSECURE — DEV ONLY: throwaway folder
+cd claude-ui && npm run build && node tests/mpi-desktop-click.mjs --bridge 11500 --model <model name> --out <dir>
+```
+
 Music or speech, with edits:
 
 ```bash
@@ -162,7 +173,12 @@ No other new dependency.
 - Tool-enabled streams (`MPI-4`) take injections, but the tool turn is buffered: the client gets the session id first and the reply (or the tool calls) at the end. Injected text is read while the model writes, and the tool calls are parsed from the whole turn.
 - Restart mode re-sends the conversation; cost depends on the upstream's prompt cache. Ollama's final `eval_count`
   covers only the last segment.
-- In the desktop, tokens already in flight when you press **Add to answer** may appear in the new reply turn.
+- In the desktop, text the model wrote before it read your message can appear at the start of the new reply turn:
+  the runtime's output safety gate (`media_stream_gate.rs`) holds back up to about 256 bytes until they are checked,
+  so the turn split is at your click, not at the exact token (seen in the cloud click-through).
+- The desktop click-through ran in the cloud against the real app core through a headless test harness
+  (`claude-rust/core/examples/headless_bridge.rs`), not inside the Tauri window; a run in the real window on the
+  owner's PC is still open.
 - The Neuro-Synaptic gate does not act on Mamba blocks, so gated injection on a pure Mamba model is the ungated result. Since NNS-2 the gate also acts inside MoE experts, and injection with it (and with the NNS-3 adaptive expert count) still equals a longer prompt.
 - Real-model checks for DeepSeek-V2-Lite and a pure Mamba model are still open (`MPI-2`).
 - Media edits are adapted, not native: a music prompt switch mixes conditionings for the frames in flight (the
@@ -186,6 +202,7 @@ No other new dependency.
 | `404 session_not_found` | The stream already ended, or the id is wrong. |
 | `this model's chat format has no user-turn injection` | Free-text template; use `"as": "text"`. |
 | Desktop shows no **Add to answer** | Demo replies, or the proxy/upstream did not open the stream for injection. |
+| Click-through harness: replies stop after about 32 tokens | The runtime's `default_max_tokens`; raise it with `POST /v1/nexus/runtime/config {"default_max_tokens":400}` so there is time to click. |
 
 ## 8. Test evidence
 
@@ -197,5 +214,6 @@ No other new dependency.
 - Real models with the gate off and on (`MPI-2`, `MPI-6`): [gate off](../../HistoryTest/runs/2026-12-01_023321Z_runtime-mpi-real-gate_505e0da/RUN.md), [`sffn=0.6`](../../HistoryTest/runs/2026-12-01_023342Z_runtime-mpi-real-gate_505e0da/RUN.md): Qwen 2.5 0.5B, Granite 4.0 H 350M, Gemma 3 270M answer DONE and equal the longer prompt (pass). Set `NEXUS_REAL_INJECT_GATE` to a gate setting to repeat it.
 - After NNS-2 / NNS-3 (gate in MoE experts, adaptive expert count): [`2026-12-01_093636Z_runtime-mpi-families_d168672`](../../HistoryTest/runs/2026-12-01_093636Z_runtime-mpi-families_d168672/RUN.md) (40 comparisons equal, pass).
 - Tools (`MPI-4`): [`2026-12-01_093858Z_runtime-mpi-tools_6e833a9`](../../HistoryTest/runs/2026-12-01_093858Z_runtime-mpi-tools_6e833a9/RUN.md) (5 passed).
+- Desktop click-through (`MPI-12`), cloud: [`2026-12-01_103228Z_claude-ui-mpi-click_417301d`](../../HistoryTest/runs/2026-12-01_103228Z_claude-ui-mpi-click_417301d/RUN.md): the real UI, app core, proxy and native runtime with Qwen 2.5 0.5B; 12 of 12 checks, the model answers BANANA after **Add to answer** (pass). Shell after the announcement fix: [`2026-12-01_103101Z_claude-rust_417301d`](../../HistoryTest/runs/2026-12-01_103101Z_claude-rust_417301d/RUN.md) (172 passed).
 - Media edits (`MPI-7..9`) on real SD-Turbo, MusicGen small and Parler-TTS tiny: [`2026-12-01_100319Z_runtime-mpi-media_2620250`](../../HistoryTest/runs/2026-12-01_100319Z_runtime-mpi-media_2620250/RUN.md) (4 passed; the run folder holds the three SD-Turbo pictures).
 - Picture injection (`MPI-3`): [`2026-12-01_101545Z_runtime-mpi-image_74f67ae`](../../HistoryTest/runs/2026-12-01_101545Z_runtime-mpi-image_74f67ae/RUN.md) (synthetic equality, refusals, real Gemma 3 4B answers "Red"; pass).

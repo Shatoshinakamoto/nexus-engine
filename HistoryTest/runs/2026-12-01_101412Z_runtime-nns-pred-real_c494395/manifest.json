@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "eddcf2eef36ae17b085edf2af7a9a76a4739a52a82612747ff8661da119ab212",
+   "size": 1968
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "0d718bc11a4183227b3ecec2d161508fc33572fcddf074c371c67b91c0ee8603",
+   "size": 140
+  },
+  "logs/pred2-qwen05.log": {
+   "sha256": "b19c3025eea2aa3d04a1ad8bb39744657ecccb3b2ac15fdc8ae2a5efccfa6f20",
+   "size": 2760
+  },
+  "results/summary.txt": {
+   "sha256": "8e73ab2b3ea12640179e38d0eb3cf209644f3766565bceb45383af0c6c0b3072",
+   "size": 276
+  }
+ },
+ "previous": {
+  "manifest_sha256": "29afd6454553cc6c70ac5841443b1fa77401a08c4f00119557f08e1b76010033",
+  "run_id": "2026-12-01_101500Z_runtime-nns-moe-pc_babcc61"
+ },
+ "run": {
+  "area": "runtime-nns-pred-real",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "collected_utc": "2026-12-01T10:14:12Z",
+  "commit": "c4943953e159379e8aa30e096e41e7856bf3eb67",
+  "count_unit": "",
+  "date_utc": "2026-12-01T10:14:12Z",
+  "dirty": true,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_101412Z_runtime-nns-pred-real_c494395",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NNS-5 predictor",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-5 gate-guided neurons (pred) on Qwen2.5 0.5B",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

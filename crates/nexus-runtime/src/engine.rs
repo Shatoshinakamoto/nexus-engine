@@ -544,6 +544,11 @@ pub struct NexusEngine {
     nns_expert_mass: std::sync::RwLock<Option<f32>>,
     /// Bytes held by `nns_input_major`, kept under [`crate::neuro_gate::MAX_INPUT_MAJOR_CACHE_BYTES`] (NNS-2).
     nns_input_major_bytes: std::sync::atomic::AtomicUsize,
+    /// NNS-5 low-rank FFN predictors, built per dense layer on first use of the `pred=<keep>` gate. `None` marks a
+    /// layer that cannot use one (not Q8_0, cap reached, odd shape), so the build is not retried every token.
+    nns_predictors: std::sync::Mutex<HashMap<usize, Option<std::sync::Arc<crate::neuro_predictor::FfnPredictor>>>>,
+    /// Bytes held by `nns_predictors`, kept under [`crate::neuro_predictor::MAX_PREDICTOR_CACHE_BYTES`] (CWE-400).
+    nns_predictor_bytes: std::sync::atomic::AtomicUsize,
     /// Calibrated per-layer keep fractions used by `GateMode::Profile` (`NNS-1c`).
     nns_profile: std::sync::RwLock<Option<std::sync::Arc<crate::neuro_gate::GateProfile>>>,
     /// Samples collected during `calibrate_gate`: layer index -> (FFN input keeps, intermediate keeps).
@@ -926,6 +931,8 @@ impl NexusEngine {
             nns_gate: std::sync::RwLock::new(crate::neuro_gate::ActivationGate::from_env()),
             nns_input_major: std::sync::Mutex::new(HashMap::new()),
             nns_input_major_bytes: std::sync::atomic::AtomicUsize::new(0),
+            nns_predictors: std::sync::Mutex::new(HashMap::new()),
+            nns_predictor_bytes: std::sync::atomic::AtomicUsize::new(0),
             nns_expert_mass: std::sync::RwLock::new(crate::neuro_gate::expert_mass_from_env()),
             nns_profile: std::sync::RwLock::new(None),
             nns_calib: std::sync::Mutex::new(HashMap::new()),
@@ -1855,6 +1862,82 @@ impl NexusEngine {
                 l.index, l.kind
             )));
         }
+        let mut hidden: Vec<Vec<f32>> = embeds.to_vec();
+        self.embeddings_block_layers(&mut hidden, start_pos, state, bidirectional, 0..manifest.layers.len())?;
+        state.tokens_processed += n;
+        Ok(hidden)
+    }
+
+    /// Layer-range form of the embedding-block pass (RCR-3 part 2): runs the residual streams `hidden` of one block
+    /// (one per position `start_pos..start_pos + hidden.len()`) through layers `layers` only, appending to `state`'s
+    /// KV caches for those layers. An image's soft tokens can therefore enter a Rubik's Cube slice lattice: running
+    /// `0..L` as consecutive ranges is bit-identical to one whole [`Self::forward_embeddings_block`], because each
+    /// layer reads only `hidden` and its own KV cache. Bidirectional attention stays inside each layer (all keys of
+    /// the block are appended before any query of that layer attends).
+    ///
+    /// Call [`Self::finish_embeddings_block`] after the last range for the logits.
+    ///
+    /// # Arguments
+    /// * `hidden` - the block's residual streams, each `hidden_size` wide and finite (image features as given, no
+    ///   `embed_scale`); updated in place.
+    /// * `start_pos` - position of the first vector; the same for every range of one block.
+    /// * `layers` - non-empty half-open range inside `0..L`; ranges must be applied in order, each once.
+    ///
+    /// # Security
+    /// Range, block size, widths, finiteness, positions and state shape are checked before any weight is read
+    /// (`CWE-125`, `CWE-20`, `CWE-400`); layers other than dense attention inside the range are refused by name
+    /// (`CWE-754`). Like the token slice API, the caller must not repeat or skip a range (the KV cache is appended).
+    pub fn embeddings_block_layers(
+        &self,
+        hidden: &mut [Vec<f32>],
+        start_pos: usize,
+        state: &mut InferenceState,
+        bidirectional: bool,
+        layers: std::ops::Range<usize>,
+    ) -> Result<()> {
+        let manifest = self.file.manifest();
+        let arch = &manifest.architecture;
+        let hs = arch.hidden_size;
+        let n = hidden.len();
+        // SECURITY: validate every coordinate and buffer before indexing or reading weights (CWE-125, CWE-20).
+        if layers.start >= layers.end || layers.end > manifest.layers.len() {
+            return Err(RuntimeError::InvalidInput(format!(
+                "layer range {}..{} is empty or outside 0..{}",
+                layers.start,
+                layers.end,
+                manifest.layers.len()
+            )));
+        }
+        if n == 0 || n > MAX_EMBED_BLOCK {
+            return Err(RuntimeError::InvalidInput("embedding block must hold 1..=4096 vectors".into()));
+        }
+        if hidden.iter().any(|e| e.len() != hs || e.iter().any(|v| !v.is_finite())) {
+            return Err(RuntimeError::InvalidInput(
+                "every embedding must be finite and as wide as the model".into(),
+            ));
+        }
+        let end = start_pos
+            .checked_add(n)
+            .filter(|&e| e <= arch.max_seq_len)
+            .ok_or_else(|| RuntimeError::InvalidInput("embedding block runs past max_seq_len".into()))?;
+        self.check_rope_limit(end - 1)?;
+        if state.kv_caches.len() != manifest.layers.len() {
+            return Err(RuntimeError::InvalidInput(
+                "InferenceState layer count does not match model manifest".into(),
+            ));
+        }
+        if let Some(l) = manifest
+            .layers
+            .iter()
+            .skip(layers.start)
+            .take(layers.end - layers.start)
+            .find(|l| l.kind != LayerKind::AttentionMlp)
+        {
+            return Err(RuntimeError::InvalidInput(format!(
+                "embedding input is implemented for dense attention layers only (layer {} is {:?})",
+                l.index, l.kind
+            )));
+        }
         // Batched projection when no GPU tensor is selected; otherwise one `linear` per row (same arithmetic).
         let lin_many = |name: &str, xs: &[Vec<f32>], state: &mut InferenceState| -> Result<Vec<Vec<f32>>> {
             if self.gpu_q8.as_ref().is_some_and(|g| g.matches(name)) {
@@ -1877,13 +1960,18 @@ impl NexusEngine {
             Ok(outs)
         };
         let rs = arch.variant.residual_scale.unwrap_or(1.0);
-        let mut hidden: Vec<Vec<f32>> = embeds.to_vec();
         let mut scratch = vec![0.0f32; hs];
-        for (layer_pos, layer) in manifest.layers.iter().enumerate() {
+        for (layer_pos, layer) in manifest
+            .layers
+            .iter()
+            .enumerate()
+            .skip(layers.start)
+            .take(layers.end - layers.start)
+        {
             // --- attention ---
             let attn_norm = self.get_norm(require_role(layer, "attn_norm")?)?;
             let mut norms = Vec::with_capacity(n);
-            for h in &hidden {
+            for h in hidden.iter() {
                 let mut nb = vec![0.0f32; hs];
                 rmsnorm(h, attn_norm, arch.rms_norm_eps, &mut nb)?;
                 norms.push(nb);
@@ -1923,7 +2011,7 @@ impl NexusEngine {
             // --- dense MLP ---
             let ffn_norm = self.get_norm(require_role(layer, "ffn_norm")?)?;
             let mut norms = Vec::with_capacity(n);
-            for h in &hidden {
+            for h in hidden.iter() {
                 let mut nb = vec![0.0f32; hs];
                 rmsnorm(h, ffn_norm, arch.rms_norm_eps, &mut nb)?;
                 norms.push(nb);
@@ -1959,8 +2047,24 @@ impl NexusEngine {
                 hidden.iter_mut().flatten().for_each(|h| *h *= scale[0]);
             }
         }
-        state.tokens_processed += n;
-        Ok(hidden)
+        Ok(())
+    }
+
+    /// Ends an embedding block run through [`Self::embeddings_block_layers`] (RCR-3 part 2): counts the block's
+    /// positions on `state` and returns the logits after its last vector, exactly as the tail of
+    /// [`Self::forward_embeddings_block`].
+    ///
+    /// # Security
+    /// An empty block or a vector of the wrong width is refused (`CWE-20`, `CWE-125`).
+    pub fn finish_embeddings_block(&self, hidden: &[Vec<f32>], state: &mut InferenceState) -> Result<Vec<f32>> {
+        let hs = self.file.manifest().architecture.hidden_size;
+        let last = hidden
+            .last()
+            .filter(|h| h.len() == hs)
+            .ok_or_else(|| RuntimeError::InvalidInput("empty embedding block".into()))?;
+        let logits = self.logits_from_hidden(last, state)?;
+        state.tokens_processed += hidden.len();
+        Ok(logits)
     }
 
     /// Final RMSNorm, LM head, logit scale and soft-cap for one hidden state (the tail of `forward_token`).
@@ -2966,6 +3070,24 @@ impl NexusEngine {
             let k = self.needed_keep_output(gate_name, norm_buf, eps)?;
             self.nns_calib_record(layer.index, true, k);
         }
+        // NNS-5 `pred`: a low-rank predictor picks the neurons; only their gate/up rows and down columns run.
+        let predict = match nns.mode {
+            crate::neuro_gate::GateMode::Predict(k) => Some((k, false)),
+            crate::neuro_gate::GateMode::LowRankPredict(k) => Some((k, true)),
+            _ => None,
+        };
+        if let Some((keep, low_rank)) = predict {
+            let gelu = arch.variant.ffn_activation.as_deref() == Some("gelu_tanh");
+            if self.nns_predicted_ffn(layer, norm_buf, keep, gelu, low_rank, proj_buf, state)? {
+                self.add_bias(layer, "down_bias", proj_buf)?;
+                self.apply_post_norm(layer, "post_ffn_norm", proj_buf, norm_buf)?;
+                let rs = arch.variant.residual_scale.unwrap_or(1.0);
+                for (h, &p) in hidden.iter_mut().zip(proj_buf.iter()) {
+                    *h += rs * p;
+                }
+                return Ok(());
+            }
+        }
         // NNS-1b `sffn`: sparsify the normalised input and run gate/up from input-major copies that read only the
         // rows of the kept inputs. Every other mode runs the dense projections unchanged.
         if let Some(keep) = in_keep {
@@ -3034,6 +3156,155 @@ impl NexusEngine {
             *h += rs * p;
         }
         Ok(())
+    }
+
+    /// NNS-5: the predicted-neuron FFN of one dense layer. Ranks the neurons by the exact `gate_proj` activation
+    /// (`low_rank == false`, `pred`) or by the layer's low-rank predictor (`lpred`), computes the selected rows of
+    /// `up_proj` (and of `gate_proj` for `lpred`) exactly, and runs `down_proj` over those neurons only.
+    /// Writes the FFN output (before `down_bias`) into `out` and returns `true`; returns `false` without touching
+    /// `out` when the layer cannot use the predictor (projection not Q8_0, on the GPU, an adapter is active, odd
+    /// shape, or the predictor cache is full), so the caller runs the dense path.
+    ///
+    /// # Security
+    /// Predictors are built from the verified, loaded weights with checked sizes under a byte cap (CWE-190,
+    /// CWE-400); row indices come from `select_top` over the layer's own width and are re-checked by the row kernel
+    /// (CWE-125).
+    fn nns_predicted_ffn(
+        &self,
+        layer: &LayerDescriptor,
+        x: &[f32],
+        keep: f32,
+        gelu: bool,
+        low_rank: bool,
+        out: &mut [f32],
+        state: &mut InferenceState,
+    ) -> Result<bool> {
+        let (Some(gate_name), Some(up_name), Some(down_name)) =
+            (layer.tensors.get("gate_proj"), layer.tensors.get("up_proj"), layer.tensors.get("down_proj"))
+        else {
+            return Ok(false);
+        };
+        if state.adapter.is_some()
+            || self.gpu_q8.as_ref().is_some_and(|g| g.matches(gate_name) || g.matches(up_name))
+        {
+            return Ok(false);
+        }
+        let (Some(ge), Some(ue)) = (self.file.tensor_entry(gate_name), self.file.tensor_entry(up_name)) else {
+            return Ok(false);
+        };
+        if ge.dtype != NexusTensorDtype::Q8_0
+            || ue.dtype != NexusTensorDtype::Q8_0
+            || ge.shape.len() != 2
+            || ge.shape != ue.shape
+            || ge.shape[1] != x.len()
+            || ge.shape[1] % 32 != 0
+        {
+            return Ok(false);
+        }
+        let (inter, hidden) = (ge.shape[0], ge.shape[1]);
+        let mut gv;
+        let idx;
+        if low_rank {
+            let Some(pred) = self.nns_predictor(layer.index, gate_name, up_name, inter, hidden) else {
+                return Ok(false);
+            };
+            let scores = pred.scores(x, gelu)?;
+            idx = crate::neuro_predictor::select_top(&scores, keep);
+            gv = vec![0.0f32; idx.len()];
+            let threads =
+                if idx.len() * hidden >= crate::MATVEC_PARALLEL_MIN_ELEMS { crate::matvec_threads() } else { 1 };
+            crate::neuro_predictor::rows_q8_0(self.file.tensor_bytes(ge)?, inter, hidden, &idx, x, &mut gv, threads)?;
+            state.cpu_matvecs = state.cpu_matvecs.saturating_add(1);
+        } else {
+            // Gate-guided (CATS-style): the exact gate output, before any bias, ranks the neurons by |act(g)|.
+            let mut full = vec![0.0f32; inter];
+            self.linear(gate_name, x, &mut full, state)?;
+            let scores: Vec<f32> = full
+                .iter()
+                .map(|&a| {
+                    let v = if gelu {
+                        0.5 * a * (1.0 + (0.797_884_6 * (a + 0.044_715 * a * a * a)).tanh())
+                    } else {
+                        a / (1.0 + (-a).exp())
+                    };
+                    if v.is_finite() { v.abs() } else { 0.0 }
+                })
+                .collect();
+            idx = crate::neuro_predictor::select_top(&scores, keep);
+            gv = idx.iter().map(|&i| full[i as usize]).collect();
+        }
+        let threads = if idx.len() * hidden >= crate::MATVEC_PARALLEL_MIN_ELEMS { crate::matvec_threads() } else { 1 };
+        let mut uv = vec![0.0f32; idx.len()];
+        crate::neuro_predictor::rows_q8_0(self.file.tensor_bytes(ue)?, inter, hidden, &idx, x, &mut uv, threads)?;
+        state.cpu_matvecs = state.cpu_matvecs.saturating_add(1);
+        // Scatter into full-width vectors so biases (Granite Code) and the activation use the dense helpers.
+        let mut gate = vec![0.0f32; inter];
+        let mut up = vec![0.0f32; inter];
+        for ((&i, &g), &u) in idx.iter().zip(&gv).zip(&uv) {
+            gate[i as usize] = g;
+            up[i as usize] = u;
+        }
+        self.add_bias(layer, "gate_bias", &mut gate)?;
+        self.add_bias(layer, "up_bias", &mut up)?;
+        let mut act = vec![0.0f32; inter];
+        if gelu {
+            geglu_elementwise(&gate, &up, &mut act)?;
+        } else {
+            swiglu_elementwise(&gate, &up, &mut act)?;
+        }
+        // Neurons that were not computed contribute nothing (a bias alone could make them non-zero).
+        let mut sparse = vec![0.0f32; inter];
+        for &i in &idx {
+            sparse[i as usize] = act[i as usize];
+        }
+        self.linear_input_major(down_name, &sparse, &idx, out, state)?;
+        Ok(true)
+    }
+
+    /// The NNS-5 predictor of one dense layer, built on first use and cached; `None` when it cannot be built or the
+    /// cache cap is reached (the result is remembered so the build is not retried).
+    fn nns_predictor(
+        &self,
+        index: usize,
+        gate_name: &str,
+        up_name: &str,
+        inter: usize,
+        hidden: usize,
+    ) -> Option<std::sync::Arc<crate::neuro_predictor::FfnPredictor>> {
+        use std::sync::atomic::Ordering;
+        if let Some(hit) = self.nns_predictors.lock().ok()?.get(&index) {
+            return hit.clone();
+        }
+        let r = crate::neuro_predictor::PRED_RANK;
+        // SECURITY: planned size checked against the cap before decoding anything (CWE-400, CWE-190).
+        let planned = inter.checked_add(hidden)?.checked_mul(r)?.checked_mul(8)?;
+        let held = self.nns_predictor_bytes.load(Ordering::Relaxed);
+        let built = if held.saturating_add(planned) <= crate::neuro_predictor::MAX_PREDICTOR_CACHE_BYTES {
+            let g = self.file.read_tensor_f32(gate_name).ok();
+            let u = self.file.read_tensor_f32(up_name).ok();
+            match (g, u) {
+                (Some(g), Some(u)) => crate::neuro_predictor::FfnPredictor::build(
+                    &g,
+                    &u,
+                    inter,
+                    hidden,
+                    0x4E4E_535F_0005_0000 ^ index as u64,
+                )
+                .ok()
+                .map(std::sync::Arc::new),
+                _ => None,
+            }
+        } else {
+            None
+        };
+        let mut cache = self.nns_predictors.lock().ok()?;
+        let entry = cache.entry(index).or_insert_with(|| {
+            if let Some(p) = &built {
+                self.nns_predictor_bytes.fetch_add(p.bytes(), Ordering::Relaxed);
+            }
+            built.clone()
+        });
+        entry.clone()
     }
 
     /// Gate and up projections of one SwiGLU FFN (an MoE expert or the shared expert, NNS-2): dense when
