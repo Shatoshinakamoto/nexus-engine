@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Barge-in: speech engine stops before its next step (OGEC-5)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-362, CWE-200
+- **Severity:** not scored; KEV no
+- **Affected:** `ogec_tts.rs` (`set_cancel_flag`, checks before each decoder step and codec decode), `ogec_speech.rs` (stream-closed watcher, `run_engine` cancel argument), new `ogec_barge.rs` (`PlaybackQueue`), `speech_vad.rs` (`StreamingVad`), `examples/ogec_barge_in.rs`
+- **What changed:** a client that closes a speech stream, or a barge-in, now frees the engine before its next decoder step (before: at the next chunk, up to about 1.5 s of extra work). The playback queue is capped and refuses audio after a barge-in. The live VAD keeps bounded state (one frame plus 3 s of energies) and stores no audio.
+- **Why it is secure now:** less wasted work per abandoned request, so a client opening and closing streams holds the single engine for less time (NIST SC-5, CWE-400). The flag is an `AtomicBool` with release / acquire ordering and each run installs its own value, so a stale cancel never stops another request (CWE-362).
+- **Verification:** unit tests `ogec_barge::tests`, `speech_vad::tests::streaming_detector_finds_speech_start_and_end_in_20ms_pieces`; barge-in runs [`191527Z`](../HistoryTest/runs/2026-12-01_191527Z_runtime-ogec_efb6a81/RUN.md), [`191646Z`](../HistoryTest/runs/2026-12-01_191646Z_runtime-ogec_efb6a81/RUN.md), [`192117Z`](../HistoryTest/runs/2026-12-01_192117Z_runtime-ogec_5d8f232/RUN.md); live HTTP [`192308Z`](../HistoryTest/runs/2026-12-01_192308Z_runtime-ogec_5d8f232/RUN.md) (19 of 19; next request 1.3 s instead of 2.7 s).
+
 ## 2026-12-01 — Text stream clock and quantised speech decoder (OGEC-3 text, OGEC-6b)
 - **Type:** hardening (review of new fields)
 - **CVE / CWE / advisory:** none; CWE-532, CWE-20, CWE-400

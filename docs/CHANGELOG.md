@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Barge-in (OGEC-5)
+
+### Added
+- `speech_vad::StreamingVad`: the voice-activity detector on live audio in small pieces, with `SpeechStarted` / `SpeechStopped` events.
+- `ogec_barge.rs`: `PlaybackQueue` (capped; `barge_in()` drops unplayed audio and raises the engine's cancel flag) and `summarize` for trial statistics.
+- `ParlerTts::set_cancel_flag`: checked before every decoder step and codec decode.
+- Example `ogec_barge_in` (`step` / `chunk` modes, up to 50 trials).
+
+### Changed
+- `POST /v1/nexus/speech/generate/stream`: closing the stream now stops the engine before its next decoder step (next request's first chunk 1.3 s instead of 2.7 s).
+
+### Evidence
+- Silence 95-104 ms after the voice starts (20 trials); engine freed median 0.45-0.49 s instead of 1.10 s: [`191527Z`](../HistoryTest/runs/2026-12-01_191527Z_runtime-ogec_efb6a81/RUN.md), [`191646Z`](../HistoryTest/runs/2026-12-01_191646Z_runtime-ogec_efb6a81/RUN.md), [`192117Z`](../HistoryTest/runs/2026-12-01_192117Z_runtime-ogec_5d8f232/RUN.md), [`192308Z`](../HistoryTest/runs/2026-12-01_192308Z_runtime-ogec_5d8f232/RUN.md).
+
 ## 2026-12-01 - Faster native speech (OGEC-6b) and a token clock on streamed text (OGEC-3 text part)
 
 ### Added
