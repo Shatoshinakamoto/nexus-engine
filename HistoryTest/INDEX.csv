@@ -888,3 +888,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_101714Z_runtime-cube_de9d944,2026-12-01T10:17:14Z,runtime-cube,de9d944,claude/project-thread-60hfpv,cloud container,pass,1017,0,6,"RCR-3 part 1: batched MoE and model variants, full runtime suite"
 2026-12-01_101919Z_dp_ab7940a,2026-12-01T10:19:19Z,dp,ab7940a,claude/project-thread-ys5ujq,cloud container,pass,34,0,0,"NT-06 DP tests, rerun after the test fix"
 2026-12-01_101920Z_runtime_ab7940a,2026-12-01T10:19:20Z,runtime,ab7940a,claude/project-thread-ys5ujq,cloud container,pass,819,0,3,Full nexus-runtime lib and bin tests with NT-06
+2026-12-01_103101Z_claude-rust_417301d,2026-12-01T10:31:01Z,claude-rust,417301d,claude/project-thread-i2euww,cloud container,pass,172,0,0,claude-rust core tests after the native-injection announcement (MPI-12)
+2026-12-01_103228Z_claude-ui-mpi-click_417301d,2026-12-01T10:32:28Z,claude-ui-mpi-click,417301d,claude/project-thread-i2euww,cloud container,pass,,,,"Desktop click-through of mid-prompt injection (MPI-12), cloud"
