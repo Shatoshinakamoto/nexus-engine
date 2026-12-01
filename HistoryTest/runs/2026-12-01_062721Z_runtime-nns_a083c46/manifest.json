@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3c84830659ee77e8c0f18e56162b9942551713f3e07ed44285e371c6311ed568",
+   "size": 1805
+  },
+  "command.txt": {
+   "sha256": "17add4d9f642a1f9e0eecc2b6e6fe7477472d00bbf2589d1d323ccd7013006fb",
+   "size": 242
+  },
+  "environment.md": {
+   "sha256": "55d7670ec90047cd0eda33b67668211c085446502f56a02ba24af6ed1038cf3b",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "b855c46888cb3be17ec5f34e656207436275173ce1b7bcac36e81d38b3760ff0",
+   "size": 65474
+  },
+  "results/summary.txt": {
+   "sha256": "20234e6469072ea7159be4c9c86f30ae01ecb3b539596d04f642bbb673d1b083",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a62e68997ce502354c165a6c45dca86fda6f29f041eaa5ef93f8fbb830720ae4",
+  "run_id": "2026-12-01_062424Z_runtime-nns_57c1a4d"
+ },
+ "run": {
+  "area": "runtime-nns",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a083c466517fb48243556d2f56c748b39a2bec86",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T06:27:21Z",
+  "dirty": false,
+  "duration_s": 146.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_062721Z_runtime-nns_a083c46",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 811,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 33
+   }
+  },
+  "requested_by": "NNS-2, NNS-6 auto-load, NNS-1e",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Merge-head tests: NNS suites plus MPI families with the gate on MoE",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
