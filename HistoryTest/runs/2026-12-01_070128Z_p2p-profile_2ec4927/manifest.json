@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f422f24ab210ad35971e4ff0d46a51465f66b3134ad75a3dd8d3441d83e848f6",
+   "size": 1487
+  },
+  "command.txt": {
+   "sha256": "5da1ed07977aa50caed6a61d3cfa8cf4ca55214e2e1c0710acfac9d6dab01047",
+   "size": 95
+  },
+  "environment.md": {
+   "sha256": "9915bcbc8fff0a4df5be3d414139eee1bece54d8d430acc9052bdea3f4397f9e",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "4a4c316b5a1dfc0c5d08bd12dc50ebf677dab408113f4b4b07627c24598ce3e0",
+   "size": 2072
+  },
+  "results/summary.txt": {
+   "sha256": "c45b524bc362000b7c3d21126de9db120eadb0182dabf8c5951743221b7b378d",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f45181d6d466048f3400440cb8e87382d63fb916a829c73e17b878aa66a1aae2",
+  "run_id": "2026-12-01_063201Z_runtime-nns_3d8a5d9"
+ },
+ "run": {
+  "area": "p2p-profile",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "2ec4927d6ae79c25e547c18ea6d78ea660be9309",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T07:01:28Z",
+  "dirty": false,
+  "duration_s": 1.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_070128Z_p2p-profile_2ec4927",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 20,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-p2p-profile tests after P2P-AI ADR-039 M0 advert fields",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
