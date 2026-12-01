@@ -1,0 +1,109 @@
+// =============================================================================
+// File: crates/nexus-runtime/src/mid_prompt.rs
+// Purpose: Mid-prompt injection on the generation paths the Rubik's Cube runtime (RCR-4) did not cover yet
+//          (plan docs/roadmap/MID-PROMPT-INJECTION-PLAN.md, MPI-3 and MPI-5): raw-prompt generation (Ollama
+//          `/api/generate`) and chats with pictures. Both reuse RCR-4's `Injector` mailbox and `GenSession`
+//          injection, so an injection behaves exactly as on `generate_chat_injectable`: it enters at the next step
+//          boundary as a delta prefill after the tokens emitted so far.
+// Inputs / trust boundaries: prompts, messages and pictures were validated and content-gated by the caller
+//          (server.rs); injected ids come through `Injector::inject`, which range-checks and bounds them.
+// Outputs: a `GenerationResult`; `Injector::applied_at` records where each injection entered.
+// Security controls:
+//   - Injected ids are checked twice (Injector, then `GenSession::inject_tokens`): vocabulary range, mailbox and
+//     context caps (CWE-20, CWE-400).
+//   - Picture sessions never use the prompt-prefix cache (`begin_session_with_images`), so an injection after an
+//     image cannot be served from another picture's cached prefix (CWE-200).
+// Dependencies: crate-internal only (engine.rs, serving.rs).
+// =============================================================================
+
+use crate::engine::{GenSession, GenerationResult, NexusEngine, SpecOptions};
+use crate::sampler::GenParams;
+use crate::error::Result;
+use crate::serving::Injector;
+use crate::tokenizer::ChatMessageInput;
+
+/// Drives a prefilled session to its end, applying queued injections before each step (serial path).
+///
+/// The rule matches the batching scheduler's: an injection that is queued while token `n` is being produced
+/// enters after `n` emitted tokens, and `Injector::record_applied(n)` records it.
+///
+/// # Errors
+/// A step fails, or the session refuses an injection (context full); the request then ends with that error.
+fn drive<F>(mut session: GenSession<'_>, injector: &Injector, mut on_token: F) -> Result<GenerationResult>
+where
+    F: FnMut(u32, &str) -> bool,
+{
+    let mut emitted = 0usize;
+    while !session.is_done() {
+        for ids in injector.take_queued() {
+            // SECURITY: the session re-checks range, mailbox size and context length (CWE-20, CWE-400).
+            session.inject_tokens(&ids)?;
+            injector.record_applied(emitted);
+        }
+        if session.is_done() {
+            break;
+        }
+        session.step(&mut |t: u32, piece: &str| {
+            emitted += 1;
+            on_token(t, piece)
+        })?;
+    }
+    Ok(session.finish(&mut on_token))
+}
+
+impl NexusEngine {
+    /// Raw-prompt generation that takes injections from `injector` (MPI-5, Ollama `/api/generate`). Through the
+    /// batching scheduler when it is on, otherwise a serial session; both apply injections at the same rule.
+    ///
+    /// # Errors
+    /// As [`NexusEngine::generate`]; an injection the session refuses ends the request with an error.
+    pub fn generate_injectable<F>(
+        &self,
+        prompt: &str,
+        params: &GenParams,
+        injector: &Injector,
+        on_token: F,
+    ) -> Result<GenerationResult>
+    where
+        F: FnMut(u32, &str) -> bool,
+    {
+        params.validate()?;
+        let prompt_ids = self.prompt_token_ids(prompt)?;
+        if let Some(batch) = self.batcher.get() {
+            return batch
+                .submit_with(prompt_ids, params, injector.clone(), None)?
+                .wait(on_token);
+        }
+        let mut session = self.begin_session(prompt_ids, params, SpecOptions::off())?;
+        session.prefill(usize::MAX)?;
+        drive(session, injector, on_token)
+    }
+
+    /// Chat generation with pictures that takes injections from `injector` (MPI-3). The pictures are encoded and
+    /// prefilled first; injected text then enters at step boundaries like on a text chat. Without pictures this is
+    /// exactly [`NexusEngine::generate_chat_injectable`].
+    ///
+    /// # Errors
+    /// As [`NexusEngine::generate_chat_images`]; an injection the session refuses ends the request with an error.
+    pub fn generate_chat_images_injectable<F>(
+        &self,
+        messages: &[ChatMessageInput],
+        images: &[(usize, crate::image_codec::Rgb)],
+        params: &GenParams,
+        injector: &Injector,
+        on_token: F,
+    ) -> Result<GenerationResult>
+    where
+        F: FnMut(u32, &str) -> bool,
+    {
+        if images.is_empty() {
+            return self.generate_chat_injectable(messages, params, injector, on_token);
+        }
+        params.validate()?;
+        let (ids, spans) = self.chat_prompt_with_images(messages, images)?;
+        // SECURITY: picture sessions bypass the prefix cache (see file header).
+        let mut session = self.begin_session_with_images(ids, spans, params, SpecOptions::off())?;
+        session.prefill(usize::MAX)?;
+        drive(session, injector, on_token)
+    }
+}

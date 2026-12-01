@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "aed5e612e34a10efdfcfff49b87944dbdc25d0c921c693b2106de46998a17a09",
+   "size": 1388
+  },
+  "command.txt": {
+   "sha256": "5d68f16e30adb1af8f35f14f2fead1b18cd60b720bdb9e91bc209f643a5bac1e",
+   "size": 96
+  },
+  "environment.md": {
+   "sha256": "69ddf02bbe77c332679520fd41fc015b8acf6d2206ed4b6f1724c29617ba6229",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "2766ff25536c1db79f587463309804f52575350f4a8d01055387515cec60d59f",
+   "size": 888
+  },
+  "results/summary.txt": {
+   "sha256": "77a54b5c14a98f738ed6b18cd0e864fd75234c7c77afff443bca08060f63aaea",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "14932061439870d204eb27c1060d2407e9cfe81ec7e26b20acf1cd98875107b7",
+  "run_id": "2026-12-01_015131Z_runtime_70135ed"
+ },
+ "run": {
+  "area": "docs",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "collected_utc": "",
+  "commit": "01a72e2fac95434686e0a979d664d9b1486286da",
+  "count_unit": "packages",
+  "date_utc": "2026-12-01T01:52:59Z",
+  "dirty": false,
+  "duration_s": 0.7,
+  "exit_code": 1,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_015259Z_docs_01a72e2",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Docs checks after NNS-4 docs",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

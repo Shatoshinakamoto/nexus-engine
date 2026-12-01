@@ -1,0 +1,59 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 2m 04s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-9e0689cbd27f0f18)
+
+running 20 tests
+test neuro_gate::tests::keep_selects_the_strongest_blocks_in_ascending_order ... ok
+test neuro_gate::tests::element_mode_keeps_the_largest_magnitudes ... ok
+test neuro_gate::tests::profile_counts_every_block ... ok
+test neuro_gate::tests::sparse_modes_parse_and_report_their_keep_fractions ... ok
+test neuro_gate::tests::parse_accepts_the_grammar_and_refuses_everything_else ... ok
+test neuro_gate::tests::threshold_keeps_at_least_one_block_and_reports_dense_when_nothing_is_skipped ... ok
+test neuro_gate::tests::needed_keep_and_profile_validation ... ok
+test nxn::tests::crc32_matches_the_standard_check_value ... ok
+test nxn::tests::hostile_tables_are_refused_by_name ... ok
+test nxn::tests::round_trip_keeps_every_value ... ok
+test nxn::tests::every_single_byte_flip_is_refused ... ok
+test nxn::tests::the_writer_refuses_what_the_reader_would_refuse ... ok
+test reuse_cache::tests::a_hit_returns_the_stored_value_and_counts_saved_time ... ok
+test reuse_cache::tests::byte_and_entry_caps_evict_least_recently_used ... ok
+test reuse_cache::tests::caches_are_off_unless_explicitly_on ... ok
+test reuse_cache::tests::errors_are_not_cached_and_disabled_never_stores ... ok
+test reuse_cache::tests::keys_are_length_prefixed_and_domain_separated ... ok
+test nxn::tests::truncation_extension_and_size_cap_are_refused ... ok
+test nxn::tests::trust_and_base_are_enforced ... ok
+test nxn::tests::deterministic_pseudo_random_inputs_never_panic ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 758 filtered out; finished in 0.00s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 1m 55s
+     Running tests/nns_gate.rs (target/release/deps/nns_gate-663a2df8821e6937)
+
+running 6 tests
+test real_model_calibrated_profile ... ok
+test real_model_gate_quality_and_speed ... ok
+test real_model_projection_microbench ... ok
+test gate_is_off_by_default_and_turning_it_off_restores_dense_logits_exactly ... ok
+test input_major_modes_stay_close_to_dense_when_nothing_is_dropped ... ok
+test calibrated_profile_runs_and_off_restores_dense ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/nns_nxn.rs (target/release/deps/nns_nxn-e88098776ec3580a)
+
+running 2 tests
+test profile_model_restores_the_gate_and_suggests_a_valid_level ... ok
+test signed_profile_round_trips_binds_to_its_model_and_leaves_the_gate_off ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/nns_reuse.rs (target/release/deps/nns_reuse-00e04ba266f59833)
+
+running 3 tests
+test real_image_embedding_reuse_is_exact ... ok
+test real_whisper_skips_silent_windows ... ok
+test real_text_embedding_reuse_is_exact ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

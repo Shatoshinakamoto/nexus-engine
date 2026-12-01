@@ -67,6 +67,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | Document | One-Line Description |
 |---|---|
 | [`docs/roadmap/NATIVE-FORMAT-LOADING-PLAN.md`](./roadmap/NATIVE-FORMAT-LOADING-PLAN.md) | Native loading of other model formats (`NFL-1`..`NFL-8`, 2026-11-30): formats x architectures matrix, GGUF and safetensors type tables, goals and staged tasks. |
+| [`docs/roadmap/MID-PROMPT-INJECTION-PLAN.md`](./roadmap/MID-PROMPT-INJECTION-PLAN.md) | Mid-prompt injection on every runtime (`MPI-0`..`MPI-12`, 2026-12-01): per-runtime matrix (native / adapted / not meaningful, where in code), decisions, security rules, coordination with the RCR, NNS, OGEC, NRT and NFL plans. |
 | [`docs/roadmap/MASTER-UNIFIED-ROADMAP.md`](./roadmap/MASTER-UNIFIED-ROADMAP.md) | The single index of every planning, specification, ledger and reference document in the repository (all `155` non-`HistoryTest/` Markdown files, kept true by `scripts/master-roadmap-check.py`). |
 | [`docs/roadmap/universal-nxm/README.md`](./roadmap/universal-nxm/README.md) | Start here: the plan on one page, the evidence labels, goals `UNX-G1`–`UNX-G11` and the eighteen owner decisions `UNX-D1`–`UNX-D18` (all answered by the owner on 2026-11-24). |
 | [`docs/roadmap/universal-nxm/01-current-state-and-gaps.md`](./roadmap/universal-nxm/01-current-state-and-gaps.md) | What `.nexus` v1 and `.nxm` v2 do today as read from the code, the gaps (`UNX-GAP-01`–`UNX-GAP-18`) and the behaviours that must not break (`UNX-INV-01`–`UNX-INV-10`). |
@@ -137,6 +138,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/features/nexus-ollama.md`](./features/nexus-ollama.md) | Native Ollama manifest/blob, GGUF/SafeTensors ingestion and `.nexus` compiler status (`F-21`). |
 | [`docs/features/sweep-modes.md`](./features/sweep-modes.md) | Sweep modes on the native runtime (full, N cycles, till answered, incremental), grounded stop rule, retrieval options configurable per request, runtime and model file. |
 | [`docs/features/rubiks-cube-runtime.md`](./features/rubiks-cube-runtime.md) | Rubik's Cube runtime RCR-1: layer-slice lattice and tiles; a forward pass cut into slices, with sessions at different slices, bit-identical to the whole pass. |
+| [`docs/features/mid-prompt-injection.md`](./features/mid-prompt-injection.md) | Mid-prompt injection on every runtime (MPI): add a message to a reply that is still streaming, in the runtime (all structured templates, `/api/chat`, pictures), the proxy (native or labelled restart) and the desktop chat. |
 | [`docs/commands/sweep.md`](./commands/sweep.md) | `nexus-runtime sweep`: every flag, output, exit codes, examples. |
 | [`docs/commands/retrieval-defaults.md`](./commands/retrieval-defaults.md) | `nexus-runtime retrieval-defaults`: a model file's own retrieval defaults (show, set, clear). |
 | [`docs/commands/retrieval-settings.md`](./commands/retrieval-settings.md) | `nexus-runtime retrieval-settings`: machine-wide retrieval settings file. |
@@ -165,6 +167,8 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 - [`commands/win-real-run.md`](commands/win-real-run.md) - the Windows test commands in `scripts/win/`.
 - [`features/neuro-synaptic-gate.md`](features/neuro-synaptic-gate.md) - Neuro-Synaptic activation gate and profiler (NNS-0/NNS-1): opt-in block / element gating of dense FFN down projections, block-masked kernels, measured quality and speed.
 - [`features/omnimodal-generative-cortex.md`](features/omnimodal-generative-cortex.md) - Omnimodal generative cortex (OGEC-1/OGEC-2): tiled VAE decoding, the TAESD tiny decoder on candle, and the per-patch convergence profiler for few-step diffusion, with measured results.
+- [`features/neuro-synaptic-nxn.md`](features/neuro-synaptic-nxn.md) - Signed `.nxn` profiles (NNS-6): measured gate levels per model, `nexus-runtime nxn profile | inspect`; format in [`files/nxn-format.md`](files/nxn-format.md), command in [`commands/nxn.md`](commands/nxn.md).
+- [`features/neuro-synaptic-reuse-cache.md`](features/neuro-synaptic-reuse-cache.md) - Exact reuse caches (NNS-4): image soft tokens and text embeddings returned bit-identical on a repeat, opt-in silent-window skipping in Whisper.
 - [`features/native-training.md`](features/native-training.md) - native training (NRT-9): LoRA adapters trained in-process on a `.nexus` base, signed as `.nxu`, applied by the native engine. Command: [`commands/train-lora.md`](commands/train-lora.md).
 - [`features/native-deepseek.md`](features/native-deepseek.md) - native DeepSeek (NRT-3): multi-head latent attention with a latent-only KV cache, DeepSeek MoE routing and the DeepSeek pre-tokenizer; DeepSeek-Coder-V2-Lite runs in-process.
 - [`features/native-embeddings.md`](features/native-embeddings.md) - native embeddings (NRT-2): EmbeddingGemma and Qwen3-Embedding run their full forward pass in-process for `/v1/embeddings` and `/api/embed`.

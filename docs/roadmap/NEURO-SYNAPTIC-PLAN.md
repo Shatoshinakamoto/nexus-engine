@@ -211,10 +211,10 @@ native run. "Depends" lists other tasks, `RCR-*` (Rubik's Cube plan) and `NRT-*`
 | `NNS-1d` | Sparsity-aware recovery: a short LoRA fine-tune (native trainer, `NRT-9`) with the gate on, so the model learns to work with sparse activations; published work recovers most of the loss this way. Then re-measure `sdown` / `sffn`. | `lora_train.rs` with the gate active, `neuro_gate.rs` | `NNS-1b`, `NRT-9` | Perplexity within 2 % of the base at 50 % with the measured speed gain, archived. | todo (research; after `NNS-4`) |
 | `NNS-2` | Same gate inside MoE experts and the shared expert. | `run_sparse_moe_block` | `NNS-1` | Table on Qwen3-MoE / DeepSeek-V2-Lite. | todo |
 | `NNS-3` | Adaptive top-k experts (drop weak experts below a router-weight threshold). | `route_experts` | `NNS-2` | Expert reads per token and quality, archived. | todo |
-| `NNS-4` | Exact reuse caches: image embeddings by SHA-256, document embeddings by content hash, Whisper skipping non-voiced windows. | `vision_gemma3.rs`, `embed_rerank.rs`, `speech_asr_candle.rs`, `speech_vad.rs` | none | Hit rate and saved time; outputs bit-identical on a hit. | todo |
+| `NNS-4` | Exact reuse caches: image embeddings by SHA-256, document embeddings by content hash, Whisper skipping non-voiced windows. | `vision_gemma3.rs`, `embed_rerank.rs`, `speech_asr_candle.rs`, `speech_vad.rs` | none | Hit rate and saved time; outputs bit-identical on a hit. | done (2026-12-01, section 7.4) |
 | `NNS-5` | Predictor-based neuron skipping for `gate/up_proj` rows (Deja Vu style), predictor trained from `NNS-0` profiles. | `engine.rs`, new `neuro_predictor.rs` | `NNS-1`, `NNS-6` | Better speed than `NNS-1` at equal perplexity, archived. | todo |
-| `NNS-6` | `.nxn` v1 profile container: writer, fuzzed reader, signature, base-digest check, `nexus-runtime nxn profile` command that measures and writes safe thresholds. | new `crates/nexus-runtime/src/nxn.rs`, `fuzz/` | `NNS-1` | Round trip + fuzz + tampered-file refusal tests; a real profile for Qwen2.5 0.5B. | todo |
-| `NNS-7` | Diffusion step cache (DeepCache-style) for the candle U-Net; region-only recompute for inpainting. | `image_diffusion_candle.rs` | `NRT-7` (multi-step schedulers) | Fixed-seed pictures: time saved and a similarity score versus no cache, safety gate on. | todo |
+| `NNS-6` | `.nxn` v1 profile container: writer, fuzzed reader, signature, base-digest check, `nexus-runtime nxn profile` command that measures and writes safe thresholds. | new `crates/nexus-runtime/src/nxn.rs`, `fuzz/` | `NNS-1` | Round trip + fuzz + tampered-file refusal tests; a real profile for Qwen2.5 0.5B. | done (2026-12-01, section 7.5; cargo-fuzz target and auto-loading still open) |
+| `NNS-7` | Diffusion step cache (DeepCache-style) for the candle U-Net: cache block features between steps, inside the U-Net forward only (region-only recompute moved to `OGEC` per-patch freezing). | `image_diffusion_candle.rs` | `NRT-7` (multi-step schedulers) | Fixed-seed pictures: time saved and a similarity score versus no cache, safety gate on. | todo |
 | `NNS-8` | `ThalamusMux`: typed packet queue per session, wake-on-packet for every back end, no polling. | `capability_router.rs`, `serving.rs` | `RCR` scheduler and `ControlPlaneMailbox` | Idle CPU and RSS measurements; full-duplex voice test (listen while speaking). | todo |
 | `NNS-9` | Elastic precision: lower-precision copies of cold experts / slices picked by the memory arbiter under pressure. | `memory_arbiter.rs`, `big_model.rs` | `NNS-3`, `RCR` slice descriptor | 671B run on the owner's PC with peak RSS under budget. | todo |
 | `NNS-10` | Fast paths: prompt-lookup drafts in `speculative.rs`, fused hot-layer kernels. | `speculative.rs`, kernels | `RCR` cube folding (self-speculative) | Tokens/s with identical greedy output. | todo |
@@ -318,11 +318,47 @@ training the model to tolerate sparsity (`NNS-1d`) or accepting the trade-off. G
 
 ---
 
+### 7.4 `NNS-4` exact reuse caches
+
+Run [`2026-12-01_014714Z_runtime_70135ed`](../../HistoryTest/runs/2026-12-01_014714Z_runtime_70135ed/RUN.md), cloud CPU.
+Every hit was bit-identical to the fresh result.
+
+| Input | First run | Repeat | Notes |
+|---|---|---|---|
+| Gemma 3 4B picture (640x480, 256 soft tokens) | 59.5 s | 1.3 ms | One changed pixel: 55.6 s (a different picture, no false hit). |
+| Qwen3-Embedding 0.6B, 8 passages | 2374 ms | 0.011 ms | Text cache cleared on gate / adapter change (tested). |
+| Whisper tiny, 4 windows (speech, silence, speech, faint noise), `NEXUS_ASR_SKIP_SILENT=1` | 4.3 s | 3.1 s | 2 windows skipped; speech text unchanged; the stray "you" Whisper wrote for each silent window is gone. |
+
+The caches have no quality cost but a timing side channel on shared servers, so by `NNS-SR-1` they are off by default
+(`NEXUS_NNS_REUSE=on` turns them on; corrected 2026-12-01 after PR #378 first shipped them on). Skipping silent
+windows changes the text, so it is opt-in too. Feature page:
+[`neuro-synaptic-reuse-cache.md`](../features/neuro-synaptic-reuse-cache.md).
+
+### 7.5 `NNS-6` `.nxn` profiles
+
+`nexus-runtime nxn profile` on Qwen2.5 0.5B Q8_0 ([`2026-12-01_022832Z_runtime_12d05b9`](../../HistoryTest/runs/2026-12-01_022832Z_runtime_12d05b9/RUN.md)): perplexity off 16.73;
+`sffn` 0.9: 16.88, 0.8: 16.48, 0.75: 17.05, 0.7: 16.97, 0.6: 18.60, 0.5: 21.14; calibrated profile 16.72. Suggested
+`sffn=0.7` (+1.5 %), stored in a 736-byte signed file. Tampered, wrong-model and untrusted-key files were refused. The
+default evaluation passage is short, so these perplexities are noisy (0.8 below off); a longer `--eval-text` is
+better for a real suggestion. Signing uses the `.nxu` update key (Ed25519) rather than the P-256 scheme proposed in
+section 5, so one key covers both runtime-written formats. Format: [`nxn-format.md`](../files/nxn-format.md).
+
 ## 8. Coordination
 
 - Rubik's Cube plan (`RCR-*`): owns the slice lattice, session contexts, scheduler, mid-prompt mailbox, per-session
   adapters, cube folding and NUMA pinning. NNSR builds on those and does not duplicate them. Agreed 2026-11-30: NNS-1
   stays inside `run_dense_mlp_block` and the kernels, so it does not conflict with `RCR-1` moving the layer loop.
+- Omnimodal generative cortex plan (`OGEC-*`, `OMNIMODAL-GENERATIVE-CORTEX-PLAN.md`), agreed 2026-12-01: OGEC owns the
+  output side (few-step samplers, per-patch freezing in the sampler loop, tiled and tiny VAE decode, streaming audio
+  output, video keyframe plus delta generation, output rings, cross-modal clock). NNSR keeps `NNS-7` (inside the U-Net
+  forward only), `NNS-11` (input-side delta reuse) and the `.nxn` parser. Generator weights stay ordinary `.nxm`
+  components or diffusers folders (spec `.nxn` v1.1 sections 7 and 8 are not adopted, per `NNS-D1`); `.nxn` may carry
+  a small numbers-only efferent profile record (thresholds such as `tau_vis`), validated like `GateProfile`.
+- Mid-prompt injection plan (`MPI-*`, `MID-PROMPT-INJECTION-PLAN.md`), agreed 2026-12-01: `.nxn` holds no runtime state
+  (`NNS-D1`), so injection needs no reset of it. `NNS-4` caches hold only whole-input encoder outputs (never KV or
+  context), so injected content cannot hit a stale entry. Rule for `NNS-5` (ThalamusMux): it only routes and wakes,
+  never changes an output, and any per-session state lives in the `RCR` session context so it snapshots with the
+  session. The gate covers the token-by-token path only until `NNS-2` gates batched prefill.
 - Native runtime plan (`NRT-*`): architecture coverage; NNSR tasks that need a family wait for its `NRT` stage.
 - Formats plan: direct loading of other formats; `.nxn` profiles key on canonical tensor names so they work for every
   loader.

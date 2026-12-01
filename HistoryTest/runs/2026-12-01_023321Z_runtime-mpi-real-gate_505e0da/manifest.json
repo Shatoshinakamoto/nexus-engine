@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d7a6ce89618746e6098dbce9a79c97eeccd31152a5051f7dd979c673ce379bfa",
+   "size": 2053
+  },
+  "command.txt": {
+   "sha256": "04b7f5d6a33647d7407b408a7a451ac95bd7cb90517db7045e664f597f2bfbb3",
+   "size": 139
+  },
+  "environment.md": {
+   "sha256": "2f64760293926ffe649d7afddbad0ef2cf67fe91b11e905f4285a147d05e4d3e",
+   "size": 211
+  },
+  "logs/output.log": {
+   "sha256": "1627b38eaa4906469c3d93620bfcf28dc1c55c4dbfe817672bfca29afb1b32e4",
+   "size": 1093
+  },
+  "results/summary.txt": {
+   "sha256": "9fe5c8bff65f04da940a2785b09df4b877a309abd4f26a7f1aa9ce0ef85099b2",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "905848e9884d5a848618f2b3ce370a091e93cf9d4958520dbf930265b639f2f5",
+  "run_id": "2026-12-01_023030Z_runtime-mpi-families_e8cca59"
+ },
+ "run": {
+  "area": "runtime-mpi-real-gate",
+  "branch_or_pr": "claude/project-thread-i2euww",
+  "collected_utc": "",
+  "commit": "505e0da180cae832973bc27e181658da488b22cf",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T02:33:21Z",
+  "dirty": false,
+  "duration_s": 20.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_023321Z_runtime-mpi-real-gate_505e0da",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "MPI-2/MPI-6",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Real models: injected user turn equals a longer prompt (gate: off)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

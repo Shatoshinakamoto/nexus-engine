@@ -410,6 +410,13 @@ enum Commands {
         action: UpdateAction,
     },
 
+    /// Neuro-Synaptic `.nxn` profiles (NNS-6): measure a model and write a signed profile of safe gate levels,
+    /// or verify and show one. A profile only suggests a level; the gate stays off. See docs/commands/nxn.md.
+    Nxn {
+        #[command(subcommand)]
+        action: NxnAction,
+    },
+
     /// Passive (background) training: per-model, off by default, under the
     /// growth limits; kept adapters become signed `.nxu` generations
     /// (roadmap NT-03). See docs/commands/passive.md.
@@ -620,6 +627,153 @@ fn run_passive(policy: Option<PathBuf>, state: Option<PathBuf>, action: PassiveA
     };
     println!("{}", serde_json::to_string_pretty(&out).unwrap_or_default());
     Ok(())
+}
+
+/// `nexus-runtime nxn ...` actions (see docs/commands/nxn.md).
+#[derive(Debug, Subcommand)]
+enum NxnAction {
+    /// Measure a `.nexus` model (gate off, calibrated per-layer profile, sffn levels) and write a signed `.nxn`
+    /// profile next to it. Never overwrites an existing file.
+    Profile {
+        /// The `.nexus` model (must record a payload digest).
+        #[arg(long)]
+        model: PathBuf,
+        /// Output `.nxn` path (default: `<model>.nxn`; must not exist).
+        #[arg(long)]
+        out: Option<PathBuf>,
+        /// Energy fraction calibration may drop per vector (0.001..=0.5).
+        #[arg(long, default_value_t = 0.05)]
+        eps: f32,
+        /// Percentile of the per-token needed keep used per layer (0.5..=1).
+        #[arg(long, default_value_t = 0.9)]
+        percentile: f32,
+        /// Largest perplexity rise a suggested level may cost, in percent (0..=100).
+        #[arg(long, default_value_t = 3.0)]
+        max_rise_percent: f64,
+        /// Calibration text file (default: a built-in English passage). At most 64 KiB.
+        #[arg(long)]
+        calibration_text: Option<PathBuf>,
+        /// Evaluation text file (default: a different built-in passage). At most 64 KiB.
+        #[arg(long)]
+        eval_text: Option<PathBuf>,
+        /// Signing key (default: NEXUS_UPDATE_KEY or the per-user update-signing key).
+        #[arg(long)]
+        key: Option<PathBuf>,
+    },
+    /// Verify a `.nxn` profile against a model and print it as JSON. Exit code 1 when it is refused.
+    Inspect {
+        /// The `.nexus` model the profile is for.
+        #[arg(long)]
+        model: PathBuf,
+        /// The `.nxn` file (default: `<model>.nxn`).
+        #[arg(long)]
+        file: Option<PathBuf>,
+        /// Extra trusted key id (16 lowercase hex characters); repeatable. This installation's own key is always
+        /// trusted when its key file exists.
+        #[arg(long = "trust")]
+        trust: Vec<String>,
+        /// Signing key file whose id is trusted (default: NEXUS_UPDATE_KEY or the per-user key).
+        #[arg(long)]
+        key: Option<PathBuf>,
+    },
+}
+
+/// Built-in calibration and evaluation passages for `nxn profile` (plain English prose, no personal data).
+const NXN_CALIBRATION: &str = "The river carried the spring melt down from the mountains, past villages where people \
+repaired fences, planted early vegetables and cleaned the stone channels that brought water to the fields. In the \
+evenings the market square filled with traders selling bread, cheese, wool and tools, and children ran between the \
+stalls while musicians played near the fountain. Travelers arriving by the old road asked for news of the harvest, \
+the weather in the high passes, and the price of salt, which had risen after the winter storms closed the coast.";
+const NXN_EVAL: &str = "Modern computers store numbers in binary, using patterns of ones and zeros to represent \
+values, letters and instructions. A processor reads instructions from memory, performs arithmetic or moves data, \
+and writes the results back. Programs are written in languages that people can read and then translated into these \
+instructions by a compiler. Careful engineers test their programs with many inputs, measure how fast they run, and \
+fix mistakes before the software is released to the people who depend on it every day.";
+
+/// Reads a small text file for `nxn profile` with a size cap and no symlinks (CWE-400, CWE-59).
+fn read_small_text(path: &std::path::Path) -> Result<String, String> {
+    let meta = std::fs::symlink_metadata(path).map_err(|_| "text file not found".to_string())?;
+    if !meta.file_type().is_file() || meta.len() > 64 * 1024 {
+        return Err("text file must be a regular file of at most 64 KiB".into());
+    }
+    std::fs::read_to_string(path).map_err(|_| "text file is not readable UTF-8".into())
+}
+
+fn run_nxn(action: NxnAction) -> Result<bool, String> {
+    use nexus_runtime::nxn;
+    let sidecar = |model: &std::path::Path| PathBuf::from(format!("{}.nxn", model.display()));
+    let key_path = |key: Option<PathBuf>| -> Result<PathBuf, String> {
+        key.or_else(nexus_runtime::nxu::default_key_path).ok_or_else(|| "no signing key path".to_string())
+    };
+    match action {
+        NxnAction::Profile { model, out, eps, percentile, max_rise_percent, calibration_text, eval_text, key } => {
+            // SECURITY: range-check every number before use (CWE-20, NNS-SR-2).
+            if !(0.001..=0.5).contains(&eps) || !(0.5..=1.0).contains(&percentile) || !(0.0..=100.0).contains(&max_rise_percent) {
+                return Err("--eps must be 0.001..=0.5, --percentile 0.5..=1, --max-rise-percent 0..=100".into());
+            }
+            let out = out.unwrap_or_else(|| sidecar(&model));
+            if out.exists() {
+                return Err("the output already exists; choose a new name".into());
+            }
+            let engine = NexusEngine::load(&model, None).map_err(|e| e.to_string())?;
+            let base = engine
+                .base_payload_sha256()
+                .ok_or("the model records no payload digest; recompile it with nexus-ollama compile")?;
+            let cal = match calibration_text { Some(p) => read_small_text(&p)?, None => NXN_CALIBRATION.into() };
+            let ev = match eval_text { Some(p) => read_small_text(&p)?, None => NXN_EVAL.into() };
+            let cal_ids = engine.prompt_token_ids(&cal).map_err(|e| e.to_string())?;
+            let eval_ids = engine.prompt_token_ids(&ev).map_err(|e| e.to_string())?;
+            let report = nxn::profile_model(&engine, &cal_ids, &eval_ids, eps, percentile, max_rise_percent / 100.0)
+                .map_err(|e| e.to_string())?;
+            let signing = nexus_runtime::media_signing::SigningKey::load_or_create_at(&key_path(key)?)?;
+            let bytes = nxn::build(
+                base,
+                &report.gate,
+                report.suggestion,
+                Some(report.ppl_off as f32),
+                report.ppl_suggested.map(|p| p as f32),
+                &signing,
+            )
+            .map_err(|r| r.code().to_string())?;
+            nexus_runtime::nxu::write_update_file(&out, &bytes)?;
+            println!("{}", serde_json::to_string_pretty(&serde_json::json!({
+                "ok": true, "written": out.display().to_string(), "key_id": signing.key_id(),
+                "suggested_gate": report.suggestion.gate_setting(), "report": report,
+            })).unwrap_or_default());
+            Ok(true)
+        }
+        NxnAction::Inspect { model, file, trust, key } => {
+            let file = file.unwrap_or_else(|| sidecar(&model));
+            let mut trusted = std::collections::BTreeSet::new();
+            for t in trust {
+                // SECURITY: key ids are exactly 16 lowercase hex characters (CWE-20).
+                if t.len() != 16 || !t.bytes().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c)) {
+                    return Err("--trust takes a 16-character lowercase hex key id".into());
+                }
+                trusted.insert(t);
+            }
+            // This installation's own key is trusted only if its file already exists (never created here).
+            let kp = key_path(key)?;
+            if kp.is_file() {
+                trusted.insert(nexus_runtime::media_signing::SigningKey::load_or_create_at(&kp)?.key_id());
+            }
+            let bytes = nexus_runtime::nxu::read_update_file(&file, nxn::MAX_FILE_BYTES as u64)
+                .map_err(|_| "the .nxn file is missing, not a regular file, or too large".to_string())?;
+            let engine = NexusEngine::load(&model, None).map_err(|e| e.to_string())?;
+            match engine.load_nxn(&bytes, &trusted) {
+                Ok(p) => {
+                    println!("{}", serde_json::to_string_pretty(&serde_json::json!({
+                        "ok": true, "suggested_gate": p.suggestion.gate_setting(), "profile": p,
+                    })).unwrap_or_default());
+                    Ok(true)
+                }
+                Err(e) => {
+                    println!("{}", serde_json::json!({"ok": false, "refused": e.to_string()}));
+                    Ok(false)
+                }
+            }
+        }
+    }
 }
 
 /// `nexus-runtime update ...` actions (see docs/commands/update.md).
@@ -1821,6 +1975,11 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             run_passive(policy, state, action).map_err(nexus_runtime::RuntimeError::Format)
         }
         Commands::Update { action } => run_update(action).map_err(nexus_runtime::RuntimeError::Format),
+        Commands::Nxn { action } => match run_nxn(action) {
+            Ok(true) => Ok(()),
+            Ok(false) => Err(nexus_runtime::RuntimeError::Security("the .nxn profile was refused".into())),
+            Err(e) => Err(nexus_runtime::RuntimeError::Format(e)),
+        },
         Commands::GrowScan { paths, target_b, ollama, lmstudio } => {
             let mut files = Vec::new();
             for p in paths {

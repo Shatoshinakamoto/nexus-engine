@@ -105,6 +105,8 @@ pub mod native_work;
 pub mod neuro_gate;
 pub mod ogec_decode;
 pub mod ogec_sampler;
+pub mod nxn;
+pub mod reuse_cache;
 pub mod aggregate;
 /// Shared verify-combine-sign path of `update aggregate` and the aggregate job (NT-04, desktop 2026-11-30).
 pub mod aggregate_job;
@@ -132,6 +134,7 @@ pub mod sandboxed_converter;
 pub mod security_events;
 pub mod server;
 pub mod inject_routes;
+pub mod mid_prompt;
 pub mod serving;
 mod shard_buffer;
 pub mod sharding;

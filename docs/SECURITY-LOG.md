@@ -10,6 +10,42 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** the TAESD decoder loads safetensors only from a size-capped buffer (64 MiB cap, no mmap, no pickle); latent tensors are refused above 512 cells per side or with the wrong shape; tile specs are range-checked (tile 8..=256, overlap below half a tile) and buffer sizes use checked multiplication; the step hook's replacement prediction must keep the shape (`step-hook-shape`) and the profiler validates patch size, threshold and per-step shape. The hook and tiny decoder are not reachable over HTTP; rule `OGEC-SR-1` keeps previews and partial media behind the content gate. New model pins are MIT (`sd-vae-ft-mse`, `taesd`); SD-Turbo and MusicGen stay opt-in (`--accept-licence`, owner OK for cloud tests 2026-12-01). No new crates.
 - **Why it is secure now:** untrusted weight files cannot execute code or exhaust memory (NIST SI-10, SC-5); no new network or HTTP surface.
 - **Verification:** unit tests `ogec_decode::tests` (missing / garbage weights, oversized latents, bad tile specs) and `ogec_sampler::tests` (config and shape refusals); real runs [`2026-12-01_014503Z_runtime-ogec_70c4366`](../HistoryTest/runs/2026-12-01_014503Z_runtime-ogec_70c4366/RUN.md) and [`2026-12-01_022748Z_runtime-ogec_37b67ad`](../HistoryTest/runs/2026-12-01_022748Z_runtime-ogec_37b67ad/RUN.md).
+## 2026-12-01 — `.nxn` profile parser and signer (NNS-6)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-345, CWE-347, CWE-400, CWE-125, CWE-190, CWE-20, CWE-502, CWE-367, CWE-209
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/nxn.rs` (new), `engine.rs` (`load_nxn`), `main.rs` (`nxn` command), `neuro_gate.rs` (`GateProfile::validate`)
+- **What changed:** new untrusted-input format. 4 MiB and 16-section caps before parsing; checked offsets; aligned, ordered, exact-cover sections; reserved bytes and unknown flags/kinds refused; SHA-256 per section bound into an Ed25519 signature over a domain-separated message; trusted key ids only (deny by default); base digest must equal the model's recorded payload digest; all numbers range-checked in reader and writer; output never overwrites; loading never turns the gate on.
+- **Why it is secure now:** NIST SI-7 integrity and origin, SI-10 input validation, AC-3 deny by default, SC-5 bounded resources (NNS-SR-3).
+- **Verification:** every single-byte flip of a sample file refused, hostile tables, truncation, 4,000-input fuzz pass: [`2026-12-01_022427Z_runtime_12d05b9`](../HistoryTest/runs/2026-12-01_022427Z_runtime_12d05b9/RUN.md); real CLI run with tamper, wrong-model and untrusted-key refusals: [`2026-12-01_022832Z_runtime_12d05b9`](../HistoryTest/runs/2026-12-01_022832Z_runtime_12d05b9/RUN.md). Note: a throwaway test key was captured by a first, uncommitted recording of the real run; that recording was deleted before commit and the script now keeps the key outside the archived folder.
+
+## 2026-12-01 — Mid-prompt injection through the proxy and the desktop (MPI-11, MPI-12)
+- **Type:** hardening (new capability designed fail-closed)
+- **CVE / CWE / advisory:** none; CWE-74, CWE-330, CWE-639, CWE-204, CWE-613, CWE-400, CWE-918, CWE-20
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-proxy/src/routes/inject.rs` (new), `routes/chat.rs`, `server.rs`; `crates/nexus-runtime/src/server.rs`, `mid_prompt.rs` (new), `tokenizer.rs`; `claude-rust/core/src/chat.rs`, `bridge.rs`, `methods.rs`, `limits.rs`; `claude-ui` bridge and chat
+- **What changed:** injection ids are 128-bit OS-CSPRNG capabilities with an allow-listed format and a uniform 404, removed when the stream ends; the proxy issues its own ids and keeps the runtime's, and the desktop shell keeps the proxy's (the window only names its stream). Content is capped at 32 KiB at every layer and encoded as text (markers only from the vocabulary or renderer); registries, queues, restarts, line and partial-answer sizes are bounded. The proxy injects only into the upstream that served the stream and honours the offline switch. `restart` mode is labelled everywhere. New bridge method `chat.inject` has its own 97 KiB payload cap.
+- **Why it is secure now:** deny-by-default capability per stream (NIST AC-3), bounded resources (SC-5), no client-chosen URLs (SC-7), input validation (SI-10), OWASP LLM01 marker forgery tested. Accepted gap: the proxy has no content gate, so text relayed to Ollama is not moderated by NEXUS (unchanged from ordinary prompts); runtime-served models gate injected text.
+- **Verification:** marker-forgery checks on real models [`2026-12-01_022523Z_runtime-mpi_8ac6673`](../HistoryTest/runs/2026-12-01_022523Z_runtime-mpi_8ac6673/RUN.md); id, cap and capability-hiding tests in [`2026-12-01_022344Z_runtime_8ac6673`](../HistoryTest/runs/2026-12-01_022344Z_runtime_8ac6673/RUN.md), [`2026-12-01_022516Z_proxy_8ac6673`](../HistoryTest/runs/2026-12-01_022516Z_proxy_8ac6673/RUN.md), [`2026-12-01_022004Z_claude-rust_8ac6673`](../HistoryTest/runs/2026-12-01_022004Z_claude-rust_8ac6673/RUN.md).
+
+## 2026-12-01 — Reuse caches off by default (correction to NNS-4)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-208, CWE-200, CWE-20
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/reuse_cache.rs`, `engine.rs` (`set_reuse_caches`), as merged in PR #378
+- **What changed:** PR #378 shipped the caches on by default and kept them on for an unknown `NEXUS_NNS_REUSE` value, against the plan's own rules `NNS-SR-1` (every cache off by default) and `NNS-SR-2` (an invalid value leaves the feature off). Now they are off unless explicitly turned on, an unknown value keeps them off, and turning them off drops all entries.
+- **Why it is secure now:** the timing side channel (CWE-208) and the in-RAM copies of earlier inputs' encodings (CWE-200) exist only when an operator turns the caches on (secure by default, CISA Secure by Design).
+- **Verification:** [`2026-12-01_020156Z_runtime_19ecffb`](../HistoryTest/runs/2026-12-01_020156Z_runtime_19ecffb/RUN.md).
+
+## 2026-12-01 — Exact reuse caches: bounded memory, strong keys, timing side channel accepted
+- **Type:** hardening + accepted risk
+- **CVE / CWE / advisory:** none; CWE-400, CWE-328, CWE-672, CWE-362, CWE-200, CWE-208 (accepted), CWE-754
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/reuse_cache.rs` (new), `engine.rs` (`encode_image`, `embed_text`, adapter and gate setters), `speech_asr_candle.rs` (silent-window skipping)
+- **What changed:** caches capped at 128 MiB (images) and 32 MiB (texts) and 65,536 entries with least-recently-used eviction; keys are SHA-256 over every input byte with a domain tag and length prefixes; the text cache is cleared on any adapter or gate change; values are only the engine's own output. Silent-window skipping is opt-in and needs both a -40 dBFS peak limit and the voice detector to agree; non-finite audio is never skipped.
+- **Why it is secure now:** NIST SC-5 / CWE-400 bounded resources; SC-13 approved hash; no stale or client-supplied values. Accepted risk: a hit is faster than a miss, so on a shared server a client could learn whether the same picture or text was sent recently (CWE-208). The runtime is single-user by default; `NEXUS_NNS_REUSE=off` removes the channel for shared deployments.
+- **Verification:** unit tests (caps, eviction, error not cached, disabled mode, NaN audio) and real models [`2026-12-01_014714Z_runtime_70135ed`](../HistoryTest/runs/2026-12-01_014714Z_runtime_70135ed/RUN.md), [`2026-12-01_015131Z_runtime_70135ed`](../HistoryTest/runs/2026-12-01_015131Z_runtime_70135ed/RUN.md).
+
 ## 2026-12-01 — LoRA tuning profile file controls
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-20, CWE-400, CWE-367, CWE-732

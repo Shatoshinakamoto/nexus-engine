@@ -1,0 +1,464 @@
+// =============================================================================
+// File: crates/nexus-proxy/src/routes/inject.rs
+// Purpose: Mid-prompt injection through the middleware proxy (MPI-11 of docs/roadmap/MID-PROMPT-INJECTION-PLAN.md).
+//          A streamed `/api/chat` request with `"nexus_inject": true` gets a proxy session id in its first NDJSON
+//          line; while it streams, `POST /api/nexus/sessions/{id}/inject` (alias `/v1/nexus/sessions/{id}/inject`)
+//          adds a user turn. Two modes, always labelled:
+//            - `native`: the model is served by the NEXUS runtime, which injects at the next step boundary
+//              (RCR-4). The proxy forwards the flag, keeps the runtime's session id to itself and relays injections.
+//            - `restart`: any other upstream (Ollama) cannot take context mid-answer. The proxy ends the upstream
+//              stream, appends the partial answer and the injected user turn to the conversation and opens a new
+//              stream that continues into the same client response. It is a re-prompt, not a native injection,
+//              and the stream says so (`nexus_inject_mode`, `nexus_injected` lines).
+// Inputs / trust boundaries: the session id (path) and JSON body come from the client (untrusted); the upstream
+//          NDJSON is a local service's output, still parsed defensively and bounded.
+// Outputs: NDJSON lines to the client; `202 {"mode", ...}` or a JSON error from the inject route.
+// Security controls:
+//   - 128-bit session ids from the OS CSPRNG (getrandom), allow-listed format, same 404 for unknown, malformed
+//     and ended ids, entries removed when the stream ends (CWE-330, CWE-639, CWE-204, CWE-613).
+//   - The runtime's own session id never leaves the proxy (it is a capability for the runtime stream).
+//   - Bounded: sessions (MAX_PROXY_INJECT_SESSIONS), content bytes (MAX_INJECT_BYTES), queued injections
+//     (channel of 4), restarts per stream (MAX_RESTARTS), accumulated answer (MAX_PARTIAL_BYTES), line size
+//     (MAX_LINE_BYTES) (CWE-400, NIST SC-5).
+//   - Injections go only to the upstream that served the stream, chosen by the startup-validated routing; the
+//     client never names a URL (CWE-918, NIST SC-7); `gate_upstream` (offline switch) is honoured.
+//   - Content is sent as message text in JSON, never spliced into markup (CWE-74); the runtime additionally
+//     content-gates and encodes it as text.
+// Dependencies: axum, reqwest, tokio, futures-util, serde_json (existing proxy dependencies), getrandom (OS CSPRNG,
+//          already in the workspace).
+// =============================================================================
+
+use std::collections::HashMap;
+use std::sync::{Arc, LazyLock, Mutex};
+
+use axum::body::Body;
+use axum::extract::{Path, State};
+use axum::http::header::CONTENT_TYPE;
+use axum::http::{HeaderValue, StatusCode};
+use axum::response::{IntoResponse, Response};
+use axum::Json;
+use futures_util::StreamExt;
+use serde::Deserialize;
+use serde_json::{json, Map, Value};
+use tokio::sync::mpsc;
+
+use crate::server::AppState;
+use crate::upstream::Upstream;
+
+/// Most injectable streams open at once (`CWE-400`).
+pub const MAX_PROXY_INJECT_SESSIONS: usize = 256;
+/// Largest injected content in bytes; same as the runtime's cap (`CWE-400`).
+pub const MAX_INJECT_BYTES: usize = 32 * 1024;
+/// Most re-prompts one `restart` stream may do (`CWE-400`: a client cannot loop an upstream).
+pub const MAX_RESTARTS: usize = 8;
+/// Largest partial answer kept for a re-prompt (`CWE-400`).
+const MAX_PARTIAL_BYTES: usize = 1024 * 1024;
+/// Largest single upstream NDJSON line (`CWE-400`).
+const MAX_LINE_BYTES: usize = 1024 * 1024;
+
+/// How a stream takes injections.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InjectMode {
+    /// The NEXUS runtime injects at the next step boundary.
+    Native,
+    /// The proxy ends the upstream stream and re-prompts with the injected turn.
+    Restart,
+}
+
+impl InjectMode {
+    fn label(self) -> &'static str {
+        match self {
+            InjectMode::Native => "native",
+            InjectMode::Restart => "restart",
+        }
+    }
+}
+
+/// What the inject route needs to reach a stream.
+struct Entry {
+    mode: InjectMode,
+    /// `restart`: the stream task's queue of injected user turns.
+    queue: mpsc::Sender<String>,
+    /// `native`: the runtime base URL and the runtime's session id, filled from the runtime's first line.
+    native: Arc<Mutex<Option<(String, String)>>>,
+}
+
+static SESSIONS: LazyLock<Mutex<HashMap<String, Entry>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+
+fn sessions() -> std::sync::MutexGuard<'static, HashMap<String, Entry>> {
+    SESSIONS.lock().unwrap_or_else(|p| p.into_inner())
+}
+
+/// Removes its session when the stream task ends, however it ends.
+struct Guard(String);
+
+impl Drop for Guard {
+    fn drop(&mut self) {
+        sessions().remove(&self.0);
+    }
+}
+
+/// SECURITY: allow-list of the id format before any lookup (CWE-20).
+fn valid_id(id: &str) -> bool {
+    id.len() == 32 && id.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+}
+
+/// 128 bits from the OS CSPRNG as 32 lowercase hex characters; `None` when the source fails (fail closed).
+fn new_id() -> Option<String> {
+    let mut raw = [0u8; 16];
+    getrandom::getrandom(&mut raw).ok()?;
+    Some(raw.iter().map(|b| format!("{b:02x}")).collect())
+}
+
+/// One NDJSON line.
+fn ndjson(v: &Value) -> String {
+    let mut s = v.to_string();
+    s.push('\n');
+    s
+}
+
+fn refuse(status: StatusCode, kind: &str, msg: &str) -> Response {
+    (status, Json(json!({ "error": { "type": kind, "message": msg } }))).into_response()
+}
+
+/// Opens an injectable stream for an `/api/chat` request that asked for `nexus_inject` (MPI-11).
+///
+/// `forward` is the body the proxy would send upstream (packed messages, proxy-only fields removed); `upstream`
+/// was chosen by `crate::upstream::for_model` and already passed `gate_upstream`.
+///
+/// # Errors
+/// A JSON error response when the registry is full or the random source fails (both fail closed).
+pub fn open_stream(
+    state: &AppState,
+    upstream: Upstream,
+    mut forward: Map<String, Value>,
+) -> Response {
+    let mode = match upstream {
+        Upstream::Runtime(_) => InjectMode::Native,
+        Upstream::Ollama(_) => InjectMode::Restart,
+    };
+    let Some(id) = new_id() else {
+        return refuse(StatusCode::SERVICE_UNAVAILABLE, "random_unavailable", "random source unavailable");
+    };
+    let (qtx, qrx) = mpsc::channel::<String>(4);
+    let native = Arc::new(Mutex::new(None));
+    {
+        let mut map = sessions();
+        // SECURITY: bounded registry (CWE-400).
+        if map.len() >= MAX_PROXY_INJECT_SESSIONS {
+            return refuse(StatusCode::TOO_MANY_REQUESTS, "too_many_streams", "too many injectable streams are open");
+        }
+        map.insert(id.clone(), Entry { mode, queue: qtx, native: Arc::clone(&native) });
+    }
+    let guard = Guard(id.clone());
+    forward.insert("stream".into(), Value::Bool(true));
+    if mode == InjectMode::Native {
+        forward.insert("nexus_inject".into(), Value::Bool(true));
+    } else {
+        // Ollama does not know the flag; the proxy does the work.
+        forward.remove("nexus_inject");
+    }
+    let model = forward.get("model").cloned().unwrap_or(Value::Null);
+    let (tx, rx) = mpsc::channel::<Result<String, std::io::Error>>(64);
+    let st = state.clone();
+    tokio::spawn(async move {
+        let _guard = guard;
+        let first = json!({
+            "model": model,
+            "message": { "role": "assistant", "content": "" },
+            "done": false,
+            "nexus_session": id,
+            "nexus_inject_url": format!("/api/nexus/sessions/{id}/inject"),
+            "nexus_inject_mode": mode.label(),
+        });
+        if tx.send(Ok(ndjson(&first))).await.is_err() {
+            return;
+        }
+        match mode {
+            InjectMode::Native => run_native(&st, upstream, forward, native, &tx).await,
+            InjectMode::Restart => run_restart(&st, upstream, forward, qrx, &tx, &model).await,
+        }
+    });
+    let stream = futures_util::stream::unfold(rx, |mut rx| async move { rx.recv().await.map(|l| (l, rx)) });
+    let mut resp = Response::new(Body::from_stream(stream));
+    *resp.status_mut() = StatusCode::OK;
+    resp.headers_mut()
+        .insert(CONTENT_TYPE, HeaderValue::from_static("application/x-ndjson; charset=utf-8"));
+    resp.headers_mut().insert("x-nexus-inject-mode", HeaderValue::from_static(mode.label()));
+    resp
+}
+
+/// Sends an error line and returns (the stream then ends).
+async fn fail(tx: &mpsc::Sender<Result<String, std::io::Error>>, model: &Value, msg: &str) {
+    let _ = tx.send(Ok(ndjson(&json!({ "model": model, "done": true, "error": msg })))).await;
+}
+
+/// Reads NDJSON lines from an upstream response, bounded per line (`CWE-400`).
+struct Lines {
+    body: futures_util::stream::BoxStream<'static, reqwest::Result<axum::body::Bytes>>,
+    buf: Vec<u8>,
+}
+
+impl Lines {
+    fn new(resp: reqwest::Response) -> Self {
+        Self { body: resp.bytes_stream().boxed(), buf: Vec::new() }
+    }
+
+    /// Next complete line, `Ok(None)` at the end, `Err` on a transport error or an oversized line.
+    async fn next(&mut self) -> Result<Option<String>, String> {
+        loop {
+            if let Some(pos) = self.buf.iter().position(|&b| b == b'\n') {
+                let line: Vec<u8> = self.buf.drain(..=pos).collect();
+                let text = String::from_utf8_lossy(&line[..line.len() - 1]).trim().to_string();
+                if text.is_empty() {
+                    continue;
+                }
+                return Ok(Some(text));
+            }
+            if self.buf.len() > MAX_LINE_BYTES {
+                return Err("upstream line too long".into());
+            }
+            match self.body.next().await {
+                Some(Ok(chunk)) => self.buf.extend_from_slice(&chunk),
+                Some(Err(_)) => return Err("upstream stream failed".into()),
+                None => {
+                    if self.buf.is_empty() {
+                        return Ok(None);
+                    }
+                    let text = String::from_utf8_lossy(&std::mem::take(&mut self.buf)).trim().to_string();
+                    return Ok(if text.is_empty() { None } else { Some(text) });
+                }
+            }
+        }
+    }
+}
+
+/// `native` mode: forward the runtime's stream, keeping its session id private.
+async fn run_native(
+    state: &AppState,
+    upstream: Upstream,
+    forward: Map<String, Value>,
+    native: Arc<Mutex<Option<(String, String)>>>,
+    tx: &mpsc::Sender<Result<String, std::io::Error>>,
+) {
+    let model = forward.get("model").cloned().unwrap_or(Value::Null);
+    let url = format!("{}/api/chat", upstream.base());
+    let resp = match state.http_client.post(&url).json(&forward).send().await {
+        Ok(r) if r.status().is_success() => r,
+        Ok(r) => return fail(tx, &model, &format!("upstream /api/chat returned HTTP {}", r.status().as_u16())).await,
+        Err(_) => return fail(tx, &model, "upstream unreachable").await,
+    };
+    let mut lines = Lines::new(resp);
+    loop {
+        match lines.next().await {
+            Ok(Some(text)) => {
+                let Ok(mut v) = serde_json::from_str::<Value>(&text) else { continue };
+                if let Some(rsid) = v.get("nexus_session").and_then(Value::as_str) {
+                    // SECURITY: the runtime's capability id stays in the proxy (CWE-639); the line is not forwarded.
+                    if valid_id(rsid) {
+                        *native.lock().unwrap_or_else(|p| p.into_inner()) =
+                            Some((upstream.base().to_string(), rsid.to_string()));
+                    }
+                    continue;
+                }
+                if let Some(o) = v.as_object_mut() {
+                    o.remove("nexus_inject_url");
+                }
+                if tx.send(Ok(ndjson(&v))).await.is_err() {
+                    return; // client went away: dropping `lines` closes the upstream stream
+                }
+            }
+            Ok(None) => return,
+            Err(e) => return fail(tx, &model, &e).await,
+        }
+    }
+}
+
+/// `restart` mode: stream from Ollama; on an injection, end that stream, append the partial answer and the new user
+/// turn, and continue with a new stream into the same client response.
+async fn run_restart(
+    state: &AppState,
+    upstream: Upstream,
+    mut forward: Map<String, Value>,
+    mut queue: mpsc::Receiver<String>,
+    tx: &mpsc::Sender<Result<String, std::io::Error>>,
+    model: &Value,
+) {
+    let url = format!("{}/api/chat", upstream.base());
+    let mut applied: Vec<usize> = Vec::new();
+    let mut emitted_chunks = 0usize;
+    let mut restarts = 0usize;
+    'outer: loop {
+        if state.gate_upstream(&url).await.is_err() {
+            return fail(tx, model, "upstream is blocked by the offline switch").await;
+        }
+        let resp = match state.http_client.post(&url).json(&forward).send().await {
+            Ok(r) if r.status().is_success() => r,
+            Ok(r) => return fail(tx, model, &format!("upstream /api/chat returned HTTP {}", r.status().as_u16())).await,
+            Err(_) => return fail(tx, model, "upstream unreachable").await,
+        };
+        let mut lines = Lines::new(resp);
+        let mut partial = String::new();
+        loop {
+            tokio::select! {
+                biased;
+                inj = queue.recv(), if restarts < MAX_RESTARTS => {
+                    let Some(content) = inj else { continue };
+                    // Drop the upstream response: the connection closes and Ollama stops generating.
+                    drop(lines);
+                    restarts += 1;
+                    applied.push(emitted_chunks);
+                    let msgs = forward.entry("messages").or_insert_with(|| Value::Array(Vec::new()));
+                    if let Value::Array(a) = msgs {
+                        if !partial.is_empty() {
+                            a.push(json!({ "role": "assistant", "content": partial }));
+                        }
+                        a.push(json!({ "role": "user", "content": content }));
+                    }
+                    let marker = json!({
+                        "model": model,
+                        "message": { "role": "assistant", "content": "" },
+                        "done": false,
+                        "nexus_injected": { "mode": "restart", "after_chunks": emitted_chunks },
+                    });
+                    if tx.send(Ok(ndjson(&marker))).await.is_err() {
+                        return;
+                    }
+                    continue 'outer;
+                }
+                line = lines.next() => match line {
+                    Ok(Some(text)) => {
+                        let Ok(mut v) = serde_json::from_str::<Value>(&text) else { continue };
+                        let done = v.get("done").and_then(Value::as_bool).unwrap_or(false);
+                        if let Some(piece) = v.pointer("/message/content").and_then(Value::as_str) {
+                            if partial.len() + piece.len() <= MAX_PARTIAL_BYTES {
+                                partial.push_str(piece);
+                            }
+                            if !piece.is_empty() {
+                                emitted_chunks += 1;
+                            }
+                        }
+                        if done {
+                            v["nexus_inject_mode"] = json!("restart");
+                            v["nexus_injections_applied"] = json!(applied);
+                        }
+                        if tx.send(Ok(ndjson(&v))).await.is_err() {
+                            return;
+                        }
+                        if done {
+                            return;
+                        }
+                    }
+                    Ok(None) => return,
+                    Err(e) => return fail(tx, model, &e).await,
+                }
+            }
+        }
+    }
+}
+
+/// Body of the proxy's inject route; same shape as the runtime's.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct InjectBody {
+    content: String,
+    #[serde(default)]
+    r#as: Option<String>,
+}
+
+/// `POST /api/nexus/sessions/{id}/inject` (alias `/v1/nexus/sessions/{id}/inject`): add content to a running
+/// injectable stream (MPI-11).
+///
+/// # Security
+/// See the file header: id allow-list and uniform 404, size cap, mode allow-list, fixed upstream.
+pub async fn inject_handler(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    Json(body): Json<InjectBody>,
+) -> Response {
+    let not_found = || refuse(StatusCode::NOT_FOUND, "session_not_found", "no injectable stream with this id is running");
+    if !valid_id(&id) {
+        return not_found();
+    }
+    if body.content.is_empty() || body.content.len() > MAX_INJECT_BYTES {
+        return refuse(StatusCode::BAD_REQUEST, "invalid_content", "content must be 1..=32768 bytes");
+    }
+    let as_mode = body.r#as.as_deref().unwrap_or("user_turn");
+    if as_mode != "user_turn" && as_mode != "text" {
+        return refuse(StatusCode::BAD_REQUEST, "invalid_as", "as must be \"user_turn\" or \"text\"");
+    }
+    let (mode, queue, native) = {
+        let map = sessions();
+        let Some(e) = map.get(&id) else { return not_found() };
+        (e.mode, e.queue.clone(), Arc::clone(&e.native))
+    };
+    match mode {
+        InjectMode::Restart => {
+            // A re-prompt can only add a whole user turn; raw text inside the answer needs a native runtime.
+            if as_mode == "text" {
+                return refuse(
+                    StatusCode::BAD_REQUEST,
+                    "unsupported_in_restart_mode",
+                    "this upstream cannot take raw text mid-answer; use \"as\": \"user_turn\"",
+                );
+            }
+            match queue.try_send(body.content) {
+                Ok(()) => (StatusCode::ACCEPTED, Json(json!({ "mode": "restart", "queued": true }))).into_response(),
+                Err(mpsc::error::TrySendError::Full(_)) => {
+                    refuse(StatusCode::TOO_MANY_REQUESTS, "too_many_injections", "too many injections waiting")
+                }
+                Err(mpsc::error::TrySendError::Closed(_)) => not_found(),
+            }
+        }
+        InjectMode::Native => {
+            let target = native.lock().unwrap_or_else(|p| p.into_inner()).clone();
+            let Some((base, rsid)) = target else {
+                // The runtime has not opened its side yet (or the stream already ended).
+                return refuse(StatusCode::CONFLICT, "not_ready", "the stream has not started yet; retry shortly");
+            };
+            let url = format!("{base}/v1/nexus/sessions/{rsid}/inject");
+            if state.gate_upstream(&url).await.is_err() {
+                return refuse(StatusCode::SERVICE_UNAVAILABLE, "offline", "upstream is blocked by the offline switch");
+            }
+            let resp = state
+                .http_client
+                .post(&url)
+                .json(&json!({ "content": body.content, "as": as_mode }))
+                .send()
+                .await;
+            match resp {
+                Ok(r) => {
+                    let status = StatusCode::from_u16(r.status().as_u16()).unwrap_or(StatusCode::BAD_GATEWAY);
+                    let mut v: Value = r.json().await.unwrap_or_else(|_| json!({}));
+                    if status == StatusCode::NOT_FOUND {
+                        return not_found();
+                    }
+                    if let Some(o) = v.as_object_mut() {
+                        o.insert("mode".into(), json!("native"));
+                    }
+                    (status, Json(v)).into_response()
+                }
+                Err(_) => refuse(StatusCode::BAD_GATEWAY, "upstream_unreachable", "the runtime did not answer"),
+            }
+        }
+    }
+}
+
+/// Open injectable streams (diagnostics and tests).
+pub fn open_sessions() -> usize {
+    sessions().len()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ids_are_allow_listed_and_random() {
+        let a = new_id().unwrap();
+        let b = new_id().unwrap();
+        assert!(valid_id(&a) && valid_id(&b) && a != b);
+        assert!(!valid_id("../../x"));
+        assert!(!valid_id(&a.to_uppercase()));
+    }
+}

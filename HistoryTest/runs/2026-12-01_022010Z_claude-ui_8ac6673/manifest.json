@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bacb8beec5a73d5649e38f37ac54cde2ae1211cd779ce2d28a690ee5462d9ccf",
+   "size": 1535
+  },
+  "command.txt": {
+   "sha256": "1657c2c8ce18fc06efd3e355d45005096aa1a47080f40e1f595421a3184fcf4e",
+   "size": 80
+  },
+  "environment.md": {
+   "sha256": "32de2ddd8addcd9390f7ae268026aa99fd85fa9b5a111db8198eb8d15678a227",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "1ead238513068bcdd1043c097727a1d843dd1f4108fe5d3a822df609accf37fd",
+   "size": 41581
+  },
+  "results/summary.txt": {
+   "sha256": "d83565c41fc7a80f2fb78fdbb39f5600181bb7b82ff57115b9ac092933a94b85",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cb965f22d7a87c444a15e79cb289b5fb2d5fd7e9fb14343ce5fce766bccba613",
+  "run_id": "2026-12-01_022004Z_claude-rust_8ac6673"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "claude/project-thread-i2euww",
+  "collected_utc": "",
+  "commit": "8ac6673bf55eb796352040ca473aa76ee31bd0d0",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T02:20:10Z",
+  "dirty": true,
+  "duration_s": 9.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_022010Z_claude-ui_8ac6673",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 205,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "MPI mid-prompt injection",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-ui tests and typecheck with Add to answer (MPI-12)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

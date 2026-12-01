@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d6f7a48f0e5f47dacf57cc48423283e135abbb41c105683f67db9d4146f30fef",
+   "size": 1810
+  },
+  "command.txt": {
+   "sha256": "f137f97febc47cd508f52c58395482bb3204e488b48a2065dd7693493241d3e9",
+   "size": 101
+  },
+  "environment.md": {
+   "sha256": "a85d517caa7e7b79e0219fa88236d4ef0f2bf7dd10918af938c2e94ddecd1cbf",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "c3adcb6fe2ae18f2c95a8620696b438c6c353c0145a5d6929d6db1d4e9f2a933",
+   "size": 62761
+  },
+  "results/summary.txt": {
+   "sha256": "71695ad5a137817dd3412439636779b23f8011b0f05625266b45c4d7318b320f",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "05179fea122b7bf66624b535efd1dc13478778dcbf868379d87997090da25d0d",
+  "run_id": "2026-12-01_020535Z_runtime-cube_77fec8c"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "claude/project-thread-i2euww",
+  "collected_utc": "",
+  "commit": "8ac6673bf55eb796352040ca473aa76ee31bd0d0",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T02:18:40Z",
+  "dirty": true,
+  "duration_s": 281.5,
+  "exit_code": 101,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_021840Z_runtime_8ac6673",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 766,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 33
+   }
+  },
+  "requested_by": "MPI mid-prompt injection",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime full suite after MPI-1/3/5 on merged main",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

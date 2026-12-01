@@ -158,7 +158,27 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-01 02:46:14 | runtime-ogec | `37b67ad` | partial | [OGEC-2 visual review of SD-Turbo patch-freezing pictures](runs/2026-12-01_024614Z_runtime-ogec_37b67ad/RUN.md) |
+| 2026-12-01 02:33:42 | runtime-mpi-real-gate | `505e0da` | pass | [Real models: injected user turn equals a longer prompt (gate: sffn=0.6)](runs/2026-12-01_023342Z_runtime-mpi-real-gate_505e0da/RUN.md) |
+| 2026-12-01 02:33:21 | runtime-mpi-real-gate | `505e0da` | pass | [Real models: injected user turn equals a longer prompt (gate: off)](runs/2026-12-01_023321Z_runtime-mpi-real-gate_505e0da/RUN.md) |
+| 2026-12-01 02:31:44 | runtime | `e7f3d1c` | pass | [NNS-6 tests after merging main](runs/2026-12-01_023144Z_runtime_e7f3d1c/RUN.md) |
+| 2026-12-01 02:31:28 | docs | `c32b3cd` | fail | [Docs checks after NNS-6 docs](runs/2026-12-01_023128Z_docs_c32b3cd/RUN.md) |
+| 2026-12-01 02:30:30 | runtime-mpi-families | `e8cca59` | pass | [Mid-prompt injection equals a longer prompt for every native family, with the Neuro-Synaptic gate off and on](runs/2026-12-01_023030Z_runtime-mpi-families_e8cca59/RUN.md) |
+| 2026-12-01 02:28:32 | runtime | `12d05b9` | pass | [NNS-6 .nxn profile on Qwen2.5 0.5B (real model, CLI)](runs/2026-12-01_022832Z_runtime_12d05b9/RUN.md) |
 | 2026-12-01 02:27:48 | runtime-ogec | `37b67ad` | pass | [OGEC-2 per-patch convergence and patch freezing on real SD-Turbo, 512 px, 4 steps](runs/2026-12-01_022748Z_runtime-ogec_37b67ad/RUN.md) |
+| 2026-12-01 02:25:23 | runtime-mpi | `8ac6673` | pass | [Real models follow an injected user turn (MPI-1/MPI-2)](runs/2026-12-01_022523Z_runtime-mpi_8ac6673/RUN.md) |
+| 2026-12-01 02:25:16 | proxy | `8ac6673` | pass | [nexus-proxy full suite with mid-prompt injection (MPI-11)](runs/2026-12-01_022516Z_proxy_8ac6673/RUN.md) |
+| 2026-12-01 02:24:27 | runtime | `12d05b9` | pass | [NNS-6 .nxn unit and synthetic tests](runs/2026-12-01_022427Z_runtime_12d05b9/RUN.md) |
+| 2026-12-01 02:23:44 | runtime | `8ac6673` | pass | [nexus-runtime full suite, every target (no-fail-fast), MPI branch on merged main](runs/2026-12-01_022344Z_runtime_8ac6673/RUN.md) |
+| 2026-12-01 02:23:34 | runtime | `8ac6673` | pass | [Re-run of the one failing sandboxed converter test](runs/2026-12-01_022334Z_runtime_8ac6673/RUN.md) |
+| 2026-12-01 02:20:10 | claude-ui | `8ac6673` | pass | [claude-ui tests and typecheck with Add to answer (MPI-12)](runs/2026-12-01_022010Z_claude-ui_8ac6673/RUN.md) |
+| 2026-12-01 02:20:04 | claude-rust | `8ac6673` | pass | [claude-rust-core suite with chat.inject (MPI-12)](runs/2026-12-01_022004Z_claude-rust_8ac6673/RUN.md) |
+| 2026-12-01 02:18:40 | runtime | `8ac6673` | fail | [nexus-runtime full suite after MPI-1/3/5 on merged main](runs/2026-12-01_021840Z_runtime_8ac6673/RUN.md) |
+| 2026-12-01 02:05:35 | runtime-cube | `77fec8c` | pass | [RCR-4 cancel after rebase on main (NNS-4 merged)](runs/2026-12-01_020535Z_runtime-cube_77fec8c/RUN.md) |
+| 2026-12-01 02:02:23 | runtime-cube | `89b4a7b` | pass | [RCR-4: cancel for batched requests](runs/2026-12-01_020223Z_runtime-cube_89b4a7b/RUN.md) |
+| 2026-12-01 02:01:56 | runtime | `19ecffb` | pass | [NNS-4 follow-up: caches off by default, real models and unit tests](runs/2026-12-01_020156Z_runtime_19ecffb/RUN.md) |
+| 2026-12-01 01:52:59 | docs | `01a72e2` | fail | [Docs checks after NNS-4 docs](runs/2026-12-01_015259Z_docs_01a72e2/RUN.md) |
+| 2026-12-01 01:51:31 | runtime | `70135ed` | pass | [NNS-4 unit and synthetic tests](runs/2026-12-01_015131Z_runtime_70135ed/RUN.md) |
+| 2026-12-01 01:47:14 | runtime | `70135ed` | pass | [NNS-4 exact reuse caches on real models](runs/2026-12-01_014714Z_runtime_70135ed/RUN.md) |
 | 2026-12-01 01:45:03 | runtime-ogec | `70c4366` | pass | [OGEC-1 full vs tiled vs TAESD decode of SD latents, real photos, CPU](runs/2026-12-01_014503Z_runtime-ogec_70c4366/RUN.md) |
 | 2026-12-01 00:50:33 | runtime | `1534f71` | pass | [NNS-1c unit and synthetic tests after second main merge](runs/2026-12-01_005033Z_runtime_1534f71/RUN.md) |
 | 2026-12-01 00:44:10 | runtime | `e4a68cf` | pass | [NNS-1c unit and synthetic tests on merge head](runs/2026-12-01_004410Z_runtime_e4a68cf/RUN.md) |

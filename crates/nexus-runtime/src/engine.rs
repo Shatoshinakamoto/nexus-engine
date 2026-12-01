@@ -542,6 +542,10 @@ pub struct NexusEngine {
     nns_profile: std::sync::RwLock<Option<std::sync::Arc<crate::neuro_gate::GateProfile>>>,
     /// Samples collected during `calibrate_gate`: layer index -> (FFN input keeps, intermediate keeps).
     nns_calib: std::sync::Mutex<HashMap<usize, (Vec<f32>, Vec<f32>)>>,
+    /// Exact reuse cache of image soft tokens (NNS-4), keyed by SHA-256 of the decoded picture.
+    reuse_images: crate::reuse_cache::ExactCache<std::sync::Arc<Vec<Vec<f32>>>>,
+    /// Exact reuse cache of `embed_text` results (NNS-4), keyed by SHA-256 of the prompt text.
+    reuse_texts: crate::reuse_cache::ExactCache<(Vec<f32>, usize, bool)>,
 }
 
 /// Upper bound on the dequantised MLA `kv_b_proj` cache (NRT-3). DeepSeek-V2-Lite needs about 216 MiB for all 27
@@ -881,6 +885,16 @@ impl NexusEngine {
             nns_input_major: std::sync::Mutex::new(HashMap::new()),
             nns_profile: std::sync::RwLock::new(None),
             nns_calib: std::sync::Mutex::new(HashMap::new()),
+            reuse_images: crate::reuse_cache::ExactCache::new(
+                crate::reuse_cache::DEFAULT_IMAGE_CACHE_BYTES,
+                crate::reuse_cache::MAX_ENTRIES,
+                crate::reuse_cache::enabled_from_env(),
+            ),
+            reuse_texts: crate::reuse_cache::ExactCache::new(
+                crate::reuse_cache::DEFAULT_TEXT_CACHE_BYTES,
+                crate::reuse_cache::MAX_ENTRIES,
+                crate::reuse_cache::enabled_from_env(),
+            ),
         })
     }
 
@@ -1024,12 +1038,44 @@ impl NexusEngine {
         }
     }
 
+    /// The payload SHA-256 the compiler recorded for this model's weights, as raw bytes; `None` for files from older
+    /// compilers and direct loads, which carry none. A `.nxn` profile (NNS-6) binds to this digest.
+    pub fn base_payload_sha256(&self) -> Option<[u8; 32]> {
+        self.file.manifest().payload_sha256.as_deref().and_then(crate::nxn::parse_sha256_hex)
+    }
+
+    /// Verifies a `.nxn` profile (NNS-6) against this model and installs its per-layer gate keeps. It does NOT turn
+    /// the gate on (NNS-D3): the returned profile carries the suggested level, which the caller may apply with
+    /// [`Self::set_activation_gate`].
+    ///
+    /// # Errors
+    /// The model records no payload digest (fail closed: nothing to bind to), or any [`crate::nxn::Refusal`].
+    ///
+    /// # Security
+    /// Signature by a trusted key, base digest equal to this model's verified payload digest, strict layout and
+    /// range checks (`crate::nxn::parse_and_verify`, NNS-SR-3).
+    pub fn load_nxn(
+        &self,
+        bytes: &[u8],
+        trusted_keys: &std::collections::BTreeSet<String>,
+    ) -> Result<crate::nxn::NxnProfile> {
+        let base = self.base_payload_sha256().ok_or_else(|| {
+            RuntimeError::InvalidInput("nxn-base-digest-not-recorded: recompile the model to record its digest".into())
+        })?;
+        let p = crate::nxn::parse_and_verify(bytes, &base, trusted_keys)
+            .map_err(|r| RuntimeError::Security(r.code().to_string()))?;
+        self.set_gate_profile(Some(p.gate.clone()));
+        Ok(p)
+    }
+
     /// Installs (or removes) a calibrated gate profile (NNS-1c). Takes effect in `GateMode::Profile`.
     pub fn set_gate_profile(&self, profile: Option<crate::neuro_gate::GateProfile>) {
         *self.nns_profile.write().unwrap_or_else(|e| e.into_inner()) = profile.map(std::sync::Arc::new);
         if let Ok(mut c) = self.prefix_cache.lock() {
             c.clear();
         }
+        // NNS-4: pooled text embeddings depend on the adapter and the gate; drop them so none is stale.
+        self.reuse_texts.clear();
     }
 
     /// Calibrates per-layer keep fractions (NNS-1c): runs `ids` densely, records for every dense FFN layer and token
@@ -1110,6 +1156,8 @@ impl NexusEngine {
         if let Ok(mut c) = self.prefix_cache.lock() {
             c.clear();
         }
+        // NNS-4: pooled text embeddings depend on the adapter and the gate; drop them so none is stale.
+        self.reuse_texts.clear();
         // The cached MLA `kv_b_proj` matrices carry the previous adapter's correction.
         if let Ok(mut c) = self.mla_kv_b.lock() {
             *c = (0, HashMap::new());
@@ -1127,6 +1175,8 @@ impl NexusEngine {
         if let Ok(mut c) = self.prefix_cache.lock() {
             c.clear();
         }
+        // NNS-4: pooled text embeddings depend on the adapter and the gate; drop them so none is stale.
+        self.reuse_texts.clear();
     }
 
     /// The current activation gate settings.
@@ -1522,6 +1572,17 @@ impl NexusEngine {
     /// # Errors
     /// The model is not an embedding model, or the text exceeds `MAX_PROMPT_BYTES` (CWE-400).
     pub fn embed_text(&self, text: &str) -> Result<(Vec<f32>, usize, bool)> {
+        // NNS-4: an exact repeat of the same prompt returns the stored result (bit-identical). Inputs over the
+        // size limit go straight to the checks below and are never hashed or cached.
+        if text.len() > MAX_PROMPT_BYTES {
+            return self.embed_text_uncached(text);
+        }
+        let key = crate::reuse_cache::key("embed_text/v1", &[text.as_bytes()]);
+        self.reuse_texts.get_or_compute(key, |v| v.0.len() * 4 + 32, || self.embed_text_uncached(text))
+    }
+
+    /// The pooled-embedding computation behind [`Self::embed_text`], without the reuse cache.
+    fn embed_text_uncached(&self, text: &str) -> Result<(Vec<f32>, usize, bool)> {
         let spec = self.embedding_spec().ok_or_else(|| {
             RuntimeError::InvalidInput("this model is not an embedding model".into())
         })?;
@@ -1612,10 +1673,35 @@ impl NexusEngine {
         let enc = self.vision.get_or_init(|| {
             crate::vision_gemma3::Gemma3Vision::load(&self.file, spec, arch.hidden_size).map_err(|e| e.to_string())
         });
-        match enc {
-            Ok(v) => v.encode(img),
-            Err(e) => Err(RuntimeError::Format(e.clone())),
-        }
+        let enc = match enc {
+            Ok(v) => v,
+            Err(e) => return Err(RuntimeError::Format(e.clone())),
+        };
+        // NNS-4: the same picture (same size and pixels) gives the same soft tokens; return the stored ones.
+        // SECURITY: the key covers width, height and every pixel byte (SHA-256, CWE-328); the value is the
+        // encoder's own output, never client data (CWE-345).
+        let key = crate::reuse_cache::key(
+            "encode_image/v1",
+            &[&img.width.to_le_bytes(), &img.height.to_le_bytes(), &img.pixels],
+        );
+        let tokens = self.reuse_images.get_or_compute(
+            key,
+            |v| v.iter().map(|r| r.len() * 4 + 24).sum::<usize>() + 24,
+            || enc.encode(img).map(std::sync::Arc::new),
+        )?;
+        Ok((*tokens).clone())
+    }
+
+    /// Turns the exact reuse caches (NNS-4) on or off; off drops every cached entry. They start off unless
+    /// `NEXUS_NNS_REUSE=on` (NNS-SR-1).
+    pub fn set_reuse_caches(&self, on: bool) {
+        self.reuse_images.set_enabled(on);
+        self.reuse_texts.set_enabled(on);
+    }
+
+    /// Counters of the exact reuse caches (NNS-4): `(images, texts)`. Counts and times only, no content.
+    pub fn reuse_cache_stats(&self) -> (crate::reuse_cache::CacheStats, crate::reuse_cache::CacheStats) {
+        (self.reuse_images.stats(), self.reuse_texts.stats())
     }
 
     /// Runs a block of input EMBEDDINGS (not token ids) through the model at positions `start_pos..`, appending to
@@ -3358,6 +3444,15 @@ impl<'e> GenSession<'e> {
     /// True once generation ended (stop, length, cancel).
     pub fn is_done(&self) -> bool {
         self.done
+    }
+
+    /// Ends the session now with finish reason `"cancelled"` (a no-op once it has ended). `finish` then returns
+    /// the tokens produced so far.
+    pub fn cancel(&mut self) {
+        if !self.done {
+            self.finish_reason = "cancelled".to_string();
+            self.done = true;
+        }
     }
 
     /// True while prompt tokens remain to be prefilled.

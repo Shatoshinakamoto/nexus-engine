@@ -145,6 +145,8 @@ pub trait ChatPort: Send + Sync {
     /// `{ok: true, streamId}` or `{ok: false, error, code}`; events follow through the app's emitter.
     fn start(&self, input: &Value) -> Value;
     fn cancel(&self, stream_id: Option<&Value>) -> Result<(), BridgeError>;
+    /// MPI-12: adds a user turn to a streaming reply; `{ok: true, mode}` or `{ok: false, error}`.
+    fn inject(&self, stream_id: Option<Value>, content: Option<Value>) -> BoxFuture<Value>;
 }
 
 impl ChatPort for Arc<ChatStreams> {
@@ -153,6 +155,10 @@ impl ChatPort for Arc<ChatStreams> {
     }
     fn cancel(&self, stream_id: Option<&Value>) -> Result<(), BridgeError> {
         ChatStreams::cancel(self, stream_id)
+    }
+    fn inject(&self, stream_id: Option<Value>, content: Option<Value>) -> BoxFuture<Value> {
+        let me = Arc::clone(self);
+        Box::pin(async move { ChatStreams::inject(&me, stream_id.as_ref(), content.as_ref()).await })
     }
 }
 
@@ -499,6 +505,11 @@ impl Bridge {
                 d.chat.cancel(field(&p, "streamId"))?;
                 Ok(Value::Null)
             }
+            // MPI-12: the shell keeps the proxy's injection capability; the window names only its stream id.
+            "chat.inject" => Ok(d
+                .chat
+                .inject(field(&p, "streamId").cloned(), field(&p, "content").cloned())
+                .await),
 
             "models.scan" => {
                 let roots = field(&p, "roots").cloned();
@@ -1760,6 +1771,9 @@ mod tests {
                 Some(s) if s.starts_with("stream_") => Ok(()),
                 _ => Err(BridgeError::bad_request("Unknown stream.")),
             }
+        }
+        fn inject(&self, _stream_id: Option<Value>, _content: Option<Value>) -> BoxFuture<Value> {
+            Box::pin(async { json!({"ok": false, "error": "This reply has already finished."}) })
         }
     }
 

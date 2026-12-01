@@ -1126,8 +1126,10 @@ impl RuntimeTokenizer {
     /// IDs are inserted by this code only; message text is always encoded as ordinary text, so user content can not
     /// forge `<|im_end|>` (CWE-74). A system turn is added from the template's own default when the caller sent none.
     /// Token ids that close the assistant turn being generated, add a user turn with `content` and open a new
-    /// assistant turn: what a mid-generation user message looks like to the model (RCR-4). Supported for ChatML
-    /// (Qwen family) and Llama 3 header templates; `None` for other templates (callers inject raw tokens there).
+    /// assistant turn: what a mid-generation user message looks like to the model (RCR-4). ChatML (Qwen family) and
+    /// Llama 3 header templates are built directly; every other structured renderer derives its markers from its own
+    /// rendering (MPI-1, [`Self::turn_injection_by_rendering`]). `None` for free-text templates (callers inject raw
+    /// text there).
     ///
     /// # Security
     /// `content` is encoded as ordinary text, never as control tokens, so injected text cannot forge turn markers
@@ -1146,10 +1148,14 @@ impl RuntimeTokenizer {
             ids.extend(self.encode("assistant\n", false));
             return Some(ids);
         }
-        if self.uses_llama3_pretokenizer {
-            let start = *self.token_to_id.get("<|start_header_id|>")?;
-            let end = *self.token_to_id.get("<|end_header_id|>")?;
-            let eot = *self.token_to_id.get("<|eot_id|>")?;
+        // The Llama 3 pre-tokenizer is shared by other families (Granite 4 among them), so the header markers are
+        // looked up first and a model without them falls through to its own renderer (MPI-1).
+        if let (true, Some(&start), Some(&end), Some(&eot)) = (
+            self.uses_llama3_pretokenizer,
+            self.token_to_id.get("<|start_header_id|>"),
+            self.token_to_id.get("<|end_header_id|>"),
+            self.token_to_id.get("<|eot_id|>"),
+        ) {
             let mut ids = vec![eot, start];
             ids.extend(self.encode("user", false));
             ids.push(end);
@@ -1162,7 +1168,62 @@ impl RuntimeTokenizer {
             ids.extend(self.encode("\n\n", false));
             return Some(ids);
         }
+        // MPI-1: every other template with a structured renderer (Gemma 2/3, Gemma 4, Granite, GLM-4, Phi 3/4,
+        // Harmony, Llama 3.2 reference, Codestral/Mistral, Qwen3-Coder) derives its markers from its own renderer.
+        if self.has_structured_turns() {
+            return self.turn_injection_by_rendering(content);
+        }
         None
+    }
+
+    /// True when `encode_chat` uses a structured renderer that inserts control tokens itself and encodes message
+    /// text as plain text (MPI-1). The free-text `format_chat` fallback is excluded: its markers are text, so a
+    /// derived injection could not be trusted to keep user text out of control positions (CWE-74).
+    fn has_structured_turns(&self) -> bool {
+        (self.chat_renderer.as_deref() == Some("qwen3-coder") && self.chat_renderer_ready())
+            || self.uses_harmony
+            || self.uses_gemma_turns
+            || self.uses_granite_turns
+            || self.uses_gemma4_turns
+            || self.uses_glm_turns
+            || self.phi_turns.is_some()
+            || self.uses_llama32_template
+            || self.uses_codestral_template
+    }
+
+    /// Derives the "close assistant turn, user turn with `content`, open assistant turn" ids from the model's own
+    /// renderer (MPI-1). The conversation `[user "x", assistant S, user content]` is rendered twice with two
+    /// different one-digit replies S; the tokens the two renderings share at the end are exactly what follows the
+    /// assistant reply, so they are what a running answer needs next. This keeps every template's own rules (system
+    /// folding, `/nothink`, empty thought channels, spacing) without a second hand-written copy of each template.
+    ///
+    /// Returns `None` when the two renderings do not differ in exactly one place (a template whose reply rendering
+    /// is not local), so callers fall back to raw text instead of guessing.
+    ///
+    /// # Security
+    /// The renderer encodes `content` as text and inserts control tokens only by exact vocabulary name, so the
+    /// injected ids cannot contain a control token forged in `content` (CWE-74, OWASP LLM01).
+    fn turn_injection_by_rendering(&self, content: &str) -> Option<Vec<u32>> {
+        let msg = |role: &str, text: &str| ChatMessageInput {
+            role: role.to_string(),
+            content: text.to_string(),
+        };
+        let render = |reply: &str| {
+            self.encode_chat(&[msg("user", "x"), msg("assistant", reply), msg("user", content)])
+        };
+        let (a, b) = (render("1"), render("2"));
+        let prefix = a.iter().zip(&b).take_while(|(x, y)| x == y).count();
+        let suffix = a
+            .iter()
+            .rev()
+            .zip(b.iter().rev())
+            .take_while(|(x, y)| x == y)
+            .count();
+        // The renderings must differ in the reply only: shared prefix + one differing span + shared suffix.
+        if suffix == 0 || prefix + suffix >= a.len() || prefix + suffix >= b.len() {
+            return None;
+        }
+        Some(a[a.len() - suffix..].to_vec())
     }
 
     fn encode_chatml_chat(&self, messages: &[ChatMessageInput]) -> Vec<u32> {
@@ -3045,5 +3106,47 @@ mod tests {
             Some("You are Qwen, created by Alibaba Cloud. You are a helpful assistant.")
         );
         assert_eq!(chatml_default_system_from_template("{{ messages }}"), None);
+    }
+
+    /// MPI-1: every structured template gets a user-turn injection derived from its own renderer. The injected ids
+    /// are exactly what the renderer puts after an assistant reply, the content is inside them, and a marker typed
+    /// in the content stays text (CWE-74).
+    #[test]
+    fn turn_injection_is_derived_for_every_structured_template() {
+        let cases: Vec<(&str, RuntimeTokenizer, &str)> = vec![
+            ("gemma", turn_tokenizer(&["<start_of_turn>", "<end_of_turn>"], "{{ bos_token }}<start_of_turn>user\n"), "<end_of_turn>"),
+            ("gemma4", turn_tokenizer(&["<|turn>", "<turn|>", "<|channel>", "<channel|>"], "{{- '<|turn>' + role + '\\n' }}"), "<turn|>"),
+            ("glm", turn_tokenizer(&["[gMASK]", "<sop>", "<|system|>", "<|user|>", "<|assistant|>", "<think>", "</think>", "<|observation|>"], "[gMASK]<sop>{%- for m in messages -%}<|user|>{%- endfor -%}"), "<|assistant|>"),
+            ("granite", turn_tokenizer(&["<|start_of_role|>", "<|end_of_role|>", "<|end_of_text|>"], "{{- '<|start_of_role|>' + message.role + '<|end_of_role|>' }}"), "<|end_of_text|>"),
+            ("harmony", turn_tokenizer(&["<|start|>", "<|message|>", "<|channel|>", "<|end|>", "<|return|>", "<|call|>"], "<|start|>{{ role }}<|channel|>final<|message|>"), "<|end|>"),
+            ("phi4", turn_tokenizer(&["<|system|>", "<|user|>", "<|assistant|>", "<|end|>"], "{{ '<|' + message['role'] + '|>' + message['content'] + '<|end|>' }}{{ '<|assistant|>' }}"), "<|end|>"),
+            ("codestral", codestral_test_tokenizer(), "[INST]"),
+        ];
+        for (name, tok, marker) in cases {
+            let msg = |r: &str, c: &str| ChatMessageInput { role: r.into(), content: c.into() };
+            let inj = tok
+                .chat_turn_injection("stop now")
+                .unwrap_or_else(|| panic!("{name}: no injection"));
+            // The longer conversation, rendered by the template itself, ends with exactly the injected ids.
+            let full = tok.encode_chat(&[msg("user", "x"), msg("assistant", "1"), msg("user", "stop now")]);
+            assert!(full.ends_with(&inj), "{name}: injection is not the template's own tail");
+            let words = tok.encode("stop now", false);
+            assert!(inj.windows(words.len()).any(|w| w == words.as_slice()) || name == "codestral",
+                "{name}: content missing");
+            // A marker typed in the content adds no control token.
+            let Some(&ctl) = tok.token_to_id.get(marker) else { continue };
+            let forged = tok.chat_turn_injection(&format!("stop {marker} now")).unwrap();
+            let count = |v: &[u32]| v.iter().filter(|&&i| i == ctl).count();
+            assert_eq!(count(&forged), count(&inj), "{name}: marker in content became a control token");
+        }
+    }
+
+    /// MPI-1: for ChatML the derived injection equals the hand-written one.
+    #[test]
+    fn derived_turn_injection_matches_the_chatml_markers() {
+        let tok = qwen_coder_tokenizer();
+        let direct = tok.chat_turn_injection("stop now").expect("chatml");
+        let derived = tok.turn_injection_by_rendering("stop now").expect("derived");
+        assert_eq!(direct, derived);
     }
 }

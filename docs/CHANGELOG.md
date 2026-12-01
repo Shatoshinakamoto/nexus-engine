@@ -18,6 +18,61 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Evidence
 - OGEC-1: [`2026-12-01_014503Z_runtime-ogec_70c4366`](../HistoryTest/runs/2026-12-01_014503Z_runtime-ogec_70c4366/RUN.md): tiled decoding cuts working memory 7x at 768 px but is 1.8x slower and 3-5 dB lossier; TAESD 9-11x faster.
 - OGEC-2: [`2026-12-01_022748Z_runtime-ogec_37b67ad`](../HistoryTest/runs/2026-12-01_022748Z_runtime-ogec_37b67ad/RUN.md), visual review [`2026-12-01_024614Z_runtime-ogec_37b67ad`](../HistoryTest/runs/2026-12-01_024614Z_runtime-ogec_37b67ad/RUN.md): SD-Turbo patches do not converge early; spec claim `OGEC-C3` not supported as written.
+## 2026-12-01 - Signed `.nxn` profiles (NNS-6)
+
+### Added
+- `crates/nexus-runtime/src/nxn.rs`: `.nxn` v1 container (128-byte header, section table with SHA-256 per section, thresholds section, Ed25519 signature), `build`, `parse_and_verify`, `profile_model`, `perplexity`.
+- `NexusEngine::base_payload_sha256` and `load_nxn` (installs the per-layer keeps; the gate stays off). `GateProfile::validate`.
+- `nexus-runtime nxn profile | inspect` ([`commands/nxn.md`](commands/nxn.md)); format [`files/nxn-format.md`](files/nxn-format.md); feature page [`features/neuro-synaptic-nxn.md`](features/neuro-synaptic-nxn.md).
+- Tests: `nxn` unit tests (every single-byte flip refused, hostile tables, fuzz pass), `tests/nns_nxn.rs`.
+
+### Evidence
+- Unit tests [`2026-12-01_022427Z_runtime_12d05b9`](../HistoryTest/runs/2026-12-01_022427Z_runtime_12d05b9/RUN.md); Qwen2.5 0.5B profile, suggested `sffn=0.7` at +1.5 % perplexity, refusals checked [`2026-12-01_022832Z_runtime_12d05b9`](../HistoryTest/runs/2026-12-01_022832Z_runtime_12d05b9/RUN.md).
+
+## 2026-12-01 - Mid-prompt injection tested on every native family and with the gate on (MPI-2, MPI-6)
+
+### Added
+- `tests/mpi_inject_real.rs`: checks the injected continuation equals a longer prompt on real models; `NEXUS_REAL_INJECT_GATE` repeats it with the Neuro-Synaptic gate on ([gate off](../HistoryTest/runs/2026-12-01_023321Z_runtime-mpi-real-gate_505e0da/RUN.md), [gate on](../HistoryTest/runs/2026-12-01_023342Z_runtime-mpi-real-gate_505e0da/RUN.md)).
+- `crates/nexus-runtime/tests/mpi_inject_families.rs`: an injected delta equals a longer prompt on dense, packed MoE GGUF, MoE safetensors, DeepSeek V2/V3, Mamba, hybrid and direct GGUF / safetensors loads, with the Neuro-Synaptic gate off, at `sffn=0.6` and at `keep=0.5` ([run](../HistoryTest/runs/2026-12-01_023030Z_runtime-mpi-families_e8cca59/RUN.md)).
+
+## 2026-12-01 - Mid-prompt injection on more runtimes, the proxy and the desktop (MPI-1, MPI-5, MPI-11, MPI-12)
+
+### Added
+- User-turn injection for every structured chat template (Gemma 2/3, Gemma 4, Granite, GLM-4, Phi 3/4, Harmony, Codestral/Mistral, Llama 3.2, Qwen3-Coder), derived from each template's own renderer (`tokenizer.rs` `turn_injection_by_rendering`).
+- `"nexus_inject": true` on the runtime's `/api/chat` and `/api/generate` streams; injection in chats with pictures (`mid_prompt.rs`: `generate_injectable`, `generate_chat_images_injectable`).
+- `nexus-proxy`: `POST /api/nexus/sessions/{id}/inject` (alias `/v1/...`); `native` passthrough to the runtime and labelled `restart` (cancel and resume) for Ollama (`routes/inject.rs`).
+- Desktop: shell method `chat.inject`, events `inject-ready` / `injected`; chat **Add to answer** button with a mode badge.
+- Tests: `tests/mpi_inject_http.rs`, `tests/mpi_inject_real.rs`, tokenizer and proxy unit tests, shell test, UI bridge test. Feature page [`features/mid-prompt-injection.md`](features/mid-prompt-injection.md).
+
+### Fixed
+- Granite 4 (and any model sharing the Llama 3 pre-tokenizer without Llama 3 header tokens) got no user-turn injection: the Llama 3 branch returned early instead of falling through.
+
+## 2026-12-01 - Reuse caches off by default (NNS-4 follow-up)
+
+### Changed
+- The exact reuse caches from NNS-4 now start **off**, as the plan's rule `NNS-SR-1` requires for every NNSR cache; `NEXUS_NNS_REUSE=on` or `NexusEngine::set_reuse_caches(true)` turns them on. An unknown value leaves them off with one warning (`NNS-SR-2`); turning them off at run time drops every entry.
+
+### Evidence
+- [`2026-12-01_020156Z_runtime_19ecffb`](../HistoryTest/runs/2026-12-01_020156Z_runtime_19ecffb/RUN.md): unit tests and the real-model tests, all pass.
+
+## 2026-12-01 - Mid-prompt injection plan for every runtime (MPI-0)
+
+### Added
+- [`docs/roadmap/MID-PROMPT-INJECTION-PLAN.md`](roadmap/MID-PROMPT-INJECTION-PLAN.md): per-runtime matrix for mid-answer injection (native engines per architecture, `.nxm`/`.nexus`, direct GGUF/safetensors, Neuro-Synaptic and `.nxn`, Rubik's Cube ring, generators, omnimodal cortex, middleware proxy, desktop chat), decisions `MPI-D1`..`D5`, tasks `MPI-0`..`MPI-12`, security rules `MPI-SR-1`..`SR-6`, and the split agreed with the RCR, NNS, OGEC, NRT and NFL plans. Docs only.
+
+## 2026-12-01 - Exact reuse caches (NNS-4)
+
+### Added
+- `reuse_cache.rs`: bounded exact cache keyed by SHA-256; `NexusEngine::encode_image` and `embed_text` return the stored result for a repeated picture or text (bit-identical), `NexusEngine::reuse_cache_stats`. On by default; `NEXUS_NNS_REUSE=off` turns it off.
+- `WhisperAsr::skip_silent_windows` (`NEXUS_ASR_SKIP_SILENT=1`, opt-in) and `Transcription::windows_skipped`: 30-second windows with no speech are not transcribed.
+- Tests `crates/nexus-runtime/tests/nns_reuse.rs` (real models), unit tests in `reuse_cache.rs` and `speech_asr_candle.rs`. Feature page `docs/features/neuro-synaptic-reuse-cache.md`.
+
+### Evidence
+- Gemma 3 4B picture 59.5 s to 1.3 ms on repeat; Qwen3-Embedding 2374 ms to 0.011 ms; Whisper 4.3 s to 3.1 s with 2 silent windows skipped: [`2026-12-01_014714Z_runtime_70135ed`](../HistoryTest/runs/2026-12-01_014714Z_runtime_70135ed/RUN.md), unit tests [`2026-12-01_015131Z_runtime_70135ed`](../HistoryTest/runs/2026-12-01_015131Z_runtime_70135ed/RUN.md).
+## 2026-12-01 - Rubik's Cube runtime: cancel for batched requests
+
+### Added
+- `RunningRequest::cancel`, `RunningRequest::canceller` (cloneable `Canceller` with `cancel` / `is_cancelled`) and `GenSession::cancel`: a request ends at its next step boundary with finish reason `cancelled` (for voice barge-in and the desktop stop button). See [Rubik's Cube runtime](features/rubiks-cube-runtime.md). Evidence: [`2026-12-01_020223Z_runtime-cube_89b4a7b`](../HistoryTest/runs/2026-12-01_020223Z_runtime-cube_89b4a7b/RUN.md) (831 passed, 0 failed).
 
 ## 2026-12-01 - Calibrated per-layer gate profiles (NNS-1c)
 

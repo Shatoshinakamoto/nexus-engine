@@ -257,14 +257,26 @@ export interface ChatRequest {
   messages: ChatMessage[];
   /** Optional sampling options passed through to the proxy (`options` in the Ollama API). */
   options?: { temperature?: number; num_ctx?: number; top_p?: number };
+  /**
+   * Keep the reply open for mid-prompt injection (MPI-12): the proxy then accepts added user turns while it streams,
+   * natively on the NEXUS runtime or by cancel-and-resume on other upstreams. The shell keeps the proxy's session id.
+   */
+  inject?: boolean;
 }
+
+/** How a streaming reply takes an added message: the runtime continues it, or the proxy re-prompts the upstream. */
+export type InjectMode = "native" | "restart";
 
 /** Streamed chat events, delivered through `events.on("chat", ...)`. */
 export type ChatEvent =
   | { streamId: string; type: "meta"; headers: Record<string, string> }
   | { streamId: string; type: "delta"; content: string }
   | { streamId: string; type: "done"; stats: ChatStats }
-  | { streamId: string; type: "error"; error: string };
+  | { streamId: string; type: "error"; error: string }
+  /** MPI-12: the reply accepts added messages from now on. */
+  | { streamId: string; type: "inject-ready"; mode: InjectMode }
+  /** MPI-12: an added message entered the reply (sent by the proxy when it re-prompts). */
+  | { streamId: string; type: "injected"; mode: InjectMode };
 
 export interface ChatStats {
   promptTokens: number | null;
@@ -571,6 +583,8 @@ export interface Bridge {
   chat: {
     start(request: ChatRequest): Promise<{ ok: true; streamId: string } | { ok: false; error: string }>;
     cancel(streamId: string): Promise<void>;
+    /** Adds a user message to a reply that is still streaming (MPI-12). */
+    inject(streamId: string, content: string): Promise<{ ok: true; mode: InjectMode } | { ok: false; error: string }>;
   };
   models: {
     scan(roots?: string[]): Promise<ScanResult>;

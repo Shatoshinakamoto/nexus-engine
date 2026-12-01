@@ -19,6 +19,8 @@ pub fn method_payload_bytes(method: &str) -> usize {
         "proxy.call" | "runtime.call" => 256 * KIB + KIB,
         // Text (2 MiB) plus pictures for a vision model, within the IPC cap (chat::MAX_CHAT_IMAGE_BYTES applies too).
         "chat.start" => MAX_IPC_PAYLOAD_BYTES,
+        // MPI-12: up to 32 KiB of injected text (three bytes per character at most once encoded) plus the envelope.
+        "chat.inject" => 3 * 32 * KIB + KIB,
         "config.set" => 64 * KIB + KIB,
         "config.importJson" => 2 * 64 * KIB + KIB,
         "secrets.set" => 2 * 16 * KIB + KIB,
@@ -51,8 +53,8 @@ pub const METHODS_WITH_OWN_CAP: [&str; 10] = [
 
 /// Methods added after the Electron shell was frozen (2026-11-24) that have their own cap; the parity test keeps
 /// METHODS_WITH_OWN_CAP equal to the frozen TypeScript list, and this list is checked in this crate's tests.
-pub const POST_FREEZE_METHODS_WITH_OWN_CAP: [&str; 3] =
-    ["workspace.attach", "workspace.diff", "workspace.apply"];
+pub const POST_FREEZE_METHODS_WITH_OWN_CAP: [&str; 4] =
+    ["workspace.attach", "workspace.diff", "workspace.apply", "chat.inject"];
 
 /// Payload cap for every other method (they take ids, names, limits or nothing).
 pub const DEFAULT_PAYLOAD_BYTES: usize = 4 * KIB;
