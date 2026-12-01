@@ -2309,9 +2309,10 @@ pub(crate) async fn handle_v1_chat_completions(
     let inject = if req.nexus_inject {
         let tools_active =
             !tools.is_empty() && tool_choice != crate::tool_calls::NormalizedToolChoice::None;
-        if !req.stream || !pictures.is_empty() || tools_active {
+        // MPI-3: pictures are allowed (they are prefilled first, injections follow at step boundaries).
+        if !req.stream || tools_active {
             return Err(ApiError(RuntimeError::InvalidInput(
-                "nexus_inject needs \"stream\": true, no images and no tools".into(),
+                "nexus_inject needs \"stream\": true and no tools".into(),
             )));
         }
         Some(crate::inject_routes::InjectRegistry::register(
@@ -2449,9 +2450,9 @@ pub(crate) async fn handle_v1_chat_completions(
                     .is_ok()
             };
             let result = match &inject {
-                Some((_, injector, _)) => {
-                    engine.generate_chat_injectable(&messages, &params, injector, on_piece)
-                }
+                Some((_, injector, _)) => engine.generate_chat_images_injectable(
+                    &messages, &pictures, &params, injector, on_piece,
+                ),
                 None => engine.generate_chat_images(&messages, &pictures, &params, on_piece),
             };
             if blocked.is_none() {
@@ -3093,6 +3094,9 @@ struct OllamaChatRequest {
     stream: Option<bool>,
     #[serde(default)]
     options: Option<OllamaOptions>,
+    /// MPI-5: open this streamed chat for mid-answer injection; the first NDJSON line carries `nexus_session`.
+    #[serde(default)]
+    nexus_inject: bool,
 }
 
 /// One Ollama `/api/chat` message: role, text and optional base64 pictures (NRT-1).
@@ -3104,6 +3108,57 @@ struct OllamaChatMessage {
     /// Base64 pictures (no data-URL prefix), as Ollama clients send them.
     #[serde(default)]
     images: Vec<String>,
+}
+
+/// An open injectable stream: its capability id, injector and registry guard (RCR-4 part 3, MPI-5).
+type OpenInjection = (
+    String,
+    crate::serving::Injector,
+    crate::inject_routes::InjectGuard,
+);
+
+/// Registers a stream for injection when the client asked for it (MPI-5).
+///
+/// # Errors
+/// `nexus_inject` on a non-streamed request (nothing could receive the id or the injected answer), a full
+/// registry, or an unavailable random source (fails closed, CWE-20, CWE-400, CWE-330).
+fn open_injection(
+    state: &Arc<RuntimeAppState>,
+    engine: &Arc<NexusEngine>,
+    wanted: bool,
+    streamed: bool,
+) -> std::result::Result<Option<OpenInjection>, ApiError> {
+    if !wanted {
+        return Ok(None);
+    }
+    if !streamed {
+        return Err(ApiError(RuntimeError::InvalidInput(
+            "nexus_inject needs \"stream\": true".into(),
+        )));
+    }
+    Ok(Some(crate::inject_routes::InjectRegistry::register(
+        state,
+        Arc::clone(engine),
+    )?))
+}
+
+/// First NDJSON line of an injectable Ollama-shaped stream: empty content plus the capability id and route.
+/// SECURITY: sent to the requesting client only, before any token (CWE-639).
+fn inject_first_line(model: &str, sid: &str, chat: bool) -> String {
+    let mut v = serde_json::json!({
+        "model": model,
+        "done": false,
+        "nexus_session": sid,
+        "nexus_inject_url": format!("/v1/nexus/sessions/{sid}/inject"),
+    });
+    if chat {
+        v["message"] = serde_json::json!({ "role": "assistant", "content": "" });
+    } else {
+        v["response"] = serde_json::json!("");
+    }
+    let mut line = v.to_string();
+    line.push('\n');
+    line
 }
 
 async fn handle_api_chat(
@@ -3169,6 +3224,9 @@ async fn handle_api_chat(
         .map(|m| ChatMessageInput { role: m.role, content: m.content })
         .collect();
     let stream_enabled = req.stream.unwrap_or(false);
+    // MPI-5: same contract as `/v1/chat/completions` (RCR-4 part 3): only a streamed request can be injected into;
+    // the capability id goes to this client only, in the first line, and stops working when the stream ends.
+    let inject = open_injection(&state, &engine, req.nexus_inject, stream_enabled)?;
 
     if stream_enabled {
         let (tx, rx) = mpsc::channel::<std::result::Result<String, Infallible>>(64);
@@ -3186,8 +3244,11 @@ async fn handle_api_chat(
                 line.push('\n');
                 line
             };
+            if let Some((sid, _, _)) = &inject {
+                let _ = tx.blocking_send(Ok(inject_first_line(&model_clone, sid, true)));
+            }
             let mut blocked: Option<String> = None;
-            let result = engine.generate_chat_images(&messages, &pictures, &params, |_tok_id, piece| {
+            let on_piece = |_tok_id: u32, piece: &str| {
                 let out = match sg.push(piece) {
                     crate::media_stream_gate::Step::Release(t) => t,
                     crate::media_stream_gate::Step::Block(r) => {
@@ -3199,7 +3260,13 @@ async fn handle_api_chat(
                     return true;
                 }
                 tx.blocking_send(Ok(line_of(&out))).is_ok()
-            });
+            };
+            let result = match &inject {
+                Some((_, injector, _)) => engine.generate_chat_images_injectable(
+                    &messages, &pictures, &params, injector, on_piece,
+                ),
+                None => engine.generate_chat_images(&messages, &pictures, &params, on_piece),
+            };
             if blocked.is_none() {
                 match sg.finish() {
                     crate::media_stream_gate::Step::Release(t) if !t.is_empty() => {
@@ -3210,7 +3277,7 @@ async fn handle_api_chat(
                 }
             }
 
-            let final_json = match result {
+            let mut final_json = match result {
                 _ if blocked.is_some() => serde_json::json!({
                     "model": model_clone,
                     "message": { "role": "assistant", "content": "" },
@@ -3233,9 +3300,15 @@ async fn handle_api_chat(
                     "error": e.to_string(),
                 }),
             };
+            if let Some((_, injector, _)) = &inject {
+                // Emitted-token counts at which injections entered (RCR-4 part 3 contract).
+                final_json["nexus_injections_applied"] = serde_json::json!(injector.applied_at());
+            }
             let mut line = final_json.to_string();
             line.push('\n');
             let _ = tx.blocking_send(Ok(line));
+            // The registry entry is removed here, when the stream's work ends (CWE-613).
+            drop(inject);
         });
 
         let ndjson_stream = stream::unfold(rx, |mut rx| async move {
@@ -3280,6 +3353,9 @@ struct OllamaGenerateRequest {
     stream: Option<bool>,
     #[serde(default)]
     options: Option<OllamaOptions>,
+    /// MPI-5: open this streamed generation for mid-answer injection (see [`OllamaChatRequest::nexus_inject`]).
+    #[serde(default)]
+    nexus_inject: bool,
 }
 
 async fn handle_api_generate(
@@ -3308,6 +3384,8 @@ async fn handle_api_generate(
         opts.stop,
     )?;
     let stream_enabled = req.stream.unwrap_or(false);
+    // MPI-5: raw-prompt streams can be injected into too (`"as": "text"` is the natural mode here).
+    let inject = open_injection(&state, &engine, req.nexus_inject, stream_enabled)?;
 
     if stream_enabled {
         let (tx, rx) = mpsc::channel::<std::result::Result<String, Infallible>>(64);
@@ -3327,8 +3405,11 @@ async fn handle_api_generate(
                 line.push('\n');
                 line
             };
+            if let Some((sid, _, _)) = &inject {
+                let _ = tx.blocking_send(Ok(inject_first_line(&model_clone, sid, false)));
+            }
             let mut blocked: Option<String> = None;
-            let result = engine.generate(&prompt, &params, |_tok_id, piece| {
+            let on_piece = |_tok_id: u32, piece: &str| {
                 let out = match sg.push(piece) {
                     crate::media_stream_gate::Step::Release(t) => t,
                     crate::media_stream_gate::Step::Block(r) => {
@@ -3340,7 +3421,13 @@ async fn handle_api_generate(
                     return true;
                 }
                 tx.blocking_send(Ok(line_of(&out))).is_ok()
-            });
+            };
+            let result = match &inject {
+                Some((_, injector, _)) => {
+                    engine.generate_injectable(&prompt, &params, injector, on_piece)
+                }
+                None => engine.generate(&prompt, &params, on_piece),
+            };
             if blocked.is_none() {
                 match sg.finish() {
                     crate::media_stream_gate::Step::Release(t) if !t.is_empty() => {
@@ -3351,7 +3438,7 @@ async fn handle_api_generate(
                 }
             }
 
-            let final_json = match result {
+            let mut final_json = match result {
                 _ if blocked.is_some() => serde_json::json!({
                     "model": model_clone,
                     "response": "",
@@ -3374,9 +3461,15 @@ async fn handle_api_generate(
                     "error": e.to_string(),
                 }),
             };
+            if let Some((_, injector, _)) = &inject {
+                // Emitted-token counts at which injections entered (RCR-4 part 3 contract).
+                final_json["nexus_injections_applied"] = serde_json::json!(injector.applied_at());
+            }
             let mut line = final_json.to_string();
             line.push('\n');
             let _ = tx.blocking_send(Ok(line));
+            // The registry entry is removed here, when the stream's work ends (CWE-613).
+            drop(inject);
         });
 
         let ndjson_stream = stream::unfold(rx, |mut rx| async move {

@@ -34,3 +34,5 @@ sha2.workspace = true
 hex.workspace = true
 regex.workspace = true
 futures-util = "0.3"
+# OS CSPRNG for mid-prompt injection session ids (MPI-11, CWE-330); same version the runtime crate uses.
+getrandom = "0.2"

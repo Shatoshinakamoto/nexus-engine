@@ -134,7 +134,8 @@ export async function sendMessage(
   const reqOpts: { temperature?: number; top_p?: number } = {};
   if (options.temperature !== undefined) reqOpts.temperature = options.temperature;
   if (options.top_p !== undefined) reqOpts.top_p = options.top_p;
-  const r = await bridge.chat.start({ model: conv.model, messages: history, options: Object.keys(reqOpts).length ? reqOpts : undefined });
+  // MPI-12: every reply is opened for mid-prompt injection; it costs nothing unless a message is added.
+  const r = await bridge.chat.start({ model: conv.model, messages: history, options: Object.keys(reqOpts).length ? reqOpts : undefined, inject: true });
   if (!r.ok) {
     patchTurn(convId, assistantTurn.id, { streaming: false, error: r.error });
     return null;
@@ -162,6 +163,29 @@ export function activeStream(convId: string): string | null {
   return null;
 }
 
+/**
+ * Adds `text` to the reply that is streaming in `convId` (MPI-12). On success the current reply is closed, the text is
+ * recorded as a user turn, and the rest of the stream goes into a new assistant turn, so the history shows the order
+ * the model saw. Returns an error message, or null on success.
+ */
+export async function injectMessage(bridge: Bridge, convId: string, text: string): Promise<string | null> {
+  const streamId = activeStream(convId);
+  const content = text.trim().slice(0, 32 * 1024);
+  if (!streamId || !content) return "There is no reply to add to.";
+  const target = live.get(streamId);
+  const r = await bridge.chat.inject(streamId, content);
+  if (!r.ok) return r.error;
+  const conv = getState().conversations.find((c) => c.id === convId);
+  const still = live.get(streamId);
+  if (!conv || !target || !still) return null; // the reply ended meanwhile; nothing to split
+  const userTurn: ChatTurn = { id: newId("turn"), role: "user", content, ts: Date.now() };
+  const next: ChatTurn = { id: newId("turn"), role: "assistant", content: "", ts: Date.now(), model: conv.model, streaming: true, receipt: null, injectMode: r.mode };
+  patchTurn(convId, still.turn, { streaming: false, injectMode: null });
+  update(convId, (c) => ({ ...c, updatedAt: Date.now(), turns: [...c.turns, userTurn, next] }));
+  live.set(streamId, { conv: convId, turn: next.id });
+  return null;
+}
+
 /** Applies one streamed chat event from the shell. */
 export function handleChatEvent(bridge: Bridge, event: ChatEvent): void {
   const target = live.get(event.streamId);
@@ -179,13 +203,18 @@ export function handleChatEvent(bridge: Bridge, event: ChatEvent): void {
     case "delta":
       patchTurn(target.conv, target.turn, (t) => ({ content: (t.content + event.content).slice(0, 1_000_000) }));
       break;
+    case "inject-ready":
+      patchTurn(target.conv, target.turn, { injectMode: event.mode });
+      break;
+    case "injected":
+      break;
     case "done":
-      patchTurn(target.conv, target.turn, { streaming: false, stats: event.stats });
+      patchTurn(target.conv, target.turn, { streaming: false, stats: event.stats, injectMode: null });
       live.delete(event.streamId);
       persist(bridge);
       break;
     case "error":
-      patchTurn(target.conv, target.turn, { streaming: false, error: event.error });
+      patchTurn(target.conv, target.turn, { streaming: false, error: event.error, injectMode: null });
       live.delete(event.streamId);
       toast("danger", "The reply stopped", event.error);
       persist(bridge);

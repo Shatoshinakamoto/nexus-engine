@@ -468,6 +468,16 @@ pub fn build_router(state: AppState) -> Router {
             "/api/chat",
             post(api_chat_handler).layer(DefaultBodyLimit::max(CHAT_MAX_BODY_BYTES)),
         )
+        // MPI-11: mid-prompt injection into a running `/api/chat` stream opened with `"nexus_inject": true`.
+        // Same path shape as the runtime's route; the id is a 128-bit capability (see routes/inject.rs).
+        .route(
+            "/api/nexus/sessions/:id/inject",
+            post(crate::routes::inject::inject_handler),
+        )
+        .route(
+            "/v1/nexus/sessions/:id/inject",
+            post(crate::routes::inject::inject_handler),
+        )
         .route("/api/generate", post(api_generate_handler))
         .route(
             "/v1/chat/completions",

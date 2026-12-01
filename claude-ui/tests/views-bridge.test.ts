@@ -310,6 +310,7 @@ test("the typed bridge only sends allow-listed method names and drops malformed 
     bridge.runtime.call("health"),
     bridge.chat.start({ model: "m", messages: [] } as never),
     bridge.chat.cancel("s"),
+    bridge.chat.inject("s", "x"),
     bridge.models.scan(),
     bridge.models.pull("llama3.2"),
     bridge.models.pick("folder"),

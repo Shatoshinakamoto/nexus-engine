@@ -1,0 +1,178 @@
+// =============================================================================
+// File: crates/nexus-runtime/tests/mpi_inject_http.rs
+// Purpose: Proves MPI-5 of the mid-prompt injection plan (docs/roadmap/MID-PROMPT-INJECTION-PLAN.md): the
+//          Ollama-shaped `/api/chat` and `/api/generate` streams accept `"nexus_inject": true` with the same contract
+//          as `/v1/chat/completions` (RCR-4 part 3): the first NDJSON line carries a private session id, injections
+//          go to `POST /v1/nexus/sessions/{id}/inject`, the final line lists where they entered, and the id stops
+//          working when the stream ends. Also checks that the serial raw-prompt path applies an injection exactly
+//          like a longer prompt.
+// Inputs/Outputs: a synthetic model compiled into a scratch directory under CARGO_TARGET_TMPDIR (removed on drop),
+//                 a server on 127.0.0.1 with an OS-assigned port. No network beyond loopback, no real weights.
+// Security controls exercised: flag refused without streaming (CWE-20), capability id closed with its stream
+//   (CWE-613), uniform 404 afterwards (CWE-204).
+// Dependencies: nexus_runtime, nexus_ollama fixture builders, reqwest + tokio (existing dev-dependencies).
+// =============================================================================
+
+use nexus_ollama::{build_synthetic_transformer_gguf, compile_gguf, CompileOptions, QuantPolicy};
+use nexus_runtime::{build_router, GenParams, NexusEngine, RuntimeAppState, SpecOptions};
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+/// Per-test scratch directory, deleted on drop.
+struct Scratch(PathBuf);
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+fn scratch(tag: &str) -> Scratch {
+    Scratch(PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("mpi_{tag}_{}", std::process::id())))
+}
+
+/// Compiles the synthetic dense model to `<dir>/models/tiny.nexus` and returns the models directory.
+fn build_model(dir: &Path) -> PathBuf {
+    let models = dir.join("models");
+    fs::create_dir_all(&models).unwrap();
+    let src = dir.join("dense.gguf");
+    build_synthetic_transformer_gguf(&src).unwrap();
+    let opts = CompileOptions { policy: QuantPolicy::Q8_0, group_size: 32, verify_digest: false };
+    compile_gguf(&src, &models.join("tiny.nexus"), &opts).unwrap();
+    models
+}
+
+async fn serve(dir: &Path) -> String {
+    let models = build_model(dir);
+    let state = Arc::new(RuntimeAppState::new(&models, Some(512)));
+    let app = build_router(state);
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    tokio::spawn(async move {
+        axum::serve(listener, app).await.unwrap();
+    });
+    format!("http://{addr}")
+}
+
+fn lines(body: &str) -> Vec<serde_json::Value> {
+    body.lines().filter_map(|l| serde_json::from_str(l).ok()).collect()
+}
+
+/// Opens an injectable NDJSON stream on `path`, injects once, and checks the whole contract.
+async fn ndjson_contract(base: &str, path: &str, body: serde_json::Value) {
+    let client = reqwest::Client::new();
+    let mut resp = client.post(format!("{base}{path}")).json(&body).send().await.unwrap();
+    assert_eq!(resp.status(), 200, "{path}");
+    let mut text = String::new();
+    while !text.contains('\n') {
+        let chunk = resp.chunk().await.unwrap().expect("stream ended early");
+        text.push_str(&String::from_utf8_lossy(&chunk));
+    }
+    let first = lines(&text).into_iter().next().expect("first line");
+    let sid = first["nexus_session"].as_str().expect("nexus_session").to_string();
+    assert_eq!(sid.len(), 32);
+    assert_eq!(first["nexus_inject_url"], format!("/v1/nexus/sessions/{sid}/inject"));
+    assert_eq!(first["done"], false);
+    let inj = client
+        .post(format!("{base}/v1/nexus/sessions/{sid}/inject"))
+        .json(&serde_json::json!({ "content": "stop now", "as": "text" }))
+        .send()
+        .await
+        .unwrap();
+    let st = inj.status().as_u16();
+    assert!(st == 202 || st == 404, "unexpected status {st}");
+    while let Some(chunk) = resp.chunk().await.unwrap() {
+        text.push_str(&String::from_utf8_lossy(&chunk));
+    }
+    let all = lines(&text);
+    let last = all.last().expect("final line");
+    assert_eq!(last["done"], true);
+    let applied = last["nexus_injections_applied"].as_array().expect("applied list");
+    if st == 202 {
+        assert!(applied.len() <= 1);
+    } else {
+        assert!(applied.is_empty());
+    }
+    let after = client
+        .post(format!("{base}/v1/nexus/sessions/{sid}/inject"))
+        .json(&serde_json::json!({ "content": "again", "as": "text" }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(after.status(), 404, "{path}: id must close with its stream");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn ollama_chat_and_generate_streams_take_injections() {
+    let s = scratch("ollama");
+    let base = serve(&s.0).await;
+    ndjson_contract(
+        &base,
+        "/api/chat",
+        serde_json::json!({
+            "model": "tiny",
+            "messages": [{"role": "user", "content": "hello there"}],
+            "stream": true,
+            "options": {"num_predict": 200, "temperature": 0.0},
+            "nexus_inject": true
+        }),
+    )
+    .await;
+    ndjson_contract(
+        &base,
+        "/api/generate",
+        serde_json::json!({
+            "model": "tiny",
+            "prompt": "hello there",
+            "stream": true,
+            "options": {"num_predict": 200, "temperature": 0.0},
+            "nexus_inject": true
+        }),
+    )
+    .await;
+    // The flag needs streaming on both routes.
+    let client = reqwest::Client::new();
+    for (path, body) in [
+        ("/api/chat", serde_json::json!({"model": "tiny", "messages": [{"role": "user", "content": "hi"}], "stream": false, "nexus_inject": true})),
+        ("/api/generate", serde_json::json!({"model": "tiny", "prompt": "hi", "stream": false, "nexus_inject": true})),
+    ] {
+        let r = client.post(format!("{base}{path}")).json(&body).send().await.unwrap();
+        assert_eq!(r.status(), 400, "{path}");
+    }
+}
+
+/// An injection queued before the first step enters after 0 emitted tokens and continues exactly like the longer
+/// prompt `prompt ++ injected`, on the serial raw-prompt path (`generate_injectable`).
+#[test]
+fn raw_prompt_injection_equals_a_longer_prompt() {
+    let s = scratch("raw");
+    let models = build_model(&s.0);
+    let engine = NexusEngine::load(models.join("tiny.nexus"), None).unwrap();
+    let params = GenParams { max_tokens: 24, temperature: 0.0, ..GenParams::default() };
+    let injected = engine.tokenizer().encode("stop now", false);
+    let injector = engine.new_injector();
+    injector.inject(&injected).unwrap();
+    let mut got = Vec::new();
+    engine
+        .generate_injectable("hello there", &params, &injector, |t, _| {
+            got.push(t);
+            true
+        })
+        .unwrap();
+    assert_eq!(injector.applied_at(), vec![0]);
+    let mut ids = engine.prompt_token_ids("hello there").unwrap();
+    ids.extend(&injected);
+    let mut session = engine.begin_session(ids, &params, SpecOptions::off()).unwrap();
+    session.prefill(usize::MAX).unwrap();
+    let mut want = Vec::new();
+    while !session.is_done() {
+        session
+            .step(&mut |t: u32, _: &str| {
+                want.push(t);
+                true
+            })
+            .unwrap();
+    }
+    assert_eq!(got, want);
+}

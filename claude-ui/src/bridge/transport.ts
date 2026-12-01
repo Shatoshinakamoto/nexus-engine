@@ -55,6 +55,7 @@ export function createBridge(transport: Transport, kind: Bridge["kind"]): Bridge
     chat: {
       start: (request) => c("chat.start", request),
       cancel: (streamId) => c("chat.cancel", { streamId }),
+      inject: (streamId, content) => c("chat.inject", { streamId, content }),
     },
     models: {
       scan: (roots) => c("models.scan", { roots: roots ?? null }),
