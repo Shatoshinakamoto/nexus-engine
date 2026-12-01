@@ -946,3 +946,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_151252Z_proxy-mpi-ready_b89eeab,2026-12-01T15:12:52Z,proxy-mpi-ready,b89eeab,,cloud container,pass,61,0,0,nexus-proxy library tests after the native-ready wait
 2026-12-01_151501Z_runtime_c035108,2026-12-01T15:15:01Z,runtime,c035108,,cloud container,pass,948,0,3,"Regression after merging main again (RCR-8, NT-08, MPI-12): nexus-ollama all tests, nexus-runtime lib + related integrat"
 2026-12-01_152059Z_runtime-cube_5e657c7,2026-12-01T15:20:59Z,runtime-cube,5e657c7,433,cloud container,pass,858,0,4,"Undo, injection and lib tests after merging main again"
+2026-12-01_153100Z_runtime-cube_a179ac3,2026-12-01T15:31:00Z,runtime-cube,a179ac3,claude/project-thread-60hfpv,user PC (Windows),pass,8,0,,"RCR-14 benchmark matrix on the owner's PC (Ryzen 9 5900X, llama3.2:1b q8_0)"
+2026-12-01_153845Z_runtime-cube_a179ac3,2026-12-01T15:38:45Z,runtime-cube,a179ac3,claude/project-thread-60hfpv,cloud container,pass,2,0,,RCR-14 benchmark matrix in the cloud: Qwen 2.5 0.5B q8 and Granite 3 MoE 1B
