@@ -5,8 +5,9 @@
 //          safetensors, DeepSeek-V2 and V3 MLA + MoE, Mamba, hybrid attention/SSM) and for models loaded directly
 //          from GGUF / safetensors without a `.nexus` compile (NFL-1), tokens injected at a step boundary continue
 //          exactly like a prompt that already held them.
-//   MPI-6: the same equality holds with the Neuro-Synaptic activation gate (NNS-1) switched on, so an injection
-//          into a gated session is gated exactly like ordinary prompt tokens.
+//   MPI-6: the same equality holds with the Neuro-Synaptic activation gate (NNS-1, and NNS-2 inside MoE experts)
+//          switched on, and with the adaptive expert count (NNS-3), so an injection into a gated session is gated
+//          exactly like ordinary prompt tokens.
 // Why token by token: the gate acts on the one-token forward path (NNS thread rule), so this binary forces
 //   `NEXUS_BATCHED_FORWARD=0` before the first engine is built (the flag is read once per process).
 // Inputs/Outputs: deterministic synthetic models written to a per-test scratch folder under CARGO_TARGET_TMPDIR
@@ -187,6 +188,15 @@ fn injection_equals_a_longer_prompt_for_every_family_with_and_without_the_gate()
             }
         }
         engine.set_activation_gate(ActivationGate::default());
+        // NNS-3: adaptive expert count (keep the strongest routed experts up to 60% of router weight). Only MoE
+        // families have routed experts; on the others the setting is refused or has no effect.
+        if engine.set_expert_mass(Some(0.6)).is_ok() {
+            match compare(&engine, label) {
+                Some(n) => compared.push(format!("{label}:experts=0.6:{n}")),
+                None => skipped.push(format!("{label}:experts=0.6")),
+            }
+            engine.set_expert_mass(None).unwrap();
+        }
     }
     eprintln!("MPI-FAMILIES compared={compared:?} skipped={skipped:?} gate_acted={gated:?}");
     assert!(gated.iter().any(|g| g.starts_with("dense:")), "the gate never skipped work on the dense model");
