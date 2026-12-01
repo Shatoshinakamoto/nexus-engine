@@ -19,6 +19,7 @@ This page covers what was added on top of RCR-4 (2026-12-01):
 | `MPI-3` (part) | Injection into chats that carry pictures (the pictures are prefilled first). |
 | `MPI-11` | The middleware proxy (`nexus-proxy`) takes injections for any model: natively for models the NEXUS runtime serves, by labelled cancel-and-resume for Ollama. |
 | `MPI-12` | The desktop chat shows **Add to answer** while a reply streams. |
+| `MPI-4` | `"nexus_inject": true` on streamed `/v1/chat/completions` requests with tools. |
 | `MPI-2`, `MPI-6` | Tested on every native family (dense, MoE, DeepSeek MLA, Mamba, hybrid, direct GGUF / safetensors loads), also with the Neuro-Synaptic gate on. |
 
 ## 2. How it works
@@ -124,7 +125,7 @@ No other new dependency.
 - Templates rendered only by the free-text fallback (`format_chat`) have no user-turn injection; inject raw text.
 - Injecting a **picture** mid-answer (`GenSession::inject_image`, `MPI-3` rest) is not built yet; text can be injected
   into picture chats.
-- Tool-enabled streams still refuse `nexus_inject` (`MPI-4`).
+- Tool-enabled streams (`MPI-4`) take injections, but the tool turn is buffered: the client gets the session id first and the reply (or the tool calls) at the end. Injected text is read while the model writes, and the tool calls are parsed from the whole turn.
 - Restart mode re-sends the conversation; cost depends on the upstream's prompt cache. Ollama's final `eval_count`
   covers only the last segment.
 - In the desktop, tokens already in flight when you press **Add to answer** may appear in the new reply turn.
@@ -153,3 +154,4 @@ No other new dependency.
 - Families and gate (`MPI-2`, `MPI-6`): [`2026-12-01_023030Z_runtime-mpi-families_e8cca59`](../../HistoryTest/runs/2026-12-01_023030Z_runtime-mpi-families_e8cca59/RUN.md) (30 comparisons equal, pass).
 - Real models with the gate off and on (`MPI-2`, `MPI-6`): [gate off](../../HistoryTest/runs/2026-12-01_023321Z_runtime-mpi-real-gate_505e0da/RUN.md), [`sffn=0.6`](../../HistoryTest/runs/2026-12-01_023342Z_runtime-mpi-real-gate_505e0da/RUN.md): Qwen 2.5 0.5B, Granite 4.0 H 350M, Gemma 3 270M answer DONE and equal the longer prompt (pass). Set `NEXUS_REAL_INJECT_GATE` to a gate setting to repeat it.
 - After NNS-2 / NNS-3 (gate in MoE experts, adaptive expert count): [`2026-12-01_093636Z_runtime-mpi-families_d168672`](../../HistoryTest/runs/2026-12-01_093636Z_runtime-mpi-families_d168672/RUN.md) (40 comparisons equal, pass).
+- Tools (`MPI-4`): [`2026-12-01_093858Z_runtime-mpi-tools_6e833a9`](../../HistoryTest/runs/2026-12-01_093858Z_runtime-mpi-tools_6e833a9/RUN.md) (5 passed).

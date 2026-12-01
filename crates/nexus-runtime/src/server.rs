@@ -2337,16 +2337,17 @@ pub(crate) async fn handle_v1_chat_completions(
     }
     let created = now_unix_secs();
     let id = format!("chatcmpl-nexus-{created}");
-    // RCR-4 part 3: a streamed text chat may ask to be open for injection. The session id is sent only to this
-    // client (first chunk); the guard closes the session when the stream ends. Tool and picture requests buffer or
-    // re-encode their prompt, so they are refused here instead of silently ignoring the flag (CWE-20).
+    // RCR-4 part 3: a streamed chat may ask to be open for injection. The session id is sent only to this client
+    // (first chunk); the guard closes the session when the stream ends. A request that is not streamed is refused
+    // instead of silently ignoring the flag (CWE-20).
+    // MPI-3: pictures are allowed (they are prefilled first, injections follow at step boundaries).
+    // MPI-4: tools are allowed too. A tool turn is buffered (its `<tool_call>` JSON is parsed when the turn ends),
+    // so the client sees the session id first and the reply at the end; injections still enter at step boundaries
+    // while the model writes, and the tool calls are parsed from the whole turn including what followed them.
     let inject = if req.nexus_inject {
-        let tools_active =
-            !tools.is_empty() && tool_choice != crate::tool_calls::NormalizedToolChoice::None;
-        // MPI-3: pictures are allowed (they are prefilled first, injections follow at step boundaries).
-        if !req.stream || tools_active {
+        if !req.stream {
             return Err(ApiError(RuntimeError::InvalidInput(
-                "nexus_inject needs \"stream\": true and no tools".into(),
+                "nexus_inject needs \"stream\": true".into(),
             )));
         }
         Some(crate::inject_routes::InjectRegistry::register(
@@ -2369,7 +2370,33 @@ pub(crate) async fn handle_v1_chat_completions(
             if !tools.is_empty() && tool_choice != crate::tool_calls::NormalizedToolChoice::None {
                 // When tools are active, buffer the assistant turn so `<tool_call>` JSON blocks
                 // are emitted as clean OpenAI `delta.tool_calls` SSE chunks (`NX-P8`).
-                let result = engine.generate_chat_images(&messages, &pictures, &params, |_, _| true);
+                // MPI-4: an injectable tool turn sends the capability id first (to this client only, CWE-639).
+                if let Some((sid, _, _)) = &inject {
+                    let first = serde_json::json!({
+                        "id": id_clone,
+                        "object": "chat.completion.chunk",
+                        "created": created,
+                        "model": model_clone,
+                        "choices": [{ "index": 0, "delta": { "role": "assistant", "content": "" }, "finish_reason": serde_json::Value::Null }],
+                        "nexus_session": sid,
+                        "nexus_inject_url": format!("/v1/nexus/sessions/{sid}/inject"),
+                    });
+                    let _ = tx.blocking_send(Ok(Event::default().data(first.to_string())));
+                }
+                let result = match &inject {
+                    Some((_, injector, _)) => engine.generate_chat_images_injectable(
+                        &messages, &pictures, &params, injector, |_, _| true,
+                    ),
+                    None => engine.generate_chat_images(&messages, &pictures, &params, |_, _| true),
+                };
+                // Emitted-token counts at which injections entered, added to the last chunk of the turn.
+                let applied = inject.as_ref().map(|(_, injector, _)| serde_json::json!(injector.applied_at()));
+                let send_last = |mut chunk: serde_json::Value| {
+                    if let Some(a) = &applied {
+                        chunk["nexus_injections_applied"] = a.clone();
+                    }
+                    let _ = tx.blocking_send(Ok(Event::default().data(chunk.to_string())));
+                };
                 match result {
                     Ok(r) if sg.check_full(&r.text).is_err() => {
                         // The buffered turn is refused whole; nothing of it was sent.
@@ -2380,22 +2407,26 @@ pub(crate) async fn handle_v1_chat_completions(
                             "model": model_clone,
                             "choices": [{ "index": 0, "delta": {}, "finish_reason": "content_filter" }]
                         });
-                        let _ =
-                            tx.blocking_send(Ok(Event::default().data(blocked_chunk.to_string())));
+                        send_last(blocked_chunk);
                     }
                     Ok(r) => {
                         let (content_opt, calls) =
                             crate::tool_calls::extract_tool_calls(&r.text, &tools, &tool_choice);
                         if !calls.is_empty() {
-                            for chunk in crate::tool_calls::build_openai_tool_call_sse_chunks(
+                            let mut chunks = crate::tool_calls::build_openai_tool_call_sse_chunks(
                                 &id_clone,
                                 created,
                                 &model_clone,
                                 content_opt.as_deref(),
                                 &calls,
-                            ) {
+                            );
+                            let last = chunks.pop();
+                            for chunk in chunks {
                                 let _ =
                                     tx.blocking_send(Ok(Event::default().data(chunk.to_string())));
+                            }
+                            if let Some(chunk) = last {
+                                send_last(chunk);
                             }
                         } else {
                             let c1 = serde_json::json!({
@@ -2424,7 +2455,7 @@ pub(crate) async fn handle_v1_chat_completions(
                                 c2["nexus_vision"] = v.clone();
                             }
                             let _ = tx.blocking_send(Ok(Event::default().data(c1.to_string())));
-                            let _ = tx.blocking_send(Ok(Event::default().data(c2.to_string())));
+                            send_last(c2);
                         }
                     }
                     Err(_) => {
@@ -2435,10 +2466,12 @@ pub(crate) async fn handle_v1_chat_completions(
                             "model": model_clone,
                             "choices": [{ "index": 0, "delta": {}, "finish_reason": "error" }]
                         });
-                        let _ = tx.blocking_send(Ok(Event::default().data(err_chunk.to_string())));
+                        send_last(err_chunk);
                     }
                 }
                 let _ = tx.blocking_send(Ok(Event::default().data("[DONE]")));
+                // The registry entry is removed when the turn's work ends.
+                drop(inject);
                 return;
             }
 
