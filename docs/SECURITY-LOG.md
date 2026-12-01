@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Accept the signed `offers` and `tls_pin_sha256` P2P-AI advert fields
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-20 (strict shape checks kept), CWE-347
+- **Severity:** no CVSS; interop/availability: adverts from P2P-AI gateways using ADR-037 fields were refused
+- **Affected:** `crates/nexus-p2p-profile/src/node_core.rs` (`verify_p2p_advert`, `VerifiedP2pAdvert`)
+- **What changed:** the field allow-list gains `offers` and `tls_pin_sha256`; `offers` must be exactly `{"sandbox": bool}`, the pin exactly 64 lowercase hex; both are inside the Ed25519-signed body and checked before the signature
+- **Why it is secure now:** allow-listed, shape-checked and signature-covered, so a directory cannot add or alter them (NIST SI-10, CWE-20, CWE-347); tampering test included
+- **Verification:** `cargo test -p nexus-p2p-profile` (unit 10, advert_fields_vectors 5, node_core_vectors 3, all pass), `cargo clippy -p nexus-p2p-profile --tests -D warnings`; run `HistoryTest/runs/2026-12-01_053313Z_p2p-profile_e697b99`
+
 ## 2026-12-01 — Native in-process text-to-speech (OGEC-6)
 - **Type:** hardening; accepted risk
 - **CVE / CWE / advisory:** none; CWE-400, CWE-20, CWE-502, CWE-532, CWE-116
