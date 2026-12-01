@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6223659cfe0b38d27c0135ded5fcc50f2b2467b70c36a425a36c2cdce11d286c",
+   "size": 2122
+  },
+  "command.txt": {
+   "sha256": "7b8ead444e05cb6378261ad06f35eee30298f82b9573c046b21472a300d61462",
+   "size": 151
+  },
+  "environment.md": {
+   "sha256": "2b8b3ab053e2b0b136ca706433a98ed916343b0594e66033f6b5fd6b6ea19a12",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "93ce7b65a68f169ff3baf0f12caec0ca86ab897d86ab064f3521022e0e1953de",
+   "size": 1732
+  },
+  "results/summary.txt": {
+   "sha256": "7846b31f1f02946c7ec4c180cf231eb8cd8c6b832db4ee26eaad5cdf6139f286",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3575fa2ee66f38e2c2cdc7c36f2ba5cf7b7b755d98a58a2386aff68551fd5699",
+  "run_id": "2026-12-01_032648Z_runtime_e247d4f"
+ },
+ "run": {
+  "area": "runtime-ogec",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "af3084929c6da74f8abc4d0bf2d233ca80590eca",
+  "count_unit": "",
+  "date_utc": "2026-12-01T03:38:38Z",
+  "dirty": false,
+  "duration_s": 80.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_033838Z_runtime-ogec_af30849",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "OGEC-3",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "OGEC-3 streamed text-to-music over HTTP: chunk contract, gate, provenance, disconnect, real MusicGen",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

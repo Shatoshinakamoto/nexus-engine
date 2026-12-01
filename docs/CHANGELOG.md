@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Streamed music over HTTP with clip-clock timestamps (OGEC-3)
+
+### Added
+- `POST /v1/nexus/audio/generate/stream`: NDJSON `start` / `chunk` / `done` | `error` lines while MusicGen generates; same consent check, prompt gate, provenance mark and output registry as `/v1/nexus/audio/generate`; closing the connection stops generation and stores nothing.
+- `ogec_output.rs`: chunk envelope (`seq`, `t_ms` on the clip clock, `sample_offset`, base64 16-bit PCM), `check_audio_chunks` contract checker. `audio_produce::produce_audio_stream`, `STREAM_PLAN` (25 / 100 / 5 frames).
+- `tests/real/production/live_ogec_audio_stream.py`.
+
+### Changed
+- `audio_produce.rs`: the whole-clip route's checks moved into a shared `precheck` (same behaviour).
+
+### Evidence
+- [`2026-12-01_033838Z_runtime-ogec_af30849`](../HistoryTest/runs/2026-12-01_033838Z_runtime-ogec_af30849/RUN.md): 15 of 15 live checks with real MusicGen small.
+
 ## 2026-12-01 - Streaming MusicGen audio (OGEC-4)
 
 ### Added

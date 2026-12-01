@@ -1,0 +1,11 @@
+id: 2026-12-01_033838Z_runtime-ogec_af30849
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 80.0
+commit: af3084929c6da74f8abc4d0bf2d233ca80590eca
+machine: cloud

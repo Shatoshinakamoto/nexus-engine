@@ -1,4 +1,4 @@
-# Omnimodal generative cortex: tiled and tiny decoding, patch-convergence profiler, streaming music (OGEC-1, OGEC-2, OGEC-4)
+# Omnimodal generative cortex: tiled and tiny decoding, patch-convergence profiler, streaming music (OGEC-1 to OGEC-4)
 
 *Added 2026-12-01. Plan: [`docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md`](../roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md).
 Spec: [`omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md`](../architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md).*
@@ -17,6 +17,9 @@ This page covers the first two measured pieces:
 - **`OGEC-4`**: `MusicGen::generate_streaming` hands out audio in chunks while later frames are still being
   generated, with a sample-offset timestamp on each chunk and cancel between chunks. `generate()` is now the
   one-chunk case of the same code and its output is byte-identical to before.
+- **`OGEC-3`**: every streamed chunk travels in an envelope with a timestamp on the clip clock (`ogec_output.rs`),
+  and `POST /v1/nexus/audio/generate/stream` serves music as NDJSON while it is generated, through the same
+  consent check, prompt gate, provenance mark and output registry as the whole-clip route.
 
 ## 2. How it works
 
@@ -45,6 +48,11 @@ flowchart LR
   `lookahead_frames` on the right, and only the new samples are emitted as an `AudioChunk { first_frame,
   sample_offset, samples, elapsed_ms, last }`. `on_chunk` returning `false` stops generation before the next step.
 
+- The stream route runs the whole-clip checks first, sends a `start` line, then one `chunk` line per `AudioChunk`
+  through a bounded channel (8 lines). A failed send (the client left) makes `on_chunk` return `false`, so
+  generation stops at the next chunk and nothing is stored. A finished stream is stored and signed, then announced
+  in the `done` line.
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
@@ -54,6 +62,8 @@ flowchart LR
 | Malformed tensors from a hook | replacement predictions of another shape are refused (`step-hook-shape`); profiler checks shape per step | CWE-20 |
 | Bypassing the content gate with previews | rule `OGEC-SR-1`: no preview or partial output leaves the server before the gate passes it; the step hook and tiny decoder are not exposed over HTTP | plan section 8 |
 | Unbounded streaming state | `StreamPlan::validate`: chunk 0 or 5..=500 frames, context and lookahead at most 250 frames; clip 1..=30 s as before | CWE-400, CWE-20 |
+| Streamed audio bypassing the gate or the mark | prompt gate, consent and limits run before the first byte; the `start` line labels the stream `ai_generated`; the finished clip is stored, signed and announced; a cancelled stream stores nothing. Raw PCM chunks carry no embedded mark (accepted risk, SECURITY-LOG) | OGEC-SR-1, OGEC-SR-5, EU AI Act Art. 50 |
+| Client disconnect leaving work running | the failed send cancels generation at the next chunk; engine freed (measured) | OGEC-SR-4, CWE-400 |
 | Leaking prompts | nothing in these modules logs prompts or pixels | CWE-532 |
 | Licence misuse | SD-Turbo and MusicGen fetched only with `--accept-licence` (owner OK 2026-12-01 for cloud tests), never bundled; SD VAE and TAESD are MIT | UNX-LEG |
 
@@ -72,6 +82,10 @@ OGEC_RUNS=1 python3 tests/real/runtime/ogec_decode_measure.py --bench target/rel
 # OGEC-2: needs SD-Turbo (licence opt-in)
 python3 scripts/real/fetch_models.py fetch sd-turbo --accept-licence sd-turbo --dest ~/models
 target/release/examples/ogec_patch_profile ~/models/sd-turbo /tmp/ogec2 4 2 512 0.05,0.1,0.2 -- "a red fox in snow, photo"
+
+# OGEC-3: stream music over HTTP from a running server (one JSON line per chunk)
+curl -N -X POST http://127.0.0.1:11436/v1/nexus/audio/generate/stream -H 'content-type: application/json' \
+  -d '{"task":"text-to-audio","prompt":"calm piano melody","duration_secs":8,"seed":42}'
 
 # OGEC-4: needs MusicGen small (licence opt-in)
 python3 scripts/real/fetch_models.py fetch musicgen-small --accept-licence musicgen-small --dest ~/models
@@ -118,4 +132,6 @@ Model files: `stabilityai/sd-vae-ft-mse` (MIT), `madebyollin/taesd` (MIT), pinne
 - `OGEC-4` streaming: [`2026-12-01_031251Z_runtime-ogec_c843874`](../../HistoryTest/runs/2026-12-01_031251Z_runtime-ogec_c843874/RUN.md):
   first audio about 4 s instead of 75 s for an 8 s clip; 2 s of left context keeps the joined stream within 27-28 dB
   of the one-shot decode. Unchanged `generate()`: [`2026-12-01_031242Z_runtime-ogec_c843874`](../../HistoryTest/runs/2026-12-01_031242Z_runtime-ogec_c843874/RUN.md).
-- Unit tests: `ogec_decode::tests` (6), `ogec_sampler::tests` (5), `audio_musicgen_candle::tests::stream_plan_is_validated`, run in the suite archived with the PR.
+- `OGEC-3` HTTP stream: [`2026-12-01_033838Z_runtime-ogec_af30849`](../../HistoryTest/runs/2026-12-01_033838Z_runtime-ogec_af30849/RUN.md),
+  15 of 15 checks (contract, gate, signed output, disconnect).
+- Unit tests: `ogec_output::tests` (4), `ogec_decode::tests` (6), `ogec_sampler::tests` (5), `audio_musicgen_candle::tests::stream_plan_is_validated`, run in the suite archived with the PR.

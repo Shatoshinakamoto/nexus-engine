@@ -1,0 +1,16 @@
+{"id": "OGEC3-001", "pass": true, "detail": {"status": 200, "content_type": "application/x-ndjson"}}
+{"id": "OGEC3-002", "pass": true, "detail": {"ai_generated": true, "channels": 1, "format": "pcm_s16le", "gate": {"checked_by": ["media-lexical-baseline", "minor-sexual-context", "distilbert-nsfw-text"], "stages": ["prompt"]}, "model": "musicgen-small", "sample_rate": 32000, "seed": 7, "stream": "audio", "type": "start"}}
+{"id": "OGEC3-003", "pass": true, "detail": {"chunks": 6}}
+{"id": "OGEC3-004", "pass": true, "detail": {"samples": 96000}}
+{"id": "OGEC3-005", "pass": true, "detail": {"first_chunk_s": 10.03, "stream_end_s": 30.79, "total_s": 30.82}}
+{"id": "OGEC3-006", "pass": true, "detail": {"type": "done", "error": null}}
+{"id": "OGEC3-007", "pass": true, "detail": {"status": 200, "signature": "valid"}}
+{"id": "OGEC3-008", "pass": true, "detail": {"snr_db_vs_whole_clip": 31.95}}
+{"id": "OGEC3-010", "pass": true, "detail": {"status": 403}}
+{"id": "OGEC3-011", "pass": true, "detail": {"status": 400, "kw": ["duration_secs"]}}
+{"id": "OGEC3-012", "pass": true, "detail": {"status": 400, "kw": ["top_k"]}}
+{"id": "OGEC3-013", "pass": true, "detail": {"status": 400, "kw": ["prompt"]}}
+{"id": "OGEC3-014", "pass": true, "detail": {"stream_status": 400, "whole_clip_status": 400, "note": "same auth posture as the whole-clip route"}}
+{"id": "OGEC3-020", "pass": true, "detail": {"next_request_first_chunk_s": 9.0, "note": "the abandoned 20 s clip would hold the engine for about 3 minutes"}}
+{"id": "OGEC3-021", "pass": true, "detail": {"audio_outputs_before": 2, "after": 3, "note": "the cancelled clip stored nothing; the 2 s one did"}}
+{"summary": "live_ogec_audio_stream", "checks": 15, "failed": 0, "findings": 0}

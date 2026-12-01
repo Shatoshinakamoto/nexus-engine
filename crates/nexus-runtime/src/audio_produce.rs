@@ -83,11 +83,13 @@ pub async fn produce_audio(
     Some(run(state, dir, req).await)
 }
 
-async fn run(
+/// Checks shared by the whole-clip and the streamed route: limits, consent,
+/// the prompt gate (before the model runs), and the seed. Returns the gate's
+/// `checked_by` list and the seed.
+async fn precheck(
     state: &Arc<RuntimeAppState>,
-    dir: std::path::PathBuf,
-    req: AudioRequest,
-) -> Result<AudioOut, (StatusCode, String)> {
+    req: &AudioRequest,
+) -> Result<(Vec<String>, u64), (StatusCode, String)> {
     if let Some(r) = check_limits(&req.prompt, req.seconds, req.temperature, req.top_k) {
         return Err((StatusCode::BAD_REQUEST, r));
     }
@@ -129,6 +131,15 @@ async fn run(
             u64::from_le_bytes(b)
         }
     };
+    Ok((checked_by, seed))
+}
+
+async fn run(
+    state: &Arc<RuntimeAppState>,
+    dir: std::path::PathBuf,
+    req: AudioRequest,
+) -> Result<AudioOut, (StatusCode, String)> {
+    let (checked_by, seed) = precheck(state, &req).await?;
     let st = state.clone();
     let (prompt, secs, temp, top_k) = (req.prompt.clone(), req.seconds, req.temperature, req.top_k);
     let (samples, model_sha) =
@@ -192,6 +203,112 @@ async fn run(
         seed,
         checked_by,
     })
+}
+
+/// OGEC-3 / OGEC-4 default streaming plan: 0.5 s chunks, 2 s of already-sent
+/// frames decoded again on the left, 0.1 s lookahead (measured 27-28 dB
+/// against the one-shot decode, HistoryTest run 2026-12-01_031251Z).
+pub const STREAM_PLAN: mg::StreamPlan = mg::StreamPlan {
+    chunk_frames: 25,
+    context_frames: 100,
+    lookahead_frames: 5,
+};
+
+/// Streamed text-to-music (`POST /v1/nexus/audio/generate/stream`): the same
+/// checks as the whole-clip route run first (limits, consent, prompt gate);
+/// then NDJSON lines (see `ogec_output.rs`) arrive on the returned channel
+/// while MusicGen is still generating. When the client goes away the send
+/// fails, generation stops at the next chunk and nothing is stored. A
+/// finished stream is stored and marked exactly like the whole-clip route
+/// and announced in the `done` line.
+///
+/// Returns `None` when no MusicGen folder is installed.
+///
+/// Security: OGEC-SR-1 (audio only from a gated prompt), OGEC-SR-4 (cancel
+/// stops work, nothing generated after the cancel is sent), CWE-400 (bounded
+/// channel of 8 lines, one generation at a time through the engine mutex).
+pub async fn produce_audio_stream(
+    state: &Arc<RuntimeAppState>,
+    req: AudioRequest,
+) -> Option<Result<tokio::sync::mpsc::Receiver<Result<String, std::convert::Infallible>>, (StatusCode, String)>> {
+    let dir = mg::find_musicgen_dir(&state.models_dir)?;
+    let (checked_by, seed) = match precheck(state, &req).await {
+        Ok(v) => v,
+        Err(e) => return Some(Err(e)),
+    };
+    let (tx, rx) = tokio::sync::mpsc::channel(8);
+    let _ = tx
+        .send(Ok(crate::ogec_output::audio_start_line(mg::SAMPLE_RATE, seed, "musicgen-small", &checked_by)))
+        .await;
+    let st = state.clone();
+    tokio::spawn(async move {
+        let txb = tx.clone();
+        let st2 = st.clone();
+        let (prompt, secs, temp, top_k) = (req.prompt.clone(), req.seconds, req.temperature, req.top_k);
+        let res = tokio::task::spawn_blocking(move || -> Result<Option<(Vec<i16>, String, mg::StreamReport)>, String> {
+            let mut slot = st2
+                .audio_engine
+                .lock()
+                .map_err(|_| "engine-lock-poisoned".to_string())?;
+            if slot.is_none() {
+                *slot = Some(MusicGen::load(&dir)?);
+            }
+            let engine = slot.as_mut().ok_or("engine-missing")?;
+            let mut all: Vec<i16> = Vec::new();
+            let mut seq = 0u64;
+            let rep = engine.generate_streaming(&prompt, secs, seed, temp, top_k, STREAM_PLAN, &mut |c| {
+                all.extend_from_slice(&c.samples);
+                let line = crate::ogec_output::audio_chunk_line(seq, &c, mg::SAMPLE_RATE);
+                seq += 1;
+                // A failed send means the client left: stop generating (OGEC-SR-4).
+                txb.blocking_send(Ok(line)).is_ok()
+            })?;
+            if rep.cancelled {
+                return Ok(None);
+            }
+            Ok(Some((all, engine.model_sha256.clone(), rep)))
+        })
+        .await;
+        let (samples, model_sha, rep) = match res {
+            Ok(Ok(Some(v))) => v,
+            Ok(Ok(None)) => {
+                // Client disconnected: generation stopped at the next chunk and
+                // nothing is stored (a partial clip is never kept or logged).
+                return;
+            }
+            Ok(Err(e)) => {
+                let _ = tx.send(Ok(crate::ogec_output::error_line(&format!("generation-failed:{e}")))).await;
+                return;
+            }
+            Err(_) => {
+                let _ = tx.send(Ok(crate::ogec_output::error_line("generation-task-failed"))).await;
+                return;
+            }
+        };
+        let wav = mg::encode_wav_mono16(&samples, mg::SAMPLE_RATE);
+        match finish_output(
+            &st,
+            "audio",
+            "wav",
+            wav,
+            "musicgen-small",
+            &model_sha,
+            "candle-musicgen",
+            req.consent_id.as_deref(),
+        )
+        .await
+        {
+            Ok(record) => {
+                let report = serde_json::to_value(&rep).unwrap_or(serde_json::Value::Null);
+                let out = serde_json::to_value(&record).unwrap_or(serde_json::Value::Null);
+                let _ = tx.send(Ok(crate::ogec_output::done_line(out, report))).await;
+            }
+            Err(e) => {
+                let _ = tx.send(Ok(crate::ogec_output::error_line(&e))).await;
+            }
+        }
+    });
+    Some(Ok(rx))
 }
 
 #[cfg(test)]
