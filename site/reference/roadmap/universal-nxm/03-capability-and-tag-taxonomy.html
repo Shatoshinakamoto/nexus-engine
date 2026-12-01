@@ -1,0 +1,1370 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03. Capability and tag taxonomy · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="03. Capability and tag taxonomy">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script src="../../../assets/theme.js"></script>
+</head>
+<body data-root="../../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../../learn/index.html">Learn</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Examples</a><a href="../../../lab/index.html">Visual Lab</a><a href="../../../api/index.html">API</a><a href="../../../reference/index.html" aria-current="true">Reference</a><a href="../../../roadmap/index.html">Roadmap</a><a href="../../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../../reference/specs/index.html">Specifications (8)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">14</span></summary><ul><li><a href="../../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">12</span></summary><ul><li><a href="../../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html" aria-current="page">03. Capability and tag taxonomy</a></li><li><a href="../../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>03. Capability and tag taxonomy</span></p>
+<article class="content prose">
+<h1 id="03-capability-and-tag-taxonomy">03. Capability and tag taxonomy</h1>
+<p><strong>Status:</strong> plan (docs only), 2026-11-23. Nothing here is implemented.</p>
+<p>Back to the <a href="readme.html">plan overview</a>. Evidence labels <strong>[R]</strong>, <strong>[L]</strong>, <strong>[K]</strong>, <strong>[P]</strong> are explained there.</p>
+<p>This page defines the vocabulary: what a tag is, which tags exist, how they line up with Hugging Face, and how much each one can be trusted. Page 04 explains how tags are found automatically. Page 05 explains how tags of a combined file are worked out from its parts.</p>
+<hr>
+<h2 id="1-design-rules">1. Design rules</h2>
+<p>All <strong>[P]</strong>.</p>
+<ol>
+<li><strong>Speak Hugging Face where Hugging Face has a word.</strong> Task ids are the Hub's <code>pipeline_tag</code> values, unchanged. A model tagged by NEXUS can be searched for on the Hub with the same word for the 52 ids the package does not mark <code>hideInModels</code>, and a Hub tag can be imported without a translation table. Five ids carry <code>hideInModels: true</code> in the package (<code>tabular-to-text</code>, <code>table-to-text</code>, <code>multiple-choice</code>, <code>text-retrieval</code>, <code>other</code>) <strong>[L]</strong> (pipelines.ts 0.22.26, 2026-11-24). They stay valid tags, but the Hub does not offer them as model task filters; whether Hub search still finds models by them was not tested.</li>
+<li><strong>Extend only where there is a gap</strong>, in a separate namespace (<code>nx:</code>), and record the nearest Hub id for each extension so the mapping back is never lost.</li>
+<li><strong>A tag is a claim with evidence.</strong> Every tag records where it came from and how far it can be trusted. No tag is a bare string.</li>
+<li><strong>Tags describe the file; status describes this machine.</strong> &quot;This file can do text to image&quot; and &quot;this computer can run it now&quot; are different facts and are stored apart.</li>
+<li><strong>Unknown stays unknown.</strong> There is always a way to say &quot;not recognised&quot;. Guessing a known tag to avoid an empty field is forbidden (<code>UNX-INV-10</code>).</li>
+<li><strong>Additive.</strong> The existing capability strings stay valid (<code>UNX-INV-05</code>). They become derived tags.</li>
+</ol>
+<hr>
+<h2 id="2-the-eight-tag-layers">2. The eight tag layers</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Question it answers</th>
+<th>Example values</th>
+<th>Source of truth</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Modality</td>
+<td>What goes in and what comes out?</td>
+<td>in: <code>text</code>, <code>image</code>; out: <code>text</code></td>
+<td>Derived from the task and the component roles</td>
+</tr>
+<tr>
+<td>2. Task</td>
+<td>What job does it do, in Hub terms?</td>
+<td><code>text-generation</code>, <code>text-to-image</code>, <code>automatic-speech-recognition</code></td>
+<td>The 57 Hub task ids <strong>[L]</strong>, plus <code>nx:</code> extensions</td>
+</tr>
+<tr>
+<td>3. Feature</td>
+<td>Which extra abilities does it have?</td>
+<td><code>tools</code>, <code>thinking</code>, <code>vision</code>, <code>voice-cloning</code>, <code>control:depth</code></td>
+<td>This page, section 5</td>
+</tr>
+<tr>
+<td>4. Role</td>
+<td>Which part of a pipeline can it be?</td>
+<td><code>llm</code>, <code>vae</code>, <code>mm-projector</code>, <code>lora</code>, <code>vocoder</code></td>
+<td>This page, section 6</td>
+</tr>
+<tr>
+<td>5. Architecture and lineage</td>
+<td>What family is it, and what is it derived from or compatible with?</td>
+<td><code>arch:llama</code>, <code>base:sdxl</code>, <code>derived-from:&lt;digest&gt;</code></td>
+<td>Section 7</td>
+</tr>
+<tr>
+<td>6. Format and encoding</td>
+<td>How is it stored, and how would it run?</td>
+<td><code>format:gguf</code>, <code>enc:q4_k_m</code>, <code>exec:passthrough</code></td>
+<td>Page 02</td>
+</tr>
+<tr>
+<td>7. Governance</td>
+<td>What are the legal and safety facts?</td>
+<td><code>license:apache-2.0</code>, <code>gated</code>, <code>safety:S0</code>, <code>signed</code></td>
+<td>Section 8, page 08</td>
+</tr>
+<tr>
+<td>8. Resources</td>
+<td>How big is it, and what does it need?</td>
+<td>parameters, bytes, context length, native resolution, sample rate</td>
+<td>Derived from headers; the &quot;fits on this machine&quot; verdict is environmental</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="modality-values">Modality values</h3>
+<p>Inputs and outputs are sets drawn from: <code>text</code>, <code>image</code>, <code>audio</code>, <code>video</code>, <code>3d</code>, <code>vector</code> (an embedding), <code>score</code>, <code>labels</code>, <code>boxes</code>, <code>mask</code>, <code>depth</code>, <code>keypoints</code>, <code>table</code>, <code>timeseries</code>, <code>action</code>. The first four are the user-facing modalities. They are this plan's own input and output vocabulary <strong>[P]</strong> and are not the Hub's seven task groups (multimodal, nlp, cv, audio, tabular, rl, other), which are kept separately as the task's group. The others describe structured results.</p>
+<hr>
+<h2 id="3-trust-levels">3. Trust levels</h2>
+<p>Every tag carries exactly one trust level.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Meaning</th>
+<th>Example evidence</th>
+<th>Shown to the user as</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>verified</code></td>
+<td>A conformance run on this machine, with a named backend, succeeded for this task.</td>
+<td>Probe id, backend and version, output digest, date</td>
+<td>Solid badge</td>
+</tr>
+<tr>
+<td><code>derived</code></td>
+<td>The structure of the bytes proves it: tensor names, shapes, graph inputs and outputs, component classes.</td>
+<td>Rule id and the keys or shapes that matched</td>
+<td>Normal badge</td>
+</tr>
+<tr>
+<td><code>declared</code></td>
+<td>The file, its folder or its model card says so. Nobody checked.</td>
+<td>The metadata key and value</td>
+<td>Outlined badge, &quot;according to the author&quot;</td>
+</tr>
+<tr>
+<td><code>guessed</code></td>
+<td>Inferred from a file name, a folder name or a weak pattern.</td>
+<td>The pattern</td>
+<td>Dimmed badge, &quot;guess&quot;</td>
+</tr>
+<tr>
+<td><code>user</code></td>
+<td>Set by the user. Kept in a separate overlay.</td>
+<td>Who and when</td>
+<td>Marked as a user label</td>
+</tr>
+</tbody>
+</table></div>
+<p>Rules <strong>[P]</strong>:</p>
+<ol>
+<li>When levels disagree, the order is <code>verified</code>, then <code>derived</code>, then <code>declared</code>, then <code>guessed</code>. The losing claim is kept and shown as a disagreement, not deleted. A file whose declared task contradicts its structure is worth noticing.</li>
+<li>A user label can hide, rename or add a tag for display and can ask the runtime to try a task. It can never produce <code>verified</code>.</li>
+<li><code>verified</code> is tied to a backend version and expires when that backend changes.</li>
+<li>Trust is per tag, not per file.</li>
+</ol>
+<hr>
+<h2 id="4-layer-2-tasks">4. Layer 2: tasks</h2>
+<h3 id="41-the-hugging-face-task-list">4.1 The Hugging Face task list</h3>
+<p><strong>[L]</strong> Read in full on 2026-11-23 from <code>src/pipelines.ts</code> of the <code>@huggingface/tasks</code> package, version 0.21.28, and re-verified on 2026-11-24 against both 0.22.26 and the newest npm release <strong>0.22.27</strong> (<code>cdn.jsdelivr.net</code>, <code>registry.npmjs.org</code>, 2026-11-24). Across 0.21.28, 0.22.26 and 0.22.27, <code>src/pipelines.ts</code> is byte-identical (SHA-256 <code>52a8a7f0be4bd931797e026e0c25014b5a9051737ca62467c7e2cc546e145218</code>): the same 57 task ids, 7 modalities and 75 subtask entries <strong>[L]</strong>. Between 0.21.28 and 0.22.27, <code>src/library-to-tasks.ts</code> changed only in the list of pipelines removed from Transformers 5 (section 4.2; 0.22.26 and 0.22.27 are byte-identical). The machine-readable pinned copy is committed at <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/registry/unx-hf-tasks.json" rel="noopener noreferrer" class="src-link"><code>../../../registry/unx-hf-tasks.json</code></a> (<code>UNX-TAX-01</code>, <code>UNX-TAX-02</code>). The Hub groups tasks under seven modalities: multimodal, nlp, cv, audio, tabular, rl, other. There are 57 task ids.</p>
+<p>The &quot;in to out&quot; column is this plan's reading of each task <strong>[P]</strong>. The &quot;planned&quot; column says when NEXUS intends to do more than tag it; &quot;tag&quot; means recognise and label only.</p>
+<p><strong>Multimodal (9)</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Task id</th>
+<th>In to out</th>
+<th>Planned</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>audio-text-to-text</code></td>
+<td>audio and text to text</td>
+<td><code>UNX-P4</code></td>
+</tr>
+<tr>
+<td><code>image-text-to-text</code></td>
+<td>image and text to text</td>
+<td><code>UNX-P3</code></td>
+</tr>
+<tr>
+<td><code>image-text-to-image</code></td>
+<td>image and text to image</td>
+<td><code>UNX-P5</code></td>
+</tr>
+<tr>
+<td><code>image-text-to-video</code></td>
+<td>image and text to video</td>
+<td><code>UNX-P6</code></td>
+</tr>
+<tr>
+<td><code>visual-question-answering</code></td>
+<td>image and question to short answer</td>
+<td><code>UNX-P3</code>, served by image-text-to-text models</td>
+</tr>
+<tr>
+<td><code>document-question-answering</code></td>
+<td>document image and question to answer</td>
+<td>tag, later <code>UNX-P3</code></td>
+</tr>
+<tr>
+<td><code>video-text-to-text</code></td>
+<td>video and text to text</td>
+<td><code>UNX-P6</code></td>
+</tr>
+<tr>
+<td><code>visual-document-retrieval</code></td>
+<td>query and document images to ranking</td>
+<td>tag</td>
+</tr>
+<tr>
+<td><code>any-to-any</code></td>
+<td>any to any</td>
+<td>tag; see the strict rule in section 9</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Natural language (15)</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Task id</th>
+<th>In to out</th>
+<th>Planned</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>text-generation</code></td>
+<td>text to text</td>
+<td>Runs today for <code>.nexus</code> v1 <strong>[R]</strong></td>
+</tr>
+<tr>
+<td><code>feature-extraction</code></td>
+<td>text to vector</td>
+<td><code>UNX-P3</code></td>
+</tr>
+<tr>
+<td><code>sentence-similarity</code></td>
+<td>two texts to score</td>
+<td><code>UNX-P3</code></td>
+</tr>
+<tr>
+<td><code>text-ranking</code></td>
+<td>query and passages to scores</td>
+<td><code>UNX-P3</code></td>
+</tr>
+<tr>
+<td><code>text-retrieval</code></td>
+<td>query to documents</td>
+<td><code>UNX-P3</code>, as a pipeline of embedder and index</td>
+</tr>
+<tr>
+<td><code>text-classification</code></td>
+<td>text to labels</td>
+<td>tag, then <code>UNX-P3</code> for guard models</td>
+</tr>
+<tr>
+<td><code>token-classification</code></td>
+<td>text to labelled spans</td>
+<td>tag</td>
+</tr>
+<tr>
+<td><code>question-answering</code></td>
+<td>context and question to span</td>
+<td>tag</td>
+</tr>
+<tr>
+<td><code>table-question-answering</code></td>
+<td>table and question to answer</td>
+<td>tag</td>
+</tr>
+<tr>
+<td><code>zero-shot-classification</code></td>
+<td>text and candidate labels to scores</td>
+<td>tag</td>
+</tr>
+<tr>
+<td><code>translation</code></td>
+<td>text to text</td>
+<td>tag; generative models cover it</td>
+</tr>
+<tr>
+<td><code>summarization</code></td>
+<td>text to text</td>
+<td>tag; generative models cover it</td>
+</tr>
+<tr>
+<td><code>fill-mask</code></td>
+<td>text with a gap to tokens</td>
+<td>tag</td>
+</tr>
+<tr>
+<td><code>table-to-text</code></td>
+<td>table to text</td>
+<td>tag</td>
+</tr>
+<tr>
+<td><code>multiple-choice</code></td>
+<td>question and options to choice</td>
+<td>tag</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Computer vision (19)</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Task id</th>
+<th>In to out</th>
+<th>Planned</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>text-to-image</code></td>
+<td>text to image</td>
+<td><code>UNX-P5</code></td>
+</tr>
+<tr>
+<td><code>image-to-image</code></td>
+<td>image, optionally with text, to image</td>
+<td><code>UNX-P5</code></td>
+</tr>
+<tr>
+<td><code>image-to-text</code></td>
+<td>image to text</td>
+<td><code>UNX-P3</code></td>
+</tr>
+<tr>
+<td><code>image-feature-extraction</code></td>
+<td>image to vector</td>
+<td><code>UNX-P3</code></td>
+</tr>
+<tr>
+<td><code>zero-shot-image-classification</code></td>
+<td>image and labels to scores</td>
+<td><code>UNX-P3</code></td>
+</tr>
+<tr>
+<td><code>depth-estimation</code></td>
+<td>image to depth map</td>
+<td><code>UNX-P5</code>, as a control preprocessor</td>
+</tr>
+<tr>
+<td><code>keypoint-detection</code></td>
+<td>image to keypoints</td>
+<td><code>UNX-P5</code>, as a control preprocessor</td>
+</tr>
+<tr>
+<td><code>mask-generation</code></td>
+<td>image and prompts to masks</td>
+<td><code>UNX-P5</code>, for inpainting</td>
+</tr>
+<tr>
+<td><code>image-segmentation</code></td>
+<td>image to labelled masks</td>
+<td>tag</td>
+</tr>
+<tr>
+<td><code>object-detection</code></td>
+<td>image to boxes</td>
+<td>tag</td>
+</tr>
+<tr>
+<td><code>zero-shot-object-detection</code></td>
+<td>image and text labels to boxes</td>
+<td>tag</td>
+</tr>
+<tr>
+<td><code>image-classification</code></td>
+<td>image to labels</td>
+<td>tag</td>
+</tr>
+<tr>
+<td><code>unconditional-image-generation</code></td>
+<td>nothing to image</td>
+<td>tag</td>
+</tr>
+<tr>
+<td><code>text-to-video</code></td>
+<td>text to video</td>
+<td><code>UNX-P6</code></td>
+</tr>
+<tr>
+<td><code>image-to-video</code></td>
+<td>image to video</td>
+<td><code>UNX-P6</code></td>
+</tr>
+<tr>
+<td><code>video-to-video</code></td>
+<td>video to video</td>
+<td><code>UNX-P6</code></td>
+</tr>
+<tr>
+<td><code>video-classification</code></td>
+<td>video to labels</td>
+<td>tag</td>
+</tr>
+<tr>
+<td><code>text-to-3d</code></td>
+<td>text to 3D</td>
+<td>tag</td>
+</tr>
+<tr>
+<td><code>image-to-3d</code></td>
+<td>image to 3D</td>
+<td>tag</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Audio (6)</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Task id</th>
+<th>In to out</th>
+<th>Planned</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>automatic-speech-recognition</code></td>
+<td>speech to text</td>
+<td><code>UNX-P4</code></td>
+</tr>
+<tr>
+<td><code>text-to-speech</code></td>
+<td>text to speech</td>
+<td><code>UNX-P4</code></td>
+</tr>
+<tr>
+<td><code>voice-activity-detection</code></td>
+<td>audio to speech segments</td>
+<td><code>UNX-P4</code></td>
+</tr>
+<tr>
+<td><code>text-to-audio</code></td>
+<td>text to music or sound</td>
+<td><code>UNX-P6</code></td>
+</tr>
+<tr>
+<td><code>audio-to-audio</code></td>
+<td>audio to audio</td>
+<td><code>UNX-P6</code></td>
+</tr>
+<tr>
+<td><code>audio-classification</code></td>
+<td>audio to labels</td>
+<td>tag</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Tabular (4):</strong> <code>tabular-classification</code>, <code>tabular-regression</code>, <code>tabular-to-text</code>, <code>time-series-forecasting</code>. All tag only.</p>
+<p><strong>Reinforcement learning (2):</strong> <code>reinforcement-learning</code>, <code>robotics</code>. Tag only.</p>
+<p><strong>Other (2):</strong> <code>graph-ml</code>, <code>other</code>. Tag only.</p>
+<h3 id="42-hub-subtasks">4.2 Hub subtasks</h3>
+<p><strong>[L]</strong> The same file lists subtasks under some tasks. NEXUS uses them as an optional second level written <code>task/subtask</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Task</th>
+<th>Subtasks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>text-classification</code></td>
+<td>acceptability-classification, entity-linking-classification, fact-checking, intent-classification, language-identification, multi-class-classification, multi-label-classification, multi-input-text-classification, natural-language-inference, semantic-similarity-classification, sentiment-classification, topic-classification, semantic-similarity-scoring, sentiment-scoring, sentiment-analysis, hate-speech-detection, text-scoring</td>
+</tr>
+<tr>
+<td><code>token-classification</code></td>
+<td>named-entity-recognition, part-of-speech, parsing, lemmatization, word-sense-disambiguation, coreference-resolution</td>
+</tr>
+<tr>
+<td><code>question-answering</code></td>
+<td>extractive-qa, open-domain-qa, closed-domain-qa</td>
+</tr>
+<tr>
+<td><code>visual-question-answering</code></td>
+<td>visual-question-answering</td>
+</tr>
+<tr>
+<td><code>document-question-answering</code></td>
+<td>document-question-answering</td>
+</tr>
+<tr>
+<td><code>summarization</code></td>
+<td>news-articles-summarization, news-articles-headline-generation</td>
+</tr>
+<tr>
+<td><code>text-generation</code></td>
+<td>dialogue-modeling, dialogue-generation, conversational, language-modeling, text-simplification, explanation-generation, abstractive-qa, open-domain-abstractive-qa, closed-domain-qa, open-book-qa, closed-book-qa, text2text-generation</td>
+</tr>
+<tr>
+<td><code>fill-mask</code></td>
+<td>slot-filling, masked-language-modeling</td>
+</tr>
+<tr>
+<td><code>multiple-choice</code></td>
+<td>multiple-choice-qa, multiple-choice-coreference-resolution</td>
+</tr>
+<tr>
+<td><code>text-retrieval</code></td>
+<td>document-retrieval, utterance-retrieval, entity-linking-retrieval, fact-checking-retrieval</td>
+</tr>
+<tr>
+<td><code>image-classification</code></td>
+<td>multi-label-image-classification, multi-class-image-classification</td>
+</tr>
+<tr>
+<td><code>object-detection</code></td>
+<td>face-detection, vehicle-detection</td>
+</tr>
+<tr>
+<td><code>image-segmentation</code></td>
+<td>instance-segmentation, semantic-segmentation, panoptic-segmentation</td>
+</tr>
+<tr>
+<td><code>image-to-text</code></td>
+<td>image-captioning</td>
+</tr>
+<tr>
+<td><code>image-to-image</code></td>
+<td>image-inpainting, image-colorization, super-resolution</td>
+</tr>
+<tr>
+<td><code>keypoint-detection</code></td>
+<td>pose-estimation</td>
+</tr>
+<tr>
+<td><code>audio-classification</code></td>
+<td>keyword-spotting, speaker-identification, audio-intent-classification, audio-emotion-recognition, audio-language-identification</td>
+</tr>
+<tr>
+<td><code>tabular-classification</code></td>
+<td>tabular-multi-class-classification, tabular-multi-label-classification</td>
+</tr>
+<tr>
+<td><code>tabular-regression</code></td>
+<td>tabular-single-column-regression</td>
+</tr>
+<tr>
+<td><code>tabular-to-text</code></td>
+<td>rdf-to-text</td>
+</tr>
+<tr>
+<td><code>time-series-forecasting</code></td>
+<td>univariate-time-series-forecasting, multivariate-time-series-forecasting</td>
+</tr>
+<tr>
+<td><code>robotics</code></td>
+<td>grasping, task-planning</td>
+</tr>
+</tbody>
+</table></div>
+<p>The table shows the main entries; 22 tasks have subtasks in all. <code>closed-domain-qa</code> is listed under both <code>question-answering</code> and <code>text-generation</code>, so a subtask is only unique in the <code>task/subtask</code> form <strong>[L]</strong> (pipelines.ts 0.22.26, 2026-11-24).</p>
+<p>Two details worth knowing <strong>[L]</strong>: sequence-to-sequence text models are a subtask of <code>text-generation</code> (<code>text2text-generation</code>), and the same package (<code>src/library-to-tasks.ts</code>) lists pipelines removed in version 5 of the Transformers library: <code>image-to-text</code>, <code>summarization</code> and <code>translation</code> in 0.21.28, and since 0.21.55 also <code>image-to-image</code>, <code>question-answering</code> and <code>visual-question-answering</code> (six in 0.22.26) <strong>[L]</strong> (checked 2026-11-24). A backend built on Transformers 5 or later cannot be assumed to offer these six as pipelines.. They remain valid Hub task ids, so they remain valid tags here.</p>
+<h3 id="43-nexus-extensions">4.3 NEXUS extensions</h3>
+<p><strong>[P]</strong> Each extension names its nearest Hub id. An extension is added only when no Hub task or subtask fits.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Extension id</th>
+<th>Meaning</th>
+<th>Nearest Hub id</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>nx:voice-chat</code></td>
+<td>Speech in, speech out, through a language model. A pipeline, not a single model.</td>
+<td><code>audio-to-audio</code></td>
+</tr>
+<tr>
+<td><code>nx:image-outpainting</code></td>
+<td>Extend an image beyond its borders</td>
+<td><code>image-to-image</code></td>
+</tr>
+<tr>
+<td><code>nx:speaker-diarization</code></td>
+<td>Who spoke when</td>
+<td><code>voice-activity-detection</code>; on import, the free Hub tag <code>speaker-diarization</code> decides, because Hub diarization pipelines are also found under <code>automatic-speech-recognition</code> <strong>[L]</strong> (Hub API, pyannote models, 2026-11-24). A model with that free tag is never tagged <code>automatic-speech-recognition</code> from <code>pipeline_tag</code> alone.</td>
+</tr>
+<tr>
+<td><code>nx:frame-interpolation</code></td>
+<td>Insert frames between frames</td>
+<td><code>video-to-video</code></td>
+</tr>
+<tr>
+<td><code>nx:ocr</code></td>
+<td>Read text out of an image or a page</td>
+<td><code>image-text-to-text</code> for prompt-driven OCR models, <code>image-to-text</code> for plain recognisers. On import, the free Hub tag <code>ocr</code> is a declared signal, but not every OCR model carries it (GOT-OCR2_0 does not) <strong>[L]</strong> (Hub API, 2026-11-24). <code>nx:ocr</code> is added next to the Hub task id, never instead of it.</td>
+</tr>
+<tr>
+<td><code>nx:unknown</code></td>
+<td>Recognised as a model file, task not determined</td>
+<td><code>other</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Everything else that sounds like a task is modelled as a feature (section 5) or as a role (section 6). Examples: tool calling, inpainting-ready denoisers, upscaling by a dedicated upscaler, voice cloning.</p>
+<hr>
+<h2 id="5-layer-3-features">5. Layer 3: features</h2>
+<p><strong>[P]</strong> A feature is an ability that cuts across tasks. Intrinsic features belong to the model. Environmental features belong to the runtime that happens to be serving it and are never stored in the file.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Kind</th>
+<th>Meaning</th>
+<th>How it is known</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tools</code></td>
+<td>intrinsic</td>
+<td>Emits structured tool calls</td>
+<td>Chat template contains tool sections (derived), or declared</td>
+</tr>
+<tr>
+<td><code>thinking</code></td>
+<td>intrinsic</td>
+<td>Emits a separate reasoning channel</td>
+<td>Template or special tokens (derived), or declared</td>
+</tr>
+<tr>
+<td><code>vision</code></td>
+<td>intrinsic</td>
+<td>Accepts images: the roles for <code>image-text-to-text</code> are complete and bound (whether it is <code>available</code> on this machine is environmental)</td>
+<td>Projector present and bound</td>
+</tr>
+<tr>
+<td><code>audio-in</code>, <code>video-in</code></td>
+<td>intrinsic</td>
+<td>Accepts audio or video as input</td>
+<td>Encoder present and bound</td>
+</tr>
+<tr>
+<td><code>audio-out</code>, <code>image-out</code></td>
+<td>intrinsic</td>
+<td>A language model that itself emits speech or images, without a separate synthesizer <strong>[P]</strong></td>
+<td>Output head or codec decoder present and bound; or declared (Hub <code>any-to-any</code>)</td>
+</tr>
+<tr>
+<td><code>chat</code></td>
+<td>intrinsic</td>
+<td>Has a chat template; without it only raw completion is offered <strong>[P]</strong></td>
+<td><code>chat-template</code> component present</td>
+</tr>
+<tr>
+<td><code>insert</code></td>
+<td>intrinsic</td>
+<td>Fill-in-the-middle completion</td>
+<td>Infill special tokens present</td>
+</tr>
+<tr>
+<td><code>embedding</code></td>
+<td>intrinsic</td>
+<td>Alias of <code>feature-extraction</code></td>
+<td>Pooling configuration</td>
+</tr>
+<tr>
+<td><code>rerank</code></td>
+<td>intrinsic</td>
+<td>Alias of <code>text-ranking</code></td>
+<td>Single-score classification head or declared pooling type. Hub rerankers are often declared as <code>text-classification</code> <strong>[L]</strong> (for example BAAI/bge-reranker-v2-m3, Hub API, 2026-11-24): a declared <code>text-classification</code> plus a single-score head is recorded as derived <code>text-ranking</code>, with the declared value kept and not counted as a contradiction.</td>
+</tr>
+<tr>
+<td><code>multilingual</code> plus language list</td>
+<td>intrinsic</td>
+<td>Languages covered</td>
+<td>Declared; for speech recognisers the vocabulary size is structural evidence</td>
+</tr>
+<tr>
+<td><code>voice-cloning</code></td>
+<td>intrinsic</td>
+<td>Speaks in a voice taken from a reference clip</td>
+<td>Speaker-encoder input present. Governance-sensitive (page 08)</td>
+</tr>
+<tr>
+<td><code>multi-speaker</code>, <code>voice-pack</code></td>
+<td>intrinsic</td>
+<td>Selectable built-in voices</td>
+<td>Speaker table or voice vectors present</td>
+</tr>
+<tr>
+<td><code>inpaint-native</code></td>
+<td>intrinsic</td>
+<td>Denoiser built for inpainting</td>
+<td>Extra input channels on the first layer</td>
+</tr>
+<tr>
+<td><code>control:&lt;kind&gt;</code></td>
+<td>intrinsic</td>
+<td>Control input of a kind: <code>canny</code>, <code>depth</code>, <code>pose</code>, <code>tile</code>, <code>scribble</code>, <code>inpaint</code></td>
+<td>Declared; kind is rarely provable from weights</td>
+</tr>
+<tr>
+<td><code>few-step</code></td>
+<td>intrinsic</td>
+<td>Distilled for very few sampling steps</td>
+<td>Declared; sometimes structural</td>
+</tr>
+<tr>
+<td><code>prediction:&lt;type&gt;</code></td>
+<td>intrinsic</td>
+<td>Noise prediction type</td>
+<td>Declared. Not reliably provable from weights; if absent it stays unknown</td>
+</tr>
+<tr>
+<td><code>context:&lt;n&gt;</code>, <code>resolution:&lt;w&gt;x&lt;h&gt;</code>, <code>frames:&lt;n&gt;</code>, <code>sample-rate:&lt;hz&gt;</code></td>
+<td>intrinsic</td>
+<td>Native operating sizes</td>
+<td>Header fields or configs</td>
+</tr>
+<tr>
+<td><code>structured-output</code></td>
+<td>environmental</td>
+<td>Output constrained by a grammar or schema</td>
+<td>Backend handshake</td>
+</tr>
+<tr>
+<td><code>streaming</code></td>
+<td>environmental</td>
+<td>Partial results while generating</td>
+<td>Backend handshake</td>
+</tr>
+<tr>
+<td><code>lora-hot-swap</code></td>
+<td>environmental</td>
+<td>Adapters applied without reloading</td>
+<td>Backend handshake</td>
+</tr>
+<tr>
+<td><code>speculative-draft</code></td>
+<td>environmental</td>
+<td>Can use or act as a draft model</td>
+<td>Backend handshake plus matching vocabulary</td>
+</tr>
+<tr>
+<td><code>batching</code></td>
+<td>environmental</td>
+<td>Parallel requests</td>
+<td>Backend handshake</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>How other tools name the same things:</strong> Ollama defines the capabilities <code>completion</code>, <code>tools</code>, <code>insert</code>, <code>vision</code>, <code>embedding</code>, <code>thinking</code>, <code>image</code>, <code>audio</code>, <code>decision</code> and <code>speech</code> <strong>[L]</strong> (types/model/capability.go, main branch, 2026-11-24). LM Studio's model.yaml carries the flags <code>vision</code>, <code>reasoning</code> and <code>trainedForToolUse</code> under <code>metadataOverrides</code>, for presentation in its model catalogue and search <strong>[L]</strong> (lmstudio.ai/docs/app/modelyaml, 2026-11-24); how the app displays them was not checked. Jan shows &quot;Fits&quot;, &quot;May be slow&quot; and &quot;Won't fit&quot; <strong>[L]</strong>, which is a resource verdict, not a capability. <code>tools</code>, <code>insert</code>, <code>vision</code>, <code>embedding</code> and <code>thinking</code> keep Ollama's names; the others need the mapping in section 10.3 (<code>completion</code> is the task <code>text-generation</code>, <code>audio</code> is <code>audio-in</code>, <code>reasoning</code> is <code>thinking</code>, <code>trainedForToolUse</code> is <code>tools</code>).</p>
+<hr>
+<h2 id="6-layer-4-component-roles">6. Layer 4: component roles</h2>
+<p><strong>[P]</strong> A role is the job a component can do inside a pipeline. One file can hold several roles (an all-in-one checkpoint), and one role can be filled by different files.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Roles</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Text</td>
+<td><code>llm</code>, <code>text-encoder</code>, <code>embedder</code>, <code>reranker</code>, <code>classifier</code>, <code>guard</code>, <code>draft-model</code>, <code>tokenizer</code>, <code>chat-template</code></td>
+</tr>
+<tr>
+<td>Vision input</td>
+<td><code>vision-encoder</code>, <code>mm-projector</code>, <code>image-processor</code> (preprocessing settings: size, crop, normalisation), <code>ocr-model</code>, <code>detector</code>, <code>segmenter</code>, <code>depth-estimator</code>, <code>pose-estimator</code></td>
+</tr>
+<tr>
+<td>Image and video generation</td>
+<td><code>denoiser-unet</code>, <code>denoiser-dit</code>, <code>vae</code>, <code>vae-tiny</code>, <code>scheduler-config</code>, <code>controlnet</code>, <code>t2i-adapter</code>, <code>ip-adapter</code>, <code>lora</code>, <code>textual-inversion</code>, <code>hypernetwork</code>, <code>upscaler</code>, <code>face-restorer</code>, <code>motion-module</code>, <code>frame-interpolator</code>, <code>safety-checker</code>, <code>prior</code> (first stage of a two-stage generator), <code>latent-decoder</code> (a second-stage decoder that is not a <code>vae</code>), <code>refiner</code>, <code>latent-upscaler</code>, <code>style-model</code>, <code>grounding-adapter</code>, <code>identity-adapter</code>, <code>watermarker</code></td>
+</tr>
+<tr>
+<td>Speech and audio</td>
+<td><code>asr</code>, <code>audio-encoder</code>, <code>tts-acoustic</code>, <code>vocoder</code>, <code>audio-codec</code>, <code>voice-pack</code>, <code>speaker-encoder</code>, <code>voice-converter</code>, <code>vad</code>, <code>diarizer</code>, <code>audio-feature-config</code>, <code>phonemizer</code>, <code>tts-end-to-end</code></td>
+</tr>
+<tr>
+<td>Glue</td>
+<td><code>router</code>, <code>checkpoint-bundle</code> (a file that contains several roles), <code>adapter</code> (any low-rank or prefix adapter not covered above)</td>
+</tr>
+<tr>
+<td>Production inputs <strong>[P]</strong></td>
+<td><code>training-set</code>, <code>calibration-set</code>, <code>importance-matrix</code> (a GGUF file from <code>llama-imatrix</code> carrying <code>imatrix.*</code> keys <strong>[L]</strong>, page 02, section 3.9), <code>production-recipe</code>, <code>optimizer-state</code>. They are never bound into a run pipeline; they are inputs of a production job and appear in its record (page 05). <code>optimizer-state</code> is pickle in the common trainers and is safety class S2 (page 08, <code>UNX-SR-20</code>).</td>
+</tr>
+</tbody>
+</table></div>
+<p>The last eight image roles and last three audio roles are names <strong>[P]</strong> for parts read from Diffusers <code>model_index.json</code> files and ComfyUI <code>folder_paths.py</code> <strong>[L]</strong> (2026-11-24); for example the Stable Cascade <code>decoder</code> and <code>vqgan</code> are a <code>latent-decoder</code>. <code>vision-encoder</code> also serves as the conditioning image encoder of image-to-video pipelines and of <code>ip-adapter</code>, and <code>image-processor</code> also covers the Diffusers <code>feature_extractor</code> and <code>image_processor</code> entries.</p>
+<p>Every role has a short contract: what it takes, what it gives, and what must match its neighbours (page 05, bindings). For example <code>vae</code> takes latents with a channel count and gives pixels; <code>mm-projector</code> takes vision features of one width and gives language-model embeddings of another.</p>
+<hr>
+<h2 id="7-layer-5-architecture-and-lineage">7. Layer 5: architecture and lineage</h2>
+<p><strong>[P]</strong></p>
+<ul>
+<li>
+<p><code>arch:&lt;family&gt;</code> names the network family: for example <code>arch:llama</code>, <code>arch:mamba</code>, <code>arch:bert</code>, <code>arch:t5</code>, <code>arch:clip</code>, <code>arch:whisper</code>, <code>arch:unet-ldm</code>, <code>arch:dit</code>. The list is a registry that grows; an unregistered family is recorded as <code>arch:unknown</code> with the raw evidence kept.</p>
+</li>
+<li>
+<p><code>base:&lt;id&gt;</code> names a <strong>compatibility group</strong>: adapters, control models and autoencoders only work with the base they were made for. Examples of groups in the image world are the first, second and extra-large Stable Diffusion generations and the newer transformer-based families. The id list is a registry (task <code>UNX-TAX-04</code>), and the detector must be able to say &quot;base unknown&quot;.</p>
+</li>
+<li>
+<p><code>derived-from:&lt;digest or hub id&gt;</code>, one entry per parent (a merge has several), each with a relation: <code>finetune</code>, <code>adapter</code>, <code>quantized</code>, <code>merge</code>, <code>distilled</code>, <code>converted</code>, <code>extracted</code>. The Hub model card has <code>base_model</code> (one id or a list) and <code>base_model_relation</code> with exactly four values, <code>adapter</code>, <code>merge</code>, <code>quantized</code>, <code>finetune</code> <strong>[L]</strong> (Hub model-cards documentation, 2026-11-24). <code>distilled</code> and <code>converted</code> are NEXUS-only: on export <code>distilled</code> becomes <code>finetune</code>, and <code>converted</code> becomes <code>quantized</code> only when the conversion changed the number encoding, otherwise the relation is left out. GGUF has <code>general.base_model.count</code> and <code>general.base_model.{id}.*</code> keys but no relation key <strong>[L]</strong> (GGUF specification, 2026-11-24).</p>
+</li>
+<li>
+<p><strong>[P] Added for model production (2026-11-24).</strong> The relation <code>extracted</code>: a low-rank adapter computed from the difference between a fine-tune and its base, as <code>mergekit-extract-lora</code> does <strong>[L]</strong>; on export it becomes <code>adapter</code>. <code>calibrated-on:&lt;dataset digest&gt;</code> names the calibration data of a quantisation; llama.cpp records it in-file as <code>quantize.imatrix.dataset</code> <strong>[L]</strong>. A <code>derived-from</code> or <code>trained-on:</code> entry written by a local production job has trust level <code>declared</code>, with the production record digest as evidence; it is never raised above <code>declared</code> without a conformance run (<code>UNX-SR-09</code>, <code>UNX-SR-23</code>). <code>adapter-kind:&lt;kind&gt;</code> takes <code>lora</code>, <code>loha</code>, <code>lokr</code>, <code>oft</code>, <code>boft</code>, <code>dora</code> or <code>full</code>, and <code>adapter-layout:</code> takes <code>kohya</code> (<code>lora_down</code>, <code>lora_up</code> and <code>alpha</code>), <code>peft</code> (<code>lora_A</code>, <code>lora_B</code>) or <code>comfy</code> (<code>diffusion_model.</code> prefix) (sources, re-checked 2026-11-26: <code>lora</code>, <code>loha</code>, <code>lokr</code>, <code>oft</code> <strong>[L]</strong> from PEFT <code>src/peft/utils/peft_types.py</code>, whose <code>PeftType</code> enum has <code>LORA</code>, <code>LOHA</code>, <code>LOKR</code> and <code>OFT</code>, and kohya <code>networks/</code> (<code>lora.py</code>, <code>loha.py</code>, <code>lokr.py</code>, <code>oft.py</code>) — OneTrainer has no <code>PeftType</code> enum, so the earlier citation to it is corrected; <code>full</code> <strong>[P]</strong> is our name for an adapter merged fully into the base weights, not a value any source enum carries; <code>boft</code> <strong>[L]</strong> from PEFT <code>BOFT</code> and kohya <code>networks/boft.py</code> (previously cited from the changelog alone); <code>dora</code> <strong>[L]</strong> from PEFT <code>LoraConfig.use_dora</code> — &quot;Weight-Decomposed Low-Rank Adaptation&quot;, paper 2402.09353 — where <code>PeftType</code> has no <code>DORA</code> member because DoRA is a LoRA variant, so a DoRA file keeps the <code>lora</code> structure and adds magnitude keys, and Civitai lists <code>DoRA</code> as a first-class model type; layouts <strong>[L]</strong> from OneTrainer <code>modules/util/enum/ModelFormat.py</code>, whose <code>KOHYA_LORA</code> (&quot;lora_down/lora_up, kept .alpha&quot;), <code>DIFFUSERS_LORA</code> (&quot;lora_A/lora_B, folded alpha&quot;) and <code>COMFY_LORA</code> (&quot;diffusion_model. transformer prefix&quot;) verify the three layouts verbatim; page 06, section 6.4).</p>
+</li>
+<li>
+<p><code>param-count</code>, <code>layer-count</code>, <code>width</code>: plain numbers from headers.</p>
+</li>
+</ul>
+<p>The existing four architecture kinds <strong>[R]</strong> map to <code>arch:</code> tags plus a structural class: <code>DenseTransformer</code>, <code>SparseMoe</code>, <code>MambaSsm</code>, <code>HybridAttentionSsm</code>. They are not removed.</p>
+<hr>
+<h2 id="8-layer-7-governance-tags">8. Layer 7: governance tags</h2>
+<p><strong>[P]</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Tag</th>
+<th>Meaning</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>license:&lt;id&gt;</code></td>
+<td>Licence, as a Hub licence id in lower case where one exists</td>
+<td>Declared. Model card: <code>license</code>, and for <code>license: other</code> also <code>license_name</code> and <code>license_link</code> <strong>[L]</strong>. GGUF: <code>general.license</code> is an SPDX expression that may combine licences with AND or OR, plus <code>general.license.name</code> and <code>general.license.link</code> <strong>[L]</strong>; the expression is kept whole as evidence, and each licence id in it is mapped to a Hub id through a table, with the AND/OR kept so that licence flags take the most restrictive reading. Ollama licence layer <strong>[R]</strong>: free text, so it yields <code>license:unknown</code> with the text kept as evidence unless it matches a known licence text exactly. (Hub documentation and GGUF specification, 2026-11-24.)</td>
+</tr>
+<tr>
+<td><code>license-flags</code></td>
+<td><code>non-commercial</code>, <code>share-alike</code>, <code>attribution</code>, <code>use-restrictions</code>, <code>unknown</code></td>
+<td>Looked up from a maintained table (task <code>UNX-SEC-09</code>)</td>
+</tr>
+<tr>
+<td><code>gated:&lt;auto or manual&gt;</code></td>
+<td>The source repository requires an access request: granted automatically, or approved by the author</td>
+<td>Recorded at download from the Hub API field <code>gated</code> (false, &quot;auto&quot; or &quot;manual&quot;) <strong>[L]</strong> (Hub API and gated-models documentation, 2026-11-24). It is a repository setting, not a model-card field: for a file found on disk it is unknown, never &quot;not gated&quot;.</td>
+</tr>
+<tr>
+<td><code>content:&lt;rating&gt;</code></td>
+<td>Content rating where a source provides one</td>
+<td>Declared</td>
+</tr>
+<tr>
+<td><code>safety:S0</code>, <code>S1</code>, <code>S2</code></td>
+<td>Safety class of the format (page 02)</td>
+<td>Derived</td>
+</tr>
+<tr>
+<td><code>integrity:&lt;state&gt;</code></td>
+<td><code>digest-verified</code>, <code>signature-verified</code>, <code>unsigned</code>, <code>mismatch</code></td>
+<td>Derived (page 05, page 08)</td>
+</tr>
+<tr>
+<td><code>provenance:&lt;state&gt;</code></td>
+<td><code>local-conversion</code>, <code>local-production</code>, <code>hub-download</code>, <code>imported</code>, <code>unknown</code></td>
+<td>Recorded at import, or by the production job that wrote the file (<code>UNX-SR-23</code>)</td>
+</tr>
+<tr>
+<td><code>sensitive:&lt;kind&gt;</code></td>
+<td><code>voice-cloning</code>, <code>face-identity</code>, <code>biometric</code></td>
+<td>Derived from features and roles</td>
+</tr>
+</tbody>
+</table></div>
+<p>A composite inherits the <strong>most restrictive</strong> licence flags of its packed components and lists every licence. NEXUS shows this; it does not give legal advice.</p>
+<hr>
+<h2 id="9-from-parts-to-capabilities">9. From parts to capabilities</h2>
+<p>A single component has tasks. A composite has <strong>capabilities</strong>: tasks that are possible because several components are present and fit together. The rules that produce capabilities are data, not code (page 04, section 6).</p>
+<h3 id="91-capability-status">9.1 Capability status</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>available</code></td>
+<td>All required roles are present and bound, a backend on this machine can run the pipeline, and the conformance check for this task and backend version has passed.</td>
+</tr>
+<tr>
+<td><code>incomplete</code></td>
+<td>Some required role is missing, or all are present but a &quot;must match&quot; condition fails. The record says which role or which condition.</td>
+</tr>
+<tr>
+<td><code>no-runtime</code></td>
+<td>The parts are complete but no installed backend can run them.</td>
+</tr>
+<tr>
+<td><code>blocked</code></td>
+<td>Policy forbids it: licence flag, safeguard preset, unsigned source, or safety class.</td>
+</tr>
+<tr>
+<td><code>unverified</code></td>
+<td>Would be available, but the conformance check for it has not been run yet.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>[P]</strong> A capability has exactly one status, chosen in this order: <code>incomplete</code>, then <code>blocked</code>, then <code>no-runtime</code>, then <code>unverified</code>, then <code>available</code>. The record keeps every reason that applies, not only the first.</p>
+<p>Only the completeness verdict depends on the file alone (intrinsic): <code>complete</code> (all required roles present and bound) or <code>incomplete</code>. It may be written into a shared file. <code>available</code>, <code>no-runtime</code>, <code>blocked</code> and <code>unverified</code> depend on the machine and the policy (environmental) and are never written into a file that will be shared. <strong>[P]</strong></p>
+<h3 id="92-example-emergence-rules">9.2 Example emergence rules</h3>
+<p><strong>[P]</strong> Illustrative and not complete. The real rule pack is task <code>UNX-DET-05</code>; it must contain at least one rule for every task that section 4.1 gives a phase. Still without a rule here: <code>text-ranking</code>, <code>image-to-text</code>, <code>nx:ocr</code>, <code>visual-question-answering</code> (alias of <code>image-text-to-text</code>), <code>image-feature-extraction</code>, <code>zero-shot-image-classification</code>, <code>voice-activity-detection</code>, <code>nx:speaker-diarization</code>, <code>image-text-to-image</code>, <code>depth-estimation</code>, <code>keypoint-detection</code>, <code>mask-generation</code>, <code>video-text-to-text</code>, <code>image-text-to-video</code>, <code>video-to-video</code>, <code>text-to-audio</code>, <code>audio-to-audio</code>, and the image-prompt adapter (text-to-image set plus <code>ip-adapter</code> plus a conditioning <code>vision-encoder</code>).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Required roles</th>
+<th>Must match</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>text-generation</code></td>
+<td><code>llm</code>, <code>tokenizer</code></td>
+<td>Vocabulary size</td>
+<td></td>
+</tr>
+<tr>
+<td><code>image-text-to-text</code></td>
+<td><code>llm</code>, <code>tokenizer</code>, <code>chat-template</code> with an image placeholder, <code>vision-encoder</code>, <code>mm-projector</code>, <code>image-processor</code></td>
+<td>Vision-encoder output width equals projector input width; projector output width equals language-model embedding width; and the projector is tied to this language model by lineage (same <code>derived-from</code> or declared base model) or by a pairing the source declares (same repository, same manifest). Width equality alone gives <code>incomplete</code> with the reason &quot;projector not proven to belong to this language model&quot;; a user may force a try, which becomes <code>available</code> only after a conformance run</td>
+<td>Adds feature <code>vision</code>. This is exactly what the current converter loses <strong>[R]</strong> (<code>UNX-GAP-08</code>).</td>
+</tr>
+<tr>
+<td><code>audio-text-to-text</code></td>
+<td><code>llm</code>, <code>tokenizer</code>, <code>chat-template</code> with an audio placeholder, <code>audio-encoder</code>, <code>mm-projector</code></td>
+<td>Widths and lineage as above</td>
+<td></td>
+</tr>
+<tr>
+<td><code>feature-extraction</code>, <code>sentence-similarity</code></td>
+<td><code>embedder</code>, <code>tokenizer</code></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>text-retrieval</code></td>
+<td><code>embedder</code>, optional <code>reranker</code></td>
+<td>Same language coverage</td>
+<td>The index is user data, outside the model file.</td>
+</tr>
+<tr>
+<td><code>text-to-image</code></td>
+<td><code>text-encoder</code> (one or more) each with its own <code>tokenizer</code>, <code>denoiser-unet</code> or <code>denoiser-dit</code>, <code>vae</code>; <code>scheduler-config</code> if present, otherwise the registered default for the <code>base:</code> group and prediction type</td>
+<td>Each tokenizer vocabulary matches its text encoder; encoder output width equals denoiser cross-attention width; latent channels equal; same <code>base:</code> group</td>
+<td>Diffusers pipelines list one tokenizer per text encoder (one in SD 1.5, two in SDXL) <strong>[L]</strong> (Diffusers <code>model_index.json</code> on the Hub, 2026-11-24). If the scheduler is defaulted, the record says so.</td>
+</tr>
+<tr>
+<td><code>image-to-image</code></td>
+<td>As text to image</td>
+<td>As above</td>
+<td>The autoencoder must include its encoder half.</td>
+</tr>
+<tr>
+<td><code>image-to-image/image-inpainting</code></td>
+<td>As above</td>
+<td>Either <code>inpaint-native</code> or a mask-capable sampler</td>
+<td></td>
+</tr>
+<tr>
+<td>Control features</td>
+<td>Text-to-image set plus <code>controlnet</code></td>
+<td>Same <code>base:</code> group</td>
+<td>Adds <code>control:&lt;kind&gt;</code>.</td>
+</tr>
+<tr>
+<td>Style and subject adapters</td>
+<td>Text-to-image set plus <code>lora</code></td>
+<td>Same <code>base:</code> group; target modules exist</td>
+<td>Adds no task; listed as an applied modifier.</td>
+</tr>
+<tr>
+<td><code>image-to-image/super-resolution</code></td>
+<td><code>upscaler</code> alone</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>automatic-speech-recognition</code></td>
+<td><code>asr</code></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>text-ranking</code></td>
+<td><code>reranker</code>, <code>tokenizer</code></td>
+<td>Vocabulary size</td>
+<td>Adds feature <code>rerank</code>.</td>
+</tr>
+<tr>
+<td><code>text-to-speech</code></td>
+<td>A text front end (<code>tokenizer</code>, or <code>phonemizer</code> with its symbol map), then either <code>tts-end-to-end</code> alone, or <code>tts-acoustic</code> with <code>vocoder</code> or <code>audio-codec</code>; optional <code>voice-pack</code>; <code>speaker-encoder</code> for <code>voice-cloning</code></td>
+<td>Symbol table of the front end equals the model's; sample rate; feature dimensions</td>
+<td>If the phonemizer is an external program (for example espeak for Piper voices <strong>[L]</strong>, voice config on the Hub, 2026-11-24), the capability is <code>no-runtime</code> until a backend that provides it is present.</td>
+</tr>
+<tr>
+<td><code>nx:voice-chat</code></td>
+<td><code>asr</code>, <code>llm</code>, <code>text-to-speech</code> set, optional <code>vad</code></td>
+<td>Shared language</td>
+<td>Marked as a cascade pipeline.</td>
+</tr>
+<tr>
+<td><code>text-to-video</code></td>
+<td><code>text-encoder</code> with <code>tokenizer</code>, video denoiser, video <code>vae</code>, scheduler as for image</td>
+<td>As for image</td>
+<td></td>
+</tr>
+<tr>
+<td><code>image-to-video</code></td>
+<td>Video denoiser, video <code>vae</code> with its encoder half, and whatever the denoiser is conditioned on: a conditioning <code>vision-encoder</code> with its <code>image-processor</code> (Stable Video Diffusion has no text encoder), or <code>text-encoder</code> with <code>tokenizer</code> plus a <code>vision-encoder</code> with <code>image-processor</code> (Wan 2.1 image-to-video) <strong>[L]</strong> (Diffusers <code>model_index.json</code> on the Hub, 2026-11-24)</td>
+<td>Image-encoder output width equals the denoiser's image-conditioning width; latent channels equal; same <code>base:</code> group</td>
+<td>A text-to-video kit does not gain image-to-video unless its denoiser was built for image conditioning.</td>
+</tr>
+<tr>
+<td><code>any-to-any</code></td>
+<td>Only a single component (or a jointly trained component set) whose own task is <code>any-to-any</code>, declared or derived, with its encoders and decoders bound</td>
+<td>As declared by the component</td>
+<td>Never produced from a cascade. A <code>router</code> over separate models yields the individual capabilities plus the composition note &quot;orchestrated&quot;, not the Hub id <code>any-to-any</code>, so nobody mistakes it for a jointly trained model. Hub models with this tag, for example Qwen2.5-Omni and Janus-Pro, carry <code>pipeline_tag</code> <code>any-to-any</code> and have no router <strong>[L]</strong> (Hub API, 2026-11-24).</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="93-growing">9.3 Growing</h3>
+<p>When a component is added, removed or replaced, the capability list is recomputed and a <strong>capability diff</strong> is recorded: what appeared, what disappeared and why. Example: adding a matching projector to a text model yields &quot;plus <code>image-text-to-text</code>, plus feature <code>vision</code>&quot;. Removing the autoencoder from an image kit yields &quot;<code>text-to-image</code> is now incomplete: missing <code>vae</code>&quot;.</p>
+<hr>
+<h2 id="10-mapping-tables">10. Mapping tables</h2>
+<h3 id="101-hub-library-to-tasks">10.1 Hub library to tasks</h3>
+<p><strong>[L]</strong> From <code>LIBRARY_TASK_MAPPING</code> in <code>src/library-to-tasks.ts</code> of <code>@huggingface/tasks</code> 0.21.28; 28 keys, unchanged in 0.22.26 (checked 2026-11-24). The package describes it as the (library, task) pairs for which its serverless inference service is enabled, not as the full set of tasks a library's models can have. It is used only as a weak hint (<code>guessed</code>, never <code>declared</code>): a library name alone must not produce a task tag when the list has more than one entry, and a task outside the list is not a contradiction.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Library</th>
+<th>Tasks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>adapter-transformers</td>
+<td>question-answering, text-classification, token-classification</td>
+</tr>
+<tr>
+<td>allennlp</td>
+<td>question-answering</td>
+</tr>
+<tr>
+<td>asteroid</td>
+<td>audio-to-audio</td>
+</tr>
+<tr>
+<td>bertopic</td>
+<td>text-classification</td>
+</tr>
+<tr>
+<td>diffusers</td>
+<td>image-to-image, text-to-image</td>
+</tr>
+<tr>
+<td>doctr</td>
+<td>object-detection</td>
+</tr>
+<tr>
+<td>espnet</td>
+<td>text-to-speech, automatic-speech-recognition</td>
+</tr>
+<tr>
+<td>fairseq</td>
+<td>text-to-speech, audio-to-audio</td>
+</tr>
+<tr>
+<td>fastai</td>
+<td>image-classification</td>
+</tr>
+<tr>
+<td>fasttext</td>
+<td>feature-extraction, text-classification</td>
+</tr>
+<tr>
+<td>flair</td>
+<td>token-classification</td>
+</tr>
+<tr>
+<td>k2</td>
+<td>automatic-speech-recognition</td>
+</tr>
+<tr>
+<td>keras</td>
+<td>image-classification</td>
+</tr>
+<tr>
+<td>mindspore</td>
+<td>image-classification</td>
+</tr>
+<tr>
+<td>nemo</td>
+<td>automatic-speech-recognition</td>
+</tr>
+<tr>
+<td>open_clip</td>
+<td>zero-shot-classification, zero-shot-image-classification</td>
+</tr>
+<tr>
+<td>paddlenlp</td>
+<td>fill-mask, summarization, zero-shot-classification</td>
+</tr>
+<tr>
+<td>peft</td>
+<td>text-generation</td>
+</tr>
+<tr>
+<td>pyannote-audio</td>
+<td>automatic-speech-recognition</td>
+</tr>
+<tr>
+<td>sentence-transformers</td>
+<td>feature-extraction, sentence-similarity</td>
+</tr>
+<tr>
+<td>setfit</td>
+<td>text-classification</td>
+</tr>
+<tr>
+<td>sklearn</td>
+<td>tabular-classification, tabular-regression, text-classification</td>
+</tr>
+<tr>
+<td>spacy</td>
+<td>token-classification, text-classification, sentence-similarity</td>
+</tr>
+<tr>
+<td>span-marker</td>
+<td>token-classification</td>
+</tr>
+<tr>
+<td>speechbrain</td>
+<td>audio-classification, audio-to-audio, automatic-speech-recognition, text-to-speech</td>
+</tr>
+<tr>
+<td>stanza</td>
+<td>token-classification</td>
+</tr>
+<tr>
+<td>timm</td>
+<td>image-classification, image-feature-extraction</td>
+</tr>
+<tr>
+<td>transformers</td>
+<td>audio-classification, automatic-speech-recognition, depth-estimation, document-question-answering, feature-extraction, fill-mask, image-classification, image-feature-extraction, image-segmentation, image-to-image, image-to-text, image-text-to-text, mask-generation, object-detection, question-answering, summarization, table-question-answering, text-classification, text-generation, text-to-audio, text-to-speech, token-classification, translation, video-classification, visual-question-answering, zero-shot-classification, zero-shot-image-classification, zero-shot-object-detection</td>
+</tr>
+</tbody>
+</table></div>
+<p>There is no MLX entry in that table. Many libraries used on the Hub are not in it, so it is a floor, not a full list.</p>
+<h3 id="102-existing-nexus-strings">10.2 Existing NEXUS strings</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Today's constant <strong>[R]</strong></th>
+<th>Becomes <strong>[P]</strong></th>
+<th>True when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>native-nexus</code></td>
+<td><code>exec:nexus-native</code></td>
+<td>The component is stored in Nexus tensor types</td>
+</tr>
+<tr>
+<td><code>1.58-bit-ternary</code></td>
+<td><code>enc:ternary-grouped</code></td>
+<td>At least one tensor uses the ternary type</td>
+</tr>
+<tr>
+<td><code>mmap-streaming</code></td>
+<td><code>exec:mmap</code></td>
+<td>The reader maps the file instead of copying it</td>
+</tr>
+<tr>
+<td><code>safetensors-nx</code></td>
+<td><code>format:safetensors-nx</code></td>
+<td>A SafeTensors-NX region is present</td>
+</tr>
+<tr>
+<td><code>mamba-ssm</code></td>
+<td><code>arch:mamba</code> plus structural class</td>
+<td>State-space layers are present</td>
+</tr>
+<tr>
+<td><code>sliced-execution</code></td>
+<td><code>exec:sliced</code></td>
+<td>The component is tiled into cells and the runtime supports slicing it</td>
+</tr>
+</tbody>
+</table></div>
+<p>The old strings are still returned in <code>unified_capabilities</code>, now only when true.</p>
+<h3 id="103-other-ecosystems">10.3 Other ecosystems</h3>
+<p><strong>[L]</strong> Re-checked 2026-11-26 from the primary sources: Civitai <code>src/shared/constants/model-type.constants.ts</code> and <code>packages/civitai-shared/src/basemodel.constants.ts</code> (branch main), ComfyUI <code>folder_paths.py</code> (branch master), Ollama <code>types/model/capability.go</code> (branch main) and the GGUF specification (<code>ggml-org/ggml</code>, <code>docs/gguf.md</code>).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Their term</th>
+<th>Maps to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Civitai model types <strong>[L]</strong> (public API validation list, 2026-11-24; re-checked from the source 2026-11-26)</td>
+<td><code>Checkpoint</code> to <code>checkpoint-bundle</code>; <code>LORA</code>, <code>LoCon</code>, <code>DoRA</code> to <code>lora</code>; <code>TextualInversion</code> to <code>textual-inversion</code>; <code>Hypernetwork</code> to <code>hypernetwork</code>; <code>Controlnet</code> to <code>controlnet</code>; <code>VAE</code> to <code>vae</code>; <code>Upscaler</code> to <code>upscaler</code>; <code>MotionModule</code> to <code>motion-module</code>; <code>TextEncoder</code>, <code>CLIP</code> to <code>text-encoder</code>; <code>UNet</code> to <code>denoiser-unet</code> or <code>denoiser-dit</code>; <code>CLIPVision</code> to <code>vision-encoder</code>; <code>Detection</code> to <code>detector</code>; <code>LLM</code>, <code>VisionLanguage</code> to <code>llm</code> (with projector check); <code>AestheticGradient</code>, <code>Other</code> to role unknown; <code>Poses</code>, <code>Wildcards</code>, <code>Workflows</code>, <code>ComfyWorkflows</code> are not model weights and get no role</td>
+<td>Declared roles, with the site's base-model field mapped to <code>base:</code> <strong>[L]</strong> — the field's canonical values are base-model family names (<code>SD 1.5</code>, <code>SDXL 1.0</code>, <code>Flux.1 D</code>, <code>Pony</code>), listed in <code>packages/civitai-shared/src/basemodel.constants.ts</code>; the source note was re-checked 2026-11-26 from <code>src/shared/constants/model-type.constants.ts</code>: <code>Checkpoint</code>, <code>LORA</code>, <code>LoCon</code>, <code>DoRA</code>, <code>TextualInversion</code>, <code>VAE</code>, <code>TextEncoder</code>, <code>UNet</code>, <code>Upscaler</code>, <code>Workflows</code>, <code>Wildcards</code>, <code>Controlnet</code> and <code>Other</code> are selectable, and <code>Hypernetwork</code>, <code>AestheticGradient</code>, <code>MotionModule</code>, <code>Poses</code>, <code>Detection</code>, <code>ComfyWorkflows</code>, <code>CLIP</code>, <code>CLIPVision</code>, <code>LLM</code> and <code>VisionLanguage</code> are retired but still valid on existing models</td>
+</tr>
+<tr>
+<td>ComfyUI model folders <strong>[L]</strong> (folder_paths.py, master, re-checked 2026-11-26)</td>
+<td><code>checkpoints</code>, <code>diffusion_models</code> (also the older folder <code>unet</code>), <code>vae</code>, <code>vae_approx</code>, <code>text_encoders</code> (also the older folder <code>clip</code>), <code>loras</code>, <code>controlnet</code> (the same category also reads the folder <code>t2i_adapter</code>), <code>upscale_models</code>, <code>latent_upscale_models</code>, <code>embeddings</code>, <code>clip_vision</code>, <code>hypernetworks</code>, <code>style_models</code>, <code>gligen</code>, <code>photomaker</code>, <code>model_patches</code>, <code>audio_encoders</code>, <code>frame_interpolation</code>, <code>detection</code>, <code>classifiers</code>, <code>background_removal</code>, <code>geometry_estimation</code>, <code>optical_flow</code>, <code>diffusers</code> (a folder layout)</td>
+<td>Roles at trust level <code>guessed</code> (a folder name is a weak pattern, section 3). A file under <code>controlnet</code> may be a <code>t2i-adapter</code>. <code>configs</code> and <code>datasets</code> hold no weights; <code>custom_nodes</code> is code and is never inspected as a model.</td>
+</tr>
+<tr>
+<td>Ollama</td>
+<td>Capabilities <code>completion</code>, <code>tools</code>, <code>insert</code>, <code>vision</code>, <code>embedding</code>, <code>thinking</code>, <code>image</code> (image generation), <code>audio</code>, <code>decision</code>, <code>speech</code> <strong>[L]</strong> (types/model/capability.go and server/images.go, main branch, re-checked 2026-11-26)</td>
+<td><code>completion</code> to task <code>text-generation</code>; <code>tools</code>, <code>insert</code>, <code>thinking</code>, <code>vision</code> to the features of the same name; <code>embedding</code> to <code>feature-extraction</code>; <code>audio</code> (set from GGUF <code>audio.block_count</code> or an audio projector) to feature <code>audio-in</code>; <code>image</code> to task <code>text-to-image</code>; <code>decision</code> (set from GGUF key <code>decision.type</code>) and <code>speech</code>: kept as declared raw strings until their meaning is examined</td>
+</tr>
+<tr>
+<td>GGUF <strong>[L]</strong> (GGUF specification, re-checked 2026-11-26)</td>
+<td><code>general.tags</code> (free strings), <code>general.languages</code> (two-letter ISO 639 codes), <code>general.license</code> (an SPDX expression), <code>general.base_model.count</code> and <code>general.base_model.{id}.*</code></td>
+<td>Declared tags of layers 5 and 7; <code>general.tags</code> values become task tags only when they equal a Hub task id</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="104-hub-tag-categories">10.4 Hub tag categories</h3>
+<p><strong>[L]</strong> The Hub's tag listing by type (<code>/api/models-tags-by-type</code>, read 2026-11-24) returns nine types. The counts are of that day and change. Review finding F-G13.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Hub type</th>
+<th>Count</th>
+<th>Examples</th>
+<th>NEXUS layer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pipeline_tag</code></td>
+<td>52</td>
+<td><code>text-generation</code>, <code>text-to-image</code></td>
+<td>Layer 2, task (section 4.1 lists 57 ids from the package source, which includes ids the listing does not show)</td>
+</tr>
+<tr>
+<td><code>library</code></td>
+<td>55</td>
+<td><code>transformers</code>, <code>diffusers</code>, <code>gguf</code></td>
+<td>Layer 6 as <code>lib:&lt;id&gt;</code> <strong>[P]</strong>: the library a repository is written for, kept apart from <code>format:</code> because one library reads several formats and one format is read by several libraries</td>
+</tr>
+<tr>
+<td><code>license</code></td>
+<td>83</td>
+<td><code>apache-2.0</code>, <code>other</code></td>
+<td>Layer 7, <code>license:&lt;id&gt;</code> (section 8)</td>
+</tr>
+<tr>
+<td><code>language</code></td>
+<td>5651</td>
+<td><code>en</code>, <code>fr</code></td>
+<td>Layer 7 as <code>lang:&lt;code&gt;</code> <strong>[P]</strong>, declared only</td>
+</tr>
+<tr>
+<td><code>dataset</code></td>
+<td>3124</td>
+<td>dataset ids</td>
+<td>Lineage note in layer 5, <code>trained-on:&lt;id&gt;</code> <strong>[P]</strong>, declared only; never fetched automatically (<code>UNX-SR-12</code>)</td>
+</tr>
+<tr>
+<td><code>other</code></td>
+<td>8</td>
+<td><code>moe</code>, <code>decision-model</code>, <code>merge</code>, <code>4-bit</code>, <code>8-bit</code>, <code>custom_code</code>, <code>eval-results</code>, <code>co2_eq_emissions</code></td>
+<td>Split <strong>[P]</strong>: <code>custom_code</code> sets safety class S2 (page 02); <code>merge</code> is the <code>merge</code> relation (section 7); <code>moe</code> is a structural tag in layer 5; <code>4-bit</code> and <code>8-bit</code> are checked against the stored encoding in layer 6 and a disagreement is a finding; the rest are kept as source tags only</td>
+</tr>
+<tr>
+<td><code>deploy</code></td>
+<td>3</td>
+<td><code>endpoints_compatible</code>, <code>deploy:azure</code>, <code>deploy:sagemaker</code></td>
+<td>Kept as source tags only; they describe hosted services, not the file</td>
+</tr>
+<tr>
+<td><code>region</code></td>
+<td>2</td>
+<td><code>region:us</code>, <code>region:eu</code></td>
+<td>Kept as source tags only</td>
+</tr>
+<tr>
+<td><code>bucket</code></td>
+<td>8</td>
+<td>storage bucket names</td>
+<td>Ignored: they name other users' storage and say nothing about the model</td>
+</tr>
+</tbody>
+</table></div>
+<p>A source tag that maps to no layer is still stored with its source and shown under &quot;declared by the source&quot;, so nothing the Hub says is lost (<code>UNX-TAX-08</code>).</p>
+<hr>
+<h2 id="11-keeping-the-taxonomy-stable">11. Keeping the taxonomy stable</h2>
+<p><strong>[P]</strong></p>
+<ol>
+<li>The taxonomy has a version. A Tag Record names the taxonomy version and the Hub package version it was built against.</li>
+<li>Ids are never reused. A retired id stays readable and maps to its replacement.</li>
+<li>The Hub list is re-read at the start of each phase. New Hub ids are added as they appear; removed Hub ids stay valid for existing files.</li>
+<li><code>nx:</code> extensions that later get a Hub id are aliased to it and marked deprecated.</li>
+<li>Registries (<code>arch:</code>, <code>base:</code>, licence flags) live in versioned data files with one owner and a review rule, and are documented under <code>docs/files/</code> when they exist.</li>
+</ol>
+<hr>
+<h2 id="12-sources">12. Sources</h2>
+<p>Live, 2026-11-23:</p>
+<ul>
+<li>Task list: <code>https://app.unpkg.com/@huggingface/tasks@0.21.28/files/src/pipelines.ts</code></li>
+<li>Library to tasks: <code>https://app.unpkg.com/@huggingface/tasks@0.21.28/files/src/library-to-tasks.ts</code></li>
+<li>Hub documentation on tasks: <code>https://huggingface.co/docs/hub/models-tasks</code></li>
+<li>GGUF specification (page 02)</li>
+<li>Jan model management page (page 06)</li>
+</ul>
+<p>Repository, commit <code>9143454</code>: <code>crates/nexus-runtime/src/server.rs</code>, <code>crates/nexus-ollama/src/{arch.rs,ollama.rs}</code>.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/universal-nxm/03-capability-and-tag-taxonomy.md"><code>docs/roadmap/universal-nxm/03-capability-and-tag-taxonomy.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../../reference/roadmap/universal-nxm/02-model-format-landscape.html"><span>Previous</span>02. Model format landscape and support plan</a><a class="pager-next" href="../../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html"><span>Next</span>04. Automatic detection and tagging</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-design-rules">1. Design rules</a></li><li class="toc-l2"><a href="#2-the-eight-tag-layers">2. The eight tag layers</a></li><li class="toc-l3"><a href="#modality-values">Modality values</a></li><li class="toc-l2"><a href="#3-trust-levels">3. Trust levels</a></li><li class="toc-l2"><a href="#4-layer-2-tasks">4. Layer 2: tasks</a></li><li class="toc-l3"><a href="#41-the-hugging-face-task-list">4.1 The Hugging Face task list</a></li><li class="toc-l3"><a href="#42-hub-subtasks">4.2 Hub subtasks</a></li><li class="toc-l3"><a href="#43-nexus-extensions">4.3 NEXUS extensions</a></li><li class="toc-l2"><a href="#5-layer-3-features">5. Layer 3: features</a></li><li class="toc-l2"><a href="#6-layer-4-component-roles">6. Layer 4: component roles</a></li><li class="toc-l2"><a href="#7-layer-5-architecture-and-lineage">7. Layer 5: architecture and lineage</a></li><li class="toc-l2"><a href="#8-layer-7-governance-tags">8. Layer 7: governance tags</a></li><li class="toc-l2"><a href="#9-from-parts-to-capabilities">9. From parts to capabilities</a></li><li class="toc-l3"><a href="#91-capability-status">9.1 Capability status</a></li><li class="toc-l3"><a href="#92-example-emergence-rules">9.2 Example emergence rules</a></li><li class="toc-l3"><a href="#93-growing">9.3 Growing</a></li><li class="toc-l2"><a href="#10-mapping-tables">10. Mapping tables</a></li><li class="toc-l3"><a href="#101-hub-library-to-tasks">10.1 Hub library to tasks</a></li><li class="toc-l3"><a href="#102-existing-nexus-strings">10.2 Existing NEXUS strings</a></li><li class="toc-l3"><a href="#103-other-ecosystems">10.3 Other ecosystems</a></li><li class="toc-l3"><a href="#104-hub-tag-categories">10.4 Hub tag categories</a></li><li class="toc-l2"><a href="#11-keeping-the-taxonomy-stable">11. Keeping the taxonomy stable</a></li><li class="toc-l2"><a href="#12-sources">12. Sources</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../../learn/index.html">Guides</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Example apps</a><a href="../../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../../api/index.html">HTTP API</a><a href="../../../reference/index.html">Documentation</a><a href="../../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../../roadmap/index.html">Roadmap and status</a><a href="../../../reference/project/changelog.html">Changelog</a><a href="../../../gallery/index.html">Screenshots</a><a href="../../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../../assets/site.js"></script>
+</body>
+</html>

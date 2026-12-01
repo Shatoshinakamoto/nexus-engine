@@ -1,0 +1,1091 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Passive training and opt-in public network training: design and threat model · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Passive training and opt-in public network training: design and threat model">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<details class="side-group" open><summary>Architecture <span class="count">6</span></summary><ul><li><a href="../../reference/architecture/index.html">Architecture: overview</a></li><li><a href="../../reference/architecture/chat-template-and-tool-call-rendering.html">Decision record</a></li><li><a href="../../reference/architecture/claude-desktop-redesign-plan.html">NEXUS Desktop redesign plan</a></li><li><a href="../../reference/architecture/p2p-ai-universal-sandbox-and-flows.html">NEXUS Engine and the P2P-AI universal sandbox, per-OS copies an…</a></li><li><a href="../../reference/architecture/p2p-ai-porting-and-orchestration-plan.html">P2P-AI Porting, Bundling &amp; Unified Desktop Orchestration Plan</a></li><li><a href="../../reference/architecture/network-training-design.html" aria-current="page">Passive training and opt-in public network training</a></li></ul></details>
+<details class="side-group" open><summary>Architecture / rubiks cube runtime <span class="count">8</span></summary><ul><li><a href="../../reference/architecture/rubiks-cube-runtime/01-rubiks-cube-execution-architecture.html">01: Rubik's Cube Dynamic Tensor Slicing &amp; Cyclic Execution Arch…</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/02-nexus-engine-integration-blueprint.html">02: nexus-engine Integration Blueprint &amp; Runtime Specification</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/03-evolutionary-roadmap-and-topologies.html">03: Evolutionary Roadmap &amp; Advanced Cube Topologies</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/nexus-neuro-synaptic-omnimodal-runtime-nxn-format-specification.html">04: The Nexus Neuro-Synaptic Runtime (NNSR) &amp; .nxn Model Format…</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/omnimodal-generative-efferent-cortex-continuous-synthesis-specification.html">05: Omnimodal Generative Efferent Cortex (OGEC) &amp; Unified Media…</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/rubik-s-cube-execution-architecture-tensor-slicing-theory.html">Architecture Specification</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/nexus-engine-integration-blueprint-core-algorithms.html">Engineering Blueprint</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/evolutionary-roadmap-advanced-cube-topologies.html">Evolutionary Roadmap</a></li></ul></details>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/architecture/index.html">Architecture</a><span class="sep">/</span><span>Passive training and opt-in public network training: design and threat model</span></p>
+<article class="content prose">
+<h1 id="passive-training-and-opt-in-public-network-training-design-and-threat-model">Passive training and opt-in public network training: design and threat model</h1>
+<p><strong>Status: design, 2026-11-30. Nothing in this page is shipped unless the roadmap row says so and names the code
+path.</strong> Roadmap and TODO list: <a href="../roadmap/network-training-roadmap.html"><code>docs/roadmap/NETWORK-TRAINING-ROADMAP.md</code></a>.
+Requested by the owner on 2026-11-30: models (<code>.nxm</code> and regular GGUF / safetensors files) should train and grow
+passively, and an opt-in public network mode should let every NEXUS runtime share trained updates with others over
+public STUN / NAT traversal, with strong corruption, malware and execution defenses, shown openly in the desktop app and
+easy for developers to use.</p>
+<p>This is a <strong>high-risk, internet-facing feature</strong>. It targets OWASP ASVS <strong>Level 3</strong> for the network parts and Level 2
+for the local trainer. Following this design does not make the system certified against any standard; that needs an
+assessment.</p>
+<hr>
+<h2 id="0-decisions-taken-in-this-design">0. Decisions taken in this design</h2>
+<p>The owner asked threads to decide and keep moving, so these are decided here. Each can be changed later; the roadmap
+records where.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Decision</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NTD-01</td>
+<td><strong>What is shared is a weight delta, never data.</strong> Peers exchange signed low-rank adapter deltas (LoRA <code>A</code>, <code>B</code> per target tensor) for one exact base model. Raw prompts, chats, datasets, embeddings of user data and gradients of single examples are never sent.</td>
+<td>Smallest useful unit (MB, not GB), easy to bound and check, and the least privacy-revealing thing that still lets models learn from each other.</td>
+</tr>
+<tr>
+<td>NTD-02</td>
+<td><strong>A new data-only update file, <code>.nxu</code></strong> (NEXUS update): a safetensors body plus a canonical-JSON manifest, signed with Ed25519. No pickle, no code, no templates, no tokenizer changes, no free-text metadata.</td>
+<td>Safetensors cannot carry code (CWE-502); a fixed manifest lets the verifier refuse everything it does not understand.</td>
+</tr>
+<tr>
+<td>NTD-03</td>
+<td><strong>No central aggregation server, no global model.</strong> Each peer decides on its own which verified updates to merge into its own local copy, with a robust aggregator and its own held-out check. A bad peer can at worst be ignored, never push a change.</td>
+<td>Removes the single point of compromise and makes poisoning a per-peer, local decision (deny by default).</td>
+</tr>
+<tr>
+<td>NTD-04</td>
+<td><strong>Reuse the P2P-AI network stack and protocol, not libp2p, for the first network phases.</strong> Peer identity, canonical JSON signing, signed adverts, the signed STUN list, the HTTPS rendezvous and the relays already exist, are tested across languages and have threat models (section 2.2).</td>
+<td>Proven code, one protocol family for the owner's projects, and no new large dependency tree. <code>libp2p-webrtc</code> is still described as alpha upstream, and <code>libp2p-quic</code> had a remote-panic advisory in 2026 (CVE-2026-61544, fixed in 0.13.1). libp2p stays a later option (NTD-09).</td>
+</tr>
+<tr>
+<td>NTD-05</td>
+<td><strong>Off by default, twice.</strong> Passive training is off until the user turns it on for a named model; public network mode is a separate switch, off by default, with its own consent screen. Turning either off stops it at once and the runtime refuses to start network mode without a stored, current consent record.</td>
+<td>CISA Secure by Design (secure defaults); NIST AC-3.</td>
+</tr>
+<tr>
+<td>NTD-06</td>
+<td><strong>Every learned change stays a separate file.</strong> Base models are never overwritten. Training and network merges produce adapter generations next to the base (for <code>.nxm</code>, a linked generation); rolling back is deleting or disabling a generation.</td>
+<td>Reversible by design; a poisoned update can be removed.</td>
+</tr>
+<tr>
+<td>NTD-07</td>
+<td><strong>Growth caps from PR #332 are mandatory</strong> for every passive or network path: <code>check_training_disk</code>, <code>check_live_b</code>, <code>check_free</code> and <code>DiskWatch</code> from <code>growth_limits.rs</code>. Refusal leaves state unchanged.</td>
+<td>The owner wants growing models bounded (params and disk).</td>
+</tr>
+<tr>
+<td>NTD-08</td>
+<td><strong>Transparency is public by design, privacy is the default.</strong> Everything a node publishes (its peer id, adverts, the update hashes it offers, its verdicts) is public and is shown in the desktop Network panel and the developer API. The node's IP address is not published; a node can choose relay-only mode so peers never see it.</td>
+<td>The owner asked to &quot;publicly see this data and network communications&quot;; what is public must be exactly what the protocol already sends.</td>
+</tr>
+<tr>
+<td>NTD-09</td>
+<td><strong>Native networking in Rust comes after the sidecar phase.</strong> Phase N1 drives the existing Go <code>p2preach</code> reach agent as a supervised helper (the supervisor already runs helpers); phase N4 ports STUN, hole punching and the relay client to Rust inside <code>nexus-runtime</code>, checked against the shared P2P-AI protocol vectors.</td>
+<td>Ship something safe first; native comes with vectors that prove byte compatibility.</td>
+</tr>
+<tr>
+<td>NTD-10</td>
+<td><strong>Implementation order is safest first</strong>: (1) <code>.nxu</code> format, signer and verifier (no network, no training); (2) local passive trainer under caps; (3) local robust aggregator; only then (4+) any network code.</td>
+<td>The owner's coordinator asked for it; each step is useful and testable alone.</td>
+</tr>
+<tr>
+<td>NTD-11</td>
+<td><strong>One lossless compression pass, not several</strong> (2026-11-30, measured in section 17.2): byte-shuffle + one codec, plus delta against the previous round. Lossy options off unless the owner enables them.</td>
+<td>A second pass gains nothing on already-compressed data; the real savings are shuffle, round deltas and small payloads.</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="1-goals-and-non-goals">1. Goals and non-goals</h2>
+<h3 id="11-goals">1.1 Goals</h3>
+<ol>
+<li><strong>Passive training and growth</strong>: while the machine is idle (and, by default, on mains power), the runtime trains
+small adapters for user-chosen models on user-approved local data, checks they help on held-out data, and keeps or
+drops them. Optional growth (depth, widen, MoE from <code>grow_native.rs</code>) can be scheduled the same way, within caps.</li>
+<li><strong>Model types</strong>: <code>.nxm</code> (single and composite), GGUF and safetensors LLMs, plus the small native models the
+runtime already trains (<code>train_native.rs</code>).</li>
+<li><strong>Opt-in public network training</strong>: peers find each other through public directories and public STUN servers,
+connect directly (or via relays), and exchange signed, verified <code>.nxu</code> updates for the same base model.</li>
+<li><strong>Defense in depth</strong> against poisoning, malware, code execution, data leaks, Sybil floods and denial of service.</li>
+<li><strong>Native runtime support</strong>, a <strong>desktop Network panel</strong>, a <strong>developer API and CLI</strong>, and <strong>docs</strong>.</li>
+</ol>
+<h3 id="12-non-goals-stated-so-nobody-over-claims">1.2 Non-goals (stated so nobody over-claims)</h3>
+<ul>
+<li>Training a frontier model over the internet. Wide-area training of large models is slow and bandwidth-limited even
+with low-communication methods (DiLoCo, OpenDiLoCo, INTELLECT-1/2; section 15). This design shares small adapters.</li>
+<li>A guarantee that poisoning is impossible. Robust aggregation bounds the damage of a minority of bad updates under
+stated assumptions; it does not detect every backdoor (section 7.4).</li>
+<li>Running other people's code. No update, peer message or model file may cause code to run. Ever.</li>
+<li>A blockchain, tokens or payments.</li>
+</ul>
+<hr>
+<h2 id="2-what-already-exists-reuse-do-not-rebuild">2. What already exists (reuse, do not rebuild)</h2>
+<h3 id="21-in-nexus-engine">2.1 In <code>nexus-engine</code></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Where</th>
+<th>Reuse for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Growth caps (params, disk, free floor)</td>
+<td><code>crates/nexus-runtime/src/growth_limits.rs</code>, <a href="../features/growth-limits.html">feature</a></td>
+<td>Every passive and network job (NTD-07).</td>
+</tr>
+<tr>
+<td>Small CPU trainer and LoRA fine-tune (MLP models)</td>
+<td><code>train_native.rs</code></td>
+<td>First passive-trainer job kind; deterministic, bounded, measured held-out gate.</td>
+</tr>
+<tr>
+<td>LoRA merge</td>
+<td><code>lora_native.rs</code></td>
+<td>Folding accepted adapters; output stays a new file.</td>
+</tr>
+<tr>
+<td>Linear, SLERP, TIES, DARE merge</td>
+<td><code>merge_native.rs</code></td>
+<td>Building blocks for the local aggregator (TIES sign election is a known robustness aid).</td>
+</tr>
+<tr>
+<td>Safetensors reader / streaming writer</td>
+<td><code>native_io.rs</code> (<code>StSource</code>, <code>write_streaming</code>)</td>
+<td><code>.nxu</code> body read/write, bounded.</td>
+</tr>
+<tr>
+<td>Ed25519 installation key (ring 0.17.14)</td>
+<td><code>media_signing.rs</code></td>
+<td>Pattern and library for the peer / update signing key.</td>
+</tr>
+<tr>
+<td>Production consent, training consent link</td>
+<td><code>production_consent.rs</code>, <code>training_consent_link.rs</code></td>
+<td>Consent records for passive training and network mode.</td>
+</tr>
+<tr>
+<td>QA gate, fidelity gate</td>
+<td><code>qa_eval_gate.rs</code>, <code>fidelity_gate.rs</code></td>
+<td>Held-out non-regression gate before an adapter is kept.</td>
+</tr>
+<tr>
+<td>Grow (depth / widen / MoE), <code>.nxm</code> linked generations</td>
+<td><code>grow_native.rs</code>, <code>grow_nxm.rs</code></td>
+<td>Passive growth and generation storage.</td>
+</tr>
+<tr>
+<td>Supervisor (helper processes, isolation, orphan sweep)</td>
+<td><code>supervisor.rs</code>, <code>isolation.rs</code></td>
+<td>Running the reach helper (phase N1) and the trainer worker.</td>
+</tr>
+<tr>
+<td>Security events log</td>
+<td><code>security_events.rs</code></td>
+<td>Audit of consent changes, refusals, peer bans (NIST AU-2).</td>
+</tr>
+<tr>
+<td>P2P-AI profile (bearer token, deny-by-default routes)</td>
+<td><code>crates/nexus-p2p-profile</code></td>
+<td>Pattern for the network routes' auth.</td>
+</tr>
+<tr>
+<td>Desktop app (Tauri shell, shared React UI)</td>
+<td><code>claude-rust/</code>, <code>claude-ui/</code></td>
+<td>The Network panel and Training panel.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Gap, stated plainly</strong>: the native runtime does not yet do back-propagation for transformer LLMs. LLM-scale training
+today goes through the reviewed external tools on the production route (TRL / PEFT / unsloth). The thread
+&quot;Build full native NEXUS runtime&quot; owns native inference for all model types; native LLM LoRA training is a follow-on in
+this roadmap (NT-07) and must reuse that thread's kernels, not duplicate them.</p>
+<h3 id="22-in-the-related-repositories-read-only-references">2.2 In the related repositories (read-only references)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Where</th>
+<th>What it gives us</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Canonical JSON (sorted keys, integers only, depth cap)</td>
+<td><code>P2P-AI/decentralized/protocol/src/canonical.ts</code></td>
+<td>The exact signed byte string, already shared by every language with test vectors. <code>.nxu</code> manifests use the same rules.</td>
+</tr>
+<tr>
+<td>Signed adverts, signed latency probes, placement</td>
+<td><code>P2P-AI/decentralized/protocol/src/</code></td>
+<td>Peer adverts for the training network.</td>
+</tr>
+<tr>
+<td>Discovery directory</td>
+<td><code>P2P-AI/decentralized/directory/</code></td>
+<td>Where training peers publish signed adverts.</td>
+</tr>
+<tr>
+<td>HTTPS reach rendezvous (hole-punch signaling)</td>
+<td><code>P2P-AI/decentralized/directory/src/rendezvous.ts</code> and Go <code>P2P-AI-Nodes/Go/internal/reach/rendezvous.go</code></td>
+<td>NAT traversal signaling, signed, short-lived, single-use, with CWE-406/918 guards.</td>
+</tr>
+<tr>
+<td>STUN, hole punching, port mapping, relays</td>
+<td><code>P2P-AI-Nodes/Go/internal/reach/</code> (<code>stun.go</code>, <code>punch.go</code>, <code>portmap.go</code>, <code>relayserver.go</code>, <code>dial.go</code>)</td>
+<td>The <code>p2preach</code> agent used by phase N1.</td>
+</tr>
+<tr>
+<td>Signed STUN server registry</td>
+<td><code>P2P-AI-Private/master/registry/src/stuns.ts</code></td>
+<td>A master-signed list of probed STUN servers (project and volunteer), with SSRF / reflection guards.</td>
+</tr>
+<tr>
+<td>Minimal STUN client (RFC 5389)</td>
+<td><code>TandemForge/packages/python/src/tandemforge/rooms/stun.py</code></td>
+<td>Second reference implementation for vectors.</td>
+</tr>
+<tr>
+<td>Decentralized network threat model</td>
+<td><code>P2P-AI/docs/features/decentralized-network-design.md</code></td>
+<td>Shared assumptions (directories are not trust anchors, relays see ciphertext only).</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="3-architecture">3. Architecture</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/9f4220f63dd804cb-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/9f4220f63dd804cb-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/9f4220f63dd804cb-light.svg" title="Open the diagram at full size"><img src="../../diagrams/9f4220f63dd804cb-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<p>Three layers, each usable without the next:</p>
+<ol>
+<li><strong>Local passive trainer</strong> (section 4). Works offline. Produces signed adapter generations.</li>
+<li><strong>Update format and verifier</strong> (section 5). Used by the local trainer too, so the network path never gets a format
+the local path does not already exercise.</li>
+<li><strong>Network</strong> (section 6) and <strong>aggregation</strong> (section 7). Only moves <code>.nxu</code> files between peers and decides locally
+what to merge.</li>
+</ol>
+<hr>
+<h2 id="4-passive-trainer-local">4. Passive trainer (local)</h2>
+<h3 id="41-when-it-runs">4.1 When it runs</h3>
+<p>A scheduler inside <code>nexus-runtime</code> (not the desktop UI, so it also works headless) starts a job only when <strong>all</strong> hold:</p>
+<ul>
+<li>the user turned passive training on for that model (per-model switch, stored consent record);</li>
+<li>the machine has been idle for <code>idle_minutes</code> (default 10) and no user request is in flight on the runtime;</li>
+<li>on mains power (<code>require_ac_power</code>, default true) and, where the OS reports it, CPU / GPU temperature below the
+configured limit;</li>
+<li>the growth caps allow the job's disk budget and parameter growth (<code>check_training_disk</code>, <code>check_live_b</code>), and free
+space stays above the floor during the run (<code>DiskWatch</code>);</li>
+<li>the daily budget (<code>max_minutes_per_day</code>, default 120) is not spent.</li>
+</ul>
+<p>A user request preempts the job: the trainer checks a stop flag every few batches (the same stop callback
+<code>train_native.rs</code> already polls) and checkpoints or discards.</p>
+<h3 id="42-what-it-learns-from">4.2 What it learns from</h3>
+<p>Deny by default. Allowed sources are listed by the user, per model:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Default</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A dataset file the user added (JSONL, bounded, <code>dataset_intake.rs</code> checks)</td>
+<td>off until added</td>
+<td>Same validation as production jobs.</td>
+</tr>
+<tr>
+<td>A folder of the user's documents</td>
+<td>off</td>
+<td>Read through the existing document intake; no executable files; size and type allow-list.</td>
+</tr>
+<tr>
+<td>The user's own conversations with this model</td>
+<td><strong>off</strong>; separate switch with its own warning</td>
+<td>Local only. Even when on, conversations are never shared on the network (NTD-01). Secrets scrubbing (<code>metadata_hygiene.rs</code>) runs first.</td>
+</tr>
+<tr>
+<td>Feedback (thumbs up / down, corrections)</td>
+<td>off</td>
+<td>Becomes preference pairs; local only.</td>
+</tr>
+<tr>
+<td>Verified network updates</td>
+<td>only in network mode</td>
+<td>Section 7.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Tool outputs, web pages and screen content are untrusted data and are not training sources unless the user adds them
+explicitly as a dataset.</p>
+<h3 id="43-job-kinds-by-model-type">4.3 Job kinds by model type</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Passive job</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Small native MLP (<code>.safetensors</code>, <code>fc1/fc2</code>)</td>
+<td>LoRA fine-tune with <code>train_native::run_finetune</code>; held-out gate</td>
+<td>Backend and scheduler built (NT-03).</td>
+</tr>
+<tr>
+<td><code>.nxm</code> (single or composite)</td>
+<td>Adapter for one text component, stored as a linked generation; optional growth (<code>grow_native</code>) then adapter training</td>
+<td>NT-05; LLM LoRA needs NT-07.</td>
+</tr>
+<tr>
+<td>GGUF LLM</td>
+<td>Train LoRA on the dequantized target tensors (F16 / F32 working copy, size-capped), export a GGUF LoRA adapter and a <code>.nxu</code>; base GGUF untouched</td>
+<td>NT-07 (native) or the production route's reviewed external tool (TRL / PEFT) meanwhile.</td>
+</tr>
+<tr>
+<td>safetensors LLM</td>
+<td>Same as GGUF without the dequantize step</td>
+<td>NT-07 or the production route.</td>
+</tr>
+<tr>
+<td>Vision, audio, diffusion</td>
+<td>Not in the first phases</td>
+<td>Later; same format rules.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Keeping honest</strong>: until NT-07 lands, passive LLM training means &quot;the scheduler queues a production-route job with a
+reviewed external trainer that the user installed&quot;. The UI must say so and show which backend ran.</p>
+<h3 id="44-keep-or-drop">4.4 Keep or drop</h3>
+<p>Every candidate adapter must, on a held-out split the trainer never trained on:</p>
+<ol>
+<li>beat or match the current generation on the task metric (<code>qa_eval_gate</code>), with a minimum effect size;</li>
+<li>not regress the general probe set (a fixed set of capability prompts per model family) by more than the threshold;</li>
+<li>pass the safety probe set (refusal and child-safety probes; the child-safety rule is locked, D10);</li>
+<li>stay inside the caps.</li>
+</ol>
+<p>Otherwise it is dropped and the reason is logged. Kept adapters become a new generation with a provenance record
+(parent generation hash, data source ids, not data, hyper-parameters, measured numbers).</p>
+<h3 id="45-catastrophic-forgetting-and-drift">4.5 Catastrophic forgetting and drift</h3>
+<p>Low-rank adapters on frozen bases limit drift by construction. The trainer also keeps a replay sample of the user's
+approved data (local only), caps adapter norm relative to the base tensor norm, and keeps at most <code>max_generations</code>
+(default 8) with the oldest pruned only after the user confirms.</p>
+<hr>
+<h2 id="5-the-nxu-update-format-and-verifier">5. The <code>.nxu</code> update format and verifier</h2>
+<h3 id="51-layout">5.1 Layout</h3>
+<p>A <code>.nxu</code> file is a <strong>safetensors file</strong>. Its <code>__metadata__</code> holds exactly one key, <code>nxu</code>, whose value is the canonical
+JSON manifest (section 5.2). The tensors are the update itself. Nothing else is allowed in the file.</p>
+<p>Tensor names follow PEFT LoRA naming for the base's target tensors:
+<code>&lt;target&gt;.lora_A.weight</code> (shape <code>[r, in]</code>) and <code>&lt;target&gt;.lora_B.weight</code> (shape <code>[out, r]</code>). Allowed dtypes: <code>F32</code>,
+<code>F16</code>, <code>BF16</code>.</p>
+<h3 id="52-manifest-fields-canonical-json-integers-only-sorted-keys">5.2 Manifest fields (canonical JSON, integers only, sorted keys)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>v</code></td>
+<td>int</td>
+<td><code>1</code></td>
+</tr>
+<tr>
+<td><code>kind</code></td>
+<td>string</td>
+<td><code>&quot;lora_delta&quot;</code> (only kind in v1)</td>
+</tr>
+<tr>
+<td><code>base</code></td>
+<td>object</td>
+<td><code>{&quot;sha256&quot;: &quot;&lt;64 hex&gt;&quot;, &quot;arch&quot;: &quot;&lt;family id&gt;&quot;, &quot;params&quot;: &lt;int&gt;}</code>; the exact base the delta applies to. Updates for another base are refused.</td>
+</tr>
+<tr>
+<td><code>targets</code></td>
+<td>array</td>
+<td>Sorted list of target tensor names, each from the base's allow-list for its family (attention and MLP projections only; never embeddings, norms, output head or tokenizer).</td>
+</tr>
+<tr>
+<td><code>rank</code></td>
+<td>int</td>
+<td>1 to 64</td>
+</tr>
+<tr>
+<td><code>alpha_milli</code></td>
+<td>int</td>
+<td>LoRA alpha × 1000, 1 to 1,000,000 (integers only, so every language signs the same bytes)</td>
+</tr>
+<tr>
+<td><code>parent</code></td>
+<td>string or null</td>
+<td><code>sha256</code> of the generation this was trained from, for the provenance chain</td>
+</tr>
+<tr>
+<td><code>body_sha256</code></td>
+<td>string</td>
+<td>SHA-256 over the canonical tensor body (names, dtypes, shapes, bytes in sorted order)</td>
+</tr>
+<tr>
+<td><code>stats</code></td>
+<td>object</td>
+<td><code>{&quot;rows&quot;: &lt;int&gt;, &quot;steps&quot;: &lt;int&gt;, &quot;dp_epsilon_milli&quot;: &lt;int or null&gt;, &quot;clip_norm_milli&quot;: &lt;int&gt;}</code>; claims, never trusted for decisions except as a hint</td>
+</tr>
+<tr>
+<td><code>peer</code></td>
+<td>string</td>
+<td>Signer's Ed25519 public key, 64 hex</td>
+</tr>
+<tr>
+<td><code>issued_at</code>, <code>expires_at</code></td>
+<td>int</td>
+<td>Unix seconds; at most 30 days apart</td>
+</tr>
+<tr>
+<td><code>sig</code></td>
+<td>string</td>
+<td>Ed25519 over <code>&quot;NEXUS-NXU-V1\n&quot; + canonical(manifest without sig)</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>There is no free-text field: no names, descriptions, URLs, prompts or paths. A display label, if ever needed, is local.</p>
+<h3 id="53-verifier-fail-closed-in-this-order">5.3 Verifier (fail closed, in this order)</h3>
+<ol>
+<li><strong>Size</strong>: file at most <code>max_update_bytes</code> (default 256 MiB); header at most 64 KiB.</li>
+<li><strong>Structure</strong>: valid safetensors header (strict JSON, no duplicate keys, offsets in bounds and non-overlapping, no
+trailing bytes); exactly one metadata key <code>nxu</code>.</li>
+<li><strong>Manifest</strong>: strict canonical JSON, exact field set (<code>deny_unknown_fields</code>), every value in range, and the bytes
+re-canonicalize to themselves (no alternative encodings).</li>
+<li><strong>Signature</strong>: Ed25519 verify with domain prefix; key id = SHA-256 of the public key. Expired or not-yet-valid
+updates are refused (5 minutes skew).</li>
+<li><strong>Body hash</strong>: recompute <code>body_sha256</code>.</li>
+<li><strong>Base match</strong>: <code>base.sha256</code> equals a base model this node has; otherwise refused (and not stored).</li>
+<li><strong>Tensor allow-list</strong>: tensor set equals exactly <code>{t.lora_A.weight, t.lora_B.weight : t in targets}</code>; shapes match
+the base tensor shapes and <code>rank</code>; dtype allowed.</li>
+<li><strong>Values</strong>: every value finite (no NaN / Inf); per-tensor Frobenius norm of <code>B·A</code> at most <code>max_rel_norm</code> (default
+0.05) of the base tensor's norm; per-element magnitude cap.</li>
+<li><strong>Policy</strong>: signer not banned (checked right after the signature, before any tensor work, because it is cheap);
+per-peer and global rate limits not exceeded (network layer, NT-08).</li>
+</ol>
+<p>Passing the verifier means &quot;well-formed and from that key&quot;. It does <strong>not</strong> mean &quot;good&quot;; that is section 7.</p>
+<p><strong>Measured note (2026-11-30, NT-03a):</strong> on the small test MLP a useful adapter moved weights by 7 % to 140 % of
+their norm, so the 5 % default is a placeholder for the network path. It must be re-measured on real LLM adapters
+before NT-08 (LoRA adapters on large models are usually a much smaller fraction). Local generations use 25 %.</p>
+<h3 id="54-why-this-prevents-code-execution">5.4 Why this prevents code execution</h3>
+<ul>
+<li>Safetensors is a JSON header plus raw little-endian numbers; reading it executes nothing (unlike pickle, CWE-502).</li>
+<li>The verifier never calls a converter, a Python process, a template engine or a shell.</li>
+<li>No field can name a file, a URL or a command. No tokenizer, chat template or config is ever taken from a peer
+(these are where prompt-injection and template-execution risks live).</li>
+<li>Updates are parsed in the runtime's Rust code with bounded allocations; a fuzz target (<code>fuzz/</code>) covers the parser
+(NT-02).</li>
+</ul>
+<hr>
+<h2 id="6-network-opt-in-public-mode">6. Network (opt-in public mode)</h2>
+<h3 id="61-identity">6.1 Identity</h3>
+<p>Each node has an Ed25519 key created from the OS random source, stored like the provenance key (0600 file in a 0700
+folder, atomic write, never logged or served), separate from the media provenance key. Peer id = first 32 hex of the
+SHA-256 of the public key. A node may rotate its key; reputation does not carry over (anti-whitewashing is section 9).</p>
+<h3 id="62-discovery">6.2 Discovery</h3>
+<ul>
+<li>Peers publish <strong>signed adverts</strong> to one or more public discovery directories using the P2P-AI advert format, with a
+new <code>service: &quot;nexus-train&quot;</code> and the list of base-model hashes (topics) they train. No IP address in the advert when
+in relay-only mode.</li>
+<li>Directories are <strong>not trust anchors</strong>: the advert's signature is checked by every reader; a directory can hide peers
+but cannot forge them.</li>
+<li>Bootstrap: the user-configured directory list (default: the project's directory, once deployed) plus manually added
+peers. No hard-coded IPs.</li>
+</ul>
+<h3 id="63-nat-traversal-over-public-stun">6.3 NAT traversal over public STUN</h3>
+<ul>
+<li>The node learns its public mapping with STUN Binding requests (RFC 8489) <strong>from the same UDP socket</strong> it will use for
+peer traffic (the TandemForge note: otherwise the mapping is useless).</li>
+<li>STUN servers come from the <strong>master-signed STUN list</strong> (<code>stuns.ts</code>) or the user's own list. Public STUN servers only
+reveal the node's public address to that server; no traffic is relayed through them.</li>
+<li>Hole punching uses the P2P-AI rendezvous (signed, host-bound, 120 s, single-use registrations) and ICE-style
+candidate pairing (RFC 8445). If punching fails, traffic goes through a <strong>relay</strong> (P2P-AI relays, or TURN, RFC 8656),
+which sees only ciphertext.</li>
+<li>Phase N1 runs the existing Go <code>p2preach</code> agent as a supervised helper; phase N4 ports it to Rust against the shared
+vectors.</li>
+</ul>
+<h3 id="64-transport">6.4 Transport</h3>
+<ul>
+<li>Every peer connection is mutually authenticated and encrypted: TLS 1.3 with the peer's Ed25519 key bound to the
+session (the P2P-AI node TLS pattern), or the WebRTC data channel's DTLS with the fingerprint signed by the peer key.
+TLS 1.2 is the floor; no plaintext mode exists.</li>
+<li>One connection per peer pair, bounded streams, message size cap (1 MiB per message, chunked fetches for files).</li>
+</ul>
+<h3 id="65-protocol-messages-all-canonical-json-signed-versioned">6.5 Protocol messages (all canonical JSON, signed, versioned)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Purpose</th>
+<th>Bounds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>hello</code></td>
+<td>Peer id, protocol versions, topics</td>
+<td>4 KiB</td>
+</tr>
+<tr>
+<td><code>have</code></td>
+<td>Hashes of <code>.nxu</code> files offered for a topic, with manifest summaries</td>
+<td>64 entries</td>
+</tr>
+<tr>
+<td><code>want</code></td>
+<td>Request a file by hash</td>
+<td>8 in flight per peer</td>
+</tr>
+<tr>
+<td><code>chunk</code></td>
+<td>256 KiB piece of a file, content-addressed (SHA-256 per chunk, list in the manifest's body hash tree)</td>
+<td>rate-limited</td>
+</tr>
+<tr>
+<td><code>verdict</code></td>
+<td>Optional public signed statement &quot;I verified / accepted / refused hash X, reason code Y&quot;</td>
+<td>1 per hash per peer</td>
+</tr>
+</tbody>
+</table></div>
+<p>Messages carry no code and no free text; reason codes are an enum.</p>
+<h3 id="66-rate-limits-and-bounds-nist-sc-5-cwe-400-cwe-770">6.6 Rate limits and bounds (NIST SC-5, CWE-400, CWE-770)</h3>
+<p>Per peer: connections, messages per second, bytes per hour (default 512 MiB/h in, 256 MiB/h out), in-flight fetches.
+Global: total bandwidth cap (<code>max_upload_kbps</code>, <code>max_download_kbps</code>), inbox size cap (counts toward the storage cap),
+peer table cap, metered-connection detection (pause on metered by default).</p>
+<hr>
+<h2 id="7-robust-local-aggregation">7. Robust local aggregation</h2>
+<h3 id="71-rounds">7.1 Rounds</h3>
+<p>Per topic (base-model hash), a node collects verified updates in its quarantine during a window (default 24 h), then
+runs one aggregation round <strong>locally</strong>. No coordinator decides for everyone.</p>
+<h3 id="72-aggregator">7.2 Aggregator</h3>
+<ol>
+<li><strong>Work on the effective delta</strong> <code>ΔW = (alpha/r)·B·A</code> per target, not on <code>A</code> and <code>B</code> separately: averaging <code>A</code> and
+<code>B</code> independently is not the average of their products (a known LoRA federated-learning pitfall).</li>
+<li><strong>Norm clipping</strong> of each <code>ΔW</code> to the median norm of the round (bounds the influence of any one update).</li>
+<li><strong>Robust combination</strong>, configurable: coordinate-wise <strong>trimmed mean</strong> (default, trim 20 %), coordinate-wise
+<strong>median</strong>, or <strong>Multi-Krum</strong>; optional TIES-style sign election (already in <code>merge_native.rs</code>).</li>
+<li><strong>Trust-scored weighting</strong> (FLTrust idea): weight each update by cosine similarity to a delta the node computes on
+its own small trusted data, clipped at zero, so updates pointing away from the node's own direction count for nothing.</li>
+<li>Re-factor the result back to rank <code>r</code> (truncated SVD) and write it as a candidate local generation.</li>
+</ol>
+<h3 id="73-acceptance">7.3 Acceptance</h3>
+<p>The candidate goes through the same keep-or-drop gate as local training (section 4.4), plus <strong>backdoor canaries</strong>:
+a fixed set of trigger-style probes whose answers must not change.</p>
+<h3 id="74-what-this-does-and-does-not-stop">7.4 What this does and does not stop</h3>
+<ul>
+<li>Bounds the effect of a minority of arbitrary updates when honest updates are similar enough (the usual
+assumption of trimmed mean / median / Krum).</li>
+<li>Does <strong>not</strong> guarantee detection of stealthy backdoors (model-replacement and distributed backdoor attacks are known
+to evade some robust aggregators), nor protect when bad peers are a majority of what a node sees. Hence: Sybil
+defenses (section 9), the canaries, small rank and norm caps, always-reversible generations, and a user-visible
+&quot;network generations&quot; switch that can disable everything learned from the network at once.</li>
+</ul>
+<hr>
+<h2 id="8-privacy">8. Privacy</h2>
+<ul>
+<li><strong>Never shared</strong>: prompts, conversations, datasets, documents, per-example gradients, embeddings of user data,
+file paths, user names. Enforced by the format (no field can hold them) and by the trainer (network mode exports
+only adapters trained on sources the user marked <strong>shareable</strong>; conversations can never be marked shareable in v1).</li>
+<li><strong>Gradient / weight leakage</strong>: even adapters can leak training data (gradient inversion, membership inference). So
+network-shared adapters are trained with <strong>DP-SGD</strong> (per-example clipping + Gaussian noise) with a per-model privacy
+budget (default ε = 8 per 30 days, δ = 1/rows², tracked by an accountant; the manifest's <code>dp_epsilon_milli</code> is a
+claim, the local accountant is the truth for our own exports). Updates without DP can still be trained locally but
+are not offered on the network unless the user turns that off with a warning.</li>
+<li><strong>Network metadata</strong>: peers see each other's IP unless relay-only mode is on. Topics reveal which base models a node
+trains; that is public by design and the consent screen says so.</li>
+<li><strong>Secure aggregation</strong> (hiding individual updates from everyone) needs fixed cohorts and online coordination; it is a
+later research item (NT-12), not promised.</li>
+</ul>
+<hr>
+<h2 id="9-threat-model">9. Threat model</h2>
+<h3 id="91-assets">9.1 Assets</h3>
+<p>Model integrity (base and generations), the user's private data, the user's machine (no code execution, no disk
+exhaustion), the node's signing key, network reputation, the user's bandwidth and IP privacy.</p>
+<h3 id="92-attackers">9.2 Attackers</h3>
+<p>A1 malicious peer sending crafted files; A2 Sybil swarm (many keys); A3 poisoning / backdoor peer with valid-looking
+updates; A4 passive observer (on path or a peer) trying to learn user data; A5 malicious directory or STUN server;
+A6 network DoS; A7 local malware with user rights (out of scope beyond file permissions); A8 a curious relay.</p>
+<h3 id="93-stride">9.3 STRIDE</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Example</th>
+<th>Controls</th>
+<th>References</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>S</strong>poofing</td>
+<td>Forged update or advert claiming another peer</td>
+<td>Ed25519 signatures with domain prefixes, key-hash ids, mutually authenticated TLS 1.3 / DTLS</td>
+<td>CWE-290, CWE-345, NIST IA-3, SC-8, ASVS V9</td>
+</tr>
+<tr>
+<td><strong>T</strong>ampering</td>
+<td>Modified chunk, replayed old update</td>
+<td>Content hashes per chunk and body, signed manifest, <code>expires_at</code>, per-peer <code>issued_at</code> monotonicity</td>
+<td>CWE-345, CWE-294, NIST SI-7</td>
+</tr>
+<tr>
+<td><strong>T</strong>ampering (semantic)</td>
+<td>Poisoned or backdoored delta</td>
+<td>Base match, tensor allow-list, norm caps, robust aggregator, held-out + safety + canary gate, reversible generations</td>
+<td>CWE-20, NIST SI-10, SI-7</td>
+</tr>
+<tr>
+<td><strong>R</strong>epudiation</td>
+<td>Peer denies sending a bad update</td>
+<td>Signed updates and verdicts, local append-only audit (<code>security_events.rs</code>)</td>
+<td>NIST AU-2, AU-10</td>
+</tr>
+<tr>
+<td><strong>I</strong>nformation disclosure</td>
+<td>Raw prompts sent; data reconstructed from adapters; IP exposed</td>
+<td>Data-only format with no text fields, DP-SGD budget, shareable-source rule, relay-only mode, no secrets in logs</td>
+<td>CWE-200, CWE-359, CWE-532, NIST SC-28</td>
+</tr>
+<tr>
+<td><strong>D</strong>enial of service</td>
+<td>Flood, huge files, decompression-style headers, slowloris</td>
+<td>Size caps before parse, rate limits, timeouts, bounded tables, storage cap and free-space floor</td>
+<td>CWE-400, CWE-770, CWE-409, NIST SC-5</td>
+</tr>
+<tr>
+<td><strong>E</strong>levation of privilege</td>
+<td>Pickle / template / converter execution; path traversal via names</td>
+<td>Safetensors only, no executable fields, no paths in protocol, files stored by hash under a fixed folder, fuzzed parser</td>
+<td>CWE-502, CWE-94, CWE-22, CWE-74</td>
+</tr>
+<tr>
+<td>Sybil</td>
+<td>Thousands of keys outvote honest peers</td>
+<td>Per-topic cap on how many updates from new keys enter a round, reputation that grows only with accepted-and-kept updates over time, optional proof-of-work on adverts, user allow-lists (&quot;trusted peers only&quot; mode), FLTrust weighting</td>
+<td>—</td>
+</tr>
+<tr>
+<td>SSRF / reflection</td>
+<td>STUN or rendezvous used to hit internal hosts</td>
+<td>Reuse the P2P-AI guards: public addresses only, one probe per target per minute</td>
+<td>CWE-918, CWE-406</td>
+</tr>
+<tr>
+<td>Supply chain</td>
+<td>A compromised dependency in the network stack</td>
+<td>Minimal new crates, exact pins, <code>cargo audit</code>, SBOM, reuse ring already in tree</td>
+<td>NIST SP 800-161, SLSA</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="94-residual-risks-accepted-until-mitigated">9.4 Residual risks (accepted until mitigated)</h3>
+<ul>
+<li>Stealthy backdoors that pass canaries (7.4).</li>
+<li>DP with ε = 8 is meaningful but not strong; users who need stronger privacy must not enable sharing.</li>
+<li>Public topics and adverts reveal which models a node trains and when it is online.</li>
+<li>Directories and STUN servers learn the node's public address (relay-only hides it from peers, not from them).</li>
+</ul>
+<hr>
+<h2 id="10-desktop-app">10. Desktop app</h2>
+<p>A new <strong>Network</strong> view and a <strong>Training</strong> card in Model Workshop (<code>claude-ui/</code>, bridge methods in <code>claude-rust/core</code>):</p>
+<ul>
+<li><strong>Training card</strong>: per-model passive-training switch, sources, schedule, budgets, the caps in effect, last runs with
+measured numbers, generations (enable, disable, delete), and &quot;what ran&quot; (native or external backend).</li>
+<li><strong>Network view</strong> (shown even when off, with a big &quot;Off&quot; state and the consent button):
+<ul>
+<li>live peer table (peer id, topics, connection type direct / relay, reputation, bytes in / out);</li>
+<li>topic list (base models) with update counts;</li>
+<li>update feed: every <code>.nxu</code> seen, its manifest summary, verifier result and reason code, aggregation result;</li>
+<li>traffic graph against the configured caps;</li>
+<li>&quot;public view&quot; toggle that shows exactly what other peers can see about this node;</li>
+<li>kill switch: stop network mode now; disable all network-learned generations.</li>
+</ul>
+</li>
+<li>Consent screen: plain words on what is shared (adapters only), what is public (peer id, topics, offered hashes,
+verdicts), what is never shared, the privacy budget, bandwidth limits, and how to turn it off. Saving is a confirmed,
+audited sensitive action, like growth limits.</li>
+</ul>
+<hr>
+<h2 id="11-developer-api-cli-and-sdk">11. Developer API, CLI and SDK</h2>
+<p>All routes are on the runtime's HTTP server, loopback by default. Changing state needs the management token
+(as <code>POST /v1/nexus/growth/limits</code> does); read-only routes are open on loopback.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST /v1/nexus/updates/verify</code></td>
+<td>Verify a <code>.nxu</code> (path inside the models folder or upload); returns the verdict and reason codes. (NT-01)</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/updates</code></td>
+<td>List local and quarantined updates.</td>
+</tr>
+<tr>
+<td><code>GET/POST /v1/nexus/training/passive</code></td>
+<td>Show / set passive training per model. (NT-03)</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/training/runs</code></td>
+<td>Past runs with measured numbers.</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/network/status</code></td>
+<td>Mode, consent, peers, topics, traffic. (NT-08)</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/network/mode</code></td>
+<td>On / off (management token + stored consent).</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/network/peers</code>, <code>/topics</code>, <code>/feed</code></td>
+<td>Transparency feeds; <code>feed</code> also as Server-Sent Events.</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/network/public-view</code></td>
+<td>Exactly what peers see about this node.</td>
+</tr>
+</tbody>
+</table></div>
+<p>CLI (<code>nexus-runtime</code>):</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-runtime update sign    --adapter A.safetensors --base B.gguf --out X.nxu      # NT-01
+nexus-runtime update verify  X.nxu --base B.gguf                                   # NT-01
+nexus-runtime update inspect X.nxu                                                 # NT-01
+nexus-runtime passive  status | enable &lt;model&gt; | disable &lt;model&gt; | run-once &lt;model&gt; # NT-03
+nexus-runtime update aggregate --base B.safetensors --inbox DIR --out Y.nxu        # NT-04 (built; GGUF bases later)
+nexus-runtime net status | peers | topics | feed | up | down                       # NT-08</code></pre></div>
+<p>Docs per CLAUDE.md section 5: a feature page, a command page per command group, a config page per config file
+(<code>passive-training.json</code>, <code>network-training.json</code>), and a file page for <code>.nxu</code>.</p>
+<hr>
+<h2 id="12-configuration-planned-keys">12. Configuration (planned keys)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Security note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>passive.enabled_models</code></td>
+<td>list of model ids</td>
+<td><code>[]</code></td>
+<td>Deny by default.</td>
+</tr>
+<tr>
+<td><code>passive.idle_minutes</code></td>
+<td>int 1-1440</td>
+<td>10</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>passive.require_ac_power</code></td>
+<td>bool</td>
+<td>true</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>passive.max_minutes_per_day</code></td>
+<td>int</td>
+<td>120</td>
+<td>Resource cap (SC-5).</td>
+</tr>
+<tr>
+<td><code>passive.sources.&lt;model&gt;</code></td>
+<td>list</td>
+<td><code>[]</code></td>
+<td>Conversations need a separate switch.</td>
+</tr>
+<tr>
+<td><code>passive.max_generations</code></td>
+<td>int 1-64</td>
+<td>8</td>
+<td>Storage cap still applies.</td>
+</tr>
+<tr>
+<td><code>network.enabled</code></td>
+<td>bool</td>
+<td>false</td>
+<td>Needs a stored, current consent record.</td>
+</tr>
+<tr>
+<td><code>network.directories</code></td>
+<td>list of https URLs</td>
+<td>project directory</td>
+<td>https only, public hosts only (CWE-918).</td>
+</tr>
+<tr>
+<td><code>network.stun_servers</code></td>
+<td>list</td>
+<td>signed list</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>network.relay_only</code></td>
+<td>bool</td>
+<td>false</td>
+<td>true hides IP from peers.</td>
+</tr>
+<tr>
+<td><code>network.trusted_peers_only</code></td>
+<td>bool</td>
+<td>false</td>
+<td>Allow-list mode.</td>
+</tr>
+<tr>
+<td><code>network.max_upload_kbps</code> / <code>max_download_kbps</code></td>
+<td>int</td>
+<td>512 / 2048</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>network.share_updates</code></td>
+<td>bool</td>
+<td>false</td>
+<td>Receive-only until the user opts in to share.</td>
+</tr>
+<tr>
+<td><code>network.require_dp</code></td>
+<td>bool</td>
+<td>true</td>
+<td>Refuse to share non-DP adapters.</td>
+</tr>
+<tr>
+<td><code>network.dp_epsilon_budget_milli</code></td>
+<td>int</td>
+<td>8000</td>
+<td>Per model per 30 days.</td>
+</tr>
+<tr>
+<td><code>aggregate.method</code></td>
+<td><code>trimmed_mean</code> / <code>median</code> / <code>multi_krum</code></td>
+<td><code>trimmed_mean</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>aggregate.max_rel_norm_milli</code></td>
+<td>int</td>
+<td>50</td>
+<td>Verifier norm cap.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Every key is documented in <code>docs/configuration/</code> when its code lands. No key holds a secret; the signing key is a file.</p>
+<hr>
+<h2 id="13-roadmap-summary">13. Roadmap summary</h2>
+<p>See <a href="../roadmap/network-training-roadmap.html"><code>NETWORK-TRAINING-ROADMAP.md</code></a> for the checklist, acceptance tests and
+status. Order: NT-00 this design → NT-01 <code>.nxu</code> format, signer, verifier → NT-02 fuzzing → NT-03 passive scheduler under
+caps → NT-04 local robust aggregator → NT-05 <code>.nxm</code> generations → NT-06 DP-SGD → NT-07 native LLM LoRA training →
+NT-08 network N1 (sidecar reach, LAN / two-node lab) → NT-09 desktop panels → NT-10 public mode beta → NT-11 native
+Rust reach → NT-12 research items.</p>
+<hr>
+<h2 id="14-limitations-and-known-risks">14. Limitations and known risks</h2>
+<ul>
+<li>Internet bandwidth makes this an adapter-sharing network, not a big-model training cluster.</li>
+<li>Robust aggregation helps against a minority of bad updates; it is not a proof against all poisoning (7.4).</li>
+<li>Peers with different hardware produce slightly different floating-point results; the verifier checks bounds, not
+bit-exact reproducibility, so a &quot;proof that training happened&quot; is out of scope (verifiable-training methods such as
+TOPLOC target inference / RL rollouts and are research items here).</li>
+<li>The first network phase depends on the Go <code>p2preach</code> helper, a second language runtime on the machine.</li>
+<li>Until NT-07, passive LLM training relies on external reviewed tools the user installs.</li>
+</ul>
+<h2 id="15-references-public">15. References (public)</h2>
+<ul>
+<li>McMahan et al., 2017, <em>Communication-Efficient Learning of Deep Networks from Decentralized Data</em> (FedAvg).</li>
+<li>Blanchard et al., 2017, <em>Machine Learning with Adversaries: Byzantine Tolerant Gradient Descent</em> (Krum).</li>
+<li>Yin et al., 2018, <em>Byzantine-Robust Distributed Learning: Towards Optimal Statistical Rates</em> (median, trimmed mean).</li>
+<li>Cao et al., 2021, <em>FLTrust: Byzantine-robust Federated Learning via Trust Bootstrapping</em>.</li>
+<li>Bagdasaryan et al., 2020, <em>How To Backdoor Federated Learning</em>.</li>
+<li>Fung et al., 2020, <em>The Limitations of Federated Learning in Sybil Settings</em> (FoolsGold).</li>
+<li>Zhu et al., 2019, <em>Deep Leakage from Gradients</em>.</li>
+<li>Abadi et al., 2016, <em>Deep Learning with Differential Privacy</em> (DP-SGD); McMahan et al., 2018, <em>Learning
+Differentially Private Recurrent Language Models</em> (DP-FedAvg).</li>
+<li>Bonawitz et al., 2017, <em>Practical Secure Aggregation for Privacy-Preserving Machine Learning</em>.</li>
+<li>Hu et al., 2021, <em>LoRA: Low-Rank Adaptation of Large Language Models</em>; Yadav et al., 2023, <em>TIES-Merging</em>.</li>
+<li>Douillard et al., 2023, <em>DiLoCo</em>; Jaghouar et al., 2024, <em>OpenDiLoCo</em> (<a href="https://arxiv.org/abs/2407.07852" rel="noopener noreferrer" class="ext">arXiv 2407.07852</a>);
+Prime Intellect, 2025, <em>INTELLECT-2</em> (<a href="https://arxiv.org/abs/2505.07291" rel="noopener noreferrer" class="ext">arXiv 2505.07291</a>).</li>
+<li>Recent robust-FL work under heterogeneity, e.g. <a href="https://arxiv.org/abs/2508.03579" rel="noopener noreferrer" class="ext">arXiv 2508.03579</a>.</li>
+<li>IETF RFC 8489 (STUN), RFC 8445 (ICE), RFC 8656 (TURN), RFC 8446 (TLS 1.3), RFC 8032 (Ed25519).</li>
+<li>libp2p releases and advisories: <a href="https://blog.libp2p.io/" rel="noopener noreferrer" class="ext">libp2p blog</a>, <a href="https://osv.dev/vulnerability/CVE-2026-61544" rel="noopener noreferrer" class="ext">CVE-2026-61544 on OSV</a>.</li>
+</ul>
+<h2 id="16-dependencies-and-cve-status">16. Dependencies and CVE status</h2>
+<ul>
+<li>This design adds <strong>no dependency</strong>. NT-01 to NT-04 are planned with crates already in the tree (<code>ring</code> 0.17.14,
+<code>serde_json</code>, <code>sha2</code>, <code>hex</code>).</li>
+<li>Checked 2026-11-30 (live lookup, OSV): rust-libp2p's <code>libp2p-quic</code> before 0.13.1 is affected by CVE-2026-61544
+(remote panic, CVSS v4 8.2); <code>libp2p-webrtc</code> is published separately from the <code>libp2p</code> umbrella crate (removed from it
+in 0.52 while alpha). This is part of why NTD-04 reuses the P2P-AI stack first. Any network crate added later is
+checked with <code>cargo audit</code> and OSV at that time and recorded in <code>docs/SECURITY-LOG.md</code>.</li>
+</ul>
+<h2 id="17-training-600b-class-models-over-the-network-owner-request-2026-11-30">17. Training 600B-class models over the network (owner request, 2026-11-30)</h2>
+<p>The owner asked for live training of models around 600B parameters over the STUN network, with lossless compression
+(several passes if that helps) and safe, slice-swept execution so no machine is overloaded.</p>
+<h3 id="171-what-moves-on-the-wire">17.1 What moves on the wire</h3>
+<p>Full weights or full gradients of a 600B model (about 1.2 TB in bf16) cannot move between home connections every round.
+What moves is the <strong>adapter delta</strong> (NTD-01). Estimated for DeepSeek-V3/R1 (671B, 61 layers, hidden 7168, MLA attention,
+256 routed experts), rank 8, bf16:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Adapter scope</th>
+<th>Parameters</th>
+<th>Raw size</th>
+<th>After lossless pass (measured ratio 1.46x)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MLA attention only (<code>q_a_proj</code>, <code>q_b_proj</code>, <code>kv_a_proj_with_mqa</code>, <code>kv_b_proj</code>, <code>o_proj</code>)</td>
+<td>~49 M</td>
+<td>~98 MB</td>
+<td>~67 MB</td>
+</tr>
+<tr>
+<td>Attention + all routed experts (gate/up/down)</td>
+<td>~3.3 B</td>
+<td>~6.6 GB</td>
+<td>~4.5 GB</td>
+</tr>
+</tbody>
+</table></div>
+<p>So attention-only adapters are practical per round over STUN or a relay. Expert adapters are shared <strong>a few experts at a
+time</strong> (expert-sliced updates: each <code>.nxu</code> covers a subset of experts, the aggregator combines per expert).</p>
+<h3 id="172-compression-measured-2026-11-30-4-m-bf16-values-shaped-like-lora-factors">17.2 Compression, measured (2026-11-30, 4 M bf16 values shaped like LoRA factors)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Ratio</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>zlib level 9</td>
+<td>1.26x</td>
+</tr>
+<tr>
+<td>lzma</td>
+<td>1.40x</td>
+</tr>
+<tr>
+<td>bz2</td>
+<td>1.45x</td>
+</tr>
+<tr>
+<td>byte-shuffle (split high and low bytes) + lzma</td>
+<td>1.46x</td>
+</tr>
+<tr>
+<td>the same, compressed a second time (lzma or zlib)</td>
+<td>1.46x (no gain)</td>
+</tr>
+<tr>
+<td>next round sent as XOR against the previous round, shuffled + lzma</td>
+<td>1.80x</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Decision NTD-11:</strong> one lossless pass, not several. After a good pass the output is close to random, so a second
+compressor finds nothing (measured above). The gains come from (1) byte-shuffling so the exponent bytes compress well,
+(2) sending the <strong>difference from the previous round</strong> a peer already holds, and (3) keeping the payload small (rank,
+target choice, expert slicing). Lossy, bounded options (int8 factors, top-k sparsification with error feedback,
+2x to 50x) stay <strong>off</strong> unless the owner turns them on; they are lossless only in name otherwise.</p>
+<h3 id="173-format-and-safety-of-compressed-updates-nt-13">17.3 Format and safety of compressed updates (NT-13)</h3>
+<ul>
+<li>A compressed <code>.nxu</code> is a wrapper: a small fixed header (magic, codec id, exact uncompressed size, SHA-256 of the
+uncompressed <code>.nxu</code>), then the compressed bytes. The receiver checks the declared size against its cap <strong>before</strong>
+decompressing, decompresses into a buffer of exactly that size, refuses any extra or missing byte, then checks the
+hash and runs the normal verifier. This stops decompression bombs (CWE-409) and keeps the signature over the
+uncompressed, canonical file.</li>
+<li>Codec (chosen in NT-13, 2026-11-30): byte-shuffle + DEFLATE level 9 with <code>miniz_oxide</code> 0.9.1 (pure Rust,
+<code>forbid(unsafe_code)</code>, no advisories). <code>ruzstd</code> and <code>lz4_flex</code> were not chosen because of their recent
+decompression advisories (RUSTSEC-2026-0344, RUSTSEC-2026-0041) and, for LZ4, a lower ratio. Format:
+<a href="../files/nxz-format.html"><code>files/nxz-format.md</code></a>.</li>
+<li>Delta rounds reference the previous <code>update_id</code>; a receiver without it asks for the full file.</li>
+</ul>
+<h3 id="174-training-at-this-size-runtime-side">17.4 Training at this size (runtime side)</h3>
+<p>Owned by the <strong>Build full native NEXUS runtime</strong> thread: NRT-9 native backward + LoRA (this design's NT-07 kernels),
+NRT-10 slice-swept training (stream layer slices under the memory arbiter's budget so a 600B MoE <code>.nxm</code> trains adapters
+on one machine without overloading it), NRT-11 adapter export through <code>nxu::build_update</code>. Exact MLA target names:
+<code>q_a_proj</code>, <code>q_b_proj</code>, <code>kv_a_proj_with_mqa</code>, <code>kv_b_proj</code> (added to the <code>.nxu</code> allow-list in NT-14).</p>
+<p>Honest limits: one slice-swept training step on a 600B model streams the whole model from disk, so steps are slow
+(minutes each on an NVMe drive); that is why rounds are long (DiLoCo-style many local steps, rare sharing) and why only
+adapters travel. Aggregation of 600B-size targets works on the LoRA factors directly (NT-14b): Gram-matrix norms, distances and
+trust cosines, Multi-Krum selection and an exact rank-r re-factoring of the weighted mean, so memory stays the size
+of the updates, never <code>out × in</code>.</p>
+<p>Splitting one model's layers across several peers (pipeline training over the internet) is a research
+item (NT-12), not planned for shipping.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/architecture/network-training-design.md"><code>docs/architecture/network-training-design.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/architecture/p2p-ai-porting-and-orchestration-plan.html"><span>Previous</span>P2P-AI Porting, Bundling &amp; Unified Desktop Orchestration Plan</a><a class="pager-next" href="../../reference/architecture/rubiks-cube-runtime/01-rubiks-cube-execution-architecture.html"><span>Next</span>01: Rubik's Cube Dynamic Tensor Slicing &amp; Cyclic Execution Arch…</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#0-decisions-taken-in-this-design">0. Decisions taken in this design</a></li><li class="toc-l2"><a href="#1-goals-and-non-goals">1. Goals and non-goals</a></li><li class="toc-l3"><a href="#11-goals">1.1 Goals</a></li><li class="toc-l3"><a href="#12-non-goals-stated-so-nobody-over-claims">1.2 Non-goals (stated so nobody over-claims)</a></li><li class="toc-l2"><a href="#2-what-already-exists-reuse-do-not-rebuild">2. What already exists (reuse, do not rebuild)</a></li><li class="toc-l3"><a href="#21-in-nexus-engine">2.1 In nexus-engine</a></li><li class="toc-l3"><a href="#22-in-the-related-repositories-read-only-references">2.2 In the related repositories (read-only references)</a></li><li class="toc-l2"><a href="#3-architecture">3. Architecture</a></li><li class="toc-l2"><a href="#4-passive-trainer-local">4. Passive trainer (local)</a></li><li class="toc-l3"><a href="#41-when-it-runs">4.1 When it runs</a></li><li class="toc-l3"><a href="#42-what-it-learns-from">4.2 What it learns from</a></li><li class="toc-l3"><a href="#43-job-kinds-by-model-type">4.3 Job kinds by model type</a></li><li class="toc-l3"><a href="#44-keep-or-drop">4.4 Keep or drop</a></li><li class="toc-l3"><a href="#45-catastrophic-forgetting-and-drift">4.5 Catastrophic forgetting and drift</a></li><li class="toc-l2"><a href="#5-the-nxu-update-format-and-verifier">5. The .nxu update format and verifier</a></li><li class="toc-l3"><a href="#51-layout">5.1 Layout</a></li><li class="toc-l3"><a href="#52-manifest-fields-canonical-json-integers-only-sorted-keys">5.2 Manifest fields (canonical JSON, integers only, sorted keys)</a></li><li class="toc-l3"><a href="#53-verifier-fail-closed-in-this-order">5.3 Verifier (fail closed, in this order)</a></li><li class="toc-l3"><a href="#54-why-this-prevents-code-execution">5.4 Why this prevents code execution</a></li><li class="toc-l2"><a href="#6-network-opt-in-public-mode">6. Network (opt-in public mode)</a></li><li class="toc-l3"><a href="#61-identity">6.1 Identity</a></li><li class="toc-l3"><a href="#62-discovery">6.2 Discovery</a></li><li class="toc-l3"><a href="#63-nat-traversal-over-public-stun">6.3 NAT traversal over public STUN</a></li><li class="toc-l3"><a href="#64-transport">6.4 Transport</a></li><li class="toc-l3"><a href="#65-protocol-messages-all-canonical-json-signed-versioned">6.5 Protocol messages (all canonical JSON, signed, versioned)</a></li><li class="toc-l3"><a href="#66-rate-limits-and-bounds-nist-sc-5-cwe-400-cwe-770">6.6 Rate limits and bounds (NIST SC-5, CWE-400, CWE-770)</a></li><li class="toc-l2"><a href="#7-robust-local-aggregation">7. Robust local aggregation</a></li><li class="toc-l3"><a href="#71-rounds">7.1 Rounds</a></li><li class="toc-l3"><a href="#72-aggregator">7.2 Aggregator</a></li><li class="toc-l3"><a href="#73-acceptance">7.3 Acceptance</a></li><li class="toc-l3"><a href="#74-what-this-does-and-does-not-stop">7.4 What this does and does not stop</a></li><li class="toc-l2"><a href="#8-privacy">8. Privacy</a></li><li class="toc-l2"><a href="#9-threat-model">9. Threat model</a></li><li class="toc-l3"><a href="#91-assets">9.1 Assets</a></li><li class="toc-l3"><a href="#92-attackers">9.2 Attackers</a></li><li class="toc-l3"><a href="#93-stride">9.3 STRIDE</a></li><li class="toc-l3"><a href="#94-residual-risks-accepted-until-mitigated">9.4 Residual risks (accepted until mitigated)</a></li><li class="toc-l2"><a href="#10-desktop-app">10. Desktop app</a></li><li class="toc-l2"><a href="#11-developer-api-cli-and-sdk">11. Developer API, CLI and SDK</a></li><li class="toc-l2"><a href="#12-configuration-planned-keys">12. Configuration (planned keys)</a></li><li class="toc-l2"><a href="#13-roadmap-summary">13. Roadmap summary</a></li><li class="toc-l2"><a href="#14-limitations-and-known-risks">14. Limitations and known risks</a></li><li class="toc-l2"><a href="#15-references-public">15. References (public)</a></li><li class="toc-l2"><a href="#16-dependencies-and-cve-status">16. Dependencies and CVE status</a></li><li class="toc-l2"><a href="#17-training-600b-class-models-over-the-network-owner-request-2026-11-30">17. Training 600B-class models over the network (owner request, 2026-11-30)</a></li><li class="toc-l3"><a href="#171-what-moves-on-the-wire">17.1 What moves on the wire</a></li><li class="toc-l3"><a href="#172-compression-measured-2026-11-30-4-m-bf16-values-shaped-like-lora-factors">17.2 Compression, measured (2026-11-30, 4 M bf16 values shaped like LoRA factors)</a></li><li class="toc-l3"><a href="#173-format-and-safety-of-compressed-updates-nt-13">17.3 Format and safety of compressed updates (NT-13)</a></li><li class="toc-l3"><a href="#174-training-at-this-size-runtime-side">17.4 Training at this size (runtime side)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

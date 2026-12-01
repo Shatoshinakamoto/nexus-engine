@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXUS Engine: Master Context &amp; AI Handoff Guide · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="NEXUS Engine: Master Context &amp; AI Handoff Guide">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<details class="side-group" open><summary>Specifications <span class="count">9</span></summary><ul><li><a href="../../reference/specs/index.html">Specifications: overview</a></li><li><a href="../../reference/specs/nexus-format.html">.nexus v1 Binary Model Container Specification</a></li><li><a href="../../reference/specs/01-nexus-architecture-and-tech-stack-spec.html">NEXUS Engine</a></li><li><a href="../../reference/specs/00-nexus-master-context-and-handoff-guide.html" aria-current="page">NEXUS Engine: Master Context &amp; AI Handoff Guide</a></li><li><a href="../../reference/specs/02-nexus-roadmap-and-task-backlog.html">NEXUS Engine: Master Roadmap &amp; Actionable Task Backlog</a></li><li><a href="../../reference/specs/unx-composite-container-v2-1.html">UNX Composite .nxm v2.1 Container Specification</a></li><li><a href="../../reference/specs/unx-backend-protocol-and-isolation.html">UNX Isolated Backend Protocol &amp; Platform Isolation Spike</a></li><li><a href="../../reference/specs/unx-model-production.html">UNX Model Production, Canonical Dataset &amp; Modification Record S…</a></li><li><a href="../../reference/specs/unx-tag-record.html">UNX Tag Record &amp; Taxonomy Versioning Specification</a></li></ul></details>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/specs/index.html">Specifications</a><span class="sep">/</span><span>NEXUS Engine: Master Context &amp; AI Handoff Guide</span></p>
+<article class="content prose">
+<h1>NEXUS Engine: Master Context &amp; AI Handoff Guide</h1>
+<h2 id="nexus-engine-master-context--ai-handoff-guide"><strong>NEXUS Engine: Master Context &amp; AI Handoff Guide</strong></h2>
+<h2 id="1-executive-summary--core-vision"><strong>1. Executive Summary &amp; Core Vision</strong></h2>
+<p>NEXUS (Neural Execution &amp; Unified Streaming) is a dual-track AI systems engineering project designed to eliminate the memory-bandwidth, context-overload, and Model Context Protocol (MCP) tool-bloat bottlenecks in modern Large Language Model (LLM) inference.</p>
+<p>Instead of choosing between an immediate practical solution and deep foundational research, NEXUS operates on two parallel tracks:</p>
+<ul>
+<li><strong>Track 1: NEXUS-CT / NEXUS-MCP Middleware (Immediate Production Track)</strong><br>
+A local, model-agnostic runtime and proxy layer that sits in front of existing inference endpoints (starting with Ollama and <code>llama.cpp</code>) and MCP servers. It solves prompt tax, raw tool output dumps, and lost-in-the-middle context degradation today without requiring model retraining.</li>
+<li><strong>Track 2: NEXUS Weight Compiler &amp; Runtime (Deep R&amp;D Track)</strong><br>
+An experimental model converter and execution engine that ingests existing checkpoints (<code>.gguf</code>, <code>.safetensors</code>) into a Universal Intermediate Representation (IR), mapping dense matrices into a 3D Sparse Concept Graph with 1.58-bit Ternary states (-1, 0, +1) and dynamic micro-routing (activating 2% to 5% of weights per token).</li>
+</ul>
+<h2 id="2-first-principles-the-bottlenecks-we-are-solving"><strong>2. First Principles: The Bottlenecks We Are Solving</strong></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th class="ta-left">Bottleneck</th>
+<th class="ta-left">Mechanism &amp; Impact</th>
+<th class="ta-left">NEXUS Architectural Solution</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="ta-left"><strong>1. Von Neumann Decode</strong></td>
+<td class="ta-left">Single-user token generation is strictly memory-bandwidth limited, moving gigabytes of weight parameters from RAM to processor for every single generated token.</td>
+<td class="ta-left"><strong>Track 2 Weight Compiler</strong>: Dynamic micro-routing over 1.58-bit ternary states, activating only 2–5% of the weight graph per token.</td>
+</tr>
+<tr>
+<td class="ta-left"><strong>2. MCP Schema Bloat</strong></td>
+<td class="ta-left">Exposing 20+ MCP tools stuff tens of thousands of JSON schema tokens into the active context window on every turn (&quot;Prompt Tax&quot;).</td>
+<td class="ta-left"><strong>Lazy Tool Routing</strong>: Pre-compiled Tool Engrams indexed via vector/BM25 search; injects only 1–5 relevant schema cards on demand.</td>
+</tr>
+<tr>
+<td class="ta-left"><strong>3. MCP Data Dump Overload</strong></td>
+<td class="ta-left">Direct tool execution outputs (file dumps, DB queries, web scrapes) overflow active memory with unstructured text, driving latency spikes and context drift.</td>
+<td class="ta-left"><strong>Data Airlock</strong>: Intercepts raw tool payloads, archives them externally as queryable artifacts, and returns concise summary maps to the KV cache.</td>
+</tr>
+<tr>
+<td class="ta-left"><strong>4. Transcript Accumulation</strong></td>
+<td class="ta-left">Unpruned conversational history and dead-end tool iterations pollute the KV cache, burning VRAM and degrading reasoning fidelity.</td>
+<td class="ta-left"><strong>Memory Scrubber</strong>: Task State Graph tracking that cleans dead-end branches and replaces finished subgoals with single verified nodes.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-core-architectural-pillars"><strong>3. Core Architectural Pillars</strong></h2>
+<ul>
+<li><strong>Working Memory vs. Episodic Concept Store</strong><br>
+Working memory remains minimal (~500 words of active subgoal state). Raw tool outputs and historical turns are stored losslessly in an external SQLite Episodic/Artifact Store, while only compact ~30-token &quot;Concept Maps&quot; and provenance pointers enter the LLM prompt.</li>
+<li><strong>Pre-Compiled Tool Engrams &amp; Lazy Routing</strong><br>
+MCP tool schemas are indexed once into compact Tool Cards and vector embeddings. A hybrid router (combining BM25, vector cosine similarity, and explicit capability tags) injects only the top 1–5 relevant tool cards per turn, or gracefully resolves <code>NEED_CAPABILITY</code> intents lazily.</li>
+<li><strong>The Data Airlock</strong><br>
+Intercepts MCP tool responses before the model context receives them, stores the full payload as an indexed artifact, and hands the LLM a structured summary map coupled with virtual retrieval tools (<code>artifact.query</code>, <code>memory.recall</code>).</li>
+<li><strong>Task State Graph &amp; Memory Scrubber</strong><br>
+Tracks Goals, Subgoals, Constraints, Facts, Artifacts, and ToolCalls as a directed state graph. Once a subgoal completes, its noisy intermediate execution logs are scrubbed from Working Memory and compacted into a single verified summary node.</li>
+</ul>
+<h2 id="4-selected-multi-os-technology-stack"><strong>4. Selected Multi-OS Technology Stack</strong></h2>
+<p>To guarantee maximum execution speed, zero-copy memory management, native cross-platform binaries (Windows, Linux, macOS), and full access to modern compiler and machine learning ecosystems:</p>
+<ul>
+<li><strong>Rust (Core Runtime, Proxy, Airlock, State Engine &amp; IR Inspector)</strong><br>
+Powers the high-speed Ollama HTTP/SSE streaming proxy (<code>axum</code> + <code>tokio</code>), zero-copy GGUF/safetensors memory-mapped parser (<code>memmap2</code>), embedded vector/BM25 Tool Router, and SQLite Episodic/Task Graph engine (<code>rusqlite</code> / <code>sqlx</code>). Compiles to a single dependency-free native binary across Windows, macOS, and Linux.</li>
+<li><strong>TypeScript / Node.js (MCP SDK Integration, CLI &amp; IDE Bridge)</strong><br>
+Handles native Model Context Protocol server lifecycle management via <code>@modelcontextprotocol/sdk</code>, developer CLI workflows, and seamless integration with existing TypeScript IDE and peer-to-peer developer tooling.</li>
+<li><strong>Python + C++/CUDA/WGPU (Track 2 Weight Compiler Lab)</strong><br>
+Python orchestrates calibration, Singular Value Decomposition (SVD), and 1.58-bit ternary (<code>-1, 0, +1</code>) distillation experiments against PyTorch and safetensors checkpoints, backed by custom Rust/C++/WebGPU kernels for cross-vendor hardware execution.</li>
+</ul>
+<h2 id="5-instructions-for-future-gemini-task-threads-handoff-protocol"><strong>5. Instructions for Future Gemini Task Threads (Handoff Protocol)</strong></h2>
+<p>When picking up this project in a new Gemini conversation or automated agent task thread, follow these steps in sequence:</p>
+<ol>
+<li>Read <code>00_NEXUS_Master_Context_and_Handoff_Guide</code> (this document) to align on the core dual-track philosophy.</li>
+<li>Read <code>01_NEXUS_Architecture_and_Tech_Stack_Spec</code> for exact SQLite schemas, Rust/TypeScript module boundaries, API routes, and Track 2 IR specifications.</li>
+<li>Check <code>02_NEXUS_Roadmap_and_Task_Backlog</code> to identify the current active Phase and next uncompleted task item.</li>
+<li>Maintain strict separation between Track 1 (Ollama Middleware) and Track 2 (Weight Compiler) within the monorepo hierarchy to ensure deep R&amp;D experiments never block production middleware releases.</li>
+</ol>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/specs/00_NEXUS_Master_Context_and_Handoff_Guide.md"><code>docs/specs/00_NEXUS_Master_Context_and_Handoff_Guide.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/specs/01-nexus-architecture-and-tech-stack-spec.html"><span>Previous</span>NEXUS Engine</a><a class="pager-next" href="../../reference/specs/02-nexus-roadmap-and-task-backlog.html"><span>Next</span>NEXUS Engine: Master Roadmap &amp; Actionable Task Backlog</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#nexus-engine-master-context--ai-handoff-guide">NEXUS Engine: Master Context &amp; AI Handoff Guide</a></li><li class="toc-l2"><a href="#1-executive-summary--core-vision">1. Executive Summary &amp; Core Vision</a></li><li class="toc-l2"><a href="#2-first-principles-the-bottlenecks-we-are-solving">2. First Principles: The Bottlenecks We Are Solving</a></li><li class="toc-l2"><a href="#3-core-architectural-pillars">3. Core Architectural Pillars</a></li><li class="toc-l2"><a href="#4-selected-multi-os-technology-stack">4. Selected Multi-OS Technology Stack</a></li><li class="toc-l2"><a href="#5-instructions-for-future-gemini-task-threads-handoff-protocol">5. Instructions for Future Gemini Task Threads (Handoff Protocol)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

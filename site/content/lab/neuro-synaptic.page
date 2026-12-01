@@ -1,0 +1,71 @@
+---
+title: Neuro-Synaptic activation gate
+description: Inside one feed-forward block - how the gate keeps only the strongest activations, how much of down_proj it then skips, and what that cost in perplexity on real models.
+group: New execution methods
+order: 40
+scene: neuro-synaptic
+ref: docs/features/neuro-synaptic-gate.md, docs/roadmap/NEURO-SYNAPTIC-PLAN.md, docs/features/neuro-synaptic-nxn.md
+api: /v1/nexus/neuro
+---
+# Neuro-Synaptic activation gate
+
+```lab neuro-synaptic
+```
+
+:::plain In plain words
+Inside every layer of a language model there is a big "feed-forward" step. For any one word, most of the numbers in
+the middle of that step are close to zero, so they barely change the result. The gate skips them, like a brain where
+only the strongly excited neurons fire. Skipping saves work, but it is not free: the answer changes a little. NEXUS
+measures how much on real models, keeps the gate **off by default**, and lets you choose the trade-off.
+:::
+
+## The math of one block
+
+For a SwiGLU feed-forward block with input $x$,
+
+$$
+h = \operatorname{silu}(W_g x) \odot (W_u x), \qquad y = W_d\, h .
+$$
+
+The gate replaces $h$ by $\tilde h = m \odot h$ with a 0/1 mask $m$, so $W_d$ only needs the columns where $m_i = 1$:
+
+$$
+\tilde y = \sum_{i:\, m_i = 1} h_i\, W_d[:, i], \qquad
+\text{work} = \frac{\#\{i : m_i = 1\}}{n}.
+$$
+
+The masks:
+
+| Mode | Mask | Notes |
+|---|---|---|
+| block top-K (`keep`) | the $\lceil \text{keep} \cdot B \rceil$ 32-wide blocks with the largest energy $\sum_{i \in b} h_i^2$ | reads whole quantised blocks; measured: too costly in quality |
+| block threshold (`tau`) | blocks with energy $\ge \tau \cdot$ mean block energy, at least the strongest | $\tau \in [0, 4]$ |
+| sparse down (`sdown`) | the $\lceil s \cdot n \rceil$ largest $\lvert h_i \rvert$ | input-major Q8_0 copy; work follows the kept count |
+| sparse FFN (`sffn`) | as `sdown`, plus the same fraction of the normalised input to $W_g$, $W_u$ | larger speed-up, larger quality cost |
+| calibrated profile | per-layer keep fractions from a signed `.nxn` profile | a profile only suggests; it never turns the gate on |
+
+## Why blocks lost and elements won
+
+Quantised weights are stored in 32-wide blocks, so only whole skipped blocks save memory reads. But the largest
+activations are spread across blocks: keeping 75 % of the blocks threw away enough mass to push Qwen2.5 0.5B's
+perplexity from 19.65 to 31.64. Keeping the largest half of the **elements** costs far less (20.09), and the
+input-major copy turns the zeros into skipped reads after all, at the price of a second copy of the gated weights
+in RAM.
+
+```gen consts names=MIN_KEEP,MAX_TAU file=crates/nexus-runtime/src/neuro_gate.rs
+```
+
+```gen routes prefix=/v1/nexus/neuro
+```
+
+:::honest Status
+`NNS-0` (profiler) is done; `NNS-1` (block gating) is a documented negative result; `NNS-1b` (element-level,
+input-major) is partial: projections 1.6x to 1.9x faster at 50 %, whole tokens 8 to 15 % faster on Phi-4-mini, at
++7 to +15 % perplexity. The activations and weights in the scene are example numbers; the perplexities in the panel
+come from the archived runs linked from the feature page.
+:::
+
+## Related scenes
+
+```gen lab-list group=New execution methods
+```

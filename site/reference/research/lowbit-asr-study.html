@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study: low-bit quantisation of a speech recogniser (UNX-RSH-03) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Study: low-bit quantisation of a speech recogniser (UNX-RSH-03)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<details class="side-group" open><summary>Research <span class="count">10</span></summary><ul><li><a href="../../reference/research/index.html">Research: overview</a></li><li><a href="../../reference/research/go-no-go-by-component-kind.html">Go or no-go, per component kind</a></li><li><a href="../../reference/research/n10-feasibility-notebook.html">N10 / M10 Living Feasibility Notebook</a></li><li><a href="../../reference/research/selective-retrieval-plan.html">Research plan</a></li><li><a href="../../reference/research/lowbit-ffn-tiling-study.html">Study: cell tiling and sliced execution on feed-forward blocks …</a></li><li><a href="../../reference/research/lowbit-outside-engine-comparison.html">Study: comparison with an outside low-bit engine on the same model</a></li><li><a href="../../reference/research/lowbit-asr-study.html" aria-current="page">Study: low-bit quantisation of a speech recogniser</a></li><li><a href="../../reference/research/lowbit-dit-study.html">Study: low-bit quantisation of diffusion transformer blocks</a></li><li><a href="../../reference/research/qat-ternary-study.html">Study: quantisation-aware training and distillation into the Ne…</a></li><li><a href="../../reference/research/ggml-ternary-bridge-study.html">Study: the lossless bridge between the GGML ternary types and t…</a></li></ul></details>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/research/index.html">Research</a><span class="sep">/</span><span>Study: low-bit quantisation of a speech recogniser (UNX-RSH-03)</span></p>
+<article class="content prose">
+<h1 id="study-low-bit-quantisation-of-a-speech-recogniser-unx-rsh-03">Study: low-bit quantisation of a speech recogniser (<code>UNX-RSH-03</code>)</h1>
+<p>Recorded: 2026-11-26. Task: page 09 <code>UNX-RSH-03</code> (&quot;Low-bit study on a speech recogniser&quot;, P7, after
+<code>UNX-RSH-01</code>, done when: <strong>report with a verdict</strong>). This document is that report; the measured
+artifact is <code>research/weight-compiler/lowbit_asr_study.py</code> (dependency-free Python in the
+<code>research/weight-compiler/</code> line, sharing the harness's LCG, quantisers and metrics).</p>
+<h2 id="what-was-studied">What was studied</h2>
+<p>A small <strong>CTC speech recogniser</strong> with the Whisper-style shape: a log-mel-ish frame front end, a
+<strong>residual attention + MLP encoder</strong> (2 layers — for ASR the depth is the compounding dimension, in
+place of <code>UNX-RSH-02</code>'s trajectory), and a <strong>CTC head</strong> over a small vocabulary (six letters, a word
+separator, the CTC blank). The model is <strong>constructed, not trained</strong>: the letter embeddings are
+orthonormalised (Gram-Schmidt over LCG vectors), the head's class rows are sharp multiples of their
+letter's embedding, the blank's row is zero with a positive bias, and every token frame is followed
+by an exactly-zero blank frame (the standard CTC interleaving, so repeated letters such as &quot;BEEF&quot;
+survive the collapse). The encoder's branches are damped (gain 0.25) so frame identity survives
+depth. <strong>The construction is proved by the measurement itself: the f32 reference model must decode
+every utterance exactly (WER 0, CER 0) — a broken construction is a broken study.</strong></p>
+<p>Quantisation is <strong>weights-only</strong> (head, attention and both MLP matrices; biases and the blank bias
+stay in the reference precision), exactly as a compiler does, at 8-bit affine (127 levels), 4-bit
+affine (7 levels) and ternary Absmean grouped by 256.</p>
+<h2 id="method">Method</h2>
+<ol>
+<li><strong>The task, at the task level</strong> (per <code>UNX-RSH-09</code>'s standing rule: never weight cosine alone):
+greedy CTC decode over three synthetic utterances (7 words, 21 characters: &quot;ABC DE&quot;, &quot;CAB FADE&quot;,
+&quot;BEEF AD CE&quot;), then <strong>WER</strong> (Levenshtein over word sequences, split on the separator) and <strong>CER</strong>
+(Levenshtein over character sequences) — the same metric family the runtime's published speech
+metrics use (<code>UNX-RUN-06</code>). The Levenshtein DP is bounded by a declared cap (<code>CWE-400</code>).</li>
+<li><strong>Verdict gates (declared, then applied by measurement):</strong> <em>meets the budget</em> = WER ≤ 0.05 and
+CER ≤ 0.05 absolute; <em>adopt with limits</em> = WER ≤ 0.30 and CER ≤ 0.30; otherwise <em>does not meet
+the budget</em>.</li>
+<li><strong>Reproducibility.</strong> <code>--self-check</code> recomputes every measure against recorded golden values
+(exit 0 = reproduced); <code>test_lowbit_asr_study.py</code> pins the orthonormality, the CTC layout
+(repeated letters survive), the blank decoding, the construction proof, the metric distances,
+the gate boundaries, the verdict ordering and the golden check (12 tests).</li>
+</ol>
+<h2 id="measured-result-and-verdict">Measured result and verdict</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Precision</th>
+<th>WER</th>
+<th>CER</th>
+<th><strong>Verdict</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>f32 reference (construction proof)</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>(reference)</td>
+</tr>
+<tr>
+<td><strong>8-bit affine</strong></td>
+<td><strong>0.0</strong></td>
+<td><strong>0.0</strong></td>
+<td><strong>meets the budget</strong></td>
+</tr>
+<tr>
+<td><strong>4-bit affine</strong></td>
+<td><strong>0.0</strong></td>
+<td><strong>0.0</strong></td>
+<td><strong>meets the budget</strong></td>
+</tr>
+<tr>
+<td><strong>ternary Absmean g256</strong></td>
+<td>1.0</td>
+<td>0.667</td>
+<td><strong>does not meet the budget</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Verdict: on the recogniser, adopt 8-bit — and 4-bit survives this task where it failed the DiT
+block; ternary RTN does not meet the budget</strong> (every utterance garbled: WER 1.0, CER 0.667).</p>
+<h2 id="the-cross-study-finding-low-bit-tolerance-is-architecture-dependent">The cross-study finding: low-bit tolerance is architecture-dependent</h2>
+<p>Comparing <code>UNX-RSH-02</code> and <code>UNX-RSH-03</code> side by side (same quantisers, same gates family, same
+harness discipline):</p>
+<ul>
+<li>The <strong>DiT block</strong> failed 4-bit (cosine 0.981 &lt; the 0.99 gate) because its adaLN modulation
+multiplies weight error into every token, its residual gates land the error in the stream the
+trajectory compounds, and softmax renormalises it into skewed attention.</li>
+<li>The <strong>CTC recogniser</strong> survived 4-bit exactly because it is the opposite shape: a wide-margin
+<strong>argmax decision</strong> (head gain 8× over orthonormal embeddings, blank at 0.75) whose quantisation
+error stays far inside the decision margins, a residual-dominant encoder with no modulation, and
+a decode that snaps to the nearest class.</li>
+<li><strong>Ternary RTN failed everywhere so far</strong> (image, video, speech measures, recurrent state, DiT
+blocks, and now the recogniser end to end): with per-group Absmean amplitudes, the head rows
+collapse toward zero and the decision margins vanish.</li>
+</ul>
+<p>This is the evidence <code>UNX-RSH-07</code>'s go/no-go table needs: the answer is per <strong>component kind</strong>, not
+a single number — for recognition heads and classification-style components, 4-bit weights-only may
+be adoptable (adopt with limits pending a real-checkpoint measurement); for modulation-heavy
+generative blocks, 8-bit is the floor under today's RTN evidence; ternary needs a scheme better
+than RTN everywhere (the <code>UNX-RSH-09</code> question).</p>
+<h2 id="honest-caveats">Honest caveats</h2>
+<ul>
+<li>The recogniser is <strong>synthetic and constructed, not trained</strong>: it proves the <em>metric machinery</em>
+and the <em>architecture's error-amplification shape</em>, not the behaviour of a real Whisper checkpoint.
+The real measurement is the <code>UNX-QA-04</code> protocol (librispeech-test-clean, 2,620 utterances, the
+published-metrics registry) which needs a loaded backend and hardware; this study is the
+no-hardware rehearsal of exactly that protocol.</li>
+<li><strong>Three utterances, 7 words, 21 characters</strong> — far too small for a statistical WER claim; the
+gates are applied to point measurements, honestly labelled as such.</li>
+<li><strong>Greedy CTC only</strong> — no beam search, no language model, no autoregressive decoder compounding.</li>
+<li>Quantisation is <strong>per-tensor affine RTN</strong>; per-channel scales and QAT are not measured (the latter
+is <code>UNX-RSH-09</code>).</li>
+<li>The corpus avoids out-of-vocabulary input; a real recogniser meets input the vocabulary cannot
+represent.</li>
+</ul>
+<h2 id="reproduce">Reproduce</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 research/weight-compiler/lowbit_asr_study.py --study        <span class="hljs-comment"># the JSON table above</span>
+python3 research/weight-compiler/lowbit_asr_study.py --self-check   <span class="hljs-comment"># exit 0 = golden values reproduced</span>
+python3 research/weight-compiler/test_lowbit_asr_study.py           <span class="hljs-comment"># 12 tests (~2.5 s)</span></code></pre></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/research/lowbit-asr-study.md"><code>docs/research/lowbit-asr-study.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/research/lowbit-outside-engine-comparison.html"><span>Previous</span>Study: comparison with an outside low-bit engine on the same model</a><a class="pager-next" href="../../reference/research/lowbit-dit-study.html"><span>Next</span>Study: low-bit quantisation of diffusion transformer blocks</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-was-studied">What was studied</a></li><li class="toc-l2"><a href="#method">Method</a></li><li class="toc-l2"><a href="#measured-result-and-verdict">Measured result and verdict</a></li><li class="toc-l2"><a href="#the-cross-study-finding-low-bit-tolerance-is-architecture-dependent">The cross-study finding: low-bit tolerance is architecture-dependent</a></li><li class="toc-l2"><a href="#honest-caveats">Honest caveats</a></li><li class="toc-l2"><a href="#reproduce">Reproduce</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

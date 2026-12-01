@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Real run W8: 600B-class .nxm models, sliced loading, dynamic slicing and fusing · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Real run W8: 600B-class .nxm models, sliced loading, dynamic slicing and fusing">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script src="../../../assets/theme.js"></script>
+</head>
+<body data-root="../../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../../learn/index.html">Learn</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Examples</a><a href="../../../lab/index.html">Visual Lab</a><a href="../../../api/index.html">API</a><a href="../../../reference/index.html" aria-current="true">Reference</a><a href="../../../roadmap/index.html">Roadmap</a><a href="../../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<details class="side-group" open><summary>Real-run evidence <span class="count">5</span></summary><ul><li><a href="../../../reference/qa/index.html">Real-run evidence: overview</a></li><li><a href="../../../reference/qa/advisory-scan-log.html">advisory-scan-log</a></li><li><a href="../../../reference/qa/unx-sec03-escape-review.html">Converter sandbox escape review</a></li><li><a href="../../../reference/qa/unx-det03-table-confirmations.html">Table confirmations for the four remaining fingerprint families</a></li><li><a href="../../../reference/qa/unx-tagger-accuracy.html">Tagger accuracy on the pinned corpus (page 04 section 12, UNX-Q…</a></li></ul></details>
+<details class="side-group" open><summary>Real-run evidence / real run <span class="count">10</span></summary><ul><li><a href="../../../reference/qa/real-run/w8-600b.html" aria-current="page">Real run W8</a></li><li><a href="../../../reference/qa/real-run/readme.html">Real-run verification</a></li><li><a href="../../../reference/qa/real-run/w1-runtime.html">W1 results: runtime with real models</a></li><li><a href="../../../reference/qa/real-run/w2-formats.html">W2 results: formats, detection and conversion (real runs)</a></li><li><a href="../../../reference/qa/real-run/w3-merge.html">W3 real-run results: merge, fuse, quantize, train</a></li><li><a href="../../../reference/qa/real-run/w4-middleware.html">W4 real-run results: proxy, MCP gateway, CLI, end-to-end</a></li><li><a href="../../../reference/qa/real-run/w5-production.html">W5 real-run results</a></li><li><a href="../../../reference/qa/real-run/w6-desktop-chat.html">W6 — Desktop chat with a real model (2026-11-28)</a></li><li><a href="../../../reference/qa/real-run/w6-desktop.html">W6 — Desktop real-desktop and safeguard-friction results (2026-…</a></li><li><a href="../../../reference/qa/real-run/w7-windows.html">W7: Windows and hardware results (2026-11-28)</a></li></ul></details>
+<a class="side-link" href="../../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../../reference/qa/index.html">Real-run evidence</a><span class="sep">/</span><span>Real run W8: 600B-class .nxm models, sliced loading, dynamic slicing and fusing</span></p>
+<article class="content prose">
+<h1 id="real-run-w8-600b-class-nxm-models-sliced-loading-dynamic-slicing-and-fusing">Real run W8: 600B-class <code>.nxm</code> models, sliced loading, dynamic slicing and fusing</h1>
+<p><em>Run on the owner's Windows PC, 2026-11-28 to 2026-11-29 (UTC), branch <code>claude/project-thread-j2yktk</code>. All runs and
+outputs live on <code>A:\nexus-600b</code> (NVMe). Tools: <a href="../../commands/nexus-ollama-big-model.html"><code>commands/nexus-ollama-big-model.md</code></a>.
+Feature: <a href="../../features/big-model-slicing.html"><code>features/big-model-slicing.md</code></a>.</em></p>
+<p>Status words follow <a href="readme.html"><code>README.md</code></a>. Local models are not named here (owner rule); they are described by
+size and kind only. Public models are named with their source and licence.</p>
+<h2 id="1-machine">1. Machine</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CPU / RAM</td>
+<td>Ryzen 9 5900X (12 cores), 96 GB</td>
+</tr>
+<tr>
+<td>GPU</td>
+<td>RX 7900 XT 20 GB, RX 580 (not used by these tools)</td>
+</tr>
+<tr>
+<td>Disks</td>
+<td>A: and C: on one 4 TB NVMe; D: 4 TB HDD</td>
+</tr>
+<tr>
+<td>Local models</td>
+<td>78 distinct GGUF files in the Ollama store and LM Studio folder, 897.8B parameters, 580.7 GB (duplicates on D: folded by size and a 16 MiB header digest). Ollama cloud entries hold no weights and are not counted</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-results">2. Results</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>What</th>
+<th>Result</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Combine local models into one <code>.nxm</code></td>
+<td>21 local models, <strong>612.0B parameters, 377.2 GB</strong>, linked v2.1 composite, created in 9 min 6 s</td>
+<td>verified</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Verify it</td>
+<td><code>composite-verify --verify-linked</code>: valid, 21/21 blobs re-hashed, 11 min 12 s</td>
+<td>verified</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Slice-load every component of the 612B composite</td>
+<td>21/21 components, full coverage, no non-finite values, budget never exceeded, about 12 min total, peak private memory 8.7 GB</td>
+<td>verified</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Public 600B-class model</td>
+<td><strong>DeepSeek-V3-0324</strong> (671B, MIT, not gated), <code>unsloth/DeepSeek-V3-0324-GGUF</code> Q4_K_M, 9 shards, 404 GB</td>
+<td>downloaded</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Supply chain</td>
+<td>all 9 shard SHA-256 digests recorded in the <code>.nxm</code> equal the LFS digests Hugging Face publishes</td>
+<td>verified</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Convert it to <code>.nxm</code></td>
+<td>linked composite (no copy), licence MIT recorded; created in 101 min (slow disk, see section 4)</td>
+<td>verified</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Verify it</td>
+<td>valid, every byte re-hashed, 64 min</td>
+<td>verified</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Slice plan</td>
+<td>671,026,419,200 parameters, 1,025 tensors, 61 layers; 264 slices at 2 GiB (201 MoE expert-group slices)</td>
+<td>verified</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Sliced load, automatic budget</td>
+<td>budget 30.7 GB (half of free RAM), 8 workers, 206 slices up to 3.4 GB, <strong>2 full sweeps of 404 GB</strong>, full coverage both times, 206/206 slices byte-identical across sweeps, no non-finite values, peak in flight 19.8 GB, peak private 18.5 GB</td>
+<td>verified</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Dynamic slicing under a real memory hog</td>
+<td>first attempt failed closed after the 30 s wait (F4). Re-run with a 48 GiB hog held for 3 min, 600 s wait, budget 46.1 GB, floor 8 GiB: 60 slices (131 GB) loaded, full coverage, no non-finite values, budget never exceeded, free RAM bottomed at 8.28 GB while the gate held admissions back; the throttling left no event in the report (F9)</td>
+<td>verified (events: see F9)</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Fuse, 36.6B</td>
+<td>a same-architecture local MoE pair (one Ollama, one LM Studio file), SLERP t=0.5 to Q8_0: 820 tensors, 9 min 20 s, <strong>1.1 GB peak RAM</strong>, cosine to each parent 0.9997, quantization cosine at least 0.99994</td>
+<td>verified</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Fused 36.6B model works</td>
+<td>loaded by llama.cpp (the LM Studio build on the PC, CPU), answered &quot;17 x 23&quot; with 391 and named the primary colours; its parent behaves the same, including the same chat-template artefact</td>
+<td>verified</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Fuse, 671B</td>
+<td>DeepSeek-V3-0324 + <strong>DeepSeek-R1-0528</strong> (MIT, <code>unsloth/DeepSeek-R1-0528-GGUF</code> Q4_K_M), linear t=0.5 to Q4_0: refused at first (F6); then 8 of 9 shards in 155 min until A: filled up (another test folder grew next to it); finished with <code>--resume</code> (F10) in 2 min 23 s. Output 9 shards, 377.8 GB, peak private memory 2.5 GB. The last shard's 25 tensors: cosine to each parent 0.9995, quantization cosine at least 0.9949; 61 MLA tensors rebuilt by the adapter</td>
+<td>verified (fidelity of shards 1 to 8 lost, F10)</td>
+</tr>
+<tr>
+<td>13b</td>
+<td>Fused 671B model generates</td>
+<td>llama.cpp (LM Studio build, CPU, <code>--no-repack</code>, weights memory-mapped): loaded in about 6.5 min, answered &quot;What is 17 * 23?&quot; with <strong>391</strong>; prompt 17 tokens in 89.6 s, generation about 0.1 tokens/s (most of 377.8 GB streams from disk with 96 GB RAM). The first try failed: CPU weight repacking asked for a 377 GB buffer</td>
+<td>verified</td>
+</tr>
+<tr>
+<td>13a</td>
+<td>Reload the fused 671B model sliced</td>
+<td>671,026,419,200 parameters, 179 slices, one full sweep of 377.8 GB in 8 min 22 s (0.70 GiB/s), full coverage, no non-finite values, budget never exceeded</td>
+<td>verified</td>
+</tr>
+<tr>
+<td>14</td>
+<td>Size ladder</td>
+<td>7.6B, 12.2B, 14.8B dense; 15.7B and 20.9B MoE: linked conversion, verify, automatic-budget sliced load with full decode (2 sweeps) all pass</td>
+<td>verified (numbers contaminated, see 4)</td>
+</tr>
+<tr>
+<td>15</td>
+<td>Native <code>.nxm</code> v2 conversion (<code>compile-nxm</code>)</td>
+<td>fails on every size: first misread Ollama blobs (F2, fixed), then the 7.6B model passed 80 GB of RAM after 40 min and was stopped</td>
+<td><strong>fails</strong> (F5)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-findings">3. Findings</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Finding</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F1</td>
+<td>The CLI never registered approved roots, so no linked component could be created or verified from the command line; a 400 GB model could only be copied</td>
+<td><code>--root ALIAS=DIR</code> on <code>composite-create</code>, <code>composite-add</code>, <code>composite-verify</code> and the slice commands</td>
+</tr>
+<tr>
+<td>F2</td>
+<td><code>compile-nxm</code> chose the parser by file extension; Ollama blobs have none, so GGUF models were parsed as safetensors</td>
+<td>also checks the <code>GGUF</code> magic</td>
+</tr>
+<tr>
+<td>F3</td>
+<td>The fused 36.6B model crashed llama.cpp (<code>ggml-cpu/ops.cpp</code>, <code>src1-&gt;type == F32</code>): 2-D F32 tensors (MoE expert biases) had been re-quantized</td>
+<td>F32 sources and <code>*.bias</code> stay F32, F16/BF16 stay F16; regression test</td>
+</tr>
+<tr>
+<td>F4</td>
+<td>Under memory pressure the loader split one slice down to 2 KiB, then failed; with that fixed it gave up after a 30 s wait while a real hog held RAM for minutes</td>
+<td>slices are not split below 1 MiB; a bounded <code>--pressure-wait-s</code> (default 30 s, 600 s in the re-run)</td>
+</tr>
+<tr>
+<td>F5</td>
+<td>Native <code>.nxm</code> v2 conversion holds the model several times in RAM (staged v1 file, a copy, SEG 2 dual payloads with an F16 companion, the whole output, and a read-back) and stores about three copies on disk. It cannot convert even a 7.6B model on a 96 GB PC</td>
+<td><strong>open</strong>: needs a streaming writer and an optional F16 companion; until then the linked v2.1 composite is the scalable <code>.nxm</code> path</td>
+</tr>
+<tr>
+<td>F6</td>
+<td>V3-0324 and R1-0528 share an architecture but come from different llama.cpp converters: one stores MLA <code>attn_kv_b</code>, the other splits it into <code>attn_k_b</code> + <code>attn_v_b</code>; the fuse refused them (1,025 vs 1,086 tensors)</td>
+<td>exact layout adapter (geometry checked, any other unmatched tensor still refused); exact-rebuild unit test</td>
+</tr>
+<tr>
+<td>F7</td>
+<td><code>nexus-ollama list</code> dropped manifests it could not read without a word, including Ollama cloud models</td>
+<td>fixed on main in parallel by the mock audit (MA-26: cloud models and missing weights are named on stderr); this branch first wrote its own version and dropped it at the merge</td>
+</tr>
+<tr>
+<td>F10</td>
+<td>The fuse reported fidelity only at the end, so the disk-full stop lost the measurements of 8 shards, and a stopped fuse could not continue</td>
+<td>each finished shard appends its digest and fidelity to <code>fuse-progress.jsonl</code>; <code>--resume</code> keeps shards whose length and header match exactly and rewrites the rest</td>
+</tr>
+<tr>
+<td>F9</td>
+<td>The loader throttled correctly under the hog, but only re-slices and pressure waits were recorded, so the report showed no dynamic events</td>
+<td>changes between the full and the RAM-limited budget are recorded as <code>budget-shrink</code> / <code>budget-restore</code></td>
+</tr>
+<tr>
+<td>F8</td>
+<td><code>fourth_mode::SliceSwarmConfig</code> models RAM at 2.25 bits per weight: about 189 GB for 671B, while the real Q4_K_M weights are 404 GB (4.82 bits per weight)</td>
+<td>not changed here; the planner should take bytes from the real file (<code>slice-plan</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-caveats">4. Caveats</h2>
+<ul>
+<li><strong>Disk.</strong> After about 1.3 TB of downloads the NVMe slowed from 1 to 2 GB/s (32B smoke run) to about 0.07 GB/s for reads
+under load; the 671B sweeps (83 and 102 min) and the 101 min create reflect that. The size-ladder timings ran next
+to a fuse and the composite verify, so they are not benchmarks; a clean re-run is listed as follow-up.</li>
+<li><strong>No generation at 671B by NEXUS.</strong> These runs prove planning, loading, verifying, decoding and fusing within a fixed
+RAM budget. NEXUS has no executor for DeepSeek's MLA attention and router, so the 671B model was not run by NEXUS;
+the fused output was run by llama.cpp (item 13b), which shows the fuse produced a working model.</li>
+<li><strong>Decode depth.</strong> At 671B the sweeps decoded a 64 Ki-element sample of every tensor part (130M values); the full-decode
+check was run on the size ladder only.</li>
+<li>During sweep 1 of item 9, free RAM fell to 0.13 GB (other programs on the PC); the loader's gate held new admissions
+until memory came back, and the run completed.</li>
+<li>The parent comparison in item 12 needed <code>--device none</code>: the LM Studio Vulkan build reported <code>ErrorDeviceLost</code> when
+creating a GPU context for that model; no driver reset was logged and both GPUs report OK.</li>
+</ul>
+<h2 id="5-appended-results">5. Appended results</h2>
+<p>All items above finished; the size-ladder re-run on a quiet PC is in section 6.</p>
+<h2 id="6-size-ladder-on-a-quiet-pc-2026-11-30">6. Size ladder on a quiet PC (2026-11-30)</h2>
+<p>Six local models, one run each step, nothing else running. &quot;Load&quot; is the automatic budget (half of free RAM),
+8 workers, two sweeps, <strong>every weight decoded</strong>. &quot;Pressure&quot; sets the free-RAM floor 1.5 GB under the free RAM at
+start, budget 8 GiB, 4 workers, one sweep with a sample decode. All 24 steps exit 0; every load covers every byte,
+decodes no non-finite value and reads byte-identical slices in both sweeps.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Model (source, kind)</th>
+<th>Params</th>
+<th>Weights</th>
+<th>Linked <code>.nxm</code> create / verify</th>
+<th>Load, full decode (GiB/s, sweep 1 / 2)</th>
+<th>Peak private</th>
+<th>Pressure (GiB/s, events)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LM Studio, hybrid SSM/attention</td>
+<td>6.94B</td>
+<td>4.2 GB</td>
+<td>4.2 s / 4.2 s</td>
+<td>0.75 / 0.93</td>
+<td>1.0 GB</td>
+<td>2.71, budget-shrink</td>
+</tr>
+<tr>
+<td>Ollama, dense</td>
+<td>7.62B</td>
+<td>4.7 GB</td>
+<td>4.7 s / 4.7 s</td>
+<td>0.56 / 0.65</td>
+<td>2.3 GB</td>
+<td>1.00, budget-shrink</td>
+</tr>
+<tr>
+<td>LM Studio, dense, 8-bit</td>
+<td>11.77B</td>
+<td>12.5 GB</td>
+<td>11.9 s / 12.4 s</td>
+<td>0.96 / 1.05</td>
+<td>4.5 GB</td>
+<td>1.67, budget-shrink</td>
+</tr>
+<tr>
+<td>LM Studio, dense</td>
+<td>14.77B</td>
+<td>9.0 GB</td>
+<td>8.3 s / 8.8 s</td>
+<td>0.75 / 0.80</td>
+<td>2.7 GB</td>
+<td>1.97, budget-shrink</td>
+</tr>
+<tr>
+<td>LM Studio, dense</td>
+<td>14.66B</td>
+<td>9.1 GB</td>
+<td>8.3 s / 8.8 s</td>
+<td>0.77 / 0.95</td>
+<td>2.6 GB</td>
+<td>2.68, budget-shrink</td>
+</tr>
+<tr>
+<td>LM Studio, MoE</td>
+<td>20.91B</td>
+<td>15.7 GB</td>
+<td>15.0 s / 15.5 s</td>
+<td>1.02 / 1.12</td>
+<td>5.4 GB</td>
+<td>2.26, budget-shrink</td>
+</tr>
+</tbody>
+</table></div>
+<p>What this says about where to improve:</p>
+<ul>
+<li><strong>Decoding is the bottleneck, not the disk.</strong> Dequantization runs at about 0.3 billion values per second per worker
+(scalar code, no SIMD); full-decode loads reach 0.6 to 1.1 GiB/s, while the same files with a sample decode load at
+1.7 to 2.7 GiB/s. Vectorising <code>quant::dequantize</code> (AVX2 on this PC) is the first speed-up.</li>
+<li><strong>Conversion to <code>.nxm</code> is cheap only in linked form:</strong> 1 GB/s of hashing, no copy, a few KB of container. Native
+<code>.nxm</code> v2 (F5) is the gap to close before a native format can carry large models.</li>
+<li><strong>Dynamic slicing reacts as designed</strong> on every model (a <code>budget-shrink</code> event when free RAM nears the floor), and
+the memory footprint stays a small multiple of the slice size, independent of model size (612B and 671B runs peaked
+at 8.7 and 18.5 GB).</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/qa/real-run/w8-600b.md"><code>docs/qa/real-run/w8-600b.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../../reference/qa/unx-tagger-accuracy.html"><span>Previous</span>Tagger accuracy on the pinned corpus (page 04 section 12, UNX-Q…</a><a class="pager-next" href="../../../reference/qa/real-run/readme.html"><span>Next</span>Real-run verification</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-machine">1. Machine</a></li><li class="toc-l2"><a href="#2-results">2. Results</a></li><li class="toc-l2"><a href="#3-findings">3. Findings</a></li><li class="toc-l2"><a href="#4-caveats">4. Caveats</a></li><li class="toc-l2"><a href="#5-appended-results">5. Appended results</a></li><li class="toc-l2"><a href="#6-size-ladder-on-a-quiet-pc-2026-11-30">6. Size ladder on a quiet PC (2026-11-30)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../../learn/index.html">Guides</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Example apps</a><a href="../../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../../api/index.html">HTTP API</a><a href="../../../reference/index.html">Documentation</a><a href="../../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../../roadmap/index.html">Roadmap and status</a><a href="../../../reference/project/changelog.html">Changelog</a><a href="../../../gallery/index.html">Screenshots</a><a href="../../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../../assets/site.js"></script>
+</body>
+</html>

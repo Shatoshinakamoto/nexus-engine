@@ -1,0 +1,15 @@
+{
+ "id": "direct-load-settings",
+ "target": "runtime",
+ "method": "GET",
+ "path": "/v1/nexus/direct-load",
+ "route": "/v1/nexus/direct-load",
+ "model": null,
+ "recorded_at": "2026-12-01T15:21:11Z",
+ "commit": "0b7c3a04",
+ "request_body": null,
+ "status": 200,
+ "ms": 3,
+ "stream": false,
+ "body_text": "{\n  \"ok\": true,\n  \"settings\": {\n    \"enabled\": true,\n    \"lmstudio\": true,\n    \"max_transcoded_mb\": null,\n    \"ollama\": true,\n    \"transcode\": \"q8_0\",\n    \"verify_ollama_digest\": false\n  }\n}"
+}

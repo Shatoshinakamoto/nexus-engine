@@ -1,0 +1,722 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>claude-rust - build, test and start NEXUS Desktop (Rust and Tauri 2 variant) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="claude-rust - build, test and start NEXUS Desktop (Rust and Tauri 2 variant)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<details class="side-group" open><summary>Commands <span class="count">53</span></summary><ul><li><a href="../../reference/commands/index.html">Commands: overview</a></li><li><a href="../../reference/commands/advisory-scan.html">advisory-scan.py — lockfile advisory, KEV and secret scan</a></li><li><a href="../../reference/commands/build-gateway-bundle.html">build-gateway-bundle - bundle the MCP gateway for the desktop apps</a></li><li><a href="../../reference/commands/claude-rust.html" aria-current="page">claude-rust - build, test and start NEXUS Desktop (Rust and Tau…</a></li><li><a href="../../reference/commands/fido-signing-key.html">claude-rust/scripts/fido-signing-key.py</a></li><li><a href="../../reference/commands/claude-rust-package.html">claude-rust/scripts/package.mjs - make the Tauri variant's inst…</a></li><li><a href="../../reference/commands/claude-ui.html">claude-ui - build and test the shared NEXUS Desktop interface</a></li><li><a href="../../reference/commands/p2p-runtime-parity-gate.html">Command Reference</a></li><li><a href="../../reference/commands/benchmark-http.html">Command reference: local HTTP inference measurements</a></li><li><a href="../../reference/commands/benchmark-native.html">Command reference: native CPU measurements</a></li><li><a href="../../reference/commands/baseline-runner.html">Command Reference: nexus-benchmark (baseline-runner)</a></li><li><a href="../../reference/commands/nexus-cli.html">Command Reference: nexus-cli</a></li><li><a href="../../reference/commands/nexus-ir.html">Command Reference: nexus-ir</a></li><li><a href="../../reference/commands/nexus-proxy.html">Command Reference: nexus-proxy</a></li><li><a href="../../reference/commands/nexus-ternary.html">Command Reference: nexus-ternary</a></li><li><a href="../../reference/commands/cube-bench-report.html">Command reference: Rubik's Cube benchmark matrix</a></li><li><a href="../../reference/commands/conformance-suite.html">conformance-suite.py</a></li><li><a href="../../reference/commands/external-signing.html">external-signing.mjs - check installers signed by SignPath</a></li><li><a href="../../reference/commands/nexus-ollama-big-model.html">nexus-ollama slice-plan, slice-run, slice-fuse and --root</a></li><li><a href="../../reference/commands/generations.html">nexus-runtime generations: stored adapter generations</a></li><li><a href="../../reference/commands/grow.html">nexus-runtime grow and nexus-runtime grow-scan</a></li><li><a href="../../reference/commands/growth-limits.html">nexus-runtime growth-limits</a></li><li><a href="../../reference/commands/network-training.html">nexus-runtime network-training</a></li><li><a href="../../reference/commands/nxn.html">nexus-runtime nxn</a></li><li><a href="../../reference/commands/passive.html">nexus-runtime passive: passive (background) training</a></li><li><a href="../../reference/commands/retrieval-defaults.html">nexus-runtime retrieval-defaults</a></li><li><a href="../../reference/commands/retrieval-settings.html">nexus-runtime retrieval-settings</a></li><li><a href="../../reference/commands/swarm.html">nexus-runtime swarm</a></li><li><a href="../../reference/commands/sweep.html">nexus-runtime sweep</a></li><li><a href="../../reference/commands/train-lora.html">nexus-runtime train-lora and run --adapter</a></li><li><a href="../../reference/commands/update.html">nexus-runtime update</a></li><li><a href="../../reference/commands/nexus-stuns.html">nexus-stuns</a></li><li><a href="../../reference/commands/desktop-scripts.html">Root desktop commands - npm run desktop:test, make desktop and …</a></li><li><a href="../../reference/commands/build-all.html">scripts/build-all.py - build every binary and the desktop insta…</a></li><li><a href="../../reference/commands/desktop-sbom.html">scripts/desktop-sbom.mjs - SBOM for a NEXUS Desktop installer</a></li><li><a href="../../reference/commands/docs-tests.html">scripts/docs-tests.py - run the documentation tests directly</a></li><li><a href="../../reference/commands/gen-container-token.html">scripts/gen-container-token.sh</a></li><li><a href="../../reference/commands/history-test.html">scripts/historytest.py - record and check test runs in HistoryT…</a></li><li><a href="../../reference/commands/fetch-models.html">scripts/real/fetchmodels.py</a></li><li><a href="../../reference/commands/fetch-wikitext-eval.html">scripts/real/fetchwikitexteval.py</a></li><li><a href="../../reference/commands/script-sweep.html">scripts/script-sweep.py - run every offline-safe script and che…</a></li><li><a href="../../reference/commands/unx-fetch-headers.html">scripts/unx-fetch-headers.py - header-only fixtures for the str…</a></li><li><a href="../../reference/commands/unx-plan-check.html">scripts/unx-plan-check.py - consistency check for the unified .…</a></li><li><a href="../../reference/commands/unx-qa02-evaluate.html">scripts/unx-qa02-evaluate.py - tagger accuracy report over the …</a></li><li><a href="../../reference/commands/verify-registry-attestations.html">scripts/verify-registry-attestations.py - cryptographic attesta…</a></li><li><a href="../../reference/commands/win-real-run.html">scripts/win/: Windows real-run test commands</a></li><li><a href="../../reference/commands/site-tools.html">Site tools</a></li><li><a href="../../reference/commands/real-run-production-tests.html">tests/real/production/.py - real-run checks for production, med…</a></li><li><a href="../../reference/commands/verify-api15-decision.html">verify-api15-decision.py</a></li><li><a href="../../reference/commands/verify-con08-matrix.html">verify-con08-matrix.py</a></li><li><a href="../../reference/commands/verify-dsk08-requirements.html">verify-dsk08-requirements</a></li><li><a href="../../reference/commands/verify-qa01-corpus.html">verify-qa01-corpus.py</a></li><li><a href="../../reference/commands/voice-clone-worker.html">Voice-cloning worker scripts (scripts/workers/voiceclone/)</a></li></ul></details>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/commands/index.html">Commands</a><span class="sep">/</span><span>claude-rust - build, test and start NEXUS Desktop (Rust and Tauri 2 variant)</span></p>
+<article class="content prose">
+<h1 id="claude-rust---build-test-and-start-nexus-desktop-rust-and-tauri-2-variant"><code>claude-rust</code> - build, test and start NEXUS Desktop (Rust and Tauri 2 variant)</h1>
+<p><strong>Purpose.</strong> The Cargo commands and scripts in <code>claude-rust/</code> build the Rust variant of the redesigned NEXUS Desktop
+app, check and test it, keep its generated files up to date, and run its end-to-end test. The app shows the same
+shared interface (<code>claude-ui/</code>) in the system web view (WebKitGTK on Linux, WKWebView on
+macOS, WebView2 on Windows) and starts the local NEXUS services (<code>nexus-proxy</code>, <code>nexus-runtime</code>, the MCP gateway)
+on 127.0.0.1. Feature page: <a href="../features/claude-desktop.html"><code>docs/features/claude-desktop.md</code></a>. Settings file:
+<a href="../configuration/claude-desktop-json.html"><code>docs/configuration/claude-desktop-json.md</code></a>. Tauri configuration:
+<a href="../configuration/claude-rust-tauri-conf.html"><code>docs/configuration/claude-rust-tauri-conf.md</code></a>. Window permissions:
+<a href="../files/claude-rust-capabilities.html"><code>docs/files/claude-rust-capabilities.md</code></a>.</p>
+<p><strong>Synopsis.</strong></p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cd claude-ui &amp;&amp; npm ci &amp;&amp; npm run build          # 1. the interface, into claude-ui/dist (needed by every build)
+cd ../claude-rust
+cargo build -p claude-rust [--release]           # 2. the app: target/debug/claude-rust or target/release/claude-rust
+node ../scripts/build-gateway-bundle.mjs target/release/gateway   # 3. the MCP gateway beside it (or target/debug/gateway)
+cargo run -p claude-rust [--release] [-- --nexus-data-dir=&lt;absolute path&gt;]
+cargo test --workspace                           # unit tests of core and the app, and the parity test
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+../claude-ui/node_modules/.bin/tsx parity/generate-fixtures.ts [--check]   # from claude-rust/, see below
+node scripts/render-icons.mjs [--check]
+xvfb-run -a -s "-screen 0 1440x900x24" dbus-run-session -- node tests/e2e/tauri-smoke.mjs [options]</code></pre></div>
+<p><code>claude-rust/</code> is its own Cargo workspace (members <code>core</code> and <code>src-tauri</code>), so run Cargo from inside it. The
+repository's root workspace (<code>crates/*</code>) does not include it, and <code>cargo build --workspace</code> at the root is
+unaffected. Build artifacts go to <code>claude-rust/target/</code>, which is git-ignored, as is <code>claude-rust/test-output/</code>.</p>
+<p><strong>Privileges.</strong> An ordinary user for every command (least privilege, CWE-250). The app needs no administrator
+rights, opens no port of its own and binds every service it starts to 127.0.0.1, so there is no reason to run it, or
+the end-to-end test, as root or as an administrator. The archived end-to-end runs use an ordinary account.</p>
+<p><strong>Build requirements.</strong> Rust 1.92 or newer (Tauri 2.12 needs 1.90; the macOS and Windows dialog crate rfd 0.18
+needs 1.92; the cloud builds used 1.97, the Windows builds 1.99.1), Node.js 22.5 or newer and npm for the
+interface. On Linux, to build: the WebKitGTK 4.1 development files and what they bring (Debian and Ubuntu:
+<code>libwebkit2gtk-4.1-dev</code>, which pulls in GTK 3, libsoup 3 and JavaScriptCore), <code>libdbus-1-dev</code>, <code>build-essential</code>
+and <code>pkg-config</code> (the cloud builds used Ubuntu 24.04 with WebKitGTK 2.52.6 and GTK 3.24.41). To run: <code>bubblewrap</code>
+(<code>/usr/bin/bwrap</code>) and <code>xdg-dbus-proxy</code> for WebKit's page sandbox, and a Secret Service keyring (GNOME Keyring or
+KWallet) for keys and the vault. On Windows, to build: the MSVC C++ build tools (the Windows builds used Visual
+Studio Community 2026); to run: the WebView2 runtime, which Windows 11 includes. The NEXUS services come from the
+repository root: <code>cargo build --release -p nexus-proxy -p nexus-runtime</code>. To run the MCP gateway: Node.js 22.13 or
+newer (23.4+ or 24+ also work) on <code>PATH</code>, or its full path in Settings › Services, because the gateway keeps its state
+with <code>node:sqlite</code>, which older releases have only behind a flag; the app asks <code>node --version</code> at every start of
+the gateway and refuses an older or unreadable one with a message. The gateway bundle itself comes from
+<code>npm ci --ignore-scripts</code> in the repository root and <a href="build-gateway-bundle.html"><code>scripts/build-gateway-bundle.mjs</code></a>.</p>
+<h2 id="commands">Commands</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+<th>Exit code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>npm run build</code> in <code>claude-ui/</code></td>
+<td>Type checks and builds the shared interface into <code>claude-ui/dist/</code> (<a href="claude-ui.html"><code>claude-ui.md</code></a>). Tauri embeds that folder into the app at compile time (<code>build.frontendDist</code>), so build the interface first and again after every change to <code>claude-ui/</code>.</td>
+<td>0 when built</td>
+</tr>
+<tr>
+<td><code>cargo build -p claude-rust</code></td>
+<td>Debug build of the app (<code>target/debug/claude-rust</code>). <code>build.rs</code> reads <code>tauri.conf.json</code> and <code>capabilities/</code>, generates the <code>allow-bridge-call</code> permission, embeds the interface and the icon, and records the compiler version for the support bundle. A build stops when the configuration or the capability does not validate. Debug builds also look for the services in the repository's <code>target/release/</code>.</td>
+<td>0 when built</td>
+</tr>
+<tr>
+<td><code>cargo build -p claude-rust --release</code></td>
+<td>Release build (<code>target/release/claude-rust</code>): LTO, one codegen unit, overflow checks kept, debug information stripped, no console window on Windows. It is not an installer yet; packaging comes with plan PR 5.</td>
+<td>0 when built</td>
+</tr>
+<tr>
+<td><code>cargo run -p claude-rust [--release] [-- &lt;app options&gt;]</code></td>
+<td>Builds and starts the app. App options go after <code>--</code> (see <a href="#options-of-the-app">Options of the app</a>).</td>
+<td>the app's exit code</td>
+</tr>
+<tr>
+<td><code>cargo test --workspace</code></td>
+<td>All tests: the core's unit tests (101), the parity test against the TypeScript rules (10 test functions over the generated fixtures) and the app's unit tests (11). None needs a display, WebKitGTK at run time, a keyring, Node.js or the network.</td>
+<td>0 when all pass, 101 when a test fails</td>
+</tr>
+<tr>
+<td><code>cargo test -p claude-rust-core --lib</code> / <code>--test parity</code> / <code>cargo test -p claude-rust</code></td>
+<td>The same groups one by one.</td>
+<td>as above</td>
+</tr>
+<tr>
+<td><code>cargo fmt --all --check</code></td>
+<td>Checks the formatting of both crates; writes nothing. <code>cargo fmt --all</code> applies it.</td>
+<td>0 clean, 1 when a file needs formatting</td>
+</tr>
+<tr>
+<td><code>cargo clippy --workspace --all-targets -- -D warnings</code></td>
+<td>Lints both crates and their tests; every warning fails the run.</td>
+<td>0 clean, 101 on a warning</td>
+</tr>
+<tr>
+<td><code>../claude-ui/node_modules/.bin/tsx parity/generate-fixtures.ts</code> (from <code>claude-rust/</code>)</td>
+<td>Runs the TypeScript rules of <code>claude-ui/src/shared/</code> (and replays the removed Electron shell's answers from <code>parity/frozen-electron.json</code>, checking each input) over fixed and generated inputs (fixed seed, so the output is the same every time) and writes <code>parity/fixtures.json</code>, which the parity test reads. Run it after changing any of those TypeScript files. Needs <code>npm ci</code> in <code>claude-ui/</code> (it uses that lockfile's <code>tsx</code>).</td>
+<td>0 when written</td>
+</tr>
+<tr>
+<td><code>... generate-fixtures.ts --check</code></td>
+<td>Writes nothing; exits 1 when the committed <code>fixtures.json</code> differs from what the TypeScript code gives now. For CI.</td>
+<td>0 up to date, 1 out of date</td>
+</tr>
+<tr>
+<td><code>node scripts/render-icons.mjs</code></td>
+<td>Renders <code>src-tauri/icons/icon.svg</code> into the PNG sizes, <code>icon.ico</code> and <code>icon.icns</code> with headless Chromium (Playwright's, JavaScript off, every request except the drawing refused). The rendered files are committed, because Tauri embeds them at compile time.</td>
+<td>0 when written</td>
+</tr>
+<tr>
+<td><code>node scripts/render-icons.mjs --check</code></td>
+<td>Renders in memory and exits 1 when a committed icon differs. A different Chromium build can anti-alias edges differently, so a difference after a Playwright update is not necessarily a changed drawing.</td>
+<td>0 same, 1 differs</td>
+</tr>
+<tr>
+<td><code>node ../scripts/build-gateway-bundle.mjs target/&lt;debug or release&gt;/gateway</code></td>
+<td>Builds the MCP gateway bundle into <code>gateway/</code> beside the binary, which is where a build without an installer looks for its resources (Tauri's resource folder is the binary's folder under <code>target/</code>). Without it the gateway shows &quot;This build does not include the MCP gateway.&quot; Packaging (plan PR 5) will copy it into the installer. The folder must be new or empty. See <a href="build-gateway-bundle.html"><code>build-gateway-bundle.md</code></a>.</td>
+<td>0 when built, 1 with a message</td>
+</tr>
+<tr>
+<td><code>node tests/e2e/tauri-smoke.mjs</code></td>
+<td>The end-to-end test of the real window (Linux). See <a href="#end-to-end-test">End-to-end test</a>.</td>
+<td>0 pass, 1 a check failed, 2 could not start or ran over 300 s</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="cargo-feature-of-the-app">Cargo feature of the app</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Default</th>
+<th>What it does</th>
+<th>Security note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>custom-protocol</code></td>
+<td>on</td>
+<td>The window loads the interface built into the app from Tauri's own origin (<code>tauri://localhost</code> on Linux and macOS, <code>http://tauri.localhost</code> on Windows). Only these origins may call the bridge, and the web inspector is off.</td>
+<td>Keep it on for anything but interface development.</td>
+</tr>
+<tr>
+<td>(off: <code>--no-default-features</code>)</td>
+<td></td>
+<td>Development build: the window loads the Vite dev server at <code>http://127.0.0.1:5173</code> (<code>npm run dev</code> in <code>claude-ui/</code>), accepts calls from that origin, and turns the web inspector on.</td>
+<td>SECURITY-WARNING: development only. Any program that can serve that port can call the bridge, and the inspector can read everything the window shows. Use a throw-away data folder. Not covered by the end-to-end test.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="options-of-the-app">Options of the app</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type, default</th>
+<th>What it does</th>
+<th>Security note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--nexus-data-dir=&lt;path&gt;</code></td>
+<td>absolute folder path; default <code>&lt;app data&gt;/dev.nexusengine.nexus-desktop</code></td>
+<td>Uses this folder for settings, the activity log, encrypted keys and vault data, service data and the web view's storage (<code>webview/</code>). Created owner-only (0700). Use the <code>=</code> form. A relative or empty path is ignored and the default folder is used; when the switch is given more than once, the last one counts.</td>
+<td>Point it only at a folder on a local disk that you alone can write: anyone who can write the folder can change the settings the app starts services with.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Every other argument is ignored. Only one copy runs per user session: a second launch brings the running window
+forward and exits with status 0, and its arguments (including <code>--nexus-data-dir</code>) are not used.</p>
+<p><code>&lt;app data&gt;</code> is Tauri's app data folder: <code>~/.local/share</code> (or <code>$XDG_DATA_HOME</code>) on Linux,
+<code>~/Library/Application Support</code> on macOS and <code>%APPDATA%</code> on Windows. Folder layout:
+<a href="../files/claude-desktop-data-folder.html"><code>docs/files/claude-desktop-data-folder.md</code></a>.</p>
+<p>Exit status: 0 after a normal quit (menu, window close on Linux and Windows, SIGTERM, SIGINT), 1 when the app
+could not start (the reason is shown in a dialog and written to standard error).</p>
+<h2 id="environment-variables">Environment variables</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Read by</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS</code></td>
+<td>WebKitGTK, and the app on Linux</td>
+<td>Any value other than <code>0</code> turns WebKit's page sandbox off; the app then does not ask for it, writes <code>Page sandbox off: turned off with WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS</code> to standard error and shows the same in the support bundle's version list. SECURITY-WARNING: a page process taken over by an attacker then runs with the person's full rights. Use it only to diagnose a system where the sandbox cannot start.</td>
+</tr>
+<tr>
+<td><code>WEBKIT_FORCE_SANDBOX</code></td>
+<td>WebKitGTK</td>
+<td>Set to <code>1</code> by the app itself at start-up when bubblewrap works, which turns WebKit's sandbox on (the WebKitGTK 4.1 API leaves it off unless the app asks). You do not need to set it.</td>
+</tr>
+<tr>
+<td><code>TAURI_WEBVIEW_AUTOMATION=true</code></td>
+<td>Tauri</td>
+<td>Turns on WebKit's automation mode, so WebKitWebDriver can drive the window. The end-to-end test sets it for its own run only. SECURITY-WARNING: test only; Tauri honours it in release builds too, so never start the app on your real data folder with it.</td>
+</tr>
+<tr>
+<td><code>WEBKIT_INSPECTOR_SERVER</code></td>
+<td>WebKitGTK</td>
+<td>Opens WebKit's remote inspector on the given address; WebKitWebDriver sets it for the app it starts. SECURITY-WARNING: any local program that can reach that port can read and drive the page. Never set it on a real data folder.</td>
+</tr>
+<tr>
+<td><code>GDK_BACKEND</code></td>
+<td>GTK</td>
+<td><code>x11</code> or <code>wayland</code>. The Quick Ask shortcut works in X11 sessions only; in a Wayland session it does nothing.</td>
+</tr>
+<tr>
+<td><code>XDG_DATA_HOME</code>, <code>HOME</code></td>
+<td>Tauri (Linux)</td>
+<td>Where the default data folder is (<code>$XDG_DATA_HOME/dev.nexusengine.nexus-desktop</code>, else <code>~/.local/share/...</code>).</td>
+</tr>
+<tr>
+<td><code>XDG_DOWNLOAD_DIR</code> (in <code>~/.config/user-dirs.dirs</code>)</td>
+<td>Tauri (Linux)</td>
+<td>The Downloads folder the settings export is saved in. Without a known Downloads folder, exports are refused and the reason is logged.</td>
+</tr>
+<tr>
+<td><code>PATH</code></td>
+<td>the app</td>
+<td>Where bare program names (<code>nexus-proxy</code>, <code>nexus-runtime</code>) are looked up, after the app's own <code>bin/</code> folder and, in debug builds, the repository's <code>target/release/</code>. Only absolute entries are used; empty, <code>.</code> and relative entries are skipped (CWE-427).</td>
+</tr>
+<tr>
+<td><code>HTTP_PROXY</code>, <code>HTTPS_PROXY</code>, <code>ALL_PROXY</code>, <code>NO_PROXY</code> (and lower-case forms)</td>
+<td>catalog search, and the services the app starts</td>
+<td>Catalog search (reqwest) uses them for its https requests. Services get them for their own internet traffic, with <code>127.0.0.1,localhost,::1</code> always added to <code>NO_PROXY</code> and <code>no_proxy</code>, so traffic between the services never reaches a proxy (CWE-668). The app's own loopback client reads no proxy settings.</td>
+</tr>
+<tr>
+<td><code>NODE_OPTIONS</code>, <code>ELECTRON_*</code>, every <code>NEXUS_*</code></td>
+<td>removed</td>
+<td>Never passed to a service (compared without case on Windows), so options from outside the app cannot preload code or change a service's address, database or upstream (CWE-15, CWE-454). The app sets the <code>NEXUS_*</code> variables a service needs itself.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The app writes no secret into an environment variable it does not hand to a service, and never logs one.</p>
+<h2 id="third-party-commands-used">Third-party commands used</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Command and flags</th>
+<th>Where</th>
+<th>What the flags do</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cargo build -p &lt;package&gt; [--release]</code></td>
+<td>build</td>
+<td><code>-p</code> picks the package of the workspace; <code>--release</code> uses the release profile in <code>claude-rust/Cargo.toml</code>. <code>--no-default-features</code> turns <code>custom-protocol</code> off (development build). <code>--locked</code> refuses to change <code>Cargo.lock</code>; use it in CI.</td>
+<td><a href="https://doc.rust-lang.org/cargo/commands/cargo-build.html" rel="noopener noreferrer" class="ext">cargo build</a></td>
+</tr>
+<tr>
+<td><code>cargo test [--workspace] [-p &lt;package&gt;] [--lib] [--test &lt;name&gt;]</code></td>
+<td>tests</td>
+<td><code>--workspace</code> all members; <code>--lib</code> only the library's unit tests; <code>--test parity</code> only that integration test.</td>
+<td><a href="https://doc.rust-lang.org/cargo/commands/cargo-test.html" rel="noopener noreferrer" class="ext">cargo test</a></td>
+</tr>
+<tr>
+<td><code>cargo fmt --all [--check]</code></td>
+<td>format</td>
+<td><code>--all</code> every package; <code>--check</code> reports without writing.</td>
+<td><a href="https://github.com/rust-lang/rustfmt" rel="noopener noreferrer" class="ext">rustfmt</a></td>
+</tr>
+<tr>
+<td><code>cargo clippy --workspace --all-targets -- -D warnings</code></td>
+<td>lint</td>
+<td><code>--all-targets</code> includes tests; <code>-D warnings</code> turns every warning into an error.</td>
+<td><a href="https://doc.rust-lang.org/clippy/" rel="noopener noreferrer" class="ext">clippy</a></td>
+</tr>
+<tr>
+<td><code>npm ci</code>, <code>npm run build</code></td>
+<td><code>claude-ui/</code></td>
+<td>Installs exactly the locked versions, then builds the interface.</td>
+<td><a href="https://docs.npmjs.com/cli/commands/npm-ci" rel="noopener noreferrer" class="ext">npm ci</a></td>
+</tr>
+<tr>
+<td><code>tsx &lt;file&gt; [--check]</code></td>
+<td>parity fixtures</td>
+<td>Runs a TypeScript file with Node.js; the flag belongs to the script.</td>
+<td><a href="https://tsx.is/" rel="noopener noreferrer" class="ext">tsx</a></td>
+</tr>
+<tr>
+<td><code>xvfb-run -a -s &quot;-screen 0 1440x900x24&quot; &lt;command&gt;</code></td>
+<td>end-to-end test on a machine without a screen</td>
+<td>Starts a virtual X display; <code>-a</code> picks a free display number; <code>-s</code> passes the screen size and depth to Xvfb.</td>
+<td><a href="https://manpages.debian.org/stable/xvfb/xvfb-run.1.en.html" rel="noopener noreferrer" class="ext">xvfb-run(1)</a></td>
+</tr>
+<tr>
+<td><code>dbus-run-session -- &lt;command&gt;</code></td>
+<td>end-to-end test</td>
+<td>Runs the command with its own D-Bus session bus; the single-instance hand-over uses the session bus on Linux.</td>
+<td><a href="https://dbus.freedesktop.org/doc/dbus-run-session.1.html" rel="noopener noreferrer" class="ext">dbus-run-session(1)</a></td>
+</tr>
+<tr>
+<td><code>WebKitWebDriver --port=&lt;n&gt; --host=127.0.0.1</code></td>
+<td>started by the end-to-end test</td>
+<td>The WebDriver server of WebKitGTK (Debian and Ubuntu package <code>webkit2gtk-driver</code>, from the same WebKitGTK as the app). <code>--host=127.0.0.1</code> keeps it on loopback.</td>
+<td><a href="https://webkitgtk.org/reference/webkit2gtk/stable/" rel="noopener noreferrer" class="ext">WebKitGTK WebDriver</a></td>
+</tr>
+<tr>
+<td><code>xdotool search</code>, <code>xdotool windowfocus</code>, <code>xdotool key</code></td>
+<td>end-to-end test</td>
+<td>Finds the app's windows and presses keys through XTEST, so the confirmation dialogs are answered with real key presses.</td>
+<td><a href="https://manpages.debian.org/stable/xdotool/xdotool.1.en.html" rel="noopener noreferrer" class="ext">xdotool(1)</a></td>
+</tr>
+<tr>
+<td><code>xprop -id &lt;window&gt;</code></td>
+<td>end-to-end test</td>
+<td>Reads <code>WM_TRANSIENT_FOR</code> and <code>_NET_WM_STATE</code> to prove a dialog is modal and over the app window.</td>
+<td><a href="https://manpages.debian.org/stable/x11-utils/xprop.1.en.html" rel="noopener noreferrer" class="ext">xprop(1)</a></td>
+</tr>
+<tr>
+<td><code>import -window root &lt;file&gt;</code> (ImageMagick)</td>
+<td>end-to-end test</td>
+<td>Screenshots of the whole screen, including native dialogs WebDriver cannot see.</td>
+<td><a href="https://imagemagick.org/script/import.php" rel="noopener noreferrer" class="ext">import</a></td>
+</tr>
+<tr>
+<td><code>python3 -I tests/e2e/x11_close.py &lt;window id&gt;</code></td>
+<td>end-to-end test</td>
+<td>Sends the window-manager close request (<code>WM_DELETE_WINDOW</code>) under Xvfb, where no window manager runs. <code>-I</code> imports nothing from the current folder or the environment.</td>
+<td><a href="https://docs.python.org/3/using/cmdline.html#cmdoption-I" rel="noopener noreferrer" class="ext">python3 -I</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="installers">Installers</h2>
+<p><code>node scripts/package.mjs --out &lt;new folder&gt; [--bundles …] [--services …]</code> (or <code>npm run package -- …</code> after
+<code>npm ci --ignore-scripts</code> in this folder) makes the unsigned installers; see
+<a href="claude-rust-package.html"><code>claude-rust-package.md</code></a>.</p>
+<h2 id="end-to-end-test">End-to-end test</h2>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">xvfb-run -a -s "-screen 0 1440x900x24" dbus-run-session -- \
+  node tests/e2e/tauri-smoke.mjs [--app &lt;binary&gt;] [--services &lt;folder&gt;] [--out &lt;folder&gt;] [--driver &lt;program&gt;]</code></pre></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type, default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--app &lt;binary&gt;</code></td>
+<td>path; default <code>claude-rust/target/debug/claude-rust</code></td>
+<td>The built app to test. Pass <code>target/release/claude-rust</code> to test a release build.</td>
+</tr>
+<tr>
+<td><code>--services &lt;folder&gt;</code></td>
+<td>path; default <code>&lt;repository&gt;/target/release</code></td>
+<td>The folder with <code>nexus-proxy</code>; it is put first on the app's <code>PATH</code>.</td>
+</tr>
+<tr>
+<td><code>--out &lt;folder&gt;</code></td>
+<td>path; default <code>claude-rust/test-output/tauri-smoke</code></td>
+<td>Where the results go. Created when missing.</td>
+</tr>
+<tr>
+<td><code>--driver &lt;program&gt;</code></td>
+<td>name or path; default <code>WebKitWebDriver</code></td>
+<td>The WebDriver server to start.</td>
+</tr>
+<tr>
+<td><code>--bundled-gateway</code></td>
+<td>flag; off</td>
+<td>Expects <code>gateway/nexus-gateway</code> (a release build from the package script), gives the app a PATH of only <code>/usr/bin</code> and <code>/bin</code> (the test stops if a Node.js is there) and checks that the gateway runs as that program.</td>
+</tr>
+<tr>
+<td><code>--resources &lt;folder&gt;</code></td>
+<td>path; default the folder of <code>--app</code></td>
+<td>Where the app's <code>gateway/</code> folder is. For an installed deb: <code>&quot;/usr/lib/NEXUS Desktop&quot;</code> with <code>--app /usr/bin/nexus-desktop</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Before it runs: build the interface and the app, <code>cargo build --release -p nexus-proxy</code> in the repository root, the
+gateway bundle beside the binary you test (<code>node ../scripts/build-gateway-bundle.mjs target/release/gateway</code>), Node.js
+22.13 or newer on <code>PATH</code>, and install <code>webkit2gtk-driver</code>, <code>xdotool</code>, <code>x11-utils</code> (xprop), ImageMagick, Python 3, Xvfb
+(<code>xvfb</code>) and D-Bus (<code>dbus</code>). The test stops with exit code 2 and a message naming what is missing.</p>
+<p>What it does: picks free loopback ports between 20000 and 29999 for the services and for the WebDriver (bound once
+to see that they are free, outside the kernel's own range for outgoing connections where <code>/proc</code> tells it, and never
+the same port twice in a run; a port from the kernel's &quot;any free port&quot; range was once handed to the WebDriver after
+it had been written into the settings for the proxy), writes a fresh <code>claude-desktop.json</code> (proxy on, mock upstream, privacy switches off,
+the MCP gateway on with one stdio server, <code>claude-ui/tests/support/mcp-echo-server.mjs</code> run with the test's Node.js,
+whose one tool <code>fixture:echo</code> is allowed as read-only) into a new temporary home and data folder, and gives the app an allow-listed environment: only <code>DISPLAY</code>,
+<code>XAUTHORITY</code>, <code>DBUS_SESSION_BUS_ADDRESS</code>, <code>LANG</code>, <code>LANGUAGE</code>, <code>LC_*</code>, <code>TZ</code> and <code>TMPDIR</code> come from the caller;
+<code>HOME</code> is the temporary home, <code>GDK_BACKEND=x11</code>, <code>PATH</code> starts with the services folder, and every proxy variable
+points at a local canary server. Nothing else of the caller's environment (<code>NEXUS_*</code>, <code>TAURI_*</code>, <code>WEBKIT_*</code>, the XDG
+folder variables, <code>WAYLAND_DISPLAY</code>) reaches the app. The test then starts the app through WebKitWebDriver with
+<code>TAURI_WEBVIEW_AUTOMATION=true</code> (set for the driver only), samples the sockets of every process of the app every
+200 ms from <code>/proc</code>, and runs 30 checks:</p>
+<ol>
+<li>the window shows the shared interface from <code>tauri://localhost</code>;</li>
+<li>the page has no Tauri API, no Node.js and frozen prototypes;</li>
+<li><code>tauri://</code> responses carry the strict CSP (with <code>connect-src 'self' ipc:</code> only) and the security headers;</li>
+<li>the page runs in WebKit's sandbox (bubblewrap, seccomp, no new privileges, its own PID namespace) and the
+support bundle says so;</li>
+<li>the app starts <code>nexus-proxy</code> on its own port;</li>
+<li>the bundled MCP gateway runs with the system Node.js and answers on loopback: running and managed with a PID,
+<code>/health</code> answers as <code>nexus-mcp-gateway</code>, <code>/v1/tools</code> refuses a call without the token, its log shows it
+listening on 127.0.0.1 with the one configured server, and its process is Node.js;</li>
+<li>a proxy call goes through the bridge to the running proxy;</li>
+<li>a chat reply streams from the real proxy as <code>meta</code>, deltas and <code>done</code>;</li>
+<li>every view opens from the sidebar (with screenshots);</li>
+<li>the settings export is saved in Downloads under its own name, owner-only, without replacing a file, and the
+notice closes with Return;</li>
+<li>a sensitive action asks in a modal dialog over the window, and Return and Escape both decline it;</li>
+<li>moving to the allow button and pressing Return runs the action once, and every decision is in the verified
+activity log;</li>
+<li>no errors, rejections or CSP violations during normal use;</li>
+<li>unknown and prototype method names are refused;</li>
+<li>payloads are capped per method and malformed calls are refused;</li>
+<li>Tauri commands outside the app's capability are refused (events, windows, web views, app, path, resources,
+global shortcut, menu);</li>
+<li>catalog search is refused while the privacy switch is off;</li>
+<li><code>eval</code> and injected inline scripts are blocked;</li>
+<li>the page cannot reach the internet, the local services, <code>http://ipc.localhost</code> or files outside the app;</li>
+<li>navigation, new windows and frames to other sites are blocked;</li>
+<li>web permissions are denied (notifications, location, clipboard read, camera);</li>
+<li>a second launch hands over to the running app and exits;</li>
+<li>the data folder and everything in it is owner-only (including the gateway's database and log);</li>
+<li>closing the window quits the app and stops the services it started (the proxy and the gateway, their ports
+closed, <code>pids.json</code> empty);</li>
+<li>started without automation, the page also has its own network namespace;</li>
+<li>SIGTERM quits through the same stop sequence (also with the gateway);</li>
+<li>a last launch with a fresh data folder whose settings say the first-run setup is not done opens the setup
+wizard and starts nothing by itself (both services Stopped, their ports closed, the proxy log saying why);</li>
+<li>skipping the setup (its dialog clicked through WebDriver) saves only <code>setupDone: true</code>, opens Home and then
+starts the proxy and the gateway;</li>
+<li>closing that window quits the app and stops both, with no page errors;</li>
+<li>nothing was sent to the canary or an outside host, and nothing listened outside loopback (all launches).</li>
+</ol>
+<p>Output in <code>--out</code>: TAP lines on stdout (<code>ok 3 - ...</code>), <code>results.json</code> (one entry per check with its detail, the
+tool versions and the ports), <code>summary.txt</code>, <code>driver.log</code> (WebKitWebDriver and app output), <code>sockets.json</code>,
+<code>screens/*.png</code> (among them <code>20-first-run.png</code>, <code>21-skip-dialog.png</code> and <code>21-after-skip.png</code> from the fresh install; <code>21-skip-failed.png</code> only when the skip check fails) and <code>data/</code> (the run's settings, service logs and activity log). The temporary folders are removed
+at the end; processes left over from a failed run are stopped (matched by PID and start time).</p>
+<p>Notes on the method:</p>
+<ul>
+<li>With automation on, WebKit was seen to keep the page process in the host's network namespace. Check 24 therefore
+starts the app once more without automation and checks the page's network namespace there.</li>
+<li>The dialogs are answered with <code>xdotool</code> key presses into the focused GTK dialog. The test depends on GTK's focus
+rules and on Xvfb without a window manager; under a real desktop, focus stealing prevention could need a click.</li>
+<li>The canary proxy is set only for the app; WebKitWebDriver itself and the app's connection back to it need
+loopback without a proxy, so <code>NO_PROXY</code> holds the loopback names.</li>
+<li>The environment is an allow-list rather than the caller's environment minus some names: started with <code>su</code> from
+root, the app once inherited an <code>XDG_DATA_DIRS</code> entry under root's home, WebKit's sandbox refused to bind it and
+the page never started (two runs at 4eeb097, kept as fail with a note; fixed in 6845144).</li>
+</ul>
+<h2 id="native-click-through-with-a-real-model">Native click-through with a real model</h2>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">xvfb-run -a -s "-screen 0 1440x1000x24" dbus-run-session -- \
+  node tests/e2e/tauri-native-clickthrough.mjs --model &lt;absolute .gguf&gt; [--app &lt;binary&gt;] [--services &lt;folder&gt;] \
+  [--out &lt;folder&gt;] [--driver &lt;program&gt;] [--skip-merge]</code></pre></div>
+<p>Added 2026-11-30 (thread &quot;Bring all new features into the desktop app&quot;). It drives the real window on the <strong>native
+NEXUS runtime</strong> with a real model; no Ollama, llama.cpp or mock upstream is started (runs through those count as
+mocks in this project).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type, default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--model &lt;file&gt;</code></td>
+<td>absolute path, required</td>
+<td>A GGUF text model. It is copied into the run's models folder and, as <code>*-copy.gguf</code>, into a separate folder picked with Browse folder.</td>
+</tr>
+<tr>
+<td><code>--app &lt;binary&gt;</code></td>
+<td>path; default <code>claude-rust/target/debug/claude-rust</code></td>
+<td>The built app.</td>
+</tr>
+<tr>
+<td><code>--services &lt;folder&gt;</code></td>
+<td>path; default <code>&lt;repository&gt;/target/release</code></td>
+<td>The folder with <code>nexus-proxy</code> and <code>nexus-runtime</code>.</td>
+</tr>
+<tr>
+<td><code>--out &lt;folder&gt;</code></td>
+<td>path; default <code>&lt;repository&gt;/test-output/native-clickthrough</code></td>
+<td>Results, <code>driver.log</code> and <code>screens/</code>.</td>
+</tr>
+<tr>
+<td><code>--driver &lt;program&gt;</code></td>
+<td>default <code>WebKitWebDriver</code></td>
+<td>The WebDriver server.</td>
+</tr>
+<tr>
+<td><code>--skip-merge</code></td>
+<td>flag</td>
+<td>Leaves out the Merge check (it needs disk for two more model copies).</td>
+</tr>
+<tr>
+<td><code>--keep-work</code></td>
+<td>flag</td>
+<td>Keeps the temporary home, data and models folder (removed by default; each run copies the model several times).</td>
+</tr>
+<tr>
+<td><code>--peer-tool</code></td>
+<td>path</td>
+<td><code>&lt;repo&gt;/target/release/examples/peer_updates</code>. The test-only example that signs &quot;peer&quot; updates with throwaway keys for the Updates check (build it with <code>cargo build -p nexus-runtime --release --example peer_updates</code>). When missing, that check fails with this hint.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Checks: (1) the app starts the proxy and the runtime; (2) Models › Model Workshop › Convert: Browse folder… answers
+the GTK folder dialog (Ctrl+L, the path, Return), the queued GGUF converts to <code>.nexus</code> after the native
+confirmation; (3) Chat lists the converted model (through the proxy's runtime upstream) and a typed message gets a
+reply; (4) Train LoRA runs a native job to &quot;Adapter kept&quot;, Inspect update shows the manifest, Use in chat installs
+the adapter and chat answers with it; (5) Merge (SLERP) of two copies completes; (6) Grow: Scan lists the model, a
+26-layer depth grow of the 24-layer model is placed in the models folder, and the Passive training step loads;
+(7) Updates (.nxu): the trained update is verified against the model and inspected, three peers' updates made from it
+(each signed by its own throwaway key) plus a junk file are combined from an inbox by the confirmed aggregate job, the
+junk is refused, and the combined update is installed and used in chat; (8) every main view opens without page errors. Confirmations are approved with Tab then Return (Cancel is the default button). Exit codes: 0 all
+passed, 1 a check failed, 2 the run could not start. Run it as an ordinary account (not root), with <code>xdotool</code>,
+ImageMagick <code>import</code> and <code>webkit2gtk-driver</code> installed. A failed check saves both the web view (<code>fail-N.png</code>) and
+the whole X screen (<code>fail-N-screen.png</code>), because native dialogs are not in the web view.</p>
+<p>Security: test-only, not shipped. A fresh home, data and models folder under the temp folder; an allow-listed
+environment for the app; child programs started with argument arrays (CWE-78); nothing is downloaded.</p>
+<p><strong>On Windows</strong> (added 2026-11-30): the same script drives the app through WebView2 instead of WebDriver.</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">node tests\e2e\tauri-native-clickthrough.mjs --model A:\nexus-tests\models\&lt;model&gt;.gguf --work A:\nexus-tests\ct-work ^
+  --app &lt;claude-rust.exe&gt; --services &lt;folder with nexus-proxy.exe and nexus-runtime.exe&gt; --peer-tool &lt;peer_updates.exe&gt; --out A:\nexus-tests\ct-out</code></pre></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type, default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--work &lt;folder&gt;</code></td>
+<td>absolute path, required on Windows</td>
+<td>The run's home, data and models folders. <code>USERPROFILE</code>, <code>APPDATA</code>, <code>LOCALAPPDATA</code> and <code>TEMP</code> of the app point into it, so nothing lands on the system drive.</td>
+</tr>
+</tbody>
+</table></div>
+<p>How it differs from Linux: the app is started with <code>WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=&lt;port&gt;</code>
+and driven over the Chrome DevTools Protocol (<code>scripts/win/cdp.mjs</code>, loopback only); native confirmations are
+answered through UI Automation (<code>scripts/win/dialog.ps1</code>, which presses the one button that is not Cancel); the
+process tree is closed with <code>taskkill /T /F</code> at the end. The Windows folder picker is <strong>not driven</strong>: check 2
+converts the model the Workshop detected in the models folder, and Merge ticks the detected <code>-copy</code> model. Run it as
+an ordinary account; the debugging port is bound to 127.0.0.1 and only for the test's own app process
+(SECURITY-WARNING: never set that variable for a normal app start, it opens the web view to local debuggers).</p>
+<h2 id="examples">Examples</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Basic: build the interface and the app, then start it with the default data folder.</span>
+<span class="hljs-built_in">cd</span> claude-ui &amp;&amp; npm ci &amp;&amp; npm run build
+<span class="hljs-built_in">cd</span> ../claude-rust &amp;&amp; cargo build -p claude-rust &amp;&amp; ./target/debug/claude-rust
+
+<span class="hljs-comment"># Common: a throw-away data folder for trying settings.</span>
+D=<span class="hljs-string">&quot;<span class="hljs-subst">$(mktemp -d)</span>&quot;</span> &amp;&amp; cargo run -p claude-rust -- --nexus-data-dir=<span class="hljs-string">&quot;<span class="hljs-variable">$D</span>&quot;</span>
+
+<span class="hljs-comment"># Checks before a commit.</span>
+cargo <span class="hljs-built_in">fmt</span> --all --check &amp;&amp; cargo clippy --workspace --all-targets -- -D warnings &amp;&amp; cargo <span class="hljs-built_in">test</span> --workspace
+../claude-ui/node_modules/.bin/tsx parity/generate-fixtures.ts --check
+node scripts/render-icons.mjs --check
+
+<span class="hljs-comment"># Interface development (INSECURE - DEV ONLY): dev server plus a development build of the app.</span>
+(<span class="hljs-built_in">cd</span> ../claude-ui &amp;&amp; npm run dev) &amp;
+cargo run -p claude-rust --no-default-features -- --nexus-data-dir=<span class="hljs-string">&quot;<span class="hljs-subst">$(mktemp -d)</span>&quot;</span>
+
+<span class="hljs-comment"># Advanced: release build and the end-to-end test on a Linux server, archived in HistoryTest.</span>
+(<span class="hljs-built_in">cd</span> .. &amp;&amp; cargo build --release -p nexus-proxy -p nexus-runtime)
+cargo build -p claude-rust --release
+node ../scripts/build-gateway-bundle.mjs target/release/gateway      <span class="hljs-comment"># a new folder; the script never replaces one</span>
+OUT=<span class="hljs-string">&quot;<span class="hljs-subst">$(mktemp -d)</span>&quot;</span>
+python3 ../scripts/history_test.py run --area claude-rust --kind e2e --title <span class="hljs-string">&quot;Tauri end-to-end test (release)&quot;</span> \
+  --what <span class="hljs-string">&quot;...&quot;</span> --how <span class="hljs-string">&quot;...&quot;</span> --results <span class="hljs-string">&quot;<span class="hljs-variable">$OUT</span>/results.json&quot;</span> --<span class="hljs-built_in">log</span> <span class="hljs-string">&quot;<span class="hljs-variable">$OUT</span>/driver.log&quot;</span> -- \
+  xvfb-run -a -s <span class="hljs-string">&quot;-screen 0 1440x900x24&quot;</span> dbus-run-session -- \
+  node tests/e2e/tauri-smoke.mjs --app target/release/claude-rust --out <span class="hljs-string">&quot;<span class="hljs-variable">$OUT</span>&quot;</span></code></pre></div>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>failed to read ... claude-ui/dist</code> or an empty window</td>
+<td>The interface was not built. Run <code>npm ci &amp;&amp; npm run build</code> in <code>claude-ui/</code>, then build the app again.</td>
+</tr>
+<tr>
+<td><code>Package webkit2gtk-4.1 was not found</code></td>
+<td>The WebKitGTK development files are missing. Install <code>libwebkit2gtk-4.1-dev</code> (and the other packages under Build requirements).</td>
+</tr>
+<tr>
+<td><code>Page sandbox off: bubblewrap (/usr/bin/bwrap) is not installed</code></td>
+<td>Install <code>bubblewrap</code> (and <code>xdg-dbus-proxy</code>) and restart the app.</td>
+</tr>
+<tr>
+<td><code>Page sandbox off: bubblewrap could not start on this system</code></td>
+<td>User namespaces are turned off (some containers, hardened kernels, AppArmor policies that restrict unprivileged namespaces). Allow them for bubblewrap, or accept the risk; the app keeps working without the sandbox.</td>
+</tr>
+<tr>
+<td><code>NEXUS Desktop could not start</code> dialog</td>
+<td>The data folder could not be opened or the window could not be created. The reason is in the dialog and on standard error; check that the folder exists, is yours and is not a symbolic link.</td>
+</tr>
+<tr>
+<td>Keys and the vault are unavailable</td>
+<td>No Secret Service answers (Linux without GNOME Keyring or KWallet), or the macOS or Windows key store refused. Start a keyring and restart the app. Nothing is ever written in plain text instead.</td>
+</tr>
+<tr>
+<td>The Quick Ask shortcut does nothing</td>
+<td>The session is Wayland-only (the shortcut needs X11), or another program holds the same keys. Choose another shortcut in Settings › Shortcuts.</td>
+</tr>
+<tr>
+<td>A second launch only shows the existing window</td>
+<td>One copy runs per user session; a second <code>--nexus-data-dir</code> is ignored. Quit the running copy first.</td>
+</tr>
+<tr>
+<td>End-to-end test: <code>... is needed (...); see docs/commands/claude-rust.md</code></td>
+<td>Install the named tool (see End-to-end test).</td>
+</tr>
+<tr>
+<td>End-to-end test: <code>No D-Bus session bus</code></td>
+<td>Run it under <code>dbus-run-session --</code>.</td>
+</tr>
+<tr>
+<td>End-to-end test: <code>.../gateway/gateway.js is missing</code> (exit code 2)</td>
+<td>Build the gateway bundle beside the binary you test: <code>node ../scripts/build-gateway-bundle.mjs target/release/gateway</code> (or <code>target/debug/gateway</code>).</td>
+</tr>
+<tr>
+<td>The gateway shows &quot;The MCP gateway needs Node.js 22.13 or newer (found ...)&quot;</td>
+<td>The <code>node</code> the app found is older, or its version could not be read. Install Node.js 22.13 or newer (nodejs.org or the system's packages), or enter the full path of a newer <code>node</code> in Settings › Services › MCP Gateway › Node.js program.</td>
+</tr>
+<tr>
+<td>The gateway shows &quot;The MCP gateway needs Node.js 22.13 or newer, and node was not found&quot;</td>
+<td>No <code>node</code> is in the app's folder or in an absolute <code>PATH</code> entry. Install Node.js, or enter its full path in Settings › Services › MCP Gateway › Node.js program.</td>
+</tr>
+<tr>
+<td>The gateway shows &quot;This build does not include the MCP gateway.&quot;</td>
+<td><code>gateway/gateway.js</code> is not in the app's resource folder. For a build without an installer, build the bundle into <code>target/&lt;profile&gt;/gateway</code>.</td>
+</tr>
+<tr>
+<td>End-to-end test: <code># watchdog: the smoke test took longer than 300 s</code></td>
+<td>The app or the driver did not start. Read <code>driver.log</code> in the output folder.</td>
+</tr>
+<tr>
+<td><code>bwrap: Can't find source path ...: Permission denied</code>, then the app closes</td>
+<td>An entry in <code>XDG_DATA_DIRS</code> names a folder this account cannot read (for example after <code>su</code> from another account without a login shell). WebKit's sandbox binds the folders listed there and refuses to start, and the app closes rather than show the page without it (fail closed). Remove that entry, or start the app from the account's own login session (<code>su - &lt;account&gt;</code>).</td>
+</tr>
+</tbody>
+</table></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/commands/claude-rust.md"><code>docs/commands/claude-rust.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/commands/build-gateway-bundle.html"><span>Previous</span>build-gateway-bundle - bundle the MCP gateway for the desktop apps</a><a class="pager-next" href="../../reference/commands/fido-signing-key.html"><span>Next</span>claude-rust/scripts/fido-signing-key.py</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#commands">Commands</a></li><li class="toc-l2"><a href="#cargo-feature-of-the-app">Cargo feature of the app</a></li><li class="toc-l2"><a href="#options-of-the-app">Options of the app</a></li><li class="toc-l2"><a href="#environment-variables">Environment variables</a></li><li class="toc-l2"><a href="#third-party-commands-used">Third-party commands used</a></li><li class="toc-l2"><a href="#installers">Installers</a></li><li class="toc-l2"><a href="#end-to-end-test">End-to-end test</a></li><li class="toc-l2"><a href="#native-click-through-with-a-real-model">Native click-through with a real model</a></li><li class="toc-l2"><a href="#examples">Examples</a></li><li class="toc-l2"><a href="#troubleshooting">Troubleshooting</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

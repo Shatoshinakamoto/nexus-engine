@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">14</span></summary><ul><li><a href="../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../reference/roadmap/verification-and-debug-goals.html" aria-current="page">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">12</span></summary><ul><li><a href="../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</span></p>
+<article class="content prose">
+<h1 id="nexus-engine--live-build-debug-verification--ui-goals">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</h1>
+<p><em>Maintained autonomously alongside <a href="master-unified-roadmap.html">MASTER-UNIFIED-ROADMAP.md</a>, <a href="universal-nxm/09-roadmap-goals-and-tasks.html">universal-nxm/09-roadmap-goals-and-tasks.md</a>, and <a href="../project/roadmap-status.html">ROADMAP_STATUS.md</a>.</em></p>
+<p><strong>Mission:</strong> Compile, test, trace (<code>RUST_BACKTRACE=full</code>), debug, simulate, and verify all core Rust crates, TypeScript/Node packages, Python tools/E2E suites, and the redesigned NEXUS Desktop modern UI (<code>claude-ui/</code> + <code>claude-rust/</code>) on a full local Windows toolchain host, resolving defects introduced during compiler-less cloud PR waves (PRs #92–#130) and keeping roadmap records honest.</p>
+<p><strong>Model &amp; Usage Routing Policy:</strong></p>
+<ul>
+<li>Lightweight / mechanical tasks (roadmap inventories, isolated crate/module unit-test fixes, <code>CLAUDE.md</code> security header sweep across 26 files, log triage): delegated to <code>flash_lite</code> / <code>flash</code> subagents or local stdlib Python scripts (zero extra LLM tokens).</li>
+<li>Complex / cross-crate tasks (Ed25519 crypto carry fix, CWE-918 loopback SSRF hardening, <code>.nxm</code> v2.1 composite container &amp; file-set integrity, Windows stack/socket/handle semantics, PRs #122–#130 reconciliation, live sandbox simulations &amp; E2E verification): handled on the primary high-reasoning model.</li>
+</ul>
+<p><strong>Async Multi-Agent Git / PR Workflow:</strong></p>
+<ul>
+<li>Because another LLM agent actively merges PRs onto <code>origin/main</code>, all local work is stashed (<code>git stash push -u</code>), synced cleanly onto latest <code>origin/main</code> (<code>git fetch origin &amp;&amp; git pull --ff-only</code>), reapplied onto a dedicated PR branch (<code>git checkout -b ... &amp;&amp; git stash pop</code>), re-verified, and submitted via Pull Request rather than committing directly to <code>main</code>.</li>
+</ul>
+<hr>
+<h2 id="verification--debug-goals-checklist">Verification &amp; Debug Goals Checklist</h2>
+<h3 id="goal-1--toolchain-governance--roadmap-hygiene">Goal 1 — Toolchain, Governance &amp; Roadmap Hygiene</h3>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>G1.1</strong> Verify local toolchains (<code>rustc 1.99.1</code>, <code>cargo 1.99.1</code>, <code>node v24.21.0</code>, <code>npm 11.19.0</code>, <code>python 3.14.10</code>, <code>scipy 1.18.1</code>).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>G1.2</strong> Verify documentation &amp; roadmap gates (<code>master-roadmap-check.py</code> <code>172/172</code>, <code>unx-plan-check.py</code> <code>191</code> tasks, <code>docs-tests.py</code> <code>6/6</code>, <code>coverage-audit.py --check</code> <code>31/34/13</code>).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>G1.3</strong> Create this separate goals ledger and register it in <code>docs/roadmap/MASTER-UNIFIED-ROADMAP.md</code> without breaking CI docs gates.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>G1.4</strong> Reconcile newly verified Rust/UI/E2E/perf results back into <code>docs/roadmap/universal-nxm/09-roadmap-goals-and-tasks.md</code>, <code>docs/ROADMAP_STATUS.md</code>, <code>docs/CHANGELOG.md</code>, and <code>docs/SECURITY-LOG.md</code>.</li>
+</ul>
+<h3 id="goal-2--new-modern-ui-claude-ui--claude-rust-compilation-parity--runtime-verification">Goal 2 — New Modern UI (<code>claude-ui/</code> + <code>claude-rust/</code>) Compilation, Parity &amp; Runtime Verification</h3>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>G2.1</strong> Install locked dependencies and pass <code>claude-ui</code> <code>typecheck</code>, <code>vite build</code>, unit tests (<code>152</code> passed, <code>1</code> skipped), <code>check:i18n</code> (<code>20</code> keys), and <code>contrast</code> checks.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>G2.2</strong> Fix <code>claude-rust-core</code> compile errors (<code>RUNTIME_ACTIONS</code> array length <code>33→34</code> in <code>methods.rs</code>; byte literal <code>b'.'</code> in <code>p2p_join.rs</code>).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>G2.3</strong> Fix <code>claude-rust-core</code> test &amp; parity drift (<code>p2p_join::tests::valid_document_parses</code> token length <code>38→43</code>; add <code>&quot;cogenticAct&quot;</code> to <code>POST_FREEZE_ACTIONS</code> and regenerate <code>claude-rust/parity/fixtures.json</code>).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>G2.4</strong> Verify <code>claude-rust</code> Cargo workspace passes <strong>172/172</strong> tests (<code>12</code> Tauri binary + <code>147</code> core unit + <code>13</code> parity) and <code>claude-rust</code> script tests (<code>27/27</code>) pass.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>G2.5</strong> Verify live Chromium rendering of built Modern UI (<code>http://127.0.0.1:4173/</code>) across all <strong>16 Main nav views</strong>, <strong>5 interactive flows</strong> (Chat streaming, API playground, Runtime overview/tuner/quorums, Activity audit chain, Settings draft), and <strong><code>?first-run</code> 7-step wizard</strong> with <strong>0 console errors / 0 failed requests</strong>, AND compile native optimized Tauri desktop release binary (<code>cargo build --release --manifest-path claude-rust/Cargo.toml</code>, <code>EXIT=0</code>).</li>
+</ul>
+<h3 id="goal-3--javascripttypescript-packages--python-test-suites">Goal 3 — JavaScript/TypeScript Packages &amp; Python Test Suites</h3>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>G3.1</strong> Fix Windows cross-platform test issues in <code>@nexus-engine/mcp-gateway</code> (<code>version.test.ts</code> shell-free Node+<code>tsx</code> invocation) and <code>scripts/generate-registry.mjs</code> (<code>--check</code> CRLF normalization).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>G3.2</strong> Verify root JS workspaces build &amp; pass <strong>155/155</strong> tests (<code>mcp-gateway</code> <code>106</code>, <code>nexus-cli</code> <code>9</code>, <code>baseline-runner</code> <code>6</code>, <code>deprecated/nexus-desktop</code> <code>34</code>) plus <code>deprecated/desktop-electron</code> tests.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>G3.3</strong> Fix Windows stdin CRLF translation in <code>tests/test_benchmark_http.py</code> and verify Python unit suite (<strong>164/164</strong> tests, 0 failures), <code>test_gguf_reader.py</code>, <code>fidelity_and_bridge_harness.py</code>, and all <code>scripts/verify-*.py</code> checks pass.</li>
+</ul>
+<h3 id="goal-4--rust-core-workspace-compilation-crates-10-crates--prs-122130">Goal 4 — Rust Core Workspace Compilation (<code>crates/*</code>, 10 Crates + PRs #122–#130)</h3>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>G4.1</strong> Fix all 18 lib + 9 test compile errors in <code>nexus-detect</code>.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>G4.2</strong> Fix all 6 compile errors in <code>nexus-proxy</code>.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>G4.3</strong> Fix all 45 lib + 5 bin/test compile errors in <code>nexus-ollama</code>.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>G4.4</strong> Fix all 160+ compile errors in <code>nexus-runtime</code> (plus compile errors in newly synced PRs #122–#130: <code>speech.rs</code>, <code>voice_cascade.rs</code>, <code>unx_routes.rs</code>, <code>server.rs</code>) and achieve zero-error workspace build.</li>
+</ul>
+<h3 id="goal-5--full-stack-trace-runtime-debugging-rust_backtracefull">Goal 5 — Full Stack Trace Runtime Debugging (<code>RUST_BACKTRACE=full</code>)</h3>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>G5.1</strong> Resolve all 15 runtime test failures in <code>nexus-detect</code> (<strong>168 passed, 0 failed, 9 ignored</strong>) plus run <code>UNX-QA-07</code> release perf benchmarks (<strong>9/9 passed</strong>, 0–9 ms each).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>G5.2</strong> Resolve all 22 runtime test failures in <code>nexus-ollama</code> (<strong>80 passed, 0 failed</strong>: Windows 8 MiB CLI stack, read+write tail guard, <code>file-set</code> canonical sort &amp; linked verification, <code>verify_blob_range</code> base anchor, <code>NXM_V2_MAGIC</code>, <code>ROLE_CONTRACTS</code>, <code>CapabilityDiff</code>, altered-signature fail-closed).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>G5.3</strong> Resolve critical bugs in <code>nexus-p2p-profile</code> (Ed25519 carry <code>self.0[4] += c3</code>, <strong>13/13</strong> pass), <code>nexus-proxy</code> (<code>CWE-918</code> <code>0x7f000001</code> raw authority loopback check, <strong>55/55</strong> pass), and all runtime/integration test failures in <code>nexus-runtime</code> (incl. PRs #122–#130: <code>speech.rs</code> <code>f64</code> WER/CER, <code>media_safeguards.rs</code> kebab-case serde, <code>decode_loop</code> page indexing, Windows <code>413</code> bounded drain, <code>jobs.rs</code> serde default, relative path &amp; download progress events, <code>server.rs</code> PR #130 <code>Result</code>/download fixes) -&gt; full workspace <strong><code>730 passed, 0 failed, 13 ignored</code> (<code>EXIT=0</code>)</strong>.</li>
+</ul>
+<h3 id="goal-6--simulation-sandbox-e2e--security-verification">Goal 6 — Simulation, Sandbox, E2E &amp; Security Verification</h3>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>G6.1</strong> Build release binaries (<code>cargo build --release --workspace</code>, <code>EXIT=0</code>) and run live sandboxed simulation of <code>nexus-runtime.exe</code> (<code>14/14</code>), <code>nexus-proxy.exe --mock-ollama</code> (<code>6/6</code>), and <code>nexus-ollama.exe --help</code> (<code>EXIT=0</code>) — <strong>21/21 PASS</strong>.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>G6.2</strong> Resolve all 14 Opaque-Box E2E issues (install <code>scipy 1.18.1</code>, fix <code>dev</code>-dep filter in <code>T2-F01-02</code>, add 25 <code>CLAUDE.md</code> security headers for <code>T1-F20-04</code>) and pass <strong><code>234/234</code> (0 failed)</strong> across Tiers 1–4.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>G6.3</strong> Pass Tier 5 adversarial security suite (<code>tests/security/run_tier5.py</code>, <code>EXIT=0</code>), live Rust↔Gateway security integration (<code>tests/security/run_gateway_proxy_integration.mjs</code>, <code>EXIT=0</code>), and live dependency/secret scan (<code>scripts/advisory-scan.py</code>, 795 packages, 0 secrets, <code>EXIT=0</code>).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>G6.4</strong> Generate comprehensive stack-trace debug and verification report.</li>
+</ul>
+<h3 id="goal-7--async-git-sync--pull-request-preparation">Goal 7 — Async Git Sync &amp; Pull Request Preparation</h3>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>G7.1</strong> Synced cleanly with concurrent PRs #122–#130 via <code>git stash push -u</code> → <code>git pull --ff-only origin main</code> → <code>git checkout -B fix/pc-build-test-debug-ui-verification main</code> → <code>git stash pop</code> (0 merge conflicts).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>G7.2</strong> Opened &amp; merged PR #131 (<code>ded26bd</code>) cleanly onto <code>main</code>.</li>
+</ul>
+<h3 id="goal-8--wave-2-verification-prs-132135-run-25-run-08-run-09-qa-06--fresh-modern-ui-screenshots">Goal 8 — Wave 2 Verification (PRs #132–#135: <code>RUN-25</code>, <code>RUN-08</code>, <code>RUN-09</code>, <code>QA-06</code>) + Fresh Modern UI Screenshots</h3>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>G8.1</strong> Fast-forward synced <code>main</code> through PR #131 (<code>ded26bd</code>), PR #132 (<code>RUN-25</code> memory arbiter), PR #133 (<code>RUN-08</code> job queue/leases/arrays), PR #134 (<code>RUN-09</code> image backend contract), and PR #135 (<code>QA-06</code> switching-storm tests, <code>074aa7c</code>).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>G8.2</strong> Fixed all 13 compile errors across PRs #132–#135 (<code>server.rs</code> duplicate <code>memory_arbiter</code> field vs <code>backend_memory_arbiter</code>, <code>group_size</code> <code>u32→usize</code>, <code>plan_image_pipeline</code> <code>ApiError</code> map, <code>std::cell::RefCell</code>; <code>jobs.rs</code> <code>RwLockReadGuard</code> deref, <code>E0502</code> borrow conflict, cyclic async <code>Send</code> recursion in <code>on_job_terminal</code>; <code>image_backend.rs</code> <code>ref prompt</code>; <code>runtime_integration.rs</code> <code>4_000_000_000u64</code> literals).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>G8.3</strong> Caught &amp; fixed <strong>2 real behavioral bugs</strong> in <code>RUN-08</code>: <code>create_child</code> never set <code>child.parent = Some(parent_id)</code> (preventing array parent jobs from ever completing in production), and <code>record_child_terminal</code> checked only the last child's <code>child_ok</code> instead of all children; plus fixed <code>memory_arbiter</code> test order/count/<code>oks</code> counter, <code>image_backend</code> <code>error.message</code> envelope assertions, preview race assertion, and <code>memory_arbiter.rs</code> <code>CWE-400</code> header placement (<code>T1-F20-04</code>).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>G8.4</strong> Verified full Rust workspace <strong><code>744 passed, 0 failed, 13 ignored</code></strong>, <code>cargo build --release -p nexus-runtime</code> (<code>EXIT=0</code>), <code>7/7</code> live release-binary HTTP probes against <code>RUN-25</code> &amp; <code>RUN-08</code>, E2E <code>F-20</code> (<code>15/15</code>), and all governance gates.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>G8.5</strong> Captured <strong>10 fresh <code>1312×816</code> Modern UI screenshots</strong> (<code>nexus_desktop_01_home.png</code>..<code>nexus_desktop_10_first_run.png</code>) from live <code>vite preview</code> (0 console/network errors), updated <code>docs/screenshots/</code>, <code>site/screenshots/</code> (<code>01</code>–<code>06</code>), and embedded the live gallery in <code>docs/features/claude-desktop.md</code>; merged via PR #138 (<code>b84827e</code>).</li>
+</ul>
+<h3 id="goal-9--wave-3-verification-prs-139157-cmp-0910-run-101118-api-09-dsk-0506-rsh-0109-sec-1417-fmt-1317">Goal 9 — Wave 3 Verification (PRs #139–#157: <code>CMP-09/10</code>, <code>RUN-10/11/18</code>, <code>API-09</code>, <code>DSK-05/06</code>, <code>RSH-01..09</code>, <code>SEC-14/17</code>, <code>FMT-13/17</code>)</h3>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>G9.1</strong> Fast-forward synced <code>main</code> through PRs #138–#157 (<code>1d2c9f0</code>, 19 new PRs, 12,230+ lines across 73 files).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>G9.2</strong> Fixed all 35 Rust compile errors across <code>nexus-ollama</code> (<code>composite_v21.rs</code>, <code>composite_sbom.rs</code>) and <code>nexus-runtime</code> (<code>realtime.rs</code>, <code>production.rs</code>, <code>dataset_formats.rs</code>, <code>dataset_intake.rs</code>, <code>server.rs</code>).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>G9.3</strong> Caught &amp; fixed <strong>3 real production behavioral bugs</strong>: (1) 4-byte Parquet <code>body_start</code> offset bug (<code>offset as usize + pt.i</code>) in <code>dataset_formats.rs</code> breaking all 5 Parquet golden decoders; (2) doubled-subdirectory path bug in <code>unx_routes.rs</code> <code>/v1/nexus/datasets/import</code> breaking nested <code>wavs/metadata.csv</code>; (3) <code>handle_jobs_audio_post</code> silently dropping video-only <code>frames</code>/<code>fps</code> instead of refusing <code>frames-not-allowed-for-audio</code>.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>G9.4</strong> Installed <code>scikit-learn</code>, verified all 10 <code>scripts/verify-*.py</code> checks (<code>dsk03</code> 8/8, <code>dsk04</code> 27/27, <code>dsk05</code> 53/53, <code>dsk06</code> 26/26, <code>fmt17</code>, <code>rsh07</code> 31/31, <code>run18</code>, <code>sec14</code>, <code>sec17</code>) and all Python weight-compiler research tests (<code>test_qat_ternary_study.py</code> 12/12, <code>test_lowbit_ffn_tiling_study.py</code> 12/12).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>G9.5</strong> Verified full Rust workspace <strong><code>797 passed, 0 failed, 13 ignored</code></strong>, <code>cargo build --release -p nexus-runtime -p nexus-ollama</code>, <strong>8/8 live release-binary HTTP sandbox probes</strong>, E2E <code>F-20</code> (<code>15/15</code> after adding 7 missing <code>CLAUDE.md</code> headers), and all governance gates (<code>master-roadmap-check.py</code> <code>179/179</code>).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>G9.6</strong> Stash-sync against latest <code>origin/main</code>, open PR, double-check mergeability/gates, and merge cleanly onto <code>main</code>.</li>
+</ul>
+<h3 id="goal-10--wave-5-verification-prs-160189-p9-model-production-unx-fmt-14-unx-det-0308101113-unx-con-0912-unx-tax-1112-unx-api-1215-unx-sec-12--legacy-to-modern-desktop-ui-port-uip-01uip-13">Goal 10 — Wave 5 Verification (PRs #160–#189: P9 Model Production, <code>UNX-FMT-14</code>, <code>UNX-DET-03/08/10/11/13</code>, <code>UNX-CON-09/12</code>, <code>UNX-TAX-11/12</code>, <code>UNX-API-12/15</code>, <code>UNX-SEC-12</code> &amp; Legacy-to-Modern Desktop UI Port <code>UIP-01</code>..<code>UIP-13</code>)</h3>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>G10.1</strong> Pulled fresh <code>main</code> updates across <code>nexus-engine</code> (<code>f289cef</code>, PRs #160–#189), <code>P2P-AI</code> (<code>364d304c</code>), and <code>P2P-AI-Private</code> (<code>3ae5ea13</code>), audited <code>deprecated/nexus-desktop</code> + <code>deprecated/desktop-electron</code> (<code>84/84</code> pass), created <code>DESKTOP-UI-PORT-GOALS.md</code> (<code>UIP-01</code>..<code>UIP-13</code>), and ported all legacy Studio/Command Center features into <code>claude-ui/</code> (+ <code>claude-rust/</code> parity extended from <code>34→45</code> runtime actions / <code>10→15</code> confirmed actions).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>G10.2</strong> Fixed <strong>177 compile errors</strong> (157 lib + 20 test) in <code>crates/nexus-runtime</code> (<code>production_consent.rs</code>, <code>production_job.rs</code>, <code>adapter_lifecycle.rs</code>, <code>metadata_hygiene.rs</code>, <code>unx_routes.rs</code> axum <code>Path</code> collision, 6 production backend <code>LazyLock</code> tables, <code>merge_backend.rs</code>, <code>quant_convert_backend.rs</code>, <code>speech_production_backend.rs</code>, and <code>server.rs</code>).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>G10.3</strong> Caught &amp; fixed <strong>35+ Rust/verifier failures &amp; real behavioral/wire-format bugs</strong>: (1) <code>tool_is_reviewed</code> logic bug in <code>production_job.rs</code> rejecting <code>&quot;bundled-permissive-native&quot;</code> tools (<code>nexus-ollama</code>) + incomplete <code>REVIEWED_PRODUCTION_TOOLS</code> pin list; (2) missing <code>create_dir_all</code> parent folder creation across all 6 P9 production backends; (3) serde wire-format mismatches on <code>MediaAdapterKind</code> (<code>image-lora</code>/<code>video-lora</code>), <code>QuantConvertKind</code>/<code>QuantMethod</code>/<code>JobKind::Quantize</code>, and <code>ToolLicence</code>/<code>ToolReview.advisories</code>; (4) P9 job start handlers in <code>server.rs</code> returning <code>400</code> instead of <code>422</code> and missing <code>MANAGEMENT_PREFIXES</code> for <code>/v1/nexus/adapters/</code>, <code>/v1/nexus/tools/</code>, <code>/v1/nexus/metadata/</code>; (5) async stage yield in <code>run_production_job</code> + <code>wait_job_terminal</code> in <code>test_run27_production_job_http</code>; (6) <code>production_routes::is_route_family</code> parameterised <code>:job_id</code> segment matching; (7) <code>DEFAULT_CHUNK_SIZE_BYTES</code> in <code>cmp12</code>/<code>cmp13</code> tests + 15 declared backend count in <code>runtime_integration.rs</code> + <code>4u64</code> overflow + 8 missing <code>T1-F20-04</code> security headers; (8) PR #178 <code>rule_pack_v1.rs</code> &amp; <code>unx-qa02-evaluate.py</code> updated to 30 real header fixtures (<code>textual-inversion-embedding</code>, <code>upscaler-esrgan-legacy</code>) and portable inline stdlib Python mirrors added across all 9 PR #179/#182–#189 verifiers (<code>verify-{con09,con12,det08,det10,det11,det13,sec12,tax11,tax12}-requirements.py</code>).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>G10.4</strong> Aligned Safeguards <code>Evaluate policy</code> contract (<code>Runtime.tsx</code>, <code>playground.ts</code>, <code>mock.ts</code>) with live <code>nexus-runtime.exe</code> (<code>pentesting_offensive_security</code>, <code>permitted</code>/<code>status</code>/<code>audit_receipt</code>/<code>explanation</code>).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>G10.5</strong> Verified full Rust workspace <strong><code>939 passed, 0 failed, 13 ignored</code></strong> (<code>52</code> test suites, <code>RUST_BACKTRACE=full</code>), <code>claude-rust</code> <code>172/172</code> + release build (<code>EXIT=0</code>), <code>claude-ui</code> <code>165/165</code> + <code>74/74</code> i18n + WCAG 2.2 AA contrast + <code>vite build</code>, root JS tests, <strong><code>40/40</code> <code>scripts/verify-*requirements.py</code></strong>, <code>unx-qa02-evaluate.py</code> (<code>30/30</code>), Tier 1 E2E (<code>100/100</code> post-PR-#182, <code>234/234</code> pre-PR-#178 Tiers 1–4), Tier 5 adversarial, Gateway↔Proxy live integration, <strong><code>22/22</code> live release-binary HTTP sandbox checks</strong>, and live Chromium QA (<code>0</code> console/CSP errors) with refreshed <code>nexus_desktop_01..10.png</code> screenshots.</li>
+</ul>
+<hr>
+<h2 id="live-defect--stack-trace-ledger">Live Defect &amp; Stack Trace Ledger</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Area</th>
+<th>Defect Found</th>
+<th>Root Cause</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>claude-rust-core</code></td>
+<td>Compile + test/parity failures (<code>methods.rs</code>, <code>p2p_join.rs</code>, <code>parity.rs</code>)</td>
+<td>Array len 33 vs 34 (<code>cogenticAct</code>); <code>u8 == '.'</code>; 43-char token miscounted as 38; <code>cogenticAct</code> missing from <code>POST_FREEZE_ACTIONS</code> &amp; stale <code>fixtures.json</code></td>
+<td>Fixed &amp; verified (<code>172/172</code> + release build)</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>mcp-gateway</code> / <code>nexus-cli</code> / Python</td>
+<td>Windows test failures (<code>version.test.ts</code>, <code>generate-registry.mjs</code>, <code>test_benchmark_http.py</code>)</td>
+<td>POSIX <code>.bin/tsx</code> direct spawn; CRLF mismatch on <code>--check</code>; <code>text=True</code> <code>\n→\r\n</code> stdin pipe translation</td>
+<td>Fixed &amp; verified (<code>155/155</code> JS, <code>164/164</code> Py)</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>nexus-p2p-profile</code></td>
+<td><code>verifies_upstream_p2p_ai_ed25519_adverts_and_probe</code> failed (<code>bad_signature</code>)</td>
+<td><strong>Real crypto bug (<code>CWE-347</code>)</strong>: dropped carry <code>c3</code> in <code>Fe::carry()</code> (<code>self.0[4] += c3;</code> missing in <code>node_core.rs:293</code>)</td>
+<td>Fixed &amp; verified (<code>13/13</code> pass)</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>nexus-proxy</code></td>
+<td>6 compile errors + <code>offline_on_allows_only_loopback</code> failed on <code>http://0x7f000001/api/tags</code></td>
+<td>Missing <code>ProxyError</code>/<code>offline_policy</code>; <strong>Real SSRF bug (<code>CWE-918</code>)</strong>: WHATWG <code>Url::parse</code> normalized <code>0x7f000001</code> to <code>127.0.0.1</code></td>
+<td>Fixed &amp; verified (<code>55/55</code> pass)</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>nexus-detect</code></td>
+<td>18 lib + 9 test compile errors; 15 runtime test failures</td>
+<td>Missing <code>hex</code>/<code>base_groups()</code>; <code>RuleHit</code>/<code>ChosenTag</code> drift; pre-split comma filter on trigger words; full-path vs filename match; <code>.npy</code> v2/v3 header len; non-ZIP <code>.npz</code> fail-open; <code>UNX-DET-16</code> remote trust cap; <code>upconv</code> filter order; CRLF</td>
+<td>Fixed &amp; verified (<code>168/168</code> + <code>9/9</code> release perf)</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>nexus-ollama</code></td>
+<td>45 lib + 5 bin/test compile errors; 22 runtime test failures</td>
+<td>Missing <code>&amp;P256_P</code> in ECDSA <code>point_add</code>; Windows 1 MiB CLI stack overflow; Windows write-only read <code>OS error 5</code>; <strong><code>ingest_file_set</code> unsorted concat corruption</strong>; <code>identity_root_sha256</code> stale after member offsets; linked <code>file-set</code> missing in <code>verify_composite</code>; <code>NXM_V2_MAGIC</code> vs <code>LOCATOR_MAGIC</code>; <code>verify_blob_range</code> base anchor; <code>backbone</code>/<code>draft</code> contracts; <code>UNX-SEC-05</code> altered-sig fail-closed</td>
+<td>Fixed &amp; verified (<code>80/80</code> pass)</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>nexus-runtime</code> (PRs #92–#121)</td>
+<td>160 compile errors + 26 runtime/integration failures</td>
+<td><code>models_dir_pb</code> move; missing <code>From&lt;nexus_ollama::Error&gt;</code> &amp; <code>handle_v1_nexus_hub_lookup</code>; <code>decode_loop</code> per-token page-table overflow; Windows <code>413</code> TCP <code>10053</code> RST; <code>sandboxed_converter</code> <code>.pth</code> confinement; <code>jobs.rs</code> <code>#[serde(default)]</code> &amp; relative path; Windows <code>/bin/true</code> paths; <code>anthropic_error_kind</code> 404; Windows <code>no-network</code> layers; 15 standalone module drifts</td>
+<td>Fixed &amp; verified (<code>324/324</code> + 3 Linux ignored)</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>nexus-runtime</code> (PRs #122–#127)</td>
+<td>4 compile errors + 5 runtime/integration failures</td>
+<td>Unescaped <code>&quot;</code> in <code>speech.rs:393</code>; missing <code>Deserialize</code> in <code>voice_cascade.rs</code>; <code>to_bytes</code> cast + <code>.into_response()</code> in <code>unx_routes.rs</code>; <code>speech.rs</code> <code>f32→f64</code> WER/CER + 4-word test; <strong><code>media_safeguards.rs</code> <code>snake_case</code> vs <code>kebab-case</code> serde mismatch</strong> (<code>&quot;research-lab&quot;</code>, <code>&quot;voice-cloning&quot;</code>) + 7 locked-core count</td>
+<td>Fixed &amp; verified (<code>324/324</code> pass)</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Opaque-Box E2E (<code>T1–T4</code>)</td>
+<td>14/234 initial failures (<code>scipy</code>, <code>T1-F20-04</code>, <code>T2-F01-02</code>)</td>
+<td><code>scipy</code> not installed; 26 new PR files missing <code>CLAUDE.md</code> header citation under char 1500; DAG check included test-only <code>dev</code>-dep <code>nexus-detect → nexus-ollama</code></td>
+<td>Fixed &amp; verified (<code>234/234</code> pass)</td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>nexus-runtime</code> / <code>scripts</code> (PRs #128–#130)</td>
+<td>8 compile errors + 2 runtime test failures + <code>verify-dsk04</code> crash + <code>T1-F20-04</code></td>
+<td><code>Result</code> alias 2 args &amp; <code>finish_completed</code> signature in <code>server.rs</code>; hardcoded <code>/home/user/nexus-engine</code> in <code>verify-dsk04-requirements.py</code>; missing header in <code>generation_record.rs</code>; 22-vs-11 byte hex slice &amp; <code>e[&quot;kind&quot;]</code> vs <code>e[&quot;event&quot;]</code> in <code>runtime_integration.rs</code></td>
+<td>Fixed &amp; verified (<code>730/730</code> workspace + <code>27/27</code> DSK-04)</td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>nexus-runtime</code> / Modern UI (PRs #132–#137)</td>
+<td>18 compile errors + 5 runtime test failures + <strong>4 real behavioral bugs</strong> + <code>T1-F20-04</code> + outdated UI screenshots</td>
+<td>Duplicate <code>memory_arbiter</code> field, <code>plan_image_pipeline</code> <code>ApiError</code>, <code>RefCell</code> in <code>server.rs</code>; <code>ref prompt</code> in <code>image_backend.rs</code>; <code>on_job_terminal</code> cyclic async <code>Send</code>; <strong><code>create_child</code> omitted <code>child.parent</code></strong>; <strong><code>record_child_terminal</code> ignored earlier failed children</strong>; <strong><code>ImagePipeline.refusals</code> discarded</strong>; <strong><code>request_cancel</code> didn't drain queued jobs</strong></td>
+<td>Merged via PR #138 (<code>745/745</code> + 10 fresh UI screenshots)</td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>nexus-runtime</code> / <code>nexus-ollama</code> / Research (PRs #139–#157)</td>
+<td>35 compile errors + 15 runtime test failures + <strong>3 real production bugs</strong> + 7 missing <code>T1-F20-04</code> headers + missing <code>sklearn</code></td>
+<td><code>SessionState</code>/<code>PiiScanSummary</code> <code>Default</code>; <code>Thrift::zigzag</code>/<code>i32</code> casts; <strong><code>dataset_formats.rs:836</code> missing <code>offset as usize +</code> (4-byte Parquet corruption across all 5 types)</strong>; <strong><code>unx_routes.rs:2940</code> doubled-subdir root breaking nested <code>wavs/metadata.csv</code></strong>; <strong><code>handle_jobs_audio_post</code> silently dropping <code>frames</code>/<code>fps</code></strong>; <code>capability_graph</code> router policy; <code>server.rs</code> <code>error.message</code>/roles/404</td>
+<td>Fixed &amp; verified (<code>797/797</code> workspace + <code>8/8</code> live release probes + all 10 <code>verify-*.py</code>)</td>
+</tr>
+<tr>
+<td>13</td>
+<td><code>nexus-runtime</code> (PRs #160–#177: P9 Production &amp; <code>UNX-FMT-14</code>)</td>
+<td>177 compile errors (157 lib + 20 test) + 34 runtime/integration failures + 8 <code>T1-F20-04</code> headers</td>
+<td>Non-const <code>to_string()</code>/<code>vec!</code> in 6 backend tables; axum vs <code>std::path::Path</code>; <code>MergedAdapter: Eq</code>; <code>tool_is_reviewed</code> blocking <code>bundled-permissive-native</code> &amp; missing pinned P9 tool IDs; missing <code>create_dir_all</code> in 6 P9 artifact writers; serde <code>ImageLoRA</code>/<code>QuantMethod</code>/<code>ToolLicence</code>/<code>advisories</code>/<code>JobKind::Quantize</code>; <code>MANAGEMENT_PREFIXES</code> &amp; <code>422</code> refusals in <code>server.rs</code>; <code>is_route_family</code> <code>:job_id</code>; <code>DEFAULT_CHUNK_SIZE_BYTES</code>; <code>production_consent</code> test/verifier mismatches</td>
+<td>Fixed &amp; verified (<code>938/938</code> workspace + <code>22/22</code> live release sandbox + <code>234/234</code> E2E + <code>28/28</code> verifiers)</td>
+</tr>
+<tr>
+<td>14</td>
+<td>Modern UI / Bridge (<code>claude-ui/</code> + <code>claude-rust/</code>)</td>
+<td>Legacy UI feature parity gaps (<code>UIP-01</code>..<code>UIP-12</code>) + Safeguards evaluator field drift (<code>Runtime.tsx</code> / <code>playground.ts</code> / <code>mock.ts</code>)</td>
+<td>Ported <code>Simple|Advanced</code> switch, Layout Customizer, Chat Quick Auto-Run &amp; 5-Stage SVG/Vision, <code>Models</code> Fit/Stores/Backends &amp; Workshop <code>modelsConvert</code>/Provenance, MCP Studio <code>.nxmcp.json</code>, Hardware <code>4×4</code>/Scaling/Roofline, Fourth Mode RAM Gauge &amp; Heatmap, Safeguards Dry-Run, Quorums Studio, Cognitive Git Diff/Fork, Help Plain-English/Tutorials, API <code>DR-37</code>, Accent/Scale Settings; aligned Safeguards payload with live <code>nexus-runtime.exe</code></td>
+<td>Fixed &amp; verified (<code>165/165</code> UI + <code>172/172</code> Cargo + <code>74/74</code> i18n + WCAG contrast + live Chromium QA <code>0</code> errors + 10 screenshots)</td>
+</tr>
+</tbody>
+</table></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/VERIFICATION-AND-DEBUG-GOALS.md"><code>docs/roadmap/VERIFICATION-AND-DEBUG-GOALS.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/roadmap/desktop-ui-port-goals.html"><span>Previous</span>NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a><a class="pager-next" href="../../reference/roadmap/nxllm-roadmap.html"><span>Next</span>NEXUS Engine → NEXUSEngineLLM</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#verification--debug-goals-checklist">Verification &amp; Debug Goals Checklist</a></li><li class="toc-l3"><a href="#goal-1--toolchain-governance--roadmap-hygiene">Goal 1 — Toolchain, Governance &amp; Roadmap Hygiene</a></li><li class="toc-l3"><a href="#goal-2--new-modern-ui-claude-ui--claude-rust-compilation-parity--runtime-verification">Goal 2 — New Modern UI (claude-ui/ + claude-rust/) Compilation, Parity &amp; Runtime Verification</a></li><li class="toc-l3"><a href="#goal-3--javascripttypescript-packages--python-test-suites">Goal 3 — JavaScript/TypeScript Packages &amp; Python Test Suites</a></li><li class="toc-l3"><a href="#goal-4--rust-core-workspace-compilation-crates-10-crates--prs-122130">Goal 4 — Rust Core Workspace Compilation (crates/*, 10 Crates + PRs #122–#130)</a></li><li class="toc-l3"><a href="#goal-5--full-stack-trace-runtime-debugging-rust_backtracefull">Goal 5 — Full Stack Trace Runtime Debugging (RUST_BACKTRACE=full)</a></li><li class="toc-l3"><a href="#goal-6--simulation-sandbox-e2e--security-verification">Goal 6 — Simulation, Sandbox, E2E &amp; Security Verification</a></li><li class="toc-l3"><a href="#goal-7--async-git-sync--pull-request-preparation">Goal 7 — Async Git Sync &amp; Pull Request Preparation</a></li><li class="toc-l3"><a href="#goal-8--wave-2-verification-prs-132135-run-25-run-08-run-09-qa-06--fresh-modern-ui-screenshots">Goal 8 — Wave 2 Verification (PRs #132–#135: RUN-25, RUN-08, RUN-09, QA-06) + Fresh Modern UI Screenshots</a></li><li class="toc-l3"><a href="#goal-9--wave-3-verification-prs-139157-cmp-0910-run-101118-api-09-dsk-0506-rsh-0109-sec-1417-fmt-1317">Goal 9 — Wave 3 Verification (PRs #139–#157: CMP-09/10, RUN-10/11/18, API-09, DSK-05/06, RSH-01..09, SEC-14/17, FMT-13/17)</a></li><li class="toc-l3"><a href="#goal-10--wave-5-verification-prs-160189-p9-model-production-unx-fmt-14-unx-det-0308101113-unx-con-0912-unx-tax-1112-unx-api-1215-unx-sec-12--legacy-to-modern-desktop-ui-port-uip-01uip-13">Goal 10 — Wave 5 Verification (PRs #160–#189: P9 Model Production, UNX-FMT-14, UNX-DET-03/08/10/11/13, UNX-CON-09/12, UNX-TAX-11/12, UNX-API-12/15, UNX-SEC-12 &amp; Legacy-to-Modern Desktop UI Port UIP-01..UIP-13)</a></li><li class="toc-l2"><a href="#live-defect--stack-trace-ledger">Live Defect &amp; Stack Trace Ledger</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

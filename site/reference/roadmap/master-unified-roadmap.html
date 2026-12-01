@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXUS Master Unified Roadmap · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="NEXUS Master Unified Roadmap">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">14</span></summary><ul><li><a href="../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../reference/roadmap/master-unified-roadmap.html" aria-current="page">NEXUS Master Unified Roadmap</a></li><li><a href="../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">12</span></summary><ul><li><a href="../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>NEXUS Master Unified Roadmap</span></p>
+<article class="content prose">
+<h1 id="nexus-master-unified-roadmap">NEXUS Master Unified Roadmap</h1>
+<p><em>Generated 2026-11-26. This page is the single index of every planning, specification, ledger and
+reference document in the repository: all 155 Markdown files outside <code>HistoryTest/</code> are linked from
+the sections below, and <code>scripts/master-roadmap-check.py</code> (run in CI's docs job) fails the build if
+a file is missing from this index, a link is broken, an unregistered feature id appears, or a link
+points into <code>HistoryTest/</code> (whose historical content is deliberately not part of this roadmap).</em></p>
+<p><strong>How to read this page.</strong> The engineering register and the documentation handbook say what is true
+today. The universal-NXM roadmap says what should be true next, with task ids. The superseded root
+specs and the Track 2 frontier pages are inputs and history — honest about their status, never
+silent. Nothing on this page links into <code>HistoryTest/</code>.</p>
+<p>For the recursively combined inventory, see the <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt" rel="noopener noreferrer" class="src-link">master checklist</a>
+and <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/MASTER-ROADMAP-TOTALS.txt" rel="noopener noreferrer" class="src-link">numerical totals</a>; the <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt" rel="noopener noreferrer" class="src-link">initial source review</a>
+records early findings. The inventory counts source entries across linked plans, including overlapping
+and historical work; a source-checked box is not independent proof of implementation. Regenerate or
+check it with <code>python3 -I scripts/master-roadmap-inventory.py [--check]</code>.</p>
+<h2 id="implementation-status-2026-11-26">Implementation status (2026-11-26)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Stream</th>
+<th>Scope (sources)</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>GGML ternary <code>TQ1_0</code>/<code>TQ2_0</code> quantization &amp; the lossless <code>.umf</code>/GGUF bridge (page 02 §3.9, tasks <code>UNX-FMT-12</code>/<code>UNX-FMT-13</code>)</td>
+<td>Shipped in <code>crates/nexus-ollama</code> (C-verified against upstream llama.cpp vectors)</td>
+</tr>
+<tr>
+<td>2</td>
+<td>P2P-AI node core: Ed25519 advert/probe verifiers, <code>.p2pjoin</code> parsing, argv builder, GPU-plan codec (architecture plans, page 07 rows)</td>
+<td>Shipped in <code>crates/nexus-p2p-profile</code> (pure-Rust RFC 8032, pinned deps only)</td>
+</tr>
+<tr>
+<td>3</td>
+<td>RTK middleware &amp; <code>.umf</code> slicing guard; workflow run-id collision remediation (<code>D4</code>)</td>
+<td>Shipped in <code>crates/nexus-packer</code> &amp; <code>crates/nexus-proxy</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td>UNX format detection registry, label honesty (<code>UNX-DOC-12</code>), weight-compiler fidelity harness (<code>UNX-RSH-01</code>), honest unlearn routes</td>
+<td>Shipped in <code>crates/nexus-detect</code>, <code>crates/nexus-runtime</code>, <code>research/weight-compiler/</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td>Desktop Phase 11: <code>.p2pjoin</code> join-file helper, <code>DR-03</code> Help classify, <code>DR-28</code> Offline Mode surfacing &amp; refusals, <code>P36</code> string catalog</td>
+<td>Shipped in <code>claude-ui/</code> &amp; <code>claude-rust/core</code> with parity fixtures</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Executed review, 2026-11-28.</strong> The first <code>cargo test --workspace</code> on main found that <code>nexus-runtime</code>
+did not compile. After the fixes the suite passes (954 passed, 0 failed). <code>UNX-DET-10</code> is now independently
+verified (<code>UNX-RUN-02</code> was marked and then set to Partial the same day, because no server code calls the supervisor). The bugs, the evidence and the rows left open are in the
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt" rel="noopener noreferrer" class="src-link">initial source review</a>, section &quot;EXECUTED REVIEW&quot;.</p>
+<h2 id="feature-plan-streams-2026-12-01">Feature-plan streams (2026-12-01)</h2>
+<p>Nine plans were added after the universal <code>.nxm</code> backlog, each with its own task ids. Until 2026-12-01 the census
+below this index did not read their task tables, so none of their work appeared in the counts or totals. The
+generator now reads them (<code>FEATURE_PLANS</code> in <code>scripts/master-roadmap-inventory.py</code>): <strong>164 task rows, of which the
+plans themselves mark 55 done, 23 partial and 86 not started; 0 are independently verified.</strong> A plan's status cell is
+its author's claim. The status words of <a href="../qa/real-run/readme.html">real-run verification</a> apply: a row is
+&quot;verified&quot; only after its whole done-when text ran and the run was reviewed.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Plan (ids)</th>
+<th>Rows</th>
+<th>Done</th>
+<th>Partial</th>
+<th>Not started</th>
+<th>What exists in the code today</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="native-runtime-plan.html">Native runtime</a> (<code>NRT-1</code>..<code>NRT-11</code>)</td>
+<td>11</td>
+<td>0</td>
+<td>6</td>
+<td>5</td>
+<td>Native vision (Gemma 3), embeddings, DeepSeek MLA and MoE up to the 671B run, LoRA training and slice-swept training in <code>crates/nexus-runtime</code></td>
+</tr>
+<tr>
+<td><a href="native-format-loading-plan.html">Native format loading</a> (<code>NFL-1</code>..<code>NFL-8</code>)</td>
+<td>10</td>
+<td>2</td>
+<td>1</td>
+<td>7</td>
+<td>Direct loading of GGUF, safetensors, Ollama and LM Studio models (<code>direct.rs</code>, <code>direct_load.rs</code>), split GGUF sets, the desktop Converted or Direct switch</td>
+</tr>
+<tr>
+<td><a href="rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a> (<code>RCR-1</code>..<code>RCR-15</code>)</td>
+<td>15</td>
+<td>1</td>
+<td>3</td>
+<td>11</td>
+<td>Layer-slice lattice (<code>cube.rs</code>), cube scheduler state machine (<code>cube_sched.rs</code>), mutation windows, per-session adapters, cancel</td>
+</tr>
+<tr>
+<td><a href="neuro-synaptic-plan.html">Neuro-Synaptic runtime and <code>.nxn</code></a> (<code>NNS-0</code>..<code>NNS-13</code>)</td>
+<td>18</td>
+<td>7</td>
+<td>4</td>
+<td>7</td>
+<td>Activation gate and profiler (<code>neuro_gate.rs</code>), block-sparse kernels, exact reuse caches, signed <code>.nxn</code> profiles (<code>nxn.rs</code>), MoE expert gating, runtime routes</td>
+</tr>
+<tr>
+<td><a href="omnimodal-generative-cortex-plan.html">Omnimodal generative cortex</a> (<code>OGEC-0</code>..<code>OGEC-14</code>)</td>
+<td>16</td>
+<td>4</td>
+<td>2</td>
+<td>10</td>
+<td>Tiled and tiny decoding, patch-convergence profiler, streamed MusicGen audio, native streaming speech (<code>ogec_*.rs</code>)</td>
+</tr>
+<tr>
+<td><a href="mid-prompt-injection-plan.html">Mid-prompt injection</a> (<code>MPI-0</code>..<code>MPI-12</code>)</td>
+<td>13</td>
+<td>5</td>
+<td>4</td>
+<td>4</td>
+<td>Turn markers per template, <code>nexus_inject</code> on every chat route, proxy passthrough and restart, the desktop &quot;Add to answer&quot; box (<code>mid_prompt.rs</code>, <code>inject_routes.rs</code>)</td>
+</tr>
+<tr>
+<td><a href="peer-swarm-plan.html">Peer swarms</a> (<code>SWM-0</code>..<code>SWM-19</code>)</td>
+<td>20</td>
+<td>10</td>
+<td>1</td>
+<td>9</td>
+<td><code>crates/nexus-swarm</code>: STUN, identity, signed adverts, QUIC sessions, discovery, slice exchange, the swarm manager, blob topics for updates</td>
+</tr>
+<tr>
+<td><a href="network-training-roadmap.html">Network training</a> (<code>NT-00</code>..<code>NT-15</code>)</td>
+<td>16</td>
+<td>6</td>
+<td>2</td>
+<td>8</td>
+<td><code>.nxu</code> updates, passive training, robust aggregation, <code>.nxz</code> transport, automatic training settings</td>
+</tr>
+<tr>
+<td><a href="sweep-modes-roadmap.html">Sweep modes</a> (<code>SWP-*</code>)</td>
+<td>45</td>
+<td>20</td>
+<td>0</td>
+<td>25</td>
+<td>Four sweep modes, three-level retrieval settings, the benchmark harness (<code>sweep_exec.rs</code>, <code>retrieval_settings.rs</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>The numbers in this table are a dated copy; <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/MASTER-ROADMAP-TOTALS.txt" rel="noopener noreferrer" class="src-link">the totals file</a> is regenerated from the
+plans and is the live source. Goal rows (<code>RCR-G*</code>), decisions (<code>SWM-D*</code>), security rules (<code>SWM-SR-*</code>) and mechanism
+rows (<code>NNS-M*</code>) are not tasks and are not counted.</p>
+<p>The ledger sentences in <a href="../project/roadmap-status.html">docs/ROADMAP_STATUS.md</a> and
+<a href="../project/changelog.html">docs/CHANGELOG.md</a> carry the same status with dates; this table is the map-level view.</p>
+<h2 id="engineering-register-repository-root">Engineering register (repository root)</h2>
+<p>Start here: the project ledger, the handoff notes, the security policy and the ground rules for working in this repository.</p>
+<ul>
+<li><a href="../project/readme.html">NEXUS Engine</a></li>
+<li><a href="../project/project-definition.html">Project: NEXUS Engine (<code>nexus-engine</code>)</a></li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HANDOFF.md" rel="noopener noreferrer" class="src-link">NEXUS Engine — Agent Handoff Notes</a></li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/CLAUDE.md" rel="noopener noreferrer" class="src-link">CLAUDE.md — Secure Development Standards</a></li>
+<li><a href="../project/security-policy.html">Security Policy</a></li>
+<li><a href="../project/contributing.html">Contributing to NEXUS Engine</a></li>
+<li><a href="../project/code-of-conduct.html">Contributor Covenant Code of Conduct</a></li>
+<li><a href="../project/release-checklist.html">NEXUS Engine — Public Release Checklist (v0.1.0)</a></li>
+<li><a href="../project/test-infrastructure.html">NEXUS Engine — E2E Test Infrastructure (<code>TEST_INFRA.md</code>)</a></li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/TEST_READY.md" rel="noopener noreferrer" class="src-link">NEXUS Engine — E2E Test Suite Readiness Report (<code>TEST_READY.md</code>)</a></li>
+<li><a href="../project/credits.html">Credits and acknowledgments</a></li>
+<li><a href="../project/third-party.html"><code>third_party/</code>: licence texts of upstream projects</a></li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/Brainstormed.md" rel="noopener noreferrer" class="src-link">Brainstormed feature &amp; research notes (historical input)</a></li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/chatlogs.md" rel="noopener noreferrer" class="src-link">Raw chat log (historical input, kept verbatim)</a></li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/.github/PULL_REQUEST_TEMPLATE.md" rel="noopener noreferrer" class="src-link">Pull request template</a></li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/.github/workflows/README.md" rel="noopener noreferrer" class="src-link">CI workflows guide</a></li>
+</ul>
+<h2 id="superseded-root-specs-history-not-claims">Superseded root specs (history, not claims)</h2>
+<p>The original planning documents, kept verbatim for history. Their roadmap numbers and labels are historical inputs, not statements about the shipped code; the live specs live in <code>docs/specs/</code>.</p>
+<ul>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/OldDeprecated_NEXUS_Master_Context_and_Handoff_Guide.md" rel="noopener noreferrer" class="src-link">Old (deprecated) NEXUS Master Context &amp; Handoff Guide — superseded by docs/specs/00</a></li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/OldDeprecated_NEXUS_Architecture_and_Tech_Stack_Spec.md" rel="noopener noreferrer" class="src-link">Old (deprecated) NEXUS Architecture &amp; Tech Stack Spec — superseded by docs/specs/01</a></li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/OldDeprecated_NEXUS_Roadmap_and_Task_Backlog.md" rel="noopener noreferrer" class="src-link">Old (deprecated) NEXUS Roadmap &amp; Task Backlog — superseded by docs/specs/02</a></li>
+</ul>
+<h2 id="documentation-handbook">Documentation handbook</h2>
+<p>The documentation's own README, the change/coverage/security ledgers updated with every stream, release validation and the MCP gateway page.</p>
+<ul>
+<li><a href="../project/documentation-index.html">NEXUS Engine Documentation Index (<code>docs/README.md</code>)</a></li>
+<li><a href="../project/changelog.html">Changelog</a></li>
+<li><a href="../project/roadmap-status.html">NEXUS Engine roadmap status</a></li>
+<li><a href="../project/coverage.html">NEXUS Engine — Scope Coverage Matrix</a></li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/SECURITY-LOG.md" rel="noopener noreferrer" class="src-link">Security Log (<code>docs/SECURITY-LOG.md</code>)</a></li>
+<li><a href="../security/fuzzing.html">Fuzz targets and the hostile-file corpus (<code>UNX-SEC-02</code>)</a></li>
+<li><a href="../project/release-validation.html">Release Validation Runbook (M5)</a></li>
+<li><a href="../project/mcp-gateway.html">MCP gateway</a></li>
+</ul>
+<h2 id="feature-guides">Feature guides</h2>
+<p>One page per shipped feature: what it does, how to run it, and which guarantees are enforced in code.</p>
+<ul>
+<li><a href="../features/baseline-runner.html">Feature Specification: Comparative Benchmark Runner (<code>benchmarks/baseline-runner</code>)</a></li>
+<li><a href="../features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li>
+<li><a href="../features/desktop-app.html">Desktop Command Center (<code>deprecated/</code>) — F-29 · F-30 · F-31</a></li>
+<li><a href="../features/mcp-gateway.html">Feature Specification: TypeScript MCP Gateway (<code>packages/mcp-gateway</code>)</a></li>
+<li><a href="../features/nexus-airlock.html">Feature Documentation: Data Airlock Interceptor &amp; Query Engine (<code>crates/nexus-airlock</code>)</a></li>
+<li><a href="../features/nexus-cli.html">Feature Specification: Developer CLI (<code>packages/nexus-cli</code>)</a></li>
+<li><a href="../features/nexus-detect.html">nexus-detect: safe acquisition, format sniffing and header readers</a></li>
+<li><a href="../features/nexus-ir.html">Feature Specification: Zero-Copy Universal IR Inspector (<code>crates/nexus-ir</code>)</a></li>
+<li><a href="../features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler (F-21)</a></li>
+<li><a href="../features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing (2026-11-29)</a></li>
+<li><a href="../features/sweep-modes.html">Sweep modes and configurable retrieval (2026-11-30)</a></li>
+<li><a href="../features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice and cube scheduler (2026-11-30)</a></li>
+<li><a href="../features/mid-prompt-injection.html">Mid-prompt injection on every runtime, proxy and desktop (MPI, 2026-12-01)</a></li>
+<li><a href="../features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate and profiler, NNS-0/NNS-1 (2026-11-30)</a></li>
+<li><a href="../features/omnimodal-generative-cortex.html">Omnimodal generative cortex: tiled and tiny decoding, patch-convergence profiler, OGEC-1/OGEC-2 (2026-12-01)</a></li>
+<li><a href="../features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches, NNS-4 (2026-12-01)</a></li>
+<li><a href="../features/neuro-synaptic-nxn.html">Neuro-Synaptic <code>.nxn</code> profiles, NNS-6 (2026-12-01)</a>, <a href="../files/nxn-format.html">format</a>, <a href="../commands/nxn.html">command</a></li>
+<li><a href="../features/growth-limits.html">Growth limits: parameter cap, storage cap, free-space floor (2026-11-30)</a></li>
+<li><a href="../features/model-growth.html">Model growth: grow a .nxm model from smaller models (2026-11-30)</a></li>
+<li><a href="../commands/grow.html">grow and grow-scan commands (2026-11-30)</a></li>
+<li><a href="../features/growth-limits.html">Growth limits: parameter cap, storage cap and free-space floor (2026-11-30)</a></li>
+<li><a href="../commands/growth-limits.html">growth-limits command (2026-11-30)</a></li>
+<li><a href="../configuration/growth-limits.html">growth-limits.json configuration (2026-11-30)</a></li>
+<li><a href="../features/nxu-updates.html"><code>.nxu</code> model updates: signed, data-only LoRA deltas (2026-11-30)</a></li>
+<li><a href="../commands/update.html">update command: sign, verify, inspect <code>.nxu</code> (2026-11-30)</a></li>
+<li><a href="../features/passive-training.html">Passive (background) training (2026-11-30)</a></li>
+<li><a href="../features/auto-tuning.html">Per-model automatic training settings (2026-12-01)</a></li>
+<li><a href="../features/differential-privacy.html">Differential privacy for training (2026-12-01)</a></li>
+<li><a href="../features/adapter-generations.html">Adapter generations applied at model load (2026-12-01)</a></li>
+<li><a href="../features/network-training.html">Network training over the swarm (2026-12-01)</a></li>
+<li><a href="../commands/network-training.html">network-training command (2026-12-01)</a></li>
+<li><a href="../configuration/network-training.html">network-training.json configuration (2026-12-01)</a></li>
+<li><a href="../commands/generations.html">generations command (2026-12-01)</a></li>
+<li><a href="../files/adapter-generations-store.html">Adapter generations store (2026-12-01)</a></li>
+<li><a href="../features/robust-aggregation.html">Robust local aggregation of <code>.nxu</code> updates (2026-11-30)</a></li>
+<li><a href="../features/compressed-updates.html">Compressed <code>.nxu</code> transport and round deltas (2026-11-30)</a></li>
+<li><a href="../commands/passive.html">passive command (2026-11-30)</a></li>
+<li><a href="../features/nexus-packer.html">Feature Documentation: Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber (<code>crates/nexus-packer</code>)</a></li>
+<li><a href="../features/nexus-proxy.html">Feature Specification: Ollama HTTP/SSE Reverse Proxy &amp; Verifier (<code>crates/nexus-proxy</code>)</a></li>
+<li><a href="../features/nexus-runtime.html">Native <code>.nexus</code> Inference Runtime (F-23)</a></li>
+<li><a href="../features/nexus-store.html">Feature Documentation: Unified State &amp; Hybrid Retrieval Store (<code>crates/nexus-store</code>)</a></li>
+<li><a href="../features/nexus-ternary-kernels.html">Feature Specification: Portable CPU SIMD &amp; WGPU Ternary Kernels (<code>crates/nexus-ternary-kernels</code>)</a></li>
+<li><a href="../features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li>
+<li><a href="../features/p2p-flows-and-tool-calling.html">Feature Specification: P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling &amp; Speculative Decoding (<code>NX-P8</code>, <code>NX-P9</code>, Phase A, <code>N3</code>)</a></li>
+<li><a href="../features/signpath-signing.html">SignPath signing of the Windows installer</a></li>
+<li><a href="../features/unified-container-loader.html">Unified container loader (<code>.nexus</code> v1 and <code>.nxm</code> v2)</a></li>
+<li><a href="../features/unx-composite-and-production.html">Feature Specification: <code>.nxm</code> v2.1 Composite Containers, Isolated Helper Backends &amp; Model Production (<code>UNX-P2</code>..<code>UNX-P9</code>)</a></li>
+<li><a href="../features/unx-tag-routes.html">Tag routes of the runtime (UNX-API-01)</a></li>
+<li><a href="../features/nexus-cogentic.html">Cogentic proof-discovery harness (<code>CG-01</code>)</a></li>
+<li><a href="../features/desktop-model-intake.html">NEXUS Desktop: model intake (drag and drop, Browse files, Browse folder) and real chat pictures (2026-11-30)</a></li>
+<li><a href="../features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime: chat, training, adapters, growth and <code>.nxu</code> tools (2026-11-30)</a></li>
+</ul>
+<h2 id="command-reference">Command reference</h2>
+<p>One page per user-facing command or script: usage, inputs, outputs and the security notes that go with it.</p>
+<ul>
+<li><a href="../commands/baseline-runner.html">Command Reference: <code>nexus-benchmark</code> (<code>baseline-runner</code>)</a></li>
+<li><a href="../commands/unx-qa02-evaluate.html">Command Reference: tagger accuracy report over the pinned corpus (<code>UNX-QA-02</code>)</a></li>
+<li><a href="../commands/advisory-scan.html">Command Reference: lockfile advisory, KEV and secret scan (<code>UNX-SEC-11</code>)</a></li>
+<li><a href="../qa/advisory-scan-log.html">Run log: advisory scan verdicts with dates, targets and findings</a></li>
+<li><a href="../commands/verify-qa01-corpus.html">Command Reference: the public digest test corpus, automated (<code>UNX-QA-01</code>)</a></li>
+<li><a href="../commands/conformance-suite.html">Command Reference: one conformance suite per claimed task (<code>UNX-QA-03</code>)</a></li>
+<li><a href="../files/unx-license-flag-table.html">File reference: the licence flag table and the licence summary (<code>UNX-SEC-09</code>)</a></li>
+<li><a href="../commands/verify-dsk08-requirements.html">Command Reference: desktop requirements contract check (<code>UNX-DSK-08</code>)</a></li>
+<li><a href="../commands/verify-con08-matrix.html">Command Reference: page 05 §9 matrix, automated (<code>UNX-CON-08</code>)</a></li>
+<li><a href="../architecture/chat-template-and-tool-call-rendering.html">Decision record: who renders chat templates and parses tool calls (<code>UNX-API-15</code>)</a> and its automated proof (<a href="../commands/verify-api15-decision.html">command reference</a>)</li>
+<li><a href="../qa/unx-det03-table-confirmations.html">Table confirmations for the four remaining fingerprint families (<code>UNX-DET-03</code>)</a></li>
+<li><a href="../qa/unx-sec03-escape-review.html">Converter sandbox escape review (<code>UNX-SEC-03</code>)</a></li>
+<li><a href="../qa/real-run/readme.html">Real-run verification: status vocabulary, evidence rules and feature registration (W8)</a></li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/qa/real-run/bug-ledger.md" rel="noopener noreferrer" class="src-link">Real-run bug ledger (<code>RRB-nnn</code>)</a></li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/qa/mock-audit-2026-11-29.md" rel="noopener noreferrer" class="src-link">Mock and placeholder audit, 2026-11-29: fabricated values and unearned ticks, with fix status</a></li>
+<li><a href="../features/real-media-production.html">Real media production, content gate, provenance mark and output quarantine</a></li>
+<li><a href="../features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS (<code>NRT-1</code>)</a></li>
+<li><a href="../features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS (<code>NRT-2</code>)</a></li>
+<li><a href="../features/native-training.html">Native training: LoRA adapters trained inside NEXUS (<code>NRT-9</code>)</a></li>
+<li><a href="../features/native-deepseek.html">Native DeepSeek: multi-head latent attention and DeepSeek MoE (<code>NRT-3</code>)</a></li>
+<li><a href="../features/direct-model-loading.html">Direct model loading: GGUF, safetensors, Ollama and LM Studio models without converting (<code>NFL-1</code>)</a></li>
+<li><a href="../commands/train-lora.html"><code>nexus-runtime train-lora</code> and <code>run --adapter</code></a></li>
+<li><a href="../features/native-production-backends.html">Native production backends: merge, LoRA merge, quantise, CPU train</a></li>
+<li><a href="../features/serving-runtime.html">Serving runtime: paged KV cache, stepwise sessions, speculative decoding</a></li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/qa/real-run-test-plan.md" rel="noopener noreferrer" class="src-link">Real-run test and validation plan for engine and desktop (2026-11-28, planned)</a></li>
+<li><a href="../commands/fetch-models.html">fetch-models command (real-run test model downloader)</a></li>
+<li><a href="../commands/fetch-wikitext-eval.html"><code>scripts/real/fetch_wikitext_eval.py</code>: evaluation text for Neuro-Synaptic tests</a></li>
+<li><a href="../commands/build-all.html">Command Reference: build all binaries and the desktop installers (<code>build-all</code>)</a></li>
+<li><a href="../commands/benchmark-http.html">Command reference: local HTTP inference measurements</a></li>
+<li><a href="../commands/benchmark-native.html">Command reference: native CPU measurements</a></li>
+<li><a href="../commands/build-gateway-bundle.html"><code>build-gateway-bundle</code> - bundle the MCP gateway for the desktop apps</a></li>
+<li><a href="../commands/claude-rust-package.html"><code>claude-rust/scripts/package.mjs</code> - make the Tauri variant's installers</a></li>
+<li><a href="../commands/claude-rust.html"><code>claude-rust</code> - build, test and start NEXUS Desktop (Rust and Tauri 2 variant)</a></li>
+<li><a href="../commands/claude-ui.html"><code>claude-ui</code> - build and test the shared NEXUS Desktop interface</a></li>
+<li><a href="../commands/desktop-sbom.html"><code>scripts/desktop-sbom.mjs</code> - SBOM for a NEXUS Desktop installer</a></li>
+<li><a href="../commands/desktop-scripts.html">Root desktop commands - <code>npm run desktop:test</code>, <code>make desktop</code> and the other desktop targets</a></li>
+<li><a href="../commands/docs-tests.html"><code>scripts/docs-tests.py</code> - run the five documentation tests directly</a></li>
+<li><a href="../commands/script-sweep.html"><code>scripts/script-sweep.py</code> - run every offline-safe script and check its exit code</a></li>
+<li><a href="../commands/external-signing.html"><code>external-signing.mjs</code> - check installers signed by SignPath</a></li>
+<li><a href="../commands/fido-signing-key.html"><code>claude-rust/scripts/fido-signing-key.py</code>: a signing key only your FIDO2 security key can unlock</a></li>
+<li><a href="../commands/gen-container-token.html"><code>scripts/gen-container-token.sh</code> — generate the container bearer token secret</a></li>
+<li><a href="../commands/history-test.html"><code>scripts/history_test.py</code> - record and check test runs in <code>HistoryTest/</code></a></li>
+<li><a href="../commands/nexus-cli.html">Command Reference: <code>nexus-cli</code></a></li>
+<li><a href="../commands/nexus-ir.html">Command Reference: <code>nexus-ir</code></a></li>
+<li><a href="../commands/nexus-proxy.html">Command Reference: <code>nexus-proxy</code></a></li>
+<li><a href="../commands/nexus-ternary.html">Command Reference: <code>nexus-ternary</code></a></li>
+<li><a href="../commands/p2p-runtime-parity-gate.html">Command Reference: <code>scripts/p2p-runtime-parity-gate.py</code> &amp; <code>nexus-ollama</code> Container Subcommands</a></li>
+<li><a href="../commands/unx-fetch-headers.html"><code>scripts/unx-fetch-headers.py</code> - header-only fixtures for the structural fingerprints</a></li>
+<li><a href="../commands/unx-plan-check.html"><code>scripts/unx-plan-check.py</code> - consistency check for the unified <code>.nxm</code> plan</a></li>
+<li><a href="../commands/verify-registry-attestations.html"><code>scripts/verify-registry-attestations.py</code> - cryptographic attestation &amp; policy gate for public registries</a></li>
+</ul>
+<h2 id="configuration-reference">Configuration reference</h2>
+<p>CI workflows, desktop configuration files, Tauri configuration, MCP servers and every environment variable.</p>
+<ul>
+<li><a href="../configuration/retrieval-settings.html">retrieval-settings.json (2026-11-30)</a></li>
+<li><a href="../configuration/direct-load-json.html">direct-load.json (2026-11-30)</a></li>
+<li><a href="../configuration/growth-limits.html">growth-limits.json (2026-11-30)</a></li>
+<li><a href="../configuration/ci-workflow.html"><code>.github/workflows/ci.yml</code> - continuous integration for the engine, NEXUS Desktop and the deprecated desktop apps</a></li>
+<li><a href="../configuration/claude-desktop-json.html"><code>claude-desktop.json</code>: NEXUS Desktop (redesign) settings</a></li>
+<li><a href="../configuration/growth-limits.html"><code>growth-limits.json</code>: growth caps policy</a></li>
+<li><a href="../configuration/passive-training.html"><code>passive-training.json</code>: passive training policy</a></li>
+<li><a href="../configuration/claude-desktop-workflow.html"><code>.github/workflows/claude-desktop.yml</code> - installer builds of the redesigned NEXUS Desktop</a></li>
+<li><a href="../configuration/claude-rust-tauri-conf.html"><code>tauri.conf.json</code>: claude-rust window and security settings</a></li>
+<li><a href="../configuration/environment-variables.html">Configuration Reference: Environment Variables</a></li>
+<li><a href="../configuration/mcp-servers.html">Configuration Reference: MCP Servers Allow-Lists &amp; Rate Limits</a></li>
+</ul>
+<h2 id="files--formats-reference">Files &amp; formats reference</h2>
+<p>Per-file references for the registry manifests, header fixtures, schemas, allowlists and signing configurations the build depends on.</p>
+<ul>
+<li><a href="../files/claude-desktop-allowlists.html">NEXUS Desktop (redesign): allow-lists and deny-lists</a></li>
+<li><a href="../files/claude-desktop-data-folder.html">NEXUS Desktop (redesign): the data folder</a></li>
+<li><a href="../files/claude-desktop-entitlements.html">macOS entitlements of NEXUS Desktop: <code>claude-rust/src-tauri/gateway.entitlements.plist</code></a></li>
+<li><a href="../files/claude-rust-capabilities.html">claude-rust window capability (<code>capabilities/main.json</code>)</a></li>
+<li><a href="../files/credits-and-citations.html">Credits, notices and citations (<code>CREDITS.md</code>, <code>NOTICE</code>, <code>third_party/</code>, <code>CITATION.cff</code>)</a></li>
+<li><a href="../files/gitattributes.html">Line-ending rules (<code>.gitattributes</code>)</a></li>
+<li><a href="../files/gitleaks-ignore.html">Secret-scan ignore list (<code>.gitleaksignore</code>)</a></li>
+<li><a href="../files/nxu-format.html"><code>.nxu</code> update file format (v1)</a></li>
+<li><a href="../files/nxz-format.html"><code>.nxz</code> compressed update format (v1)</a></li>
+<li><a href="../files/nexus-ir-manifest.html">Supporting File Specification: <code>.nexus-ir</code> Manifest Schema</a></li>
+<li><a href="../files/registry-manifest.html">Public Registry Attestation Manifest (<code>registry/REGISTRY_MANIFEST.json</code>)</a></li>
+<li><a href="../files/signpath-artifact-configuration.html">SignPath artifact configuration (<code>claude-rust/signpath/artifact-configuration.xml</code>)</a></li>
+<li><a href="../files/sqlite-schema.html">Supporting File Specification: SQLite State Schema (<code>nexus_state.db</code>)</a></li>
+<li><a href="../files/tool-card-schema.html">Supporting File Specification: ToolCard Schema</a></li>
+<li><a href="../files/unx-header-fixtures.html"><code>tests/fixtures/unx-headers/</code> - real-file header fixtures (<code>UNX-DET-03</code>)</a></li>
+<li><a href="../files/unx-registries-and-corpora.html"><code>registry/unx-*.json</code> — pinned Hugging Face tasks, public digest corpus, and golden container expectations (<code>UNX-P0</code>)</a></li>
+<li><a href="../files/unx-taxonomy-and-format-registries.html"><code>registry/unx-*.json</code> &amp; <code>registry/schemas/*.schema.json</code> — UNX Taxonomy, Format, Licence, and Schema Registries (<code>UNX-DOC-03</code>, <code>UNX-DOC-09</code>, <code>UNX-TAX-03</code>)</a></li>
+</ul>
+<h2 id="release--signing">Release &amp; signing</h2>
+<p>The SignPath application signing setup and the release process README.</p>
+<ul>
+<li><a href="../release/readme.html">Release Evidence</a></li>
+<li><a href="../release/signpath-application.html">SignPath Foundation application: draft and checklist</a></li>
+</ul>
+<h2 id="user-guide">User guide</h2>
+<p>Getting started, using NEXUS from chat clients, and the deployment/security walkthrough.</p>
+<ul>
+<li><a href="../user-guide/deployment-and-security.html">Deployment and Security Guide</a></li>
+<li><a href="../user-guide/getting-started.html">Getting Started with NEXUS Engine</a></li>
+<li><a href="../user-guide/using-with-clients.html">Using NEXUS Engine with Popular Clients</a></li>
+</ul>
+<h2 id="architecture--porting-plans">Architecture &amp; porting plans</h2>
+<p>The desktop redesign plan this roadmap implements, plus the P2P-AI porting/orchestration and universal sandbox &amp; flows plans.</p>
+<ul>
+<li><a href="../architecture/claude-desktop-redesign-plan.html">NEXUS Desktop redesign plan: <code>claude-electron/</code> and <code>claude-rust/</code></a></li>
+<li><a href="../architecture/p2p-ai-porting-and-orchestration-plan.html">P2P-AI Porting, Bundling &amp; Unified Desktop Orchestration Plan</a></li>
+<li><a href="../architecture/p2p-ai-universal-sandbox-and-flows.html">NEXUS Engine and the P2P-AI universal sandbox, per-OS copies and flow files</a></li>
+<li><a href="../architecture/network-training-design.html">Passive training and opt-in public network training: design and threat model</a></li>
+<li><a href="../architecture/rubiks-cube-runtime/01-rubiks-cube-execution-architecture.html">Rubik's Cube runtime spec (owner): execution architecture</a></li>
+<li><a href="../architecture/rubiks-cube-runtime/rubik-s-cube-execution-architecture-tensor-slicing-theory.html">Rubik's Cube runtime spec (owner): execution architecture, long form</a></li>
+<li><a href="../architecture/rubiks-cube-runtime/02-nexus-engine-integration-blueprint.html">Rubik's Cube runtime spec (owner): integration blueprint</a></li>
+<li><a href="../architecture/rubiks-cube-runtime/nexus-engine-integration-blueprint-core-algorithms.html">Rubik's Cube runtime spec (owner): integration blueprint, long form</a></li>
+<li><a href="../architecture/rubiks-cube-runtime/03-evolutionary-roadmap-and-topologies.html">Rubik's Cube runtime spec (owner): evolutionary roadmap</a></li>
+<li><a href="../architecture/rubiks-cube-runtime/evolutionary-roadmap-advanced-cube-topologies.html">Rubik's Cube runtime spec (owner): evolutionary roadmap, long form</a></li>
+<li><a href="../architecture/rubiks-cube-runtime/nexus-neuro-synaptic-omnimodal-runtime-nxn-format-specification.html">Rubik's Cube runtime spec (owner): Neuro-Synaptic runtime and <code>.nxn</code> container</a></li>
+<li><a href="../architecture/rubiks-cube-runtime/omnimodal-generative-efferent-cortex-continuous-synthesis-specification.html">Rubik's Cube runtime spec (owner): Omnimodal Generative Efferent Cortex (OGEC)</a></li>
+</ul>
+<h2 id="research-reports--notebooks">Research reports &amp; notebooks</h2>
+<p>The 2026-11-20..21 audit, remediation and GPU/format review reports, and the N10 feasibility notebook. Findings feed the universal-NXM pages; each report is a dated snapshot.</p>
+<ul>
+<li><a href="../research/selective-retrieval-plan.html">Research plan: smarter selective retrieval for sliced sweeps (2026-11-30)</a></li>
+<li><a href="../qa/unx-tagger-accuracy.html">Tagger accuracy on the pinned corpus: static cross-check report of <code>UNX-QA-02</code> (2026-11-26)</a></li>
+<li><a href="../qa/real-run/w2-formats.html">Real-run results W2: format detection, conversion round trips, TQ bridge, sandbox, fuzz (2026-11-28)</a></li>
+<li><a href="../qa/real-run/w1-runtime.html">Real-run results W1: runtime with real models, parity with transformers, findings and not-run list (2026-11-28)</a></li>
+<li><a href="../features/serving-runtime.html">Serving runtime: paged KV cache, stepwise sessions, speculative decoding, row-sharded matvec</a></li>
+<li><a href="../qa/real-run/w3-merge.html">Real-run results W3: merge, fuse, quantize and training tests with findings (2026-11-28)</a></li>
+<li><a href="../qa/real-run/w4-middleware.html">Real-run results W4: proxy, MCP gateway, CLI, P2P and benchmarks (2026-11-28)</a></li>
+<li><a href="../qa/real-run/w5-production.html">Real-run results W5: production, media safeguards and Fourth Mode profiles with findings (2026-11-28)</a></li>
+<li><a href="../qa/real-run/w6-desktop.html">Real-run results W6: desktop apps, tab tour and safeguard friction (2026-11-28)</a></li>
+<li><a href="../qa/real-run/w6-desktop-chat.html">Real-run results W6: desktop chat with a real model (2026-11-28)</a></li>
+<li><a href="../commands/real-run-production-tests.html">Real-run production tests: commands and arguments (2026-11-28)</a></li>
+<li><a href="../qa/real-run/w7-windows.html">Real-run results W7: Windows installers, hardware, isolation measurement and findings (2026-11-28)</a></li>
+<li><a href="../commands/win-real-run.html">Windows real-run test commands in scripts/win (2026-11-28)</a></li>
+<li><a href="../qa/real-run/w8-600b.html">Real-run results W8: 600B-class .nxm, sliced loading and fusing (2026-11-29)</a></li>
+<li><a href="../commands/nexus-ollama-big-model.html">slice-plan, slice-run, slice-fuse and --root commands (2026-11-29)</a></li>
+<li><a href="../commands/sweep.html">nexus-runtime sweep (2026-11-30)</a></li>
+<li><a href="../commands/retrieval-defaults.html">nexus-runtime retrieval-defaults (2026-11-30)</a></li>
+<li><a href="../commands/retrieval-settings.html">nexus-runtime retrieval-settings (2026-11-30)</a></li>
+<li><a href="../commands/growth-limits.html">nexus-runtime growth-limits (2026-11-30)</a></li>
+<li><a href="../commands/voice-clone-worker.html">Voice-cloning worker scripts: conversion and worker (2026-11-29)</a></li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261120-comprehensive-remediation-plan.md" rel="noopener noreferrer" class="src-link">Comprehensive remediation plan and further source review</a></li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261120-deep-source-followup.md" rel="noopener noreferrer" class="src-link">Deep source follow-up: additional reliability, privacy and compatibility findings</a></li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261120-full-log-gpu-format-review.md" rel="noopener noreferrer" class="src-link">Full validation, failure, GPU and model-format review</a></li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261120-gpu-timing-source-addendum.md" rel="noopener noreferrer" class="src-link">GPU eligibility and timing evidence addendum</a></li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261120-remediation-brainstorm-and-build-plan.md" rel="noopener noreferrer" class="src-link">Nexus remediation brainstorm and next-build plan</a></li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261120-tool-path-evidence-addendum.md" rel="noopener noreferrer" class="src-link">Validation addendum: tool execution, persistence and evidence gaps</a></li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261120-validation-audit.md" rel="noopener noreferrer" class="src-link">Validation and source audit: 20261120-154538</a></li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261121-050658-validation-followup.md" rel="noopener noreferrer" class="src-link">Windows validation follow-up: 20261121-050658</a></li>
+<li><a href="../research/n10-feasibility-notebook.html">N10 / M10 Living Feasibility Notebook: Large-Model Interactive Inference on Modest Hardware</a></li>
+<li><a href="../research/ggml-ternary-bridge-study.html">Study: the lossless GGML-ternary to Nexus-ternary bridge (<code>UNX-FMT-13</code>)</a></li>
+<li><a href="../research/lowbit-dit-study.html">Study: low-bit quantisation of diffusion transformer blocks (<code>UNX-RSH-02</code>)</a></li>
+<li><a href="../research/lowbit-asr-study.html">Study: low-bit quantisation of a speech recogniser (<code>UNX-RSH-03</code>)</a></li>
+<li><a href="../research/lowbit-ffn-tiling-study.html">Study: cell tiling and sliced execution on feed-forward blocks (<code>UNX-RSH-04</code>)</a></li>
+<li><a href="../research/lowbit-outside-engine-comparison.html">Study: comparison with an outside low-bit engine (<code>UNX-RSH-05</code>)</a></li>
+<li><a href="../research/qat-ternary-study.html">Study: QAT and distillation into the Nexus ternary layout (<code>UNX-RSH-09</code>)</a></li>
+<li><a href="../research/go-no-go-by-component-kind.html">Go or no-go report per component kind (<code>UNX-RSH-07</code>)</a></li>
+</ul>
+<h2 id="universal-nxm-roadmap-this-roadmaps-backbone">Universal NXM roadmap (this roadmap's backbone)</h2>
+<p>The ten-page universal model format roadmap with its README, the UNX-CON-13 container addendum, the independent review pages and the review data register. Task ids <code>UNX-*</code> used across the repository are defined here.</p>
+<ul>
+<li><a href="nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM: unified model conversion roadmap</a></li>
+<li><a href="sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO (SWP-*)</a></li>
+<li><a href="native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan (<code>NRT-1</code>..<code>NRT-8</code>)</a></li>
+<li><a href="rubiks-cube-runtime-plan.html">Rubik's Cube runtime: per-architecture plan, goals and tasks (<code>RCR-1</code>..<code>RCR-15</code>)</a></li>
+<li><a href="neuro-synaptic-plan.html">Neuro-Synaptic runtime and <code>.nxn</code> container: applicability per architecture and format, goals and tasks (<code>NNS-0</code>..<code>NNS-13</code>)</a></li>
+<li><a href="omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex: mechanisms in engineering terms, claims to measure, applicability, goals and tasks (<code>OGEC-0</code>..<code>OGEC-14</code>)</a></li>
+<li><a href="native-format-loading-plan.html">Native loading of other model formats: plan and coverage matrix (<code>NFL-1</code>..<code>NFL-8</code>)</a></li>
+<li><a href="mid-prompt-injection-plan.html">Mid-prompt injection on every runtime: per-runtime matrix, goals and tasks (<code>MPI-0</code>..<code>MPI-12</code>)</a></li>
+<li><a href="peer-swarm-plan.html">Automatic peering and model slice swarms: NEXUS-owned STUN and transport, goals and tasks (<code>SWM-0</code>..<code>SWM-19</code>)</a></li>
+<li><a href="../features/peer-swarm.html">Peer swarms: what is built (feature page)</a></li>
+<li><a href="../files/nexus-stun-servers.html">NEXUS STUN server list</a></li>
+<li><a href="../commands/swarm.html">swarm command (2026-12-01)</a></li>
+<li><a href="../configuration/swarm-json.html">swarm.json configuration (2026-12-01)</a></li>
+<li><a href="network-training-roadmap.html">Passive and network training roadmap (NT)</a></li>
+<li><a href="verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li>
+<li><a href="desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals (<code>UIP-01</code>..<code>UIP-12</code>)</a></li>
+<li><a href="universal-nxm/readme.html">Unified multi-modal <code>.nxm</code>: plan, taxonomy and reference catalog</a></li>
+<li><a href="universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li>
+<li><a href="universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li>
+<li><a href="universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li>
+<li><a href="universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li>
+<li><a href="universal-nxm/05-composite-nxm-container.html">05. The composite <code>.nxm</code>: many models in one container</a></li>
+<li><a href="universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li>
+<li><a href="universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li>
+<li><a href="universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li>
+<li><a href="universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li>
+<li><a href="universal-nxm/09-unx-con-13.html">UNX-CON-13 — Compile a real text model into the native <code>.nxm</code> v2 segments</a></li>
+<li><a href="universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/universal-nxm/review/2026-11-24-independent-review.md" rel="noopener noreferrer" class="src-link">Independent review of the unified <code>.nxm</code> plan (2026-11-24)</a></li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/universal-nxm/review/2026-11-24-doc08-sources.md" rel="noopener noreferrer" class="src-link">Sources read for the second software pass (<code>UNX-DOC-08</code>)</a></li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/universal-nxm/review/data/README.md" rel="noopener noreferrer" class="src-link">Raw research records for the unified <code>.nxm</code> plan</a></li>
+</ul>
+<h2 id="live-specifications">Live specifications</h2>
+<p>The current architecture/handoff specs (the successors of the superseded root specs), the NEXUS format spec, the tag-record spec, the UNX model-production spec, the composite container v2.1 spec and the backend protocol &amp; isolation spec.</p>
+<ul>
+<li><a href="../specs/00-nexus-master-context-and-handoff-guide.html"><strong>NEXUS Engine: Master Context &amp; AI Handoff Guide</strong></a></li>
+<li><a href="../specs/01-nexus-architecture-and-tech-stack-spec.html"><strong>NEXUS Engine: Technical Architecture &amp; Multi-OS Tech Stack Specification</strong></a></li>
+<li><a href="../specs/02-nexus-roadmap-and-task-backlog.html"><strong>NEXUS Engine: Master Roadmap &amp; Actionable Task Backlog</strong></a></li>
+<li><a href="../specs/nexus-format.html"><code>.nexus</code> v1 Binary Model Container Specification</a></li>
+<li><a href="../specs/unx-backend-protocol-and-isolation.html">UNX Isolated Backend Protocol &amp; Platform Isolation Spike (<code>UNX-RUN-01</code>, <code>UNX-RUN-21</code>, <code>UNX-SEC-01</code>)</a></li>
+<li><a href="../specs/unx-composite-container-v2-1.html">UNX Composite <code>.nxm</code> v2.1 Container Specification (<code>UNX-CON-01</code>, <code>UNX-CON-16</code>, <code>UNX-SEC-01</code>)</a></li>
+<li><a href="../specs/unx-model-production.html">UNX Model Production, Canonical Dataset &amp; Modification Record Specification (<code>UNX-DOC-11</code>, <code>UNX-CON-17</code>, <code>UNX-SEC-01</code>)</a></li>
+<li><a href="../specs/unx-tag-record.html">UNX Tag Record &amp; Taxonomy Versioning Specification (<code>UNX-DOC-02</code>, <code>UNX-TAX-07</code>, <code>UNX-SEC-01</code>)</a></li>
+</ul>
+<h2 id="track-2-frontier-research">Track 2 frontier research</h2>
+<p>The fourth-mode capability encyclopedia and checklist, the universal-model and weight-compiler research, and the frontier brainstorms (anti-degradation, brain/continuous learning, evidence mode, intent-to-outcome, native model, relational reasoning, desktop studio next-gen). These pages are research input: shipped slices are called out in the parity map, not assumed here.</p>
+<ul>
+<li><a href="../track2/fourth-mode-implementation-checklist.html">Fourth Model Mode (<code>nexus-evidence</code> / <code>.nxm</code> v2): 16,860-Capability Master Implementation Checklist</a></li>
+<li><a href="../track2/readme.html">Track 2 — 1.58-Bit Ternary Model Pipeline</a></li>
+<li><a href="../track2/agent-capability-roadmap.html">Nexus capable model package and agent: architecture, research and roadmap</a></li>
+<li><a href="../track2/desktop-studio-nextgen-capabilities-brainstorm.html">NexusEngineLLM Desktop Application: Next-Gen Display Capabilities, Built-In Dual-Mode Wiki, Tutorials &amp; Embedded Developer API Studio</a></li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md" rel="noopener noreferrer" class="src-link">Fourth Model Mode &amp; Next-Gen Framework: The 16,860-Capability Architecture Encyclopedia (<code>CAP-001</code> to <code>CAP-16860</code>)</a></li>
+<li><a href="../track2/fourth-mode-and-nextgen-format-brainstorm.html">Fourth Model Mode &amp; Next-Generation Container Format: Deep Architecture Brainstorm</a></li>
+<li><a href="../track2/fourth-mode-safeguards-architecture.html">Fourth Model Mode: Configurable Domain Safeguards, Self-Describing Policy Schema &amp; Toggleable Context Architecture</a></li>
+<li><a href="../track2/nexus-anti-degradation-and-repair.html">Nexus Evidence: anti-degradation, failure memory and controlled repair</a></li>
+<li><a href="../track2/nexus-brain-desktop-continuous-learning.html">The Nexus: brain-inspired execution, desktop agency and continuous learning</a></li>
+<li><a href="../track2/nexus-evidence-mode.html">Fourth package mode: Nexus Evidence — a proposed adaptive intelligence system</a></li>
+<li><a href="../track2/nexus-evidence-research-frontier.html">Nexus Evidence: research frontier and overlooked design opportunities</a></li>
+<li><a href="../track2/nexus-intent-to-outcome-frontier.html">Nexus fourth mode: from user intent to a verified outcome</a></li>
+<li><a href="../track2/nexus-native-frontier-architecture.html">Nexus-native frontier: a model that can track, adapt and stream</a></li>
+<li><a href="../track2/nexus-native-model-research.html">The Nexus: native model capability and unified execution research</a></li>
+<li><a href="../track2/nexus-relational-reasoning-frontier.html">Nexus fourth mode: relational reasoning and model-native working state</a></li>
+<li><a href="../track2/nexus-universal-model-architecture-umf-middleware-specification.html">Nexus Universal Model Architecture (<code>.umf</code>) &amp; Polyglot Runtime Specification</a></li>
+<li><a href="../track2/unified-nxm-format-consolidation-plan.html">Unified <code>.nxm</code> / <code>.nexus</code> Model Format Consolidation, Debugging &amp; Verification Plan</a></li>
+<li><a href="../track2/universal-model-design.html">Universal model package: design proposal and implementation plan</a></li>
+<li><a href="../track2/weight-compiler.html">Track 2 — Weight Compiler (<code>research/weight-compiler/compile_weights.py</code>)</a></li>
+</ul>
+<h2 id="components-tooling--infrastructure-registers">Components, tooling &amp; infrastructure registers</h2>
+<p>Per-area READMEs for the deprecated desktop shells, the format registry, the Windows script set, the site stub and the E2E test suite.</p>
+<ul>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/deprecated/README.md" rel="noopener noreferrer" class="src-link">Deprecated desktop apps</a></li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/deprecated/desktop-electron/README.md" rel="noopener noreferrer" class="src-link"><code>deprecated/desktop-electron</code> — NEXUS Command Center (Electron)</a></li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/deprecated/desktop-rust/README.md" rel="noopener noreferrer" class="src-link"><code>deprecated/desktop-rust</code> — Tauri 2 shell (Rust + React/TypeScript)</a></li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/deprecated/desktop-shells-README.md" rel="noopener noreferrer" class="src-link">Deprecated desktop shells overview</a></li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/deprecated/nexus-desktop/src-tauri/README.md" rel="noopener noreferrer" class="src-link">NexusEngineLLM Native Desktop Shell (Tauri v2 Scaffold)</a></li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/registry/README.md" rel="noopener noreferrer" class="src-link">NEXUS Public Registry (MCP Toolkits &amp; Community Quorums)</a></li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/scripts/windows/README.md" rel="noopener noreferrer" class="src-link">NEXUS Engine Windows 11 validation bundles</a></li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/site/README.md" rel="noopener noreferrer" class="src-link">NEXUS Engine — landing site</a></li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/tests/e2e/README.md" rel="noopener noreferrer" class="src-link">NEXUS Engine E2E Test Suite</a></li>
+</ul>
+<h2 id="how-this-index-is-kept-true">How this index is kept true</h2>
+<ul>
+<li><code>scripts/master-roadmap-check.py</code> (also wired into CI's docs job through <code>scripts/docs-tests.py</code>)
+fails when: a non-<code>HistoryTest/</code> Markdown file is not linked here; a link on this page does not
+resolve; a link here points into <code>HistoryTest/</code>; or a feature id <code>F-NN</code> appears that the ledger in
+<a href="../project/project-definition.html">PROJECT.md</a> does not register.</li>
+<li>New documents must be added to the matching section above in the same change that adds the file.</li>
+<li>Research pages are linked as research: a claim becomes &quot;shipped&quot; only when the parity map row and
+the ledger say so, with the code path named.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/MASTER-UNIFIED-ROADMAP.md"><code>docs/roadmap/MASTER-UNIFIED-ROADMAP.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/roadmap/nxllm-roadmap.html"><span>Previous</span>NEXUS Engine → NEXUSEngineLLM</a><a class="pager-next" href="../../reference/roadmap/neuro-synaptic-plan.html"><span>Next</span>Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#implementation-status-2026-11-26">Implementation status (2026-11-26)</a></li><li class="toc-l2"><a href="#feature-plan-streams-2026-12-01">Feature-plan streams (2026-12-01)</a></li><li class="toc-l2"><a href="#engineering-register-repository-root">Engineering register (repository root)</a></li><li class="toc-l2"><a href="#superseded-root-specs-history-not-claims">Superseded root specs (history, not claims)</a></li><li class="toc-l2"><a href="#documentation-handbook">Documentation handbook</a></li><li class="toc-l2"><a href="#feature-guides">Feature guides</a></li><li class="toc-l2"><a href="#command-reference">Command reference</a></li><li class="toc-l2"><a href="#configuration-reference">Configuration reference</a></li><li class="toc-l2"><a href="#files--formats-reference">Files &amp; formats reference</a></li><li class="toc-l2"><a href="#release--signing">Release &amp; signing</a></li><li class="toc-l2"><a href="#user-guide">User guide</a></li><li class="toc-l2"><a href="#architecture--porting-plans">Architecture &amp; porting plans</a></li><li class="toc-l2"><a href="#research-reports--notebooks">Research reports &amp; notebooks</a></li><li class="toc-l2"><a href="#universal-nxm-roadmap-this-roadmaps-backbone">Universal NXM roadmap (this roadmap's backbone)</a></li><li class="toc-l2"><a href="#live-specifications">Live specifications</a></li><li class="toc-l2"><a href="#track-2-frontier-research">Track 2 frontier research</a></li><li class="toc-l2"><a href="#components-tooling--infrastructure-registers">Components, tooling &amp; infrastructure registers</a></li><li class="toc-l2"><a href="#how-this-index-is-kept-true">How this index is kept true</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rubik's Cube runtime: layer-slice lattice (RCR-1) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Rubik&#39;s Cube runtime: layer-slice lattice (RCR-1)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">56</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html" aria-current="page">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Rubik's Cube runtime: layer-slice lattice (RCR-1)</span></p>
+<article class="content prose">
+<h1 id="rubiks-cube-runtime-layer-slice-lattice-rcr-1">Rubik's Cube runtime: layer-slice lattice (RCR-1)</h1>
+<p><em>Added 2026-11-30. Code: <code>crates/nexus-runtime/src/cube.rs</code>, <code>engine.rs</code> (<code>forward_token_layers</code>,
+<code>forward_batch_layers</code>, <code>forward_batch_head</code>). Plan and later tasks:
+<a href="../roadmap/rubiks-cube-runtime-plan.html"><code>roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md</code></a>. Owner's specs:
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/docs/architecture/rubiks-cube-runtime" rel="noopener noreferrer" class="src-link"><code>architecture/rubiks-cube-runtime/</code></a>.</em></p>
+<h2 id="1-overview">1. Overview</h2>
+<p>The Rubik's Cube runtime treats a loaded model as a stationary lattice of weight slices and rotates sessions
+through it, instead of running one prompt through the whole model at a time. RCR-1 builds the first axis, depth:</p>
+<ul>
+<li>a loaded model's layers are cut into contiguous <strong>layer slices</strong> over the one memory-mapped weight file;</li>
+<li>a batch of tokens (a <strong>tile</strong>) carries its residual stream from slice to slice;</li>
+<li>tiles of different sessions can sit at different slices at the same time, and the result is bit-identical to
+the ordinary whole forward pass.</li>
+</ul>
+<p>This is the primitive the cube scheduler (RCR-2), mid-prompt injection (RCR-4), slice-swept serving of models
+larger than RAM (RCR-7) and cube folding (RCR-8) build on. On its own it adds no speed: it makes the forward pass
+interruptible at slice boundaries without changing its arithmetic.</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/ade892e4d46f56a3-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/ade892e4d46f56a3-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/ade892e4d46f56a3-light.svg" title="Open the diagram at full size"><img src="../../diagrams/ade892e4d46f56a3-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<ul>
+<li><code>plan_layer_slices(engine, n)</code> cuts <code>0..L</code> into <code>n</code> contiguous ranges with about equal weight bytes, from the
+manifest's tensor sizes (no weight is read). Each <code>LayerSlice</code> has <code>index</code>, <code>layer_start</code>, <code>layer_end</code>,
+<code>weight_bytes</code>.</li>
+<li><code>NexusEngine::cube_begin(states, items)</code> checks the batch exactly like <code>forward_batch</code> and builds every item's
+residual with <code>token_embedding</code> (including Gemma's embedding scale).</li>
+<li><code>NexusEngine::cube_advance(states, tile, slice)</code> runs the tile through one slice. Models on the batched path
+(plain Llama-style layers) use <code>forward_batch_layers</code>, which reads each weight once for all items. Other models
+(MoE, MLA, Mamba, hybrid, Gemma / Phi variants) run each item through <code>forward_token_layers</code> in item order.
+Both are the same code the whole pass uses: <code>forward_token</code> is now embedding + <code>forward_token_layers(0..L)</code> +
+head, and <code>forward_batch</code> is embedding + <code>forward_batch_layers(0..L)</code> + <code>forward_batch_head</code>.</li>
+<li><code>NexusEngine::cube_finish(states, tile)</code> applies the output norm and LM head for items with <code>want_logits</code> and
+counts processed tokens.</li>
+</ul>
+<p>Why cutting is exact: each layer reads only the residual and its own per-layer state (that layer's KV cache or SSM
+state). Running layers <code>0..a</code> then <code>a..L</code> performs the same operations on the same values in the same order.</p>
+<h3 id="cube-scheduler-rcr-2-part-1">Cube scheduler (RCR-2, part 1)</h3>
+<p><code>cube_sched.rs</code> holds <code>CubeScheduler</code>, a pure state machine (no model access) that says on every tick which
+sessions run which slice. Sessions at the same slice form one tile, so the slice's weights are read once for all.</p>
+<ul>
+<li><code>CubeMode::Ring</code> (mode A): sessions enter only at a cycle boundary (every <code>slices</code> ticks); fixed cohort, predictable latency.</li>
+<li><code>CubeMode::WorkStealing</code> (mode B): a slot freed by a finished or yielded session goes to the next waiting session on the next tick.</li>
+<li><code>submit</code>, <code>tick</code> (returns <code>SliceWork { slice, sessions, completes }</code>), <code>report(id, Continue | Yield | Finished)</code>, <code>resume</code>, <code>cancel</code>, <code>stats</code>.</li>
+<li><code>CubeConfig</code>: <code>slices</code>, <code>max_sessions</code> (the number of virtual models), <code>max_queued</code>, <code>max_per_slice</code>, <code>mode</code>; all validated.</li>
+</ul>
+<p>It is not wired into the HTTP server yet (RCR-2 part 2, behind <code>NEXUS_CUBE_SLICES</code>, default off).</p>
+<h3 id="mid-prompt-injection-rcr-4-safe-mutation-windows">Mid-prompt injection (RCR-4, Safe Mutation Windows)</h3>
+<p>A running <code>GenSession</code> takes new context between two decode steps, without a restart and without touching other
+sessions:</p>
+<ul>
+<li><code>inject_tokens(&amp;[u32])</code>: raw ids (agents, tool results already tokenized).</li>
+<li><code>inject_text(&amp;str)</code>: ordinary text; markup is NOT turned into control tokens.</li>
+<li><code>inject_user_turn(&amp;str)</code>: closes the assistant turn, adds a user message, opens a new assistant turn, with the
+model's own markers (ChatML and Llama 3 templates today; others return an error and can use raw tokens).</li>
+<li><code>pending_injection()</code>, <code>injected_tokens()</code>; mailbox cap <code>MAX_INJECT_TOKENS</code> (4096).</li>
+</ul>
+<p>At the next <code>begin_step</code> the queued tokens run as a delta prefill at positions <code>cursor..cursor+k</code> (RoPE and KV
+continue; nothing is recomputed); the next token is sampled from the logits after the last injected token. The
+result equals a session whose prompt already held those tokens (tested on dense, Mamba and hybrid models).</p>
+<div class="code" data-lang="rust" data-title="rust"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">s.<span class="hljs-title function_ invoke__">inject_user_turn</span>(<span class="hljs-string">&quot;Stop counting now. Reply with only the word DONE.&quot;</span>)?;
+s.<span class="hljs-title function_ invoke__">step</span>(&amp;<span class="hljs-keyword">mut</span> on_token)?; <span class="hljs-comment">// continues with the new instruction</span></code></pre></div>
+<p>Real run: Qwen 2.5 0.5B counting to 40 answered &quot;DONE&quot; after the injection (<code>examples/cube_inject_demo.rs</code>).</p>
+<p><strong>Batched serving (RCR-4 part 2).</strong> A request served by the continuous-batching scheduler can be injected into
+from another thread:</p>
+<div class="code" data-lang="rust" data-title="rust"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">let</span> <span class="hljs-variable">req</span> = engine.<span class="hljs-title function_ invoke__">submit_batched</span>(prompt_ids, &amp;params)?; <span class="hljs-comment">// batching must be enabled</span>
+<span class="hljs-keyword">let</span> <span class="hljs-variable">inj</span> = req.<span class="hljs-title function_ invoke__">injector</span>();                                <span class="hljs-comment">// cloneable, Send</span>
+inj.<span class="hljs-title function_ invoke__">inject</span>(&amp;ids)?;                                       <span class="hljs-comment">// applied at the request&#x27;s next step boundary</span>
+<span class="hljs-keyword">let</span> <span class="hljs-variable">result</span> = req.<span class="hljs-title function_ invoke__">wait</span>(|tok, piece| <span class="hljs-literal">true</span>)?;
+<span class="hljs-keyword">let</span> <span class="hljs-variable">points</span> = inj.<span class="hljs-title function_ invoke__">applied_at</span>();                           <span class="hljs-comment">// emitted-token counts where injections entered</span></code></pre></div>
+<p>The scheduler drains each request's mailbox just before that request's decode step, charges the injected tokens
+to the shared paged-KV budget, and logs <code>(emitted count, ids)</code>. If the request is later preempted and recomputed,
+the log is replayed at the same emitted counts, so the output does not change. An injection that does not fit
+the KV pool this tick stays queued for a later boundary. Counters <code>injected</code> and <code>injections_replayed</code> appear in
+the batching stats.</p>
+<p><strong>Cancel (barge-in).</strong> <code>RunningRequest::cancel()</code>, or a cloneable <code>Canceller</code> from <code>RunningRequest::canceller()</code> used
+on another thread while <code>wait</code> blocks, ends the request at its next step boundary, before any more prefill or decode,
+with finish reason <code>&quot;cancelled&quot;</code>; <code>wait</code> returns the tokens produced so far. <code>GenSession::cancel()</code> does the same
+for a stepwise session. The serial <code>generate_chat_injectable</code> path does not take a canceller yet.</p>
+<p><strong>Over HTTP (RCR-4 part 3).</strong> A streamed chat opts in with <code>&quot;nexus_inject&quot;: true</code>:</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -N http://127.0.0.1:11434/v1/chat/completions -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> -d <span class="hljs-string">&#x27;{
+  &quot;model&quot;: &quot;qwen2.5-0.5b&quot;, &quot;stream&quot;: true, &quot;nexus_inject&quot;: true,
+  &quot;messages&quot;: [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;Count from 1 to 40.&quot;}]}&#x27;</span>
+<span class="hljs-comment"># first frame: {..., &quot;nexus_session&quot;: &quot;&lt;32 hex&gt;&quot;, &quot;nexus_inject_url&quot;: &quot;/v1/nexus/sessions/&lt;id&gt;/inject&quot;}</span>
+
+curl http://127.0.0.1:11434/v1/nexus/sessions/&lt;<span class="hljs-built_in">id</span>&gt;/inject -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;content&quot;: &quot;Stop counting. Reply with DONE.&quot;}&#x27;</span>
+<span class="hljs-comment"># 202 {&quot;queued_tokens&quot;: 21}</span></code></pre></div>
+<ul>
+<li>Body: <code>content</code> (1..=32768 bytes, required) and <code>as</code>: <code>&quot;user_turn&quot;</code> (default; closes the assistant turn and adds
+a user message with the model's own markers, ChatML and Llama 3 today) or <code>&quot;text&quot;</code> (plain text in the current
+turn). Other fields are refused.</li>
+<li>The final frame carries <code>nexus_injections_applied</code>: the emitted-token counts where injections entered. An
+injection accepted just as the answer ended is not listed.</li>
+<li>Responses: <code>202</code> queued; <code>400</code> bad body, content gate refusal, or a template without user-turn markers; <code>404</code>
+for unknown, malformed or ended ids (all alike).</li>
+<li><code>nexus_inject</code> is refused without <code>&quot;stream&quot;: true</code>, with images, or with active tools.</li>
+<li>Works with batching on or off (<code>NexusEngine::generate_chat_injectable</code>); both paths give the same output for the
+same injection points.</li>
+</ul>
+<h3 id="rollback-checkpoints-and-branches-rcr-6">Rollback checkpoints and branches (RCR-6)</h3>
+<p>A running <code>GenSession</code> can save its exact point and return to it, or split into two independent branches:</p>
+<div class="code" data-lang="rust" data-title="rust"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">let</span> <span class="hljs-variable">cp</span> = session.<span class="hljs-title function_ invoke__">checkpoint</span>();          <span class="hljs-comment">// cheap: KV pages shared copy-on-write, SSM state copied</span>
+session.<span class="hljs-title function_ invoke__">inject_tokens</span>(&amp;ids)?;           <span class="hljs-comment">// try something</span>
+session.<span class="hljs-title function_ invoke__">step</span>(&amp;<span class="hljs-keyword">mut</span> cb)?;
+session.<span class="hljs-title function_ invoke__">rollback</span>(cp)?;                  <span class="hljs-comment">// continue exactly as if the injection never happened</span>
+<span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">branch</span> = session.<span class="hljs-title function_ invoke__">fork</span>();        <span class="hljs-comment">// a second session from this point; the original is unaffected</span></code></pre></div>
+<ul>
+<li>After <code>rollback</code> the session produces exactly the tokens it would have produced from the checkpoint (KV caches,
+SSM states, sampler random state, stop and UTF-8 buffers, pending injections are all restored), for attention,
+MoE, Mamba and hybrid models.</li>
+<li>A checkpoint from another model's session is refused.</li>
+<li>Text already streamed to a client after the checkpoint cannot be recalled; the caller tells its client to drop
+it (<code>SessionCheckpoint::generated</code> gives the count at the checkpoint).</li>
+<li>Evidence: real models <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_105000Z_runtime-cube_95c6738/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_105000Z_runtime-cube_95c6738</code></a>; full suite <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_105504Z_runtime-cube_95c6738/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_105504Z_runtime-cube_95c6738</code></a> (1043 passed, 0 failed).</li>
+</ul>
+<h3 id="undo-an-injection-while-it-runs-rcr-6-follow-up">Undo an injection while it runs (RCR-6 follow-up)</h3>
+<p>A running request can take back its last injection. The session goes back to a checkpoint taken just before the
+injection and continues exactly as if it had never been sent.</p>
+<ul>
+<li>Engine: <code>Injector::request_undo()</code> returns <code>Dequeued</code> (the injection had not entered yet and was removed from
+the queue) or <code>Scheduled</code> (it is undone at the next step boundary). <code>Injector::undone_at()</code> lists the token
+counts the generation was rolled back to; a client drops what it received after that many tokens.
+<code>Injector::undo_refused()</code> counts undos that had nothing to take back.</li>
+<li>Serial path and batching scheduler both keep up to <code>MAX_UNDO_POINTS</code> (8) checkpoints per request, oldest
+dropped first. In the scheduler the undone KV rows go back to the shared pool. A request that was preempted
+(recomputed) since its injection has no checkpoint for it, so that undo is refused, not guessed.</li>
+<li>HTTP: <code>POST /v1/nexus/sessions/{id}/undo</code> with the stream's capability id answers <code>202 {&quot;undo&quot;: &quot;dequeued&quot; | &quot;scheduled&quot;}</code>. The first stream frame now also carries <code>nexus_undo_url</code>. On a rollback the stream sends a frame
+with <code>&quot;nexus_rollback&quot;: {&quot;tokens&quot;: n, &quot;keep_bytes&quot;: b, &quot;keep_chars&quot;: c}</code> before the regenerated text: keep the
+first <code>c</code> characters (<code>b</code> bytes) of the content received so far and append from there. The last frame lists
+<code>nexus_injections_undone</code> and <code>nexus_undo_refused</code>. Works on <code>/v1/chat/completions</code>, <code>/api/chat</code> and
+<code>/api/generate</code>; a tool-call turn is buffered, so it only reports the counts.</li>
+<li>The middleware proxy relays undo for native streams (<code>POST /api/nexus/sessions/{id}/undo</code>) and the desktop chat
+shows <strong>Undo added message</strong> (see <code>mid-prompt-injection.md</code>, 2026-12-01).</li>
+</ul>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -s -X POST http://127.0.0.1:11434/v1/nexus/sessions/<span class="hljs-variable">$SID</span>/undo
+<span class="hljs-comment"># {&quot;undo&quot;:&quot;scheduled&quot;}</span></code></pre></div>
+<h3 id="benchmarks-and-kv-telemetry-rcr-14">Benchmarks and KV telemetry (RCR-14)</h3>
+<p><code>/api/ps</code> (<code>batching</code>) now also reports <code>kv_pages_used</code>, <code>kv_pages_peak</code>, <code>kv_pages_total</code>, <code>kv_tokens_held</code>,
+<code>kv_fragmentation_permille</code> (last tick) and <code>kv_fragmentation_avg_permille</code> (average over busy ticks).
+<code>benchmarks/cube_bench_report.sh</code> measures the served path and the slice axis and names the fastest slice count;
+results are in the <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261201-rubiks-cube-benchmarks.md" rel="noopener noreferrer" class="src-link">report</a>.</p>
+<h3 id="desktop-sessions-tab-rcr-13-part-1">Desktop Sessions tab (RCR-13 part 1)</h3>
+<p>NEXUS Desktop has a <strong>Runtime &gt; Sessions</strong> tab. Every 2 seconds it reads <code>/api/ps</code> through the proxy and shows, per
+loaded model, one lane per scheduler slot (busy or free), the peak, finished, preempted and refused counts, injections,
+and a KV page meter with fragmentation. <code>/api/ps</code> (<code>batching</code>) now also has <code>running</code> and <code>max_running</code>; the live
+gauges (<code>running</code>, <code>kv_pages_used</code>, <code>kv_tokens_held</code>) return to 0 when the scheduler goes idle, while peaks and totals
+stay. Models served without batching (or by Ollama) show a note instead of lanes. The parser (<code>claude-ui/src/lib/sessions.ts</code>)
+accepts only finite non-negative numbers, caps the list at 64 rows and model names at 200 characters.</p>
+<h3 id="cube-folding-early-exit-drafts-rcr-8">Cube folding: early-exit drafts (RCR-8)</h3>
+<p>The model drafts its own next tokens with only its first layers and the shared LM head, then the full model checks
+them. Accepted drafts are kept, the first wrong one is replaced by the full model's token, so the output is the
+same as plain greedy decoding.</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">NEXUS_SPECULATIVE=early-exit NEXUS_SPEC_EXIT_LAYERS=22 NEXUS_SPEC_DRAFT=2 nexus-runtime serve ...</code></pre></div>
+<div class="code" data-lang="rust" data-title="rust"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">let</span> <span class="hljs-variable">spec</span> = SpecOptions::<span class="hljs-title function_ invoke__">early_exit</span>(<span class="hljs-number">22</span>, <span class="hljs-number">2</span>);   <span class="hljs-comment">// exit layer (0 = 3/4 depth), tokens drafted per step (max 16)</span></code></pre></div>
+<ul>
+<li>Used only for greedy decoding with repetition penalty 1 on models without SSM layers; other requests decode
+normally. An exit layer outside <code>1..layers</code> is refused.</li>
+<li>The draft's KV entries for layers below the exit are removed before verification, so the cache holds only
+full-model results.</li>
+<li>Measured (64 greedy tokens, 4 vCPU): output identical in all 18 runs. Acceptance at the deepest exit: Qwen 2.5
+0.5B 0.87 (exit 22/24), Gemma 2 2B 0.57 (24/26), Granite 3 MoE 0.42 (22/24); half-depth exits accept almost
+nothing. <strong>No speed gain yet</strong>: best case Qwen 10.56 vs 12.72 tok/s plain, because checking a draft here costs
+as much as plain steps. It stays off by default. Reusing the draft's lower layers in verification was analysed and would at best break even on these models, because only deep exits are accepted; a gain needs early-exit-trained models or a GPU (see the plan).</li>
+<li>Evidence: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_111818Z_runtime-cube_93bb610/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_111818Z_runtime-cube_93bb610</code></a>.</li>
+</ul>
+<h3 id="per-session-adapters-rcr-5">Per-session adapters (RCR-5)</h3>
+<p>Each session can run with its own LoRA adapter over the one loaded base model. Sessions with different adapters,
+or none, still share each batched pass over the base weights; only the small low-rank correction differs per item.</p>
+<div class="code" data-lang="rust" data-title="rust"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">let</span> <span class="hljs-variable">ad</span> = std::sync::Arc::<span class="hljs-title function_ invoke__">new</span>(LoraOverlay::<span class="hljs-title function_ invoke__">from_nxu</span>(&amp;bytes, &amp;base, &amp;policy)?); <span class="hljs-comment">// verified update</span>
+<span class="hljs-keyword">let</span> <span class="hljs-variable">s</span> = engine.<span class="hljs-title function_ invoke__">begin_session_with_adapter</span>(prompt_ids, &amp;params, SpecOptions::<span class="hljs-title function_ invoke__">off</span>(), ad.<span class="hljs-title function_ invoke__">clone</span>())?;
+<span class="hljs-keyword">let</span> <span class="hljs-variable">req</span> = engine.<span class="hljs-title function_ invoke__">submit_batched_with_adapter</span>(prompt_ids2, &amp;params, ad)?;   <span class="hljs-comment">// through the batching scheduler</span>
+state.<span class="hljs-title function_ invoke__">set_adapter</span>(<span class="hljs-title function_ invoke__">Some</span>(other));                                            <span class="hljs-comment">// raw states (cube tiles, forward_batch)</span></code></pre></div>
+<ul>
+<li>A session adapter replaces the engine-wide adapter (<code>set_adapter</code>) for that session only.</li>
+<li><code>linear</code>, the batched kernel (<code>linear_batch</code>), the gated down projection and the LM head add each item's own
+correction; DeepSeek MLA merges the session adapter into <code>kv_b_proj</code> once per adapter digest and caches the
+merge (RCR-5 part 3, own 1 GiB budget; adapters without a <code>.nxu</code> digest are merged per token, uncached).</li>
+<li>Sessions with an adapter neither read from nor write to the prompt prefix cache.</li>
+<li>The batching scheduler re-attaches the adapter when a preempted request is recomputed.</li>
+</ul>
+<p><strong>Per request over HTTP (RCR-5 part 2).</strong> Each loaded model keeps a small library of verified updates (at most 16
+adapters, 2 GiB of factors), keyed by the update digest (SHA-256 of the <code>.nxu</code>). A chat request names one:</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -H <span class="hljs-string">&quot;x-nexus-management-token: <span class="hljs-variable">$TOKEN</span>&quot;</span> http://127.0.0.1:11434/v1/nexus/adapters/library \
+  -d <span class="hljs-string">&#x27;{&quot;model&quot;: &quot;qwen2.5-0.5b&quot;, &quot;path&quot;: &quot;/abs/path/update.nxu&quot;}&#x27;</span>      <span class="hljs-comment"># or &quot;job_id&quot; of a finished lora-train job</span>
+<span class="hljs-comment"># {&quot;ok&quot;: true, &quot;update_id&quot;: &quot;&lt;64 hex&gt;&quot;, &quot;projections&quot;: 72, &quot;bytes&quot;: 1769472}</span>
+curl http://127.0.0.1:11434/v1/chat/completions -d <span class="hljs-string">&#x27;{&quot;model&quot;: &quot;qwen2.5-0.5b&quot;, &quot;nexus_adapter&quot;: &quot;&lt;64 hex&gt;&quot;,
+  &quot;messages&quot;: [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;hi&quot;}]}&#x27;</span></code></pre></div>
+<ul>
+<li><code>GET /v1/nexus/adapters/library</code> lists each loaded model's adapters with their sizes; <code>POST /v1/nexus/adapters/library/remove</code> <code>{model, update_id}</code> removes one (running requests finish with it). These three
+are management routes (token, same-origin).</li>
+<li>The Ollama-shaped <code>/api/chat</code> and <code>/api/generate</code> take the same <code>nexus_adapter</code> field, streamed or not
+(RCR-5 part 3): <code>{&quot;model&quot;: &quot;qwen2.5-0.5b&quot;, &quot;nexus_adapter&quot;: &quot;&lt;64 hex&gt;&quot;, &quot;messages&quot;: [...]}</code>. Run: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_104002Z_runtime-cube_480e787/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_104002Z_runtime-cube_480e787</code></a> (1035 passed, 0 failed).</li>
+<li>An unknown <code>nexus_adapter</code> is refused with 400, never ignored. Other requests on the model are unaffected; the
+engine-wide adapter (<code>POST /v1/nexus/adapters</code>) still works as before.</li>
+<li>Inside the runtime the choice travels as a scoped request adapter (<code>adapter_library::RequestAdapterGuard</code>) that
+every session constructor and the batching submit path read, so streaming, pictures and injection all honour it.</li>
+</ul>
+<h3 id="batched-path-breadth-rcr-3-part-1">Batched path breadth (RCR-3 part 1)</h3>
+<p><code>forward_batch</code> (batched serving, chunked prefill, cube tiles) now covers sparse MoE and the model variants:</p>
+<ul>
+<li><strong>MoE, expert-major.</strong> The router runs for the whole batch; items are grouped by the experts they chose and
+each chosen expert's weights are read once for its group. Each item's expert outputs are summed in its own
+routing order, so logits and counters equal the token path bit for bit.</li>
+<li><strong>Variants.</strong> Gemma 2/3/4 (post-norms, GeGLU, soft-caps, sliding windows, layer scale), Phi, Granite (embedding,
+attention, residual and logit scales) and biased MLPs run every step of the token path inside the batch.</li>
+<li><strong>Gate.</strong> With the activation gate or adaptive expert count on, the FFN of each item runs the token block, so
+gated results no longer depend on whether a token arrived in a batch (before, batched prefill ignored the gate).</li>
+</ul>
+<p><strong>Image blocks in slices (part 2).</strong> <code>embeddings_block_layers(hidden, start_pos, state, bidirectional, range)</code>
+runs an embedding block (an image's soft tokens) through one layer range, and <code>finish_embeddings_block</code> returns
+the logits after the last range. Consecutive ranges equal one <code>forward_embeddings_block</code>, causal or bidirectional,
+and leave the same state for the next token. Run: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_102740Z_runtime-cube_3eebedb/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_102740Z_runtime-cube_3eebedb</code></a> (1028 passed, 0 failed).</p>
+<div class="code" data-lang="rust" data-title="rust"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">hidden</span> = soft_tokens.<span class="hljs-title function_ invoke__">clone</span>();
+<span class="hljs-keyword">for</span> <span class="hljs-variable">s</span> <span class="hljs-keyword">in</span> &amp;<span class="hljs-title function_ invoke__">plan_layer_slices</span>(&amp;engine, <span class="hljs-number">4</span>)? {
+    engine.<span class="hljs-title function_ invoke__">embeddings_block_layers</span>(&amp;<span class="hljs-keyword">mut</span> hidden, pos, &amp;<span class="hljs-keyword">mut</span> state, <span class="hljs-literal">true</span>, s.layer_start..s.layer_end)?;
+}
+<span class="hljs-keyword">let</span> <span class="hljs-variable">logits</span> = engine.<span class="hljs-title function_ invoke__">finish_embeddings_block</span>(&amp;hidden, &amp;<span class="hljs-keyword">mut</span> state)?;</code></pre></div>
+<p>Real weights: Granite 3 MoE 1B, Gemma 2 2B and Qwen 2.5 0.5B give bit-identical logits batched and token by token.
+Granite 3 MoE on 4 vCPU, serial vs batched pass: 7.0 vs 12.6 tok/s at 4 sessions, 7.3 vs 22.0 at 16 (3.0x).
+Run: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_101200Z_runtime-cube_de9d944/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_101200Z_runtime-cube_de9d944</code></a>; full suite <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_101714Z_runtime-cube_de9d944/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_101714Z_runtime-cube_de9d944</code></a> (1017 passed, 0 failed).</p>
+<h3 id="measured-on-a-real-model-2026-11-30">Measured on a real model (2026-11-30)</h3>
+<p><code>examples/cube_bench.rs</code> decodes N sessions in three forms (each alone, one batched pass, sliced pipeline with one
+worker thread per slice) and prints tokens/s and a SHA-256 of the generated ids. On Qwen 2.5 0.5B q8_0 (4 vCPU)
+all forms gave the same ids; the batched pass was fastest (37.4 tok/s at 16 sessions, pipeline best 34.5, serial
+14.1). Full table: <a href="../roadmap/rubiks-cube-runtime-plan.html"><code>roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md</code></a> section 3a.</p>
+<p>Re-measured on the owner's 12-core PC (2026-12-01, Llama 3.2 1B q8_0): the batched pass stayed fastest at every
+session count (52.5 tok/s at 32 sessions against 35.0 for the best pipeline and 9.8 serial), with identical ids.
+Run: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_093359Z_runtime-cube_cb207cb/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_093359Z_runtime-cube_cb207cb</code></a>.</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cargo build --release -p nexus-runtime --example cube_bench
+./target/release/examples/cube_bench MODEL.nexus whole 8 16
+NEXUS_MATVEC_THREADS=2 ./target/release/examples/cube_bench MODEL.nexus pipeline 8 16 4
+benchmarks/cube_bench_matrix.sh MODEL.nexus</code></pre></div>
+<p>Arguments: model path, mode (<code>serial</code>, <code>whole</code>, <code>pipeline</code>), sessions 1..=64, tokens 1..=512, slices (pipeline,
+default 4). <code>NEXUS_MATVEC_THREADS</code> sets row-sharding threads per matvec.</p>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Out-of-range slice or forged <code>LayerSlice</code> reads past the layer table</td>
+<td>Range checked against the model before use; fixed error message</td>
+<td>CWE-125, CWE-20, NIST SI-10</td>
+</tr>
+<tr>
+<td>Batched MoE indexes outside the expert table or mixes items' outputs</td>
+<td>Router choices checked against the router's rows; per-expert tensors looked up by role (fail closed on a missing one); one residual and adapter slot per item checked; per-item sums kept in routing order</td>
+<td>CWE-129, CWE-125, CWE-20</td>
+</tr>
+<tr>
+<td>A safety-relevant setting (activation gate) silently ignored on batched prefill</td>
+<td>Gate on: each item runs the token FFN block, tested equal to the token path</td>
+<td>CWE-693</td>
+</tr>
+<tr>
+<td>A checkpoint grafted onto another model's session, or a branch writing into the original's KV</td>
+<td><code>rollback</code> refuses a checkpoint whose session belongs to another engine; KV pages are copy-on-write, so a fork or checkpoint never sees the other's later tokens</td>
+<td>CWE-664, CWE-200</td>
+</tr>
+<tr>
+<td>A slice applied twice or skipped corrupts a session's KV cache</td>
+<td><code>cube_advance</code> accepts only the slice that starts where the tile stopped; <code>cube_finish</code> refuses an unfinished tile</td>
+<td>CWE-664</td>
+</tr>
+<tr>
+<td>Bad ids, positions or state indices</td>
+<td>Same validation as <code>forward_batch</code> in <code>cube_begin</code>, before any weight read</td>
+<td>CWE-20, CWE-125</td>
+</tr>
+<tr>
+<td>Oversized requests</td>
+<td>Tile capped at <code>MAX_BATCH_ITEMS</code>, plan at <code>MAX_LAYER_SLICES</code> (1024) and at the layer count</td>
+<td>CWE-400, NIST SC-5</td>
+</tr>
+<tr>
+<td>Two writers on one session's state</td>
+<td>States are passed by <code>&amp;mut</code>; the borrow checker forbids concurrent writes; no <code>unsafe</code>, no raw pointers (the spec's <code>tensor_ptr</code> is a layer index into the verified mapping)</td>
+<td>CWE-362</td>
+</tr>
+<tr>
+<td>Scheduler loses or double-runs a session</td>
+<td>A session is in exactly one place; sessions crossing the last slice must be reported before the next tick; unknown or duplicate ids refused</td>
+<td>CWE-664, CWE-20</td>
+</tr>
+<tr>
+<td>Unbounded sessions or queue</td>
+<td><code>max_sessions</code>, <code>max_queued</code> (both at most 4096) and <code>max_per_slice</code> caps; full queue refuses (back-pressure)</td>
+<td>CWE-400, NIST SC-5</td>
+</tr>
+<tr>
+<td>Injected text forges turn markers (prompt injection)</td>
+<td><code>inject_user_turn</code> encodes content as ordinary text; markers come from the vocabulary by exact name; tested with fake <code>&lt;|im_end|&gt;</code> in content</td>
+<td>CWE-74, OWASP LLM01</td>
+</tr>
+<tr>
+<td>Unbounded injection</td>
+<td>Mailbox capped at 4096 tokens, context length checked, refused after the session ended</td>
+<td>CWE-400, CWE-20</td>
+</tr>
+<tr>
+<td>Batched injection floods the scheduler or the shared KV pool</td>
+<td><code>Injector</code> checks size and vocabulary, at most 16 injections queued per request, injected tokens charged to the paged-KV ledger, a replay that no longer fits fails the request visibly</td>
+<td>CWE-400, CWE-20, CWE-754</td>
+</tr>
+<tr>
+<td>Injection into another client's request</td>
+<td>Only the <code>RunningRequest</code> returned to the submitter carries the <code>Injector</code>; request ids are generated, never taken from input</td>
+<td>CWE-639</td>
+</tr>
+<tr>
+<td>Guessing or probing an HTTP session id</td>
+<td>128-bit id from the OS CSPRNG, sent only in that client's stream; format allow-listed; unknown, malformed and ended ids all answer the same 404; the entry is removed when the stream ends</td>
+<td>CWE-330, CWE-639, CWE-204, CWE-613</td>
+</tr>
+<tr>
+<td>Flooding the inject route</td>
+<td>At most 256 injectable streams, 32 KiB per injection, 16 queued per request, 4096 tokens per injection</td>
+<td>CWE-400</td>
+</tr>
+<tr>
+<td>One session's adapter changes another session's output</td>
+<td>The adapter lives on that session's <code>InferenceState</code> (shared read-only <code>Arc</code>); batched passes apply corrections per item; adapter sessions skip the shared prefix cache</td>
+<td>Isolation, CWE-668</td>
+</tr>
+<tr>
+<td>Malformed adapter corrupts memory</td>
+<td>Overlays are built only through <code>from_nxu</code> / <code>from_tensors</code> (shape-checked against the base, size-capped); lengths are checked again before the MLA merge; one adapter slot per batch item is checked</td>
+<td>CWE-787, CWE-129, CWE-400</td>
+</tr>
+<tr>
+<td>Choosing an unverified or foreign adapter per request</td>
+<td>Only updates verified against this exact base (signature, base digest, norm cap) can join the library, through management routes; requests can only name ids already in it; ids are format-checked</td>
+<td>CWE-345, CWE-20, NIST AC-3</td>
+</tr>
+<tr>
+<td>A request's adapter leaking into a later request</td>
+<td>The request scope is a guard restored on drop; adapter sessions skip the prefix cache; tested by a plain request after an adapter request</td>
+<td>CWE-668</td>
+</tr>
+<tr>
+<td>Library exhausting memory</td>
+<td>At most 16 adapters and 2 GiB of factors per model</td>
+<td>CWE-400</td>
+</tr>
+<tr>
+<td>Harmful injected text</td>
+<td>The same content gate as prompts (W5-F6) runs before tokenizing</td>
+<td>OWASP LLM01</td>
+</tr>
+<tr>
+<td>Tampered weights</td>
+<td>Unchanged: the payload SHA-256 is verified at load before any slice runs</td>
+<td>CWE-345, NIST SI-7</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<div class="code" data-lang="rust" data-title="rust"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">use</span> nexus_runtime::{plan_layer_slices, BatchToken, InferenceState, NexusEngine};
+
+<span class="hljs-keyword">let</span> <span class="hljs-variable">engine</span> = NexusEngine::<span class="hljs-title function_ invoke__">load</span>(<span class="hljs-string">&quot;model.nexus&quot;</span>, <span class="hljs-literal">None</span>)?;
+<span class="hljs-keyword">let</span> <span class="hljs-variable">plan</span> = <span class="hljs-title function_ invoke__">plan_layer_slices</span>(&amp;engine, <span class="hljs-number">4</span>)?;            <span class="hljs-comment">// 4 depth slices</span>
+<span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">st</span> = engine.<span class="hljs-title function_ invoke__">new_state</span>()?;
+<span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">refs</span>: <span class="hljs-type">Vec</span>&lt;&amp;<span class="hljs-keyword">mut</span> InferenceState&gt; = <span class="hljs-built_in">vec!</span>[&amp;<span class="hljs-keyword">mut</span> st];
+<span class="hljs-keyword">let</span> <span class="hljs-variable">item</span> = BatchToken { state: <span class="hljs-number">0</span>, token: <span class="hljs-number">42</span>, pos: <span class="hljs-number">0</span>, want_logits: <span class="hljs-literal">true</span> };
+<span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">tile</span> = engine.<span class="hljs-title function_ invoke__">cube_begin</span>(&amp;refs, &amp;[item])?;
+<span class="hljs-keyword">for</span> <span class="hljs-variable">s</span> <span class="hljs-keyword">in</span> &amp;plan {
+    engine.<span class="hljs-title function_ invoke__">cube_advance</span>(&amp;<span class="hljs-keyword">mut</span> refs, &amp;<span class="hljs-keyword">mut</span> tile, s)?;    <span class="hljs-comment">// a mutation window sits between these calls</span>
+}
+<span class="hljs-keyword">let</span> <span class="hljs-variable">logits</span> = engine.<span class="hljs-title function_ invoke__">cube_finish</span>(&amp;<span class="hljs-keyword">mut</span> refs, tile)?;</code></pre></div>
+<p>There is no command-line flag or server setting yet; the serving scheduler starts using tiles in RCR-2
+(<code>NEXUS_CUBE_SLICES</code>, default 1, off).</p>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<p>No new crates. Uses <code>nexus-ollama</code> (manifest, tensor sizes) and the existing engine. Dependency audit status is
+unchanged by this feature.</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li>No speed gain by itself (see the plan's honest notes); the scheduler and slice-swept serving bring the gains.</li>
+<li>The MLA merge cache holds at most 1 GiB; past it, a DeepSeek MLA session with its own adapter re-merges
+<code>kv_b_proj</code> per token (slower, same result). Merges of an adapter leave the cache when it leaves the library.</li>
+<li>The library lives in memory and is emptied when the model unloads or the runtime restarts.</li>
+<li>Rollback is a Rust session API; there is no HTTP undo route yet, and requests inside the batching scheduler
+cannot be rolled back (RCR-6 follow-up). Each checkpoint holds its pages alive until it is dropped.</li>
+<li>The session id is a bearer capability: anyone who reads the stream can inject. The server's normal access rules
+(loopback by default, the P2P profile's allow-list, which does not include this route) still apply.</li>
+<li>Batched injection lands at the request's next step boundary as seen by the scheduler, which runs ahead of the
+caller's token callback; read <code>applied_at()</code> for the exact point.</li>
+<li>Expert-major MoE batching was measured in RAM. On a model mapped from disk and far larger than RAM (671B on
+96 GB), batched prefill was slower than token by token in the native-runtime thread's run; set
+<code>NEXUS_BATCHED_FORWARD=0</code> for such models until the profile is understood.</li>
+<li>DeepSeek MLA models, SSM / hybrid models and GPU offload still run multi-item tiles item by item (no shared weight
+read). Dense, MoE, Gemma, Phi and Granite models batch (RCR-3).</li>
+<li>With the Neuro-Synaptic gate on, batched prefill runs the FFN token by token (each token picks its own kept
+inputs), so the gate costs the shared FFN read during prefill.</li>
+<li>A tile does not record which states it was started with; the caller must pass the same states in the same
+order to every call (indices are bounds-checked, identity is not).</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Error</th>
+<th>Cause</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>slice count must be 1..=N</code></td>
+<td><code>n</code> is 0 or larger than the layer count</td>
+<td>Use <code>1..=layers</code></td>
+</tr>
+<tr>
+<td><code>slice a..b does not continue the tile at layer c</code></td>
+<td>Slices passed out of order, repeated or forged</td>
+<td>Pass the plan's slices in order, once each</td>
+</tr>
+<tr>
+<td><code>tile stopped at layer c of L</code></td>
+<td><code>cube_finish</code> before the last slice</td>
+<td>Advance through every slice first</td>
+</tr>
+<tr>
+<td><code>InferenceState layer count does not match model manifest</code></td>
+<td>State made by another engine</td>
+<td>Create states with this engine's <code>new_state</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li>Desktop Sessions tab (RCR-13 part 1): live capture <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_161637Z_runtime-cube_76f0b7d/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_161637Z_runtime-cube_76f0b7d</code></a>; claude-ui <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_161614Z_claude-ui_76f0b7d/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_161614Z_claude-ui_76f0b7d</code></a> (224 passed, 0 failed); smoke <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_161645Z_claude-ui_76f0b7d/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_161645Z_claude-ui_76f0b7d</code></a> (225 passed, 0 failed); full runtime suite <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_161610Z_runtime-cube_76f0b7d/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_161610Z_runtime-cube_76f0b7d</code></a> (1097 passed, 0 failed).</li>
+<li>KV telemetry, full runtime suite: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_154408Z_runtime-cube_4187498/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_154408Z_runtime-cube_4187498</code></a> (1097 passed, 0 failed).</li>
+<li>Benchmarks (RCR-14): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261201-rubiks-cube-benchmarks.md" rel="noopener noreferrer" class="src-link">report</a>; cloud <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_153845Z_runtime-cube_a179ac3/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_153845Z_runtime-cube_a179ac3</code></a>, PC <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_153100Z_runtime-cube_a179ac3/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_153100Z_runtime-cube_a179ac3</code></a>.</li>
+<li>Undo (<code>tests/cube_undo.rs</code>: serial on dense, Mamba and hybrid; batched with siblings; dequeue, refusal, bound; HTTP 404s and undo URL; real Qwen 2.5 0.5B over HTTP): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_150652Z_runtime-cube_0c08649/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_150652Z_runtime-cube_0c08649</code></a>; full suite <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_150652Z_runtime-cube_0c08649-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_150652Z_runtime-cube_0c08649-2</code></a> (1062 passed, 0 failed); after merging main <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_151246Z_runtime-cube_e7aacc0/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_151246Z_runtime-cube_e7aacc0</code></a> (1067 passed, 0 failed).</li>
+<li>Cube folding (<code>tests/cube_folding.rs</code>: greedy output kept, SSM fallback, bad depth refused; real models): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_111818Z_runtime-cube_93bb610/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_111818Z_runtime-cube_93bb610</code></a>; full suite <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_111824Z_runtime-cube_93bb610/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_111824Z_runtime-cube_93bb610</code></a> (1051 passed, 0 failed); after rebase <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_144820Z_runtime-cube_82b4e9f/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_144820Z_runtime-cube_82b4e9f</code></a> (1056 passed, 0 failed).</li>
+<li><code>crates/nexus-runtime/tests/cube_slices.rs</code> (4 tests): staggered sessions at every slice count bit-identical to
+<code>forward_token</code> for dense, MoE, Mamba and hybrid fixtures; multi-session tiles identical to <code>forward_batch</code>;
+misuse refused; plans cover all layers and bytes.</li>
+<li>Regression: <code>nexus-runtime</code> lib tests (730) and the <code>runtime_integration</code>, <code>mla_native</code>, <code>lora_native</code>,
+<code>embeddings_native</code>, <code>vision_native</code> suites pass with the refactored <code>forward_token</code> / <code>forward_batch</code>.</li>
+<li><code>cube_sched.rs</code> unit tests (8) and <code>cube_scheduler_drives_sessions_to_the_same_greedy_output_as_serial_runs</code>: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_224037Z_runtime-cube_e76d6c6/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_224037Z_runtime-cube_e76d6c6</code></a> (14 passed, 0 failed).</li>
+<li>Benchmark: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_225412Z_runtime-cube_f12f56c/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_225412Z_runtime-cube_f12f56c</code></a> (real model, identical outputs in every mode).</li>
+<li>Adapter library and <code>nexus_adapter</code> (<code>chat_requests_choose_a_library_adapter</code>), full runtime suite:
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_094858Z_runtime-cube_bb23805/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_094858Z_runtime-cube_bb23805</code></a> (1010 passed, 0 failed); after rebase <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_095357Z_runtime-cube_8cbbcb2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_095357Z_runtime-cube_8cbbcb2</code></a> (1011 passed, 0 failed); PC benchmark <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_093359Z_runtime-cube_cb207cb/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_093359Z_runtime-cube_cb207cb</code></a>.</li>
+<li>Cancel (<code>batched_request_cancels_from_another_thread</code>) with lib, injection, adapter and serving tests:
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_020223Z_runtime-cube_89b4a7b/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_020223Z_runtime-cube_89b4a7b</code></a> (831 passed, 0 failed).</li>
+<li>Per-session adapters (<code>tests/cube_adapters.rs</code>: session vs engine-wide on dense and DeepSeek MLA, mixed batched pass,
+batching scheduler), full runtime suite: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_235636Z_runtime-cube_d816b3c/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_235636Z_runtime-cube_d816b3c</code></a> (914 passed, 0 failed).</li>
+<li>HTTP route and injectable chat path (<code>tests/cube_inject_http.rs</code>, <code>chat_injectable_matches_across_paths_and_a_longer_prompt</code>), full runtime suite:
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_234000Z_runtime-cube_898c007/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_234000Z_runtime-cube_898c007</code></a> (905 passed, 0 failed, 6 ignored).</li>
+<li>Batched injection (equals serial, replay after preemption exercised, misuse refused) plus serving regression:
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_232343Z_runtime-cube_8dfe8b8/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_232343Z_runtime-cube_8dfe8b8</code></a> (70 passed, 0 failed, 3 ignored); after rebase with lib tests
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_232640Z_runtime-cube_ddd72b2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_232640Z_runtime-cube_ddd72b2</code></a> (815 passed, 0 failed).</li>
+<li>Injection: <code>tests/cube_inject.rs</code> (3 tests), <code>tests/cube_inject_real.rs</code> (real Qwen 2.5 0.5B): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_230537Z_runtime-cube_253d1b6/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_230537Z_runtime-cube_253d1b6</code></a> (823 passed, 0 failed, with regression).</li>
+<li>Archived runs: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_223428Z_runtime-cube_088ac04/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_223428Z_runtime-cube_088ac04</code></a> (cube + integration suites, 80 passed, 0 failed, 3 skipped) and <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_223505Z_runtime-cube_088ac04/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_223505Z_runtime-cube_088ac04</code></a> (lib unit tests).</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/rubiks-cube-runtime.md"><code>docs/features/rubiks-cube-runtime.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/robust-aggregation.html"><span>Previous</span>Robust local aggregation of .nxu updates</a><a class="pager-next" href="../../reference/features/serving-runtime.html"><span>Next</span>Serving runtime</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l3"><a href="#cube-scheduler-rcr-2-part-1">Cube scheduler (RCR-2, part 1)</a></li><li class="toc-l3"><a href="#mid-prompt-injection-rcr-4-safe-mutation-windows">Mid-prompt injection (RCR-4, Safe Mutation Windows)</a></li><li class="toc-l3"><a href="#rollback-checkpoints-and-branches-rcr-6">Rollback checkpoints and branches (RCR-6)</a></li><li class="toc-l3"><a href="#undo-an-injection-while-it-runs-rcr-6-follow-up">Undo an injection while it runs (RCR-6 follow-up)</a></li><li class="toc-l3"><a href="#benchmarks-and-kv-telemetry-rcr-14">Benchmarks and KV telemetry (RCR-14)</a></li><li class="toc-l3"><a href="#desktop-sessions-tab-rcr-13-part-1">Desktop Sessions tab (RCR-13 part 1)</a></li><li class="toc-l3"><a href="#cube-folding-early-exit-drafts-rcr-8">Cube folding: early-exit drafts (RCR-8)</a></li><li class="toc-l3"><a href="#per-session-adapters-rcr-5">Per-session adapters (RCR-5)</a></li><li class="toc-l3"><a href="#batched-path-breadth-rcr-3-part-1">Batched path breadth (RCR-3 part 1)</a></li><li class="toc-l3"><a href="#measured-on-a-real-model-2026-11-30">Measured on a real model (2026-11-30)</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

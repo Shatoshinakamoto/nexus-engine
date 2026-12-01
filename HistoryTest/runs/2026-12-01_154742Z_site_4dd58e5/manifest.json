@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6e3b5d76d7224b8400d652a65191dc27ff3c245bcfa36711ea0e693aa21a2dfe",
+   "size": 2369
+  },
+  "artifacts/e2e/app-chat-stream.png": {
+   "sha256": "780db687615d01d2b07ceed823ec343b62b58995fc886087915b9aacf33d5210",
+   "size": 225037
+  },
+  "artifacts/e2e/app-hello.png": {
+   "sha256": "a4b7de202ba7a2752a44420aa41663c6a64904efc2d2170cfdfb346490aa2426",
+   "size": 174464
+  },
+  "artifacts/e2e/app-inject.png": {
+   "sha256": "ff461c8b1cf9aa1fb60c1722a486044a5375b710e23481c2760d4cb7eb3c8766",
+   "size": 248416
+  },
+  "artifacts/e2e/app-search.png": {
+   "sha256": "5e386fd8dc6f9e70160a67f5de2e0da6fc9ee2cf7a56303619e5fa88bfa5ed4a",
+   "size": 210595
+  },
+  "artifacts/e2e/app-sweep.png": {
+   "sha256": "5ed61402476d577570db29eda311124fe727d89aa1c6e4532babe545c9280b48",
+   "size": 402752
+  },
+  "command.txt": {
+   "sha256": "718e3e82af6c7d26d51256e177632e7f52f1c381446f18ec5640f78e2ef78182",
+   "size": 211
+  },
+  "environment.md": {
+   "sha256": "fc4eaf1677559196d41b9235793d352e054348fee4f14cca08ca277864bf3bdb",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "c83027a40eeb0575783c349d3d76d6c94479aed084b99337d4975aaad0b026fa",
+   "size": 2393
+  },
+  "results/summary.txt": {
+   "sha256": "62430a6b06bded383ee739c85c354efbcf9986971b2fcaa46ae634cf2b594767",
+   "size": 285
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1a276b76d609de92bf72f839ef1b09b76e0e495af0580a904d9de4b461390b85",
+  "run_id": "2026-12-01_144820Z_runtime-cube_82b4e9f"
+ },
+ "run": {
+  "area": "site",
+  "branch_or_pr": "claude/project-thread-b7tykl",
+  "collected_utc": "",
+  "commit": "4dd58e5d20ab602905ed5b6882ffa31873ca018d",
+  "count_unit": "",
+  "date_utc": "2026-12-01T15:47:42Z",
+  "dirty": false,
+  "duration_s": 36.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_154742Z_site_4dd58e5",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Rebuild the public NEXUS website",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Example web apps and a live API panel against a real NEXUS runtime (Chromium)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

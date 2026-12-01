@@ -1,0 +1,48 @@
+<!doctype html>
+<!--
+  NEXUS example app 1: "hello" (list models, ask one question).
+  Purpose: the smallest real web page that talks to a running NEXUS runtime.
+  Trust boundary: this page (browser) -> the NEXUS runtime on this computer (loopback HTTP).
+  Security: no inline script or style (works under script-src 'self' / style-src 'self', CWE-79);
+  every reply is written with textContent, never innerHTML; the engine address is limited to
+  loopback by app.js. Serve this folder from 127.0.0.1 or localhost: the runtime only answers
+  browser pages from those origins (CORS allow-list, NIST SC-7).
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NEXUS example: hello</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>Hello, NEXUS</h1>
+  <p class="lead">Lists the models your runtime can serve, then asks one of them a question. Two HTTP calls, nothing else.</p>
+
+  <fieldset>
+    <legend>1. Connect</legend>
+    <label for="base">Runtime address (loopback only)</label>
+    <div class="row">
+      <input id="base" value="http://127.0.0.1:11436" autocomplete="off" spellcheck="false">
+      <button id="connect" type="button">List models</button>
+    </div>
+    <p id="connStatus" class="status" role="status"></p>
+  </fieldset>
+
+  <fieldset>
+    <legend>2. Ask</legend>
+    <label for="model">Model</label>
+    <select id="model" disabled></select>
+    <label for="prompt">Question</label>
+    <textarea id="prompt" maxlength="4000">In one sentence, what is a context window?</textarea>
+    <div class="row"><button id="ask" type="button" disabled>Ask</button></div>
+    <p id="askStatus" class="status" role="status"></p>
+    <div id="reply" class="reply" aria-live="polite"></div>
+    <label>Raw JSON from the runtime</label>
+    <pre id="raw" class="out"></pre>
+  </fieldset>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

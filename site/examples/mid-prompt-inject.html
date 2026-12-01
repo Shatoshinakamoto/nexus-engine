@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>"Change the question mid-answer" · NEXUS Engine</title>
+<meta name="description" content="&quot;Starts a streamed answer with nexus_inject, then posts a correction to /v1/nexus/sessions/{id}/inject while the model is still writing.&quot;">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="&quot;Change the question mid-answer&quot;">
+<meta property="og:description" content="&quot;Starts a streamed answer with nexus_inject, then posts a correction to /v1/nexus/sessions/{id}/inject while the model is still writing.&quot;">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="examples">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html" aria-current="true">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Examples <span class="count">1</span></summary><ul><li><a href="../examples/index.html">Overview</a></li></ul></details>
+<details class="side-group" open><summary>Web pages that call the engine <span class="count">5</span></summary><ul><li><a href="../examples/hello.html">"Hello: list models and ask one question"</a></li><li><a href="../examples/chat-stream.html">"Streaming chat window"</a></li><li><a href="../examples/mid-prompt-inject.html" aria-current="page">"Change the question mid-answer"</a></li><li><a href="../examples/semantic-search.html">"Search notes by meaning"</a></li><li><a href="../examples/sweep.html">"Sweep a long document"</a></li></ul></details>
+<details class="side-group" open><summary>Scripts <span class="count">3</span></summary><ul><li><a href="../examples/stream-chat-python.html">"Python: stream a chat answer"</a></li><li><a href="../examples/inject-shell.html">"Shell: inject into a running answer with curl"</a></li><li><a href="../examples/capture-tool.html">"Node: record real transcripts (capture.mjs)"</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../examples/index.html">Examples</a><span class="sep">/</span><span>Web pages that call the engine</span><span class="sep">/</span><span>"Change the question mid-answer"</span></p>
+<article class="content prose">
+<h1 id="change-the-question-mid-answer">Change the question mid-answer</h1>
+<p>A NEXUS-only feature from a plain web page: start a long answer, then add a message while the model is still
+writing. The runtime adds your message at the next token boundary and the model continues from where it is, with
+everything it already computed kept (no restart, no second prompt).</p>
+<p><a href="../examples/apps/mid-prompt-inject/">Open the page</a> · tutorial: <a href="../tutorials/mid-prompt-injection.html">Mid-prompt injection</a> ·
+how it works inside: <a href="../lab/mid-prompt-injection.html">Visual Lab: mid-prompt injection</a></p>
+<h2 id="what-happened-when-we-ran-it">What happened when we ran it</h2>
+<p>We asked <code>qwen2.5-0.5b-instruct-q4_k_m</code> to &quot;Count slowly from 1 to 60, one number per line&quot;, then, about 2.5 s
+later, injected &quot;Stop counting. Say DONE.&quot; The page showed:</p>
+<blockquote>
+<p>1 2 3 4 5 6 7 8 9DONE</p>
+<p>Finished (stop). Injections applied at token positions: 17.</p>
+</blockquote>
+<p>Without the injection the same prompt counted to 40 before the model stopped on its own (110 tokens). With it, the
+model wrote 17 tokens, read the new user turn, and answered &quot;DONE&quot;. The capture tool recorded the same thing
+independently (injected after 3000 ms, applied at token 22):</p>
+<div class="transcript"><p class="transcript-head"><span class="verb verb-post">POST</span> <code>/api/chat</code> <span class="chip chip-real">recorded from a real run</span></p><p class="live-meta">Request body</p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;model&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q4_k_m&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;stream&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;nexus_inject&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;messages&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+    <span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">&quot;role&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;user&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;content&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;Count slowly from 1 to 60, one number per line.&quot;</span>
+    <span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;options&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">&quot;num_predict&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">160</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;temperature&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span>
+  <span class="hljs-punctuation">}</span>
+<span class="hljs-punctuation">}</span></code></pre><p class="live-meta">Response: HTTP 200 in 3743 ms · model <code>qwen2.5-0.5b-instruct-q4_k_m</code> · recorded 2026-12-01T15:21:49Z at commit <code>0b7c3a04</code></p><pre><code class="hljs">{"done":false,"message":{"content":"","role":"assistant"},"model":"qwen2.5-0.5b-instruct-q4_k_m","nexus_inject_url":"/v1/nexus/sessions/d9f99e3d1c1d67f71ad6bc617254c64c/inject","nexus_session":"d9f99e3d1c1d67f71ad6bc617254c64c"}
+{"done":false,"message":{"content":"1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n1DONE","role":"assistant"},"model":"qwen2.5-0.5b-instruct-q4_k_m"}
+{"done":true,"done_reason":"stop","eval_count":23,"message":{"content":"","role":"assistant"},"model":"qwen2.5-0.5b-instruct-q4_k_m","nexus_injections_applied":[22],"prompt_eval_count":44,"total_duration":3735562111}
+</code></pre></div>
+<div class="transcript"><p class="transcript-head"><span class="verb verb-post">POST</span> <code>/v1/nexus/sessions/&lt;id&gt;/inject</code> <span class="chip chip-real">recorded from a real run</span></p><p class="live-meta">Request body</p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;content&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;Stop counting. Say DONE.&quot;</span>
+<span class="hljs-punctuation">}</span></code></pre><p class="live-meta">Response: HTTP 202 in 4 ms · model <code>qwen2.5-0.5b-instruct-q4_k_m</code> · recorded 2026-12-01T15:21:49Z at commit <code>0b7c3a04</code></p><p class="live-meta">Sent 3000 ms after the stream opened (3007 ms after the request).</p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;queued_tokens&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">16</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<p><code>202 Accepted</code> with <code>queued_tokens: 16</code> means the user turn was encoded (with the model's own chat-template markers
+around it) into 16 tokens and put in the session's mailbox. The last NDJSON line's <code>nexus_injections_applied: [22]</code>
+says it entered after the 22nd generated token.</p>
+<h2 id="the-page">The page</h2>
+<div class="code code-file" data-lang="html" data-title="examples/apps/mid-prompt-inject/index.html"><div class="code-title">examples/apps/mid-prompt-inject/index.html</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-meta">&lt;!doctype <span class="hljs-keyword">html</span>&gt;</span>
+<span class="hljs-comment">&lt;!--
+  NEXUS example app 3: &quot;mid-prompt-inject&quot; (add to a question while the model is still answering).
+  Purpose: shows the NEXUS-specific mid-answer injection API from a plain web page:
+    1) POST /api/chat with &quot;stream&quot;: true and &quot;nexus_inject&quot;: true (NDJSON stream),
+    2) read nexus_session from the first line,
+    3) POST /v1/nexus/sessions/{id}/inject while the answer is still streaming.
+  Trust boundary: browser page -&gt; NEXUS runtime on loopback.
+  Security: no inline script/style; text-only rendering (CWE-79); loopback-only address (CWE-918);
+  the session id is a 32-hex capability that only this page received (checked before use, CWE-20).
+--&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">html</span> <span class="hljs-attr">lang</span>=<span class="hljs-string">&quot;en&quot;</span>&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">head</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">meta</span> <span class="hljs-attr">charset</span>=<span class="hljs-string">&quot;utf-8&quot;</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">meta</span> <span class="hljs-attr">name</span>=<span class="hljs-string">&quot;viewport&quot;</span> <span class="hljs-attr">content</span>=<span class="hljs-string">&quot;width=device-width, initial-scale=1&quot;</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">title</span>&gt;</span>NEXUS example: mid-answer injection<span class="hljs-tag">&lt;/<span class="hljs-name">title</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">link</span> <span class="hljs-attr">rel</span>=<span class="hljs-string">&quot;stylesheet&quot;</span> <span class="hljs-attr">href</span>=<span class="hljs-string">&quot;style.css&quot;</span>&gt;</span>
+<span class="hljs-tag">&lt;/<span class="hljs-name">head</span>&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">body</span>&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">main</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">h1</span>&gt;</span>Change the question mid-answer<span class="hljs-tag">&lt;/<span class="hljs-name">h1</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;lead&quot;</span>&gt;</span>Start a long answer, then type a correction while it is still writing. The runtime adds your message at the next token boundary; the model keeps its place instead of starting over.<span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+
+  <span class="hljs-tag">&lt;<span class="hljs-name">fieldset</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">legend</span>&gt;</span>Engine<span class="hljs-tag">&lt;/<span class="hljs-name">legend</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;row&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">for</span>=<span class="hljs-string">&quot;base&quot;</span>&gt;</span>Runtime address<span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;base&quot;</span> <span class="hljs-attr">value</span>=<span class="hljs-string">&quot;http://127.0.0.1:11436&quot;</span> <span class="hljs-attr">autocomplete</span>=<span class="hljs-string">&quot;off&quot;</span> <span class="hljs-attr">spellcheck</span>=<span class="hljs-string">&quot;false&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">for</span>=<span class="hljs-string">&quot;model&quot;</span>&gt;</span>Model<span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">select</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;model&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">select</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;connect&quot;</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;button&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;secondary&quot;</span>&gt;</span>Load models<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;connStatus&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;status&quot;</span> <span class="hljs-attr">role</span>=<span class="hljs-string">&quot;status&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+  <span class="hljs-tag">&lt;/<span class="hljs-name">fieldset</span>&gt;</span>
+
+  <span class="hljs-tag">&lt;<span class="hljs-name">fieldset</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">legend</span>&gt;</span>1. Start a long answer<span class="hljs-tag">&lt;/<span class="hljs-name">legend</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">for</span>=<span class="hljs-string">&quot;prompt&quot;</span>&gt;</span>Prompt<span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">textarea</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;prompt&quot;</span> <span class="hljs-attr">maxlength</span>=<span class="hljs-string">&quot;4000&quot;</span>&gt;</span>Count slowly from 1 to 60, one number per line.<span class="hljs-tag">&lt;/<span class="hljs-name">textarea</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;row&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">for</span>=<span class="hljs-string">&quot;maxTokens&quot;</span>&gt;</span>Max new tokens<span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;maxTokens&quot;</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;number&quot;</span> <span class="hljs-attr">min</span>=<span class="hljs-string">&quot;1&quot;</span> <span class="hljs-attr">max</span>=<span class="hljs-string">&quot;1024&quot;</span> <span class="hljs-attr">value</span>=<span class="hljs-string">&quot;300&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;start&quot;</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;button&quot;</span>&gt;</span>Start<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;stop&quot;</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;button&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;secondary&quot;</span> <span class="hljs-attr">disabled</span>&gt;</span>Stop<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;status&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;status&quot;</span> <span class="hljs-attr">role</span>=<span class="hljs-string">&quot;status&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;reply&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;reply&quot;</span> <span class="hljs-attr">aria-live</span>=<span class="hljs-string">&quot;polite&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;muted&quot;</span>&gt;</span>Text arrives in pieces of about 160 bytes, because the runtime checks streamed output with its content gate before releasing it. A short answer can therefore appear all at once at the end, even though the injection went in while the model was still writing.<span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+  <span class="hljs-tag">&lt;/<span class="hljs-name">fieldset</span>&gt;</span>
+
+  <span class="hljs-tag">&lt;<span class="hljs-name">fieldset</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">legend</span>&gt;</span>2. Inject while it is running<span class="hljs-tag">&lt;/<span class="hljs-name">legend</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">for</span>=<span class="hljs-string">&quot;inject&quot;</span>&gt;</span>Message to add<span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;inject&quot;</span> <span class="hljs-attr">maxlength</span>=<span class="hljs-string">&quot;2000&quot;</span> <span class="hljs-attr">value</span>=<span class="hljs-string">&quot;Stop counting. Say DONE.&quot;</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;row&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">for</span>=<span class="hljs-string">&quot;as&quot;</span>&gt;</span>Insert as<span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">select</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;as&quot;</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">option</span> <span class="hljs-attr">value</span>=<span class="hljs-string">&quot;user_turn&quot;</span>&gt;</span>a new user turn (closes the reply, opens a new one)<span class="hljs-tag">&lt;/<span class="hljs-name">option</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">option</span> <span class="hljs-attr">value</span>=<span class="hljs-string">&quot;text&quot;</span>&gt;</span>raw text appended to the reply<span class="hljs-tag">&lt;/<span class="hljs-name">option</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">select</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;send&quot;</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;button&quot;</span> <span class="hljs-attr">disabled</span>&gt;</span>Inject<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;injStatus&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;status&quot;</span> <span class="hljs-attr">role</span>=<span class="hljs-string">&quot;status&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">ul</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;sent&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;muted&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">ul</span>&gt;</span>
+  <span class="hljs-tag">&lt;/<span class="hljs-name">fieldset</span>&gt;</span>
+
+  <span class="hljs-tag">&lt;<span class="hljs-name">fieldset</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">legend</span>&gt;</span>NDJSON lines from the runtime<span class="hljs-tag">&lt;/<span class="hljs-name">legend</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;muted&quot;</span>&gt;</span>First line: <span class="hljs-tag">&lt;<span class="hljs-name">code</span>&gt;</span>nexus_session<span class="hljs-tag">&lt;/<span class="hljs-name">code</span>&gt;</span> and <span class="hljs-tag">&lt;<span class="hljs-name">code</span>&gt;</span>nexus_inject_url<span class="hljs-tag">&lt;/<span class="hljs-name">code</span>&gt;</span>. Last line (<span class="hljs-tag">&lt;<span class="hljs-name">code</span>&gt;</span>&quot;done&quot;: true<span class="hljs-tag">&lt;/<span class="hljs-name">code</span>&gt;</span>): <span class="hljs-tag">&lt;<span class="hljs-name">code</span>&gt;</span>nexus_injections_applied<span class="hljs-tag">&lt;/<span class="hljs-name">code</span>&gt;</span>, the token positions where each injection entered.<span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">pre</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;wire&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;out&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">pre</span>&gt;</span>
+  <span class="hljs-tag">&lt;/<span class="hljs-name">fieldset</span>&gt;</span>
+<span class="hljs-tag">&lt;/<span class="hljs-name">main</span>&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">script</span> <span class="hljs-attr">src</span>=<span class="hljs-string">&quot;app.js&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">script</span>&gt;</span>
+<span class="hljs-tag">&lt;/<span class="hljs-name">body</span>&gt;</span>
+<span class="hljs-tag">&lt;/<span class="hljs-name">html</span>&gt;</span></code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/site/examples/apps/mid-prompt-inject/index.html"><code>site/examples/apps/mid-prompt-inject/index.html</code></a>, read at build time.</p>
+<h2 id="the-javascript">The JavaScript</h2>
+<div class="code code-file" data-lang="javascript" data-title="examples/apps/mid-prompt-inject/app.js"><div class="code-title">examples/apps/mid-prompt-inject/app.js</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment">/*
+ * NEXUS example app 3: &quot;mid-prompt-inject&quot; — app.js
+ *
+ * Protocol (runtime, Ollama-shaped NDJSON: one JSON object per line)
+ *   POST /api/chat {&quot;model&quot;,&quot;messages&quot;,&quot;stream&quot;:true,&quot;nexus_inject&quot;:true,&quot;options&quot;:{&quot;num_predict&quot;:N}}
+ *     line 1: {&quot;done&quot;:false,&quot;nexus_session&quot;:&quot;&lt;32 hex&gt;&quot;,&quot;nexus_inject_url&quot;:&quot;/v1/nexus/sessions/&lt;id&gt;/inject&quot;,
+ *              &quot;message&quot;:{&quot;role&quot;:&quot;assistant&quot;,&quot;content&quot;:&quot;&quot;}}
+ *     lines : {&quot;done&quot;:false,&quot;message&quot;:{&quot;content&quot;:&quot;&lt;piece&gt;&quot;}}
+ *     last  : {&quot;done&quot;:true,&quot;nexus_injections_applied&quot;:[&lt;token index&gt;, ...], ...}
+ *   POST /v1/nexus/sessions/&lt;id&gt;/inject {&quot;content&quot;:&quot;...&quot;,&quot;as&quot;:&quot;user_turn&quot;|&quot;text&quot;}
+ *     -&gt; 200 when queued; 404 (same answer for unknown, malformed and finished ids) when the stream ended.
+ *
+ * Security controls
+ *   - CWE-918: loopback-only engine address.
+ *   - CWE-20: the session id is accepted only if it is exactly 32 lowercase hex characters, and the inject URL
+ *     is built by this page from that id (the page never follows a URL taken from the stream).
+ *   - CWE-79: all model and server text goes through textContent.
+ *   - CWE-400: Stop button + overall time limit; wire log capped; injected text capped at 2000 characters
+ *     (the runtime enforces its own byte cap too).
+ * Dependencies: none.
+ */</span>
+<span class="hljs-meta">&#x27;use strict&#x27;</span>;
+
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">$</span> = (<span class="hljs-params">id</span>) =&gt; <span class="hljs-variable language_">document</span>.<span class="hljs-title function_">getElementById</span>(id);
+<span class="hljs-keyword">const</span> <span class="hljs-variable constant_">MAX_WIRE_CHARS</span> = <span class="hljs-number">30000</span>;
+<span class="hljs-keyword">let</span> controller = <span class="hljs-literal">null</span>; <span class="hljs-comment">// AbortController of the running stream</span>
+<span class="hljs-keyword">let</span> session = <span class="hljs-literal">null</span>;    <span class="hljs-comment">// nexus_session of the running stream, or null</span>
+<span class="hljs-keyword">let</span> base = <span class="hljs-literal">null</span>;       <span class="hljs-comment">// checked base URL of the running stream</span>
+
+<span class="hljs-comment">/** Loopback-only address check (CWE-918). */</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">checkedBase</span>(<span class="hljs-params">raw</span>) {
+  <span class="hljs-keyword">let</span> u;
+  <span class="hljs-keyword">try</span> { u = <span class="hljs-keyword">new</span> <span class="hljs-title function_">URL</span>(raw.<span class="hljs-title function_">trim</span>()); } <span class="hljs-keyword">catch</span> { <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">&#x27;That is not a valid address.&#x27;</span>); }
+  <span class="hljs-keyword">if</span> (u.<span class="hljs-property">protocol</span> !== <span class="hljs-string">&#x27;http:&#x27;</span> || ![<span class="hljs-string">&#x27;127.0.0.1&#x27;</span>, <span class="hljs-string">&#x27;localhost&#x27;</span>].<span class="hljs-title function_">includes</span>(u.<span class="hljs-property">hostname</span>) || u.<span class="hljs-property">username</span> || u.<span class="hljs-property">password</span>) {
+    <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">&#x27;Use http://127.0.0.1:&lt;port&gt; or http://localhost:&lt;port&gt;.&#x27;</span>);
+  }
+  <span class="hljs-keyword">return</span> <span class="hljs-string">`<span class="hljs-subst">${u.protocol}</span>//<span class="hljs-subst">${u.host}</span>`</span>;
+}
+
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">say</span>(<span class="hljs-params">el, text, kind = <span class="hljs-string">&#x27;&#x27;</span></span>) { el.<span class="hljs-property">textContent</span> = text; el.<span class="hljs-property">className</span> = <span class="hljs-string">`status <span class="hljs-subst">${kind}</span>`</span>.<span class="hljs-title function_">trim</span>(); }
+
+<span class="hljs-comment">/** Appends one line to the capped wire log. */</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">wire</span>(<span class="hljs-params">line</span>) {
+  <span class="hljs-keyword">const</span> w = $(<span class="hljs-string">&#x27;wire&#x27;</span>);
+  <span class="hljs-keyword">if</span> (w.<span class="hljs-property">textContent</span>.<span class="hljs-property">length</span> &lt; <span class="hljs-variable constant_">MAX_WIRE_CHARS</span>) w.<span class="hljs-property">textContent</span> += <span class="hljs-string">`<span class="hljs-subst">${line}</span>\n`</span>;
+}
+
+$(<span class="hljs-string">&#x27;connect&#x27;</span>).<span class="hljs-title function_">addEventListener</span>(<span class="hljs-string">&#x27;click&#x27;</span>, <span class="hljs-title function_">async</span> () =&gt; {
+  <span class="hljs-keyword">try</span> {
+    <span class="hljs-keyword">const</span> b = <span class="hljs-title function_">checkedBase</span>($(<span class="hljs-string">&#x27;base&#x27;</span>).<span class="hljs-property">value</span>);
+    <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${b}</span>/api/tags`</span>, { <span class="hljs-attr">signal</span>: <span class="hljs-title class_">AbortSignal</span>.<span class="hljs-title function_">timeout</span>(<span class="hljs-number">15000</span>) });
+    <span class="hljs-keyword">if</span> (!res.<span class="hljs-property">ok</span>) <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`HTTP <span class="hljs-subst">${res.status}</span>`</span>);
+    <span class="hljs-comment">// Ollama shape: {&quot;models&quot;:[{&quot;name&quot;: ...}]}</span>
+    <span class="hljs-keyword">const</span> names = ((<span class="hljs-keyword">await</span> res.<span class="hljs-title function_">json</span>()).<span class="hljs-property">models</span> || []).<span class="hljs-title function_">map</span>(<span class="hljs-function">(<span class="hljs-params">m</span>) =&gt;</span> <span class="hljs-title class_">String</span>(m.<span class="hljs-property">name</span> || m.<span class="hljs-property">model</span>));
+    $(<span class="hljs-string">&#x27;model&#x27;</span>).<span class="hljs-title function_">replaceChildren</span>(...names.<span class="hljs-title function_">map</span>(<span class="hljs-function">(<span class="hljs-params">n</span>) =&gt;</span> <span class="hljs-title class_">Object</span>.<span class="hljs-title function_">assign</span>(<span class="hljs-variable language_">document</span>.<span class="hljs-title function_">createElement</span>(<span class="hljs-string">&#x27;option&#x27;</span>), { <span class="hljs-attr">value</span>: n, <span class="hljs-attr">textContent</span>: n })));
+    <span class="hljs-title function_">say</span>($(<span class="hljs-string">&#x27;connStatus&#x27;</span>), <span class="hljs-string">`<span class="hljs-subst">${names.length}</span> model(s).`</span>, names.<span class="hljs-property">length</span> ? <span class="hljs-string">&#x27;ok&#x27;</span> : <span class="hljs-string">&#x27;bad&#x27;</span>);
+  } <span class="hljs-keyword">catch</span> (e) {
+    <span class="hljs-title function_">say</span>($(<span class="hljs-string">&#x27;connStatus&#x27;</span>), <span class="hljs-string">`Could not list models: <span class="hljs-subst">${e.message}</span>`</span>, <span class="hljs-string">&#x27;bad&#x27;</span>);
+  }
+});
+
+$(<span class="hljs-string">&#x27;stop&#x27;</span>).<span class="hljs-title function_">addEventListener</span>(<span class="hljs-string">&#x27;click&#x27;</span>, <span class="hljs-function">() =&gt;</span> controller?.<span class="hljs-title function_">abort</span>());
+
+$(<span class="hljs-string">&#x27;start&#x27;</span>).<span class="hljs-title function_">addEventListener</span>(<span class="hljs-string">&#x27;click&#x27;</span>, <span class="hljs-title function_">async</span> () =&gt; {
+  <span class="hljs-keyword">try</span> { base = <span class="hljs-title function_">checkedBase</span>($(<span class="hljs-string">&#x27;base&#x27;</span>).<span class="hljs-property">value</span>); } <span class="hljs-keyword">catch</span> (e) { <span class="hljs-title function_">say</span>($(<span class="hljs-string">&#x27;status&#x27;</span>), e.<span class="hljs-property">message</span>, <span class="hljs-string">&#x27;bad&#x27;</span>); <span class="hljs-keyword">return</span>; }
+  <span class="hljs-keyword">const</span> n = <span class="hljs-title class_">Math</span>.<span class="hljs-title function_">min</span>(<span class="hljs-number">1024</span>, <span class="hljs-title class_">Math</span>.<span class="hljs-title function_">max</span>(<span class="hljs-number">1</span>, <span class="hljs-title class_">Number</span>($(<span class="hljs-string">&#x27;maxTokens&#x27;</span>).<span class="hljs-property">value</span>) || <span class="hljs-number">300</span>));
+  <span class="hljs-keyword">const</span> body = {
+    <span class="hljs-attr">model</span>: $(<span class="hljs-string">&#x27;model&#x27;</span>).<span class="hljs-property">value</span>,
+    <span class="hljs-attr">stream</span>: <span class="hljs-literal">true</span>,
+    <span class="hljs-attr">nexus_inject</span>: <span class="hljs-literal">true</span>,
+    <span class="hljs-attr">options</span>: { <span class="hljs-attr">num_predict</span>: n, <span class="hljs-attr">temperature</span>: <span class="hljs-number">0</span> },
+    <span class="hljs-attr">messages</span>: [{ <span class="hljs-attr">role</span>: <span class="hljs-string">&#x27;user&#x27;</span>, <span class="hljs-attr">content</span>: $(<span class="hljs-string">&#x27;prompt&#x27;</span>).<span class="hljs-property">value</span>.<span class="hljs-title function_">slice</span>(<span class="hljs-number">0</span>, <span class="hljs-number">4000</span>) }],
+  };
+  $(<span class="hljs-string">&#x27;reply&#x27;</span>).<span class="hljs-title function_">replaceChildren</span>();
+  $(<span class="hljs-string">&#x27;wire&#x27;</span>).<span class="hljs-property">textContent</span> = <span class="hljs-string">&#x27;&#x27;</span>;
+  <span class="hljs-title function_">say</span>($(<span class="hljs-string">&#x27;injStatus&#x27;</span>), <span class="hljs-string">&#x27;&#x27;</span>);
+  controller = <span class="hljs-keyword">new</span> <span class="hljs-title class_">AbortController</span>();
+  <span class="hljs-keyword">const</span> limit = <span class="hljs-built_in">setTimeout</span>(<span class="hljs-function">() =&gt;</span> controller.<span class="hljs-title function_">abort</span>(), <span class="hljs-number">300000</span>); <span class="hljs-comment">// SECURITY: overall cap (CWE-400)</span>
+  $(<span class="hljs-string">&#x27;start&#x27;</span>).<span class="hljs-property">disabled</span> = <span class="hljs-literal">true</span>;
+  $(<span class="hljs-string">&#x27;stop&#x27;</span>).<span class="hljs-property">disabled</span> = <span class="hljs-literal">false</span>;
+  <span class="hljs-title function_">say</span>($(<span class="hljs-string">&#x27;status&#x27;</span>), <span class="hljs-string">&#x27;Starting… (the first request also loads the model)&#x27;</span>);
+  <span class="hljs-keyword">const</span> current = <span class="hljs-variable language_">document</span>.<span class="hljs-title function_">createTextNode</span>(<span class="hljs-string">&#x27;&#x27;</span>);
+  $(<span class="hljs-string">&#x27;reply&#x27;</span>).<span class="hljs-title function_">append</span>(current);
+  $(<span class="hljs-string">&#x27;sent&#x27;</span>).<span class="hljs-title function_">replaceChildren</span>();
+  <span class="hljs-keyword">let</span> pieces = <span class="hljs-number">0</span>;
+
+  <span class="hljs-keyword">try</span> {
+    <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${base}</span>/api/chat`</span>, {
+      <span class="hljs-attr">method</span>: <span class="hljs-string">&#x27;POST&#x27;</span>,
+      <span class="hljs-attr">headers</span>: { <span class="hljs-string">&#x27;Content-Type&#x27;</span>: <span class="hljs-string">&#x27;application/json&#x27;</span> },
+      <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>(body),
+      <span class="hljs-attr">signal</span>: controller.<span class="hljs-property">signal</span>,
+    });
+    <span class="hljs-keyword">if</span> (!res.<span class="hljs-property">ok</span> || !res.<span class="hljs-property">body</span>) <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`HTTP <span class="hljs-subst">${res.status}</span>: <span class="hljs-subst">${(<span class="hljs-keyword">await</span> res.text()).slice(<span class="hljs-number">0</span>, <span class="hljs-number">300</span>)}</span>`</span>);
+    <span class="hljs-keyword">const</span> reader = res.<span class="hljs-property">body</span>.<span class="hljs-title function_">getReader</span>();
+    <span class="hljs-keyword">const</span> dec = <span class="hljs-keyword">new</span> <span class="hljs-title class_">TextDecoder</span>();
+    <span class="hljs-keyword">let</span> buf = <span class="hljs-string">&#x27;&#x27;</span>;
+    <span class="hljs-keyword">for</span> (;;) {
+      <span class="hljs-keyword">const</span> { value, done } = <span class="hljs-keyword">await</span> reader.<span class="hljs-title function_">read</span>();
+      <span class="hljs-keyword">if</span> (done) <span class="hljs-keyword">break</span>;
+      buf += dec.<span class="hljs-title function_">decode</span>(value, { <span class="hljs-attr">stream</span>: <span class="hljs-literal">true</span> });
+      <span class="hljs-keyword">let</span> nl;
+      <span class="hljs-keyword">while</span> ((nl = buf.<span class="hljs-title function_">indexOf</span>(<span class="hljs-string">&#x27;\n&#x27;</span>)) &gt;= <span class="hljs-number">0</span>) {
+        <span class="hljs-keyword">const</span> line = buf.<span class="hljs-title function_">slice</span>(<span class="hljs-number">0</span>, nl).<span class="hljs-title function_">trim</span>();
+        buf = buf.<span class="hljs-title function_">slice</span>(nl + <span class="hljs-number">1</span>);
+        <span class="hljs-keyword">if</span> (!line) <span class="hljs-keyword">continue</span>;
+        <span class="hljs-keyword">let</span> obj;
+        <span class="hljs-keyword">try</span> { obj = <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">parse</span>(line); } <span class="hljs-keyword">catch</span> { <span class="hljs-keyword">continue</span>; }
+        <span class="hljs-comment">// Show every line except the token lines in full; token lines are summarised to keep the log readable.</span>
+        <span class="hljs-keyword">if</span> (obj.<span class="hljs-property">nexus_session</span> || obj.<span class="hljs-property">done</span> || obj.<span class="hljs-property">nexus_injected</span> || pieces &lt; <span class="hljs-number">3</span>) <span class="hljs-title function_">wire</span>(line);
+        <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (pieces === <span class="hljs-number">3</span>) <span class="hljs-title function_">wire</span>(<span class="hljs-string">&#x27;… (one line per piece of text) …&#x27;</span>);
+        <span class="hljs-keyword">if</span> (<span class="hljs-keyword">typeof</span> obj.<span class="hljs-property">nexus_session</span> === <span class="hljs-string">&#x27;string&#x27;</span>) {
+          <span class="hljs-comment">// SECURITY: accept only the documented id format before using it in a URL (CWE-20).</span>
+          <span class="hljs-keyword">if</span> (<span class="hljs-regexp">/^[0-9a-f]{32}$/</span>.<span class="hljs-title function_">test</span>(obj.<span class="hljs-property">nexus_session</span>)) {
+            session = obj.<span class="hljs-property">nexus_session</span>;
+            $(<span class="hljs-string">&#x27;send&#x27;</span>).<span class="hljs-property">disabled</span> = <span class="hljs-literal">false</span>;
+            <span class="hljs-title function_">say</span>($(<span class="hljs-string">&#x27;status&#x27;</span>), <span class="hljs-string">&#x27;Streaming. You can inject now.&#x27;</span>, <span class="hljs-string">&#x27;ok&#x27;</span>);
+          }
+        }
+        <span class="hljs-keyword">const</span> piece = obj.<span class="hljs-property">message</span>?.<span class="hljs-property">content</span>;
+        <span class="hljs-keyword">if</span> (<span class="hljs-keyword">typeof</span> piece === <span class="hljs-string">&#x27;string&#x27;</span> &amp;&amp; piece) {
+          pieces += <span class="hljs-number">1</span>;
+          current.<span class="hljs-title function_">appendData</span>(piece); <span class="hljs-comment">// SECURITY: text node, not HTML (CWE-79)</span>
+        }
+        <span class="hljs-keyword">if</span> (obj.<span class="hljs-property">done</span>) {
+          <span class="hljs-keyword">const</span> at = <span class="hljs-title class_">Array</span>.<span class="hljs-title function_">isArray</span>(obj.<span class="hljs-property">nexus_injections_applied</span>) ? obj.<span class="hljs-property">nexus_injections_applied</span> : [];
+          <span class="hljs-title function_">say</span>($(<span class="hljs-string">&#x27;status&#x27;</span>), <span class="hljs-string">`Finished (<span class="hljs-subst">${obj.done_reason ?? <span class="hljs-string">&#x27;done&#x27;</span>}</span>). Injections applied at token positions: <span class="hljs-subst">${at.length ? at.join(<span class="hljs-string">&#x27;, &#x27;</span>) : <span class="hljs-string">&#x27;none&#x27;</span>}</span>.`</span>, <span class="hljs-string">&#x27;ok&#x27;</span>);
+        }
+      }
+    }
+  } <span class="hljs-keyword">catch</span> (e) {
+    <span class="hljs-title function_">say</span>($(<span class="hljs-string">&#x27;status&#x27;</span>), e.<span class="hljs-property">name</span> === <span class="hljs-string">&#x27;AbortError&#x27;</span> ? <span class="hljs-string">&#x27;Stopped.&#x27;</span> : (e <span class="hljs-keyword">instanceof</span> <span class="hljs-title class_">TypeError</span> ? <span class="hljs-string">&#x27;Could not reach the runtime.&#x27;</span> : e.<span class="hljs-property">message</span>), e.<span class="hljs-property">name</span> === <span class="hljs-string">&#x27;AbortError&#x27;</span> ? <span class="hljs-string">&#x27;&#x27;</span> : <span class="hljs-string">&#x27;bad&#x27;</span>);
+  } <span class="hljs-keyword">finally</span> {
+    <span class="hljs-built_in">clearTimeout</span>(limit);
+    controller = <span class="hljs-literal">null</span>;
+    session = <span class="hljs-literal">null</span>;
+    $(<span class="hljs-string">&#x27;start&#x27;</span>).<span class="hljs-property">disabled</span> = <span class="hljs-literal">false</span>;
+    $(<span class="hljs-string">&#x27;stop&#x27;</span>).<span class="hljs-property">disabled</span> = <span class="hljs-literal">true</span>;
+    $(<span class="hljs-string">&#x27;send&#x27;</span>).<span class="hljs-property">disabled</span> = <span class="hljs-literal">true</span>;
+  }
+});
+
+$(<span class="hljs-string">&#x27;send&#x27;</span>).<span class="hljs-title function_">addEventListener</span>(<span class="hljs-string">&#x27;click&#x27;</span>, <span class="hljs-title function_">async</span> () =&gt; {
+  <span class="hljs-keyword">if</span> (!session || !base) <span class="hljs-keyword">return</span>;
+  <span class="hljs-keyword">const</span> content = $(<span class="hljs-string">&#x27;inject&#x27;</span>).<span class="hljs-property">value</span>.<span class="hljs-title function_">slice</span>(<span class="hljs-number">0</span>, <span class="hljs-number">2000</span>);
+  <span class="hljs-keyword">if</span> (!content) <span class="hljs-keyword">return</span>;
+  <span class="hljs-keyword">const</span> <span class="hljs-keyword">as</span> = $(<span class="hljs-string">&#x27;as&#x27;</span>).<span class="hljs-property">value</span> === <span class="hljs-string">&#x27;text&#x27;</span> ? <span class="hljs-string">&#x27;text&#x27;</span> : <span class="hljs-string">&#x27;user_turn&#x27;</span>; <span class="hljs-comment">// allow-list (CWE-20)</span>
+  <span class="hljs-keyword">try</span> {
+    <span class="hljs-comment">// The URL is built here from the checked id; it is never taken from the stream as is.</span>
+    <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${base}</span>/v1/nexus/sessions/<span class="hljs-subst">${session}</span>/inject`</span>, {
+      <span class="hljs-attr">method</span>: <span class="hljs-string">&#x27;POST&#x27;</span>,
+      <span class="hljs-attr">headers</span>: { <span class="hljs-string">&#x27;Content-Type&#x27;</span>: <span class="hljs-string">&#x27;application/json&#x27;</span> },
+      <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({ content, <span class="hljs-keyword">as</span> }),
+      <span class="hljs-attr">signal</span>: <span class="hljs-title class_">AbortSignal</span>.<span class="hljs-title function_">timeout</span>(<span class="hljs-number">15000</span>),
+    });
+    <span class="hljs-keyword">const</span> text = <span class="hljs-keyword">await</span> res.<span class="hljs-title function_">text</span>();
+    <span class="hljs-title function_">wire</span>(<span class="hljs-string">`(inject <span class="hljs-subst">${res.status}</span>) <span class="hljs-subst">${text.slice(<span class="hljs-number">0</span>, <span class="hljs-number">400</span>)}</span>`</span>);
+    <span class="hljs-keyword">if</span> (!res.<span class="hljs-property">ok</span>) <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(res.<span class="hljs-property">status</span> === <span class="hljs-number">404</span> ? <span class="hljs-string">&#x27;The answer already finished; nothing to inject into.&#x27;</span> : <span class="hljs-string">`HTTP <span class="hljs-subst">${res.status}</span>`</span>);
+    <span class="hljs-comment">// The marker goes in a separate list, not inside the reply: the runtime releases streamed text in checked</span>
+    <span class="hljs-comment">// windows (about 160 bytes at a time, see the note on the page), so where text has ARRIVED is not where the</span>
+    <span class="hljs-comment">// injection ENTERED. The exact entry point is the token index in nexus_injections_applied on the last line.</span>
+    <span class="hljs-keyword">const</span> li = <span class="hljs-variable language_">document</span>.<span class="hljs-title function_">createElement</span>(<span class="hljs-string">&#x27;li&#x27;</span>);
+    li.<span class="hljs-property">textContent</span> = <span class="hljs-string">`<span class="hljs-subst">${<span class="hljs-keyword">new</span> <span class="hljs-built_in">Date</span>().toLocaleTimeString()}</span>: <span class="hljs-subst">${content}</span> (<span class="hljs-subst">${<span class="hljs-keyword">as</span>}</span>)`</span>; <span class="hljs-comment">// SECURITY: text only (CWE-79)</span>
+    $(<span class="hljs-string">&#x27;sent&#x27;</span>).<span class="hljs-title function_">append</span>(li);
+    <span class="hljs-title function_">say</span>($(<span class="hljs-string">&#x27;injStatus&#x27;</span>), <span class="hljs-string">&#x27;Queued. It enters at the next token boundary.&#x27;</span>, <span class="hljs-string">&#x27;ok&#x27;</span>);
+  } <span class="hljs-keyword">catch</span> (e) {
+    <span class="hljs-title function_">say</span>($(<span class="hljs-string">&#x27;injStatus&#x27;</span>), e.<span class="hljs-property">message</span>, <span class="hljs-string">&#x27;bad&#x27;</span>);
+  }
+});
+
+
+<span class="hljs-comment">// The runtime&#x27;s CORS rule answers only pages served from http://127.0.0.1 or http://localhost (NIST SC-7).</span>
+<span class="hljs-comment">// On any other origin (the public website, or a file:// page) explain how to run the page instead of failing silently.</span>
+<span class="hljs-keyword">const</span> servedLocally = [<span class="hljs-string">&#x27;127.0.0.1&#x27;</span>, <span class="hljs-string">&#x27;localhost&#x27;</span>].<span class="hljs-title function_">includes</span>(location.<span class="hljs-property">hostname</span>) &amp;&amp; location.<span class="hljs-property">protocol</span> === <span class="hljs-string">&#x27;http:&#x27;</span>;
+<span class="hljs-keyword">if</span> (!servedLocally) {
+  <span class="hljs-title function_">say</span>($(<span class="hljs-string">&#x27;connStatus&#x27;</span>), <span class="hljs-string">&#x27;This copy of the page is not served from your own computer, so the runtime will not answer it. Download this folder and serve it locally, for example: python3 -m http.server 8080 --bind 127.0.0.1, then open http://127.0.0.1:8080/&#x27;</span>, <span class="hljs-string">&#x27;bad&#x27;</span>);
+}
+<span class="hljs-keyword">else</span> $(<span class="hljs-string">&#x27;connect&#x27;</span>).<span class="hljs-title function_">click</span>();</code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/site/examples/apps/mid-prompt-inject/app.js"><code>site/examples/apps/mid-prompt-inject/app.js</code></a>, read at build time.</p>
+<h2 id="how-it-works">How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../diagrams/3b647a6d2d71f156-dark.svg" title="Open the diagram at full size"><img src="../diagrams/3b647a6d2d71f156-dark.svg" alt="Mid-answer injection sequence" loading="lazy"></a><a class="only-light" href="../diagrams/3b647a6d2d71f156-light.svg" title="Open the diagram at full size"><img src="../diagrams/3b647a6d2d71f156-light.svg" alt="Mid-answer injection sequence" loading="lazy"></a></figure>
+<aside class="callout secure"><p class="callout-title">Why the injection cannot hijack the model</p><div class="callout-body">
+<ul>
+<li>The session id is a 128-bit random capability sent only to the client that opened the stream (CWE-639). Unknown,
+malformed and finished ids all get the same <code>404</code>, so ids cannot be probed (CWE-204).</li>
+<li>Injected text is always encoded as text. The chat-template markers come from the model's vocabulary or its own
+template renderer, never from what you typed, so typing <code>&lt;|im_end|&gt;</code> cannot forge a turn boundary (CWE-74).</li>
+<li>The text passes the same content gate as a prompt, and its size is capped.</li>
+<li>The page accepts the id only if it is exactly 32 lowercase hex characters, and builds the URL itself instead of
+following a URL from the stream (CWE-20).</li>
+</ul>
+</div></aside>
+<h2 id="things-to-try">Things to try</h2>
+<ul>
+<li>Choose <strong>raw text appended to the reply</strong> to continue the model's own sentence instead of adding a user turn.</li>
+<li>Inject twice. Each injection is applied in order; the last line lists every position.</li>
+<li>Inject after the answer finished: the page shows &quot;The answer already finished&quot; (the runtime answers <code>404</code>).</li>
+</ul>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../examples/chat-stream.html"><span>Previous</span>"Streaming chat window"</a><a class="pager-next" href="../examples/semantic-search.html"><span>Next</span>"Search notes by meaning"</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-happened-when-we-ran-it">What happened when we ran it</a></li><li class="toc-l2"><a href="#the-page">The page</a></li><li class="toc-l2"><a href="#the-javascript">The JavaScript</a></li><li class="toc-l2"><a href="#how-it-works">How it works</a></li><li class="toc-l2"><a href="#things-to-try">Things to try</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../roadmap/index.html">Roadmap and status</a><a href="../reference/project/changelog.html">Changelog</a><a href="../gallery/index.html">Screenshots</a><a href="../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>

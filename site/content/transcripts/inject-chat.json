@@ -1,0 +1,15 @@
+{
+ "id": "inject-chat",
+ "target": "runtime",
+ "method": "POST",
+ "path": "/api/chat",
+ "route": "/api/chat",
+ "model": "qwen2.5-0.5b-instruct-q4_k_m",
+ "recorded_at": "2026-12-01T15:21:49Z",
+ "commit": "0b7c3a04",
+ "request_body": "{\n  \"model\": \"qwen2.5-0.5b-instruct-q4_k_m\",\n  \"stream\": true,\n  \"nexus_inject\": true,\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Count slowly from 1 to 60, one number per line.\"\n    }\n  ],\n  \"options\": {\n    \"num_predict\": 160,\n    \"temperature\": 0\n  }\n}",
+ "status": 200,
+ "ms": 3743,
+ "stream": true,
+ "body_text": "{\"done\":false,\"message\":{\"content\":\"\",\"role\":\"assistant\"},\"model\":\"qwen2.5-0.5b-instruct-q4_k_m\",\"nexus_inject_url\":\"/v1/nexus/sessions/d9f99e3d1c1d67f71ad6bc617254c64c/inject\",\"nexus_session\":\"d9f99e3d1c1d67f71ad6bc617254c64c\"}\n{\"done\":false,\"message\":{\"content\":\"1\\n2\\n3\\n4\\n5\\n6\\n7\\n8\\n9\\n10\\n1DONE\",\"role\":\"assistant\"},\"model\":\"qwen2.5-0.5b-instruct-q4_k_m\"}\n{\"done\":true,\"done_reason\":\"stop\",\"eval_count\":23,\"message\":{\"content\":\"\",\"role\":\"assistant\"},\"model\":\"qwen2.5-0.5b-instruct-q4_k_m\",\"nexus_injections_applied\":[22],\"prompt_eval_count\":44,\"total_duration\":3735562111}\n"
+}

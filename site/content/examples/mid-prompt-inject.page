@@ -1,0 +1,82 @@
+---
+title: "Change the question mid-answer"
+description: "Starts a streamed answer with nexus_inject, then posts a correction to /v1/nexus/sessions/{id}/inject while the model is still writing."
+group: Web pages that call the engine
+order: 30
+---
+# Change the question mid-answer
+
+A NEXUS-only feature from a plain web page: start a long answer, then add a message while the model is still
+writing. The runtime adds your message at the next token boundary and the model continues from where it is, with
+everything it already computed kept (no restart, no second prompt).
+
+[Open the page](../examples/apps/mid-prompt-inject/) · tutorial: [Mid-prompt injection](../tutorials/mid-prompt-injection.html) ·
+how it works inside: [Visual Lab: mid-prompt injection](../lab/mid-prompt-injection.html)
+
+## What happened when we ran it
+
+We asked `qwen2.5-0.5b-instruct-q4_k_m` to "Count slowly from 1 to 60, one number per line", then, about 2.5 s
+later, injected "Stop counting. Say DONE." The page showed:
+
+> 1 2 3 4 5 6 7 8 9DONE
+>
+> Finished (stop). Injections applied at token positions: 17.
+
+Without the injection the same prompt counted to 40 before the model stopped on its own (110 tokens). With it, the
+model wrote 17 tokens, read the new user turn, and answered "DONE". The capture tool recorded the same thing
+independently (injected after 3000 ms, applied at token 22):
+
+```gen transcript id=inject-chat
+```
+
+```gen transcript id=inject-chat-inject
+```
+
+`202 Accepted` with `queued_tokens: 16` means the user turn was encoded (with the model's own chat-template markers
+around it) into 16 tokens and put in the session's mailbox. The last NDJSON line's `nexus_injections_applied: [22]`
+says it entered after the 22nd generated token.
+
+## The page
+
+```gen source path=site/examples/apps/mid-prompt-inject/index.html lang=html
+```
+
+## The JavaScript
+
+```gen source path=site/examples/apps/mid-prompt-inject/app.js lang=javascript
+```
+
+## How it works
+
+```mermaid alt="Mid-answer injection sequence"
+sequenceDiagram
+    participant P as Page
+    participant R as Runtime
+    participant M as Model loop
+    P->>R: POST /api/chat {stream:true, nexus_inject:true}
+    R-->>P: line 1: {"nexus_session":"<32 hex>", "nexus_inject_url":...}
+    R->>M: generate token by token
+    P->>R: POST /v1/nexus/sessions/<id>/inject {"content":"Stop counting. Say DONE."}
+    R->>R: content gate, encode as a user turn with template markers
+    R-->>P: 202 {"queued_tokens":16}
+    M->>M: at the next step boundary: prefill the 16 tokens into the KV cache
+    M->>M: continue generating with the new turn in context
+    R-->>P: text lines (released in checked windows)
+    R-->>P: last line: {"done":true, "nexus_injections_applied":[22]}
+```
+
+:::secure Why the injection cannot hijack the model
+- The session id is a 128-bit random capability sent only to the client that opened the stream (CWE-639). Unknown,
+  malformed and finished ids all get the same `404`, so ids cannot be probed (CWE-204).
+- Injected text is always encoded as text. The chat-template markers come from the model's vocabulary or its own
+  template renderer, never from what you typed, so typing `<|im_end|>` cannot forge a turn boundary (CWE-74).
+- The text passes the same content gate as a prompt, and its size is capped.
+- The page accepts the id only if it is exactly 32 lowercase hex characters, and builds the URL itself instead of
+  following a URL from the stream (CWE-20).
+:::
+
+## Things to try
+
+- Choose **raw text appended to the reply** to continue the model's own sentence instead of adding a user turn.
+- Inject twice. Each injection is applied in order; the last line lists every position.
+- Inject after the answer finished: the page shows "The answer already finished" (the runtime answers `404`).

@@ -1,0 +1,1165 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Omnimodal Generative Efferent Cortex (OGEC): engineering plan, goals and tasks · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Omnimodal Generative Efferent Cortex (OGEC): engineering plan, goals and tasks">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">14</span></summary><ul><li><a href="../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../reference/roadmap/omnimodal-generative-cortex-plan.html" aria-current="page">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">12</span></summary><ul><li><a href="../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>Omnimodal Generative Efferent Cortex (OGEC): engineering plan, goals and tasks</span></p>
+<article class="content prose">
+<h1 id="omnimodal-generative-efferent-cortex-ogec-engineering-plan-goals-and-tasks">Omnimodal Generative Efferent Cortex (OGEC): engineering plan, goals and tasks</h1>
+<p><em>Started 2026-12-01 at the owner's request (&quot;go over this and properly assign to a thread to start planning and
+brainstorming and start working on this&quot;). Thread &quot;Plan the omnimodal generative cortex&quot;. Branch of the first PR:
+<code>claude/project-thread-b2su6m</code>.</em></p>
+<p><strong>Source spec</strong> (written by the owner):
+<a href="../architecture/rubiks-cube-runtime/omnimodal-generative-efferent-cortex-continuous-synthesis-specification.html"><code>omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md</code></a>
+(&quot;the spec&quot; below). It builds on the Rubik's Cube runtime (<a href="rubiks-cube-runtime-plan.html"><code>RUBIKS-CUBE-RUNTIME-PLAN.md</code></a>,
+ids <code>RCR-&lt;n&gt;</code>) and the Neuro-Synaptic runtime and <code>.nxn</code> container (<a href="neuro-synaptic-plan.html"><code>NEURO-SYNAPTIC-PLAN.md</code></a>,
+ids <code>NNS-&lt;n&gt;</code>). Native per-architecture engines are in <a href="native-runtime-plan.html"><code>NATIVE-RUNTIME-PLAN.md</code></a> (<code>NRT-&lt;n&gt;</code>).</p>
+<p>Ids in this plan: tasks <code>OGEC-&lt;n&gt;</code>, mechanisms <code>OGEC-M&lt;n&gt;</code>, spec claims to measure <code>OGEC-C&lt;n&gt;</code>, goals <code>OGEC-G&lt;n&gt;</code>,
+decisions <code>OGEC-D&lt;n&gt;</code>, security rules <code>OGEC-SR-&lt;n&gt;</code>.</p>
+<p>Same rule as the other runtime plans: a task is <strong>done</strong> only when a native NEXUS run on real model files is archived
+in <code>HistoryTest/</code>, with quality measured against the same model with the mechanism off. A speed number without a
+quality number does not count, and a number from Ollama, llama.cpp, PyTorch or diffusers is a reference, not evidence.</p>
+<hr>
+<h2 id="0-summary-in-plain-words">0. Summary in plain words</h2>
+<p>The spec describes one resident model that &quot;thinks&quot; once and then drives light output heads for text, pictures,
+video and voice, with very few diffusion steps, skipped work on parts of the output that do not change, small
+streaming decoders, instant interruption, and one clock that keeps sound and picture in sync.</p>
+<p>Every piece has real published work behind it, but the spec mixes three kinds of statement:</p>
+<ol>
+<li><strong>Engineering we can build on today's models</strong> (lazy-loading generator parts, tiled and tiny decoders, streaming
+audio in short chunks with instant cancel, timestamps on every output chunk, few-step samplers for models that
+were distilled for it). These are most of the task list.</li>
+<li><strong>Things that need a model trained for them</strong> (one backbone that emits image latents, audio frames and text from
+one shared state; joint audio-video generation with built-in lip sync). No existing model in the runtime can do
+this without training. They are research tasks with a published model to start from.</li>
+<li><strong>Numbers that are targets, not measurements</strong> (0 bytes idle memory, sub-15 ms first audio, a vocoder frame in
+0.8 ms, real-time video at the cost of one image, more than 85 % of pixels predictable). Section 2 lists each one
+as a claim <code>OGEC-C&lt;n&gt;</code> with how we will measure it. None is accepted until measured.</li>
+</ol>
+<p>The first measured tasks are in section 9 (<code>OGEC-6</code> native speech in 9.5): <code>OGEC-1</code> (tiled decoding bounds memory but is lossy and slower; the TAESD tiny decoder is 9x to 11x faster for previews) and <code>OGEC-2</code> (patches do not converge early in a 4-step sampler; claim <code>OGEC-C3</code> not supported as written).</p>
+<hr>
+<h2 id="1-mechanisms-in-engineering-terms">1. Mechanisms in engineering terms</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Spec name</th>
+<th>What it means in engineering terms</th>
+<th>Closest published work (reading list; not yet reproduced here)</th>
+<th>Honest expectation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>OGEC-M1</code></td>
+<td>Unified latent-spike workspace <code>Z_assoc</code> + efferent motor columns</td>
+<td>One backbone (an LLM) produces a hidden state that conditions small modality heads: text tokens, image latents, audio codec frames.</td>
+<td>Chameleon (2024, one token stream for text and image), Transfusion (2024, next-token + diffusion in one transformer), Show-o (2024), Janus / Janus-Pro (2024-25), Emu3 (2024), BAGEL (2025), MetaQueries / BLIP3-o (2025, LLM state feeds a diffusion decoder), Qwen2.5-Omni &quot;Thinker-Talker&quot; (2025, LLM state drives a speech head), Moshi (2024).</td>
+<td>Real, but <strong>only for models trained this way</strong>. Our text models cannot produce image latents. Two buildable paths: run an existing unified model natively (research, large), or a small trained connector from an LLM's hidden state to an existing generator's conditioning (MetaQuery style, trained with the native LoRA trainer).</td>
+</tr>
+<tr>
+<td><code>OGEC-M2</code></td>
+<td>Efferent thalamic dispatcher; cold modalities in <code>mmap</code></td>
+<td>Generator components (U-Net, VAE, vocoder, codec) are loaded on first request, kept while used, and released under memory pressure; text sessions are never blocked while a component loads.</td>
+<td>Lazy loading / model offloading (diffusers <code>enable_model_cpu_offload</code>, Ollama keep-alive), our <code>memory_arbiter.rs</code>.</td>
+<td>Real. Idle cost of an unloaded component goes to near zero, but <strong>the first request pays the load time</strong>: for SD-Turbo that is several seconds and ~5 GB read. Our diffusion and music back ends read weights into memory (no mmap, a deliberate security choice), so &quot;0 bytes, instant&quot; is not true as written; measured as claim <code>OGEC-C1</code>.</td>
+</tr>
+<tr>
+<td><code>OGEC-M3</code></td>
+<td>1-4 step rectified flow-matching</td>
+<td>Few-step samplers for models distilled for few steps; flow-matching (velocity) samplers for models trained with it.</td>
+<td>Rectified Flow / InstaFlow (2022-23), SD3 (2024), FLUX.1-schnell (2024, 1-4 steps, Apache-2.0), SD-Turbo / Adversarial Diffusion Distillation (2023), LCM (2023), SANA-Sprint (2025).</td>
+<td>Real for distilled models; we already run SD-Turbo at 1-4 steps. A model <strong>not</strong> distilled for few steps loses quality badly at 1-4 steps, so this is a property of the model, not something the runtime adds. Flow-matching samplers come with the flow models in <code>NRT-7</code>.</td>
+</tr>
+<tr>
+<td><code>OGEC-M4</code></td>
+<td>Lateral-inhibition patch freezing (<code>‖Δv‖ &lt; τ_vis</code>)</td>
+<td>During steps 2-4, latent patches whose update has stopped changing are frozen and skipped, so compute goes to edges and detail.</td>
+<td>Region-adaptive sampling for DiTs (RAS, 2025), token merging for SD (ToMe-SD, 2023), DeepCache (2024, owned by <code>NNS-7</code>), Δ-DiT (2024).</td>
+<td>Two cautions. (a) Compute is saved only when the network can <strong>skip tokens</strong>: true for diffusion transformers (FLUX, SD3), not for convolutional U-Nets (SD-Turbo), where freezing a patch changes nothing in the cost. (b) With 1-4 steps, each step moves almost every patch a lot, so few may freeze; with 20-50 steps many do. Measured first (<code>OGEC-2</code>, claim <code>OGEC-C3</code>) before any kernel work.</td>
+</tr>
+<tr>
+<td><code>OGEC-M5</code></td>
+<td>Tiled micro-VAE decoding</td>
+<td>(a) Decode the latent picture tile by tile with overlap, so peak memory follows the tile size; (b) a tiny decoder for previews and streaming.</td>
+<td>diffusers <code>enable_tiling</code> (tiled VAE), TAESD / TAESDXL tiny autoencoders (2023, MIT).</td>
+<td>Real and buildable now. Tiling is <strong>not lossless</strong> for the SD VAE (its mid-block attention and group normalisation see only the tile) and costs extra time for the overlap. The tiny decoder is ~1.2 M parameters and much faster, at lower quality. Measured in <code>OGEC-1</code> (section 9).</td>
+</tr>
+<tr>
+<td><code>OGEC-M6</code></td>
+<td>Predictive video delta synthesis (I-slice / P-slice)</td>
+<td>Generate a keyframe fully, warp it forward with motion, and refine only patches with large prediction error.</td>
+<td>Video codecs (I/P frames), StreamDiffusion (2023, real-time image-to-image on GPU), CausVid (2024-25) and Self-Forcing (2025, autoregressive few-step video), TokenFlow / FlowVid / Rerender-A-Video (flow-guided consistency).</td>
+<td>The idea is sound and close to CausVid / StreamDiffusion, but <strong>all published real-time results are on large GPUs</strong>. On this project's CPUs one SD-Turbo 512 px picture takes about 15 s, so real-time video is not reachable on CPU (already recorded as &quot;CPU video not feasible&quot; for the media back end). Buildable: an image-to-image frame loop with keyframes and masked refinement at low resolution, with measured frames per second and temporal consistency (<code>OGEC-9</code>).</td>
+</tr>
+<tr>
+<td><code>OGEC-M7</code></td>
+<td>Streaming spike-codec audio (25-50 Hz frames) + streaming vocoder</td>
+<td>Generate audio as low-rate codec frames (EnCodec 50 Hz, Mimi 12.5 Hz, SNAC, DAC) and decode each frame (or small group) to PCM as soon as it exists.</td>
+<td>EnCodec (2022), Mimi / Moshi (2024), SNAC (2024), Vocos (2023), streaming TTS (Kokoro-82M Apache-2.0, StyleTTS 2 family, CosyVoice 2 streaming).</td>
+<td>Real. Our MusicGen back end already produces 50 Hz EnCodec frames but decodes them only at the end; streaming the decode is buildable now (<code>OGEC-4</code>). Spec numbers (vocoder frame in 0.8 ms, first audio in under 15 ms) are claims <code>OGEC-C5</code> / <code>OGEC-C6</code>; published full-duplex systems report ~160-200 ms on GPUs. A native in-process TTS does not exist yet (Piper is an external GPL worker by design); this plan takes it (<code>OGEC-6</code>, agreed with the native runtime thread).</td>
+</tr>
+<tr>
+<td><code>OGEC-M8</code></td>
+<td>Instant barge-in on the next 20 ms tick</td>
+<td>When the person starts speaking, stop speech generation and drop queued audio within one chunk.</td>
+<td>Our <code>realtime.rs</code> barge-in state machine (flush budget), OpenAI Realtime-style <code>response.cancel</code>, Moshi full duplex.</td>
+<td>Real, mostly plumbing. Needs a direct cancel on a running request (the Rubik's Cube thread offered <code>RunningRequest::cancel()</code>), chunked audio output, and a measured speech-start-to-silence time (<code>OGEC-5</code>).</td>
+</tr>
+<tr>
+<td><code>OGEC-M9</code></td>
+<td>Synchronised cross-modal lockstep (one clock)</td>
+<td>Every output chunk (text token, audio frame, video frame) carries a timestamp on one session clock, so players can align them.</td>
+<td>Joint audio-video generators (MM-Diffusion 2023, JavisDiT 2025, Ovi 2025); lip-sync models (Wav2Lip 2020, LatentSync 2024).</td>
+<td>Timestamps are engineering and buildable (<code>OGEC-3</code>). <strong>&quot;Native lip-sync with zero post-hoc alignment&quot; is only true for a model that generates sound and picture jointly</strong>; with separate speech and video models a lip-sync step is still needed (claim <code>OGEC-C8</code>).</td>
+</tr>
+<tr>
+<td><code>OGEC-M10</code></td>
+<td><code>.nxn</code> v1.1 Sections 7-8 + modular <code>efferent-*.nxn</code> shards</td>
+<td>Store generator weights and codecs in the <code>.nxn</code> file, mounted per modality.</td>
+<td>Our <code>.nxm</code> component containers and diffusers folders.</td>
+<td>Conflicts with <code>NNS-D1</code> (<code>.nxn</code> is a profile-only, data-only sidecar). Decision <code>OGEC-D1</code>: generator weights stay ordinary <code>.nxm</code> components or diffusers folders, loaded on demand (<code>OGEC-M2</code>); the Neuro-Synaptic thread reserves a small numbers-only &quot;efferent profile&quot; record in <code>.nxn</code> for thresholds such as <code>τ_vis</code> (field list in section 6).</td>
+</tr>
+</tbody>
+</table></div>
+<p>Corrections to the spec as written:</p>
+<ol>
+<li><strong>&quot;0 FLOPs on static backgrounds&quot; in a U-Net</strong>: convolutional U-Nets process every position every step; skipping
+requires a transformer back end or a cached-feature scheme (<code>NNS-7</code>). Kept as a DiT-only optimisation.</li>
+<li><strong><code>.nxn</code> v1.1 header</strong>: the spec places <code>efferent_table_offset</code> at <code>0x50</code> and padding to <code>0x80</code>, which overlaps
+fields the base <code>.nxn</code> spec already puts there (the Neuro-Synaptic plan found the base header is really 128 bytes).
+The corrected <code>.nxn</code> layout is owned by <code>NNS-6</code>; we only add a record type.</li>
+<li><strong>&quot;Real-time video at the compute budget of one image&quot;</strong> holds only when almost nothing moves; the measured budget
+is <code>1 keyframe + Σ refined patches</code>, and with camera motion most patches are refined.</li>
+</ol>
+<hr>
+<h2 id="2-spec-claims-that-must-be-measured-not-accepted">2. Spec claims that must be measured (not accepted)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Spec claim</th>
+<th>Why it is doubtful</th>
+<th>How we will measure it</th>
+<th>Task</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>OGEC-C1</code></td>
+<td>Idle modality memory &quot;0 bytes active RAM&quot;, mounted on demand</td>
+<td>Loading costs time and RAM at first use; candle back ends read weights into memory.</td>
+<td>RSS of an idle server with all back ends registered, then time and RSS of the first and second image / music request.</td>
+<td><code>OGEC-7</code></td>
+</tr>
+<tr>
+<td><code>OGEC-C2</code></td>
+<td>1-4 sparse flow steps match 25-50 dense steps</td>
+<td>True only for distilled models.</td>
+<td>Fixed-seed SD-Turbo 1/2/4 steps vs a many-step model when <code>NRT-7</code> lands; CLIP score and a pairwise image-similarity metric on a fixed prompt set.</td>
+<td><code>OGEC-2</code>, <code>OGEC-8</code></td>
+</tr>
+<tr>
+<td><code>OGEC-C3</code></td>
+<td>Most patches lock early (lateral inhibition)</td>
+<td>Few-step samplers move nearly every patch every step. <strong>Measured 2026-12-01: not supported for SD-Turbo (section 9.2).</strong></td>
+<td>Per-patch update norms across steps on real SD-Turbo runs: fraction under several <code>τ_vis</code>, and the picture change when those patches are frozen.</td>
+<td><code>OGEC-2</code></td>
+</tr>
+<tr>
+<td><code>OGEC-C4</code></td>
+<td>Tiled micro-VAE decodes without large intermediates</td>
+<td>True for memory; not lossless; slower with overlap.</td>
+<td>Peak RSS, time, PSNR vs the full decode and vs the original photo.</td>
+<td><code>OGEC-1</code> (<strong>measured</strong>, section 9.1: memory yes, lossless no)</td>
+</tr>
+<tr>
+<td><code>OGEC-C5</code></td>
+<td>Vocoder converts a 20 ms frame in &lt; 0.8 ms</td>
+<td>Depends on the vocoder and CPU; EnCodec's decoder is not tiny.</td>
+<td>Time per decoded frame group for MusicGen's EnCodec decoder and the native TTS vocoder.</td>
+<td><code>OGEC-4</code>, <code>OGEC-6</code></td>
+</tr>
+<tr>
+<td><code>OGEC-C6</code></td>
+<td>Audio first-byte latency &lt; 15 ms</td>
+<td>Includes text encoding, the first generation steps and decode.</td>
+<td>Request-to-first-PCM-chunk time, streamed vs whole-clip, for MusicGen and the native TTS. <strong>MusicGen measured 2026-12-01: 3.6 s, not 15 ms (section 9.3). Native TTS measured: 3.3-3.7 s (section 9.5).</strong></td>
+<td><code>OGEC-4</code>, <code>OGEC-6</code></td>
+</tr>
+<tr>
+<td><code>OGEC-C7</code></td>
+<td>&gt; 85 % of pixels predictable between frames; video at image cost</td>
+<td>Scene-dependent; motion breaks it.</td>
+<td>Fraction of patches below the error threshold after warping on fixed clips (static, pan, action), and the measured cost per frame.</td>
+<td><code>OGEC-9</code></td>
+</tr>
+<tr>
+<td><code>OGEC-C8</code></td>
+<td>Native lip-sync with zero post-hoc alignment</td>
+<td>Requires a jointly trained audio-video model.</td>
+<td>Only testable with a joint model; for separate models, measure the sync offset of timestamped chunks instead.</td>
+<td><code>OGEC-3</code>, <code>OGEC-12</code></td>
+</tr>
+<tr>
+<td><code>OGEC-C9</code></td>
+<td>Barge-in halts speech on the next 20 ms tick</td>
+<td>Needs direct cancel and chunked output.</td>
+<td>Speech-start event to last audio sample sent, over 20 trials.</td>
+<td><code>OGEC-5</code></td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="3-applicability-by-model-architecture-and-format">3. Applicability by model architecture and format</h2>
+<p>Usefulness: <strong>High</strong>, <strong>Med</strong>, <strong>Low</strong>, <strong>n/a</strong>. Mechanisms: M2 lazy load, M3 few-step sampling, M4 patch freezing,
+M5 tiled / tiny decode, M6 video delta, M7 streaming audio, M8 barge-in, M9 timestamps.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Architecture (examples)</th>
+<th>Runs natively today?</th>
+<th>M2</th>
+<th>M3</th>
+<th>M4</th>
+<th>M5</th>
+<th>M6</th>
+<th>M7</th>
+<th>M8</th>
+<th>M9</th>
+<th>Where it goes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dense / MoE text LLMs (Llama, Qwen, Gemma, DeepSeek...) = the &quot;linguistic column&quot;</td>
+<td>yes (<code>engine.rs</code>)</td>
+<td>n/a (always resident)</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>n/a</td>
+<td><strong>High</strong> (stop speaking = stop the text that feeds TTS)</td>
+<td><strong>High</strong> (token timestamps)</td>
+<td><code>serving.rs</code> (cancel, from <code>RCR</code>), <code>stream.rs</code> (timestamps)</td>
+</tr>
+<tr>
+<td>Vision-language models (Gemma 3; more in <code>NRT-5</code>)</td>
+<td>yes (input side)</td>
+<td>Med (vision tower on demand)</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>Med</td>
+<td>Med</td>
+<td><code>vision_gemma3.rs</code></td>
+</tr>
+<tr>
+<td>SD U-Net, distilled (SD-Turbo)</td>
+<td>yes (<code>image_diffusion_candle.rs</code>)</td>
+<td><strong>High</strong></td>
+<td><strong>High</strong> (already 1-4 steps)</td>
+<td>Low (measure only: no compute saved in a U-Net)</td>
+<td><strong>High</strong></td>
+<td>Med (frame loop via img2img)</td>
+<td>n/a</td>
+<td>Med (cancel between steps)</td>
+<td>Med</td>
+<td>sampler hook + <code>ogec_decode.rs</code></td>
+</tr>
+<tr>
+<td>SD 1.5 / SDXL U-Net</td>
+<td>planned <code>NRT-7</code></td>
+<td><strong>High</strong></td>
+<td>Med (needs LCM / Turbo variants)</td>
+<td>Low</td>
+<td><strong>High</strong> (TAESD / TAESDXL)</td>
+<td>Med</td>
+<td>n/a</td>
+<td>Med</td>
+<td>Med</td>
+<td>after <code>NRT-7</code></td>
+</tr>
+<tr>
+<td>Diffusion transformers, flow-matching (FLUX.1-schnell, SD3, SANA)</td>
+<td>planned <code>NRT-7</code></td>
+<td><strong>High</strong></td>
+<td><strong>High</strong> (flow samplers, 1-4 steps for schnell)</td>
+<td><strong>High</strong> (tokens can be skipped)</td>
+<td><strong>High</strong></td>
+<td><strong>High</strong></td>
+<td>n/a</td>
+<td>Med</td>
+<td>Med</td>
+<td><code>OGEC-8</code> after <code>NRT-7</code></td>
+</tr>
+<tr>
+<td>Video diffusion (Wan, LTX-Video, CogVideoX; CausVid-style)</td>
+<td>no (CPU not feasible at useful size)</td>
+<td>High</td>
+<td>High</td>
+<td>High</td>
+<td>High</td>
+<td><strong>High</strong></td>
+<td>n/a</td>
+<td>Med</td>
+<td><strong>High</strong></td>
+<td>research <code>OGEC-12</code>, PC / GPU only</td>
+</tr>
+<tr>
+<td>Latent autoencoders (SD KL VAE, TAESD, Flux AE)</td>
+<td>yes (VAE inside SD-Turbo)</td>
+<td>Med</td>
+<td>n/a</td>
+<td>n/a</td>
+<td><strong>High</strong></td>
+<td>Med (skip unchanged tiles)</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>n/a</td>
+<td><code>ogec_decode.rs</code></td>
+</tr>
+<tr>
+<td>Text-to-music, MusicGen (T5 + codec LM + EnCodec)</td>
+<td>yes (<code>audio_musicgen_candle.rs</code>)</td>
+<td><strong>High</strong></td>
+<td>n/a</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>n/a</td>
+<td><strong>High</strong> (decode frames while generating)</td>
+<td><strong>High</strong></td>
+<td><strong>High</strong></td>
+<td><code>OGEC-4</code></td>
+</tr>
+<tr>
+<td>Text-to-speech, Piper (external GPL process)</td>
+<td>yes, out of process</td>
+<td>Med (worker start/stop)</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>Med (chunk by sentence)</td>
+<td>Med (kill the worker output)</td>
+<td>Med</td>
+<td><code>speech_tts_worker.rs</code></td>
+</tr>
+<tr>
+<td>Native TTS (Parler-TTS tiny v1, Apache-2.0: T5 description encoder, codec-token decoder, DAC codec)</td>
+<td>no</td>
+<td>High</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>n/a</td>
+<td><strong>High</strong></td>
+<td><strong>High</strong></td>
+<td><strong>High</strong></td>
+<td>new <code>ogec_tts.rs</code> (<code>OGEC-6</code>)</td>
+</tr>
+<tr>
+<td>Voice conversion kNN-VC (external worker)</td>
+<td>yes, out of process</td>
+<td>Med</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>Med</td>
+<td>Med</td>
+<td>Med</td>
+<td><code>voice_clone_worker.rs</code></td>
+</tr>
+<tr>
+<td>Speech-to-text (Whisper), VAD</td>
+<td>yes</td>
+<td>Med</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>n/a (input side, <code>NNS-4</code>)</td>
+<td><strong>High</strong> (VAD is the barge-in trigger)</td>
+<td><strong>High</strong></td>
+<td><code>speech_vad.rs</code>, <code>realtime.rs</code></td>
+</tr>
+<tr>
+<td>Full-duplex speech LMs (Moshi + Mimi), omni models (Qwen2.5-Omni)</td>
+<td>no</td>
+<td>High</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>n/a</td>
+<td><strong>High</strong></td>
+<td><strong>High</strong></td>
+<td><strong>High</strong></td>
+<td>research <code>OGEC-11</code></td>
+</tr>
+<tr>
+<td>Unified image+text generators (Janus-Pro, Show-o, BAGEL; MetaQuery connectors)</td>
+<td>no</td>
+<td>High</td>
+<td>Med</td>
+<td>Med</td>
+<td>High</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>Med</td>
+<td>research <code>OGEC-10</code></td>
+</tr>
+</tbody>
+</table></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Format</th>
+<th>How OGEC uses it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.nxm</code> component containers (<code>UNX</code>)</td>
+<td>Generator components (U-Net, VAE, codec, vocoder) as separately loadable components: the &quot;efferent shards&quot; of the spec (<code>OGEC-D1</code>).</td>
+</tr>
+<tr>
+<td>diffusers folders (safetensors)</td>
+<td>What SD-Turbo, TAESD and the VAE use today; loaded with size caps from memory buffers.</td>
+</tr>
+<tr>
+<td>safetensors single files</td>
+<td>TAESD, MusicGen, native TTS weights (after conversion from <code>.pth</code> in the sandboxed converter when a model ships only pickles).</td>
+</tr>
+<tr>
+<td>GGUF</td>
+<td>Text backbone only for now; diffusion GGUF (stable-diffusion.cpp style) is a possible later input, not planned.</td>
+</tr>
+<tr>
+<td>ONNX</td>
+<td>Not loaded in process (no ONNX runtime dependency); Piper keeps its external worker.</td>
+</tr>
+<tr>
+<td><code>.nxn</code></td>
+<td>Numbers-only efferent profile record (thresholds), owned by <code>NNS-6</code>.</td>
+</tr>
+<tr>
+<td><code>.nxu</code></td>
+<td>Connector / adapter weights for <code>OGEC-10</code> research, trained with the native LoRA trainer.</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="4-goals">4. Goals</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Goal</th>
+<th>Measured by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>OGEC-G1</code></td>
+<td>Picture decoding fits small machines: bounded peak memory at any size, plus a fast preview decoder.</td>
+<td>Peak RSS and time per decoder at 512 / 768 px, PSNR vs the full decoder (<code>OGEC-1</code>).</td>
+</tr>
+<tr>
+<td><code>OGEC-G2</code></td>
+<td>Audio starts playing before the clip is finished, and stops within one chunk when the person speaks.</td>
+<td>First-audio latency and barge-in silence time (<code>OGEC-4</code>, <code>OGEC-5</code>, <code>OGEC-6</code>).</td>
+</tr>
+<tr>
+<td><code>OGEC-G3</code></td>
+<td>Every generated output chunk carries a timestamp on one session clock.</td>
+<td>Chunk metadata in streamed responses; sync offset test (<code>OGEC-3</code>).</td>
+</tr>
+<tr>
+<td><code>OGEC-G4</code></td>
+<td>Generator components cost nothing until first use and are released under pressure, without blocking text sessions.</td>
+<td>Idle RSS, first and second request latency (<code>OGEC-7</code>).</td>
+</tr>
+<tr>
+<td><code>OGEC-G5</code></td>
+<td>Few-step and patch-skipping sampling only where measured to keep quality.</td>
+<td>Per-patch convergence profile and fixed-seed quality tables (<code>OGEC-2</code>, <code>OGEC-8</code>).</td>
+</tr>
+<tr>
+<td><code>OGEC-G6</code></td>
+<td>Research path toward one backbone driving several output heads, with a measured result or a recorded negative one.</td>
+<td><code>OGEC-10</code>, <code>OGEC-11</code>, <code>OGEC-12</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="5-decisions-auto-decided-with-the-recommended-option-reversible-owner-preference-2026-11-28">5. Decisions (auto-decided with the recommended option, reversible; owner preference 2026-11-28)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Question</th>
+<th>Decision</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>OGEC-D1</code></td>
+<td>Put generator weights in <code>.nxn</code> Sections 7-8 as the spec says?</td>
+<td>No. Weights stay <code>.nxm</code> components / diffusers folders; <code>.nxn</code> gets a numbers-only efferent profile record.</td>
+<td>Matches <code>NNS-D1</code> (data-only signed sidecar); no duplicated weights; reuses existing verified loaders.</td>
+</tr>
+<tr>
+<td><code>OGEC-D2</code></td>
+<td>First task?</td>
+<td><code>OGEC-1</code> tiled + tiny decode: needs only MIT weights and measures a spec claim directly.</td>
+<td>Smallest real step; no licence opt-in needed.</td>
+</tr>
+<tr>
+<td><code>OGEC-D3</code></td>
+<td>Preview pictures (TAESD) streamed to clients while generating?</td>
+<td>Not until each preview passes the image safety gate (<code>OGEC-SR-1</code>); previews stay server-side until then.</td>
+<td>The content gate checks finished pictures; a preview must not bypass it.</td>
+</tr>
+<tr>
+<td><code>OGEC-D4</code></td>
+<td>Native TTS model family</td>
+<td>Parler-TTS tiny v1 (Apache-2.0, safetensors, about 1 GB), changed 2026-12-01 from &quot;Kokoro-82M class&quot;: its graph already exists in candle 0.11.1 and it ships as safetensors, so no converter is needed; it streams codec frames like MusicGen. Kokoro stays a candidate for a faster voice.</td>
+<td>Piper is GPL and stays out of process; native streaming needs in-process code.</td>
+</tr>
+<tr>
+<td><code>OGEC-D5</code></td>
+<td>Where does &quot;one clock&quot; live?</td>
+<td>Timestamps on output chunks, using the scheduler's <code>applied_at()</code> step counts for text (as the Rubik's Cube thread asked) and sample counts for audio. No change to the ring scheduler.</td>
+<td>Keeps the scheduler owned by <code>RCR</code>; timestamps are enough for players to align.</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="6-efferent-profile-record-for-nxn-fields-handed-to-nns-6">6. Efferent profile record for <code>.nxn</code> (fields handed to <code>NNS-6</code>)</h2>
+<p>Numbers only, validated like <code>GateProfile</code> (version, ranges, unknown keys refused):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Range</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>version</code></td>
+<td>u32</td>
+<td>1</td>
+<td>Record version.</td>
+</tr>
+<tr>
+<td><code>component_digest</code></td>
+<td>32 bytes</td>
+<td>SHA-256</td>
+<td>Generator component (U-Net / DiT / codec) the numbers were measured on.</td>
+</tr>
+<tr>
+<td><code>steps_default</code></td>
+<td>u8</td>
+<td>1..=8</td>
+<td>Measured-safe default step count.</td>
+</tr>
+<tr>
+<td><code>tau_vis</code></td>
+<td>f32</td>
+<td>0.0..=10.0</td>
+<td>Patch-freeze threshold on the per-patch update norm (0 = off).</td>
+</tr>
+<tr>
+<td><code>freeze_from_step</code></td>
+<td>u8</td>
+<td>1..=8</td>
+<td>First step at which freezing may apply.</td>
+</tr>
+<tr>
+<td><code>decode_tile</code> / <code>decode_overlap</code></td>
+<td>u16 / u16</td>
+<td>8..=256 / &lt; tile/2</td>
+<td>Measured-safe tiled-decode settings (latent cells).</td>
+</tr>
+<tr>
+<td><code>tau_vid</code></td>
+<td>f32</td>
+<td>0.0..=10.0</td>
+<td>Video refinement threshold on warped-patch error.</td>
+</tr>
+<tr>
+<td><code>audio_chunk_frames</code></td>
+<td>u16</td>
+<td>1..=250</td>
+<td>Codec frames per streamed audio chunk.</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="7-tasks">7. Tasks</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Task</th>
+<th>Where</th>
+<th>Depends on</th>
+<th>Done when</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>OGEC-0</code></td>
+<td>This plan; coordination with <code>RCR</code>, <code>NNS</code>, <code>NRT</code> threads.</td>
+<td><code>docs/roadmap/</code></td>
+<td>none</td>
+<td>Plan merged.</td>
+<td><strong>done</strong> 2026-12-01</td>
+</tr>
+<tr>
+<td><code>OGEC-1</code></td>
+<td>Tiled decoding with feathered overlap (any latent decoder) and the TAESD tiny decoder on candle; measurement harness.</td>
+<td><code>ogec_decode.rs</code> (<code>decode_tiled</code>, <code>TinyDecoder</code>), <code>examples/ogec_decode_bench.rs</code>, <code>tests/real/runtime/ogec_decode_measure.py</code></td>
+<td>none</td>
+<td>Time, peak RSS and PSNR for full / tiled / tiny on real photos and MIT weights, archived.</td>
+<td><strong>done</strong> 2026-12-01 (section 9.1)</td>
+</tr>
+<tr>
+<td><code>OGEC-1b</code></td>
+<td>Make tiling closer to lossless: global group-norm statistics shared by all tiles (two passes), larger overlap where it pays; then wire a decode choice into SD-Turbo (<code>full</code> / <code>tiled</code> / <code>tiny-preview</code>) as a small hook.</td>
+<td><code>ogec_decode.rs</code>, small hook in <code>image_diffusion_candle.rs</code> (agreed with <code>NRT</code>)</td>
+<td><code>OGEC-1</code></td>
+<td>Tiled PSNR vs full above 35 dB at lower peak memory than full, archived.</td>
+<td>todo</td>
+</tr>
+<tr>
+<td><code>OGEC-2</code></td>
+<td>Per-patch convergence profiler for SD-Turbo: per-step, per-patch update norms; fraction under <code>τ_vis</code>; picture change if frozen.</td>
+<td>sampler-loop hook in <code>image_diffusion_candle.rs</code>, <code>ogec_sampler.rs</code></td>
+<td>none (SD-Turbo fetched by opt-in)</td>
+<td>Table on a fixed prompt set, archived; decides whether <code>OGEC-M4</code> is worth building for U-Nets.</td>
+<td><strong>done, mostly negative</strong> 2026-12-01 (section 9.2): no early convergence; not worth building for U-Nets; re-test on DiTs in <code>OGEC-8</code></td>
+</tr>
+<tr>
+<td><code>OGEC-3</code></td>
+<td>Output chunk envelope: one session clock, timestamps on text tokens (from <code>applied_at()</code>), audio sample offsets and picture / frame ids; JSON stream fields.</td>
+<td><code>stream.rs</code>, new <code>ogec_output.rs</code></td>
+<td><code>RCR-4</code> (merged)</td>
+<td>Streamed responses carry monotonic timestamps; test checks ordering and offsets.</td>
+<td><strong>partial</strong> 2026-12-01: audio done (<code>ogec_output.rs</code>, <code>POST /v1/nexus/audio/generate/stream</code>, section 9.4); text-token timestamps from <code>applied_at()</code> still todo</td>
+</tr>
+<tr>
+<td><code>OGEC-4</code></td>
+<td>MusicGen streaming decode: decode EnCodec frames in groups while the LM generates; stream PCM chunks; cancel between groups.</td>
+<td><code>audio_musicgen_candle.rs</code> (generate loop), <code>audio_produce.rs</code></td>
+<td><code>OGEC-3</code></td>
+<td>First-audio latency vs whole-clip latency and the difference of the joined stream vs one-shot decode, archived.</td>
+<td><strong>done</strong> 2026-12-01 (section 9.3); HTTP streaming route still to add with <code>OGEC-3</code></td>
+</tr>
+<tr>
+<td><code>OGEC-5</code></td>
+<td>Barge-in end to end: VAD speech start cancels the running response and drops queued audio chunks.</td>
+<td><code>realtime.rs</code>, <code>serving.rs</code> (<code>RunningRequest::cancel</code>, offered by <code>RCR</code>)</td>
+<td><code>OGEC-3</code>, <code>OGEC-4</code> or <code>OGEC-6</code></td>
+<td>Speech-start to silence time over 20 trials, archived.</td>
+<td>todo</td>
+</tr>
+<tr>
+<td><code>OGEC-6</code></td>
+<td>Native streaming TTS (Parler-TTS tiny v1, Apache-2.0) on candle, chunked like the music stream, through the text gate (text and voice description) and provenance mark; <code>/v1/audio/speech</code> uses it when no Piper worker is installed.</td>
+<td><code>ogec_tts.rs</code>, <code>ogec_speech.rs</code>, <code>server.rs</code> / <code>unx_routes.rs</code> routes</td>
+<td><code>OGEC-3</code></td>
+<td>Word error rate with Whisper tiny, first-audio latency, real-time factor, archived (section 9.5); comparison with Piper on the owner's PC still to do.</td>
+<td>done (2026-12-01)</td>
+</tr>
+<tr>
+<td><code>OGEC-7</code></td>
+<td>Lazy generator components: load on first request, release under <code>memory_arbiter.rs</code> pressure or idle timeout; text sessions never wait.</td>
+<td><code>image_produce.rs</code>, <code>audio_produce.rs</code>, <code>memory_arbiter.rs</code></td>
+<td>none</td>
+<td>Idle RSS, first vs second request time, archived (claim <code>OGEC-C1</code>).</td>
+<td>todo</td>
+</tr>
+<tr>
+<td><code>OGEC-8</code></td>
+<td>Flow-matching samplers and DiT token skipping (<code>OGEC-M4</code> for transformers) on FLUX.1-schnell / SD3-class models.</td>
+<td><code>ogec_sampler.rs</code></td>
+<td><code>NRT-7</code> (DiT engine)</td>
+<td>Fixed-seed quality vs speed table, archived.</td>
+<td>todo (blocked on <code>NRT-7</code>)</td>
+</tr>
+<tr>
+<td><code>OGEC-9</code></td>
+<td>Video frame loop: keyframe + warped image-to-image frames with masked refinement at low resolution; temporal consistency and fps measured.</td>
+<td>new <code>ogec_video.rs</code></td>
+<td><code>OGEC-2</code>, SD-Turbo img2img (exists)</td>
+<td>fps, refined-patch fraction (claim <code>OGEC-C7</code>), frame-to-frame consistency on fixed clips; PC run on A: as well.</td>
+<td>todo</td>
+</tr>
+<tr>
+<td><code>OGEC-10</code></td>
+<td>Research: one backbone driving an image generator (MetaQuery-style connector from an LLM hidden state to the U-Net text conditioning, trained with native LoRA).</td>
+<td><code>lora_train.rs</code>, <code>ogec_connector.rs</code></td>
+<td><code>NRT-9</code>, <code>OGEC-1b</code></td>
+<td>CLIP score vs the plain text encoder on a fixed prompt set; adopted only if it is not worse.</td>
+<td>research</td>
+</tr>
+<tr>
+<td><code>OGEC-11</code></td>
+<td>Research: full-duplex speech model (Moshi / Mimi class) natively.</td>
+<td>new engine</td>
+<td><code>OGEC-5</code>, <code>NRT-8</code></td>
+<td>Native run with measured latency, archived.</td>
+<td>research</td>
+</tr>
+<tr>
+<td><code>OGEC-12</code></td>
+<td>Research: joint audio-video generation / lip sync (<code>OGEC-C8</code>).</td>
+<td>PC / GPU only</td>
+<td><code>OGEC-9</code></td>
+<td>Sync offset measured on a joint model.</td>
+<td>research</td>
+</tr>
+<tr>
+<td><code>OGEC-13</code></td>
+<td>Efferent profile record writer: measured <code>steps_default</code>, <code>tau_vis</code>, decode tile, audio chunk size per component, stored through <code>NNS-6</code>.</td>
+<td><code>nxn.rs</code> (owned by <code>NNS</code>)</td>
+<td><code>NNS-6</code>, <code>OGEC-1b</code>, <code>OGEC-2</code>, <code>OGEC-4</code></td>
+<td>Round trip and refusal tests; a real profile for SD-Turbo.</td>
+<td>todo</td>
+</tr>
+<tr>
+<td><code>OGEC-14</code></td>
+<td>Desktop: preview decoder toggle, streaming audio playback, barge-in in the voice UI.</td>
+<td><code>claude-ui</code></td>
+<td><code>OGEC-4</code>, <code>OGEC-5</code></td>
+<td>Desktop click-through run on the PC.</td>
+<td>todo</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="8-security-rules">8. Security rules</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>OGEC-SR-1</code></td>
+<td>No partial media leaves the server before the gate passes it. Preview pictures are gated one by one or held; streamed audio is made only from text that already passed the text gate (TTS) or from a gated prompt (music); each video keyframe passes the image gate. The locked child-safety rule (D10) applies to every chunk path.</td>
+</tr>
+<tr>
+<td><code>OGEC-SR-2</code></td>
+<td>Every chunk path has caps decided before allocation: picture side, latent side (<code>MAX_LATENT_SIDE</code>), tile range, frames, seconds of audio, chunk size (CWE-400).</td>
+</tr>
+<tr>
+<td><code>OGEC-SR-3</code></td>
+<td>Weights only from safetensors read through size-capped buffers (CWE-502); pickles go through the sandboxed converter. Opt-in licences (SD-Turbo, MusicGen) are fetched only with <code>--accept-licence</code>, never bundled.</td>
+</tr>
+<tr>
+<td><code>OGEC-SR-4</code></td>
+<td>Cancel frees buffers and stops workers; a cancelled stream never sends data generated after the cancel.</td>
+</tr>
+<tr>
+<td><code>OGEC-SR-5</code></td>
+<td>Provenance marks and the output registry apply to streamed outputs as to whole ones (the mark covers the joined output).</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="9-results">9. Results</h2>
+<h3 id="91-ogec-1-full-vs-tiled-vs-tiny-taesd-decoding-2026-12-01">9.1 <code>OGEC-1</code>: full vs tiled vs tiny (TAESD) decoding (2026-12-01)</h3>
+<p>Run: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_014503Z_runtime-ogec_70c4366/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_014503Z_runtime-ogec_70c4366</code></a>
+(4 vCPU cloud container, native candle CPU). Same latents for every decoder: 5 public photos (3 COCO val2017, 2 HF
+documentation images) encoded once with the <code>sd-vae-ft-mse</code> encoder. Each decode in its own process. &quot;Working
+memory&quot; = peak RSS during the decode minus RSS after loading the weights. Means over the 5 photos.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Side</th>
+<th>Decoder</th>
+<th>Time (s)</th>
+<th>Working memory (MB)</th>
+<th>PSNR vs photo (dB)</th>
+<th>PSNR vs full decode (dB)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>512</td>
+<td>full KL VAE</td>
+<td>25.3</td>
+<td>1475</td>
+<td>27.04</td>
+<td>(reference)</td>
+</tr>
+<tr>
+<td>512</td>
+<td>tiled, 32-cell tiles, 8 overlap</td>
+<td>57.4</td>
+<td>457</td>
+<td>23.69</td>
+<td>26.75</td>
+</tr>
+<tr>
+<td>512</td>
+<td>TAESD tiny decoder</td>
+<td>2.7</td>
+<td>336</td>
+<td>24.25</td>
+<td>25.46</td>
+</tr>
+<tr>
+<td>768</td>
+<td>full KL VAE</td>
+<td>58.6</td>
+<td>3270</td>
+<td>29.04</td>
+<td>(reference)</td>
+</tr>
+<tr>
+<td>768</td>
+<td>tiled, 32 / 8</td>
+<td>105.2</td>
+<td>470</td>
+<td>24.24</td>
+<td>26.27</td>
+</tr>
+<tr>
+<td>768</td>
+<td>tiled, 64 / 8</td>
+<td>105.8</td>
+<td>1481</td>
+<td>26.35</td>
+<td>31.38</td>
+</tr>
+<tr>
+<td>768</td>
+<td>TAESD tiny decoder</td>
+<td>6.7</td>
+<td>733</td>
+<td>24.61</td>
+<td>25.40</td>
+</tr>
+</tbody>
+</table></div>
+<p>(At 512 px a 64-cell tile is the whole picture, so &quot;tiled 64 / 8&quot; equals the full decode there.)</p>
+<p>What this says about the spec (claim <code>OGEC-C4</code>):</p>
+<ul>
+<li><strong>Tiling bounds memory</strong>: 7x less working memory at 768 px with 32-cell tiles, and it stays near 460 MB whatever
+the picture size. That is what a small machine needs.</li>
+<li><strong>But it is not free</strong>: 1.8x to 2.3x slower (overlaps are decoded twice) and 3 to 5 dB worse than the full
+decode against the photo, because the VAE's group normalisation and mid-block attention see only the tile.
+Larger tiles lose less (31 dB vs full with 64-cell tiles). <code>OGEC-1b</code> (shared group-norm statistics) is the fix to try.</li>
+<li><strong>The tiny decoder is the real &quot;micro decoder&quot;</strong>: 9x to 11x faster than the full VAE and 4x to 4.5x less working
+memory, at 2.3 to 4.4 dB lower PSNR against the photo. Right for previews and streaming; not a replacement for the
+final picture.</li>
+<li>The full VAE decode is itself slow on this CPU (25 s at 512 px), so the decoder, not only the U-Net, matters for
+latency.</li>
+</ul>
+<h3 id="92-ogec-2-per-patch-convergence-and-patch-freezing-on-sd-turbo">9.2 <code>OGEC-2</code>: per-patch convergence and patch freezing on SD-Turbo</h3>
+<p>Runs: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_022748Z_runtime-ogec_37b67ad/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_022748Z_runtime-ogec_37b67ad</code></a>
+(numbers) and <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_024614Z_runtime-ogec_37b67ad/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_024614Z_runtime-ogec_37b67ad</code></a>
+(picture strips, visual review). Real SD-Turbo, native candle CPU, 512 px, 4 steps, 4 fixed prompts, one seed each,
+patches of 2x2 latent cells (16 px, the patch size of a diffusion transformer). &quot;Change&quot; is the relative per-patch
+change of the noise prediction from the previous step; frozen patches reuse their last prediction.</p>
+<p>Median per-patch change, unfrozen runs:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Prompt 0 (fox)</th>
+<th>1 (fruit painting)</th>
+<th>2 (neon street)</th>
+<th>3 (mountain lake)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>0.086</td>
+<td>0.069</td>
+<td>0.123</td>
+<td>0.077</td>
+</tr>
+<tr>
+<td>2</td>
+<td>0.182</td>
+<td>0.160</td>
+<td>0.203</td>
+<td>0.155</td>
+</tr>
+<tr>
+<td>3</td>
+<td>0.254</td>
+<td>0.244</td>
+<td>0.228</td>
+<td>0.223</td>
+</tr>
+</tbody>
+</table></div>
+<p>Freezing at threshold <code>tau</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th><code>tau</code></th>
+<th>Patch-steps reused (4 prompts)</th>
+<th>PSNR vs unfrozen (dB)</th>
+<th>What the pictures look like</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.05</td>
+<td>2 % to 25 %</td>
+<td>23.0 to 32.3</td>
+<td>Nearly identical to unfrozen.</td>
+</tr>
+<tr>
+<td>0.1</td>
+<td>26 % to 55 %</td>
+<td>16.2 to 19.4</td>
+<td>Same composition, less contrast and fine texture.</td>
+</tr>
+<tr>
+<td>0.2</td>
+<td>66 % to 74 %</td>
+<td>12.8 to 17.4</td>
+<td>Visibly softer and flatter, still coherent.</td>
+</tr>
+</tbody>
+</table></div>
+<p>What this says about the spec (claim <code>OGEC-C3</code>):</p>
+<ul>
+<li><strong>Patches do not &quot;lock early&quot; in a 4-step distilled sampler.</strong> The prediction changes more at each later step,
+not less; almost all freezing happens after step 1. The spec's picture of flat skies freezing during steps 2-4
+is not what SD-Turbo does.</li>
+<li><strong>Reusing earlier predictions under-denoises detail rather than breaking pictures.</strong> At <code>tau</code> 0.05 a token-skipping
+model could skip up to a quarter of patch-steps with little visible change; beyond that, detail and contrast go.</li>
+<li><strong>No time saved on a U-Net</strong> (about 66 s per picture with or without freezing), as section 1 predicted. The reused
+share is an upper bound for a diffusion transformer.</li>
+<li>Next: repeat on a DiT and with more steps once <code>NRT-7</code> lands (<code>OGEC-8</code>), and add a perceptual metric (CLIP score)
+because PSNR against the unfrozen picture punishes harmless shifts.</li>
+</ul>
+<h3 id="93-ogec-4-streaming-musicgen-audio-while-it-generates">9.3 <code>OGEC-4</code>: streaming MusicGen audio while it generates</h3>
+<p>Runs: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_031251Z_runtime-ogec_c843874/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_031251Z_runtime-ogec_c843874</code></a>
+(measurement) and <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_031242Z_runtime-ogec_c843874/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_031242Z_runtime-ogec_c843874</code></a>
+(<code>generate()</code> output byte-identical before and after the change). Real MusicGen small, native candle CPU, 8 s clips,
+seed 42, two prompts. The same seed gives the same tokens in every run, so the SNR compares only the decoding.
+Plans are in 20 ms codec frames: chunk / already-sent frames decoded again on the left / frames held back on the right.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Plan</th>
+<th>First audio (s)</th>
+<th>Total (s)</th>
+<th>SNR of joined stream vs one-shot decode (dB)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>whole clip (before OGEC-4)</td>
+<td>70.4 to 75.5</td>
+<td>70.4 to 75.5</td>
+<td>(reference)</td>
+</tr>
+<tr>
+<td>25 / 0 / 0</td>
+<td>3.6 to 3.9</td>
+<td>70.2 to 74.5</td>
+<td>11.9 to 12.2</td>
+</tr>
+<tr>
+<td>25 / 25 / 3</td>
+<td>4.0 to 4.6</td>
+<td>72.8 to 79.0</td>
+<td>16.6 to 18.2</td>
+</tr>
+<tr>
+<td>25 / 100 / 5</td>
+<td>4.2 to 4.5</td>
+<td>79.3 to 81.3</td>
+<td>27.4 to 28.3</td>
+</tr>
+<tr>
+<td>50 / 150 / 5</td>
+<td>7.4 to 8.2</td>
+<td>75.3 to 75.9</td>
+<td>33.3 to 36.6</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Streaming cuts the wait for the first sound about 18x</strong> (75 s to about 4 s) at a cost of at most 8 % more total
+time. Chunk timestamps (sample offsets on the clip clock) were contiguous in every run.</li>
+<li><strong>The codec needs left context.</strong> Decoding each chunk alone leaves boundary artefacts (12 dB); 2 to 3 s of
+already-sent frames decoded again brings the stream within 27 to 37 dB of the one-shot decode. Default chosen:
+25 / 100 / 5.</li>
+<li><strong>Cancel works at chunk granularity:</strong> stopping after the first chunk returned at 3.3 to 3.5 s with no further work.</li>
+<li><strong>Spec claim <code>OGEC-C6</code> (first audio under 15 ms) is not met on CPU</strong>: the first chunk needs about 28 decoder steps
+(the four-codebook delay plus the chunk), each about 130 ms here. On this machine MusicGen is about 9x slower than
+real time, so playback would still pause between chunks; continuous playback needs a faster machine (owner's PC
+run, later) or a smaller model.</li>
+</ul>
+<h3 id="94-ogec-3-streamed-music-over-http-with-clip-clock-timestamps">9.4 <code>OGEC-3</code>: streamed music over HTTP with clip-clock timestamps</h3>
+<p>Run: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_033838Z_runtime-ogec_af30849/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_033838Z_runtime-ogec_af30849</code></a>,
+15 of 15 checks passed against the release server with the real MusicGen small and the real text safety classifier.</p>
+<ul>
+<li><code>POST /v1/nexus/audio/generate/stream</code> answers NDJSON: <code>start</code> (labelled <code>ai_generated</code>, gate result, no prompt),
+<code>chunk</code> lines (<code>seq</code>, <code>t_ms</code> on the clip clock, <code>sample_offset</code>, <code>pcm_base64</code>), then <code>done</code> with the stored,
+signed WAV record. Chunks were contiguous; the joined stream was 31.95 dB from the whole-clip route (same tokens).</li>
+<li>First chunk after 10.0 s for a 3 s clip, including about 6 s of loading MusicGen on the first request; the stream
+ended at 30.8 s.</li>
+<li>Gate and parameter refusals came back before any audio. Closing the connection after the first chunk of a 20 s
+clip freed the engine: the next request had its first chunk 9.0 s later instead of waiting about 3 minutes, and the
+abandoned clip stored nothing.</li>
+</ul>
+<h3 id="95-ogec-6-native-streaming-text-to-speech-parler-tts-tiny">9.5 <code>OGEC-6</code>: native streaming text-to-speech (Parler-TTS tiny)</h3>
+<p>Measurement: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_035954Z_runtime-ogec_b7a33ae/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_035954Z_runtime-ogec_b7a33ae</code></a>; live HTTP:
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_041128Z_runtime-ogec_90cd6b9/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_041128Z_runtime-ogec_90cd6b9</code></a> (19 of 19 checks). Three benign sentences, seed 42, 4 vCPU, CPU only.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Plan (chunk:context:lookahead, DAC frames of 11.6 ms)</th>
+<th>First audio</th>
+<th>Total time</th>
+<th>SNR vs whole clip</th>
+<th>Whisper tiny WER (3 sentences)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>whole clip</td>
+<td>31-48 s</td>
+<td>31-48 s (real-time factor 11.2-12.0)</td>
+<td>-</td>
+<td>0.333, 0.25, 0.0</td>
+</tr>
+<tr>
+<td>20:40:3</td>
+<td>3.4-3.7 s</td>
+<td>+39-42 %</td>
+<td>31.8-36.5 dB</td>
+<td>0.5, 0.25, 0.0</td>
+</tr>
+<tr>
+<td>43:86:3 (HTTP default)</td>
+<td>6.0-6.8 s</td>
+<td>+28-40 %</td>
+<td>36.7-40.5 dB</td>
+<td>0.833, 0.25, 0.0</td>
+</tr>
+<tr>
+<td>86:86:5</td>
+<td>11.1-12.6 s</td>
+<td>+10-21 %</td>
+<td>49.4-56.4 dB</td>
+<td>0.333, 0.25, 0.0</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>Streaming brings first audio from 31-48 s down to about 3.5 s, but generation runs about 12x slower than playback
+on this CPU (about 125 ms per decoder step), so playback pauses between chunks. Claim <code>OGEC-C6</code> (&lt; 15 ms) is not
+met; the gap is the decoder step time, not the codec.</li>
+<li>Every streamed plan uses the same tokens as the whole clip; only the decode differs. Whisper tiny's transcript was
+the same except sentence 0 at 43:86:3, which shows how sensitive a tiny recogniser is to small decode changes.</li>
+<li>Cancel stops after the first chunk (32 decoder steps); over HTTP a disconnect freed the engine and stored nothing.</li>
+<li>Next: speed up the decoder step (cache handling, quantised weights), compare WER and speed with Piper on the owner's
+PC, then barge-in (<code>OGEC-5</code>).</li>
+</ul>
+<hr>
+<h2 id="10-coordination-agreed-2026-12-01">10. Coordination (agreed 2026-12-01)</h2>
+<ul>
+<li><strong>Neuro-Synaptic thread (<code>NNS</code>)</strong>: keeps <code>NNS-7</code> (U-Net block-feature caching between steps; its edits stay inside
+the U-Net forward), <code>NNS-11</code> (input-side video / audio delta reuse) and the <code>.nxn</code> parser (<code>NNS-6</code>). Hands
+&quot;region-only recompute for inpainting&quot; to this plan (part of <code>OGEC-2</code> / <code>OGEC-9</code>). Reserves the efferent profile
+record (section 6). If the U-Net forward needs a patch mask, the <code>NNS</code> thread adds the parameter.</li>
+<li><strong>Rubik's Cube thread (<code>RCR</code>)</strong>: keeps the scheduler, mutation windows, inject and cancel. Offers
+<code>RunningRequest::cancel()</code> for barge-in. Text timestamps use <code>applied_at()</code> step counts, not wall-clock guesses.</li>
+<li><strong>Native runtime thread (<code>NRT</code>)</strong>: keeps <code>NRT-7</code> (SD 1.5 / SDXL / FLUX engines and schedulers) and <code>NRT-8</code>
+(audio-in LLMs). Native TTS moved to this plan (<code>OGEC-6</code>). New OGEC code goes in <code>ogec_*.rs</code>; changes to
+<code>image_diffusion_candle.rs</code> stay small hooks; tell <code>NRT</code> before changing its public API or loading.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md"><code>docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/roadmap/neuro-synaptic-plan.html"><span>Previous</span>Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a><a class="pager-next" href="../../reference/roadmap/network-training-roadmap.html"><span>Next</span>Passive and network training roadmap (NT)</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#0-summary-in-plain-words">0. Summary in plain words</a></li><li class="toc-l2"><a href="#1-mechanisms-in-engineering-terms">1. Mechanisms in engineering terms</a></li><li class="toc-l2"><a href="#2-spec-claims-that-must-be-measured-not-accepted">2. Spec claims that must be measured (not accepted)</a></li><li class="toc-l2"><a href="#3-applicability-by-model-architecture-and-format">3. Applicability by model architecture and format</a></li><li class="toc-l2"><a href="#4-goals">4. Goals</a></li><li class="toc-l2"><a href="#5-decisions-auto-decided-with-the-recommended-option-reversible-owner-preference-2026-11-28">5. Decisions (auto-decided with the recommended option, reversible; owner preference 2026-11-28)</a></li><li class="toc-l2"><a href="#6-efferent-profile-record-for-nxn-fields-handed-to-nns-6">6. Efferent profile record for .nxn (fields handed to NNS-6)</a></li><li class="toc-l2"><a href="#7-tasks">7. Tasks</a></li><li class="toc-l2"><a href="#8-security-rules">8. Security rules</a></li><li class="toc-l2"><a href="#9-results">9. Results</a></li><li class="toc-l3"><a href="#91-ogec-1-full-vs-tiled-vs-tiny-taesd-decoding-2026-12-01">9.1 OGEC-1: full vs tiled vs tiny (TAESD) decoding (2026-12-01)</a></li><li class="toc-l3"><a href="#92-ogec-2-per-patch-convergence-and-patch-freezing-on-sd-turbo">9.2 OGEC-2: per-patch convergence and patch freezing on SD-Turbo</a></li><li class="toc-l3"><a href="#93-ogec-4-streaming-musicgen-audio-while-it-generates">9.3 OGEC-4: streaming MusicGen audio while it generates</a></li><li class="toc-l3"><a href="#94-ogec-3-streamed-music-over-http-with-clip-clock-timestamps">9.4 OGEC-3: streamed music over HTTP with clip-clock timestamps</a></li><li class="toc-l3"><a href="#95-ogec-6-native-streaming-text-to-speech-parler-tts-tiny">9.5 OGEC-6: native streaming text-to-speech (Parler-TTS tiny)</a></li><li class="toc-l2"><a href="#10-coordination-agreed-2026-12-01">10. Coordination (agreed 2026-12-01)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

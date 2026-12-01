@@ -1,0 +1,58 @@
+<!doctype html>
+<!--
+  NEXUS example app 2: "chat-stream" (a streaming chat window).
+  Purpose: shows how a web page reads a streamed answer (Server-Sent Events) from the NEXUS
+  runtime with plain fetch() and a ReadableStream, keeps the conversation, and can stop mid-answer.
+  Trust boundary: browser page -> NEXUS runtime on loopback.
+  Security: no inline script/style (CSP script-src 'self'); output written with textContent (CWE-79);
+  address limited to loopback (CWE-918); stream size and time are bounded (CWE-400).
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NEXUS example: streaming chat</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>Streaming chat</h1>
+  <p class="lead">Words appear as the model writes them. The page keeps the whole conversation and sends it back each turn, the same way any OpenAI-compatible client does.</p>
+
+  <fieldset>
+    <legend>Engine</legend>
+    <div class="row">
+      <div><label for="base">Runtime address</label><input id="base" value="http://127.0.0.1:11436" autocomplete="off" spellcheck="false"></div>
+      <div><label for="model">Model</label><select id="model"></select></div>
+      <button id="connect" type="button" class="secondary">Load models</button>
+    </div>
+    <div class="row">
+      <div><label for="maxTokens">Max new tokens</label><input id="maxTokens" type="number" min="1" max="1024" value="160"></div>
+      <div><label for="temp">Temperature</label><input id="temp" type="number" min="0" max="2" step="0.1" value="0.7"></div>
+      <div><label for="system">System message</label><input id="system" maxlength="1000" value="You are a concise, friendly assistant."></div>
+    </div>
+    <p id="connStatus" class="status" role="status"></p>
+  </fieldset>
+
+  <fieldset>
+    <legend>Conversation</legend>
+    <div id="log" aria-live="polite"></div>
+    <label for="prompt">Your message</label>
+    <textarea id="prompt" maxlength="4000">Give me three tips for writing clear error messages.</textarea>
+    <div class="row">
+      <button id="send" type="button">Send</button>
+      <button id="stop" type="button" class="secondary" disabled>Stop</button>
+      <button id="clear" type="button" class="secondary">New conversation</button>
+    </div>
+    <p id="status" class="status" role="status"></p>
+  </fieldset>
+
+  <fieldset>
+    <legend>What came over the wire (last turn)</legend>
+    <p class="muted">The runtime releases streamed text in pieces of about 160 bytes, after its content gate has checked them, so a short answer can arrive as one event. Each line is one Server-Sent Event: <code>data: {json}</code>. The stream ends with <code>data: [DONE]</code>.</p>
+    <pre id="wire" class="out"></pre>
+  </fieldset>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

@@ -146,7 +146,7 @@ sequenceDiagram
   participant D as Native dialog
   P->>W: types a folder path
   W->>S: workspace.attach(path)
-  S->>S: canonicalise; refuse drive, home, secret stores
+  S->>S: canonicalise, refuse drive, home, secret stores
   S->>D: "Let the chat read files in this folder?"
   D-->>S: Attach / Cancel (recorded in Activity)
   W->>S: workspace.files / read / search (confined, capped)
@@ -157,7 +157,7 @@ sequenceDiagram
   S->>S: refuse if the file changed since the review
   S->>D: "Save changes to <file>?" with the changed lines
   D-->>S: Save / Cancel
-  S->>S: temp file in the same folder, flush, rename; Activity entry
+  S->>S: temp file in the same folder, flush, rename, then an Activity entry
 ```
 
 Folders are kept in memory for this run only (at most 8). "Add to message" puts the file into the composer inside

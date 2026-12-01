@@ -1,0 +1,701 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01. Current state and gaps · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="01. Current state and gaps">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script src="../../../assets/theme.js"></script>
+</head>
+<body data-root="../../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../../learn/index.html">Learn</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Examples</a><a href="../../../lab/index.html">Visual Lab</a><a href="../../../api/index.html">API</a><a href="../../../reference/index.html" aria-current="true">Reference</a><a href="../../../roadmap/index.html">Roadmap</a><a href="../../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../../reference/specs/index.html">Specifications (8)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">14</span></summary><ul><li><a href="../../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">12</span></summary><ul><li><a href="../../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html" aria-current="page">01. Current state and gaps</a></li><li><a href="../../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>01. Current state and gaps</span></p>
+<article class="content prose">
+<h1 id="01-current-state-and-gaps">01. Current state and gaps</h1>
+<p><strong>Status:</strong> plan (docs only), 2026-11-23 <em>(historical statement; code for the plan has since been merged, see <a href="../../qa/real-run/readme.html"><code>../../qa/real-run/README.md</code></a> for the verified state as of 2026-11-28)</em>. This page describes what exists at commit <code>9143454</code>. It changes nothing.</p>
+<p>Back to the <a href="readme.html">plan overview</a>. Evidence labels <strong>[R]</strong>, <strong>[L]</strong>, <strong>[K]</strong>, <strong>[P]</strong> are explained there.</p>
+<p>This page is the baseline. Every later page builds on these facts, and the list in section 5 is the set of behaviours the plan promises not to break.</p>
+<hr>
+<h2 id="1-two-native-containers-exist-today">1. Two native containers exist today</h2>
+<h3 id="11-nexus-v1-the-format-that-actually-runs">1.1 <code>.nexus</code> v1: the format that actually runs</h3>
+<p>All items <strong>[R]</strong>, from <code>crates/nexus-ollama/src/nexus_format.rs</code> and <a href="../../specs/nexus-format.html"><code>../../specs/nexus-format.md</code></a>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Magic</td>
+<td><code>NEXUS\x00\x01\x00</code> (8 bytes), format version <code>1</code></td>
+</tr>
+<tr>
+<td>Header</td>
+<td>64 bytes, then a JSON manifest of at most 64 MiB whose SHA-256 is stored in the header</td>
+</tr>
+<tr>
+<td>Alignment</td>
+<td>Tensors aligned to 64 bytes</td>
+</tr>
+<tr>
+<td>Header flags</td>
+<td><code>FLAG_HAS_TOKENIZER</code>, <code>FLAG_HAS_MOE</code>, <code>FLAG_HAS_SSM</code>, <code>FLAG_HAS_TERNARY</code></td>
+</tr>
+<tr>
+<td>Tensor types</td>
+<td><code>F32</code>, <code>F16</code>, <code>Q8_0</code>, <code>Q4_0</code>, <code>Ternary2BitGrouped</code></td>
+</tr>
+<tr>
+<td>Architecture kinds</td>
+<td><code>DenseTransformer</code>, <code>SparseMoe</code>, <code>MambaSsm</code>, <code>HybridAttentionSsm</code> (<code>crates/nexus-ollama/src/arch.rs</code>)</td>
+</tr>
+<tr>
+<td>Manifest fields</td>
+<td><code>format_version</code>, <code>source</code>, <code>architecture</code>, <code>layers</code>, <code>tokenizer</code>, <code>tensors</code>, <code>hardware_profiles</code>, <code>conversion_report</code></td>
+</tr>
+<tr>
+<td>Source record</td>
+<td><code>format</code>, <code>origin</code>, <code>digest</code>, <code>quant_policy</code></td>
+</tr>
+<tr>
+<td>Tokenizer record</td>
+<td>vocabulary, scores, merges, special ids, stop sequences, chat renderer, chat template, system prompt</td>
+</tr>
+<tr>
+<td>Integrity</td>
+<td>The manifest hash is checked. There is no hash over the tensor payload.</td>
+</tr>
+<tr>
+<td>What it can describe</td>
+<td>One text-generating decoder language model.</td>
+</tr>
+</tbody>
+</table></div>
+<p>What the manifest has <strong>no field for</strong>: modality, task, tags, licence, languages, lineage to a base model, or any non-text component such as a vision projector, an audio encoder or an image decoder.</p>
+<h3 id="12-nxm-v2-an-8-slot-envelope">1.2 <code>.nxm</code> v2: an 8-slot envelope</h3>
+<p>All items <strong>[R]</strong>, from <code>crates/nexus-ollama/src/safetensors_nx.rs</code> (<code>NXM_V2_MAGIC</code>, <code>NxmV2Container</code>).</p>
+<p><strong>Page 0 layout as written and read today:</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Bytes</th>
+<th>Content</th>
+<th>Checked when reading?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0 to 7</td>
+<td>Magic <code>NXM\x00\x02\x00\x00\x00</code></td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>encrypted_segments_mask</code> (one bit per segment)</td>
+<td>Stored and returned. No encryption or decryption code was found in <code>crates/nexus-ollama/src</code> or <code>crates/nexus-runtime/src</code>.</td>
+</tr>
+<tr>
+<td>9 to 15</td>
+<td>Padding, written as zero</td>
+<td>No</td>
+</tr>
+<tr>
+<td>16 to 47</td>
+<td><code>global_merkle_root</code> (32 bytes)</td>
+<td><strong>No.</strong> The reader copies it and never recomputes or compares it.</td>
+</tr>
+<tr>
+<td>48 to 175</td>
+<td>Eight entries of (offset <code>u64</code>, length <code>u64</code>), little-endian</td>
+<td>Yes, see rules below</td>
+</tr>
+<tr>
+<td>176 to 4095</td>
+<td>Zero fill</td>
+<td><strong>No.</strong> The reader never looks at these bytes.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>The eight segments:</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Slot</th>
+<th>Name in code</th>
+<th>Type held in memory</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SEG0</td>
+<td><code>seg0_superblock_json</code></td>
+<td>UTF-8 string, free-form JSON, no schema</td>
+</tr>
+<tr>
+<td>SEG1</td>
+<td><code>seg1_execution_dag_json</code></td>
+<td>UTF-8 string, free-form JSON, no schema</td>
+</tr>
+<tr>
+<td>SEG2</td>
+<td><code>seg2_tiled_weights</code></td>
+<td>bytes</td>
+</tr>
+<tr>
+<td>SEG3</td>
+<td><code>seg3_ssm_state_templates</code></td>
+<td>bytes</td>
+</tr>
+<tr>
+<td>SEG4</td>
+<td><code>seg4_spatial_engram_index</code></td>
+<td>bytes</td>
+</tr>
+<tr>
+<td>SEG5</td>
+<td><code>seg5_verifier_grammar_contracts</code></td>
+<td>bytes</td>
+</tr>
+<tr>
+<td>SEG6</td>
+<td><code>seg6_multimodal_codecs</code></td>
+<td>bytes</td>
+</tr>
+<tr>
+<td>SEG7</td>
+<td><code>seg7_cow_episodic_adapter_ring</code></td>
+<td>bytes</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Reader rules (<code>from_page_aligned_bytes</code>):</strong></p>
+<ol>
+<li>The input is one byte slice holding the whole file.</li>
+<li>Every segment, including an empty one, must start at an offset that is at least 4096 and a multiple of 4096, and must end inside the file.</li>
+<li>Non-empty segments must not overlap.</li>
+<li>Gaps between segments are allowed. Bytes after the last segment are allowed. Neither is examined.</li>
+<li>SEG0 and SEG1 must be valid UTF-8. Their JSON is not parsed or validated by the container code.</li>
+<li>Each segment is copied to the heap.</li>
+</ol>
+<p><strong>Writer rules (<code>to_page_aligned_bytes</code>):</strong> segments are written in order, each padded to a multiple of 4096 bytes, and each gets at least one page even when empty. The smallest possible file is therefore nine pages, 36,864 bytes.</p>
+<p><strong>Other <code>.nxm</code> building blocks in the same source file [R]:</strong> <code>CellMajorMicroCell</code> with a per-cell SHA-256 leaf digest and a lineage hash, <code>compute_cells_merkle_root</code>, <code>CellAllocationTable</code> (<code>trigger_expert_mitosis</code>, <code>surgical_unlearn_by_lineage</code>, <code>rollback_to_generation</code>), <code>compute_neural_raid_xor_parity</code> and <code>recover_corrupted_cell_from_raid_parity</code>, <code>pack_zbs_sparse_ternary</code>, <code>fwht_in_place_normalized</code>, <code>execute_matryoshka_fractional_cell</code>, <code>ThreeTierWaterfallCache</code>, and the SafeTensors-NX page-aligned writer. These are library functions with unit tests. They are not yet connected to a file that holds a real converted model.</p>
+<h3 id="13-what-the-runtime-does-with-each">1.3 What the runtime does with each</h3>
+<p>All items <strong>[R]</strong>, from <code>crates/nexus-runtime/src/server.rs</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Behaviour</th>
+<th><code>.nexus</code> v1</th>
+<th><code>.nxm</code> v2</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Text generation</td>
+<td>Yes</td>
+<td>Refused with the message &quot;text generation executes .nexus v1 containers&quot;</td>
+</tr>
+<tr>
+<td>Opened how</td>
+<td><code>NexusFile::open</code></td>
+<td>Whole file read into memory, refused above <code>MAX_NXM_INSPECT_BYTES</code> = 64 MiB (<code>read_bounded_nxm_container</code>)</td>
+</tr>
+<tr>
+<td><code>architecture_kind</code> in listings</td>
+<td>From the manifest</td>
+<td>Constant <code>&quot;NxmV2MicroCell&quot;</code></td>
+</tr>
+<tr>
+<td><code>quant_policy</code> in listings</td>
+<td>From the manifest</td>
+<td>Constant <code>&quot;ternary-cell-major&quot;</code></td>
+</tr>
+<tr>
+<td><code>mean_cosine_similarity</code>, <code>compression_ratio</code></td>
+<td>From the conversion report</td>
+<td>Constants <code>1.0</code>, <code>0.0</code></td>
+</tr>
+<tr>
+<td><code>active_param_ratio</code></td>
+<td>Computed for this host by the tier planner</td>
+<td>Constant <code>1.0</code></td>
+</tr>
+<tr>
+<td><code>family</code>, layer count, vocabulary and hidden size</td>
+<td>From the manifest</td>
+<td>Read from SEG0 keys <code>family</code>, <code>num_layers</code>, <code>vocab_size</code>, <code>hidden_size</code>; default family <code>nexus-nxm-v2</code></td>
+</tr>
+<tr>
+<td><code>unified_capabilities</code> (returned only by <code>POST /v1/nexus/format/verify</code>; not a field of <code>/nexus/models/list</code> or <code>/nexus/models/inspect</code>)</td>
+<td>Constant <code>[&quot;native-nexus&quot;, &quot;1.58-bit-ternary&quot;, &quot;mmap-streaming&quot;]</code></td>
+<td>Constant <code>[&quot;safetensors-nx&quot;, &quot;1.58-bit-ternary&quot;, &quot;mamba-ssm&quot;, &quot;sliced-execution&quot;]</code></td>
+</tr>
+<tr>
+<td>Output of <code>/nexus/models/convert</code></td>
+<td>Always writes <code>{name}.nexus</code></td>
+<td>Never written by the runtime route. The web Studio's convert accepts an output name ending in <code>.nxm</code> and passes it to <code>nexus-ollama compile</code>, which writes <code>.nexus</code> v1 content under that name; the runtime then leaves that file out of <code>/nexus/models/list</code>, shows it as <code>unknown</code> in <code>/api/tags</code> and refuses text generation because of the extension. Extension and content can disagree today (<code>UNX-GAP-18</code>).</td>
+</tr>
+</tbody>
+</table></div>
+<p>The capability arrays are literals in the handler code (near lines 3194, 3206 and 3334 at this commit). An <code>.nxm</code> that contains no state-space layers is still reported with <code>mamba-ssm</code>.</p>
+<p>SEG0 has no agreed schema. The self-check writes keys <code>format</code>, <code>quant_policy</code>, <code>source_gguf_tensors</code>, <code>safetensors_nx_aligned</code>; tests write other shapes such as <code>{&quot;mode&quot;:&quot;nexus-evidence&quot;,&quot;version&quot;:2}</code>.</p>
+<p><strong>HTTP surface of the native runtime [R]:</strong> <code>/health</code>, <code>/v1/models</code>, <code>/v1/chat/completions</code>, <code>/v1/completions</code>, <code>/api/tags</code>, <code>/api/chat</code>, <code>/api/generate</code>, <code>/nexus/models/list</code>, <code>/nexus/models/inspect</code>, <code>/nexus/models/convert</code>, <code>/nexus/hardware/profile</code> and the <code>/v1/nexus/*</code> family. There is no embeddings, reranking, image, audio or video endpoint in the native runtime.</p>
+<p><strong>HTTP surface of the proxy [R]</strong> (<code>crates/nexus-proxy</code>): <code>/api/chat</code>, <code>/api/generate</code>, <code>/api/embed</code>, <code>/api/tags</code>, <code>/api/show</code>, <code>/api/ps</code>, <code>/v1/models</code>, <code>/v1/chat/completions</code> and the <code>/nexus/*</code> middleware routes. <code>/api/embed</code> is served by the proxy layer, not by a native embedding model. Images in chat requests are deduplicated and forwarded to the upstream server; the native runtime has no vision path (see <a href="../../features/nexus-proxy.html"><code>../../features/nexus-proxy.md</code></a>).</p>
+<h3 id="14-what-can-be-ingested-today">1.4 What can be ingested today</h3>
+<p>All items <strong>[R]</strong>, from <code>crates/nexus-ollama/src/{gguf.rs,safetensors.rs,ollama.rs,arch.rs}</code> and <code>crates/nexus-ir</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Source</th>
+<th>What is read</th>
+<th>What is dropped or missing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GGUF</td>
+<td><code>general.architecture</code>, <code>general.alignment</code>, <code>tokenizer.ggml.*</code>, <code>tokenizer.chat_template</code>, tensors</td>
+<td>Descriptive keys such as licence, tags, languages and base model are not carried into the manifest</td>
+</tr>
+<tr>
+<td>safetensors (single file or sharded folder)</td>
+<td>Tensor table and data, the merged <code>__metadata__</code> map, and a sibling <code>config.json</code> and <code>tokenizer.json</code> when present</td>
+<td>The metadata is read into memory and not turned into tags; the manifest has nowhere to keep licence, task or lineage</td>
+</tr>
+<tr>
+<td>Ollama store</td>
+<td>Manifest layers with media types <code>model</code>, <code>template</code>, <code>system</code>, <code>params</code>, <code>projector</code>, <code>license</code></td>
+<td>The projector path is recorded (<code>projector_blob_path</code>) and shown only in the JSON output of <code>nexus-ollama list</code> and <code>inspect</code>; the converter, the runtime and the desktop do not use it. A vision model converted today silently loses its vision part.</td>
+</tr>
+<tr>
+<td>Architecture detection</td>
+<td>By tensor-name patterns into the four architecture kinds</td>
+<td>Any other family (encoder-only, diffusion, speech) has no kind to map to</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="15-what-the-desktop-model-list-does-today">1.5 What the desktop model list does today</h3>
+<p>All items <strong>[R]</strong>, from <code>desktop/electron/src/lib/model-registry.js</code> and <code>catalog.js</code> (since 2026-11-24 the three apps named in this section are under <code>deprecated/</code>: <code>desktop-electron</code>, <code>desktop-rust</code> and <code>nexus-desktop</code>; see page 10, section 2). The Rust desktop app (<code>desktop/rust/src/models.rs</code>) has a scanner with the same rules. The web Studio (<code>packages/nexus-desktop/src/server.ts</code>) differs: it scans one models folder by extension, follows a link only when its target stays inside that folder, has its own capability constants (see <code>UNX-INV-05</code>), and when the runtime is offline its verify fallback checks only the first 3 (<code>NXM</code>) or 5 (<code>NEXUS</code>) bytes.</p>
+<ul>
+<li>A file's format is decided <strong>by extension only</strong>: <code>.gguf</code>, <code>.safetensors</code>, <code>.nexus</code>, <code>.nxm</code>, <code>.nxt</code>, <code>.onnx</code>, <code>.pt</code>, <code>.pth</code>, <code>.bin</code>, <code>.npz</code>.</li>
+<li>The architecture hint is guessed from substrings of the file name (<code>mamba</code>, <code>ssm</code>, <code>state-space</code>, <code>moe</code>, <code>mixtral</code>, <code>qwen</code>, <code>llama</code>, <code>phi</code>, <code>gemma</code>, <code>mistral</code>, <code>deepseek</code>). <code>.pt</code> and <code>.pth</code> are listed as convertible &quot;after a safetensors export&quot;; <code>.ckpt</code> is not recognised at all.</li>
+<li>Default scan roots: the Ollama, Hugging Face, LM Studio and Nexus cache folders and <code>~/models</code>; depth 6, at most 5000 entries, symbolic links not followed.</li>
+<li>The catalog knows four sources (Ollama, Hugging Face, Mamba, ternary) and an allow-list of hosts.</li>
+</ul>
+<h3 id="16-model-production-today">1.6 Model production today</h3>
+<p>The owner put producing models in scope on 2026-11-24 (<code>UNX-RSH-08</code>). All items <strong>[R]</strong>. This is what exists to build on.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>What exists</th>
+<th>What is missing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Conversion</td>
+<td><code>nexus-ollama compile &lt;source&gt; --output &lt;model.nexus&gt; [--policy] [--group-size 128] [--verify-digest]</code> reads GGUF, safetensors or an Ollama store and writes <code>.nexus</code> v1 only (<code>crates/nexus-ollama/src/main.rs:6-9, 63-88</code>, <code>compiler.rs:40-56</code>)</td>
+<td>Any other output; <code>.nxm</code> output (<code>UNX-GAP-06</code>)</td>
+</tr>
+<tr>
+<td>Quantisation</td>
+<td>Five policies: <code>ternary-hybrid</code> (default), <code>ternary-all</code>, <code>q8_0</code>, <code>q4_0</code>, <code>f16</code>. Ternary is round-to-nearest with an absmean scale per matrix or per group (<code>crates/nexus-ternary-kernels/src/lib.rs:147-200</code>, <code>grouped.rs:3-6</code>). Encoders exist for Q8_0 and Q4_0 only; 21 GGML block formats can be read (<code>quant.rs:3-7</code>)</td>
+<td>Calibration data, activation statistics, quantisation-aware training, distillation</td>
+</tr>
+<tr>
+<td>Fidelity</td>
+<td>Per-tensor cosine similarity and mean squared error in a <code>ConversionReport</code> inside the manifest (<code>compiler.rs:644-648, 680-745</code>, <code>nexus_format.rs:300-340</code>)</td>
+<td>A threshold: a poor conversion still writes a file. Weight cosine is not a task-quality measure</td>
+</tr>
+<tr>
+<td>&quot;SVD calibration&quot;</td>
+<td>An analysis option of the research Python compiler that reports singular values and changes no weight (<code>research/weight-compiler/compile_weights.py:50-54, 211-256</code>); a desktop graph field <code>calibration</code> and registry notes &quot;Absmean + SVD calibration&quot; and &quot;ternary distillation&quot; (<code>desktop/rust/src/graph.rs:157-160</code>, <code>desktop/electron/src/lib/model-registry.js:35-37</code>)</td>
+<td>Any code that uses that field; the web Studio passes only policy and group size (<code>packages/nexus-desktop/src/server.ts:111, 125, 1104-1148</code>)</td>
+</tr>
+<tr>
+<td>Training</td>
+<td>A toy linear router trained with hand-written gradient steps on synthetic data (<code>research/shard-routing/toy_learned_router.py:59-72</code>); standalone helpers for a Lion-style update, a Fisher-weighted merge of two vectors and others, exercised only by unit tests and not wired to a file or route (<code>crates/nexus-runtime/src/fourth_mode_domains.rs:352-420</code>)</td>
+<td>Training, fine-tuning, adapters, preference tuning, merging or distillation of a real model</td>
+</tr>
+<tr>
+<td>Adapters</td>
+<td>SEG7 <code>seg7_cow_episodic_adapter_ring</code> is an opaque byte slot (<code>crates/nexus-ollama/src/safetensors_nx.rs:893, 909</code>)</td>
+<td>A LoRA format, loader, apply, merge or unmerge</td>
+</tr>
+<tr>
+<td>Growth</td>
+<td>Mitosis clones a cell with its output scale set to zero, so the child has no effect until it is trained; no code trains it (<code>safetensors_nx.rs:659-668</code>)</td>
+<td>A trainer</td>
+</tr>
+<tr>
+<td>Training data</td>
+<td><code>NxDatasetLedger</code> keeps DPO-style rows with an SPDX licence, a lineage hash and an origin-trust value, accepted fail-closed with secrets scrubbed (<code>crates/nexus-runtime/src/fourth_mode.rs:1194-1265</code>). <code>/v1/nexus/growth/unlearn</code> removes ledger rows, not weights (<code>server.rs:1974-1989</code>)</td>
+<td>Anything that trains on the ledger</td>
+</tr>
+<tr>
+<td>Routes</td>
+<td><code>/nexus/models/convert</code>, <code>/v1/nexus/datasets/append</code>, <code>/v1/nexus/datasets/ledger</code> and <code>/v1/nexus/growth/unlearn</code> are routed. The list <code>V1_NEXUS_API_ENDPOINTS</code> also names <code>/v1/nexus/assimilate/distill</code>, <code>/v1/nexus/assimilate/verify-fidelity</code>, <code>/v1/nexus/verify/calibration</code> and <code>/v1/nexus/grow/mitosis</code>, <code>/unlearn</code>, <code>/rollback</code>, <code>/consolidate</code> and <code>/canary-eval</code>, which the router does not register; <code>/v1/nexus/grow/determined-size</code> and <code>/v1/nexus/distributed/grow</code> are routed (<code>fourth_mode_domains.rs:1120</code>, <code>server.rs:581-660</code>)</td>
+<td>Those names are not capability, and this plan does not cite them as such</td>
+</tr>
+</tbody>
+</table></div>
+<p>The repository's own roadmap already says that turning a dense model into a mixture of experts or a state-space model needs training or distillation, and that ternary quality comes from models trained as ternary, not from casting a dense checkpoint (<code>docs/roadmap/NXLLM-ROADMAP.md:17-18, 444-446</code>, <code>docs/ROADMAP_STATUS.md:12</code>) <strong>[R]</strong>. The governance for training already written in <a href="../../track2/nexus-brain-desktop-continuous-learning.html"><code>../../track2/nexus-brain-desktop-continuous-learning.md</code></a>, section 3 (level L4: a separate candidate adapter or model, approved licensed data, gated by evaluation, rollback, revocation and quarantine) <strong>[R]</strong> is the policy basis for phase <code>UNX-P9</code>.</p>
+<hr>
+<h2 id="2-evidence-levels-of-todays-nxm-claims">2. Evidence levels of today's <code>.nxm</code> claims</h2>
+<p>The repository's own honesty rule separates code that exists, a passing synthetic fixture, and a measured result on a real model. Applied to <code>.nxm</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Claim</th>
+<th>Evidence at this commit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The 8-segment container round-trips</td>
+<td><strong>[R]</strong> unit tests on synthetic bytes</td>
+</tr>
+<tr>
+<td>Cell-major tiling, Merkle leaves, mitosis, unlearning, rollback, parity recovery</td>
+<td><strong>[R]</strong> unit tests on synthetic cells</td>
+</tr>
+<tr>
+<td>A real model has been compiled into <code>.nxm</code> and executed from it</td>
+<td>No evidence found. Conversion writes <code>.nexus</code> v1 only <strong>[R]</strong>.</td>
+</tr>
+<tr>
+<td>The Merkle root protects the file</td>
+<td>Not established. The reader does not verify it <strong>[R]</strong>.</td>
+</tr>
+<tr>
+<td>Segments can be encrypted</td>
+<td>Not established. Only the mask byte exists <strong>[R]</strong>.</td>
+</tr>
+<tr>
+<td><code>.nxm</code> carries multi-modal codecs</td>
+<td>SEG6 is a named, opaque byte slot. No codec is defined <strong>[R]</strong>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>This is not a criticism of the design. It is the reason the plan can extend the format cheaply: the envelope is small, its semantics are still open, and no deployed model depends on the open parts.</p>
+<hr>
+<h2 id="3-gap-list">3. Gap list</h2>
+<p>Each gap has an id that later pages refer to.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Gap</th>
+<th>Evidence</th>
+<th>Addressed in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>UNX-GAP-01</code></td>
+<td>No place to record modality, task, tags, licence, language or lineage in either container</td>
+<td><strong>[R]</strong> 1.1, 1.2</td>
+<td>Pages 03, 05</td>
+</tr>
+<tr>
+<td><code>UNX-GAP-02</code></td>
+<td>Capability strings are constants, not derived from content</td>
+<td><strong>[R]</strong> 1.3</td>
+<td>Pages 03, 04</td>
+</tr>
+<tr>
+<td><code>UNX-GAP-03</code></td>
+<td>The Merkle root is stored but never verified, and its coverage is undefined. It is nevertheless published as the model <code>digest</code> in <code>/api/tags</code>, and in the self-check it is computed over cells that are not stored in the file</td>
+<td><strong>[R]</strong> 1.2, 1.3</td>
+<td>Pages 05, 08</td>
+</tr>
+<tr>
+<td><code>UNX-GAP-04</code></td>
+<td><code>.nxm</code> inspection reads the whole file and refuses files above 64 MiB, so it cannot open a real multi-gigabyte model</td>
+<td><strong>[R]</strong> 1.3</td>
+<td>Page 05</td>
+</tr>
+<tr>
+<td><code>UNX-GAP-05</code></td>
+<td>SEG0 and SEG1 are free-form JSON with no schema and no version</td>
+<td><strong>[R]</strong> 1.2, 1.3</td>
+<td>Page 05</td>
+</tr>
+<tr>
+<td><code>UNX-GAP-06</code></td>
+<td>No real model is compiled to <code>.nxm</code>; text generation refuses it</td>
+<td><strong>[R]</strong> 1.3</td>
+<td>Existing consolidation plan Stage 2; page 09</td>
+</tr>
+<tr>
+<td><code>UNX-GAP-07</code></td>
+<td>Only four architecture kinds, all text decoders. Anything else is unrepresentable</td>
+<td><strong>[R]</strong> 1.1</td>
+<td>Pages 03, 05</td>
+</tr>
+<tr>
+<td><code>UNX-GAP-08</code></td>
+<td>The Ollama vision projector is found and then discarded</td>
+<td><strong>[R]</strong> 1.4</td>
+<td>Pages 04, 05</td>
+</tr>
+<tr>
+<td><code>UNX-GAP-09</code></td>
+<td>No native embeddings, reranking, vision input, speech, image or video endpoints</td>
+<td><strong>[R]</strong> 1.3</td>
+<td>Page 07</td>
+</tr>
+<tr>
+<td><code>UNX-GAP-10</code></td>
+<td>No desktop surface identifies a model by its full signature, and the three surfaces (Electron, Rust, web Studio) disagree on links and capability strings</td>
+<td><strong>[R]</strong> 1.5</td>
+<td>Pages 04, 07</td>
+</tr>
+<tr>
+<td><code>UNX-GAP-11</code></td>
+<td>No importer for ONNX, diffusers folders, adapters, speech or image model files</td>
+<td><strong>[R]</strong> 1.4</td>
+<td>Page 02</td>
+</tr>
+<tr>
+<td><code>UNX-GAP-12</code></td>
+<td><code>.nexus</code> v1 hashes the manifest only, not the payload</td>
+<td><strong>[R]</strong> 1.1</td>
+<td>Pages 05, 08</td>
+</tr>
+<tr>
+<td><code>UNX-GAP-13</code></td>
+<td>No signature on either container</td>
+<td><strong>[R]</strong> 1.1, 1.2</td>
+<td>Pages 05, 08</td>
+</tr>
+<tr>
+<td><code>UNX-GAP-14</code></td>
+<td>No one loader that sniffs the magic and opens either container (<code>load_universal</code> is an open item in the consolidation plan)</td>
+<td><strong>[R]</strong> <a href="../../track2/unified-nxm-format-consolidation-plan.html"><code>../../track2/unified-nxm-format-consolidation-plan.md</code></a></td>
+<td>Page 09</td>
+</tr>
+<tr>
+<td><code>UNX-GAP-15</code></td>
+<td>Descriptive GGUF and safetensors metadata is not carried forward</td>
+<td><strong>[R]</strong> 1.4</td>
+<td>Page 04</td>
+</tr>
+<tr>
+<td><code>UNX-GAP-16</code></td>
+<td>No job queue for long-running generation, and no arbitration of GPU memory between different model kinds</td>
+<td><strong>[R]</strong> 1.3 (no such routes)</td>
+<td>Page 07</td>
+</tr>
+<tr>
+<td><code>UNX-GAP-17</code></td>
+<td>An unrecognised architecture falls back silently to <code>DenseTransformer</code>, and a GGUF file without an architecture key is treated as <code>llama</code> (<code>crates/nexus-ollama/src/arch.rs</code>)</td>
+<td><strong>[R]</strong> 1.4</td>
+<td>Pages 04, 09</td>
+</tr>
+<tr>
+<td><code>UNX-GAP-18</code></td>
+<td>A file's extension and its content can disagree: the web Studio can write <code>.nexus</code> v1 content under an <code>.nxm</code> name</td>
+<td><strong>[R]</strong> 1.3</td>
+<td>Pages 02, 04</td>
+</tr>
+<tr>
+<td><code>UNX-GAP-19</code></td>
+<td>No training, fine-tuning, adapter or merge path exists for a real model</td>
+<td><strong>[R]</strong> 1.6</td>
+<td>Page 09, phase <code>UNX-P9</code></td>
+</tr>
+<tr>
+<td><code>UNX-GAP-20</code></td>
+<td>Quantisation uses no calibration data, and a conversion has no fidelity threshold</td>
+<td><strong>[R]</strong> 1.6</td>
+<td>Page 09 (<code>UNX-QA-12</code>, <code>UNX-RUN-32</code>)</td>
+</tr>
+<tr>
+<td><code>UNX-GAP-21</code></td>
+<td>Labels describe features that do not exist: the desktop <code>calibration</code> field is ignored, &quot;SVD calibration&quot; is analysis only, and &quot;distillation&quot; names in the registry and in <code>PROJECT.md</code> describe post-training quantisation</td>
+<td><strong>[R]</strong> 1.6</td>
+<td>Page 09 (<code>UNX-DOC-12</code>)</td>
+</tr>
+<tr>
+<td><code>UNX-GAP-22</code></td>
+<td>The unlearn route removes dataset-ledger rows, not weights, although its name suggests more</td>
+<td><strong>[R]</strong> 1.6</td>
+<td>Page 09 (<code>UNX-DOC-12</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="4-what-already-helps">4. What already helps</h2>
+<p>These existing pieces shorten the work and should be reused, not rebuilt.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Existing piece</th>
+<th>Why it matters for this plan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Page alignment and the SafeTensors-NX writer <strong>[R]</strong></td>
+<td>Embedding an unchanged third-party file at a page boundary keeps it memory-mappable.</td>
+</tr>
+<tr>
+<td>Per-cell SHA-256 leaves and the Merkle helper <strong>[R]</strong></td>
+<td><strong>[P]</strong> The idea carries over, the code does not. <strong>[R]</strong> Today's leaf leaves out <code>super_weights</code>, the centroid, the norm bound, lineage, licence and generation; the root helper trusts stored leaves, repeats an odd last node and does not bind the leaf count. <strong>[P]</strong> The 2.1 tree needs separate leaf and node prefixes, a bound count, and leaves recomputed from bytes.</td>
+</tr>
+<tr>
+<td><code>CellAllocationTable</code> generations, mitosis, unlearning, rollback <strong>[R]</strong></td>
+<td>A growth ledger for whole components is the same idea one level up.</td>
+</tr>
+<tr>
+<td>XOR parity recovery <strong>[R]</strong></td>
+<td>Applies to any blob, whatever the modality.</td>
+</tr>
+<tr>
+<td><code>ThreeTierWaterfallCache</code> <strong>[R]</strong></td>
+<td>The placement policy for &quot;which component is in GPU memory now&quot;.</td>
+</tr>
+<tr>
+<td>Hardened <code>.nexus</code> publication: alias checks, exclusive temp files, atomic rename, overlap detection <strong>[R]</strong> (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/SECURITY-LOG.md" rel="noopener noreferrer" class="src-link"><code>../../SECURITY-LOG.md</code></a>, 2026-11-21)</td>
+<td>The same discipline is required for every new writer.</td>
+</tr>
+<tr>
+<td>The N9 device tuner <strong>[R]</strong></td>
+<td>The basis for a &quot;fits on this machine&quot; verdict per component.</td>
+</tr>
+<tr>
+<td>The safeguards registry and presets <strong>[R]</strong></td>
+<td>The place where content rules for generated media belong.</td>
+</tr>
+<tr>
+<td>The proxy's Ollama and OpenAI compatible routes <strong>[R]</strong></td>
+<td>New modalities extend an existing compatible surface instead of inventing one.</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="5-behaviours-that-must-not-break">5. Behaviours that must not break</h2>
+<p>These invariants are the definition of &quot;backward compatible&quot; for this plan. Any task on page 09 that would violate one needs an explicit owner decision first.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Invariant</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>UNX-INV-01</code></td>
+<td>Every valid <code>.nexus</code> v1 file loads and generates text exactly as before. The v1 specification is not changed.</td>
+</tr>
+<tr>
+<td><code>UNX-INV-02</code></td>
+<td>Every valid <code>.nxm</code> v2 file that the current reader accepts is accepted by every future reader, with the same eight segments returned byte for byte.</td>
+</tr>
+<tr>
+<td><code>UNX-INV-03</code></td>
+<td>A file written under the new profile is still accepted by the current v2 reader, which sees eight well-formed segments, unless the owner chooses a new major version (<code>UNX-D1</code>).</td>
+</tr>
+<tr>
+<td><code>UNX-INV-04</code></td>
+<td>Existing HTTP routes keep their paths, methods and existing response fields. New information arrives as new fields or new routes.</td>
+</tr>
+<tr>
+<td><code>UNX-INV-05</code></td>
+<td>The existing capability strings remain valid values. <strong>[R]</strong> Two components emit them today: the runtime's verify route uses <code>safetensors-nx</code>, <code>1.58-bit-ternary</code>, <code>mamba-ssm</code>, <code>sliced-execution</code>, <code>native-nexus</code>, <code>mmap-streaming</code>; the web Studio (<code>packages/nexus-desktop/src/server.ts</code>) has its own constants, adds <code>text</code>, <code>self-growing</code>, <code>cell-major</code>, <code>streaming</code> and a <code>vision</code> string guessed from the model name, and attaches <code>mamba-ssm</code> to <code>.nexus</code> files, the opposite of the runtime. All eleven strings stay valid; page 03, section 10.2 maps them. They become derived: a string appears only when it is true for that file. Changing a response from &quot;always present&quot; to &quot;present when true&quot; is a visible change and is listed as such on page 09.</td>
+</tr>
+<tr>
+<td><code>UNX-INV-06</code></td>
+<td>The cell-level operations (mitosis, unlearning by lineage, rollback to a generation, parity recovery) keep their meaning for native ternary components.</td>
+</tr>
+<tr>
+<td><code>UNX-INV-07</code></td>
+<td>The four execution modes and the sliced-execution controls keep working for the components they apply to.</td>
+</tr>
+<tr>
+<td><code>UNX-INV-08</code></td>
+<td>A SafeTensors-NX file stays readable by an ordinary safetensors reader. <strong>[R]</strong> Today this is tested only with the repository's own reader; <strong>[P]</strong> a test against the upstream library is added in <code>UNX-P1</code> before the invariant is relied on.</td>
+</tr>
+<tr>
+<td><code>UNX-INV-09</code></td>
+<td>Conversion never changes a source file and never reports success for a partial output.</td>
+</tr>
+<tr>
+<td><code>UNX-INV-10</code></td>
+<td><strong>[P] A new rule, not today's behaviour.</strong> An unknown architecture, operation or format must be reported as unknown and never silently treated as a generic Transformer or as a known format. Today the converter falls back silently (<code>UNX-GAP-17</code>); ending that fallback is a visible change listed on page 09, section 6.</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="6-sources">6. Sources</h2>
+<ul>
+<li>Repository files named above, at commit <code>9143454</code>.</li>
+<li><a href="../../specs/nexus-format.html"><code>../../specs/nexus-format.md</code></a>, <a href="../../track2/unified-nxm-format-consolidation-plan.html"><code>../../track2/unified-nxm-format-consolidation-plan.md</code></a>, <a href="../../track2/universal-model-design.html"><code>../../track2/universal-model-design.md</code></a>, <a href="../../track2/fourth-mode-and-nextgen-format-brainstorm.html"><code>../../track2/fourth-mode-and-nextgen-format-brainstorm.md</code></a>, <a href="../../project/roadmap-status.html"><code>../../ROADMAP_STATUS.md</code></a>.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/universal-nxm/01-current-state-and-gaps.md"><code>docs/roadmap/universal-nxm/01-current-state-and-gaps.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../../reference/roadmap/sweep-modes-roadmap.html"><span>Previous</span>Sweep modes and selective retrieval — roadmap and TODO</a><a class="pager-next" href="../../../reference/roadmap/universal-nxm/02-model-format-landscape.html"><span>Next</span>02. Model format landscape and support plan</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-two-native-containers-exist-today">1. Two native containers exist today</a></li><li class="toc-l3"><a href="#11-nexus-v1-the-format-that-actually-runs">1.1 .nexus v1: the format that actually runs</a></li><li class="toc-l3"><a href="#12-nxm-v2-an-8-slot-envelope">1.2 .nxm v2: an 8-slot envelope</a></li><li class="toc-l3"><a href="#13-what-the-runtime-does-with-each">1.3 What the runtime does with each</a></li><li class="toc-l3"><a href="#14-what-can-be-ingested-today">1.4 What can be ingested today</a></li><li class="toc-l3"><a href="#15-what-the-desktop-model-list-does-today">1.5 What the desktop model list does today</a></li><li class="toc-l3"><a href="#16-model-production-today">1.6 Model production today</a></li><li class="toc-l2"><a href="#2-evidence-levels-of-todays-nxm-claims">2. Evidence levels of today's .nxm claims</a></li><li class="toc-l2"><a href="#3-gap-list">3. Gap list</a></li><li class="toc-l2"><a href="#4-what-already-helps">4. What already helps</a></li><li class="toc-l2"><a href="#5-behaviours-that-must-not-break">5. Behaviours that must not break</a></li><li class="toc-l2"><a href="#6-sources">6. Sources</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../../learn/index.html">Guides</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Example apps</a><a href="../../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../../api/index.html">HTTP API</a><a href="../../../reference/index.html">Documentation</a><a href="../../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../../roadmap/index.html">Roadmap and status</a><a href="../../../reference/project/changelog.html">Changelog</a><a href="../../../gallery/index.html">Screenshots</a><a href="../../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../../assets/site.js"></script>
+</body>
+</html>

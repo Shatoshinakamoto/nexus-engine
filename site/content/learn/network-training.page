@@ -1,0 +1,46 @@
+---
+title: Network training
+description: Signed .nxu updates, how a node checks them, and how many updates are combined robustly so one bad peer cannot steer the model.
+group: The peer network
+order: 20
+---
+# Network training
+
+:::plain In plain English
+Instead of sending whole models around, NEXUS nodes can share small signed "update" files (`.nxu`) that nudge a
+model. Before an update is used it is checked: right base model, valid signature, not too large a change. When many
+updates are combined, NEXUS uses methods that ignore outliers, so a few bad or malicious updates cannot pull the model
+off course. Training is off by default and only runs within limits you set.
+:::
+
+See the arithmetic: [Visual Lab: network training](../lab/network-training.html).
+
+## Checks on every update
+
+| Check | Refusal |
+|---|---|
+| Signature (Ed25519 over canonical JSON) | `bad_signature` |
+| Base model digest | `wrong_base` |
+| Size of the change $\lVert \Delta W\rVert_F = \lVert BA\rVert_F$, computed from Gram matrices without forming $BA$ | `norm_too_large` |
+| A newer update from the same peer replaces the older | `same_peer_newer_update` |
+
+:::math The norm bound without the full matrix
+For a LoRA update $\Delta W = BA$ with $B \in \mathbb R^{d\times r}$, $A \in \mathbb R^{r\times k}$ and small $r$,
+
+$$\lVert BA\rVert_F^2 = \operatorname{tr}\!\big((B^\top B)(AA^\top)\big),$$
+
+which needs two $r\times r$ Gram matrices instead of the $d\times k$ product.
+:::
+
+## Combining updates
+
+| Method | Idea | In the scene's example (angle off the true direction) |
+|---|---|---|
+| plain average | mean of all updates | 14.1° |
+| trimmed mean | drop the largest and smallest per coordinate | 2.9° with a reference, 6.7° without |
+| coordinate median | median per coordinate | 8.8° / 1.2° |
+| Krum | pick the update closest to its neighbours | 4.6° |
+
+The example numbers are computed by the scene from its 2-D vectors; they illustrate the methods, not a training run.
+Feature pages: [.nxu updates](../reference/features/nxu-updates.html), [robust aggregation](../reference/features/robust-aggregation.html),
+[passive training](../reference/features/passive-training.html).

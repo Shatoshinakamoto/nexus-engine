@@ -1,0 +1,70 @@
+---
+title: Mid-prompt injection
+description: Adding a message to an answer while the model is still writing it - why it is cheaper than restarting, how the KV cache makes it possible, and how it stays safe.
+group: New execution methods
+order: 20
+---
+# Mid-prompt injection
+
+:::plain In plain English
+When you correct a person mid-sentence, they do not forget everything and start over; they take your words into
+account and carry on. Mid-prompt injection lets a model do the same. You send a message while it is still answering,
+and it reads your message at the next word and continues with everything it already worked out.
+:::
+
+Try it: [tutorial](../tutorials/mid-prompt-injection.html) · [example web page](../examples/mid-prompt-inject.html) ·
+[3D walk-through](../lab/mid-prompt-injection.html).
+
+## Why it is cheaper than restarting
+
+A model keeps the keys and values of every token it has read in its **KV cache**. Restarting with a corrected prompt
+throws that cache away and reads everything again. Injection keeps the cache and only reads the new message.
+
+:::math Cost comparison
+With a prompt of $P$ tokens, $G$ tokens already generated and an injected message of $M$ tokens, the prefill work is
+
+$$\text{restart: } P + G + M \qquad \text{inject: } M.$$
+
+Attention cost per new token grows with the context length either way, but injection skips re-reading $P + G$. In
+our recorded run $P = 44$, $G = 22$, $M = 16$: a restart would have prefilled 82 tokens, injection prefilled 16.
+:::
+
+```mermaid alt="KV cache before and after an injection"
+flowchart LR
+    subgraph Cache["KV cache (kept)"]
+      A["prompt tokens 1..P"] --> B["generated tokens 1..G"]
+    end
+    B --> I["injected turn: end-of-reply marker, user turn, start-of-reply marker (M tokens)"]
+    I --> N["generation continues: token G+M+1 ..."]
+```
+
+## Exactly what is inserted
+
+The injected text becomes a complete chat turn in the model's own template. For ChatML (Qwen) that is
+
+```text
+<|im_end|>\n<|im_start|>user\nStop counting. Say DONE.<|im_end|>\n<|im_start|>assistant\n
+```
+
+For other templates the runtime renders two tiny conversations with the model's own template renderer and takes the
+tokens they share at the end; that is exactly what the template puts between a reply and the next reply. The text you
+typed is always encoded as text, so typing a marker yourself cannot forge a turn.
+
+## Protocol
+
+| Step | Request | Response |
+|---|---|---|
+| Open | `POST /api/chat` or `/v1/chat/completions` with `"stream": true, "nexus_inject": true` | first line: `nexus_session`, `nexus_inject_url` |
+| Inject | `POST /v1/nexus/sessions/{id}/inject` `{"content", "as"?, "images"?}` | `202 {"queued_tokens": n}`, or `404` if the stream has ended |
+| Finish | (stream continues) | last line: `nexus_injections_applied: [token positions]` |
+
+The proxy relays the same protocol (`POST /api/nexus/sessions/{id}/inject`) and, for upstreams that cannot inject
+(Ollama), falls back to a restart: it drops the upstream stream, appends the partial answer and your turn, and opens a
+new stream into the same response.
+
+## Status
+
+Shipped for text chat on the native runtime (`MPI-1` to `MPI-5`), pictures in injected turns (`MPI-3`), tool turns
+(`MPI-4`), the proxy relay (`MPI-11`) and the desktop chat (`MPI-12`). Media edits mid-stream (MusicGen prompt
+switch, Parler-TTS append and describe) use a separate mailbox. See the [roadmap](../roadmap/index.html) for the
+remaining items.

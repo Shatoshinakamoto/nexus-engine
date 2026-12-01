@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architecture Specification: The Rubik's Cube Runtime &amp; Dynamic Tensor Slicing Engine · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Architecture Specification: The Rubik&#39;s Cube Runtime &amp; Dynamic Tensor Slicing Engine">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script src="../../../assets/theme.js"></script>
+</head>
+<body data-root="../../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../../learn/index.html">Learn</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Examples</a><a href="../../../lab/index.html">Visual Lab</a><a href="../../../api/index.html">API</a><a href="../../../reference/index.html" aria-current="true">Reference</a><a href="../../../roadmap/index.html">Roadmap</a><a href="../../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../../reference/files/index.html">Files and formats (22)</a>
+<details class="side-group" open><summary>Architecture <span class="count">6</span></summary><ul><li><a href="../../../reference/architecture/index.html">Architecture: overview</a></li><li><a href="../../../reference/architecture/chat-template-and-tool-call-rendering.html">Decision record</a></li><li><a href="../../../reference/architecture/claude-desktop-redesign-plan.html">NEXUS Desktop redesign plan</a></li><li><a href="../../../reference/architecture/p2p-ai-universal-sandbox-and-flows.html">NEXUS Engine and the P2P-AI universal sandbox, per-OS copies an…</a></li><li><a href="../../../reference/architecture/p2p-ai-porting-and-orchestration-plan.html">P2P-AI Porting, Bundling &amp; Unified Desktop Orchestration Plan</a></li><li><a href="../../../reference/architecture/network-training-design.html">Passive training and opt-in public network training</a></li></ul></details>
+<details class="side-group" open><summary>Architecture / rubiks cube runtime <span class="count">8</span></summary><ul><li><a href="../../../reference/architecture/rubiks-cube-runtime/01-rubiks-cube-execution-architecture.html">01: Rubik's Cube Dynamic Tensor Slicing &amp; Cyclic Execution Arch…</a></li><li><a href="../../../reference/architecture/rubiks-cube-runtime/02-nexus-engine-integration-blueprint.html">02: nexus-engine Integration Blueprint &amp; Runtime Specification</a></li><li><a href="../../../reference/architecture/rubiks-cube-runtime/03-evolutionary-roadmap-and-topologies.html">03: Evolutionary Roadmap &amp; Advanced Cube Topologies</a></li><li><a href="../../../reference/architecture/rubiks-cube-runtime/nexus-neuro-synaptic-omnimodal-runtime-nxn-format-specification.html">04: The Nexus Neuro-Synaptic Runtime (NNSR) &amp; .nxn Model Format…</a></li><li><a href="../../../reference/architecture/rubiks-cube-runtime/omnimodal-generative-efferent-cortex-continuous-synthesis-specification.html">05: Omnimodal Generative Efferent Cortex (OGEC) &amp; Unified Media…</a></li><li><a href="../../../reference/architecture/rubiks-cube-runtime/rubik-s-cube-execution-architecture-tensor-slicing-theory.html" aria-current="page">Architecture Specification</a></li><li><a href="../../../reference/architecture/rubiks-cube-runtime/nexus-engine-integration-blueprint-core-algorithms.html">Engineering Blueprint</a></li><li><a href="../../../reference/architecture/rubiks-cube-runtime/evolutionary-roadmap-advanced-cube-topologies.html">Evolutionary Roadmap</a></li></ul></details>
+<a class="side-link" href="../../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../../reference/architecture/index.html">Architecture</a><span class="sep">/</span><span>Architecture Specification: The Rubik's Cube Runtime &amp; Dynamic Tensor Slicing Engine</span></p>
+<article class="content prose">
+<h1 id="architecture-specification-the-rubiks-cube-runtime--dynamic-tensor-slicing-engine">Architecture Specification: The Rubik's Cube Runtime &amp; Dynamic Tensor Slicing Engine</h1>
+<p><strong>Target Runtime:</strong> <code>nexus-engine</code><br>
+<strong>Architectural Paradigm:</strong> Zero-Copy Weight-Stationary Cyclic Tensor Slicing (WSTS)<br>
+<strong>Document Version:</strong> 1.0.0</p>
+<hr>
+<h2 id="1-executive-summary--theoretical-foundation">1. Executive Summary &amp; Theoretical Foundation</h2>
+<h3 id="11-the-bottleneck-of-traditional-one-shot-execution">1.1 The Bottleneck of Traditional One-Shot Execution</h3>
+<p>In standard Large Language Model (LLM) inference runtimes, execution follows a <strong>monolithic, one-shot forward pass</strong> model. When a prompt arrives:</p>
+<ol>
+<li>The entire model weight matrix <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>W</mi><mo>∈</mo><msup><mi mathvariant="double-struck">R</mi><mrow><msub><mi>d</mi><mtext>out</mtext></msub><mo>×</mo><msub><mi>d</mi><mtext>in</mtext></msub></mrow></msup></mrow><annotation encoding="application/x-tex">W \in \mathbb{R}^{d_{\text{out}} \times d_{\text{in}}}</annotation></semantics></math></span> is locked into the execution pipeline for a single sequence (or static micro-batch).</li>
+<li>Memory bandwidth—specifically moving weights from High Bandwidth Memory (HBM) or System RAM into SRAM/L1/L2 cache—becomes the primary bottleneck (the <strong>Memory Wall</strong>), leaving compute units (ALUs/Tensor Cores) underutilized during autoregressive decoding.</li>
+<li>Handling <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> concurrent interactive sessions requires either:
+<ul>
+<li><strong>Duplicating model instances</strong> (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>×</mo><mtext>RAM/VRAM</mtext></mrow><annotation encoding="application/x-tex">N \times \text{RAM/VRAM}</annotation></semantics></math></span> cost), or</li>
+<li><strong>Static/Continuous Batching</strong>, which forces synchronous lock-step execution across all requests in a batch, preventing mid-generation prompt mutation, real-time context injection, or asymmetric layer-wise scheduling.</li>
+</ul>
+</li>
+</ol>
+<h3 id="12-the-rubiks-cube-runtime-paradigm">1.2 The &quot;Rubik's Cube&quot; Runtime Paradigm</h3>
+<p>Instead of treating a loaded model as a monolithic block executed sequentially from Layer <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>→</mo><mi>L</mi></mrow><annotation encoding="application/x-tex">0 \to L</annotation></semantics></math></span> for a single prompt, the <strong>Rubik's Cube Execution Model</strong> treats the loaded model weights in RAM/VRAM as a <strong>3-Dimensional Stationary Tensor Lattice</strong> partitioned into logical, addressable slices along orthogonal axes:</p>
+<ul>
+<li><strong>Axis X (Depth / Layer Blocks):</strong> Partitioning the transformer stack <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi></mrow><annotation encoding="application/x-tex">L</annotation></semantics></math></span> into $S_L$ contiguous layer stages (e.g., Layers <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0..7</mn></mrow><annotation encoding="application/x-tex">0..7</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>8..15</mn></mrow><annotation encoding="application/x-tex">8..15</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>16..23</mn></mrow><annotation encoding="application/x-tex">16..23</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>24..31</mn></mrow><annotation encoding="application/x-tex">24..31</annotation></semantics></math></span>).</li>
+<li><strong>Axis Y (Width / Head &amp; Channel Subspaces):</strong> Partitioning attention heads <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi></mrow><annotation encoding="application/x-tex">H</annotation></semantics></math></span> and Feed-Forward Network (FFN) intermediate dimensions <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mtext>ff</mtext></msub></mrow><annotation encoding="application/x-tex">d_{\text{ff}}</annotation></semantics></math></span> into $S_W$ orthogonal slice lanes.</li>
+<li><strong>Axis Z (Temporal / Session Context Ring):</strong> Partitioning active prompt states (KV-Caches, residual streams, and execution cursors) into $S_T$ independent execution slots.</li>
+</ul>
+<p>Just like rotating the faces of a Rubik's Cube aligns different colored tiles without adding or removing plastic blocks, the runtime <strong>rotates active prompt contexts through stationary weight slices</strong>. A single loaded model instance (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>×</mo></mrow><annotation encoding="application/x-tex">1\times</annotation></semantics></math></span> memory footprint) dynamically virtualizes into <strong><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mo separator="true">,</mo><mn>8</mn><mo separator="true">,</mo><mn>12</mn><mo separator="true">,</mo></mrow><annotation encoding="application/x-tex">4, 8, 12,</annotation></semantics></math></span> or <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi></mrow><annotation encoding="application/x-tex">K</annotation></semantics></math></span> concurrent virtual models</strong> by sweeping multiple prompts through staggered slices simultaneously and recycling completed slice segments immediately upon step completion.</p>
+<hr>
+<h2 id="2-mathematical-formulation-of-tensor-slicing">2. Mathematical Formulation of Tensor Slicing</h2>
+<p>Referring to standard scaled dot-product attention (as seen in <code>einops</code> formulations):</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>Attention</mtext><mo stretchy="false">(</mo><mi>Q</mi><mo separator="true">,</mo><mi>K</mi><mo separator="true">,</mo><mi>V</mi><mo stretchy="false">)</mo><mo>=</mo><mtext>softmax</mtext><mrow><mo fence="true">(</mo><mfrac><mrow><mi>Q</mi><msup><mi>K</mi><mi>T</mi></msup></mrow><msqrt><msub><mi>d</mi><mi>k</mi></msub></msqrt></mfrac><mo fence="true">)</mo></mrow><mi>V</mi></mrow><annotation encoding="application/x-tex">\text{Attention}(Q, K, V) = \text{softmax}\left(\frac{Q K^T}{\sqrt{d_k}}\right) V</annotation></semantics></math></span></div>
+<p>In a standard batched tensor layout, activations have shape <code>[batch, token, features]</code>, where <code>batch</code> is rigidly coupled across all layers.</p>
+<h3 id="21-sub-tensor-decomposition">2.1 Sub-Tensor Decomposition</h3>
+<p>In the Rubik's Cube runtime, the stationary weight matrices <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>W</mi><mi>Q</mi></msub><mo separator="true">,</mo><msub><mi>W</mi><mi>K</mi></msub><mo separator="true">,</mo><msub><mi>W</mi><mi>V</mi></msub><mo separator="true">,</mo><msub><mi>W</mi><mi>O</mi></msub></mrow><annotation encoding="application/x-tex">W_Q, W_K, W_V, W_O</annotation></semantics></math></span> and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>W</mi><mtext>up</mtext></msub><mo separator="true">,</mo><msub><mi>W</mi><mtext>gate</mtext></msub><mo separator="true">,</mo><msub><mi>W</mi><mtext>down</mtext></msub></mrow><annotation encoding="application/x-tex">W_{\text{up}}, W_{\text{gate}}, W_{\text{down}}</annotation></semantics></math></span> reside pinned in memory. Rather than allocating new weight buffers, each virtual session <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">p_i</annotation></semantics></math></span> is assigned a <strong>Slice Descriptor Vector</strong> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="normal">Σ</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\Sigma_i</annotation></semantics></math></span>:</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi mathvariant="normal">Σ</mi><mi>i</mi></msub><mo>=</mo><mo stretchy="false">⟨</mo><msub><mi mathvariant="normal">ℓ</mi><mtext>cursor</mtext></msub><mo separator="true">,</mo><mtext>  </mtext><mo stretchy="false">[</mo><msub><mi>h</mi><mtext>start</mtext></msub><mo>:</mo><msub><mi>h</mi><mtext>end</mtext></msub><mo stretchy="false">]</mo><mo separator="true">,</mo><mtext>  </mtext><msub><mi mathvariant="script">K</mi><mi>i</mi></msub><mo separator="true">,</mo><mtext>  </mtext><msub><mi>τ</mi><mtext>phase</mtext></msub><mo stretchy="false">⟩</mo></mrow><annotation encoding="application/x-tex">\Sigma_i = \langle \ell_{\text{cursor}}, \; [h_{\text{start}} : h_{\text{end}}], \; \mathcal{K}_i, \; \tau_{\text{phase}} \rangle</annotation></semantics></math></span></div>
+<p>Where:</p>
+<ul>
+<li><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="normal">ℓ</mi><mtext>cursor</mtext></msub><mo>∈</mo><mo stretchy="false">[</mo><mn>0</mn><mo separator="true">,</mo><mi>L</mi><mo>−</mo><mn>1</mn><mo stretchy="false">]</mo></mrow><annotation encoding="application/x-tex">\ell_{\text{cursor}} \in [0, L-1]</annotation></semantics></math></span> is the current transformer layer block occupied by prompt <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">p_i</annotation></semantics></math></span>.</li>
+<li><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">[</mo><msub><mi>h</mi><mtext>start</mtext></msub><mo>:</mo><msub><mi>h</mi><mtext>end</mtext></msub><mo stretchy="false">]</mo></mrow><annotation encoding="application/x-tex">[h_{\text{start}} : h_{\text{end}}]</annotation></semantics></math></span> defines the active head/channel slice slice-window (for <strong>Width-Sliced Sub-Model Mode</strong>) or full width <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">[</mo><mn>0</mn><mo>:</mo><mi>H</mi><mo stretchy="false">]</mo></mrow><annotation encoding="application/x-tex">[0 : H]</annotation></semantics></math></span> (for <strong>Depth-Pipelined Ring Mode</strong>).</li>
+<li><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="script">K</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\mathcal{K}_i</annotation></semantics></math></span> is a pointer to the isolated, non-contiguous Paged KV-Cache arena belonging strictly to session <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">p_i</annotation></semantics></math></span>.</li>
+<li><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mtext>phase</mtext></msub><mo>∈</mo><mo stretchy="false">{</mo><mtext>PREFILL</mtext><mo separator="true">,</mo><mtext>DECODE</mtext><mo separator="true">,</mo><mtext>MUTATE</mtext><mo separator="true">,</mo><mtext>YIELD</mtext><mo stretchy="false">}</mo></mrow><annotation encoding="application/x-tex">\tau_{\text{phase}} \in \{\text{PREFILL}, \text{DECODE}, \text{MUTATE}, \text{YIELD}\}</annotation></semantics></math></span> tracks the micro-execution state.</li>
+</ul>
+<h3 id="22-einstein-summation-over-dynamic-slices">2.2 Einstein Summation Over Dynamic Slices</h3>
+<p>Using <code>einops</code> notation, traditional multi-prompt attention computes:</p>
+<div class="code" data-lang="python" data-title="python"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Traditional Coupled Batch: All prompts must be at the exact same layer &amp; token step</span>
+scores = einsum(Q, K, <span class="hljs-string">&#x27;batch q_len heads d_head, batch kv_len heads d_head -&gt; batch heads q_len kv_len&#x27;</span>)</code></pre></div>
+<p>In the <strong>Rubik's Cube Sliced Execution</strong>, each slice lane <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>∈</mo><mo stretchy="false">{</mo><mn>1</mn><mo>…</mo><mi>K</mi><mo stretchy="false">}</mo></mrow><annotation encoding="application/x-tex">s \in \{1 \dots K\}</annotation></semantics></math></span> operates on an independent residual tensor <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>X</mi><mrow><mo stretchy="false">(</mo><mi>s</mi><mo stretchy="false">)</mo></mrow></msup><mo>∈</mo><msup><mi mathvariant="double-struck">R</mi><mrow><mn>1</mn><mo>×</mo><msub><mi>t</mi><mi>s</mi></msub><mo>×</mo><msub><mi>d</mi><mtext>model</mtext></msub></mrow></msup></mrow><annotation encoding="application/x-tex">X^{(s)} \in \mathbb{R}^{1 \times t_s \times d_{\text{model}}}</annotation></semantics></math></span> bound to layer slice <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>W</mi><mrow><mo stretchy="false">(</mo><msub><mi mathvariant="normal">ℓ</mi><mi>s</mi></msub><mo stretchy="false">)</mo></mrow></msup></mrow><annotation encoding="application/x-tex">W^{(\ell_s)}</annotation></semantics></math></span>:</p>
+<div class="code" data-lang="python" data-title="python"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Rubik&#x27;s Cube Decoupled Slice Execution:</span>
+<span class="hljs-comment"># Slice s executes Layer l_s while Slice s+1 concurrently executes Layer l_{s+1}</span>
+scores_s = einsum(
+    Q_s, K_cache[session_id], 
+    <span class="hljs-string">&#x27;q_len slice_heads d_head, kv_len slice_heads d_head -&gt; slice_heads q_len kv_len&#x27;</span>
+)</code></pre></div>
+<p>Because <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>W</mi><mrow><mo stretchy="false">(</mo><msub><mi mathvariant="normal">ℓ</mi><mi>s</mi></msub><mo stretchy="false">)</mo></mrow></msup></mrow><annotation encoding="application/x-tex">W^{(\ell_s)}</annotation></semantics></math></span> is already resident in memory, zero weight duplication occurs. When Prompt A finishes Layer Block 0, it rotates into Layer Block 1, immediately freeing Layer Block 0 for Prompt B (or a newly injected mid-prompt context update).</p>
+<hr>
+<h2 id="3-architectural-diagrams">3. Architectural Diagrams</h2>
+<h3 id="31-the-3d-rubiks-cube-tensor-lattice-conceptual-model">3.1 The 3D Rubik's Cube Tensor Lattice (Conceptual Model)</h3>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">                    AXIS Z: Active Virtual Sessions (Prompts P0 .. P7)
+                   /                                                /
+                  /   [ P3 ]  [ P3 ]  [ P3 ]  [ P3 ]               /
+                 /   [ P2 ]  [ P2 ]  [ P2 ]  [ P2 ]               /
+                /   [ P1 ]  [ P1 ]  [ P1 ]  [ P1 ]               /
+               +-----------------------------------+            /
+              /   [ P0 ]  [ P0 ]  [ P0 ]  [ P0 ]  /|           /
+             +-----------------------------------+ |          /
+             |  Slice 0 | Slice 1 | Slice 2 | Sl.3| |         /
+  AXIS X:    | (L0-L7)  | (L8-15) | (L16-23)|24-31| |        /
+  Layer      +----------+---------+---------+-----+ +       /
+  Blocks     |  Head    |  Head   |  Head   | Head| |      /
+  (Depth)    |  Grp A   |  Grp B  |  Grp C  | GrpD| |     /
+             +----------+---------+---------+-----+ +    /
+             |  FFN     |  FFN    |  FFN    | FFN | |   /
+             |  Part 0  |  Part 1 |  Part 2 | Pt 3| |  /
+             +----------+---------+---------+-----+ + /
+             |&lt;------- AXIS Y: Channel/Head Slices -&gt;|/
+
+  STATIONARY MEMORY: Weights remain pinned in RAM/VRAM.
+  DYNAMIC ROTATION:  Prompt Activation States (X_i) shift across slices per tick.</code></pre></div>
+<h3 id="32-full-sweep-cyclic-ring-execution-vs-traditional-one-shot-execution">3.2 Full-Sweep Cyclic Ring Execution vs. Traditional One-Shot Execution</h3>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">TRADITIONAL ONE-SHOT EXECUTION (Sequential / Monolithic Lock):
+Time ──►
+[ Prompt 1: L0 ──► L1 ──► L2 ──► L3 (Token 1) ] ──► [ Prompt 1: L0 ──► L1 ──► L2 ──► L3 (Token 2) ]
+                                                        (Prompt 2, 3, 4 blocked waiting for model)
+
+RUBIK'S CUBE CYCLIC SLICE EXECUTION (4 Virtual Models on 1 Loaded Weight Set):
+Time (Clock Ticks) ──►
+           Tick 0        Tick 1        Tick 2        Tick 3        Tick 4        Tick 5
+         +-----------+ +-----------+ +-----------+ +-----------+ +-----------+ +-----------+
+Slice 0  | Prompt P0 | | Prompt P1 | | Prompt P2 | | Prompt P3 | | P0 (Tok2) | | P1 (Tok2) |
+(L0-L7)  |  (Tok 1)  | |  (Tok 1)  | |  (Tok 1)  | |  (Tok 1)  | | [Updated] | |  (Tok 2)  |
+         +-----------+ +-----------+ +-----------+ +-----------+ +-----------+ +-----------+
+Slice 1  |   IDLE    | | Prompt P0 | | Prompt P1 | | Prompt P2 | | Prompt P3 | | P0 (Tok2) |
+(L8-L15) |  (Warmup) | |  (Tok 1)  | |  (Tok 1)  | |  (Tok 1)  | |  (Tok 1)  | | [Updated] |
+         +-----------+ +-----------+ +-----------+ +-----------+ +-----------+ +-----------+
+Slice 2  |   IDLE    | |   IDLE    | | Prompt P0 | | Prompt P1 | | Prompt P2 | | Prompt P3 |
+(L16-23) |           | |           | |  (Tok 1)  | |  (Tok 1)  | |  (Tok 1)  | |  (Tok 1)  |
+         +-----------+ +-----------+ +-----------+ +-----------+ +-----------+ +-----------+
+Slice 3  |   IDLE    | |   IDLE    | |   IDLE    | | Prompt P0 | | Prompt P1 | | Prompt P2 |
+(L24-31) |           | |           | |           | |  (Tok 1)  | |  (Tok 1)  | |  (Tok 1)  |
+         +-----------+ +-----------+ +-----------+ +-----------+ +-----------+ +-----------+</code></pre></div>
+<h3 id="33-dynamic-slice-reclamation-out-of-order-completion--opportunistic-scheduling">3.3 Dynamic Slice Reclamation (Out-of-Order Completion &amp; Opportunistic Scheduling)</h3>
+<p>When Prompt $P_1$ finishes early (e.g., hits <code>&lt;|endoftext|&gt;</code> or yields for user input) at Tick 3, Slice 2 is immediately reclaimed without stalling <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mn>0</mn></msub><mo separator="true">,</mo><msub><mi>P</mi><mn>2</mn></msub><mo separator="true">,</mo></mrow><annotation encoding="application/x-tex">P_0, P_2,</annotation></semantics></math></span> or $P_3$:</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">[Slice 2 Completed by P1] ──► [Slice Arbiter Frees Slot 2]
+                                      │
+                    ┌─────────────────┴─────────────────┐
+                    ▼                                   ▼
+      (Case A: Queued Prompt P4)          (Case B: Mid-Prompt Context Injection)
+      P4 enters Slice 0 on next           P0 injects new user context tokens into
+      incremental cycle tick.             its KV-ring before its next Slice 0 sweep.</code></pre></div>
+<hr>
+<h2 id="4-execution-modes-of-the-rubiks-cube-scheduler">4. Execution Modes of the Rubik's Cube Scheduler</h2>
+<p>To support scaling from <strong>4 to 8 to 12+ virtual models</strong> on constrained hardware without increasing RAM/VRAM footprint, the scheduler supports three distinct slicing topologies:</p>
+<h3 id="mode-a-incremental-depth-ring-cycling-pipeline-rotation">Mode A: Incremental Depth-Ring Cycling (Pipeline Rotation)</h3>
+<ul>
+<li><strong>Mechanism:</strong> The model's <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi></mrow><annotation encoding="application/x-tex">L</annotation></semantics></math></span> layers are divided into <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> equal depth slices (e.g., a 32-layer model split into 8 slices of 4 layers each).</li>
+<li><strong>Concurrency:</strong> Up to <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>8</mn></mrow><annotation encoding="application/x-tex">8</annotation></semantics></math></span> independent prompts execute simultaneously, one inside each 4-layer slice.</li>
+<li><strong>Memory Cost:</strong> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>×</mo></mrow><annotation encoding="application/x-tex">1\times</annotation></semantics></math></span> Model Weights + <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>8</mn><mo>×</mo></mrow><annotation encoding="application/x-tex">8\times</annotation></semantics></math></span> lightweight activation buffers (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mtext>model</mtext></msub><mo>×</mo><mtext>seq_len</mtext></mrow><annotation encoding="application/x-tex">d_{\text{model}} \times \text{seq\_len}</annotation></semantics></math></span>, typically <code>&lt; 2 MB</code> per slice).</li>
+<li><strong>Best For:</strong> High-throughput multi-session execution where full model expressivity (all attention heads) is required for every prompt.</li>
+</ul>
+<h3 id="mode-b-orthogonal-width-subspace-slicing-tensor-parallel-virtualization">Mode B: Orthogonal Width-Subspace Slicing (Tensor-Parallel Virtualization)</h3>
+<ul>
+<li><strong>Mechanism:</strong> Within a single layer block, the <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>H</mi></mrow><annotation encoding="application/x-tex">H</annotation></semantics></math></span> attention heads and FFN channels are sliced across <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi></mrow><annotation encoding="application/x-tex">M</annotation></semantics></math></span> virtual lanes (e.g., 32 heads partitioned into 4 lanes of 8 heads each, or dynamic Mixture-of-Depths/Width routing).</li>
+<li><strong>Concurrency:</strong> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi></mrow><annotation encoding="application/x-tex">M</annotation></semantics></math></span> lightweight &quot;draft/fast-reaction&quot; virtual models run concurrently through the exact same layer weights using masked <code>einops</code> projections.</li>
+<li><strong>Best For:</strong> Ultra-low-latency speculative drafting, background context summarization, or intent classification running alongside a primary full-width session.</li>
+</ul>
+<h3 id="mode-c-hybrid-3d-rubiks-matrix-s_textdepth-times-s_textwidth">Mode C: Hybrid 3D Rubik's Matrix (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>S</mi><mtext>depth</mtext></msub><mo>×</mo><msub><mi>S</mi><mtext>width</mtext></msub></mrow><annotation encoding="application/x-tex">S_{\text{depth}} \times S_{\text{width}}</annotation></semantics></math></span>)</h3>
+<ul>
+<li><strong>Mechanism:</strong> Combines <strong>4 Depth Slices</strong> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>×</mo></mrow><annotation encoding="application/x-tex">\times</annotation></semantics></math></span> <strong>3 Width Subspaces</strong> = <strong>12 Virtual Execution Slots</strong> operating concurrently over a single loaded model weight graph.</li>
+<li><strong>Dynamic Promotion:</strong> A session can start in a narrow Width Subspace (1/3 width) for rapid background context ingestion and dynamically expand to full width (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mi mathvariant="normal">/</mi><mn>3</mn></mrow><annotation encoding="application/x-tex">3/3</annotation></semantics></math></span> width) when generating final user-facing tokens.</li>
+</ul>
+<hr>
+<h2 id="5-mid-prompt-context-injection--session-mutability">5. Mid-Prompt Context Injection &amp; Session Mutability</h2>
+<p>Traditional one-shot execution cannot alter a prompt once decoding starts without aborting the request, discarding the sequence state, and re-running a full prefill pass.</p>
+<p>In the <strong>Rubik's Cube Runtime</strong>, because every prompt executes in <strong>discrete incremental slice sweeps</strong> (returning to the <strong>Slice Ring Barrier</strong> after completing its assigned slice), each session has a deterministic <strong>Safe Mutation Window (SMW)</strong> between slice transitions:</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">┌───────────────────────────────────────────────────────────────────────────┐
+│                    SESSION LIFECYCLE &amp; SAFE MUTATION WINDOW               │
+└───────────────────────────────────────────────────────────────────────────┘
+
+  [Slice N-1 Output] ──► ( RING BARRIER / YIELD POINT ) ──► [Slice 0 Entry]
+                                      │
+                        ┌─────────────┴─────────────┐
+                        │  Is Mutation Flag Set?    │
+                        └─────────────┬─────────────┘
+                           NO         │        YES
+                   ┌──────────────────┴──────────────────┐
+                   ▼                                     ▼
+        Continue Autoregressive              1. Pause Decode Cursor
+        Token Generation                     2. Append Delta Tokens ΔT to KV Arena
+        (Advance Slice Cursor)               3. Switch Phase -&gt; PREFILL_DELTA
+                                             4. Sweep ΔT through Slices 0..N-1
+                                             5. Resume Decode with Updated Context!</code></pre></div>
+<h3 id="key-capabilities-unlocked">Key Capabilities Unlocked:</h3>
+<ol>
+<li><strong>Live Steering / Mid-Prompt Interruption:</strong> A user or external agent can inject new instructions while the model is mid-sentence. On the very next slice boundary, the session absorbs the new tokens into its Paged KV-Cache and alters its trajectory seamlessly.</li>
+<li><strong>Streaming Tool/Sensor Fusion:</strong> External API outputs, RAG chunks, or live telemetry can be appended to a session's KV-ring asynchronously while other sessions continue cycling through the weight slices.</li>
+<li><strong>Per-Session Virtual Identity:</strong> Each slice context carries its own LoRA adapter pointer, system prompt KV prefix, temperature/sampling state, and execution priority weight—making one physical model behave as <strong>12 distinct stateful agents</strong>.</li>
+</ol>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/architecture/rubiks-cube-runtime/rubik_s_cube_execution_architecture_tensor_slicing_theory.md"><code>docs/architecture/rubiks-cube-runtime/rubik_s_cube_execution_architecture_tensor_slicing_theory.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../../reference/architecture/rubiks-cube-runtime/omnimodal-generative-efferent-cortex-continuous-synthesis-specification.html"><span>Previous</span>05: Omnimodal Generative Efferent Cortex (OGEC) &amp; Unified Media…</a><a class="pager-next" href="../../../reference/architecture/rubiks-cube-runtime/nexus-engine-integration-blueprint-core-algorithms.html"><span>Next</span>Engineering Blueprint</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-executive-summary--theoretical-foundation">1. Executive Summary &amp; Theoretical Foundation</a></li><li class="toc-l3"><a href="#11-the-bottleneck-of-traditional-one-shot-execution">1.1 The Bottleneck of Traditional One-Shot Execution</a></li><li class="toc-l3"><a href="#12-the-rubiks-cube-runtime-paradigm">1.2 The "Rubik's Cube" Runtime Paradigm</a></li><li class="toc-l2"><a href="#2-mathematical-formulation-of-tensor-slicing">2. Mathematical Formulation of Tensor Slicing</a></li><li class="toc-l3"><a href="#21-sub-tensor-decomposition">2.1 Sub-Tensor Decomposition</a></li><li class="toc-l3"><a href="#22-einstein-summation-over-dynamic-slices">2.2 Einstein Summation Over Dynamic Slices</a></li><li class="toc-l2"><a href="#3-architectural-diagrams">3. Architectural Diagrams</a></li><li class="toc-l3"><a href="#31-the-3d-rubiks-cube-tensor-lattice-conceptual-model">3.1 The 3D Rubik's Cube Tensor Lattice (Conceptual Model)</a></li><li class="toc-l3"><a href="#32-full-sweep-cyclic-ring-execution-vs-traditional-one-shot-execution">3.2 Full-Sweep Cyclic Ring Execution vs. Traditional One-Shot Execution</a></li><li class="toc-l3"><a href="#33-dynamic-slice-reclamation-out-of-order-completion--opportunistic-scheduling">3.3 Dynamic Slice Reclamation (Out-of-Order Completion &amp; Opportunistic Scheduling)</a></li><li class="toc-l2"><a href="#4-execution-modes-of-the-rubiks-cube-scheduler">4. Execution Modes of the Rubik's Cube Scheduler</a></li><li class="toc-l3"><a href="#mode-a-incremental-depth-ring-cycling-pipeline-rotation">Mode A: Incremental Depth-Ring Cycling (Pipeline Rotation)</a></li><li class="toc-l3"><a href="#mode-b-orthogonal-width-subspace-slicing-tensor-parallel-virtualization">Mode B: Orthogonal Width-Subspace Slicing (Tensor-Parallel Virtualization)</a></li><li class="toc-l3"><a href="#mode-c-hybrid-3d-rubiks-matrix-s_textdepth-times-s_textwidth">Mode C: Hybrid 3D Rubik's Matrix (S_{\text{depth}} \times S_{\text{width}})</a></li><li class="toc-l2"><a href="#5-mid-prompt-context-injection--session-mutability">5. Mid-Prompt Context Injection &amp; Session Mutability</a></li><li class="toc-l3"><a href="#key-capabilities-unlocked">Key Capabilities Unlocked:</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../../learn/index.html">Guides</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Example apps</a><a href="../../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../../api/index.html">HTTP API</a><a href="../../../reference/index.html">Documentation</a><a href="../../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../../roadmap/index.html">Roadmap and status</a><a href="../../../reference/project/changelog.html">Changelog</a><a href="../../../gallery/index.html">Screenshots</a><a href="../../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../../assets/site.js"></script>
+</body>
+</html>

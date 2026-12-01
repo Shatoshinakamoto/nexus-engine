@@ -1,0 +1,8 @@
+RuleID:      generic-api-key
+File:        site/reference/commands/index.html
+Line:        97
+[90m3:53PM[0m [33mWRN[0m [1mleaks found: 1[0m
+RuleID:      generic-api-key
+File:        site/reference/commands/index.html
+Line:        100
+[90m3:53PM[0m [33mWRN[0m [1mleaks found: 1[0m

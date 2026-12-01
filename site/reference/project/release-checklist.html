@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXUS Engine — Public Release Checklist (v0.1.0) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="NEXUS Engine — Public Release Checklist (v0.1.0)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<details class="side-group" open><summary>Project <span class="count">17</span></summary><ul><li><a href="../../reference/project/index.html">Project: overview</a></li><li><a href="../../reference/project/changelog.html">Changelog</a></li><li><a href="../../reference/project/code-of-conduct.html">Code of conduct</a></li><li><a href="../../reference/project/contributing.html">Contributing</a></li><li><a href="../../reference/project/coverage.html">Coverage matrix</a></li><li><a href="../../reference/project/credits.html">Credits</a></li><li><a href="../../reference/project/documentation-index.html">Documentation index</a></li><li><a href="../../reference/project/test-infrastructure.html">End-to-end test infrastructure</a></li><li><a href="../../reference/project/mcp-gateway.html">MCP gateway</a></li><li><a href="../../reference/project/project-definition.html">Project definition and contracts</a></li><li><a href="../../reference/project/release-checklist.html" aria-current="page">Release checklist</a></li><li><a href="../../reference/project/release-validation.html">Release validation</a></li><li><a href="../../reference/project/readme.html">Repository readme</a></li><li><a href="../../reference/project/roadmap-status.html">Roadmap status</a></li><li><a href="../../reference/project/security-policy.html">Security policy</a></li><li><a href="../../reference/project/test-history-archive.html">Test history archive rules</a></li><li><a href="../../reference/project/third-party.html">Third-party code</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/project/index.html">Project</a><span class="sep">/</span><span>NEXUS Engine — Public Release Checklist (v0.1.0)</span></p>
+<article class="content prose">
+<h1 id="nexus-engine--public-release-checklist-v010">NEXUS Engine — Public Release Checklist (v0.1.0)</h1>
+<p>Goal: ship a fully functional repository where every remaining step is
+<strong>execution</strong>, not construction. The complete procedure is in
+<a href="release-validation.html"><code>docs/RELEASE-VALIDATION.md</code></a>.</p>
+<hr>
+<h2 id="pre-flight-scaffolding--complete">Pre-flight (scaffolding — complete)</h2>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Root README with container + native quick starts and real endpoints</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>End-user guides (<code>docs/user-guide/</code>)</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Track 2 documentation (<code>docs/track2/</code>)</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><code>scripts/run-proxy.sh</code> + <code>scripts/setup-dev.sh</code> + expanded <code>Makefile</code></li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Portable E2E harness (<code>NEXUS_E2E_SCRATCH</code>, dynamic <code>REPO_ROOT</code>)</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><code>tests/e2e/README.md</code></li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Real CI: Rust build/tests, TS build/tests, suite validation, 4-tier E2E matrix</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Tagged release workflow with multi-OS binaries</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><code>Dockerfile</code> + <code>docker-compose.yml</code> + <code>.dockerignore</code></li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><code>LICENSE-MIT</code>, <code>LICENSE-APACHE</code>, <code>NOTICE</code> (matches <code>Cargo.toml</code> dual license)</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><code>SECURITY.md</code>, <code>CONTRIBUTING.md</code>, <code>CODE_OF_CONDUCT.md</code>, issue/PR templates</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><code>rust-toolchain.toml</code>, pinned npm lockfile, pinned Python requirements</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><code>docs/RELEASE-VALIDATION.md</code> runbook</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><code>HANDOFF.md</code> current</li>
+</ul>
+<hr>
+<h2 id="gate-0--bootstrap">Gate 0 — Bootstrap</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">bash scripts/setup-dev.sh</code></pre></div>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Node reports ≥ 22.5 (sandbox: v24.22.2)</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><code>npm run build</code> produces all workspace <code>dist/</code> trees</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><code>.venv</code> contains numpy, scipy, safetensors (or system Python 3.11)</li>
+</ul>
+<p>Gates 1–3, 6, 8, and 9 below reflect local workspace execution; CI, Docker container builds, <code>cargo audit</code>, native GUI installer packaging (NEXUS Desktop installers from <code>claude-rust/</code>), and <code>v0.1.0</code> tagging run against the pushed commit/runner environment.</p>
+<hr>
+<h2 id="gate-1--static-contract-validation">Gate 1 — Static contract validation</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 tests/e2e/run_e2e.py --validate-suite</code></pre></div>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>234 tests registered (100 / 100 / 22 / 12)</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>F-01…F-20 coverage thresholds pass</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>AST non-triviality passes (local structural validator passed)</li>
+</ul>
+<hr>
+<h2 id="gate-2--build-and-unit-tests">Gate 2 — Build and unit tests</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cargo build --release --workspace
+cargo <span class="hljs-built_in">test</span> --workspace
+npm <span class="hljs-built_in">test</span></code></pre></div>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>All workspace crates compile in release mode (<code>nexus-store</code>, <code>nexus-airlock</code>, <code>nexus-packer</code>, <code>nexus-proxy</code>, <code>nexus-ir</code>, <code>nexus-ternary-kernels</code>, <code>nexus-ollama</code>, <code>nexus-runtime</code>)</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><code>nexus-proxy</code>, <code>nexus-runtime</code>, <code>nexus-ollama</code>, <code>nexus-ir</code>, <code>nexus-ternary</code> exist in <code>target/release/</code></li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Rust unit tests green (<code>228</code> passed, <code>4</code> WGPU hardware ignored + <code>12/12</code> <code>desktop/rust</code> + <code>2/2</code> <code>src-tauri</code>)</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>TypeScript tests green (<code>144</code> root workspace tests + <code>83</code> <code>desktop/electron</code> tests)
+<ul>
+<li>Note (2026-11-24): the two items above were measured at the old paths. <code>desktop/rust</code> is now <code>deprecated/desktop-rust</code>, <code>src-tauri</code> is now <code>deprecated/nexus-desktop/src-tauri</code>, and <code>desktop/electron</code> is now <code>deprecated/desktop-electron</code>. See <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/deprecated/README.md" rel="noopener noreferrer" class="src-link"><code>deprecated/README.md</code></a>.</li>
+</ul>
+</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>NEXUS Desktop tests green (the default desktop app, <code>claude-ui/</code> and <code>claude-rust/</code>; measured 2026-11-24 in the cloud): <code>claude-ui</code> <code>131/131</code> tests and a clean typecheck, <code>claude-rust</code> script tests <code>27/27</code>, <code>claude-rust-core</code> Cargo tests <code>155</code> + <code>12</code> pass (<code>npm run desktop:test</code>, <code>scripts/release-check.sh</code> gate A3)</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Deprecated desktop apps still green after the move (measured 2026-11-24 in the cloud): Electron <code>84/84</code> (<code>npm run desktop:deprecated:test</code>, gate A3b), <code>deprecated/desktop-rust</code> <code>12/12</code>, <code>deprecated/nexus-desktop/src-tauri</code> <code>2/2</code>, and <code>deprecated/nexus-desktop</code> <code>34</code> tests in root <code>npm test</code>. They are not shipped in a release.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>CLI smoke: <code>node packages/nexus-cli/dist/index.js --help</code> (incl. <code>tools catalog</code>, <code>tools add</code>, <code>registry generate</code>, also baseline-runner <code>--help</code>) &amp; <code>node scripts/generate-registry.mjs --check</code> (<code>20</code> toolkits, <code>8</code> quorums)</li>
+</ul>
+<hr>
+<h2 id="gate-3--e2e-tiers">Gate 3 — E2E tiers</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">mkdir</span> -p e2e-reports
+python3 tests/e2e/run_e2e.py --all --json-report e2e-reports/all.json</code></pre></div>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Tier 1 — 100 passed</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Tier 2 — 100 passed</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Tier 3 — 22 passed</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Tier 4 — 12 passed</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Report validated locally (<code>e2e-reports/all.json</code> generated and verified cleanly; ignored/ephemeral artifact)</li>
+</ul>
+<hr>
+<h2 id="gate-4--ci-green">Gate 4 — CI green</h2>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><code>rust</code> job green on pushed release commit</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><code>js</code> job green</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><code>e2e-validate</code> job green</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><code>E2E tier 1..4</code> jobs green</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><code>container-smoke</code> image build and mock endpoint checks green</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>Branch protection on <code>main</code> requires all checks</li>
+</ul>
+<hr>
+<h2 id="gate-5--container">Gate 5 — Container</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">docker build -t nexus-engine:<span class="hljs-built_in">local</span> .
+scripts/gen-container-token.sh   <span class="hljs-comment"># the container refuses to start without a bearer token (p2p-ai profile)</span>
+docker run --<span class="hljs-built_in">rm</span> -p 127.0.0.1:11435:11435 -e NEXUS_MOCK_OLLAMA=1 \
+  -v <span class="hljs-string">&quot;<span class="hljs-variable">$PWD</span>/secrets/nexus_p2p_token:/run/secrets/nexus_p2p_token:ro&quot;</span> nexus-engine:<span class="hljs-built_in">local</span>
+curl -s localhost:11435/health</code></pre></div>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Image builds (verify in CI <code>container-smoke</code> or Docker-enabled host) (2026-11-24, local Docker host)</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Healthcheck reports healthy (2026-11-24, local Docker host)</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><code>nexus-runtime --help</code>, <code>nexus-ollama --help</code>, <code>nexus-ir --help</code> and <code>nexus-ternary --help</code> work inside the image (2026-11-24, local Docker host)</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Python imports <code>numpy</code>, <code>scipy</code>, and <code>safetensors</code> inside the image (2026-11-24, local Docker host)</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><code>docker compose up --build</code> works (2026-11-24, local Docker host)</li>
+</ul>
+<hr>
+<h2 id="gate-6--security-and-legal">Gate 6 — Security and legal</h2>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><code>cargo audit</code> output recorded in <code>docs/SECURITY-LOG.md</code> (2026-11-24)</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><code>npm audit</code> and <code>npm audit --omit=dev</code> report zero vulnerabilities (2026-11-19; remediation recorded in <code>docs/SECURITY-LOG.md</code>)</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>No <code>.env</code> files found; credential-pattern matches are deliberate synthetic redaction-test fixtures (reviewed locally)</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><code>grep -RInE '/home/user|jetski/scratch' --exclude='fix-e2e-paths.py' --exclude='RELEASE_CHECKLIST.md' --exclude='RELEASE-VALIDATION.md' .</code> returns no results (re-verified locally)</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>License files present and referenced by README and <code>Cargo.toml</code></li>
+</ul>
+<hr>
+<h2 id="gate-7--status-documents">Gate 7 — Status documents</h2>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><code>PROJECT.md</code> — M5–M7 marked <strong>DONE</strong>, M8 status synced</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><code>TEST_READY.md</code> — real pass counts + Tier 1–5 summary recorded</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><code>docs/CHANGELOG.md</code> — promote <code>[Unreleased]</code> to <code>[0.1.0]</code> on release tag commit</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><code>HANDOFF.md</code> — updated with current local test &amp; Desktop status</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>This checklist 100% ticked after CI, Docker, and <code>cargo audit</code> pass on tag commit</li>
+</ul>
+<hr>
+<h2 id="gate-8--live-mcp-integration">Gate 8 — Live MCP integration</h2>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Live Rust-proxy↔Gateway integration harness (<code>tests/security/run_gateway_proxy_integration.mjs</code>), disposable stdio fixture, and CI job/release-gate wiring executed (<code>11/11</code> passed locally; Windows runner remains for Windows host).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>MCP Gateway has a supported runtime/host lifecycle for configured servers (<code>packages/mcp-gateway/src/host/service.ts</code>).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Rust proxy tool execution is connected to the Gateway and verified with real stdio/SSE MCP fixtures (<code>run_gateway_proxy_integration.mjs</code> + <code>mcp-gateway</code> <code>96/96</code>).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Calls are authenticated across the process boundary; server/tool allow-lists are deny-by-default.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Side-effect classifications and write/destructive approvals are derived from trusted server-side policy, never granted by caller-controlled request fields.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>End-to-end tests prove stdio/SSE tool discovery, call, result redaction, timeout, disconnect, and failure handling.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Mock/simulated tool paths are clearly distinguished from real execution and cannot report simulated writes/deletes as real mutations.</li>
+</ul>
+<h2 id="gate-9--tier-5-adversarial-hardening">Gate 9 — Tier 5 adversarial hardening</h2>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Dedicated Tier 5 runner at <code>tests/security/run_tier5.py</code> passes (<code>mcp_gateway_http</code> <code>96/96</code> + <code>rust_proxy_policy</code> <code>1/1</code>).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Gate H adversarial cases covered across MCP, process env, filesystem, resources, SQLite/cache/provenance, and binary parsers (<code>docs/RELEASE-VALIDATION.md § 9</code>).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Findings fixed or tracked (<code>docs/SECURITY-LOG.md</code> &amp; <code>docs/RELEASE-VALIDATION.md</code>).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Tier 5 metrics linked in <code>TEST_READY.md</code> and <code>docs/RELEASE-VALIDATION.md</code>.</li>
+</ul>
+<h2 id="gate-10--tag-and-publish">Gate 10 — Tag and publish</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">git tag -a v0.1.0 -m <span class="hljs-string">&quot;NEXUS Engine v0.1.0&quot;</span>
+git push origin v0.1.0</code></pre></div>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><code>release.yml</code> published the GitHub release</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>Linux, macOS, and Windows assets attached</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>Release notes mention the dual license and security reporting path</li>
+</ul>
+<hr>
+<h2 id="success-criteria">Success criteria</h2>
+<ol>
+<li><code>bash scripts/setup-dev.sh</code> succeeds on a clean machine.</li>
+<li><code>make release &amp;&amp; make test</code> succeed.</li>
+<li><code>python3 tests/e2e/run_e2e.py --validate-suite</code> passes.</li>
+<li>All four E2E tiers pass (or every exception has an owner + issue).</li>
+<li>A new user reaches a working mock proxy in under 10 minutes via README.</li>
+<li>CI is green on <code>main</code>.</li>
+<li><code>v0.1.0</code> tag produces downloadable binaries.</li>
+</ol>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/RELEASE_CHECKLIST.md"><code>RELEASE_CHECKLIST.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/project/project-definition.html"><span>Previous</span>Project definition and contracts</a><a class="pager-next" href="../../reference/project/release-validation.html"><span>Next</span>Release validation</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#pre-flight-scaffolding--complete">Pre-flight (scaffolding — complete)</a></li><li class="toc-l2"><a href="#gate-0--bootstrap">Gate 0 — Bootstrap</a></li><li class="toc-l2"><a href="#gate-1--static-contract-validation">Gate 1 — Static contract validation</a></li><li class="toc-l2"><a href="#gate-2--build-and-unit-tests">Gate 2 — Build and unit tests</a></li><li class="toc-l2"><a href="#gate-3--e2e-tiers">Gate 3 — E2E tiers</a></li><li class="toc-l2"><a href="#gate-4--ci-green">Gate 4 — CI green</a></li><li class="toc-l2"><a href="#gate-5--container">Gate 5 — Container</a></li><li class="toc-l2"><a href="#gate-6--security-and-legal">Gate 6 — Security and legal</a></li><li class="toc-l2"><a href="#gate-7--status-documents">Gate 7 — Status documents</a></li><li class="toc-l2"><a href="#gate-8--live-mcp-integration">Gate 8 — Live MCP integration</a></li><li class="toc-l2"><a href="#gate-9--tier-5-adversarial-hardening">Gate 9 — Tier 5 adversarial hardening</a></li><li class="toc-l2"><a href="#gate-10--tag-and-publish">Gate 10 — Tag and publish</a></li><li class="toc-l2"><a href="#success-criteria">Success criteria</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

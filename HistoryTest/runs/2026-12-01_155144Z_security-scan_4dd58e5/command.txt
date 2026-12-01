@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c osv-scanner scan --lockfile site/tools/package-lock.json; cd site/tools && npm audit

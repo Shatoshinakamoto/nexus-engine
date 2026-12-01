@@ -1,0 +1,40 @@
+---
+title: Glossary
+description: Plain-English meanings of the words used across the NEXUS site, with links to where each is explained in depth.
+group: Start here
+order: 90
+---
+# Glossary
+
+| Term | Plain meaning | More |
+|---|---|---|
+| Activation | A number a layer passes to the next layer; most are tiny at any moment | [Neuro-Synaptic gate](neuro-synaptic.html) |
+| BM25 | A classic formula that scores how well a piece of text matches a question's words | [Sweeps](sweep-modes.html) |
+| Composite (`.nxm` v2.1) | One signed file that bundles several models (text, vision, audio) or links big files in place | [File formats](file-formats.html) |
+| Content gate | The check every prompt and every answer passes; streamed answers are checked before release | [Streaming](../tutorials/streaming-chat.html) |
+| Context window | How many tokens a model can consider at once | [Sweeps](sweep-modes.html) |
+| CORS | The browser rule that decides which web pages may read a server's answers; NEXUS allows only pages from your own computer | [First web page](../tutorials/web-page-hello.html) |
+| Direct loading | Running GGUF, safetensors, Ollama or LM Studio models without converting them | [Direct loading](direct-loading.html) |
+| Embedding | A list of numbers standing for the meaning of a text | [Semantic search](../tutorials/semantic-search.html) |
+| GGUF | A common single-file model format from the llama.cpp project | [Direct loading](direct-loading.html) |
+| Grounded answer | An answer whose quoted evidence was found in the text the model was shown | [Sweeps](sweep-modes.html) |
+| Injection | Adding a message to an answer that is still being written | [Mid-prompt injection](mid-prompt-injection.html) |
+| KV cache | The memory of keys and values for every token a model has read, so it never reads them twice | [Mid-prompt injection](mid-prompt-injection.html) |
+| LoRA | A small add-on that changes a model's behaviour by adding a low-rank matrix to some weights | [Network training](network-training.html) |
+| Management token | An optional secret (`NEXUS_MANAGEMENT_TOKEN`); when set, routes that change settings or read job records require it | [How NEXUS fits together](engine.html) |
+| Memory map | Letting the operating system load parts of a file into memory only when they are touched | [Big models](big-models.html) |
+| MoE (mixture of experts) | A model where each token uses only a few of many "expert" sub-networks | [Big models](big-models.html) |
+| NDJSON | One JSON object per line; the Ollama streaming format | [Injection tutorial](../tutorials/mid-prompt-injection.html) |
+| `.nexus` | NEXUS's single-model file: a 64-byte header, a manifest with a SHA-256, then tensors | [File formats](file-formats.html) |
+| `.nxu` | A signed update (a LoRA delta) for one exact base model | [Network training](network-training.html) |
+| Perplexity | How surprised a model is by real text; lower is better | [Neuro-Synaptic gate](neuro-synaptic.html) |
+| Prefill | Reading the prompt into the KV cache before the first new token | [Mid-prompt injection](mid-prompt-injection.html) |
+| Proxy | The NEXUS program on port 11435 that packs prompts and routes requests | [How NEXUS fits together](engine.html) |
+| Quantisation | Storing weights with fewer bits (q8_0: about 8.5 bits, q4_0: 4.5 bits) | [Direct loading](direct-loading.html) |
+| Runtime | The NEXUS program on port 11436 that runs models | [Start the runtime](../tutorials/run-the-runtime.html) |
+| Slice | A piece of a model file (or a document) handled on its own | [Big models](big-models.html), [Sweeps](sweep-modes.html) |
+| SSE (Server-Sent Events) | `data:` lines over one HTTP response; the OpenAI streaming format | [Streaming](../tutorials/streaming-chat.html) |
+| STUN | A protocol that tells a computer its public internet address | [Peer swarm](peer-swarm.html) |
+| Swarm | Several NEXUS nodes sharing verified slices of the same file | [Peer swarm](peer-swarm.html) |
+| Token | A piece of text (a word or part of one) that a model reads or writes | [First chat](../tutorials/first-chat.html) |
+| Transcoding | Converting tensors to a type the kernels run (Q8_0 by default) in RAM when a model loads | [Direct loading](direct-loading.html) |

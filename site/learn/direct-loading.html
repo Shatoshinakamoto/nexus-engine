@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Running GGUF, safetensors, Ollama and LM Studio models directly · NEXUS Engine</title>
+<meta name="description" content="How the native runtime opens models in other formats without converting them - zero-copy tensors, one-time transcoding, split sets - and the controls that keep a hostile file harmless.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Running GGUF, safetensors, Ollama and LM Studio models directly">
+<meta property="og:description" content="How the native runtime opens models in other formats without converting them - zero-copy tensors, one-time transcoding, split sets - and the controls that keep a hostile file harmless.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="learn">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html" aria-current="true">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Learn <span class="count">1</span></summary><ul><li><a href="../learn/index.html">Overview</a></li></ul></details>
+<details class="side-group" open><summary>Start here <span class="count">2</span></summary><ul><li><a href="../learn/engine.html">How NEXUS fits together</a></li><li><a href="../learn/glossary.html">Glossary</a></li></ul></details>
+<details class="side-group" open><summary>Running big models <span class="count">1</span></summary><ul><li><a href="../learn/big-models.html">Running models bigger than your RAM</a></li></ul></details>
+<details class="side-group" open><summary>New execution methods <span class="count">5</span></summary><ul><li><a href="../learn/rubiks-cube-runtime.html">The Rubik's Cube runtime</a></li><li><a href="../learn/mid-prompt-injection.html">Mid-prompt injection</a></li><li><a href="../learn/sweep-modes.html">Sweeps - reading documents longer than the model</a></li><li><a href="../learn/neuro-synaptic.html">The Neuro-Synaptic gate</a></li><li><a href="../learn/generative-cortex.html">The omnimodal generative cortex</a></li></ul></details>
+<details class="side-group" open><summary>Model files and formats <span class="count">2</span></summary><ul><li><a href="../learn/file-formats.html">Model files and formats</a></li><li><a href="../learn/direct-loading.html" aria-current="page">Running GGUF, safetensors, Ollama and LM Studio models directly</a></li></ul></details>
+<details class="side-group" open><summary>The peer network <span class="count">2</span></summary><ul><li><a href="../learn/peer-swarm.html">The peer swarm</a></li><li><a href="../learn/network-training.html">Network training</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../learn/index.html">Learn</a><span class="sep">/</span><span>Model files and formats</span><span class="sep">/</span><span>Running GGUF, safetensors, Ollama and LM Studio models directly</span></p>
+<article class="content prose">
+<h1 id="running-gguf-safetensors-ollama-and-lm-studio-models-directly">Running GGUF, safetensors, Ollama and LM Studio models directly</h1>
+<aside class="callout plain"><p class="callout-title">In plain English</p><div class="callout-body">
+<p>You probably already have models: GGUF files you downloaded, models installed in Ollama or LM Studio, or a Hugging
+Face folder. NEXUS can run them as they are, in its own engine, without making a converted copy first and without
+starting Ollama or llama.cpp. Where the file's number format is one NEXUS computes with directly, the model is used
+straight from the file; otherwise NEXUS converts those parts once, in memory, when it loads.</p>
+</div></aside>
+<p>Turn it on with <code>NEXUS_DIRECT_LOAD=1</code> (or the desktop setting), then the runtime lists:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Where it looks</th>
+<th>Name you use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GGUF files</td>
+<td>directly inside <code>--models-dir</code></td>
+<td>the file name without <code>.gguf</code>, e.g. <code>qwen2.5-0.5b-instruct-q4_k_m</code></td>
+</tr>
+<tr>
+<td>Split GGUF sets (<code>-00001-of-0000N.gguf</code>)</td>
+<td><code>--models-dir</code></td>
+<td>the set name, once, with the size of all shards</td>
+</tr>
+<tr>
+<td>Hugging Face safetensors folders</td>
+<td><code>--models-dir</code></td>
+<td>the folder name</td>
+</tr>
+<tr>
+<td>Ollama models</td>
+<td><code>OLLAMA_MODELS</code> or <code>~/.ollama/models</code></td>
+<td><code>ollama--qwen2.5--0.5b</code></td>
+</tr>
+<tr>
+<td>LM Studio models</td>
+<td><code>LMSTUDIO_MODELS</code> or <code>~/.lmstudio/models</code></td>
+<td><code>lmstudio--publisher__repo__file.gguf</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Our runtime listed both Qwen files as models with <code>nexus_direct.source: &quot;gguf&quot;</code>:</p>
+<div class="transcript"><p class="transcript-head"><span class="verb verb-get">GET</span> <code>/v1/models</code> <span class="chip chip-real">recorded from a real run</span></p><p class="live-meta">Response: HTTP 200 in 5 ms · recorded 2026-12-01T15:20:30Z at commit <code>0b7c3a04</code></p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;data&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+    <span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">&quot;created&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1796138430</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q4_k_m&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;nexus_direct&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+        <span class="hljs-attr">&quot;label&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q4_k_m.gguf&quot;</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;source&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;gguf&quot;</span>
+      <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;object&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;model&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;owned_by&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;nexus-runtime&quot;</span>
+    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">&quot;created&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1796138430</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q8_0&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;nexus_direct&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+        <span class="hljs-attr">&quot;label&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q8_0.gguf&quot;</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;source&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;gguf&quot;</span>
+      <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;object&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;model&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;owned_by&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;nexus-runtime&quot;</span>
+    <span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;object&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;list&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;offline&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;provider_declared_hidden_offline&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<h2 id="what-happens-to-each-tensor">What happens to each tensor</h2>
+<figure class="diagram"><a class="only-dark" href="../diagrams/6fbc274efb09d9f7-dark.svg" title="Open the diagram at full size"><img src="../diagrams/6fbc274efb09d9f7-dark.svg" alt="Direct loading decision per tensor" loading="lazy"></a><a class="only-light" href="../diagrams/6fbc274efb09d9f7-light.svg" title="Open the diagram at full size"><img src="../diagrams/6fbc274efb09d9f7-light.svg" alt="Direct loading decision per tensor" loading="lazy"></a></figure>
+<p>The direct loader reuses the converter's loop (<code>compiler::emit_gguf</code>, <code>emit_safetensors</code>) with a different sink, so a
+directly loaded model has the same tensor names, layer graph, tokenizer, chat template and refusals as a converted
+file.</p>
+<aside class="callout formula"><p class="callout-title">What transcoding costs</p><div class="callout-body">
+<p>A Q4_K_M weight takes about 4.5 to 5 bits; transcoded to Q8_0 it takes 8.5 bits (34 bytes per 32 weights). For a model with <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span>
+parameters in K-quant tensors the RAM cost is about</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>P</mi><mo>×</mo><mfrac><mn>34</mn><mn>32</mn></mfrac><mtext> bytes</mtext><mo>≈</mo><mn>1.06</mn><mtext> </mtext><mi>P</mi><mtext> bytes</mtext><mo separator="true">,</mo></mrow><annotation encoding="application/x-tex">P \times \frac{34}{32}\ \text{bytes} \approx 1.06\,P\ \text{bytes},</annotation></semantics></math></span></div>
+<p>so a 0.5B model costs about 0.5 GB and a 671B model about 710 GB (about 380 GB with <code>transcode: &quot;q4_0&quot;</code>, at
+18 bytes per 32 weights). Neither fits a 96 GB machine, which is why the 671B model runs from a Q4_0 or Q8_0 set
+(zero-copy). Choose <code>transcode: &quot;q4_0&quot;</code> to halve the cost at some loss of precision, and
+set <code>max_transcoded_mb</code> to refuse a load that would exceed your RAM.</p>
+</div></aside>
+<h2 id="settings">Settings</h2>
+<div class="transcript"><p class="transcript-head"><span class="verb verb-get">GET</span> <code>/v1/nexus/direct-load</code> <span class="chip chip-real">recorded from a real run</span></p><p class="live-meta">Response: HTTP 200 in 3 ms · recorded 2026-12-01T15:21:11Z at commit <code>0b7c3a04</code></p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;ok&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;settings&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">&quot;enabled&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;lmstudio&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;max_transcoded_mb&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;ollama&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;transcode&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;q8_0&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;verify_ollama_digest&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span>
+  <span class="hljs-punctuation">}</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>enabled</code></td>
+<td>off (on with <code>NEXUS_DIRECT_LOAD=1</code>)</td>
+<td>Serve foreign-format files at all</td>
+</tr>
+<tr>
+<td><code>transcode</code></td>
+<td><code>q8_0</code></td>
+<td>Target for types the kernels do not run: <code>q8_0</code>, <code>q4_0</code> or <code>f16</code></td>
+</tr>
+<tr>
+<td><code>max_transcoded_mb</code></td>
+<td>none</td>
+<td>Refuse a load whose transcoded bytes would exceed this</td>
+</tr>
+<tr>
+<td><code>ollama</code>, <code>lmstudio</code></td>
+<td>on</td>
+<td>List models from those folders</td>
+</tr>
+<tr>
+<td><code>verify_ollama_digest</code></td>
+<td>off</td>
+<td>Check an Ollama blob's SHA-256 against its content address before loading</td>
+</tr>
+</tbody>
+</table></div>
+<p>Changing them is <code>POST /v1/nexus/direct-load</code>, a management route (local origins only, plus the token when
+<code>NEXUS_MANAGEMENT_TOKEN</code> is set); the desktop asks you to confirm.</p>
+<h2 id="how-it-is-secure">How it is secure</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A hostile file makes the reader read out of bounds</td>
+<td>Bounds-checked readers; every borrowed range checked when recorded, when the file is built and on every read</td>
+<td>CWE-125, CWE-190</td>
+</tr>
+<tr>
+<td>An HTTP model name opens an arbitrary file</td>
+<td>Names are matched against the listing and never joined into a path; links pointing outside the folder are neither listed nor loaded</td>
+<td>CWE-22, CWE-59</td>
+</tr>
+<tr>
+<td>The file changes between parse and map</td>
+<td>The mapped length must equal the parsed length</td>
+<td>CWE-367</td>
+</tr>
+<tr>
+<td>Pickle code execution</td>
+<td><code>.bin</code> / <code>.pt</code> files are never loaded in-process</td>
+<td>CWE-502</td>
+</tr>
+<tr>
+<td>A load needs more RAM than the machine has</td>
+<td>Optional cap on transcoded bytes, checked before each allocation</td>
+<td>CWE-400</td>
+</tr>
+</tbody>
+</table></div>
+<p>Animated walk-through: <a href="../lab/direct-loading.html">Visual Lab: direct loading</a>. Full feature page:
+<a href="../reference/features/direct-model-loading.html">direct model loading</a>.</p>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../learn/file-formats.html"><span>Previous</span>Model files and formats</a><a class="pager-next" href="../learn/peer-swarm.html"><span>Next</span>The peer swarm</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-happens-to-each-tensor">What happens to each tensor</a></li><li class="toc-l2"><a href="#settings">Settings</a></li><li class="toc-l2"><a href="#how-it-is-secure">How it is secure</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../roadmap/index.html">Roadmap and status</a><a href="../reference/project/changelog.html">Changelog</a><a href="../gallery/index.html">Screenshots</a><a href="../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>

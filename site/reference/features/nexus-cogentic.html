@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feature Specification: Cogentic-Style Proof-Discovery Harness (CG-01) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Feature Specification: Cogentic-Style Proof-Discovery Harness (CG-01)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">56</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/nexus-cogentic.html" aria-current="page">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Feature Specification: Cogentic-Style Proof-Discovery Harness (CG-01)</span></p>
+<article class="content prose">
+<h1 id="feature-specification-cogentic-style-proof-discovery-harness-cg-01">Feature Specification: Cogentic-Style Proof-Discovery Harness (<code>CG-01</code>)</h1>
+<ul>
+<li><strong>Document Path</strong>: <code>docs/features/nexus-cogentic.md</code></li>
+<li><strong>Task Id</strong>: <code>CG-01</code> (2026-11-26)</li>
+<li><strong>Source</strong>: Cai, Gupta, Jiang, Liaw, Mehta, Velegkas, Wang — <em>Cogentic: Multi-Agent Orchestration for Automated Proof Discovery</em> (<a href="https://arxiv.org/abs/2609.40324" rel="noopener noreferrer" class="ext">arXiv:2609.40324</a>, Google Research, 2026). The upstream <a href="https://github.com/google-research/google-research/tree/master/cogentic_research_papers" rel="noopener noreferrer" class="ext"><code>cogentic_research_papers</code></a> directory publishes the papers the harness produced (Apache 2.0), not the harness itself; this implementation is built from the paper's architecture description (§2), independently. Cite it with the <code>cai2026cogentic</code> entry in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/references/references.bib" rel="noopener noreferrer" class="src-link"><code>references/references.bib</code></a>; credits in <a href="../project/credits.html"><code>CREDITS.md</code></a>.</li>
+</ul>
+<h2 id="overview">Overview</h2>
+<p><code>CG-01</code> brings the paper's harness shape into NEXUS as a deterministic <strong>orchestration kernel</strong>: an orchestrator plans rounds of prover slots across research directions, adversarial verifiers check every draft twice (individually and side-by-side against the round's other drafts), an auditor promotes isolated-verified fragments into a persistent <strong>verified ledger</strong>, dead ends are recorded as <strong>exclusions</strong>, and a process advisor writes bounded notes from the run's verification history (repeated objections, shared blind spots, stalled directions).</p>
+<p>What this deliberately is <strong>not</strong>: a mathematician. The kernel performs no derivations and makes no model calls — provers and verifiers are the operator's own agents, which submit attempts and verdicts through <code>POST /v1/nexus/cogentic</code>. The paper's results came from frontier models at <code>O(100)</code>–<code>O(1000)</code> calls per problem; NEXUS supplies the part that is mechanisable honestly: the state machine, the ledger discipline, and the receipts.</p>
+<p>The kernel lives in <code>crates/nexus-runtime/src/cogentic.rs</code> with unit tests; the browser preview mirrors the same rules in <code>claude-ui/src/bridge/mock.ts</code> so the <strong>Research</strong> view works offline.</p>
+<h2 id="how-it-works">How it works</h2>
+<ol>
+<li><strong>Create</strong> a session: a bounded problem statement, a round budget (<code>1..=64</code>), prover slots per round (<code>1..=16</code>), and <code>1..=16</code> research directions (specific claims: a bound, a constant, a construction, a counterexample search, or repairing a promising earlier proof — paper §2.1).</li>
+<li><strong>Plan</strong> a round: slots are assigned round-robin across directions, and each prover receives a briefing — the most recent failures for its direction with the objections they failed on, the count of reusable ledger lemmas, and the exclusions it must not revisit. Mirrors the paper's summarizer briefings (§2.1).</li>
+<li><strong>Record attempts</strong>: each prover attempt carries a method, a summary, a <code>proof_ref</code> (workspace path — the paper keeps long documents as paths, not quoted text, §2.1), and claimed fragments (self-contained lemmas produced as by-products).</li>
+<li><strong>Verify</strong> (<code>CG-01</code> §2.2 of the paper): one adversarial verdict per draft plus a side-by-side cross-draft verdict naming shared blind spots. <strong>A draft is accepted only when both stages pass.</strong> Nothing is ever verified on a prover's claim alone.</li>
+<li><strong>Close the round</strong> (paper §2.3/§2.4): the auditor re-checks each claimed fragment in isolation — only fragments whose isolation verdict accepted them are promoted, deduplicated by normalised statement, each with a <code>cgl_&lt;24 hex&gt;</code> receipt binding session, attempt, statement and round. Verified counterexamples are recorded as <strong>exclusions</strong> so later rounds do not revisit them. The advisor then flags repeated objections (same normalised objection in ≥ 2 rounds), shared blind spots, and directions with ≥ 3 failures and no surviving fragments.</li>
+<li>Rounds continue until a draft clears both verification stages (status <code>draft_accepted</code>) or the budget runs out (status <code>budget_exhausted</code> — stated, not hidden).</li>
+</ol>
+<h2 id="how-it-is-secure">How it is secure</h2>
+<ul>
+<li><strong>Bounded memory</strong> (<code>CWE-400</code>): at most 8 live sessions (deterministic eviction), and per-session caps on rounds, directions, attempts, statement/fragment lengths, ledger (<code>1024</code>), record (<code>4096</code>) and advisor notes (<code>256</code>).</li>
+<li><strong>Fail-closed validation</strong> (<code>CWE-20</code>): ids are restricted to <code>[A-Za-z0-9._:-]</code>; empty statements, duplicate direction/attempt ids, verdict counts that do not match the round's attempts, oversized fragments and unknown cross-draft acceptances are refused with fixed messages (<code>CWE-209</code>).</li>
+<li><strong>No silent trust</strong> (<code>CWE-345</code>, <code>UNX-SR-09</code> spirit): acceptance is the conjunction of two independent adversarial verdicts; every ledger entry names its source attempt and carries a content-derived receipt, so a promoted lemma can always be traced and re-checked.</li>
+<li><strong>Offline by construction</strong> (NIST SP 800-53 SC-7): the route makes no outbound calls and reads no weights; the whole prove/verify loop works while Offline Mode is on.</li>
+<li><strong>Fixed messages</strong> (<code>CWE-209</code>): payload parse errors surface only a bounded location, never the payload.</li>
+</ul>
+<h2 id="how-to-use-it">How to use it</h2>
+<p>Open <strong>Research</strong> in the desktop interface (Engine group), or drive the route directly:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># 1. Create a session</span>
+curl -s http://127.0.0.1:11436/v1/nexus/cogentic -d <span class="hljs-string">&#x27;{
+  &quot;action&quot;: &quot;create&quot;,
+  &quot;session&quot;: {
+    &quot;session_id&quot;: &quot;proof-demo-1&quot;,
+    &quot;problem&quot;: {&quot;statement&quot;: &quot;Show that ...&quot;, &quot;max_rounds&quot;: 8, &quot;max_attempts_per_round&quot;: 4},
+    &quot;directions&quot;: [{&quot;id&quot;: &quot;dir-main&quot;, &quot;claim&quot;: &quot;The main bound holds&quot;},
+                    {&quot;id&quot;: &quot;dir-counter&quot;, &quot;claim&quot;: &quot;A counterexample exists&quot;}]
+  }}&#x27;</span>
+
+<span class="hljs-comment"># 2. Plan round 1 (returns slots + briefings), 3. record attempts, 4. submit verdicts, 5. close the round</span>
+curl -s http://127.0.0.1:11436/v1/nexus/cogentic -d <span class="hljs-string">&#x27;{&quot;action&quot;:&quot;plan&quot;,&quot;session_id&quot;:&quot;proof-demo-1&quot;}&#x27;</span>
+curl -s http://127.0.0.1:11436/v1/nexus/cogentic -d <span class="hljs-string">&#x27;{&quot;action&quot;:&quot;attempt&quot;,&quot;session_id&quot;:&quot;proof-demo-1&quot;,&quot;attempt&quot;:{&quot;id&quot;:&quot;a1&quot;,&quot;direction_id&quot;:&quot;dir-main&quot;,&quot;method&quot;:&quot;algebraic&quot;,&quot;summary&quot;:&quot;...&quot;,&quot;proof_ref&quot;:&quot;workspace/a1.md&quot;,&quot;claimed_fragments&quot;:[{&quot;statement&quot;:&quot;Lemma A holds&quot;}]}}&#x27;</span>
+curl -s http://127.0.0.1:11436/v1/nexus/cogentic -d <span class="hljs-string">&#x27;{&quot;action&quot;:&quot;verdicts&quot;,&quot;session_id&quot;:&quot;proof-demo-1&quot;,&quot;individual&quot;:[{&quot;attempt_id&quot;:&quot;a1&quot;,&quot;individual_pass&quot;:false,&quot;objections&quot;:[{&quot;verifier&quot;:&quot;v1&quot;,&quot;step&quot;:2,&quot;text&quot;:&quot;step 2 is unjustified&quot;}],&quot;fragment_verdicts&quot;:[{&quot;statement&quot;:&quot;Lemma A holds&quot;,&quot;accepted&quot;:true}]}],&quot;cross&quot;:{&quot;accepted_attempt_ids&quot;:[],&quot;shared_blind_spots&quot;:[&quot;all drafts cite the same unproved lemma&quot;]}}&#x27;</span>
+curl -s http://127.0.0.1:11436/v1/nexus/cogentic -d <span class="hljs-string">&#x27;{&quot;action&quot;:&quot;advance&quot;,&quot;session_id&quot;:&quot;proof-demo-1&quot;}&#x27;</span>
+curl -s http://127.0.0.1:11436/v1/nexus/cogentic -d <span class="hljs-string">&#x27;{&quot;action&quot;:&quot;inspect&quot;,&quot;session_id&quot;:&quot;proof-demo-1&quot;}&#x27;</span></code></pre></div>
+<p>The <strong>Research</strong> view walks the same loop with badges for session state, round, ledger and record sizes, briefing cards, the attempt-record table, the verified ledger with receipts, and the advisor notes.</p>
+<h2 id="dependencies">Dependencies</h2>
+<ul>
+<li><code>crates/nexus-runtime</code> (the kernel and the route); <code>serde</code>, <code>serde_json</code>, <code>sha2</code>, <code>hex</code> (already pinned).</li>
+<li><code>claude-ui</code> Research view (<code>claude-ui/src/views/Research.tsx</code>) and the browser-preview kernel mirror (<code>claude-ui/src/bridge/mock.ts</code>).</li>
+<li><code>claude-rust/core</code> bridge method <code>cogenticAct</code> (<code>methods.rs</code>, <code>endpoints.ts</code> mapping in <code>claude-ui/src/shared/endpoints.ts</code>).</li>
+<li>No new crate dependencies; no model weights; no network.</li>
+</ul>
+<h2 id="limitations">Limitations</h2>
+<ul>
+<li>The kernel orchestrates; it does <strong>not</strong> prove anything. The quality of a run is entirely the quality of the operator's prover/verifier agents, exactly as the paper's results depended on its base models.</li>
+<li>Sessions are in-memory: restarting the runtime drops them (the ledger is session-scoped by design; cross-restart persistence is future work).</li>
+<li>Fragment &quot;isolation verification&quot; is whatever the operator's verifier returns for a fragment verdict — the kernel enforces the <em>process</em> (promote only isolated-verified, deduplicated, receipted claims), not the truth of mathematics.</li>
+<li>The eviction policy for the session cap is deterministic by session id, not least-recently-used.</li>
+<li>The paper's consolidation stage (formatting and auditing a final manuscript) is out of scope here; an accepted draft is surfaced as <code>draft_accepted</code> for the operator to consolidate.</li>
+</ul>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<ul>
+<li><strong>&quot;plan the round before submitting attempts&quot;</strong> — attempts belong to a planned round; call <code>plan</code> first (this mirrors the paper: the orchestrator opens every round).</li>
+<li><strong>&quot;expected N individual verdicts, got M&quot;</strong> — every attempt of the round needs exactly one individual verdict, plus one cross-draft verdict for the round.</li>
+<li><strong>&quot;session is closed&quot;</strong> — the session accepted a draft or exhausted its budget; inspect it and start a new session.</li>
+<li><strong>The Research view shows &quot;Budget exhausted&quot;</strong> — raise <code>max_rounds</code> when creating the next session; the count is honest, not an error.</li>
+<li><strong>A lemma appears twice in my own notes but not in the ledger</strong> — promotion deduplicates by normalised statement; the first isolated-verified instance wins, and its receipt names the source attempt.</li>
+</ul>
+<h2 id="test-evidence">Test evidence</h2>
+<ul>
+<li>The kernel's unit tests in <code>crates/nexus-runtime/src/cogentic.rs</code> (7 <code>#[test]</code> cases) pin the deterministic orchestration: the plan-then-attempt round structure, the adversarial dual verification, the receipted verified ledger, the bounded budget and the per-round verdict accounting (the <code>CG-01</code> proof-discovery harness).</li>
+<li>The bounded <code>POST /v1/nexus/cogentic</code> route (83 cataloged endpoints) and the desktop Research view are the surfaces the tests drive; the kernel orchestrates and verifies, it does not itself prove a theorem - the receipt records what was verified and by which draft.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/nexus-cogentic.md"><code>docs/features/nexus-cogentic.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/big-model-slicing.html"><span>Previous</span>Big-model slicing, dynamic slicing and sliced fusing</a><a class="pager-next" href="../../reference/features/baseline-runner.html"><span>Next</span>Comparative Benchmark Runner</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#overview">Overview</a></li><li class="toc-l2"><a href="#how-it-works">How it works</a></li><li class="toc-l2"><a href="#how-it-is-secure">How it is secure</a></li><li class="toc-l2"><a href="#how-to-use-it">How to use it</a></li><li class="toc-l2"><a href="#dependencies">Dependencies</a></li><li class="toc-l2"><a href="#limitations">Limitations</a></li><li class="toc-l2"><a href="#troubleshooting">Troubleshooting</a></li><li class="toc-l2"><a href="#test-evidence">Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

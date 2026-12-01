@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Configuration: passive-training.json · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Configuration: passive-training.json">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<details class="side-group" open><summary>Configuration <span class="count">13</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/ci-workflow.html">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/claude-desktop-json.html">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/network-training.html">network-training.json: network training policy</a></li><li><a href="../../reference/configuration/passive-training.html" aria-current="page">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/swarm-json.html">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/configuration/index.html">Configuration</a><span class="sep">/</span><span>Configuration: passive-training.json</span></p>
+<article class="content prose">
+<h1 id="configuration-passive-trainingjson">Configuration: <code>passive-training.json</code></h1>
+<p>The passive training policy (feature page: <a href="../features/passive-training.html"><code>features/passive-training.md</code></a>; command:
+<a href="../commands/passive.html"><code>commands/passive.md</code></a>). Read by <code>crates/nexus-runtime/src/passive_train.rs</code>.</p>
+<h2 id="location-and-load-order">Location and load order</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Location</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Built-in default</td>
+<td>nothing enabled</td>
+<td>used when the file is missing</td>
+</tr>
+<tr>
+<td>Policy file</td>
+<td><code>NEXUS_PASSIVE_TRAINING</code> if set; else <code>passive-training.json</code> in the growth-limits folder (<code>%APPDATA%\nexus\</code> on Windows, <code>$XDG_CONFIG_HOME/nexus/</code> or <code>~/.config/nexus/</code> elsewhere)</td>
+<td><code>--policy</code> on the command overrides</td>
+</tr>
+<tr>
+<td>State</td>
+<td><code>passive-training/&lt;model id&gt;/</code> next to the policy file (<code>state.json</code>, <code>gen-NNNN.nxu</code>)</td>
+<td><code>--state</code> overrides</td>
+</tr>
+</tbody>
+</table></div>
+<p>The file is read at every command. A file that is not a regular file, is over 256 KiB, has an unknown key or an
+out-of-range value is an error: nothing trains (fail closed). It is written atomically by <code>passive enable / disable</code>.
+Format: JSON (no comments), so the keys are documented here. No key holds a secret.</p>
+<h2 id="server-loop-environment-variables-nt-03b">Server loop environment variables (NT-03b)</h2>
+<p>Read once when <code>nexus-runtime serve</code> starts; restart the server to change them. The policy file itself is re-read at
+every tick, so <code>passive enable / disable</code> and <code>POST /v1/nexus/training/passive</code> take effect without a restart.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>Description</th>
+<th>Security impact</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEXUS_PASSIVE_SCHEDULER</code></td>
+<td><code>0</code> or unset</td>
+<td>unset (loop on)</td>
+<td><code>0</code></td>
+<td><code>0</code> turns the background loop off for this server; the routes still answer</td>
+<td>The loop still trains nothing unless a model is listed and enabled (deny by default)</td>
+</tr>
+<tr>
+<td><code>NEXUS_PASSIVE_TICK_SECONDS</code></td>
+<td>integer</td>
+<td><code>60</code></td>
+<td>5 to 3600; anything else falls back to 60</td>
+<td>How often the loop checks the gate</td>
+<td>Lower values only check more often; one run at a time either way (CWE-400)</td>
+</tr>
+<tr>
+<td><code>NEXUS_PASSIVE_TRAINING</code></td>
+<td>path</td>
+<td>per-user file</td>
+<td>absolute path</td>
+<td>Policy file the loop reads</td>
+<td>Same validation as the command</td>
+</tr>
+<tr>
+<td><code>NEXUS_UPDATE_KEY</code></td>
+<td>path</td>
+<td><code>update-signing/ed25519.pk8</code> next to the growth limits</td>
+<td>writable path</td>
+<td>Signing key for kept generations, created on first use</td>
+<td>Keep it private to the user (file mode 0600 on Unix)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="top-level-keys">Top-level keys</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>Required</th>
+<th>Description</th>
+<th>Security impact and recommended value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>idle_minutes</code></td>
+<td>integer</td>
+<td>10</td>
+<td>1-1440</td>
+<td>no</td>
+<td>Idle time before a scheduled run (scheduler: NT-03b).</td>
+<td>Keeps training off while you work. 10 or more.</td>
+</tr>
+<tr>
+<td><code>require_ac_power</code></td>
+<td>bool</td>
+<td>true</td>
+<td></td>
+<td>no</td>
+<td>Scheduled runs only on mains power. Unknown power state counts as not on mains (Windows and macOS report unknown for now).</td>
+<td>Battery and heat safety. Keep <code>true</code> on laptops; set <code>false</code> only on a desktop.</td>
+</tr>
+<tr>
+<td><code>max_minutes_per_day</code></td>
+<td>integer</td>
+<td>120</td>
+<td>1-1440</td>
+<td>no</td>
+<td>Training minutes per model per UTC day; a run stops when it is spent.</td>
+<td>Resource cap (NIST SC-5, CWE-400).</td>
+</tr>
+<tr>
+<td><code>max_generations</code></td>
+<td>integer</td>
+<td>8</td>
+<td>1-64</td>
+<td>no</td>
+<td>Most kept generations per model; new runs are refused at the limit (nothing is deleted automatically).</td>
+<td>Bounds disk use (CWE-770).</td>
+</tr>
+<tr>
+<td><code>local_max_rel_norm_milli</code></td>
+<td>integer</td>
+<td>250</td>
+<td>1-1000</td>
+<td>no</td>
+<td>Largest kept change, `</td>
+<td></td>
+</tr>
+<tr>
+<td><code>models</code></td>
+<td>array</td>
+<td><code>[]</code></td>
+<td>at most 64</td>
+<td>no</td>
+<td>Models allowed to train.</td>
+<td>Deny by default (NIST AC-3).</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="models-keys"><code>models[]</code> keys</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>string</td>
+<td></td>
+<td><code>[a-z0-9._-]</code>, 1-64, not starting with <code>.</code></td>
+<td>yes</td>
+<td>Also the state folder name (cannot leave the state root, CWE-22).</td>
+</tr>
+<tr>
+<td><code>enabled</code></td>
+<td>bool</td>
+<td></td>
+<td></td>
+<td>yes</td>
+<td>Off switch that keeps the entry and its generations.</td>
+</tr>
+<tr>
+<td><code>kind</code></td>
+<td>string</td>
+<td></td>
+<td><code>mlp_lora</code></td>
+<td>yes</td>
+<td>Native CPU LoRA fine-tune of a small MLP. LLM kinds come with NT-07.</td>
+</tr>
+<tr>
+<td><code>base</code></td>
+<td>string</td>
+<td></td>
+<td>absolute path, <code>.safetensors</code>, at most 2 GiB, no <code>..</code>, no symlink</td>
+<td>yes</td>
+<td>Read only; never modified.</td>
+</tr>
+<tr>
+<td><code>dataset</code></td>
+<td>string</td>
+<td></td>
+<td>absolute path, <code>.jsonl</code>, at most 64 MiB, no <code>..</code>, no symlink</td>
+<td>yes</td>
+<td>Your approved data: one <code>{&quot;x&quot;:[...],&quot;y&quot;:int}</code> per line. Never shared.</td>
+</tr>
+<tr>
+<td><code>rank</code></td>
+<td>integer</td>
+<td>4</td>
+<td>1-64</td>
+<td>no</td>
+<td>LoRA rank.</td>
+</tr>
+<tr>
+<td><code>alpha</code></td>
+<td>number</td>
+<td>8</td>
+<td>above 0, at most 10000</td>
+<td>no</td>
+<td>LoRA alpha (scaling alpha / rank).</td>
+</tr>
+<tr>
+<td><code>epochs</code></td>
+<td>integer</td>
+<td>20</td>
+<td>1-2000</td>
+<td>no</td>
+<td>Passes over the training split.</td>
+</tr>
+<tr>
+<td><code>lr</code></td>
+<td>number</td>
+<td>0.05</td>
+<td>above 0, at most 10</td>
+<td>no</td>
+<td>Learning rate. Large values make big changes that the norm cap then drops.</td>
+</tr>
+<tr>
+<td><code>batch</code></td>
+<td>integer</td>
+<td>32</td>
+<td>1-4096</td>
+<td>no</td>
+<td>Batch size.</td>
+</tr>
+<tr>
+<td><code>auto_tune</code></td>
+<td>boolean</td>
+<td><code>false</code></td>
+<td><code>true</code>, <code>false</code></td>
+<td>no</td>
+<td>Choose and keep improving <code>lr</code>, <code>rank</code> and <code>alpha</code> per model (<a href="../features/auto-tuning.html">feature</a>); those three keys are then ignored. Security: the tuner only searches inside a fixed safe range and every run still meets the norm cap and growth limits. The profile is stored as <code>tune.json</code> in the model's state folder.</td>
+</tr>
+<tr>
+<td><code>dp</code></td>
+<td>object or absent</td>
+<td>absent (no DP)</td>
+<td>see below</td>
+<td>no</td>
+<td>Train this model with differential privacy (DP-SGD) and a privacy budget (<a href="../features/differential-privacy.html">feature</a>). Unknown keys inside are refused.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="modelsdp-keys"><code>models[].dp</code> keys</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>Required</th>
+<th>Description and security impact</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>noise_multiplier</code></td>
+<td>number</td>
+<td></td>
+<td>0.3 to 20</td>
+<td>yes</td>
+<td>Gaussian noise relative to the clip norm. Higher means more privacy and slower learning. Recommended 0.8 to 2.</td>
+</tr>
+<tr>
+<td><code>clip_norm</code></td>
+<td>number</td>
+<td>1.0</td>
+<td>above 0, at most 100</td>
+<td>no</td>
+<td>Largest gradient one row may contribute. Bounds each row's influence.</td>
+</tr>
+<tr>
+<td><code>delta</code></td>
+<td>number</td>
+<td>1e-5</td>
+<td>above 0, at most 0.001</td>
+<td>no</td>
+<td>Chance the ε bound fails. Keep it below <code>1 / rows</code>.</td>
+</tr>
+<tr>
+<td><code>max_epsilon</code></td>
+<td>number</td>
+<td>10.0</td>
+<td>0.1 to 100</td>
+<td>no</td>
+<td>Privacy budget for all runs on this model together. A run that would pass it is not kept (<code>dp_budget_spent</code>), and runs stop once it is spent. Recommended 8 or lower (design default). The spent amount is kept in the model's local state.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The growth limits (<code>growth-limits.json</code>) apply to every run as well.</p>
+<h2 id="example-placeholders">Example (placeholders)</h2>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;idle_minutes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">15</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;require_ac_power&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;max_minutes_per_day&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">60</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;max_generations&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">8</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;local_max_rel_norm_milli&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">250</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;models&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+    <span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;support-classifier&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;enabled&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;kind&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;mlp_lora&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;base&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;/home/&lt;user&gt;/models/classifier.safetensors&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;dataset&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;/home/&lt;user&gt;/data/approved-tickets.jsonl&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;rank&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">4</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;alpha&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">4</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;epochs&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">4</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;lr&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.005</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;batch&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">32</span>
+    <span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/configuration/passive-training.md"><code>docs/configuration/passive-training.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/configuration/network-training.html"><span>Previous</span>network-training.json: network training policy</a><a class="pager-next" href="../../reference/configuration/retrieval-settings.html"><span>Next</span>retrieval-settings.json</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#location-and-load-order">Location and load order</a></li><li class="toc-l2"><a href="#server-loop-environment-variables-nt-03b">Server loop environment variables (NT-03b)</a></li><li class="toc-l2"><a href="#top-level-keys">Top-level keys</a></li><li class="toc-l2"><a href="#models-keys">models[] keys</a></li><li class="toc-l3"><a href="#modelsdp-keys">models[].dp keys</a></li><li class="toc-l2"><a href="#example-placeholders">Example (placeholders)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+ "id": "ollama-chat",
+ "target": "runtime",
+ "method": "POST",
+ "path": "/api/chat",
+ "route": "/api/chat",
+ "model": "qwen2.5-0.5b-instruct-q4_k_m",
+ "recorded_at": "2026-12-01T15:20:34Z",
+ "commit": "0b7c3a04",
+ "request_body": "{\n  \"model\": \"qwen2.5-0.5b-instruct-q4_k_m\",\n  \"stream\": false,\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Reply with one word: what colour is the sky on a clear day?\"\n    }\n  ],\n  \"options\": {\n    \"num_predict\": 8,\n    \"temperature\": 0\n  }\n}",
+ "status": 200,
+ "ms": 1388,
+ "stream": false,
+ "body_text": "{\n  \"done\": true,\n  \"done_reason\": \"stop\",\n  \"eval_count\": 2,\n  \"message\": {\n    \"content\": \"Blue.\",\n    \"role\": \"assistant\"\n  },\n  \"model\": \"qwen2.5-0.5b-instruct-q4_k_m\",\n  \"nexus_telemetry\": {\n    \"active_param_ratio\": 1,\n    \"experts_evaluated\": 0,\n    \"experts_skipped\": 0,\n    \"kv_cache_bytes\": 1130496,\n    \"ssm_state_bytes\": 0,\n    \"tokens_per_sec\": 1.4457313823140137,\n    \"total_ms\": 1383.38285,\n    \"ttft_ms\": 1205.477205\n  },\n  \"prompt_eval_count\": 44,\n  \"total_duration\": 1383382850\n}"
+}

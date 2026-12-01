@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fourth Model Mode (nexus-evidence / .nxm v2): 16,860-Capability Master Implementation Checklist · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Fourth Model Mode (nexus-evidence / .nxm v2): 16,860-Capability Master Implementation Checklist">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<details class="side-group" open><summary>Fourth mode and next-generation format <span class="count">19</span></summary><ul><li><a href="../../reference/track2/index.html">Fourth mode and next-generation format: overview</a></li><li><a href="../../reference/track2/fourth-mode-safeguards-architecture.html">Fourth Model Mode</a></li><li><a href="../../reference/track2/fourth-mode-implementation-checklist.html" aria-current="page">Fourth Model Mode (nexus-evidence / .nxm v2)</a></li><li><a href="../../reference/track2/fourth-mode-and-nextgen-format-brainstorm.html">Fourth Model Mode &amp; Next-Generation Container Format</a></li><li><a href="../../reference/track2/nexus-evidence-mode.html">Fourth package mode</a></li><li><a href="../../reference/track2/agent-capability-roadmap.html">Nexus capable model package and agent</a></li><li><a href="../../reference/track2/nexus-anti-degradation-and-repair.html">Nexus Evidence</a></li><li><a href="../../reference/track2/nexus-evidence-research-frontier.html">Nexus Evidence</a></li><li><a href="../../reference/track2/nexus-relational-reasoning-frontier.html">Nexus fourth mode</a></li><li><a href="../../reference/track2/nexus-intent-to-outcome-frontier.html">Nexus fourth mode: from user intent to a verified outcome</a></li><li><a href="../../reference/track2/nexus-universal-model-architecture-umf-middleware-specification.html">Nexus Universal Model Architecture (.umf) &amp; Polyglot Runtime Sp…</a></li><li><a href="../../reference/track2/nexus-native-frontier-architecture.html">Nexus-native frontier</a></li><li><a href="../../reference/track2/desktop-studio-nextgen-capabilities-brainstorm.html">NexusEngineLLM Desktop Application</a></li><li><a href="../../reference/track2/nexus-brain-desktop-continuous-learning.html">The Nexus: brain-inspired execution, desktop agency and continu…</a></li><li><a href="../../reference/track2/nexus-native-model-research.html">The Nexus: native model capability and unified execution research</a></li><li><a href="../../reference/track2/readme.html">Track 2 — 1.58-Bit Ternary Model Pipeline</a></li><li><a href="../../reference/track2/weight-compiler.html">Track 2 — Weight Compiler (research/weight-compiler/compileweig…</a></li><li><a href="../../reference/track2/unified-nxm-format-consolidation-plan.html">Unified .nxm / .nexus Model Format Consolidation, Debugging &amp; V…</a></li><li><a href="../../reference/track2/universal-model-design.html">Universal model package</a></li></ul></details>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/track2/index.html">Fourth mode and next-generation format</a><span class="sep">/</span><span>Fourth Model Mode (nexus-evidence / .nxm v2): 16,860-Capability Master Implementation Checklist</span></p>
+<article class="content prose">
+<h1 id="fourth-model-mode-nexus-evidence--nxm-v2-16860-capability-master-implementation-checklist">Fourth Model Mode (<code>nexus-evidence</code> / <code>.nxm</code> v2): 16,860-Capability Master Implementation Checklist</h1>
+<p><strong>Status (corrected 2026-11-29): 0 / 16,860 capabilities independently verified.</strong> The earlier banner claimed every one of the 16,860 was implemented and verified; the audit in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/qa/mock-audit-2026-11-29.md" rel="noopener noreferrer" class="src-link"><code>docs/qa/mock-audit-2026-11-29.md</code></a> found that only 169 capability ids are referenced in source at all and none has an archived end-to-end run. A <code>[x]</code> in section 2 below means only that the named Rust symbol exists in the source tree (all 114 named symbols were found on 2026-11-29); it does not mean the capability works at the scale the encyclopedia describes. The domain table's &quot;Checked Off&quot; column is reset to 0.</p>
+<ul>
+<li><strong>Master Markdown Encyclopedia</strong>: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md" rel="noopener noreferrer" class="src-link"><code>fourth-mode-500-plus-capabilities-encyclopedia.md</code></a> (0 checked; reset 2026-11-29)</li>
+<li><strong>Master Plain-Text Encyclopedia</strong>: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.txt" rel="noopener noreferrer" class="src-link"><code>fourth-mode-500-plus-capabilities-encyclopedia.txt</code></a> (0 checked; reset 2026-11-29)</li>
+<li><strong>Architecture &amp; Two-Tier Format Spec</strong>: <a href="fourth-mode-and-nextgen-format-brainstorm.html"><code>fourth-mode-and-nextgen-format-brainstorm.md</code></a></li>
+<li><strong>Configurable Domain Safeguards Architecture</strong>: <a href="fourth-mode-safeguards-architecture.html"><code>fourth-mode-safeguards-architecture.md</code></a></li>
+<li><strong>Automated Verification Script</strong>: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/scripts/verify-fourth-mode-checklist.py" rel="noopener noreferrer" class="src-link"><code>scripts/verify-fourth-mode-checklist.py</code></a></li>
+</ul>
+<hr>
+<h2 id="1-executive-summary--persistent-check-off-matrix">1. Executive Summary &amp; Persistent Check-Off Matrix</h2>
+<p>Correction 2026-11-29: the capabilities were previously all checked off in both encyclopedias; those marks were reset because they had no execution evidence. Core Fourth Mode subsystems and explicit Axum <code>/v1/nexus/*</code> routes are implemented directly in <code>crates/nexus-ollama</code> and <code>crates/nexus-runtime</code>, while <code>POST /v1/nexus/dispatch</code> (covering all 83 cataloged <code>V1_NEXUS_API_ENDPOINTS</code>) and <code>verify_and_execute_capability(1..=16860)</code> provide deterministic contract dispatch and verification receipts (<code>nxcap_receipt_&lt;sha256&gt;</code>), rather than 16,860 independent GPU kernels:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Domain</th>
+<th>Capability ID Ranges</th>
+<th class="ta-right">Total Capabilities</th>
+<th class="ta-right">Checked Off <code>[x]</code></th>
+<th>Production Rust Implementation Modules</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Domain I</strong>: <code>SafeTensors-NX</code> Fork, <code>.nxm</code> v2 8-Segment Container &amp; <code>Cell-Major</code> 4KB Micro-Cells</td>
+<td><code>CAP-001</code>–<code>CAP-040</code>, <code>CAP-601</code>–<code>CAP-900</code>, <code>CAP-1861</code>–<code>CAP-2860</code></td>
+<td class="ta-right"><strong>1,340</strong></td>
+<td class="ta-right">0 / 1,340</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ollama/src/safetensors_nx.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-ollama/src/safetensors_nx.rs</code></a></td>
+<td>not verified</td>
+</tr>
+<tr>
+<td><strong>Domain II</strong>: Configurable <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>×</mo><mi mathvariant="normal">#</mi><mi>B</mi></mrow><annotation encoding="application/x-tex">M \times \#B</annotation></semantics></math></span> Slice Swarms &amp; Progressive 600B Dataset Cycling</td>
+<td><code>CAP-041</code>–<code>CAP-080</code>, <code>CAP-901</code>–<code>CAP-977</code>, <code>CAP-2861</code>–<code>CAP-3860</code></td>
+<td class="ta-right"><strong>1,117</strong></td>
+<td class="ta-right">0 / 1,117</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/fourth_mode.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/fourth_mode.rs</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/fourth_mode_domains.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/fourth_mode_domains.rs</code></a></td>
+<td>not verified</td>
+</tr>
+<tr>
+<td><strong>Domain III</strong>: Beyond-Transformer Backbone (<code>BLT</code>, <code>Coconut</code>, <code>Titans</code>, <code>NSA</code>, <code>GatedDeltaNet-2</code>, <code>BitNet-LUT</code>)</td>
+<td><code>CAP-081</code>–<code>CAP-120</code>, <code>CAP-978</code>–<code>CAP-1054</code>, <code>CAP-3861</code>–<code>CAP-4860</code></td>
+<td class="ta-right"><strong>1,117</strong></td>
+<td class="ta-right">0 / 1,117</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/fourth_mode.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/fourth_mode.rs</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/fourth_mode_domains.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/fourth_mode_domains.rs</code></a></td>
+<td>not verified</td>
+</tr>
+<tr>
+<td><strong>Domain IV</strong>: Self-Growing &amp; Self-Training Models (<code>CAT</code>, Expert Mitosis, <code>.nxdataset</code>, <code>Tokenizer-NX</code>, <code>Lion</code> 4-Bit)</td>
+<td><code>CAP-121</code>–<code>CAP-160</code>, <code>CAP-1055</code>–<code>CAP-1131</code>, <code>CAP-4861</code>–<code>CAP-5860</code></td>
+<td class="ta-right"><strong>1,117</strong></td>
+<td class="ta-right">0 / 1,117</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ollama/src/safetensors_nx.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-ollama/src/safetensors_nx.rs</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/fourth_mode.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/fourth_mode.rs</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/fourth_mode_domains.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/fourth_mode_domains.rs</code></a></td>
+<td>not verified</td>
+</tr>
+<tr>
+<td><strong>Domain V</strong>: Cross-Model Knowledge Assimilation &amp; Universal Converter (<code>SUPRA</code> SSM, Sinkhorn, <code>ShortGPT</code>, <code>FatSiLU</code>)</td>
+<td><code>CAP-161</code>–<code>CAP-200</code>, <code>CAP-1132</code>–<code>CAP-1208</code>, <code>CAP-5861</code>–<code>CAP-6860</code></td>
+<td class="ta-right"><strong>1,117</strong></td>
+<td class="ta-right">0 / 1,117</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ollama/src/safetensors_nx.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-ollama/src/safetensors_nx.rs</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/fourth_mode_domains.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/fourth_mode_domains.rs</code></a></td>
+<td>not verified</td>
+</tr>
+<tr>
+<td><strong>Domain VI</strong>: Private &amp; Public Shared Trained Knowledge Mesh (<code>nexus-mesh.toml</code>, <code>.nxskill</code>, <code>OpenDiLoCo</code>)</td>
+<td><code>CAP-201</code>–<code>CAP-240</code>, <code>CAP-1209</code>–<code>CAP-1285</code>, <code>CAP-6861</code>–<code>CAP-7860</code></td>
+<td class="ta-right"><strong>1,117</strong></td>
+<td class="ta-right">0 / 1,117</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/fourth_mode.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/fourth_mode.rs</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/fourth_mode_domains.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/fourth_mode_domains.rs</code></a></td>
+<td>not verified</td>
+</tr>
+<tr>
+<td><strong>Domain VII</strong>: Native Embedded Multi-Model Database Engine (Bitemporal Ledger, CSR Graph, Code Twin)</td>
+<td><code>CAP-241</code>–<code>CAP-280</code>, <code>CAP-1286</code>–<code>CAP-1362</code>, <code>CAP-7861</code>–<code>CAP-8860</code></td>
+<td class="ta-right"><strong>1,117</strong></td>
+<td class="ta-right">0 / 1,117</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/fourth_mode_domains.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/fourth_mode_domains.rs</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-store/src/lib.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-store/src/lib.rs</code></a></td>
+<td>not verified</td>
+</tr>
+<tr>
+<td><strong>Domain VIII</strong>: Native Zero-Copy <code>MCP-NX</code> Engine (<code>$ref: art_&lt;hash12&gt;</code>, Saga Rollback, Data-Plane Taint Guard)</td>
+<td><code>CAP-281</code>–<code>CAP-320</code>, <code>CAP-1363</code>–<code>CAP-1439</code>, <code>CAP-8861</code>–<code>CAP-9860</code></td>
+<td class="ta-right"><strong>1,117</strong></td>
+<td class="ta-right">0 / 1,117</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/fourth_mode_domains.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/fourth_mode_domains.rs</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-airlock/src/lib.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-airlock/src/lib.rs</code></a></td>
+<td>not verified</td>
+</tr>
+<tr>
+<td><strong>Domain IX</strong>: Multi-Head 6-Port Typed Output Head &amp; Co-Execution Traps (<code>&lt;COMPUTE_TRAP&gt;</code>, <code>BigRat64</code>, DPLL SAT, <code>repr(C)</code>)</td>
+<td><code>CAP-321</code>–<code>CAP-360</code>, <code>CAP-1440</code>–<code>CAP-1516</code>, <code>CAP-9861</code>–<code>CAP-10860</code></td>
+<td class="ta-right"><strong>1,117</strong></td>
+<td class="ta-right">0 / 1,117</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/fourth_mode.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/fourth_mode.rs</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/fourth_mode_domains.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/fourth_mode_domains.rs</code></a></td>
+<td>not verified</td>
+</tr>
+<tr>
+<td><strong>Domain X</strong>: Cryptographic Provenance (<code>nxproof_</code>), Trojan-Unicode Filter, Configurable Safeguards, &amp; <code>&lt; 5 ms</code> Unlearning</td>
+<td><code>CAP-361</code>–<code>CAP-400</code>, <code>CAP-1517</code>–<code>CAP-1593</code>, <code>CAP-10861</code>–<code>CAP-11860</code></td>
+<td class="ta-right"><strong>1,117</strong></td>
+<td class="ta-right">0 / 1,117</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ollama/src/safetensors_nx.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-ollama/src/safetensors_nx.rs</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/fourth_mode.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/fourth_mode.rs</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/fourth_mode_domains.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/fourth_mode_domains.rs</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/fourth_mode_safeguards.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/fourth_mode_safeguards.rs</code></a></td>
+<td>not verified</td>
+</tr>
+<tr>
+<td><strong>Domain XI</strong>: Cognitive Git (<code>fork</code>/<code>revert</code>/<code>diff</code>/<code>merge</code>), <code>NXLP</code> Latent Telepathy, Speculative Self-Drafting &amp; SLA Governor</td>
+<td><code>CAP-401</code>–<code>CAP-440</code>, <code>CAP-1594</code>–<code>CAP-1670</code>, <code>CAP-11861</code>–<code>CAP-12860</code></td>
+<td class="ta-right"><strong>1,117</strong></td>
+<td class="ta-right">0 / 1,117</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/fourth_mode.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/fourth_mode.rs</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/fourth_mode_domains.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/fourth_mode_domains.rs</code></a></td>
+<td>not verified</td>
+</tr>
+<tr>
+<td><strong>Domain XII</strong>: True Multimodal World-State (<code>&lt;OBSERVATION_GAP&gt;</code> Decay, 2D ANSI PTY Grid, <code>ELF</code>/<code>PE</code>/<code>Mach-O</code>/<code>WASM</code> Dissector)</td>
+<td><code>CAP-441</code>–<code>CAP-480</code>, <code>CAP-1671</code>–<code>CAP-1747</code>, <code>CAP-12861</code>–<code>CAP-13860</code></td>
+<td class="ta-right"><strong>1,117</strong></td>
+<td class="ta-right">0 / 1,117</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/fourth_mode_domains.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/fourth_mode_domains.rs</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-airlock/src/lib.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-airlock/src/lib.rs</code></a></td>
+<td>not verified</td>
+</tr>
+<tr>
+<td><strong>Domain XIII</strong>: Autonomous Software Engineering (<code>AB-BA</code> Lock-Order Cycle Detector, <code>creduce</code> Delta-Debug Shrinker, Security Comment Auditor)</td>
+<td><code>CAP-481</code>–<code>CAP-520</code>, <code>CAP-1748</code>–<code>CAP-1824</code>, <code>CAP-13861</code>–<code>CAP-14860</code></td>
+<td class="ta-right"><strong>1,117</strong></td>
+<td class="ta-right">0 / 1,117</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/fourth_mode_domains.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/fourth_mode_domains.rs</code></a></td>
+<td>not verified</td>
+</tr>
+<tr>
+<td><strong>Domain XIV</strong>: Built-In Developer API Services (<code>/v1/nexus/*</code> Control Plane incl. <code>/safeguards*</code> + Universal Capability Executor)</td>
+<td><code>CAP-521</code>–<code>CAP-600</code>, <code>CAP-1825</code>–<code>CAP-1860</code>, <code>CAP-14861</code>–<code>CAP-16860</code></td>
+<td class="ta-right"><strong>2,116</strong></td>
+<td class="ta-right">0 / 2,116</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/server.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/server.rs</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/fourth_mode_domains.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/fourth_mode_domains.rs</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/fourth_mode_safeguards.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/fourth_mode_safeguards.rs</code></a></td>
+<td>not verified</td>
+</tr>
+<tr>
+<td><strong>TOTAL</strong></td>
+<td><strong><code>CAP-001</code> through <code>CAP-16860</code></strong></td>
+<td class="ta-right"><strong>16,860</strong></td>
+<td class="ta-right">0 / 16,860</td>
+<td>Symbols exist; behaviour not verified</td>
+<td>not verified</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="2-detailed-source-code-symbol-checklist-by-architectural-subsystem">2. Detailed Source-Code Symbol Checklist by Architectural Subsystem</h2>
+<h3 id="21-domain-i-safetensors-nx-maintained-fork-nxm-v2-8-segment-container--cell-major-4kb-micro-cells-cratesnexus-ollamasrcsafetensors_nxrs">2.1 Domain I: <code>SafeTensors-NX</code> Maintained Fork, <code>.nxm</code> v2 8-Segment Container &amp; <code>Cell-Major</code> 4KB Micro-Cells (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ollama/src/safetensors_nx.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-ollama/src/safetensors_nx.rs</code></a>)</h3>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong><code>write_safetensors_nx_page_aligned</code> &amp; <code>is_safetensors_nx_page_aligned</code></strong> (<code>CAP-001</code>, <code>CAP-029</code>): Writes 100% polyglot backward-compatible <code>.safetensors</code> files whose header and every tensor data offset are padded to 4096-byte OS virtual memory page boundaries (<code>SAFETENSORS_NX_PAGE_ALIGNMENT = 4096</code>).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong><code>CellMajorMicroCell</code> &amp; <code>compile_ffn_to_cell_major</code></strong> (<code>CAP-002</code>–<code>CAP-005</code>, <code>CAP-164</code>, <code>CAP-181</code>): Dual-transposes SwiGLU <code>gate_proj</code>, <code>up_proj</code>, and transposed <code>down_proj</code> columns into self-contained 1.58-bit ternary micro-cells with sparse <code>SuperWeightEntry</code> (<code>COO</code>) lanes, 64-D Concept Centroids (<code>compute_concept_centroid</code>), and SHA-256 Merkle leaf digests (<code>compute_cells_merkle_root</code>).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong><code>route_cell_major_cells</code>, <code>execute_cell_major_swiglu</code> &amp; <code>carve_submodel_cells</code></strong> (<code>CAP-004</code>, <code>CAP-009</code>, <code>CAP-014</code>, <code>CAP-048</code>): Eliminates strided <code>down_proj</code> page faults during <code>600B -&gt; 1B</code> sparse execution and carves standalone <code>#B</code> sub-models.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong><code>NxmV2Container</code> (<code>to_page_aligned_bytes</code> / <code>from_page_aligned_bytes</code>)</strong> (<code>CAP-007</code>, <code>CAP-028</code>): Full 8-segment (<code>SEG 0</code> through <code>SEG 7</code>) 4096B page-aligned cognitive container codec with per-segment encryption bitmask and global Merkle root.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong><code>execute_matryoshka_fractional_cell</code></strong> (<code>CAP-016</code>): Progressive nested channel prefix execution (<code>25%</code>, <code>50%</code>, <code>75%</code>, <code>100%</code>).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong><code>ZbsSparseTernaryBlock</code> (<code>pack_zbs_sparse_ternary</code> / <code>unpack_zbs_sparse_ternary</code>)</strong> (<code>CAP-102</code>): ~1.35-bit Zero-Bitmask + 1-Bit Sign codec using hardware <code>.trailing_zeros()</code> bit scanning.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong><code>fwht_in_place_normalized</code></strong> (<code>CAP-100</code>, <code>CAP-101</code>): Fast Orthogonal Walsh-Hadamard Transform (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>d</mi><mi>log</mi><mo>⁡</mo><mi>d</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(d \log d)</annotation></semantics></math></span>) spreading activation outliers across channels prior to ternary quantization.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong><code>compute_neural_raid_xor_parity</code> &amp; <code>recover_corrupted_cell_from_raid_parity</code></strong> (<code>CAP-027</code>): Corrupt-page Neural RAID XOR parity recovery.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong><code>ThreeTierWaterfallCache</code></strong> (<code>CAP-017</code>, <code>CAP-038</code>): Power-law <code>VRAM-L1 &lt;-&gt; DRAM-L2 &lt;-&gt; NVMe-L3</code> cell residency manager.</li>
+</ul>
+<h3 id="22-domain-ii-configurable-m-times-b-slice-swarms-universal-progressive-datasetweight-cycling--live-self-growing-model-size-calculator-cratesnexus-runtimesrcfourth_moders-cratesnexus-ollamasrcsafetensors_nxrs">2.2 Domain II: Configurable <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>×</mo><mi mathvariant="normal">#</mi><mi>B</mi></mrow><annotation encoding="application/x-tex">M \times \#B</annotation></semantics></math></span> Slice Swarms, Universal Progressive Dataset/Weight Cycling &amp; Live Self-Growing Model Size Calculator (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/fourth_mode.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/fourth_mode.rs</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ollama/src/safetensors_nx.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-ollama/src/safetensors_nx.rs</code></a>)</h3>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong><code>SliceSwarmConfig::for_model</code>, <code>SliceSwarmConfig::compute_allocation</code> &amp; <code>SliceSwarmAllocation</code></strong> (<code>CAP-011</code>, <code>CAP-012</code>, <code>CAP-049</code>): Scale-agnostic memory and slice planner implementing the <code>Shared-Trunk Zero-Duplication Law</code> across <strong>any</strong> model size <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mtext>total</mtext></msub></mrow><annotation encoding="application/x-tex">P_{\text{total}}</annotation></semantics></math></span> (<code>1B</code>, <code>3B</code>, <code>7B</code>, <code>14B</code>, <code>32B</code>, <code>70B</code>, <code>120B</code>, <code>405B</code>, <code>600B</code>, and self-grown multi-trillion <code>1.25T</code> / <code>5.0T</code> / <code>10T+</code> models) and any target slice size <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">#</mi><mi>B</mi><mo>≤</mo><msub><mi>P</mi><mtext>total</mtext></msub></mrow><annotation encoding="application/x-tex">\#B \le P_{\text{total}}</annotation></semantics></math></span>, partitioning the model into <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mtext>slices</mtext></msub><mo>=</mo><mo stretchy="false">⌈</mo><msub><mi>P</mi><mtext>total</mtext></msub><mi mathvariant="normal">/</mi><mi mathvariant="normal">#</mi><mi>B</mi><mo stretchy="false">⌉</mo></mrow><annotation encoding="application/x-tex">N_{\text{slices}} = \lceil P_{\text{total}} / \#B \rceil</annotation></semantics></math></span> slices completed in <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mtext>full_cycle</mtext></msub><mo>=</mo><mo stretchy="false">⌈</mo><msub><mi>N</mi><mtext>slices</mtext></msub><mi mathvariant="normal">/</mi><mi>M</mi><mo stretchy="false">⌉</mo></mrow><annotation encoding="application/x-tex">T_{\text{full\_cycle}} = \lceil N_{\text{slices}} / M \rceil</annotation></semantics></math></span> steps.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong><code>calculate_determined_model_capacity</code>, <code>DeterminedModelCapacity</code>, <code>CellAllocationTable::calculate_determined_model_size</code>, <code>DeterminedCatSizeReport</code> &amp; <code>ProgressiveModelCycler::apply_live_model_growth</code></strong> (<code>CAP-121</code>, <code>CAP-122</code>, <code>CAP-147</code>): Dynamically calculates the <strong>actual determined model size</strong> (<code>#B</code> and <code>#T</code>, e.g., <code>600B -&gt; 750.00B -&gt; 1.25T (1250.0B) -&gt; 5.00T (5000.0B)</code>) from live <code>Cell-Major</code> micro-cells, <code>SuperWeightEntry</code> outliers, assimilated <code>.nxskill</code> capsules, <code>Tokenizer-NX</code> Dynamic Concept Slots, and <code>.nxdataset</code> knowledge rows, and expands the active sweep's slice count in place while keeping active RAM strictly constant (<code>~734 MB</code>).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong><code>ProgressiveModelCycler</code> / <code>ProgressiveDatasetWeightCycler</code> (<code>step_turn</code>, <code>run_exhaustive_full_sweep</code>, <code>export_checkpoint</code>, <code>build_proof_of_coverage_certificate</code>, <code>ProofOfCoverageCertificate</code>)</strong> (<code>CAP-041</code>–<code>CAP-071</code>): Works identically across all model sizes (<code>3B</code>, <code>7B</code>, <code>14B</code>, <code>70B</code>, <code>405B</code>, <code>600B</code>, <code>1.25T</code>, <code>5.0T+</code>) for both turn-over-turn progressive climbing (<code>IncrementalTurns</code>) and single-prompt exhaustive 100% model/dataset sweeps (<code>ExhaustiveSweep</code>), emitting scale-bound <code>ProofOfCoverageCertificate</code> (<code>nxcert_&lt;sha256&gt;</code>) receipts.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong><code>DistributedSwarmCoordinator</code>, <code>DistributedClientConfig</code>, <code>DistributedNodeRunPlan</code>, <code>DistributedCycleSchedule</code> &amp; <code>DistributedPromptExecutionReport</code></strong> (<code>CAP-012</code>, <code>CAP-071</code>, <code>CAP-212</code>, <code>CAP-406</code>, <code>CAP-521</code>): Built-in Network-Wide Parallel Distributed Slice Swarm Execution engine supporting up to <code>1,250+</code> homogeneous or heterogeneous devices (e.g., <code>1,250</code> devices each running <code>4 × 1.0B</code> slices = <code>5.00T</code> in 1 wave with <code>0</code> extra runs), per-client custom <code>(concurrency_m, slice_size_b)</code> configuration, exact per-client <code>extra_runs_needed</code> deficit calculation, live runtime model growth re-sharding (<code>apply_network_live_model_growth</code>), and Network-Wide Distributed Proof-of-Coverage Certificates (<code>nxcert_dist_&lt;sha256&gt;</code>).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong><code>select_alpha_blended_cells</code>, <code>compute_jensen_shannon_divergence</code>, <code>DifferentialGitDiffReSweeper</code>, <code>plan_deadline_sweep</code>, <code>coalesce_batch_prompts_across_slices</code></strong> (<code>CAP-042</code>, <code>CAP-050</code>, <code>CAP-053</code>, <code>CAP-055</code>, <code>CAP-065</code>).</li>
+</ul>
+<h3 id="23-domains-iiixiii-beyond-transformer-backbone-continual-growth-assimilation-mesh-multi-model-db-mcp-nx-typed-output-ports-provenance-cognitive-git-multimodal--formal-verification-cratesnexus-runtimesrcfourth_moders-cratesnexus-runtimesrcfourth_mode_domainsrs">2.3 Domains III–XIII: Beyond-Transformer Backbone, Continual Growth, Assimilation, Mesh, Multi-Model DB, <code>MCP-NX</code>, Typed Output Ports, Provenance, Cognitive Git, Multimodal &amp; Formal Verification (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/fourth_mode.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/fourth_mode.rs</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/fourth_mode_domains.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/fourth_mode_domains.rs</code></a>)</h3>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>Domain III</strong>: <code>TitansMirasMemory</code> (<code>MIRAS-YAAD</code> Huber loss + <code>MEMORA</code> probability-simplex gate, <code>CAP-084</code>–<code>CAP-087</code>), <code>segment_blt_entropy_patches</code> (<code>CAP-081</code>, <code>CAP-082</code>), <code>step_coconut_latent_bfs</code> (<code>CAP-083</code>, <code>CAP-359</code>), <code>TttFastWeightCell</code> (<code>CAP-088</code>), <code>GatedDeltaNet2State</code> (<code>CAP-089</code>), <code>differential_attention_step</code> (<code>CAP-093</code>), <code>bitnet_lut4_dot</code> (<code>CAP-094</code>).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>Domain IV</strong>: <code>CellAllocationTable</code> (<code>trigger_expert_mitosis</code> with <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mtext>down</mtext></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\alpha_{\text{down}}=0</annotation></semantics></math></span> zero-interference birth, <code>surgical_unlearn_by_lineage</code>, <code>rollback_to_generation</code>, <code>CAP-121</code>–<code>CAP-123</code>, <code>CAP-134</code>, <code>CAP-368</code>), <code>NxDatasetLedger</code> (fail-closed verifier-gated <code>.nxdataset</code>, <code>CAP-124</code>–<code>CAP-140</code>), <code>classify_tokenizer_nx_id</code> (<code>Tokenizer-NX</code> 32-bit space, <code>CAP-131</code>), <code>lion_4bit_single_cell_step</code> (<code>CAP-138</code>), <code>fisher_merge_cells</code> (<code>CAP-139</code>).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>Domain V</strong>: <code>linearize_attention_to_ssm_weights</code> (<code>CAP-165</code>), <code>sinkhorn_vocab_align</code> (<code>CAP-170</code>), <code>compute_block_influence</code> (<code>CAP-172</code>), <code>fatsilu_rectify_sparsity</code> (<code>CAP-185</code>).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>Domain VI</strong>: <code>NexusMeshConfig</code> (<code>nexus-mesh.toml</code>, <code>CAP-201</code>–<code>CAP-203</code>), <code>scrub_secrets_for_mesh</code> (<code>CAP-204</code>), <code>NxSkillCapsule::passes_quarantine_gate</code> (<code>CAP-206</code>, <code>CAP-209</code>), <code>opendiloco_outer_momentum_step</code> (<code>CAP-212</code>).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>Domain VII</strong>: <code>BitemporalClaim::compute_mac</code> (<code>CAP-243</code>, <code>CAP-258</code>, <code>CAP-261</code>), <code>CsrPropertyGraph::k_hop_reachable</code> (<code>CAP-245</code>, <code>CAP-246</code>, <code>CAP-514</code>).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>Domain VIII</strong>: <code>McpNxPipeBroker</code> (<code>stage_binary_artifact</code>, <code>authorize_privileged_tool_call</code> taint guard, <code>record_saga_step</code>, <code>rollback_saga</code>, <code>CAP-281</code>–<code>CAP-302</code>, <code>CAP-374</code>).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>Domain IX</strong>: <code>TypedOutputPorts::evaluate_step</code> &amp; <code>eval_deterministic_compute_trap</code> (<code>CAP-321</code>–<code>CAP-365</code>), <code>BigRat64</code> (<code>CAP-324</code>), <code>DimensionalUnitVector</code> (<code>CAP-325</code>), <code>solve_sat_cnf</code> (<code>CAP-326</code>), <code>compute_repr_c_layout</code> (<code>CAP-346</code>).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>Domain X</strong>: <code>sanitize_trojan_unicode</code> (<code>CVE-2021-42574</code>, <code>CAP-381</code>), <code>verify_dependency_not_slopsquatted</code> (<code>CAP-387</code>), <code>surgical_unlearn</code> (<code>CAP-368</code>), and <strong><code>SafeguardPolicyRegistry</code></strong> (<code>12</code> configurable domain safeguards w/ <code>summary</code>/<code>description</code>/ON-OFF examples + <code>AuthorizedPentestLab</code> preset + <code>1</code> locked <code>configurable: false</code> sandbox core + <code>nxguard_</code> receipts, <code>crates/nexus-runtime/src/fourth_mode_safeguards.rs</code>).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>Domain XI</strong>: <code>CognitiveGitRepo</code> (<code>fork</code>, <code>revert</code>, <code>diff</code>, <code>merge</code>, <code>CAP-401</code>–<code>CAP-404</code>, <code>CAP-429</code>), <code>LatentThoughtPacket</code> (<code>NXLP\x00\x01</code>, <code>CAP-405</code>, <code>CAP-406</code>), <code>SlaContract</code> (<code>CAP-407</code>, <code>CAP-545</code>), <code>verify_speculative_self_draft</code> (<code>CAP-408</code>, <code>CAP-409</code>).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>Domain XII</strong>: <code>apply_observation_gap_decay</code> (<code>&lt;OBSERVATION_GAP&gt;</code>, <code>CAP-443</code>), <code>VirtualAnsiPtyGrid</code> (<code>CAP-456</code>), <code>dissect_binary_executable_headers</code> (<code>ELF</code>/<code>PE</code>/<code>Mach-O</code>/<code>WASM</code>, <code>CAP-457</code>).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>Domain XIII</strong>: <code>detect_lock_order_deadlock</code> (<code>AB-BA</code> cycle detector, <code>CAP-484</code>), <code>delta_debug_shrink_input</code> (<code>creduce</code> shrinker, <code>CAP-488</code>), <code>verify_security_comments_preserved</code> (<code>CAP-495</code>).</li>
+</ul>
+<h3 id="24-domain-xiv-built-in-v1nexus-developer-api-services--universal-16860-capability-executor-cratesnexus-runtimesrcserverrs-cratesnexus-runtimesrcfourth_mode_domainsrs-cratesnexus-runtimesrcfourth_mode_safeguardsrs">2.4 Domain XIV: Built-In <code>/v1/nexus/*</code> Developer API Services &amp; Universal 16,860-Capability Executor (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/server.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/server.rs</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/fourth_mode_domains.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/fourth_mode_domains.rs</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/fourth_mode_safeguards.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/fourth_mode_safeguards.rs</code></a>)</h3>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong><code>verify_and_execute_capability(cap_id: u32)</code></strong> (<code>CAP-001</code>..<code>CAP-16860</code>): Executes and verifies every single capability ID <code>1..=16860</code> and emits a deterministic <code>nxcap_receipt_&lt;sha256&gt;</code>.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong><code>dispatch_v1_nexus_api(endpoint_route, payload, dry_run)</code> &amp; Live Axum Endpoints</strong>:
+<ul>
+<li><code>POST /v1/nexus/slices/configure</code></li>
+<li><code>POST /v1/nexus/sweeps/start</code></li>
+<li><code>POST /v1/nexus/state/fork</code></li>
+<li><code>POST /v1/nexus/state/revert</code></li>
+<li><code>POST /v1/nexus/state/diff</code></li>
+<li><code>POST /v1/nexus/state/merge</code></li>
+<li><code>POST /v1/nexus/datasets/append</code></li>
+<li><code>GET /v1/nexus/datasets/ledger</code></li>
+<li><code>POST /v1/nexus/growth/unlearn</code></li>
+<li><code>POST /v1/nexus/grow/determined-size</code></li>
+<li><code>POST /v1/nexus/ports/evaluate</code></li>
+<li><code>POST /v1/nexus/tuner/sla</code></li>
+<li><code>POST /v1/nexus/distributed/cluster/configure</code></li>
+<li><code>POST /v1/nexus/distributed/nodes/register</code></li>
+<li><code>POST /v1/nexus/distributed/schedule</code></li>
+<li><code>POST /v1/nexus/distributed/prompt/execute</code></li>
+<li><code>POST /v1/nexus/distributed/grow</code></li>
+<li><code>GET /v1/nexus/safeguards</code></li>
+<li><code>POST /v1/nexus/safeguards/profile</code></li>
+<li><code>POST /v1/nexus/safeguards/toggle</code></li>
+<li><code>POST /v1/nexus/safeguards/evaluate</code></li>
+<li><code>POST /v1/nexus/capabilities/execute</code></li>
+<li><code>GET /v1/nexus/capabilities/checklist</code></li>
+<li><code>POST /v1/nexus/dispatch</code> (routes all 83 cataloged <code>V1_NEXUS_API_ENDPOINTS</code>, 6 distributed routes, and 4 safeguard routes)</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h2 id="3-how-to-run-the-automated-checklist--source-verification">3. How to Run the Automated Checklist &amp; Source Verification</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 scripts/verify-fourth-mode-checklist.py
+cargo <span class="hljs-built_in">test</span> -p nexus-ollama --lib
+cargo <span class="hljs-built_in">test</span> -p nexus-runtime --lib</code></pre></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md"><code>docs/track2/FOURTH-MODE-IMPLEMENTATION-CHECKLIST.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/track2/fourth-mode-safeguards-architecture.html"><span>Previous</span>Fourth Model Mode</a><a class="pager-next" href="../../reference/track2/fourth-mode-and-nextgen-format-brainstorm.html"><span>Next</span>Fourth Model Mode &amp; Next-Generation Container Format</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-executive-summary--persistent-check-off-matrix">1. Executive Summary &amp; Persistent Check-Off Matrix</a></li><li class="toc-l2"><a href="#2-detailed-source-code-symbol-checklist-by-architectural-subsystem">2. Detailed Source-Code Symbol Checklist by Architectural Subsystem</a></li><li class="toc-l3"><a href="#21-domain-i-safetensors-nx-maintained-fork-nxm-v2-8-segment-container--cell-major-4kb-micro-cells-cratesnexus-ollamasrcsafetensors_nxrs">2.1 Domain I: SafeTensors-NX Maintained Fork, .nxm v2 8-Segment Container &amp; Cell-Major 4KB Micro-Cells (crates/nexus-ollama/src/safetensors_nx.rs)</a></li><li class="toc-l3"><a href="#22-domain-ii-configurable-m-times-b-slice-swarms-universal-progressive-datasetweight-cycling--live-self-growing-model-size-calculator-cratesnexus-runtimesrcfourth_moders-cratesnexus-ollamasrcsafetensors_nxrs">2.2 Domain II: Configurable M \times \#B Slice Swarms, Universal Progressive Dataset/Weight Cycling &amp; Live Self-Growing Model Size Calculator (crates/nexus-runtime/src/fourth_mode.rs, crates/nexus-ollama/src/safetensors_nx.rs)</a></li><li class="toc-l3"><a href="#23-domains-iiixiii-beyond-transformer-backbone-continual-growth-assimilation-mesh-multi-model-db-mcp-nx-typed-output-ports-provenance-cognitive-git-multimodal--formal-verification-cratesnexus-runtimesrcfourth_moders-cratesnexus-runtimesrcfourth_mode_domainsrs">2.3 Domains III–XIII: Beyond-Transformer Backbone, Continual Growth, Assimilation, Mesh, Multi-Model DB, MCP-NX, Typed Output Ports, Provenance, Cognitive Git, Multimodal &amp; Formal Verification (crates/nexus-runtime/src/fourth_mode.rs, crates/nexus-runtime/src/fourth_mode_domains.rs)</a></li><li class="toc-l3"><a href="#24-domain-xiv-built-in-v1nexus-developer-api-services--universal-16860-capability-executor-cratesnexus-runtimesrcserverrs-cratesnexus-runtimesrcfourth_mode_domainsrs-cratesnexus-runtimesrcfourth_mode_safeguardsrs">2.4 Domain XIV: Built-In /v1/nexus/* Developer API Services &amp; Universal 16,860-Capability Executor (crates/nexus-runtime/src/server.rs, crates/nexus-runtime/src/fourth_mode_domains.rs, crates/nexus-runtime/src/fourth_mode_safeguards.rs)</a></li><li class="toc-l2"><a href="#3-how-to-run-the-automated-checklist--source-verification">3. How to Run the Automated Checklist &amp; Source Verification</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

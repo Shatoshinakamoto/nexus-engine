@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>"Search notes by meaning" · NEXUS Engine</title>
+<meta name="description" content="&quot;Embeds your notes with /v1/embeddings, embeds a question, and ranks the notes by cosine similarity, all on your computer.&quot;">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="&quot;Search notes by meaning&quot;">
+<meta property="og:description" content="&quot;Embeds your notes with /v1/embeddings, embeds a question, and ranks the notes by cosine similarity, all on your computer.&quot;">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="examples">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html" aria-current="true">Examples</a><a href="../lab/index.html">Visual Lab</a><a href="../api/index.html">API</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Examples <span class="count">1</span></summary><ul><li><a href="../examples/index.html">Overview</a></li></ul></details>
+<details class="side-group" open><summary>Web pages that call the engine <span class="count">5</span></summary><ul><li><a href="../examples/hello.html">"Hello: list models and ask one question"</a></li><li><a href="../examples/chat-stream.html">"Streaming chat window"</a></li><li><a href="../examples/mid-prompt-inject.html">"Change the question mid-answer"</a></li><li><a href="../examples/semantic-search.html" aria-current="page">"Search notes by meaning"</a></li><li><a href="../examples/sweep.html">"Sweep a long document"</a></li></ul></details>
+<details class="side-group" open><summary>Scripts <span class="count">3</span></summary><ul><li><a href="../examples/stream-chat-python.html">"Python: stream a chat answer"</a></li><li><a href="../examples/inject-shell.html">"Shell: inject into a running answer with curl"</a></li><li><a href="../examples/capture-tool.html">"Node: record real transcripts (capture.mjs)"</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../examples/index.html">Examples</a><span class="sep">/</span><span>Web pages that call the engine</span><span class="sep">/</span><span>"Search notes by meaning"</span></p>
+<article class="content prose">
+<h1 id="search-notes-by-meaning">Search notes by meaning</h1>
+<p>Type some notes, one per line. The page turns each note into an embedding (a list of numbers), turns your question
+into one too, and ranks the notes by how close their numbers are. Notes about the same thing rank high even when
+they share no words with the question.</p>
+<p><a href="../examples/apps/semantic-search/">Open the page</a> · tutorial: <a href="../tutorials/semantic-search.html">Search by meaning with embeddings</a></p>
+<h2 id="what-happened-when-we-ran-it">What happened when we ran it</h2>
+<p>Eight notes, question &quot;Which payments are late?&quot;, model <code>qwen2.5-0.5b-instruct-q4_k_m</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Score</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.302</td>
+<td>The invoice for March is overdue by two weeks.</td>
+</tr>
+<tr>
+<td>0.271</td>
+<td>The quarterly bill from the supplier has not been paid yet.</td>
+</tr>
+<tr>
+<td>0.190</td>
+<td>Book a table for four on Friday night.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The two notes about late payments came first although neither contains the words &quot;payments&quot; or &quot;late&quot;. Embedding all
+eight notes took 17 ms (94 tokens); each vector has 896 numbers, the hidden size of this model.</p>
+<aside class="callout honest"><p class="callout-title">A chat model is not an embedding model</p><div class="callout-body">
+<p>The runtime embeds with the loaded model's mean-pooled hidden states (<code>crates/nexus-runtime/src/embed_rerank.rs</code>).
+With a small chat model the scores are close together (0.19 to 0.30 here) and the ranking is rough. A model trained
+for embeddings separates topics much more clearly. The response says which space it used in <code>nexus_embedding_space</code>
+so you never compare vectors from two different models by mistake.</p>
+</div></aside>
+<div class="transcript"><p class="transcript-head"><span class="verb verb-post">POST</span> <code>/v1/embeddings</code> <span class="chip chip-real">recorded from a real run</span></p><p class="live-meta">Request body</p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;model&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q4_k_m&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;input&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+    <span class="hljs-string">&quot;The invoice is overdue.&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-string">&quot;Water the tomato plants.&quot;</span>
+  <span class="hljs-punctuation">]</span>
+<span class="hljs-punctuation">}</span></code></pre><p class="live-meta">Response: HTTP 200 in 5 ms · model <code>qwen2.5-0.5b-instruct-q4_k_m</code> · recorded 2026-12-01T15:20:37Z at commit <code>0b7c3a04</code></p><p class="live-meta">Shortened for display: a vector of 896 numbers is shown as its first 6.</p><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;data&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+    <span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">&quot;embedding&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+        <span class="hljs-number">0.0013469667173922062</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-number">0.006038825027644634</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-number">-0.076882004737854</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-number">-0.03313745558261871</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-number">-0.008539055474102497</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-number">-0.036527398973703384</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-string">&quot;… 890 more numbers&quot;</span>
+      <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;index&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;object&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;embedding&quot;</span>
+    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">&quot;embedding&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+        <span class="hljs-number">0.029590662568807602</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-number">0.024900171905755997</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-number">-0.040446579456329346</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-number">0.007924054749310017</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-number">0.05072644352912903</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-number">-0.02442222088575363</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-string">&quot;… 890 more numbers&quot;</span>
+      <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;index&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;object&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;embedding&quot;</span>
+    <span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;model&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;qwen2.5-0.5b-instruct-q4_k_m&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;nexus_embedding_space&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">&quot;dimension&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">896</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;l2_normalized&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;model_sha256&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;unpinned-source&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;pooling&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;mean&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;prompt_variant&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;passage&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;space_id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;embspace-5a8c1ed00b9709d5641387a4&quot;</span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;object&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;list&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;usage&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">&quot;prompt_tokens&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">10</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;total_tokens&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">10</span>
+  <span class="hljs-punctuation">}</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<h2 id="the-math">The math</h2>
+<p>Cosine similarity compares the direction of two vectors and ignores their length:</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>cos</mi><mo>⁡</mo><mo stretchy="false">(</mo><mi mathvariant="bold">a</mi><mo separator="true">,</mo><mi mathvariant="bold">b</mi><mo stretchy="false">)</mo><mo>=</mo><mfrac><mrow><mi mathvariant="bold">a</mi><mo>⋅</mo><mi mathvariant="bold">b</mi></mrow><mrow><mo stretchy="false">∥</mo><mi mathvariant="bold">a</mi><mo stretchy="false">∥</mo><mtext> </mtext><mo stretchy="false">∥</mo><mi mathvariant="bold">b</mi><mo stretchy="false">∥</mo></mrow></mfrac><mo>=</mo><mfrac><mrow><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>a</mi><mi>i</mi></msub><msub><mi>b</mi><mi>i</mi></msub></mrow><mrow><msqrt><mrow><munder><mo>∑</mo><mi>i</mi></munder><msubsup><mi>a</mi><mi>i</mi><mn>2</mn></msubsup></mrow></msqrt><mtext> </mtext><msqrt><mrow><munder><mo>∑</mo><mi>i</mi></munder><msubsup><mi>b</mi><mi>i</mi><mn>2</mn></msubsup></mrow></msqrt></mrow></mfrac></mrow><annotation encoding="application/x-tex">\cos(\mathbf a, \mathbf b) = \frac{\mathbf a \cdot \mathbf b}{\lVert \mathbf a\rVert\,\lVert \mathbf b\rVert} = \frac{\sum_i a_i b_i}{\sqrt{\sum_i a_i^2}\,\sqrt{\sum_i b_i^2}}</annotation></semantics></math></span></div>
+<p>The page divides every vector by its length once (<code>normalise</code>), so ranking is just a dot product. The runtime already
+returns unit vectors (<code>&quot;l2_normalized&quot;: true</code>), so this step changes nothing here, but it keeps the page correct for
+any server.</p>
+<p>Mean pooling turns the per-token hidden states <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="bold">h</mi><mn>1</mn></msub><mo>…</mo><msub><mi mathvariant="bold">h</mi><mi>T</mi></msub></mrow><annotation encoding="application/x-tex">\mathbf h_1 \dots \mathbf h_T</annotation></semantics></math></span> of the last layer into one vector:
+<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">e</mi><mo>=</mo><mfrac><mn>1</mn><mi>T</mi></mfrac><msubsup><mo>∑</mo><mrow><mi>t</mi><mo>=</mo><mn>1</mn></mrow><mi>T</mi></msubsup><msub><mi mathvariant="bold">h</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">\mathbf e = \frac{1}{T}\sum_{t=1}^{T} \mathbf h_t</annotation></semantics></math></span>, then <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="bold">e</mi><mi mathvariant="normal">/</mi><mo stretchy="false">∥</mo><mi mathvariant="bold">e</mi><mo stretchy="false">∥</mo></mrow><annotation encoding="application/x-tex">\mathbf e / \lVert \mathbf e \rVert</annotation></semantics></math></span>.</p>
+<h2 id="the-page">The page</h2>
+<div class="code code-file" data-lang="html" data-title="examples/apps/semantic-search/index.html"><div class="code-title">examples/apps/semantic-search/index.html</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-meta">&lt;!doctype <span class="hljs-keyword">html</span>&gt;</span>
+<span class="hljs-comment">&lt;!--
+  NEXUS example app 4: &quot;semantic-search&quot; (search your own notes by meaning).
+  Purpose: shows /v1/embeddings from a web page: embed notes once, embed a query, rank by cosine similarity.
+  Everything runs on this computer; the notes never leave it.
+  Trust boundary: browser page -&gt; NEXUS runtime on loopback.
+  Security: no inline script/style; text-only rendering (CWE-79); loopback-only address (CWE-918);
+  note count and size bounded (CWE-400).
+--&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">html</span> <span class="hljs-attr">lang</span>=<span class="hljs-string">&quot;en&quot;</span>&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">head</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">meta</span> <span class="hljs-attr">charset</span>=<span class="hljs-string">&quot;utf-8&quot;</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">meta</span> <span class="hljs-attr">name</span>=<span class="hljs-string">&quot;viewport&quot;</span> <span class="hljs-attr">content</span>=<span class="hljs-string">&quot;width=device-width, initial-scale=1&quot;</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">title</span>&gt;</span>NEXUS example: semantic search<span class="hljs-tag">&lt;/<span class="hljs-name">title</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">link</span> <span class="hljs-attr">rel</span>=<span class="hljs-string">&quot;stylesheet&quot;</span> <span class="hljs-attr">href</span>=<span class="hljs-string">&quot;style.css&quot;</span>&gt;</span>
+<span class="hljs-tag">&lt;/<span class="hljs-name">head</span>&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">body</span>&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">main</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">h1</span>&gt;</span>Search notes by meaning<span class="hljs-tag">&lt;/<span class="hljs-name">h1</span>&gt;</span>
+  <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;lead&quot;</span>&gt;</span>Each note becomes a list of numbers (an embedding). Notes about the same thing get similar numbers even when they share no words. The page ranks notes by how close their numbers are to your question.<span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+
+  <span class="hljs-tag">&lt;<span class="hljs-name">fieldset</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">legend</span>&gt;</span>Engine<span class="hljs-tag">&lt;/<span class="hljs-name">legend</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;row&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">for</span>=<span class="hljs-string">&quot;base&quot;</span>&gt;</span>Runtime address<span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;base&quot;</span> <span class="hljs-attr">value</span>=<span class="hljs-string">&quot;http://127.0.0.1:11436&quot;</span> <span class="hljs-attr">autocomplete</span>=<span class="hljs-string">&quot;off&quot;</span> <span class="hljs-attr">spellcheck</span>=<span class="hljs-string">&quot;false&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">for</span>=<span class="hljs-string">&quot;model&quot;</span>&gt;</span>Model<span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">select</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;model&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">select</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;connect&quot;</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;button&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;secondary&quot;</span>&gt;</span>Load models<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;connStatus&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;status&quot;</span> <span class="hljs-attr">role</span>=<span class="hljs-string">&quot;status&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+  <span class="hljs-tag">&lt;/<span class="hljs-name">fieldset</span>&gt;</span>
+
+  <span class="hljs-tag">&lt;<span class="hljs-name">fieldset</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">legend</span>&gt;</span>1. Your notes (one per line, up to 64)<span class="hljs-tag">&lt;/<span class="hljs-name">legend</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">textarea</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;notes&quot;</span> <span class="hljs-attr">rows</span>=<span class="hljs-string">&quot;9&quot;</span> <span class="hljs-attr">maxlength</span>=<span class="hljs-string">&quot;20000&quot;</span>&gt;</span>The invoice for March is overdue by two weeks.
+Remember to water the tomato plants every evening.
+The flight to Lisbon leaves at 7:40 from gate 12.
+Our server ran out of disk space after the log files grew.
+Buy oat milk, eggs and a loaf of rye bread.
+The quarterly bill from the supplier has not been paid yet.
+Book a table for four on Friday night.
+Rotate the backup drive and check the last restore worked.<span class="hljs-tag">&lt;/<span class="hljs-name">textarea</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;row&quot;</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;index&quot;</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;button&quot;</span>&gt;</span>Embed notes<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;idxStatus&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;status&quot;</span> <span class="hljs-attr">role</span>=<span class="hljs-string">&quot;status&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+  <span class="hljs-tag">&lt;/<span class="hljs-name">fieldset</span>&gt;</span>
+
+  <span class="hljs-tag">&lt;<span class="hljs-name">fieldset</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">legend</span>&gt;</span>2. Ask<span class="hljs-tag">&lt;/<span class="hljs-name">legend</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">div</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;row&quot;</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">div</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">label</span> <span class="hljs-attr">for</span>=<span class="hljs-string">&quot;query&quot;</span>&gt;</span>Question<span class="hljs-tag">&lt;/<span class="hljs-name">label</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;query&quot;</span> <span class="hljs-attr">maxlength</span>=<span class="hljs-string">&quot;1000&quot;</span> <span class="hljs-attr">value</span>=<span class="hljs-string">&quot;Which payments are late?&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;search&quot;</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;button&quot;</span> <span class="hljs-attr">disabled</span>&gt;</span>Search<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">div</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;status&quot;</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;status&quot;</span> <span class="hljs-attr">role</span>=<span class="hljs-string">&quot;status&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">table</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">thead</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">tr</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">th</span>&gt;</span>Score<span class="hljs-tag">&lt;/<span class="hljs-name">th</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">th</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">th</span>&gt;</span><span class="hljs-tag">&lt;<span class="hljs-name">th</span>&gt;</span>Note<span class="hljs-tag">&lt;/<span class="hljs-name">th</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">tr</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">thead</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">tbody</span> <span class="hljs-attr">id</span>=<span class="hljs-string">&quot;results&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">tbody</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">table</span>&gt;</span>
+    <span class="hljs-tag">&lt;<span class="hljs-name">p</span> <span class="hljs-attr">class</span>=<span class="hljs-string">&quot;muted&quot;</span>&gt;</span>Score is cosine similarity: 1 means the same direction, 0 means unrelated. How well this works depends on the model; small chat models give rough results, a dedicated embedding model gives better ones.<span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>
+  <span class="hljs-tag">&lt;/<span class="hljs-name">fieldset</span>&gt;</span>
+<span class="hljs-tag">&lt;/<span class="hljs-name">main</span>&gt;</span>
+<span class="hljs-tag">&lt;<span class="hljs-name">script</span> <span class="hljs-attr">src</span>=<span class="hljs-string">&quot;app.js&quot;</span>&gt;</span><span class="hljs-tag">&lt;/<span class="hljs-name">script</span>&gt;</span>
+<span class="hljs-tag">&lt;/<span class="hljs-name">body</span>&gt;</span>
+<span class="hljs-tag">&lt;/<span class="hljs-name">html</span>&gt;</span></code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/site/examples/apps/semantic-search/index.html"><code>site/examples/apps/semantic-search/index.html</code></a>, read at build time.</p>
+<h2 id="the-javascript">The JavaScript</h2>
+<div class="code code-file" data-lang="javascript" data-title="examples/apps/semantic-search/app.js"><div class="code-title">examples/apps/semantic-search/app.js</div><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment">/*
+ * NEXUS example app 4: &quot;semantic-search&quot; — app.js
+ *
+ * Protocol
+ *   POST /v1/embeddings {&quot;model&quot;,&quot;input&quot;:[...], &quot;prompt_variant&quot;:&quot;passage&quot;|&quot;query&quot;}
+ *     -&gt; {&quot;data&quot;:[{&quot;index&quot;:i,&quot;embedding&quot;:[f32,...]}], &quot;usage&quot;:{...}, &quot;nexus_embedding_space&quot;:&quot;...&quot;}
+ *   Notes are embedded as passages, the question as a query (the runtime applies the model&#x27;s
+ *   query/passage prompts when the model has them).
+ *
+ * Math: cosine(a, b) = (a·b) / (|a| |b|). Vectors are normalised once so ranking is a dot product.
+ *
+ * Security controls
+ *   - CWE-918: loopback-only engine address.
+ *   - CWE-400: at most 64 notes of 1000 characters, one request for all notes, request timeouts.
+ *   - CWE-79: notes and scores are rendered with textContent.
+ *   - Privacy: notes stay in this page&#x27;s memory and go only to the local runtime; nothing is stored.
+ * Dependencies: none.
+ */</span>
+<span class="hljs-meta">&#x27;use strict&#x27;</span>;
+
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">$</span> = (<span class="hljs-params">id</span>) =&gt; <span class="hljs-variable language_">document</span>.<span class="hljs-title function_">getElementById</span>(id);
+<span class="hljs-keyword">const</span> <span class="hljs-variable constant_">MAX_NOTES</span> = <span class="hljs-number">64</span>;
+<span class="hljs-keyword">const</span> <span class="hljs-variable constant_">MAX_NOTE_CHARS</span> = <span class="hljs-number">1000</span>;
+<span class="hljs-keyword">let</span> indexed = <span class="hljs-literal">null</span>; <span class="hljs-comment">// {base, model, notes:[string], vecs:[Float32Array]}</span>
+
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">checkedBase</span>(<span class="hljs-params">raw</span>) {
+  <span class="hljs-keyword">let</span> u;
+  <span class="hljs-keyword">try</span> { u = <span class="hljs-keyword">new</span> <span class="hljs-title function_">URL</span>(raw.<span class="hljs-title function_">trim</span>()); } <span class="hljs-keyword">catch</span> { <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">&#x27;That is not a valid address.&#x27;</span>); }
+  <span class="hljs-comment">// SECURITY: loopback http only (CWE-918).</span>
+  <span class="hljs-keyword">if</span> (u.<span class="hljs-property">protocol</span> !== <span class="hljs-string">&#x27;http:&#x27;</span> || ![<span class="hljs-string">&#x27;127.0.0.1&#x27;</span>, <span class="hljs-string">&#x27;localhost&#x27;</span>].<span class="hljs-title function_">includes</span>(u.<span class="hljs-property">hostname</span>) || u.<span class="hljs-property">username</span> || u.<span class="hljs-property">password</span>) {
+    <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">&#x27;Use http://127.0.0.1:&lt;port&gt; or http://localhost:&lt;port&gt;.&#x27;</span>);
+  }
+  <span class="hljs-keyword">return</span> <span class="hljs-string">`<span class="hljs-subst">${u.protocol}</span>//<span class="hljs-subst">${u.host}</span>`</span>;
+}
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">say</span>(<span class="hljs-params">el, text, kind = <span class="hljs-string">&#x27;&#x27;</span></span>) { el.<span class="hljs-property">textContent</span> = text; el.<span class="hljs-property">className</span> = <span class="hljs-string">`status <span class="hljs-subst">${kind}</span>`</span>.<span class="hljs-title function_">trim</span>(); }
+
+<span class="hljs-comment">/** Scales a vector to length 1 so cosine similarity becomes a dot product. */</span>
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">normalise</span>(<span class="hljs-params">v</span>) {
+  <span class="hljs-keyword">let</span> s = <span class="hljs-number">0</span>;
+  <span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> x <span class="hljs-keyword">of</span> v) s += x * x;
+  <span class="hljs-keyword">const</span> n = <span class="hljs-title class_">Math</span>.<span class="hljs-title function_">sqrt</span>(s) || <span class="hljs-number">1</span>;
+  <span class="hljs-keyword">return</span> <span class="hljs-title class_">Float32Array</span>.<span class="hljs-title function_">from</span>(v, <span class="hljs-function">(<span class="hljs-params">x</span>) =&gt;</span> x / n);
+}
+<span class="hljs-keyword">function</span> <span class="hljs-title function_">dot</span>(<span class="hljs-params">a, b</span>) { <span class="hljs-keyword">let</span> s = <span class="hljs-number">0</span>; <span class="hljs-keyword">for</span> (<span class="hljs-keyword">let</span> i = <span class="hljs-number">0</span>; i &lt; a.<span class="hljs-property">length</span>; i += <span class="hljs-number">1</span>) s += a[i] * b[i]; <span class="hljs-keyword">return</span> s; }
+
+<span class="hljs-comment">/**
+ * Calls /v1/embeddings.
+ * <span class="hljs-doctag">@param</span> {<span class="hljs-type">string</span>} base  checked base URL
+ * <span class="hljs-doctag">@param</span> {<span class="hljs-type">string</span>} model model name
+ * <span class="hljs-doctag">@param</span> {<span class="hljs-type">string[]</span>} input texts
+ * <span class="hljs-doctag">@param</span> {<span class="hljs-type">&#x27;passage&#x27;|&#x27;query&#x27;</span>} <span class="hljs-variable">variant</span>
+ * <span class="hljs-doctag">@returns</span> {<span class="hljs-type">Promise&lt;{vecs: Float32Array[], body: object, ms: number</span>}&gt;}
+ */</span>
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">embed</span>(<span class="hljs-params">base, model, input, variant</span>) {
+  <span class="hljs-keyword">const</span> t0 = performance.<span class="hljs-title function_">now</span>();
+  <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${base}</span>/v1/embeddings`</span>, {
+    <span class="hljs-attr">method</span>: <span class="hljs-string">&#x27;POST&#x27;</span>,
+    <span class="hljs-attr">headers</span>: { <span class="hljs-string">&#x27;Content-Type&#x27;</span>: <span class="hljs-string">&#x27;application/json&#x27;</span> },
+    <span class="hljs-attr">body</span>: <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({ model, input, <span class="hljs-attr">prompt_variant</span>: variant }),
+    <span class="hljs-attr">signal</span>: <span class="hljs-title class_">AbortSignal</span>.<span class="hljs-title function_">timeout</span>(<span class="hljs-number">180000</span>), <span class="hljs-comment">// SECURITY: bounded wait (CWE-400)</span>
+  });
+  <span class="hljs-keyword">const</span> text = <span class="hljs-keyword">await</span> res.<span class="hljs-title function_">text</span>();
+  <span class="hljs-keyword">if</span> (!res.<span class="hljs-property">ok</span>) <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`HTTP <span class="hljs-subst">${res.status}</span>: <span class="hljs-subst">${text.slice(<span class="hljs-number">0</span>, <span class="hljs-number">300</span>)}</span>`</span>);
+  <span class="hljs-keyword">const</span> body = <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">parse</span>(text);
+  <span class="hljs-keyword">const</span> rows = [...(body.<span class="hljs-property">data</span> || [])].<span class="hljs-title function_">sort</span>(<span class="hljs-function">(<span class="hljs-params">a, b</span>) =&gt;</span> a.<span class="hljs-property">index</span> - b.<span class="hljs-property">index</span>);
+  <span class="hljs-keyword">if</span> (rows.<span class="hljs-property">length</span> !== input.<span class="hljs-property">length</span>) <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">&#x27;The runtime returned a different number of vectors.&#x27;</span>);
+  <span class="hljs-keyword">return</span> { <span class="hljs-attr">vecs</span>: rows.<span class="hljs-title function_">map</span>(<span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> <span class="hljs-title function_">normalise</span>(r.<span class="hljs-property">embedding</span>)), body, <span class="hljs-attr">ms</span>: performance.<span class="hljs-title function_">now</span>() - t0 };
+}
+
+$(<span class="hljs-string">&#x27;connect&#x27;</span>).<span class="hljs-title function_">addEventListener</span>(<span class="hljs-string">&#x27;click&#x27;</span>, <span class="hljs-title function_">async</span> () =&gt; {
+  <span class="hljs-keyword">try</span> {
+    <span class="hljs-keyword">const</span> b = <span class="hljs-title function_">checkedBase</span>($(<span class="hljs-string">&#x27;base&#x27;</span>).<span class="hljs-property">value</span>);
+    <span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">`<span class="hljs-subst">${b}</span>/v1/models`</span>, { <span class="hljs-attr">signal</span>: <span class="hljs-title class_">AbortSignal</span>.<span class="hljs-title function_">timeout</span>(<span class="hljs-number">15000</span>) });
+    <span class="hljs-keyword">if</span> (!res.<span class="hljs-property">ok</span>) <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`HTTP <span class="hljs-subst">${res.status}</span>`</span>);
+    <span class="hljs-keyword">const</span> ids = ((<span class="hljs-keyword">await</span> res.<span class="hljs-title function_">json</span>()).<span class="hljs-property">data</span> || []).<span class="hljs-title function_">map</span>(<span class="hljs-function">(<span class="hljs-params">m</span>) =&gt;</span> <span class="hljs-title class_">String</span>(m.<span class="hljs-property">id</span>));
+    $(<span class="hljs-string">&#x27;model&#x27;</span>).<span class="hljs-title function_">replaceChildren</span>(...ids.<span class="hljs-title function_">map</span>(<span class="hljs-function">(<span class="hljs-params">id</span>) =&gt;</span> <span class="hljs-title class_">Object</span>.<span class="hljs-title function_">assign</span>(<span class="hljs-variable language_">document</span>.<span class="hljs-title function_">createElement</span>(<span class="hljs-string">&#x27;option&#x27;</span>), { <span class="hljs-attr">value</span>: id, <span class="hljs-attr">textContent</span>: id })));
+    <span class="hljs-title function_">say</span>($(<span class="hljs-string">&#x27;connStatus&#x27;</span>), <span class="hljs-string">`<span class="hljs-subst">${ids.length}</span> model(s).`</span>, ids.<span class="hljs-property">length</span> ? <span class="hljs-string">&#x27;ok&#x27;</span> : <span class="hljs-string">&#x27;bad&#x27;</span>);
+  } <span class="hljs-keyword">catch</span> (e) {
+    <span class="hljs-title function_">say</span>($(<span class="hljs-string">&#x27;connStatus&#x27;</span>), <span class="hljs-string">`Could not list models: <span class="hljs-subst">${e.message}</span>`</span>, <span class="hljs-string">&#x27;bad&#x27;</span>);
+  }
+});
+
+$(<span class="hljs-string">&#x27;index&#x27;</span>).<span class="hljs-title function_">addEventListener</span>(<span class="hljs-string">&#x27;click&#x27;</span>, <span class="hljs-title function_">async</span> () =&gt; {
+  <span class="hljs-keyword">const</span> st = $(<span class="hljs-string">&#x27;idxStatus&#x27;</span>);
+  <span class="hljs-keyword">try</span> {
+    <span class="hljs-keyword">const</span> base = <span class="hljs-title function_">checkedBase</span>($(<span class="hljs-string">&#x27;base&#x27;</span>).<span class="hljs-property">value</span>);
+    <span class="hljs-keyword">const</span> model = $(<span class="hljs-string">&#x27;model&#x27;</span>).<span class="hljs-property">value</span>;
+    <span class="hljs-comment">// SECURITY: bounded number and size of notes (CWE-400).</span>
+    <span class="hljs-keyword">const</span> notes = $(<span class="hljs-string">&#x27;notes&#x27;</span>).<span class="hljs-property">value</span>.<span class="hljs-title function_">split</span>(<span class="hljs-string">&#x27;\n&#x27;</span>).<span class="hljs-title function_">map</span>(<span class="hljs-function">(<span class="hljs-params">s</span>) =&gt;</span> s.<span class="hljs-title function_">trim</span>()).<span class="hljs-title function_">filter</span>(<span class="hljs-title class_">Boolean</span>).<span class="hljs-title function_">slice</span>(<span class="hljs-number">0</span>, <span class="hljs-variable constant_">MAX_NOTES</span>).<span class="hljs-title function_">map</span>(<span class="hljs-function">(<span class="hljs-params">s</span>) =&gt;</span> s.<span class="hljs-title function_">slice</span>(<span class="hljs-number">0</span>, <span class="hljs-variable constant_">MAX_NOTE_CHARS</span>));
+    <span class="hljs-keyword">if</span> (!notes.<span class="hljs-property">length</span>) <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">&#x27;Write at least one note.&#x27;</span>);
+    $(<span class="hljs-string">&#x27;index&#x27;</span>).<span class="hljs-property">disabled</span> = <span class="hljs-literal">true</span>;
+    <span class="hljs-title function_">say</span>(st, <span class="hljs-string">`Embedding <span class="hljs-subst">${notes.length}</span> notes…`</span>);
+    <span class="hljs-keyword">const</span> { vecs, body, ms } = <span class="hljs-keyword">await</span> <span class="hljs-title function_">embed</span>(base, model, notes, <span class="hljs-string">&#x27;passage&#x27;</span>);
+    indexed = { base, model, notes, vecs };
+    $(<span class="hljs-string">&#x27;search&#x27;</span>).<span class="hljs-property">disabled</span> = <span class="hljs-literal">false</span>;
+    <span class="hljs-title function_">say</span>(st, <span class="hljs-string">`<span class="hljs-subst">${notes.length}</span> notes → <span class="hljs-subst">${vecs[<span class="hljs-number">0</span>].length}</span> numbers each, <span class="hljs-subst">${body.usage?.total_tokens ?? <span class="hljs-string">&#x27;?&#x27;</span>}</span> tokens, <span class="hljs-subst">${<span class="hljs-built_in">Math</span>.round(ms)}</span> ms (space <span class="hljs-subst">${body.nexus_embedding_space?.space_id ?? <span class="hljs-string">&#x27;n/a&#x27;</span>}</span>, <span class="hljs-subst">${body.nexus_embedding_space?.pooling ?? <span class="hljs-string">&#x27;?&#x27;</span>}</span> pooling).`</span>, <span class="hljs-string">&#x27;ok&#x27;</span>);
+  } <span class="hljs-keyword">catch</span> (e) {
+    <span class="hljs-title function_">say</span>(st, e <span class="hljs-keyword">instanceof</span> <span class="hljs-title class_">TypeError</span> ? <span class="hljs-string">&#x27;Could not reach the runtime.&#x27;</span> : e.<span class="hljs-property">message</span>, <span class="hljs-string">&#x27;bad&#x27;</span>);
+  } <span class="hljs-keyword">finally</span> {
+    $(<span class="hljs-string">&#x27;index&#x27;</span>).<span class="hljs-property">disabled</span> = <span class="hljs-literal">false</span>;
+  }
+});
+
+$(<span class="hljs-string">&#x27;search&#x27;</span>).<span class="hljs-title function_">addEventListener</span>(<span class="hljs-string">&#x27;click&#x27;</span>, <span class="hljs-title function_">async</span> () =&gt; {
+  <span class="hljs-keyword">const</span> st = $(<span class="hljs-string">&#x27;status&#x27;</span>);
+  <span class="hljs-keyword">if</span> (!indexed) <span class="hljs-keyword">return</span>;
+  <span class="hljs-keyword">try</span> {
+    <span class="hljs-keyword">const</span> q = $(<span class="hljs-string">&#x27;query&#x27;</span>).<span class="hljs-property">value</span>.<span class="hljs-title function_">trim</span>().<span class="hljs-title function_">slice</span>(<span class="hljs-number">0</span>, <span class="hljs-number">1000</span>);
+    <span class="hljs-keyword">if</span> (!q) <span class="hljs-keyword">return</span>;
+    <span class="hljs-keyword">const</span> { vecs, ms } = <span class="hljs-keyword">await</span> <span class="hljs-title function_">embed</span>(indexed.<span class="hljs-property">base</span>, indexed.<span class="hljs-property">model</span>, [q], <span class="hljs-string">&#x27;query&#x27;</span>);
+    <span class="hljs-keyword">const</span> ranked = indexed.<span class="hljs-property">notes</span>.<span class="hljs-title function_">map</span>(<span class="hljs-function">(<span class="hljs-params">note, i</span>) =&gt;</span> ({ note, <span class="hljs-attr">score</span>: <span class="hljs-title function_">dot</span>(vecs[<span class="hljs-number">0</span>], indexed.<span class="hljs-property">vecs</span>[i]) })).<span class="hljs-title function_">sort</span>(<span class="hljs-function">(<span class="hljs-params">a, b</span>) =&gt;</span> b.<span class="hljs-property">score</span> - a.<span class="hljs-property">score</span>);
+    <span class="hljs-keyword">const</span> lo = ranked[ranked.<span class="hljs-property">length</span> - <span class="hljs-number">1</span>].<span class="hljs-property">score</span>;
+    <span class="hljs-keyword">const</span> hi = ranked[<span class="hljs-number">0</span>].<span class="hljs-property">score</span>;
+    $(<span class="hljs-string">&#x27;results&#x27;</span>).<span class="hljs-title function_">replaceChildren</span>(...ranked.<span class="hljs-title function_">map</span>(<span class="hljs-function">(<span class="hljs-params">{ note, score }</span>) =&gt;</span> {
+      <span class="hljs-keyword">const</span> tr = <span class="hljs-variable language_">document</span>.<span class="hljs-title function_">createElement</span>(<span class="hljs-string">&#x27;tr&#x27;</span>);
+      <span class="hljs-keyword">const</span> s = <span class="hljs-variable language_">document</span>.<span class="hljs-title function_">createElement</span>(<span class="hljs-string">&#x27;td&#x27;</span>); s.<span class="hljs-property">className</span> = <span class="hljs-string">&#x27;num&#x27;</span>; s.<span class="hljs-property">textContent</span> = score.<span class="hljs-title function_">toFixed</span>(<span class="hljs-number">3</span>);
+      <span class="hljs-keyword">const</span> b = <span class="hljs-variable language_">document</span>.<span class="hljs-title function_">createElement</span>(<span class="hljs-string">&#x27;td&#x27;</span>); <span class="hljs-keyword">const</span> bar = <span class="hljs-variable language_">document</span>.<span class="hljs-title function_">createElement</span>(<span class="hljs-string">&#x27;div&#x27;</span>); bar.<span class="hljs-property">className</span> = <span class="hljs-string">&#x27;bar&#x27;</span>;
+      <span class="hljs-comment">// Bar width shows the score relative to this result set (the spread is what matters for ranking).</span>
+      bar.<span class="hljs-property">style</span>.<span class="hljs-property">width</span> = <span class="hljs-string">`<span class="hljs-subst">${<span class="hljs-built_in">Math</span>.round(<span class="hljs-number">8</span> + <span class="hljs-number">92</span> * ((score - lo) / ((hi - lo) || <span class="hljs-number">1</span>)))}</span>px`</span>;
+      b.<span class="hljs-title function_">append</span>(bar);
+      <span class="hljs-keyword">const</span> n = <span class="hljs-variable language_">document</span>.<span class="hljs-title function_">createElement</span>(<span class="hljs-string">&#x27;td&#x27;</span>); n.<span class="hljs-property">textContent</span> = note; <span class="hljs-comment">// SECURITY: text only (CWE-79)</span>
+      tr.<span class="hljs-title function_">append</span>(s, b, n);
+      <span class="hljs-keyword">return</span> tr;
+    }));
+    <span class="hljs-title function_">say</span>(st, <span class="hljs-string">`Ranked <span class="hljs-subst">${ranked.length}</span> notes in <span class="hljs-subst">${<span class="hljs-built_in">Math</span>.round(ms)}</span> ms.`</span>, <span class="hljs-string">&#x27;ok&#x27;</span>);
+  } <span class="hljs-keyword">catch</span> (e) {
+    <span class="hljs-title function_">say</span>(st, e <span class="hljs-keyword">instanceof</span> <span class="hljs-title class_">TypeError</span> ? <span class="hljs-string">&#x27;Could not reach the runtime.&#x27;</span> : e.<span class="hljs-property">message</span>, <span class="hljs-string">&#x27;bad&#x27;</span>);
+  }
+});
+
+
+<span class="hljs-comment">// The runtime&#x27;s CORS rule answers only pages served from http://127.0.0.1 or http://localhost (NIST SC-7).</span>
+<span class="hljs-comment">// On any other origin (the public website, or a file:// page) explain how to run the page instead of failing silently.</span>
+<span class="hljs-keyword">const</span> servedLocally = [<span class="hljs-string">&#x27;127.0.0.1&#x27;</span>, <span class="hljs-string">&#x27;localhost&#x27;</span>].<span class="hljs-title function_">includes</span>(location.<span class="hljs-property">hostname</span>) &amp;&amp; location.<span class="hljs-property">protocol</span> === <span class="hljs-string">&#x27;http:&#x27;</span>;
+<span class="hljs-keyword">if</span> (!servedLocally) {
+  <span class="hljs-title function_">say</span>($(<span class="hljs-string">&#x27;connStatus&#x27;</span>), <span class="hljs-string">&#x27;This copy of the page is not served from your own computer, so the runtime will not answer it. Download this folder and serve it locally, for example: python3 -m http.server 8080 --bind 127.0.0.1, then open http://127.0.0.1:8080/&#x27;</span>, <span class="hljs-string">&#x27;bad&#x27;</span>);
+}
+<span class="hljs-keyword">else</span> $(<span class="hljs-string">&#x27;connect&#x27;</span>).<span class="hljs-title function_">click</span>();</code></pre></div><p class="src-note">This is the real file <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/site/examples/apps/semantic-search/app.js"><code>site/examples/apps/semantic-search/app.js</code></a>, read at build time.</p>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../examples/mid-prompt-inject.html"><span>Previous</span>"Change the question mid-answer"</a><a class="pager-next" href="../examples/sweep.html"><span>Next</span>"Sweep a long document"</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-happened-when-we-ran-it">What happened when we ran it</a></li><li class="toc-l2"><a href="#the-math">The math</a></li><li class="toc-l2"><a href="#the-page">The page</a></li><li class="toc-l2"><a href="#the-javascript">The JavaScript</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../roadmap/index.html">Roadmap and status</a><a href="../reference/project/changelog.html">Changelog</a><a href="../gallery/index.html">Screenshots</a><a href="../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>

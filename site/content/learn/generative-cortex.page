@@ -1,0 +1,41 @@
+---
+title: The omnimodal generative cortex
+description: Pictures, music and speech generated inside NEXUS - tiled and tiny decoders, the patch-convergence profiler, streaming audio - with every measured cost.
+group: New execution methods
+order: 50
+---
+# The omnimodal generative cortex
+
+:::plain In plain English
+Besides writing text, NEXUS can make pictures, music and speech itself, without calling another program. The
+"generative cortex" work makes that practical on ordinary computers: decoding big pictures in tiles so they fit in
+memory, a tiny decoder for quick previews, and sending music and speech in pieces as they are made, so you hear the
+start in seconds instead of waiting for the whole clip.
+:::
+
+## What is built and measured
+
+| Piece | What it does | Measured (archived runs) |
+|---|---|---|
+| OGEC-1 tiled VAE | Decodes Stable-Diffusion latents in overlapping tiles so peak memory follows the tile | 768 px: full VAE 58.6 s and 3270 MB; 32-cell tiles 470 MB but 105 s and 3 to 5 dB lower PSNR |
+| OGEC-1 tiny decoder | TAESD (about 1.2 M parameters) for previews | 768 px in 6.7 s; lower quality |
+| OGEC-2 profiler | Measures how many image patches stop changing between sampler steps | few patches freeze early; predictions change more at later steps |
+| OGEC-4 streaming music | MusicGen hands out audio chunks while later frames are generated | first audio about 4 s instead of 75 s for an 8 s clip |
+| OGEC-3 HTTP stream | `POST /v1/nexus/audio/generate/stream`, NDJSON chunks on a clip clock | 15 of 15 checks (contract, gate, signed output, disconnect) |
+| OGEC-6 native speech | Parler-TTS tiny inside NEXUS, streamed | first audio 3.3 to 3.7 s; real-time factor 11 to 12 on CPU; Whisper-tiny WER mean 0.19 |
+
+:::math Peak memory of tiled decoding
+For a latent of $h\times w$ cells decoded in tiles of $t\times t$ cells with overlap $o$, the number of tiles is
+$\lceil (h-o)/(t-o)\rceil \cdot \lceil (w-o)/(t-o)\rceil$, and peak activation memory scales with $t^2$ instead of
+$hw$. The overlap is decoded twice, which is why tiling is slower; and because the VAE's group normalisation and
+attention see only one tile, tiling is not lossless (fix planned as OGEC-1b).
+:::
+
+## Safety
+
+No preview or partial output leaves the server before the content gate passes it. Prompts, text and voice
+descriptions pass the gate (with the locked child-safety rule) before generation starts. Finished clips are stored,
+signed and marked as AI-generated; a cancelled stream stores nothing. The native speech engine takes no reference
+audio, so it cannot clone a voice.
+
+Source: [omnimodal generative cortex feature](../reference/features/omnimodal-generative-cortex.html).

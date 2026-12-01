@@ -1,0 +1,62 @@
+<!doctype html>
+<!--
+  NEXUS example app 4: "semantic-search" (search your own notes by meaning).
+  Purpose: shows /v1/embeddings from a web page: embed notes once, embed a query, rank by cosine similarity.
+  Everything runs on this computer; the notes never leave it.
+  Trust boundary: browser page -> NEXUS runtime on loopback.
+  Security: no inline script/style; text-only rendering (CWE-79); loopback-only address (CWE-918);
+  note count and size bounded (CWE-400).
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NEXUS example: semantic search</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>Search notes by meaning</h1>
+  <p class="lead">Each note becomes a list of numbers (an embedding). Notes about the same thing get similar numbers even when they share no words. The page ranks notes by how close their numbers are to your question.</p>
+
+  <fieldset>
+    <legend>Engine</legend>
+    <div class="row">
+      <div><label for="base">Runtime address</label><input id="base" value="http://127.0.0.1:11436" autocomplete="off" spellcheck="false"></div>
+      <div><label for="model">Model</label><select id="model"></select></div>
+      <button id="connect" type="button" class="secondary">Load models</button>
+    </div>
+    <p id="connStatus" class="status" role="status"></p>
+  </fieldset>
+
+  <fieldset>
+    <legend>1. Your notes (one per line, up to 64)</legend>
+    <textarea id="notes" rows="9" maxlength="20000">The invoice for March is overdue by two weeks.
+Remember to water the tomato plants every evening.
+The flight to Lisbon leaves at 7:40 from gate 12.
+Our server ran out of disk space after the log files grew.
+Buy oat milk, eggs and a loaf of rye bread.
+The quarterly bill from the supplier has not been paid yet.
+Book a table for four on Friday night.
+Rotate the backup drive and check the last restore worked.</textarea>
+    <div class="row"><button id="index" type="button">Embed notes</button></div>
+    <p id="idxStatus" class="status" role="status"></p>
+  </fieldset>
+
+  <fieldset>
+    <legend>2. Ask</legend>
+    <div class="row">
+      <div><label for="query">Question</label><input id="query" maxlength="1000" value="Which payments are late?"></div>
+      <button id="search" type="button" disabled>Search</button>
+    </div>
+    <p id="status" class="status" role="status"></p>
+    <table>
+      <thead><tr><th>Score</th><th></th><th>Note</th></tr></thead>
+      <tbody id="results"></tbody>
+    </table>
+    <p class="muted">Score is cosine similarity: 1 means the same direction, 0 means unrelated. How well this works depends on the model; small chat models give rough results, a dedicated embedding model gives better ones.</p>
+  </fieldset>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

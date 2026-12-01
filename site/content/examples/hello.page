@@ -1,0 +1,71 @@
+---
+title: "Hello: list models and ask one question"
+description: "The smallest real web page for NEXUS: two fetch() calls, GET /v1/models and POST /v1/chat/completions."
+group: Web pages that call the engine
+order: 10
+---
+# Hello: list models and ask one question
+
+The smallest useful page: it asks the runtime which models it can serve, then sends one question and shows the
+answer and the raw JSON. Two HTTP calls, about 120 lines of commented JavaScript, no libraries.
+
+[Open the page](../examples/apps/hello/) (it only talks to an engine when you serve it from your own computer; see
+[how to run](./index.html#how-to-run-any-of-the-web-pages)). Follow the step-by-step version in the tutorial
+[Your first web page that calls NEXUS](../tutorials/web-page-hello.html).
+
+## What happened when we ran it
+
+Driven in Chromium by a test script against the runtime serving `qwen2.5-0.5b-instruct-q4_k_m` (4-core cloud CPU):
+
+> Done in 3379 ms · 39 prompt tokens, 22 generated.
+>
+> A context window is a small area within a larger window that displays information related to the current focus or
+> query.
+
+:::honest The answer is wrong, and that is real
+A 0.5-billion-parameter model confused the AI term with a window on screen. That is what this model really said at
+temperature 0; we did not edit it. Larger models answer this correctly. The page shows whatever your model returns.
+:::
+
+The same two requests, recorded from the runtime:
+
+```gen transcript id=runtime-models
+```
+
+```gen transcript id=chat-basic
+```
+
+## The page
+
+```gen source path=site/examples/apps/hello/index.html lang=html
+```
+
+## The JavaScript
+
+```gen source path=site/examples/apps/hello/app.js lang=javascript
+```
+
+## How it works
+
+```mermaid alt="The hello page calls the runtime twice"
+sequenceDiagram
+    participant B as Browser page (127.0.0.1:8080)
+    participant R as NEXUS runtime (127.0.0.1:11436)
+    B->>B: checkedBase(): loopback http only
+    B->>R: GET /v1/models (Origin: http://127.0.0.1:8080)
+    R-->>B: 200 {"data":[{"id":"qwen2.5-0.5b-instruct-q4_k_m"}, ...]} + Access-Control-Allow-Origin
+    B->>R: POST /v1/chat/completions {model, messages, max_tokens: 96, temperature: 0}
+    Note over R: loads the GGUF on first use (direct loading), runs the model
+    R-->>B: 200 {"choices":[{"message":{"content":"..."}}], "usage":{...}, "nexus_telemetry":{...}}
+    B->>B: textContent = content (never innerHTML)
+```
+
+The browser sends a CORS preflight (`OPTIONS`) before the `POST` because the body is JSON. The runtime answers the
+preflight with `Access-Control-Allow-Methods: GET, POST, OPTIONS` and `Access-Control-Allow-Headers: Content-Type,
+Authorization`, but only echoes `Access-Control-Allow-Origin` for a localhost origin.
+
+## Change it
+
+- Ask with the Ollama shape instead: `POST /api/chat` with `{"model", "messages", "stream": false}` returns
+  `{"message":{"content"}}`. See [the transcript](../api/runtime.html).
+- Raise `max_tokens` for longer answers; the runtime also reports `nexus_telemetry.tokens_per_sec` and `ttft_ms`.

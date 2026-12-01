@@ -1,0 +1,115 @@
+---
+title: Rubik's Cube runtime scheduler
+description: Sessions rotate through stationary layer slices; compare Ring (predictable latency) with WorkStealing (throughput) on the same arrivals.
+group: New execution methods
+order: 10
+scene: rubiks-cube
+ref: docs/features/rubiks-cube-runtime.md, docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md
+---
+# Rubik's Cube runtime scheduler
+
+```lab rubiks-cube
+```
+
+:::plain In plain words
+Picture the model as a cube that never moves. Its weights sit still; conversations move through it. The cube is
+cut along its depth into **slices** (groups of layers). On every **tick** each slice runs once, for every
+conversation that is standing at it. When three conversations stand at the same slice, the slice's weights are read
+**once** for all three. The scheduler decides who enters, who moves forward and who steps aside (for example while a
+tool call runs).
+:::
+
+## The three axes
+
+The owner's specification (in `docs/architecture/rubiks-cube-runtime/`) gives the cube three axes:
+
+| Axis | Meaning | In the code today |
+|---|---|---|
+| **Depth** | contiguous layer ranges ("slices") | `plan_layer_slices`, `cube_advance` (RCR-1, implemented) |
+| **Time** | session slots, the "virtual models" running at once | `CubeScheduler` (RCR-2 part 1, implemented and benchmarked); serving runs sessions through the batched serving mailbox of RCR-4 |
+| **Width** | sub-slices of heads or feed-forward blocks inside a layer | research (RCR-9); the depth-wise draft of RCR-8 is built |
+
+In the scene, a lit cell is a (slice, slot) pair whose session runs on this tick; the three cells stacked in it
+are the width sub-slices, all lit because the full layer runs.
+
+## The two scheduling modes
+
+| | Mode A: `Ring` | Mode B: `WorkStealing` |
+|---|---|---|
+| Admission | only at a cycle boundary, when `tick mod slices = 0` | on any tick with a free slot |
+| A slot freed mid-cycle | stays empty until the next boundary | goes to the next waiting session next tick |
+| Good for | predictable latency, fixed cohorts | throughput with uneven prompts and tool pauses |
+| Typical picture | sessions move in lock-step: one big tile per tick | a pipeline: different sessions at different slices |
+
+Run both modes with the default settings and compare the panel: with these arrivals Ring finishes in more ticks but
+shares more weight reads (sessions travel together), WorkStealing finishes sooner but more slices run with a single
+session.
+
+## One tick, precisely
+
+`CubeScheduler::tick()` (in `crates/nexus-runtime/src/cube_sched.rs`):
+
+1. Refuse to run if a session that crossed the last slice was not reported yet (no session is dropped or run twice).
+2. Admit waiting sessions into slice 0, while `live < max_sessions` (Ring: only on a boundary).
+3. Group live sessions by slice, in admission order; at most `max_per_slice` run in one tile, the rest wait.
+4. Move every running session one slice forward; sessions on the last slice become *awaiting report*.
+
+Then the caller runs each `SliceWork { slice, sessions, completes }` with `cube_advance` and calls
+`report(id, Continue | Yield | Finished)` for the sessions that completed. `Yield` frees the slot (a tool call);
+`resume(id)` queues the session again.
+
+The panel's counters come straight from `CubeStats`:
+
+$$
+\text{shared reads} = \underbrace{\sum_{\text{ticks}} \sum_{\text{tiles}} |\text{tile}|}_{\text{session\_steps}} \;-\; \underbrace{\#\text{tiles}}_{\text{slice\_runs}}
+$$
+
+```gen struct name=CubeConfig crate=nexus-runtime
+```
+
+```gen enum name=CubeMode
+```
+
+```gen consts names=CUBE_MAX_SESSIONS file=crates/nexus-runtime/src/cube_sched.rs
+```
+
+:::honest Status and expectations
+- The scheduler is a pure, deterministic state machine with unit tests. Its benchmark (RCR-2, section 3a of the plan)
+  found **no speed gain on a single CPU socket**, so it was not wired into serving behind `NEXUS_CUBE_SLICES`; the
+  serving side of the cube became the batched session mailbox of RCR-4 (mid-prompt injection), which is done.
+- On one CPU, slicing does not create compute. The win is reading each weight once for many sessions, which the
+  engine's continuous batching already does for plain Llama-style layers; the cube makes that work across
+  architectures (RCR-3), adds mid-prompt injection (RCR-4), per-session adapters (RCR-5), checkpoints with
+  rollback and fork (RCR-6), and is the base for models larger than RAM (RCR-7, planned), where one disk read of a
+  slice would serve every waiting session.
+- Cube folding (RCR-8), self-speculative decoding that drafts from an early exit after slice $k$ and verifies with the
+  full depth, is built and lossless on real models (`NEXUS_SPECULATIVE=early-exit`), but **slower than plain
+  decoding on CPU so far**, so it is off by default.
+- Claims in the specification such as "2.0x to 2.8x" self-speculative speed-ups come from the literature, not from
+  this code. Each task closes only with a measured number archived in `HistoryTest/`.
+:::
+
+## Cube folding: drafting from the cube's own depth (RCR-8)
+
+A draft token comes from the LM head applied to the residual after slice $k$ (an early exit); the full depth then
+checks the drafted tokens in one batched pass and keeps the longest prefix that matches its own greedy choice, so
+the output is identical to plain decoding. With acceptance rate $\alpha$ per drafted token and $\gamma$ drafts per
+round, the expected tokens per verification pass are
+
+$$
+\mathbb{E}[\text{tokens}] = \frac{1 - \alpha^{\gamma + 1}}{1 - \alpha},
+$$
+
+and the round costs about $\gamma \cdot \tfrac{k}{L}$ of a full step for the drafts plus one batched verification.
+It only pays when that verification is much cheaper per token than separate steps, which on CPU it has not been yet.
+
+## Checkpoints, rollback and fork (RCR-6)
+
+`GenSession::checkpoint` records a session's position; `rollback` truncates its KV pages (and SSM state snapshots)
+back to it, undoing an injection or a drafted branch; `fork` starts a second session that shares the first one's KV
+pages copy-on-write. The session API is done; undo over HTTP and in batched serving is still open.
+
+## Related scenes
+
+```gen lab-list group=New execution methods
+```

@@ -42,7 +42,7 @@ flowchart LR
   I -->|file| F[format_of allow-list or Ollama GGUF blob]
   W --> N[Ollama manifest names, shard collapse]
   F --> N
-  N -->|drop event or models.pick answer| P[ModelIntake.tsx: accept() per page]
+  N -->|drop event or models.pick answer| P["ModelIntake.tsx: accept() per page"]
   P --> Q[Convert queue / Merge / Fuse inputs]
   Q -->|modelsConvert / modelsFuse, native confirmation| RT[nexus-runtime jobs: re-validate paths, digest inputs]
 ```

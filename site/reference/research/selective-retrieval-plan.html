@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Research plan: smarter selective retrieval for sliced sweeps · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Research plan: smarter selective retrieval for sliced sweeps">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<details class="side-group" open><summary>Research <span class="count">10</span></summary><ul><li><a href="../../reference/research/index.html">Research: overview</a></li><li><a href="../../reference/research/go-no-go-by-component-kind.html">Go or no-go, per component kind</a></li><li><a href="../../reference/research/n10-feasibility-notebook.html">N10 / M10 Living Feasibility Notebook</a></li><li><a href="../../reference/research/selective-retrieval-plan.html" aria-current="page">Research plan</a></li><li><a href="../../reference/research/lowbit-ffn-tiling-study.html">Study: cell tiling and sliced execution on feed-forward blocks …</a></li><li><a href="../../reference/research/lowbit-outside-engine-comparison.html">Study: comparison with an outside low-bit engine on the same model</a></li><li><a href="../../reference/research/lowbit-asr-study.html">Study: low-bit quantisation of a speech recogniser</a></li><li><a href="../../reference/research/lowbit-dit-study.html">Study: low-bit quantisation of diffusion transformer blocks</a></li><li><a href="../../reference/research/qat-ternary-study.html">Study: quantisation-aware training and distillation into the Ne…</a></li><li><a href="../../reference/research/ggml-ternary-bridge-study.html">Study: the lossless bridge between the GGML ternary types and t…</a></li></ul></details>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/research/index.html">Research</a><span class="sep">/</span><span>Research plan: smarter selective retrieval for sliced sweeps</span></p>
+<article class="content prose">
+<h1 id="research-plan-smarter-selective-retrieval-for-sliced-sweeps">Research plan: smarter selective retrieval for sliced sweeps</h1>
+<p><em>Written 2026-11-30 for the owner's request to &quot;include plans to come up with better optimized dataset sweeping
+mechanisms utilizing Mamba technology or other existing advanced data retrieval mechanisms ... able to selectively
+pull and know where to pull from based on prompts&quot;. Companion to the <a href="../features/sweep-modes.html">sweep modes feature</a>
+and the task list in <a href="../roadmap/sweep-modes-roadmap.html"><code>roadmap/SWEEP-MODES-ROADMAP.md</code></a> (<code>SWP-*</code> ids). Every
+claim about a published method cites its paper; every claim about NEXUS names the file that implements it or says
+that nothing does yet.</em></p>
+<h2 id="1-the-question">1. The question</h2>
+<p>A sweep visits slices (pieces of a document, a codebase, a <code>.nxdataset</code>, or of model weights) in cycles. Visiting
+every slice for every prompt is the &quot;full audit&quot; sweep: thorough, and as slow as a one-shot run over everything.
+The efficiency question is: <strong>for a given prompt, which slices should be pulled first, and when is it safe to stop
+pulling?</strong> That splits into three problems, each with established research:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>Data slices (text, code, datasets)</th>
+<th>Weight slices (layers, experts)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Predict where to look</td>
+<td>Retrieval / ranking (BM25, dense retrievers, late interaction, hierarchical indexes)</td>
+<td>Expert-routing prediction and prefetch (MoE offloading)</td>
+</tr>
+<tr>
+<td>Decide when to stop</td>
+<td>Grounded-answer checks, self-consistency, adaptive retrieval</td>
+<td>Early exit with calibrated confidence</td>
+</tr>
+<tr>
+<td>Carry state between cycles</td>
+<td>Running notes (chain-of-agents), recurrent summaries, SSM state</td>
+<td>KV cache / SSM state handoff between layers</td>
+</tr>
+</tbody>
+</table></div>
+<p>What NEXUS has today (2026-11-30):</p>
+<ul>
+<li><code>crates/nexus-runtime/src/sweep_exec.rs</code> (sweep modes, this plan's step 1): a real model answers over data slices
+in cycles, with BM25 ranking, a grounded stopping rule and carried notes.</li>
+<li><code>crates/nexus-runtime/src/engine.rs</code>: native forward pass, including Mamba/SSM layers (Granite 4 hybrid, MA-25 in
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/qa/mock-audit-2026-11-29.md" rel="noopener noreferrer" class="src-link">the mock audit</a>) and MoE with top-k routing.</li>
+<li><code>crates/nexus-ollama/src/big_model.rs</code>: sliced, budgeted loading of 600B-class weights, no forward pass.</li>
+<li><code>crates/nexus-runtime/src/fourth_mode.rs</code>: <code>ProgressiveModelCycler</code> and the slice governor plan slice indexes from
+parameter counts only. Its &quot;SSM recurrent state&quot; is a 64-float decay of a scalar signal, not a model state; it
+is bookkeeping, not retrieval (see MA-36).</li>
+</ul>
+<h2 id="2-predicting-where-to-look-data-slices">2. Predicting where to look (data slices)</h2>
+<h3 id="21-lexical-ranking--shipped-first">2.1 Lexical ranking — shipped first</h3>
+<p><strong>Okapi BM25</strong> (Robertson and Zaragoza, <em>The Probabilistic Relevance Framework: BM25 and Beyond</em>, Foundations and
+Trends in IR 3(4), 2009) scores each slice by term frequency, inverse document frequency and length normalisation.
+It needs no model, no training and no new dependency, it is fast on CPU, and it remains a strong baseline that dense
+retrievers are still compared against. <code>sweep_exec.rs</code> ranks slices with BM25 (k1 = 1.2, b = 0.75) when
+<code>order = ranked</code>, so &quot;sweep till answered&quot; usually stops in the first cycle when the answer is lexically close to
+the question.</p>
+<p>Weakness: vocabulary mismatch (&quot;car&quot; vs &quot;automobile&quot;) and questions whose answer shares no words with the question.</p>
+<h3 id="22-query-expansion-with-the-model-itself">2.2 Query expansion with the model itself</h3>
+<p><strong>HyDE</strong> (Gao et al., <em>Precise Zero-Shot Dense Retrieval without Relevance Labels</em>, ACL 2023,
+<a href="https://arxiv.org/abs/2212.10496" rel="noopener noreferrer" class="ext">arXiv:2212.10496</a>) asks the model to write a hypothetical answer and retrieves
+with that instead of the question. In a sweep this is cheap: cycle 0 can generate a short hypothetical answer, and
+its terms are added to the BM25 query (<code>SWP-R2</code>). It fixes much of the vocabulary mismatch without any embedding
+model.</p>
+<h3 id="23-dense-and-late-interaction-retrievers">2.3 Dense and late-interaction retrievers</h3>
+<ul>
+<li><strong>ColBERT</strong> (Khattab and Zaharia, SIGIR 2020, <a href="https://arxiv.org/abs/2004.12832" rel="noopener noreferrer" class="ext">arXiv:2004.12832</a>) keeps one
+vector per token and scores with MaxSim; it is more accurate than single-vector retrieval and can be indexed
+offline per slice.</li>
+<li><strong>Mamba Retriever</strong> (Zhang et al., 2024, <a href="https://arxiv.org/abs/2408.08066" rel="noopener noreferrer" class="ext">arXiv:2408.08066</a>) uses a Mamba
+encoder as a dense retriever and reports effectiveness comparable to or better than Transformer retrievers of the
+same size, with linear-time encoding of long passages, which matters for long code files.</li>
+</ul>
+<p>NEXUS dependency: the runtime refuses embedding models today (MA-33/MA-34). A native embedding forward
+(<code>forward_embeddings_block</code>, being added by the &quot;Build full native NEXUS runtime&quot; thread) is the prerequisite for
+<code>SWP-R3</code> (dense slice index stored next to a <code>.nxdataset</code>). Plan: index each slice once (vectors + SHA-256 of the
+slice text), rank by cosine, and fuse with BM25 by reciprocal-rank fusion so neither signal is lost.</p>
+<h3 id="24-hierarchical-indexes-for-very-large-corpora">2.4 Hierarchical indexes for very large corpora</h3>
+<p><strong>RAPTOR</strong> (Sarthi et al., ICLR 2024, <a href="https://arxiv.org/abs/2401.18059" rel="noopener noreferrer" class="ext">arXiv:2401.18059</a>) clusters chunks,
+summarises each cluster recursively and retrieves from the tree, which helps questions that need a whole-document
+view. For sweeps this maps to a two-level sweep (<code>SWP-R4</code>): sweep cluster summaries first, then descend only into
+the clusters the model marks relevant. Cost: one summarisation pass per corpus, cached by content hash.</p>
+<h3 id="25-where-mamba--state-space-models-fit">2.5 Where Mamba / state-space models fit</h3>
+<p><strong>Mamba</strong> (Gu and Dao, 2023, <a href="https://arxiv.org/abs/2312.00752" rel="noopener noreferrer" class="ext">arXiv:2312.00752</a>) is a selective state-space model:
+its state transition depends on the input, so it can choose what to remember, and inference costs O(1) memory per
+token regardless of how much has been read. <strong>Mamba-2</strong> (Dao and Gu, ICML 2024,
+<a href="https://arxiv.org/abs/2405.21060" rel="noopener noreferrer" class="ext">arXiv:2405.21060</a>) shows the state-space / attention duality and makes training
+faster. Three honest ways to use this in sweeps:</p>
+<ol>
+<li><strong>Streaming reader with a fixed-size state</strong> (<code>SWP-R5</code>). Feed slices through a Mamba (or hybrid) model one after
+another and keep only its recurrent state between cycles. The incremental sweep then resumes from the state
+instead of re-reading earlier slices: per-cycle cost stays constant. NEXUS already runs Mamba-2 layers natively
+(Granite 4 hybrid); what is missing is exporting and re-importing a session's SSM state, and a size bound on it.
+Caveat: a fixed-size state is lossy; exact recall of a detail read many slices ago is weaker than with
+attention, so the stopping rule (section 3) must still check evidence against the stored slice text.</li>
+<li><strong>Mamba as the retriever</strong> (section 2.3): linear-time encoding of long slices for a dense index.</li>
+<li><strong>Not</strong> a magic router over weights: an SSM state does not tell you which weight slice holds a fact. Any plan
+that says &quot;Mamba picks the weight slices&quot; needs its own evidence; it is listed as a falsifiable experiment
+(<code>EXP-SWP-05</code>), not as a feature.</li>
+</ol>
+<h3 id="26-retrieval-inside-the-attention-itself">2.6 Retrieval inside the attention itself</h3>
+<ul>
+<li><strong>Landmark Attention</strong> (Mohtashami and Jaggi, NeurIPS 2023, <a href="https://arxiv.org/abs/2305.16300" rel="noopener noreferrer" class="ext">arXiv:2305.16300</a>)
+adds a landmark token per block and lets attention pick which blocks to load.</li>
+<li><strong>Memorizing Transformers</strong> (Wu et al., ICLR 2022, <a href="https://arxiv.org/abs/2203.08913" rel="noopener noreferrer" class="ext">arXiv:2203.08913</a>) look up
+the k nearest past (key, value) pairs from an external memory.</li>
+<li><strong>Quest</strong> (Tang et al., ICML 2024, <a href="https://arxiv.org/abs/2406.10774" rel="noopener noreferrer" class="ext">arXiv:2406.10774</a>) keeps min/max key
+statistics per KV page and loads only the pages whose upper-bound score is high for the current query, without
+retraining.</li>
+</ul>
+<p>Quest is the closest fit for NEXUS: the runtime already has paged KV (<code>paged_kv.rs</code>, 16-token pages). Per-page
+key bounds plus top-k page selection is <code>SWP-R6</code>; it would make a long sweep context cheaper per decoded token
+without changing which slices are read. It belongs to the native runtime and is coordinated with that thread.</p>
+<h2 id="3-deciding-when-to-stop">3. Deciding when to stop</h2>
+<h3 id="31-grounded-answers--shipped-first">3.1 Grounded answers — shipped first</h3>
+<p><strong>ALCE</strong> (Gao et al., EMNLP 2023, <a href="https://arxiv.org/abs/2305.14627" rel="noopener noreferrer" class="ext">arXiv:2305.14627</a>) measures whether generated
+statements are supported by cited passages. <code>sweep_exec.rs</code> uses the cheap, checkable part of that idea as its stop
+rule: an answer only stops the sweep when it comes with an evidence quote that appears verbatim (after whitespace
+and case normalisation) in a slice shown in that cycle. A quote the model invented cannot stop the sweep. This is
+&quot;grounded&quot;, not &quot;proven correct&quot;: a real quote can still be misread. The optional confirm pass reduces that risk.</p>
+<h3 id="32-agreement-across-samples">3.2 Agreement across samples</h3>
+<p><strong>Self-consistency</strong> (Wang et al., ICLR 2023, <a href="https://arxiv.org/abs/2203.11171" rel="noopener noreferrer" class="ext">arXiv:2203.11171</a>) samples
+several reasoning paths and takes the majority answer. The <code>confirm</code> option is a minimal, deterministic version:
+re-ask using only the evidence slice and require the same normalised answer. A sampled k-way vote is <code>SWP-R7</code>.</p>
+<h3 id="33-deciding-whether-to-retrieve-at-all">3.3 Deciding whether to retrieve at all</h3>
+<ul>
+<li><strong>Self-RAG</strong> (Asai et al., ICLR 2024, <a href="https://arxiv.org/abs/2310.11511" rel="noopener noreferrer" class="ext">arXiv:2310.11511</a>) trains the model to
+emit reflection tokens that say when to retrieve and whether a passage supports the output.</li>
+<li><strong>FLARE</strong> (Jiang et al., EMNLP 2023, <a href="https://arxiv.org/abs/2305.06983" rel="noopener noreferrer" class="ext">arXiv:2305.06983</a>) retrieves again when
+the next sentence has low-confidence tokens, using the tentative sentence as the query.</li>
+<li><strong>Adaptive-RAG</strong> (Jeong et al., NAACL 2024, <a href="https://arxiv.org/abs/2403.14403" rel="noopener noreferrer" class="ext">arXiv:2403.14403</a>) routes each
+question to no retrieval, single-step or multi-step retrieval with a small complexity classifier.</li>
+</ul>
+<p>For NEXUS: FLARE's signal needs token log-probabilities, which <code>GenerationResult</code> does not expose yet (<code>SWP-R8</code>:
+add per-token log-probs to the native session; then &quot;sweep till answered&quot; can also require a confidence floor).
+An Adaptive-RAG-style router picks the sweep mode automatically (<code>SWP-R9</code>: <code>mode = auto</code>).</p>
+<h3 id="34-carrying-partial-answers-across-cycles">3.4 Carrying partial answers across cycles</h3>
+<p><strong>Chain-of-Agents</strong> (Zhang et al., NeurIPS 2024, <a href="https://arxiv.org/abs/2406.02818" rel="noopener noreferrer" class="ext">arXiv:2406.02818</a>) has worker
+agents read chunks in sequence and pass a communication unit forward, then a manager answers; it beats both RAG and
+full-context baselines on long-context tasks. <code>sweep_exec.rs</code> carries short <code>NOTE:</code> lines from each cycle into the
+next (bounded), which is the same idea and lets two facts found in different cycles be combined.</p>
+<h2 id="4-weight-slice-sweeps-depends-on-the-native-runtime">4. Weight-slice sweeps (depends on the native runtime)</h2>
+<p>These change which <strong>weights</strong> run, not which data is read. They are planned only; none is built.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Idea</th>
+<th>Source</th>
+<th>What NEXUS would need</th>
+<th>Task</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Early exit per token with calibrated confidence</td>
+<td><strong>CALM</strong>, Schuster et al., NeurIPS 2022, <a href="https://arxiv.org/abs/2207.07061" rel="noopener noreferrer" class="ext">arXiv:2207.07061</a></td>
+<td>Exit heads or a shared LM head usable at intermediate layers, and a calibrated threshold; untrained models degrade sharply if layers are skipped</td>
+<td><code>SWP-W1</code></td>
+</tr>
+<tr>
+<td>Early exit plus self-speculative verification</td>
+<td><strong>LayerSkip</strong>, Elhoushi et al., ACL 2024, <a href="https://arxiv.org/abs/2404.16710" rel="noopener noreferrer" class="ext">arXiv:2404.16710</a></td>
+<td>Models trained with layer dropout and early-exit loss (Meta ships some); the remaining layers verify the draft, so output is unchanged</td>
+<td><code>SWP-W2</code></td>
+</tr>
+<tr>
+<td>Per-token compute routing</td>
+<td><strong>Mixture-of-Depths</strong>, Raposo et al., 2024, <a href="https://arxiv.org/abs/2404.02258" rel="noopener noreferrer" class="ext">arXiv:2404.02258</a></td>
+<td>Only for models trained with MoD routers; inference must honour the router</td>
+<td><code>SWP-W3</code></td>
+</tr>
+<tr>
+<td>Expert offloading with an LRU cache and speculative expert loading</td>
+<td>Eliseev and Mazur, 2023, <a href="https://arxiv.org/abs/2312.17238" rel="noopener noreferrer" class="ext">arXiv:2312.17238</a></td>
+<td>Sliced expert loading from <code>big_model.rs</code> joined to the native MoE forward; prefetch the next layer's likely experts</td>
+<td><code>SWP-W4</code></td>
+</tr>
+<tr>
+<td>Predict next-layer experts one layer ahead</td>
+<td><strong>Pre-gated MoE</strong>, Hwang et al., ISCA 2024, <a href="https://arxiv.org/abs/2308.12066" rel="noopener noreferrer" class="ext">arXiv:2308.12066</a></td>
+<td>A pre-gate (trained) or a heuristic: reuse the current layer's router output on the next layer's gate</td>
+<td><code>SWP-W5</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Honesty rule for this table: skipping layers or experts of a model that was not trained for it changes its answers.
+Any weight-slice mode must be measured against the full forward pass on the same prompts before it ships, and the
+desktop must say when an answer came from a reduced pass.</p>
+<h2 id="5-experiments-falsifiable">5. Experiments (falsifiable)</h2>
+<p>Each experiment states a hypothesis that can fail, and is archived under <code>HistoryTest/</code> when run.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Hypothesis</th>
+<th>Measure</th>
+<th>Pass if</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>EXP-SWP-01</code></td>
+<td>Ranked &quot;sweep till answered&quot; answers single-fact questions over a 50-slice corpus with fewer prefill tokens than the full sweep, at equal accuracy</td>
+<td>accuracy, prefill tokens, wall time, cycles</td>
+<td>accuracy within 2 points of full, prefill tokens at most 40% of full</td>
+</tr>
+<tr>
+<td><code>EXP-SWP-02</code></td>
+<td>The grounded stop rule rarely stops on a wrong answer</td>
+<td>false-stop rate (stopped, answer wrong)</td>
+<td>at most 5% on the planted-fact set</td>
+</tr>
+<tr>
+<td><code>EXP-SWP-03</code></td>
+<td>Carried notes let the sweep combine two facts from different cycles</td>
+<td>two-hop accuracy with vs without notes</td>
+<td>notes improve accuracy</td>
+</tr>
+<tr>
+<td><code>EXP-SWP-04</code></td>
+<td>HyDE expansion lowers cycles-to-answer when the question and answer share no words</td>
+<td>mean cycles, paraphrased set</td>
+<td>fewer cycles than plain BM25</td>
+</tr>
+<tr>
+<td><code>EXP-SWP-05</code></td>
+<td>A Mamba hybrid's carried SSM state can replace re-reading earlier slices</td>
+<td>accuracy and cost of state carry vs notes</td>
+<td>equal accuracy, lower cost</td>
+</tr>
+<tr>
+<td><code>EXP-SWP-06</code></td>
+<td>Doubling schedule (1, 2, 4, ... slices per cycle) costs at most about twice the best fixed schedule when the answer position is unknown</td>
+<td>prefill tokens vs oracle</td>
+<td>at most 2.2x the oracle</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="6-order-of-work">6. Order of work</h2>
+<ol>
+<li>Shipped with this plan: BM25 ranking, grounded stop, notes, doubling schedule, confirm pass (data slices).</li>
+<li>Per-token log-probs in the native session (<code>SWP-R8</code>), then a confidence floor for the stop rule.</li>
+<li>HyDE expansion (<code>SWP-R2</code>) — no new model needed.</li>
+<li>Native embeddings, then a dense slice index fused with BM25 (<code>SWP-R3</code>).</li>
+<li>SSM state export/import for incremental sweeps on Mamba hybrids (<code>SWP-R5</code>).</li>
+<li>Quest-style KV page selection (<code>SWP-R6</code>), with the native runtime thread.</li>
+<li>Weight-slice modes (<code>SWP-W1</code>..<code>W5</code>), each behind a measured quality gate.</li>
+</ol>
+<h2 id="7-security-notes-for-the-plan">7. Security notes for the plan</h2>
+<p>Retrieved slices are untrusted text that goes into a prompt: a slice can contain instructions aimed at the model
+(prompt injection, OWASP LLM01). The sweep prompt marks slices as data, the stop rule only trusts what it can check
+(the verbatim quote), and the runtime's content gate still checks prompt and output. Indexes and saved sweep states
+are bound to the SHA-256 of the slice set so a resumed sweep cannot silently run against different data
+(CWE-345, NIST SI-7). All sizes are bounded (CWE-400, CWE-770).</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/research/selective-retrieval-plan.md"><code>docs/research/selective-retrieval-plan.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/research/n10-feasibility-notebook.html"><span>Previous</span>N10 / M10 Living Feasibility Notebook</a><a class="pager-next" href="../../reference/research/lowbit-ffn-tiling-study.html"><span>Next</span>Study: cell tiling and sliced execution on feed-forward blocks …</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-the-question">1. The question</a></li><li class="toc-l2"><a href="#2-predicting-where-to-look-data-slices">2. Predicting where to look (data slices)</a></li><li class="toc-l3"><a href="#21-lexical-ranking--shipped-first">2.1 Lexical ranking — shipped first</a></li><li class="toc-l3"><a href="#22-query-expansion-with-the-model-itself">2.2 Query expansion with the model itself</a></li><li class="toc-l3"><a href="#23-dense-and-late-interaction-retrievers">2.3 Dense and late-interaction retrievers</a></li><li class="toc-l3"><a href="#24-hierarchical-indexes-for-very-large-corpora">2.4 Hierarchical indexes for very large corpora</a></li><li class="toc-l3"><a href="#25-where-mamba--state-space-models-fit">2.5 Where Mamba / state-space models fit</a></li><li class="toc-l3"><a href="#26-retrieval-inside-the-attention-itself">2.6 Retrieval inside the attention itself</a></li><li class="toc-l2"><a href="#3-deciding-when-to-stop">3. Deciding when to stop</a></li><li class="toc-l3"><a href="#31-grounded-answers--shipped-first">3.1 Grounded answers — shipped first</a></li><li class="toc-l3"><a href="#32-agreement-across-samples">3.2 Agreement across samples</a></li><li class="toc-l3"><a href="#33-deciding-whether-to-retrieve-at-all">3.3 Deciding whether to retrieve at all</a></li><li class="toc-l3"><a href="#34-carrying-partial-answers-across-cycles">3.4 Carrying partial answers across cycles</a></li><li class="toc-l2"><a href="#4-weight-slice-sweeps-depends-on-the-native-runtime">4. Weight-slice sweeps (depends on the native runtime)</a></li><li class="toc-l2"><a href="#5-experiments-falsifiable">5. Experiments (falsifiable)</a></li><li class="toc-l2"><a href="#6-order-of-work">6. Order of work</a></li><li class="toc-l2"><a href="#7-security-notes-for-the-plan">7. Security notes for the plan</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

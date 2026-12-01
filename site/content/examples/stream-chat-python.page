@@ -1,0 +1,52 @@
+---
+title: "Python: stream a chat answer"
+description: "A standard-library-only Python script that streams /v1/chat/completions, with loopback-only address checks and terminal-safe output."
+group: Scripts
+order: 10
+---
+# Python: stream a chat answer
+
+One file, no packages to install: `urllib` from the standard library streams an answer from the runtime and prints it
+as it arrives.
+
+```sh
+python3 site/examples/scripts/stream_chat.py "Write a haiku about local AI."
+python3 site/examples/scripts/stream_chat.py --model qwen2.5-0.5b-instruct-q8_0 --max-tokens 200 "Explain KV caches simply."
+```
+
+## What happened when we ran it
+
+```text
+$ python3 stream_chat.py --model qwen2.5-0.5b-instruct-q4_k_m --max-tokens 60 "Write a haiku about local AI."
+In the heart of the city,
+Local AI whispers to the heart,
+AI in the heart of the city.
+
+[qwen2.5-0.5b-instruct-q4_k_m] first text after 3.22 s, 2 events, 3.22 s total
+
+$ python3 stream_chat.py --base http://example.com x
+stream_chat.py: use http://127.0.0.1:<port> or http://localhost:<port>      (exit code 2)
+```
+
+(Not a great haiku: it is a 0.5B model. The output is exactly what it wrote.)
+
+## Options
+
+| Option | Type | Default | Allowed | Meaning |
+|---|---|---|---|---|
+| `question` | text | (required) | up to 4000 characters are sent | What to ask |
+| `--base` | URL | `http://127.0.0.1:11436` | `http://127.0.0.1:<port>` or `http://localhost:<port>` only | Runtime address |
+| `--model` | name | first model of `GET /v1/models` | any listed model | Model to use |
+| `--max-tokens` | integer | 128 | 1 to 4096 | Most new tokens |
+
+Exit codes: `0` answered, `1` refused or unreachable, `2` bad argument.
+
+:::secure Security
+- The address is parsed and must be plain `http` to a loopback host with no path, query or user info (CWE-918).
+- Model output is untrusted. Control characters other than newline and tab are removed before printing, so an
+  answer cannot send terminal escape sequences that rewrite your screen (CWE-150).
+- Every socket read has a timeout (CWE-400).
+:::
+
+```gen source path=site/examples/scripts/stream_chat.py lang=python
+```

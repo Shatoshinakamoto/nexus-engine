@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b22e3c11861dcb4fb790acfef9751cf32a3deedbe597cdb215d8a7f93d8bd814",
+   "size": 1696
+  },
+  "command.txt": {
+   "sha256": "3eda9ce2e1226f74a54e32325a9a5bf902cc38245979d155b388a7b912d0ef67",
+   "size": 95
+  },
+  "environment.md": {
+   "sha256": "d0e3313c95f06b1a92a0d3493b3a28d83e67bbd031abf9f40a6fdd248659e2b3",
+   "size": 194
+  },
+  "logs/output.log": {
+   "sha256": "17063379cf0f97d157d47814e78f91c15c24552909260dd72d45e0873838543e",
+   "size": 1210
+  },
+  "results/summary.txt": {
+   "sha256": "278db40176ba24c861fdddfa3dd53c8fccb5375f9effa270f5433d3797ccff30",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e8141e0e296f5b5b6c0ce14b9c4ce90af99d3a6884dde20fd2ef69dafb8d35be",
+  "run_id": "2026-12-01_154742Z_site_4dd58e5"
+ },
+ "run": {
+  "area": "site",
+  "branch_or_pr": "claude/project-thread-b7tykl",
+  "collected_utc": "",
+  "commit": "4dd58e5d20ab602905ed5b6882ffa31873ca018d",
+  "count_unit": "",
+  "date_utc": "2026-12-01T15:48:39Z",
+  "dirty": false,
+  "duration_s": 6.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_154839Z_site_4dd58e5",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Rebuild the public NEXUS website",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Example scripts (stream_chat.py, inject.sh) against a real NEXUS runtime",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

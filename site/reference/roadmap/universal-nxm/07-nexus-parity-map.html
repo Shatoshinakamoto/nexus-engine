@@ -1,0 +1,2234 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>07. Parity map: what NEXUS needs to match the field · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="07. Parity map: what NEXUS needs to match the field">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script src="../../../assets/theme.js"></script>
+</head>
+<body data-root="../../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../../learn/index.html">Learn</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Examples</a><a href="../../../lab/index.html">Visual Lab</a><a href="../../../api/index.html">API</a><a href="../../../reference/index.html" aria-current="true">Reference</a><a href="../../../roadmap/index.html">Roadmap</a><a href="../../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../../reference/specs/index.html">Specifications (8)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">14</span></summary><ul><li><a href="../../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">12</span></summary><ul><li><a href="../../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../../reference/roadmap/universal-nxm/07-nexus-parity-map.html" aria-current="page">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>07. Parity map: what NEXUS needs to match the field</span></p>
+<article class="content prose">
+<h1 id="07-parity-map-what-nexus-needs-to-match-the-field">07. Parity map: what NEXUS needs to match the field</h1>
+<p><strong>Status:</strong> plan (docs only), 2026-11-23. Nothing here is implemented, and nothing here changes the desktop apps or the runtime.</p>
+<p>Back to the <a href="readme.html">plan overview</a>. Evidence labels <strong>[R]</strong>, <strong>[L]</strong>, <strong>[K]</strong>, <strong>[P]</strong> are explained there.</p>
+<p>Page 06 records what other tools do. This page sets that against what NEXUS has today and lists, separately, what the <strong>backend</strong> needs and what the <strong>desktop app</strong> needs.</p>
+<p><strong>Ownership.</strong> The desktop apps are being rebuilt in separate work that is not yet on <code>main</code>. That work owns the desktop design. The desktop column and section 5 here are requirements handed to it, written against the shared interface and its bridge layer, not against a particular shell. Nothing on this page asks for a change to that work in progress.</p>
+<hr>
+<h2 id="1-how-to-read-the-tables">1. How to read the tables</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Seen in</strong></td>
+<td>Tools that state the feature, from page 06 <strong>[L]</strong></td>
+</tr>
+<tr>
+<td><strong>NEXUS today</strong></td>
+<td>What exists at commit <code>9143454</code> <strong>[R]</strong></td>
+</tr>
+<tr>
+<td><strong>Backend needs</strong></td>
+<td>Runtime, proxy, format or API work</td>
+</tr>
+<tr>
+<td><strong>Desktop needs</strong></td>
+<td>Interface work</td>
+</tr>
+<tr>
+<td><strong>Phase</strong></td>
+<td>Phase on page 09</td>
+</tr>
+<tr>
+<td><strong>Pri</strong></td>
+<td>P0 needed for the plan to make sense, P1 expected by users of the reference tools, P2 valuable, P3 later</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="2-where-nexus-stands-by-area">2. Where NEXUS stands, by area</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Today <strong>[R]</strong></th>
+<th>Distance to the reference tools</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A. Model library</td>
+<td>Folder scan by extension, name-based hints, conversion to <code>.nexus</code>, an analytic device tuner</td>
+<td>Medium. Tags, evidence, licences, fit labels and safe import are missing.</td>
+</tr>
+<tr>
+<td>B. Text serving</td>
+<td>OpenAI and Ollama dialect chat and completion; native runtime for <code>.nexus</code> v1</td>
+<td>Medium. Batching, draft models, more dialects and native embeddings are missing.</td>
+</tr>
+<tr>
+<td>C. Retrieval and memory</td>
+<td>Memories, artifacts, airlock ingest and query, context packer, SQLite store with full-text search</td>
+<td>Small to medium. Document ingestion, real embeddings and reranking are missing.</td>
+</tr>
+<tr>
+<td>D. Tools and agents</td>
+<td>Tool routing and execution, Model Context Protocol gateway with policy, toolkit registry, quorums, workflows route</td>
+<td>Small. This is NEXUS's strongest area.</td>
+</tr>
+<tr>
+<td>E. Vision input</td>
+<td>Images deduplicated and forwarded to an upstream server</td>
+<td>Large for native. The projector is dropped at conversion.</td>
+</tr>
+<tr>
+<td>F. Speech</td>
+<td>Nothing</td>
+<td>Large</td>
+</tr>
+<tr>
+<td>G. Image generation</td>
+<td>Nothing</td>
+<td>Large</td>
+</tr>
+<tr>
+<td>H. Video and music</td>
+<td>Nothing</td>
+<td>Large</td>
+</tr>
+<tr>
+<td>I. Workflows</td>
+<td>A swarm-graph editor for model topologies</td>
+<td>Medium. No generative node graph.</td>
+</tr>
+<tr>
+<td>J. API surface</td>
+<td>Two dialects for text</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td>K. Operations and trust</td>
+<td>Safeguards registry, loopback defaults, hardening log; no signing, no multi-user</td>
+<td>Medium</td>
+</tr>
+<tr>
+<td>L. Model production</td>
+<td>Conversion and round-to-nearest quantisation into <code>.nexus</code> v1; no training, fine-tuning, adapters or merging of real models (page 01, section 1.6)</td>
+<td>Large. The reference trainers are Python stacks; the plan wraps them (page 09, <code>UNX-P9</code>).</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="3-parity-tables">3. Parity tables</h2>
+<h3 id="a-model-library-and-management">A. Model library and management</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Feature</th>
+<th>Seen in</th>
+<th>NEXUS today</th>
+<th>Backend needs</th>
+<th>Desktop needs</th>
+<th>Phase</th>
+<th>Pri</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PAR-A1</code></td>
+<td>Recognise models by content, not extension</td>
+<td>All runners read headers</td>
+<td><strong>[R]</strong> Extension and file-name hints, with two partial exceptions: the converter probes the 4-byte GGUF magic when the extension is not recognised, and the web Studio's offline verify fallback checks a 3- or 5-byte prefix</td>
+<td>Signature sniffing and header readers (page 04)</td>
+<td>Show detected format and any mismatch</td>
+<td><code>UNX-P1</code></td>
+<td>P0</td>
+</tr>
+<tr>
+<td><code>PAR-A2</code></td>
+<td>Capability labels per model</td>
+<td>Ollama <strong>[K]</strong>, LM Studio <strong>[K]</strong>, Jan</td>
+<td>Constant strings</td>
+<td>Tag Record in inspect and list responses</td>
+<td>Badges with trust styling; an evidence drawer (&quot;why does it say this&quot;)</td>
+<td><code>UNX-P1</code></td>
+<td>P0</td>
+</tr>
+<tr>
+<td><code>PAR-A3</code></td>
+<td>Import from other tools' stores</td>
+<td>LocalAI (addresses for other stores)</td>
+<td><strong>[R]</strong> The Electron scanner lists the Ollama, Hub and LM Studio folders as roots, but it matches by extension and skips links, so Hub cache entries stored as links and Ollama blobs named by digest <strong>[K]</strong> are not found. Ollama manifests are read separately by <code>nexus-ollama</code> (commands <code>list</code> and <code>inspect</code>), not by the desktop scan</td>
+<td>Group files into models; read Hub cache and Ollama layers fully, including projectors</td>
+<td>&quot;Found on this computer&quot; view grouped by source, no copying</td>
+<td><code>UNX-P1</code></td>
+<td>P1</td>
+</tr>
+<tr>
+<td><code>PAR-A4</code></td>
+<td>Search and download from a hub</td>
+<td>LM Studio, Jan, LocalAI</td>
+<td>Catalog with a host allow-list; pull is planned</td>
+<td>Resumable, verified download into the component store</td>
+<td>Search with task filters from the taxonomy; licence shown before download</td>
+<td><code>UNX-P2</code></td>
+<td>P1</td>
+</tr>
+<tr>
+<td><code>PAR-A5</code></td>
+<td>&quot;Does it fit&quot; guidance</td>
+<td>Jan</td>
+<td>Analytic tuner with honest refusals</td>
+<td>Per-component and per-pipeline estimate from headers</td>
+<td>Three plain labels and the reason</td>
+<td><code>UNX-P1</code></td>
+<td>P1</td>
+</tr>
+<tr>
+<td><code>PAR-A6</code></td>
+<td>Choose a size or quantisation in plain words</td>
+<td>Jan</td>
+<td>Conversion policy names</td>
+<td>Map encodings to size classes</td>
+<td>Small, Balanced, Large style choice with numbers on demand</td>
+<td><code>UNX-P2</code></td>
+<td>P2</td>
+</tr>
+<tr>
+<td><code>PAR-A7</code></td>
+<td>Models as separate typed parts</td>
+<td>ComfyUI, llama.cpp</td>
+<td>One-file models only</td>
+<td>Components, roles, bindings (page 05)</td>
+<td>A composition view: parts, what fits, what is missing</td>
+<td><code>UNX-P2</code></td>
+<td>P0</td>
+</tr>
+<tr>
+<td><code>PAR-A8</code></td>
+<td>One shared copy of common parts</td>
+<td>ComfyUI (by folder convention)</td>
+<td>None</td>
+<td>Content-addressed store with deduplication</td>
+<td>Show which pipelines share a part before deleting it</td>
+<td><code>UNX-P2</code></td>
+<td>P1</td>
+</tr>
+<tr>
+<td><code>PAR-A9</code></td>
+<td>Licence shown and respected</td>
+<td>Ollama (licence layer)</td>
+<td>Licence layer is read and shown only in the <code>nexus-ollama</code> command output</td>
+<td>Licence tags and flags; most-restrictive rule for composites</td>
+<td>Licence panel; warning on restricted use</td>
+<td><code>UNX-P1</code></td>
+<td>P1</td>
+</tr>
+<tr>
+<td><code>PAR-A10</code></td>
+<td>Safe handling of unsafe formats</td>
+<td>None of the reviewed tools does this well</td>
+<td>Pickle files are listed as convertible &quot;after export&quot;</td>
+<td>Refuse in process; sandboxed conversion (page 08)</td>
+<td>Clear refusal text and a guided conversion</td>
+<td><code>UNX-P2</code></td>
+<td>P0</td>
+</tr>
+<tr>
+<td><code>PAR-A11</code></td>
+<td>Verify integrity and signatures</td>
+<td>Not stated by the reviewed tools</td>
+<td>Manifest hash for v1; root unverified for v2</td>
+<td>Verified digests, signatures (page 05)</td>
+<td>Integrity and signer shown on every model</td>
+<td><code>UNX-P2</code></td>
+<td>P0</td>
+</tr>
+<tr>
+<td><code>PAR-A12</code></td>
+<td>Convert or quantise locally</td>
+<td>Ollama (import), stable-diffusion.cpp (convert mode)</td>
+<td>GGUF and safetensors to <code>.nexus</code></td>
+<td>Keep; add lineage and fidelity report to every conversion</td>
+<td>Conversion wizard with the report shown</td>
+<td><code>UNX-P2</code></td>
+<td>P2</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="b-text-generation-serving">B. Text generation serving</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Feature</th>
+<th>Seen in</th>
+<th>NEXUS today</th>
+<th>Backend needs</th>
+<th>Desktop needs</th>
+<th>Phase</th>
+<th>Pri</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PAR-B1</code></td>
+<td>OpenAI-dialect chat</td>
+<td>LM Studio, Jan, llama.cpp, KoboldCpp, LocalAI</td>
+<td>Yes</td>
+<td>Keep</td>
+<td>Keep</td>
+<td>done</td>
+<td></td>
+</tr>
+<tr>
+<td><code>PAR-B2</code></td>
+<td>Ollama-dialect API</td>
+<td>KoboldCpp, LocalAI</td>
+<td>Yes</td>
+<td>Report derived capabilities in that dialect's vocabulary</td>
+<td>none</td>
+<td><code>UNX-P1</code></td>
+<td>P1</td>
+</tr>
+<tr>
+<td><code>PAR-B3</code></td>
+<td>Anthropic-dialect messages</td>
+<td>LM Studio, llama.cpp, LocalAI</td>
+<td>No</td>
+<td>Optional dialect adapter</td>
+<td>none</td>
+<td><code>UNX-P3</code></td>
+<td>P2</td>
+</tr>
+<tr>
+<td><code>PAR-B4</code></td>
+<td>Responses-style API</td>
+<td>LM Studio, llama.cpp, LocalAI</td>
+<td>No</td>
+<td>Optional dialect adapter</td>
+<td>none</td>
+<td><code>UNX-P3</code></td>
+<td>P3</td>
+</tr>
+<tr>
+<td><code>PAR-B5</code></td>
+<td>Native embeddings</td>
+<td>llama.cpp, LocalAI, AnythingLLM</td>
+<td>Forwarded to an upstream server</td>
+<td>Embedding backend and route</td>
+<td>Pick an embedding model per workspace</td>
+<td><code>UNX-P3</code></td>
+<td>P0</td>
+</tr>
+<tr>
+<td><code>PAR-B6</code></td>
+<td>Reranking</td>
+<td>llama.cpp, LocalAI, Open WebUI</td>
+<td>No</td>
+<td>Rerank backend and route</td>
+<td>Toggle in retrieval settings</td>
+<td><code>UNX-P3</code></td>
+<td>P1</td>
+</tr>
+<tr>
+<td><code>PAR-B7</code></td>
+<td>Schema-constrained output</td>
+<td>llama.cpp, LocalAI</td>
+<td><strong>[R]</strong> The proxy validates tool-call arguments against each tool's JSON Schema. There is no schema-constrained generation and no check of model output against a caller's schema</td>
+<td>Expose as a feature in the backend handshake</td>
+<td>Schema field in the developer view</td>
+<td><code>UNX-P3</code></td>
+<td>P2</td>
+</tr>
+<tr>
+<td><code>PAR-B8</code></td>
+<td>Parallel requests, batching</td>
+<td>llama.cpp, LM Studio</td>
+<td>Planned in roadmap phase N3</td>
+<td>As planned there</td>
+<td>Concurrency setting</td>
+<td>N3</td>
+<td>P2</td>
+</tr>
+<tr>
+<td><code>PAR-B9</code></td>
+<td>Draft-model acceleration</td>
+<td>llama.cpp, LM Studio, Jan</td>
+<td>Planned in roadmap phase N3</td>
+<td>A <code>draft-model</code> role and binding check</td>
+<td>Choose a draft model</td>
+<td>N3</td>
+<td>P3</td>
+</tr>
+<tr>
+<td><code>PAR-B10</code></td>
+<td>Adapters applied without reload</td>
+<td>llama.cpp (summary)</td>
+<td>Adapter ring is a container slot only</td>
+<td>Adapter components and a hot-apply call</td>
+<td>Adapter list per model</td>
+<td><code>UNX-P3</code></td>
+<td>P2</td>
+</tr>
+<tr>
+<td><code>PAR-B11</code></td>
+<td>Several models behind one server</td>
+<td>llama.cpp, Jan</td>
+<td><strong>[R]</strong> Several <code>.nexus</code> text models can be loaded at once (engines cached by name). An entry is dropped only when the same model is re-converted; there is no eviction, unload route or cross-model memory budget</td>
+<td>Capability router, load policy with eviction and a budget</td>
+<td>Loaded-models panel</td>
+<td><code>UNX-P3</code></td>
+<td>P1</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="c-retrieval-memory-and-documents">C. Retrieval, memory and documents</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Feature</th>
+<th>Seen in</th>
+<th>NEXUS today</th>
+<th>Backend needs</th>
+<th>Desktop needs</th>
+<th>Phase</th>
+<th>Pri</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PAR-C1</code></td>
+<td>Chat with documents and citations</td>
+<td>LM Studio, AnythingLLM, Open WebUI</td>
+<td>Airlock ingest and query, artifacts</td>
+<td>Document extraction pipeline; chunking; citations in responses</td>
+<td>Drop files into a chat; show sources</td>
+<td><code>UNX-P3</code></td>
+<td>P1</td>
+</tr>
+<tr>
+<td><code>PAR-C2</code></td>
+<td>Hybrid search with reranking</td>
+<td>Open WebUI</td>
+<td><strong>[R]</strong> Hybrid recall already exists for episodic memories in the store: FTS5 BM25 fused with cosine similarity over stored embedding BLOBs (weights 0.55 and 0.35, plus 0.10 confidence). The default embedding is a deterministic hash, not a model. No reranker, no approximate index, no document corpus</td>
+<td>Feed real embeddings from <code>PAR-B5</code> into the existing fusion and extend it to documents; add a rerank step; add an index only if a measurement shows the scan is too slow</td>
+<td>Retrieval settings</td>
+<td><code>UNX-P3</code></td>
+<td>P2</td>
+</tr>
+<tr>
+<td><code>PAR-C3</code></td>
+<td>Text recognition for scanned pages</td>
+<td>Open WebUI (several engines)</td>
+<td>No</td>
+<td>An <code>nx:ocr</code> capability through a backend</td>
+<td>Automatic on image-only documents</td>
+<td><code>UNX-P3</code> or later</td>
+<td>P3</td>
+</tr>
+<tr>
+<td><code>PAR-C4</code></td>
+<td>Memory across chats</td>
+<td>AnythingLLM, Open WebUI</td>
+<td>Memories with session scoping</td>
+<td>Keep; add embedding-based recall when <code>PAR-B5</code> exists</td>
+<td>Memory page already planned in the redesign</td>
+<td><code>UNX-P3</code></td>
+<td>P2</td>
+</tr>
+<tr>
+<td><code>PAR-C5</code></td>
+<td>Workspaces</td>
+<td>AnythingLLM</td>
+<td>Sessions</td>
+<td>Workspace as a named scope for documents, models and tools</td>
+<td>Workspace switcher</td>
+<td>later</td>
+<td>P3</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="d-tools-agents-and-automation">D. Tools, agents and automation</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Feature</th>
+<th>Seen in</th>
+<th>NEXUS today</th>
+<th>Backend needs</th>
+<th>Desktop needs</th>
+<th>Phase</th>
+<th>Pri</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PAR-D1</code></td>
+<td>Model Context Protocol servers</td>
+<td>LM Studio, Jan, KoboldCpp, LocalAI, AnythingLLM, Open WebUI</td>
+<td>Gateway with policy, schema pins, a curated registry</td>
+<td>Keep</td>
+<td>Keep</td>
+<td>done</td>
+<td></td>
+</tr>
+<tr>
+<td><code>PAR-D2</code></td>
+<td>Tool calling</td>
+<td>llama.cpp, KoboldCpp, LocalAI, LM Studio</td>
+<td>Tool routing and execution with verification</td>
+<td>Derive the <code>tools</code> feature per model</td>
+<td>Show which models can call tools</td>
+<td><code>UNX-P1</code></td>
+<td>P1</td>
+</tr>
+<tr>
+<td><code>PAR-D3</code></td>
+<td>Media tools for agents</td>
+<td>Open WebUI (image generation in chat), LM Studio (images returned by tools)</td>
+<td>No media</td>
+<td>Expose image, speech and transcription capabilities as tools once they exist</td>
+<td>Media results inline in chat</td>
+<td><code>UNX-P5</code></td>
+<td>P1</td>
+</tr>
+<tr>
+<td><code>PAR-D4</code></td>
+<td>Agent builder, scheduled tasks</td>
+<td>AnythingLLM</td>
+<td>Workflows route, quorums</td>
+<td>Out of scope for this plan; noted for the desktop roadmap</td>
+<td></td>
+<td>later</td>
+<td>P3</td>
+</tr>
+<tr>
+<td><code>PAR-D5</code></td>
+<td>Web search</td>
+<td>Jan, KoboldCpp, AnythingLLM</td>
+<td>Through toolkits in the public registry (a web search entry and a web fetch entry)</td>
+<td>none</td>
+<td></td>
+<td>done</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="e-vision-input">E. Vision input</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Feature</th>
+<th>Seen in</th>
+<th>NEXUS today</th>
+<th>Backend needs</th>
+<th>Desktop needs</th>
+<th>Phase</th>
+<th>Pri</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PAR-E1</code></td>
+<td>Images in chat, run locally</td>
+<td>llama.cpp, KoboldCpp, LocalAI</td>
+<td>Forwarded upstream only</td>
+<td>Keep the projector at import; bind it; run through a backend</td>
+<td>Attach, paste and drag images; show that the model can see</td>
+<td><code>UNX-P3</code></td>
+<td>P0</td>
+</tr>
+<tr>
+<td><code>PAR-E2</code></td>
+<td>Image description, visual questions</td>
+<td>Same</td>
+<td>No</td>
+<td>Same pipeline</td>
+<td>Same</td>
+<td><code>UNX-P3</code></td>
+<td>P1</td>
+</tr>
+<tr>
+<td><code>PAR-E3</code></td>
+<td>Audio and video as input to a language model</td>
+<td>llama.cpp, KoboldCpp</td>
+<td>No</td>
+<td>Audio encoder and video frame sampling through the same binding model</td>
+<td>Attach audio or video</td>
+<td><code>UNX-P4</code>, <code>UNX-P6</code></td>
+<td>P2</td>
+</tr>
+<tr>
+<td><code>PAR-E4</code></td>
+<td>Image embeddings, zero-shot labels</td>
+<td>Libraries</td>
+<td>No</td>
+<td>Vision-encoder backend</td>
+<td>Search images by text</td>
+<td><code>UNX-P3</code></td>
+<td>P3</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="f-speech">F. Speech</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Feature</th>
+<th>Seen in</th>
+<th>NEXUS today</th>
+<th>Backend needs</th>
+<th>Desktop needs</th>
+<th>Phase</th>
+<th>Pri</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PAR-F1</code></td>
+<td>Speech to text</td>
+<td>KoboldCpp, LocalAI, AnythingLLM, Open WebUI</td>
+<td>No</td>
+<td>Speech-recognition backend, transcription route, voice-activity detection</td>
+<td>Microphone button, file transcription, language choice</td>
+<td><code>UNX-P4</code></td>
+<td>P1</td>
+</tr>
+<tr>
+<td><code>PAR-F2</code></td>
+<td>Text to speech</td>
+<td>KoboldCpp, LocalAI, AnythingLLM, Open WebUI</td>
+<td>No</td>
+<td>Speech-synthesis backend, speech route, voice packs</td>
+<td>Read-aloud, voice picker</td>
+<td><code>UNX-P4</code></td>
+<td>P1</td>
+</tr>
+<tr>
+<td><code>PAR-F3</code></td>
+<td>Voice conversation</td>
+<td>LocalAI, Open WebUI</td>
+<td>No</td>
+<td>Cascade pipeline first; streaming and interruption</td>
+<td>Hands-free mode with clear microphone state</td>
+<td><code>UNX-P4</code>, realtime in <code>UNX-P6</code></td>
+<td>P2</td>
+</tr>
+<tr>
+<td><code>PAR-F4</code></td>
+<td>Voice cloning</td>
+<td>KoboldCpp engines, others <strong>[K]</strong></td>
+<td>No</td>
+<td>Off by default; consent record; provenance mark on output (page 08)</td>
+<td>Consent step that cannot be skipped</td>
+<td><code>UNX-P6</code></td>
+<td>P3</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="g-image-generation">G. Image generation</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Feature</th>
+<th>Seen in</th>
+<th>NEXUS today</th>
+<th>Backend needs</th>
+<th>Desktop needs</th>
+<th>Phase</th>
+<th>Pri</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PAR-G1</code></td>
+<td>Text to image</td>
+<td>ComfyUI, AUTOMATIC1111, Forge, InvokeAI, stable-diffusion.cpp, KoboldCpp, LocalAI</td>
+<td>No</td>
+<td>Image backend; job queue with progress and previews; image route</td>
+<td>A create view: prompt, size, steps, seed, sampler</td>
+<td><code>UNX-P5</code></td>
+<td>P0</td>
+</tr>
+<tr>
+<td><code>PAR-G2</code></td>
+<td>Image to image, inpainting, outpainting</td>
+<td>ComfyUI, AUTOMATIC1111</td>
+<td>No</td>
+<td>Same backend; mask input</td>
+<td>Canvas with mask brush</td>
+<td><code>UNX-P5</code></td>
+<td>P1</td>
+</tr>
+<tr>
+<td><code>PAR-G3</code></td>
+<td>Instruction editing</td>
+<td>ComfyUI, stable-diffusion.cpp, KoboldCpp, InvokeAI</td>
+<td>No</td>
+<td>Edit-model pipelines</td>
+<td>&quot;Edit this image&quot; with a text field</td>
+<td><code>UNX-P5</code></td>
+<td>P2</td>
+</tr>
+<tr>
+<td><code>PAR-G4</code></td>
+<td>Adapters, control models, upscalers</td>
+<td>ComfyUI, AUTOMATIC1111, stable-diffusion.cpp</td>
+<td>No</td>
+<td>Roles, compatibility checks, pipeline assembly</td>
+<td>Only offer parts that fit the chosen base</td>
+<td><code>UNX-P5</code></td>
+<td>P1</td>
+</tr>
+<tr>
+<td><code>PAR-G5</code></td>
+<td>Memory sharing with a loaded language model</td>
+<td>ComfyUI, LocalAI</td>
+<td>Resource governor for text</td>
+<td>Load, evict and budget across component kinds</td>
+<td>Show what is loaded and what will be unloaded</td>
+<td><code>UNX-P5</code></td>
+<td>P0</td>
+</tr>
+<tr>
+<td><code>PAR-G6</code></td>
+<td>Gallery with settings stored in the result</td>
+<td>ComfyUI, AUTOMATIC1111, InvokeAI</td>
+<td>Artifacts store</td>
+<td>Embed the generation record in the output; index outputs</td>
+<td>Gallery, &quot;reuse these settings&quot;, compare</td>
+<td><code>UNX-P5</code></td>
+<td>P1</td>
+</tr>
+<tr>
+<td><code>PAR-G7</code></td>
+<td>Batches, grids, parameter sweeps</td>
+<td>AUTOMATIC1111</td>
+<td>No</td>
+<td>Job arrays</td>
+<td>Sweep builder</td>
+<td><code>UNX-P5</code></td>
+<td>P3</td>
+</tr>
+<tr>
+<td><code>PAR-G8</code></td>
+<td>Prompt help from a language model</td>
+<td>InvokeAI</td>
+<td>Has the language model</td>
+<td>A composite that holds both makes this a pipeline</td>
+<td>&quot;Improve my prompt&quot;, &quot;describe this image&quot;</td>
+<td><code>UNX-P5</code></td>
+<td>P2</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="h-video-and-music">H. Video and music</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Feature</th>
+<th>Seen in</th>
+<th>NEXUS today</th>
+<th>Backend needs</th>
+<th>Desktop needs</th>
+<th>Phase</th>
+<th>Pri</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PAR-H1</code></td>
+<td>Text or image to video</td>
+<td>ComfyUI, Forge Neo, stable-diffusion.cpp, KoboldCpp, LocalAI</td>
+<td>No</td>
+<td>Video backend; long jobs; large-model handling</td>
+<td>Timeline preview, frame count and rate</td>
+<td><code>UNX-P6</code></td>
+<td>P2</td>
+</tr>
+<tr>
+<td><code>PAR-H2</code></td>
+<td>Music and sound generation</td>
+<td>ComfyUI, KoboldCpp</td>
+<td>No</td>
+<td>Audio generation backend</td>
+<td>Audio player with settings</td>
+<td><code>UNX-P6</code></td>
+<td>P3</td>
+</tr>
+<tr>
+<td><code>PAR-H3</code></td>
+<td>Frame interpolation, video upscaling</td>
+<td>ComfyUI</td>
+<td>No</td>
+<td>Roles and backends</td>
+<td>Post-processing steps</td>
+<td><code>UNX-P6</code></td>
+<td>P3</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="i-workflows">I. Workflows</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Feature</th>
+<th>Seen in</th>
+<th>NEXUS today</th>
+<th>Backend needs</th>
+<th>Desktop needs</th>
+<th>Phase</th>
+<th>Pri</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PAR-I1</code></td>
+<td>Pipelines as saved, shareable data</td>
+<td>ComfyUI</td>
+<td><strong>[R]</strong> A swarm-graph editor for model topologies exists in the two older desktop apps (<code>desktop/electron</code>, <code>desktop/rust</code>); no service reads its file, and the desktop redesign plan does not port it. Nothing reusable for generative pipelines</td>
+<td>Pipelines are already data in a composite (page 05); add export and import</td>
+<td>Show a pipeline as a simple graph</td>
+<td><code>UNX-P2</code></td>
+<td>P1</td>
+</tr>
+<tr>
+<td><code>PAR-I2</code></td>
+<td>Free-form node editor for generative media</td>
+<td>ComfyUI, InvokeAI</td>
+<td>No</td>
+<td>A graph executor over capabilities, without custom code nodes</td>
+<td>Node editor in the Workflows section</td>
+<td><code>UNX-P8</code></td>
+<td>P3</td>
+</tr>
+<tr>
+<td><code>PAR-I3</code></td>
+<td>Reading another tool's workflow files</td>
+<td>KoboldCpp (API dialect only)</td>
+<td>No</td>
+<td>Optional importer for a documented subset</td>
+<td>Import dialog with a compatibility report</td>
+<td><code>UNX-P8</code></td>
+<td>P3</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="j-api-surface">J. API surface</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Feature</th>
+<th>Seen in</th>
+<th>NEXUS today</th>
+<th>Backend needs</th>
+<th>Desktop needs</th>
+<th>Phase</th>
+<th>Pri</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PAR-J1</code></td>
+<td>One port, several dialects</td>
+<td>KoboldCpp, LocalAI, llama.cpp, LM Studio</td>
+<td>OpenAI and Ollama text dialects</td>
+<td>Dialect adapters over one internal capability interface</td>
+<td>The current desktop has an API playground in its advanced mode; keep it in step</td>
+<td>ongoing</td>
+<td>P1</td>
+</tr>
+<tr>
+<td><code>PAR-J2</code></td>
+<td>Asynchronous jobs with progress</td>
+<td>ComfyUI (queue)</td>
+<td>No</td>
+<td>Job submit, status, events, cancel, result</td>
+<td>Activity view shows jobs</td>
+<td><code>UNX-P5</code></td>
+<td>P0</td>
+</tr>
+<tr>
+<td><code>PAR-J3</code></td>
+<td>Keys and host rules for the local API</td>
+<td>LM Studio, Jan</td>
+<td>Loopback defaults; no keys on the native runtime</td>
+<td>Optional keys; trusted hosts when not on loopback; refuse wildcard origins</td>
+<td>Settings for keys and exposure, off by default</td>
+<td><code>UNX-P3</code></td>
+<td>P0</td>
+</tr>
+<tr>
+<td><code>PAR-J4</code></td>
+<td>Capability discovery by clients</td>
+<td>Ollama <strong>[K]</strong></td>
+<td><strong>[R]</strong> Partly: the proxy relays the upstream <code>/api/show</code> answer unchanged; the runtime has no show route; <code>/v1/nexus/format/verify</code> returns constant strings; the paths <code>/v1/nexus/capabilities/*</code> exist with a different meaning (the Fourth Mode capability catalogue)</td>
+<td>Taxonomy and model-capability endpoints under a name that does not collide with <code>/v1/nexus/capabilities/*</code>; a show route in the runtime</td>
+<td>none</td>
+<td><code>UNX-P1</code></td>
+<td>P1</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="k-operations-and-trust">K. Operations and trust</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Feature</th>
+<th>Seen in</th>
+<th>NEXUS today</th>
+<th>Backend needs</th>
+<th>Desktop needs</th>
+<th>Phase</th>
+<th>Pri</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PAR-K1</code></td>
+<td>Daemon separate from window</td>
+<td>LM Studio, llama.cpp, LocalAI</td>
+<td>Runtime and proxy are separate processes</td>
+<td>Keep; supervise helper backends</td>
+<td>Runtime section shows every process</td>
+<td>ongoing</td>
+<td>P1</td>
+</tr>
+<tr>
+<td><code>PAR-K2</code></td>
+<td>Pluggable engines</td>
+<td>LocalAI, LM Studio, Jan</td>
+<td>One native engine</td>
+<td>Backend protocol and registry (section 6)</td>
+<td>Backends page: installed, version, health, what each unlocks</td>
+<td><code>UNX-P3</code></td>
+<td>P0</td>
+</tr>
+<tr>
+<td><code>PAR-K3</code></td>
+<td>Offline switch</td>
+<td>ComfyUI, Jan</td>
+<td><strong>[R]</strong> Mostly local by design. A safeguard <code>offline_airgap_lockdown</code> and a <code>strict_airgap</code> profile exist, off by default, but no network code reads them; the desktop redesign plans its own privacy lock</td>
+<td><strong>[P]</strong> Make the existing safeguard the single switch and enforce it in the runtime, the proxy and the backend supervisor; the desktop privacy lock reads and sets the same state</td>
+<td>Visible offline indicator</td>
+<td><code>UNX-P1</code></td>
+<td>P1</td>
+</tr>
+<tr>
+<td><code>PAR-K4</code></td>
+<td>No telemetry by default</td>
+<td>(AnythingLLM is the counter-example)</td>
+<td>Crash reporting planned off by default</td>
+<td>Keep</td>
+<td>State it plainly in settings</td>
+<td>ongoing</td>
+<td>P1</td>
+</tr>
+<tr>
+<td><code>PAR-K5</code></td>
+<td>Multi-user with roles</td>
+<td>AnythingLLM, Open WebUI</td>
+<td>Session scoping, no authentication of tenants</td>
+<td>Out of scope here; needs its own design</td>
+<td></td>
+<td>later</td>
+<td>P3</td>
+</tr>
+<tr>
+<td><code>PAR-K6</code></td>
+<td>Content safeguards for generated media</td>
+<td>Not stated by most</td>
+<td>Safeguards registry for text domains</td>
+<td>Extend presets to image, voice and video (page 08)</td>
+<td>Safeguard toggles with plain explanations</td>
+<td><code>UNX-P4</code>, <code>UNX-P5</code></td>
+<td>P1</td>
+</tr>
+<tr>
+<td><code>PAR-K7</code></td>
+<td>Signed installers and signed models</td>
+<td>Not stated by most</td>
+<td>Planned (roadmap N6, next priorities)</td>
+<td>Signature verification for <code>.nxm</code></td>
+<td>Signer shown; warnings for unsigned</td>
+<td><code>UNX-P2</code>, <code>UNX-P8</code></td>
+<td>P1</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="l-model-production">L. Model production</h3>
+<p>Added on 2026-11-24 after the owner put producing models in scope (<code>UNX-RSH-08</code>). Tools are those of page 06, sections 2.8, 6.3 and 6.4.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Feature</th>
+<th>Seen in</th>
+<th>NEXUS today</th>
+<th>Backend needs</th>
+<th>Desktop needs</th>
+<th>Phase</th>
+<th>Pri</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PAR-L1</code></td>
+<td>Fine-tune language models: LoRA, QLoRA and full fine-tuning</td>
+<td>Unsloth, Axolotl, LLaMA-Factory, TRL with PEFT, MLX LM, TextGen</td>
+<td><strong>[R]</strong> None. The only gradient-based loop is a toy router on synthetic data (<code>research/shard-routing/toy_learned_router.py</code>)</td>
+<td>Production job interface and an isolated text production backend</td>
+<td>A fine-tune wizard with base, dataset, method, preset and an estimate</td>
+<td><code>UNX-P9</code></td>
+<td>P1</td>
+</tr>
+<tr>
+<td><code>PAR-L2</code></td>
+<td>Preference tuning and reinforcement learning (DPO, KTO, ORPO, GRPO)</td>
+<td>TRL, Axolotl, LLaMA-Factory, Unsloth</td>
+<td><strong>[R]</strong> The <code>.nxdataset</code> ledger holds DPO-style positive and negative rows with licence and lineage; nothing trains on it</td>
+<td>Preference-data import, ledger rows usable as a dataset with consent</td>
+<td>Dataset view shows chosen and rejected pairs and which runs used them</td>
+<td><code>UNX-P9</code></td>
+<td>P2</td>
+</tr>
+<tr>
+<td><code>PAR-L3</code></td>
+<td>Image and video adapters and fine-tunes (LoRA, LoHa, LoKr, OFT, DreamBooth, textual inversion)</td>
+<td>kohya sd-scripts, Kohya's GUI, OneTrainer, SimpleTuner, musubi-tuner, AI Toolkit, Diffusers examples</td>
+<td>None</td>
+<td>Image and video production backend; <code>.safetensors</code> output only; captions from sidecar files</td>
+<td>Training-set builder with captions; sample previews during a run</td>
+<td><code>UNX-P9</code></td>
+<td>P1</td>
+</tr>
+<tr>
+<td><code>PAR-L4</code></td>
+<td>Train or fine-tune a voice</td>
+<td>Piper (speech synthesis), Applio and RVC WebUI (voice conversion)</td>
+<td>None</td>
+<td>Piper fine-tuning in the speech production backend, with a consent record before every speech-synthesis job (<code>UNX-SR-22</code>); voice-conversion training is not in <code>UNX-P9</code> (<code>UNX-D14</code>)</td>
+<td>Consent step and a recording-quality check</td>
+<td><code>UNX-P9</code></td>
+<td>P2</td>
+</tr>
+<tr>
+<td><code>PAR-L5</code></td>
+<td>Merge models</td>
+<td>mergekit, ComfyUI merge nodes, kohya sd-scripts LoRA merging, Applio model blender</td>
+<td><strong>[R]</strong> <code>fisher_merge_cells</code> exists as a standalone helper exercised only by unit tests</td>
+<td>Merges from a recipe, with every parent in the lineage</td>
+<td>Merge editor with parents, method and weights</td>
+<td><code>UNX-P9</code></td>
+<td>P2</td>
+</tr>
+<tr>
+<td><code>PAR-L6</code></td>
+<td>Quantise and convert with calibration data</td>
+<td>llama.cpp (<code>llama-imatrix</code>, <code>llama-quantize</code>), llm-compressor, GPTQModel, MLX LM, ExLlamaV3</td>
+<td><strong>[R]</strong> <code>nexus-ollama compile</code> to <code>.nexus</code> v1 with five policies; ternary by round-to-nearest without calibration; a per-tensor fidelity report with no threshold</td>
+<td>Calibrated quantisation, one pinned llama.cpp step, a fidelity threshold</td>
+<td>&quot;Calibrate on my data&quot; beside the size choice, with the report</td>
+<td><code>UNX-P9</code>; threshold in <code>UNX-P2</code></td>
+<td>P1</td>
+</tr>
+<tr>
+<td><code>PAR-L7</code></td>
+<td>Training datasets</td>
+<td>LLaMA-Factory, Axolotl, TRL, MLX LM, SimpleTuner, kohya sd-scripts (dataset formats)</td>
+<td><strong>[R]</strong> The <code>.nxdataset</code> ledger only</td>
+<td>Canonical dataset format, importers, licence and consent per dataset</td>
+<td>Dataset library with licence, size and consent state</td>
+<td><code>UNX-P9</code></td>
+<td>P1</td>
+</tr>
+<tr>
+<td><code>PAR-L8</code></td>
+<td>A record of how a model was produced, and its evaluation</td>
+<td>mergekit (card and <code>mergekit_config.yml</code>), llm-compressor (<code>recipe.yaml</code>), llama.cpp (<code>quantize.imatrix.*</code> keys), kohya sd-scripts (<code>ss_*</code> keys)</td>
+<td><strong>[R]</strong> A fidelity report for conversions; <code>spdx_license</code> and a lineage hash on cells and dataset rows</td>
+<td>Production record in the container; evaluation against the base; outputs as new, unverified components</td>
+<td>Production record and a comparison with the base on every produced model</td>
+<td><code>UNX-P9</code></td>
+<td>P0</td>
+</tr>
+<tr>
+<td><code>PAR-L9</code></td>
+<td>Control of long production jobs</td>
+<td>Not stated as a feature by the tools reviewed</td>
+<td>Job record planned (<code>UNX-RUN-20</code>)</td>
+<td>Limits on disk, memory, GPU, time and temperature; cancel; resume from own safetensors checkpoints (<code>UNX-D18</code>)</td>
+<td>Progress, resource use and stop in the activity view</td>
+<td><code>UNX-P9</code></td>
+<td>P1</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="4-backend-requirements">4. Backend requirements</h2>
+<p>Consolidated from section 3, with the tasks on page 09 that deliver each requirement. Ids are stable: a requirement added later goes at the end, so the table is not in phase order.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Requirement</th>
+<th>From rows</th>
+<th>Phase</th>
+<th>Tasks on page 09</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>BR-01</code></td>
+<td>Signature-based format detection and bounded header readers for every wave-1 format</td>
+<td>A1</td>
+<td><code>UNX-P1</code></td>
+<td><code>UNX-DET-02</code>, <code>UNX-FMT-03</code> to <code>UNX-FMT-05</code>, <code>UNX-FMT-09</code>, <code>UNX-FMT-11</code></td>
+</tr>
+<tr>
+<td><code>BR-02</code></td>
+<td>Tag Record generation, storage and re-derivation</td>
+<td>A2, D2, J4</td>
+<td><code>UNX-P1</code></td>
+<td><code>UNX-DET-05</code>, <code>UNX-DET-07</code>, <code>UNX-DET-08</code></td>
+</tr>
+<tr>
+<td><code>BR-03</code></td>
+<td>File grouping: shards, sidecars, repositories, Ollama layers, Hub cache</td>
+<td>A3</td>
+<td><code>UNX-P1</code></td>
+<td><code>UNX-FMT-06</code> to <code>UNX-FMT-08</code></td>
+</tr>
+<tr>
+<td><code>BR-04</code></td>
+<td>Additive fields on inspect and list routes; taxonomy and explain routes</td>
+<td>A2, J4</td>
+<td><code>UNX-P1</code></td>
+<td><code>UNX-API-01</code>, <code>UNX-DET-09</code></td>
+</tr>
+<tr>
+<td><code>BR-05</code></td>
+<td>Derived capability strings in existing responses</td>
+<td>A2, B2</td>
+<td><code>UNX-P1</code></td>
+<td><code>UNX-TAX-06</code>, <code>UNX-API-02</code></td>
+</tr>
+<tr>
+<td><code>BR-06</code></td>
+<td>Resource estimate per component and pipeline</td>
+<td>A5</td>
+<td><code>UNX-P1</code></td>
+<td><code>UNX-DET-13</code></td>
+</tr>
+<tr>
+<td><code>BR-07</code></td>
+<td>Licence tags, flags and the most-restrictive rule</td>
+<td>A9</td>
+<td><code>UNX-P1</code></td>
+<td><code>UNX-SEC-09</code>, <code>UNX-CMP-06</code></td>
+</tr>
+<tr>
+<td><code>BR-08</code></td>
+<td>One loader that sniffs the magic and opens <code>.nexus</code> or <code>.nxm</code></td>
+<td>prerequisite</td>
+<td><code>UNX-P1</code></td>
+<td><code>UNX-FMT-02</code></td>
+</tr>
+<tr>
+<td><code>BR-09</code></td>
+<td>Composite reader and writer for the chosen container option, streaming, with verified digests</td>
+<td>A7, A11</td>
+<td><code>UNX-P2</code></td>
+<td><code>UNX-CON-01</code> to <code>UNX-CON-05</code></td>
+</tr>
+<tr>
+<td><code>BR-10</code></td>
+<td>Content-addressed component store with deduplication and garbage collection</td>
+<td>A8</td>
+<td><code>UNX-P2</code></td>
+<td><code>UNX-CMP-01</code></td>
+</tr>
+<tr>
+<td><code>BR-11</code></td>
+<td>Compose, add, remove, replace, verify, roll back, compact, unpack operations</td>
+<td>A7, I1</td>
+<td><code>UNX-P2</code></td>
+<td><code>UNX-CMP-02</code>, <code>UNX-CMP-08</code>, <code>UNX-CON-07</code></td>
+</tr>
+<tr>
+<td><code>BR-12</code></td>
+<td>Signature creation and verification</td>
+<td>A11, K7</td>
+<td><code>UNX-P2</code></td>
+<td><code>UNX-SEC-04</code>, <code>UNX-SEC-05</code></td>
+</tr>
+<tr>
+<td><code>BR-13</code></td>
+<td>Sandboxed converter for unsafe formats</td>
+<td>A10</td>
+<td><code>UNX-P2</code></td>
+<td><code>UNX-SEC-03</code></td>
+</tr>
+<tr>
+<td><code>BR-14</code></td>
+<td>Verified, resumable downloads</td>
+<td>A4</td>
+<td><code>UNX-P2</code></td>
+<td><code>UNX-CMP-07</code></td>
+</tr>
+<tr>
+<td><code>BR-15</code></td>
+<td>Backend protocol, supervisor, registry and isolation profiles</td>
+<td>K1, K2</td>
+<td><code>UNX-P3</code></td>
+<td><code>UNX-RUN-01</code> to <code>UNX-RUN-03</code></td>
+</tr>
+<tr>
+<td><code>BR-16</code></td>
+<td>Capability router and load policy across component kinds</td>
+<td>B11, G5</td>
+<td><code>UNX-P3</code></td>
+<td><code>UNX-RUN-04</code></td>
+</tr>
+<tr>
+<td><code>BR-17</code></td>
+<td>Embedding and rerank backends and routes</td>
+<td>B5, B6</td>
+<td><code>UNX-P3</code></td>
+<td><code>UNX-RUN-05</code>, <code>UNX-API-05</code></td>
+</tr>
+<tr>
+<td><code>BR-18</code></td>
+<td>Native vision input through projector binding</td>
+<td>E1, E2</td>
+<td><code>UNX-P3</code></td>
+<td><code>UNX-FMT-06</code>, <code>UNX-RUN-05</code>, <code>UNX-API-05</code></td>
+</tr>
+<tr>
+<td><code>BR-19</code></td>
+<td>API keys, trusted hosts, origin rules for non-loopback use</td>
+<td>J3</td>
+<td><code>UNX-P3</code></td>
+<td><code>UNX-API-06</code></td>
+</tr>
+<tr>
+<td><code>BR-20</code></td>
+<td>Document extraction and vector index beside full-text search</td>
+<td>C1, C2</td>
+<td><code>UNX-P3</code></td>
+<td><code>UNX-RUN-14</code></td>
+</tr>
+<tr>
+<td><code>BR-21</code></td>
+<td>Speech recognition, speech synthesis and voice-activity backends and routes</td>
+<td>F1, F2</td>
+<td><code>UNX-P4</code></td>
+<td><code>UNX-RUN-06</code>, <code>UNX-API-07</code></td>
+</tr>
+<tr>
+<td><code>BR-22</code></td>
+<td>Cascade voice pipeline with streaming</td>
+<td>F3</td>
+<td><code>UNX-P4</code></td>
+<td><code>UNX-RUN-07</code></td>
+</tr>
+<tr>
+<td><code>BR-23</code></td>
+<td>Job queue: submit, progress events, previews, cancel, result, persistence across restarts</td>
+<td>J2, G1</td>
+<td><code>UNX-P5</code></td>
+<td><code>UNX-RUN-08</code>, <code>UNX-API-08</code></td>
+</tr>
+<tr>
+<td><code>BR-24</code></td>
+<td>Image backend with adapters, control models, upscalers and masks</td>
+<td>G1 to G4</td>
+<td><code>UNX-P5</code></td>
+<td><code>UNX-RUN-09</code>, <code>UNX-API-08</code></td>
+</tr>
+<tr>
+<td><code>BR-25</code></td>
+<td>Output validation and generation records embedded in outputs</td>
+<td>G6</td>
+<td><code>UNX-P5</code></td>
+<td><code>UNX-SEC-08</code>, <code>UNX-RUN-09</code></td>
+</tr>
+<tr>
+<td><code>BR-26</code></td>
+<td>Media safeguards and consent records</td>
+<td>K6, F4</td>
+<td><code>UNX-P4</code>, <code>UNX-P5</code></td>
+<td><code>UNX-SEC-07</code></td>
+</tr>
+<tr>
+<td><code>BR-27</code></td>
+<td>Media capabilities exposed as tools</td>
+<td>D3</td>
+<td><code>UNX-P5</code></td>
+<td><code>UNX-API-11</code></td>
+</tr>
+<tr>
+<td><code>BR-28</code></td>
+<td>Video and audio-generation backends</td>
+<td>H1 to H3</td>
+<td><code>UNX-P6</code></td>
+<td><code>UNX-RUN-10</code>, <code>UNX-API-09</code></td>
+</tr>
+<tr>
+<td><code>BR-29</code></td>
+<td>Realtime voice transport</td>
+<td>F3</td>
+<td><code>UNX-P6</code></td>
+<td><code>UNX-RUN-11</code>, <code>UNX-API-09</code></td>
+</tr>
+<tr>
+<td><code>BR-30</code></td>
+<td>Fidelity harness for native encodings of non-text components</td>
+<td>page 05, section 11</td>
+<td><code>UNX-P7</code></td>
+<td><code>UNX-RSH-01</code></td>
+</tr>
+<tr>
+<td><code>BR-31</code></td>
+<td>Capability-graph executor and optional workflow importers</td>
+<td>I2, I3</td>
+<td><code>UNX-P8</code></td>
+<td><code>UNX-RUN-18</code></td>
+</tr>
+<tr>
+<td><code>BR-32</code></td>
+<td>Optional dialect adapters: Anthropic messages, responses, image-UI dialects</td>
+<td>B3, B4, J1</td>
+<td><code>UNX-P3</code>, <code>UNX-P8</code></td>
+<td><code>UNX-API-10</code></td>
+</tr>
+<tr>
+<td><code>BR-33</code></td>
+<td>One offline switch, enforced in the runtime, the proxy and the backend supervisor, that blocks every outbound request</td>
+<td>K3</td>
+<td><code>UNX-P1</code>, extended in <code>UNX-P3</code></td>
+<td><code>UNX-SEC-13</code></td>
+</tr>
+<tr>
+<td><code>BR-34</code></td>
+<td>Encodings mapped to plain size classes, with the numbers kept available</td>
+<td>A6</td>
+<td><code>UNX-P2</code></td>
+<td><code>UNX-FMT-12</code></td>
+</tr>
+<tr>
+<td><code>BR-35</code></td>
+<td>A lineage entry and a fidelity report from every conversion</td>
+<td>A12</td>
+<td><code>UNX-P2</code></td>
+<td><code>UNX-CMP-11</code></td>
+</tr>
+<tr>
+<td><code>BR-36</code></td>
+<td>Schema-constrained output declared as a feature in the backend handshake</td>
+<td>B7</td>
+<td><code>UNX-P3</code></td>
+<td><code>UNX-RUN-01</code>, <code>UNX-RUN-05</code></td>
+</tr>
+<tr>
+<td><code>BR-37</code></td>
+<td>Adapter components with a hot-apply call; a <code>draft-model</code> role with a vocabulary check</td>
+<td>B9, B10</td>
+<td><code>UNX-P3</code>; draft models with N3</td>
+<td><code>UNX-RUN-15</code></td>
+</tr>
+<tr>
+<td><code>BR-38</code></td>
+<td>Parallel requests and batching as roadmap phase N3 plans them; each helper backend states its concurrency limit in the handshake</td>
+<td>B8</td>
+<td>N3, <code>UNX-P3</code></td>
+<td>roadmap phase N3, <code>UNX-RUN-01</code></td>
+</tr>
+<tr>
+<td><code>BR-39</code></td>
+<td>Vision-encoder backend for image embeddings and zero-shot labels</td>
+<td>E4</td>
+<td><code>UNX-P3</code></td>
+<td><code>UNX-RUN-16</code></td>
+</tr>
+<tr>
+<td><code>BR-40</code></td>
+<td>Text recognition (<code>nx:ocr</code>) through a backend, used by document extraction for image-only pages</td>
+<td>C3</td>
+<td><code>UNX-P3</code> or later</td>
+<td><code>UNX-RUN-14</code></td>
+</tr>
+<tr>
+<td><code>BR-41</code></td>
+<td>Embedding-based recall for memories once <code>BR-17</code> exists</td>
+<td>C4</td>
+<td><code>UNX-P3</code></td>
+<td><code>UNX-RUN-14</code></td>
+</tr>
+<tr>
+<td><code>BR-42</code></td>
+<td>Audio encoders and video frame sampling as inputs to a language model, through the same binding model as image projectors</td>
+<td>E3</td>
+<td><code>UNX-P4</code>, <code>UNX-P6</code></td>
+<td><code>UNX-RUN-17</code></td>
+</tr>
+<tr>
+<td><code>BR-43</code></td>
+<td>Job arrays for batches, grids and parameter sweeps</td>
+<td>G7</td>
+<td><code>UNX-P5</code></td>
+<td><code>UNX-RUN-08</code></td>
+</tr>
+<tr>
+<td><code>BR-44</code></td>
+<td>Prompt-help pipelines (improve a prompt, describe an image) as pipeline data in a composite that holds both models</td>
+<td>G8</td>
+<td><code>UNX-P5</code></td>
+<td><code>UNX-CMP-10</code></td>
+</tr>
+<tr>
+<td><code>BR-45</code></td>
+<td>A production job interface: train, fine-tune, merge, quantise and convert jobs run by isolated production backends on the shared job record, with cancel and resume from this install's own safetensors checkpoints (<code>UNX-D18</code>)</td>
+<td>L1, L3, L4, L9</td>
+<td><code>UNX-P9</code></td>
+<td><code>UNX-RUN-27</code>, <code>UNX-API-16</code>, <code>UNX-RUN-34</code></td>
+</tr>
+<tr>
+<td><code>BR-46</code></td>
+<td>Text production backend with TRL and PEFT as the reference and optional user-installed tools, including preference tuning; a hardware row per tool</td>
+<td>L1, L2</td>
+<td><code>UNX-P9</code></td>
+<td><code>UNX-RUN-28</code>, <code>UNX-SEC-19</code></td>
+</tr>
+<tr>
+<td><code>BR-47</code></td>
+<td>Image and video production backend with <code>.safetensors</code> output only</td>
+<td>L3</td>
+<td><code>UNX-P9</code></td>
+<td><code>UNX-RUN-29</code>, <code>UNX-SEC-19</code></td>
+</tr>
+<tr>
+<td><code>BR-48</code></td>
+<td>Speech production backend with a consent check before any job on a person's voice</td>
+<td>L4</td>
+<td><code>UNX-P9</code></td>
+<td><code>UNX-RUN-30</code>, <code>UNX-SEC-18</code></td>
+</tr>
+<tr>
+<td><code>BR-49</code></td>
+<td>Merges from a recipe, and adapter merge and unmerge in a composite</td>
+<td>L5</td>
+<td><code>UNX-P9</code></td>
+<td><code>UNX-RUN-31</code>, <code>UNX-CMP-13</code></td>
+</tr>
+<tr>
+<td><code>BR-50</code></td>
+<td>Calibrated quantisation and conversion through one pinned llama.cpp step and the native compiler, with a fidelity threshold</td>
+<td>L6</td>
+<td><code>UNX-P2</code> for the threshold, <code>UNX-P9</code></td>
+<td><code>UNX-QA-12</code>, <code>UNX-RUN-32</code></td>
+</tr>
+<tr>
+<td><code>BR-51</code></td>
+<td>Canonical dataset format, importers and intake rules</td>
+<td>L2, L7</td>
+<td><code>UNX-P9</code></td>
+<td><code>UNX-FMT-17</code>, <code>UNX-SEC-17</code>, <code>UNX-FMT-19</code></td>
+</tr>
+<tr>
+<td><code>BR-52</code></td>
+<td>Production record in the container; outputs as new components with inherited licence flags; recognition of production artefacts and lineage read from producer metadata; metadata hygiene; a modification record on export</td>
+<td>L8</td>
+<td><code>UNX-P0</code> to <code>UNX-P9</code></td>
+<td><code>UNX-CON-17</code>, <code>UNX-CMP-12</code>, <code>UNX-FMT-18</code>, <code>UNX-TAX-12</code>, <code>UNX-DET-17</code>, <code>UNX-SEC-20</code>, <code>UNX-SEC-21</code></td>
+</tr>
+<tr>
+<td><code>BR-53</code></td>
+<td>Evaluation of every produced model against its base, and reproducibility of recipes</td>
+<td>L8</td>
+<td><code>UNX-P9</code></td>
+<td><code>UNX-QA-10</code>, <code>UNX-QA-11</code></td>
+</tr>
+<tr>
+<td><code>BR-54</code></td>
+<td>Resource limits for production jobs</td>
+<td>L9</td>
+<td><code>UNX-P9</code></td>
+<td><code>UNX-RUN-33</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Rows of section 3 with no requirement here.</strong> <code>PAR-B1</code>, <code>PAR-D1</code> and <code>PAR-D5</code> are done and only need keeping. <code>PAR-K4</code> needs nothing new from the backend. <code>PAR-C5</code>, <code>PAR-D4</code> and <code>PAR-K5</code> are later work or outside this plan, and each needs its own design. Every other row is cited above.</p>
+<hr>
+<h2 id="5-desktop-requirements">5. Desktop requirements</h2>
+<p>Requirements, not designs. Sections named in the second column are those of the desktop redesign plan (Home, Chat, Models, Tools, Workflows, Memory, Runtime, Activity, Settings, Connections, Help). Where no existing section fits, a new surface is proposed. Ids are stable: a requirement added later goes at the end. Tasks <code>UNX-DSK-01</code> to <code>UNX-DSK-09</code> on page 09 hand these over; <code>UNX-DSK-08</code> (<code>DR-48</code>..<code>DR-52</code>) adds the approval, storage, link-handler and first-run requirements with a contract test per group, checked by <code>scripts/verify-dsk08-requirements.py</code>; <code>UNX-DSK-09</code> (<code>DR-41</code>..<code>DR-47</code>) hands over the production surfaces - the fine-tune wizard, the dataset library, the voice-training consent step, the merge editor, the calibrated quantisation, the production record and comparison, and the production jobs in the activity view - each backed onto a mounted, management-guarded production route, checked by <code>scripts/verify-dsk09-requirements.py</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Requirement</th>
+<th>Section</th>
+<th>From rows</th>
+<th>Phase</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DR-01</code></td>
+<td>Model cards show modality, tasks, features (tool calling among them) and roles as badges styled by trust level</td>
+<td>Models</td>
+<td>A2, D2</td>
+<td><code>UNX-P1</code></td>
+</tr>
+<tr>
+<td><code>DR-02</code></td>
+<td>An evidence drawer explains every badge in one or two sentences</td>
+<td>Models</td>
+<td>A2</td>
+<td><code>UNX-P1</code></td>
+</tr>
+<tr>
+<td><code>DR-03</code></td>
+<td>Unknown models are listed as unknown with a &quot;help classify&quot; action; user labels are visibly user labels</td>
+<td>Models</td>
+<td>A2</td>
+<td><code>UNX-P1</code></td>
+</tr>
+<tr>
+<td><code>DR-04</code></td>
+<td>The detected format is shown, and so is any disagreement between what a file claims and what it contains</td>
+<td>Models</td>
+<td>A1, A2</td>
+<td><code>UNX-P1</code></td>
+</tr>
+<tr>
+<td><code>DR-05</code></td>
+<td>&quot;Found on this computer&quot; groups models by where they came from, without copying</td>
+<td>Models</td>
+<td>A3</td>
+<td><code>UNX-P1</code></td>
+</tr>
+<tr>
+<td><code>DR-06</code></td>
+<td>Fit label per model and per pipeline with the reason</td>
+<td>Models</td>
+<td>A5</td>
+<td><code>UNX-P1</code></td>
+</tr>
+<tr>
+<td><code>DR-07</code></td>
+<td>Licence, integrity state and signer on every card, with unsigned files marked as unsigned; refusal messages for unsafe formats with a guided conversion</td>
+<td>Models</td>
+<td>A9, A10, A11, K7</td>
+<td><code>UNX-P1</code>, <code>UNX-P2</code></td>
+</tr>
+<tr>
+<td><code>DR-08</code></td>
+<td>Filters by task and modality using the taxonomy served by the backend, never a hard-coded list</td>
+<td>Models</td>
+<td>J4</td>
+<td><code>UNX-P1</code></td>
+</tr>
+<tr>
+<td><code>DR-09</code></td>
+<td>A composition view: parts of a composite, their roles, what is bound, what is missing to unlock a capability</td>
+<td>Models</td>
+<td>A7</td>
+<td><code>UNX-P2</code></td>
+</tr>
+<tr>
+<td><code>DR-10</code></td>
+<td>&quot;Add to this model&quot; flow that shows the capability diff before the change is made, and a history with roll back</td>
+<td>Models</td>
+<td>A7</td>
+<td><code>UNX-P2</code></td>
+</tr>
+<tr>
+<td><code>DR-11</code></td>
+<td>Linked versus packed is shown in plain words with the disk cost</td>
+<td>Models</td>
+<td>A7, A8</td>
+<td><code>UNX-P2</code></td>
+</tr>
+<tr>
+<td><code>DR-12</code></td>
+<td>Deleting a shared part warns which pipelines lose a capability</td>
+<td>Models</td>
+<td>A8</td>
+<td><code>UNX-P2</code></td>
+</tr>
+<tr>
+<td><code>DR-13</code></td>
+<td>Backends page: installed engines, versions, health, isolation state, what each unlocks, and every process that is running</td>
+<td>Runtime</td>
+<td>K1, K2</td>
+<td><code>UNX-P3</code></td>
+</tr>
+<tr>
+<td><code>DR-14</code></td>
+<td>Loaded-components panel: what is in GPU memory and main memory, what will be evicted next, pin and unload</td>
+<td>Runtime</td>
+<td>B11, G5</td>
+<td><code>UNX-P3</code></td>
+</tr>
+<tr>
+<td><code>DR-15</code></td>
+<td>Image attach, paste and drag in chat, with a clear indicator when the chosen model cannot see</td>
+<td>Chat</td>
+<td>E1, E2</td>
+<td><code>UNX-P3</code></td>
+</tr>
+<tr>
+<td><code>DR-16</code></td>
+<td>Embedding and rerank model choice in retrieval settings; sources shown under answers</td>
+<td>Chat, Memory</td>
+<td>B5, B6, C1, C2</td>
+<td><code>UNX-P3</code></td>
+</tr>
+<tr>
+<td><code>DR-17</code></td>
+<td>Exposure settings for the local API: keys, hosts, off by default, with a warning when leaving loopback</td>
+<td>Settings</td>
+<td>J3</td>
+<td><code>UNX-P3</code></td>
+</tr>
+<tr>
+<td><code>DR-18</code></td>
+<td>Microphone input with an always-visible recording state; file transcription</td>
+<td>Chat</td>
+<td>F1</td>
+<td><code>UNX-P4</code></td>
+</tr>
+<tr>
+<td><code>DR-19</code></td>
+<td>Read-aloud and a voice picker; hands-free conversation mode</td>
+<td>Chat</td>
+<td>F2, F3</td>
+<td><code>UNX-P4</code></td>
+</tr>
+<tr>
+<td><code>DR-20</code></td>
+<td>A create surface for images: prompt, negative prompt, size, steps, seed, sampler, with only compatible adapters and control models offered</td>
+<td>New: Create</td>
+<td>G1, G4</td>
+<td><code>UNX-P5</code></td>
+</tr>
+<tr>
+<td><code>DR-21</code></td>
+<td>Canvas with mask brush for inpainting and outpainting</td>
+<td>New: Create</td>
+<td>G2</td>
+<td><code>UNX-P5</code></td>
+</tr>
+<tr>
+<td><code>DR-22</code></td>
+<td>Job list with progress, previews, cancel and retry</td>
+<td>Activity (extends it: the redesign defines Activity as approvals, audit log and service events)</td>
+<td>J2</td>
+<td><code>UNX-P5</code></td>
+</tr>
+<tr>
+<td><code>DR-23</code></td>
+<td>Gallery: outputs with their full settings, &quot;reuse settings&quot;, compare, export with or without embedded record</td>
+<td>New: Gallery</td>
+<td>G6</td>
+<td><code>UNX-P5</code></td>
+</tr>
+<tr>
+<td><code>DR-24</code></td>
+<td>Media results inline in chat when a tool produces them</td>
+<td>Chat</td>
+<td>D3</td>
+<td><code>UNX-P5</code></td>
+</tr>
+<tr>
+<td><code>DR-25</code></td>
+<td>Safeguard toggles for generated media with plain explanations; consent step for voice cloning that cannot be skipped</td>
+<td>Settings</td>
+<td>K6, F4</td>
+<td><code>UNX-P4</code> to <code>UNX-P6</code></td>
+</tr>
+<tr>
+<td><code>DR-26</code></td>
+<td>Video and audio generation views with duration, frame rate and preview, and post-processing steps such as frame interpolation and upscaling</td>
+<td>New: Create</td>
+<td>H1, H2, H3</td>
+<td><code>UNX-P6</code></td>
+</tr>
+<tr>
+<td><code>DR-27</code></td>
+<td>Pipeline shown as a simple read-only graph; later a node editor</td>
+<td>Workflows</td>
+<td>I1, I2</td>
+<td><code>UNX-P2</code>, <code>UNX-P8</code></td>
+</tr>
+<tr>
+<td><code>DR-28</code></td>
+<td>One offline switch and a visible indicator; no telemetry, stated plainly</td>
+<td>Settings, Home</td>
+<td>K3, K4</td>
+<td><code>UNX-P1</code></td>
+</tr>
+<tr>
+<td><code>DR-29</code></td>
+<td>Help pages for every new term: component, role, linked, packed, trust level</td>
+<td>Help</td>
+<td>all</td>
+<td>each phase</td>
+</tr>
+<tr>
+<td><code>DR-30</code></td>
+<td>Every requirement in this table reachable by keyboard and screen reader, matching the accessibility goal of the redesign</td>
+<td>all</td>
+<td>all</td>
+<td>each phase</td>
+</tr>
+<tr>
+<td><code>DR-31</code></td>
+<td>Hub search with the same task filters; licence, size and safety class shown before a download starts; downloads show progress and can resume</td>
+<td>Models</td>
+<td>A4</td>
+<td><code>UNX-P2</code></td>
+</tr>
+<tr>
+<td><code>DR-32</code></td>
+<td>A size choice in plain words (small, balanced, large) with the numbers on demand</td>
+<td>Models</td>
+<td>A6</td>
+<td><code>UNX-P2</code></td>
+</tr>
+<tr>
+<td><code>DR-33</code></td>
+<td>A conversion wizard that shows the lineage and the fidelity report before the result is used</td>
+<td>Models</td>
+<td>A12</td>
+<td><code>UNX-P2</code></td>
+</tr>
+<tr>
+<td><code>DR-34</code></td>
+<td>Per model: the adapters that fit it, a draft-model choice and a concurrency setting</td>
+<td>Models, Runtime</td>
+<td>B8, B9, B10</td>
+<td><code>UNX-P3</code>; draft models and concurrency with N3</td>
+</tr>
+<tr>
+<td><code>DR-35</code></td>
+<td>Documents dropped into a chat, with extraction progress and a plain note for pages that could not be read; scanned pages are recognised automatically when a text-recognition capability is available</td>
+<td>Chat</td>
+<td>C1, C3</td>
+<td><code>UNX-P3</code></td>
+</tr>
+<tr>
+<td><code>DR-36</code></td>
+<td>Search images by text</td>
+<td>Memory; later New: Gallery</td>
+<td>E4</td>
+<td><code>UNX-P3</code></td>
+</tr>
+<tr>
+<td><code>DR-37</code></td>
+<td>A schema field for constrained output, and the API playground kept in step with new routes and dialects</td>
+<td>Help (API reference); the API playground is a later phase of the redesign</td>
+<td>B7, J1</td>
+<td><code>UNX-P3</code></td>
+</tr>
+<tr>
+<td><code>DR-38</code></td>
+<td>Audio and video attached in chat, with a clear indicator when the chosen model cannot hear or watch</td>
+<td>Chat</td>
+<td>E3</td>
+<td><code>UNX-P4</code>, <code>UNX-P6</code></td>
+</tr>
+<tr>
+<td><code>DR-39</code></td>
+<td>&quot;Edit this image&quot; with a text field; a sweep builder for batches and grids; &quot;improve my prompt&quot; and &quot;describe this image&quot;</td>
+<td>New: Create</td>
+<td>G3, G7, G8</td>
+<td><code>UNX-P5</code></td>
+</tr>
+<tr>
+<td><code>DR-40</code></td>
+<td>Workflow import dialog with a compatibility report that names every step that cannot be mapped</td>
+<td>Workflows</td>
+<td>I3</td>
+<td><code>UNX-P8</code></td>
+</tr>
+<tr>
+<td><code>DR-41</code></td>
+<td>A fine-tune wizard: choose the base model, the dataset, the method (adapter or full) and a preset; see a time, memory and disk estimate and the tool that will run it before starting</td>
+<td>Models; New: Produce</td>
+<td>L1, L3</td>
+<td><code>UNX-P9</code></td>
+</tr>
+<tr>
+<td><code>DR-42</code></td>
+<td>A dataset library: licence, size, row count, consent state and the production runs that used each dataset; preference data shown as chosen and rejected pairs</td>
+<td>Memory; New: Produce</td>
+<td>L2, L7</td>
+<td><code>UNX-P9</code></td>
+</tr>
+<tr>
+<td><code>DR-43</code></td>
+<td>A consent step before every speech-synthesis job (voice-conversion training is not in <code>UNX-P9</code>, <code>UNX-D14</code>), and image or video jobs the user marks as containing identifiable people, and a quality check of the recordings; revoking consent shows which outputs are quarantined</td>
+<td>New: Produce; Settings</td>
+<td>L4</td>
+<td><code>UNX-P9</code></td>
+</tr>
+<tr>
+<td><code>DR-44</code></td>
+<td>A merge editor: parents, method, weights and base, with the licence result shown before the merge runs</td>
+<td>New: Produce</td>
+<td>L5</td>
+<td><code>UNX-P9</code></td>
+</tr>
+<tr>
+<td><code>DR-45</code></td>
+<td>The size choice of <code>DR-32</code> extended with &quot;calibrate on my data&quot;, showing the calibration set and the fidelity report</td>
+<td>Models</td>
+<td>L6</td>
+<td><code>UNX-P9</code></td>
+</tr>
+<tr>
+<td><code>DR-46</code></td>
+<td>Each produced model shows its production record (base, data, recipe, tool, consent) and a comparison with its base from the evaluation report, and is marked &quot;produced here, not verified&quot; until a conformance run</td>
+<td>Models</td>
+<td>L8</td>
+<td><code>UNX-P9</code></td>
+</tr>
+<tr>
+<td><code>DR-47</code></td>
+<td>Production jobs in the activity view with progress, resource use (disk, memory, GPU, temperature), sample previews where the tool provides them, and stop and resume</td>
+<td>Activity</td>
+<td>L9</td>
+<td><code>UNX-P9</code></td>
+</tr>
+<tr>
+<td><code>DR-48</code></td>
+<td>Every one of these actions asks for a native, allow-once approval before it starts, and the dialog names the action, the target and the tool involved: a model download, a conversion, a backend install, a capability probe, a microphone recording, and any exposure of the local API beyond loopback; a timeout declines, and every decision lands in the audit log</td>
+<td>Activity (approvals inbox), Settings</td>
+<td>J2, K3, K6</td>
+<td><code>UNX-P2</code> to <code>UNX-P6</code>, one action at a time; the inbox itself is <code>UNX-DSK-09</code></td>
+</tr>
+<tr>
+<td><code>DR-49</code></td>
+<td>A storage view in plain words: what is on disk per store (models, outputs, datasets, caches) with sizes, linked versus packed, and delete actions that warn which pipelines lose a capability before anything is removed</td>
+<td>New: Storage</td>
+<td>A8</td>
+<td><code>UNX-P2</code>, <code>UNX-P3</code></td>
+</tr>
+<tr>
+<td><code>DR-50</code></td>
+<td>An optional link handler: opening a <code>nexus://</code>-style link proposes one action (fetch metadata, download a model, or open a local file), the proposal is shown read-only before anything runs, and the handler stays off in Settings until it is enabled on purpose</td>
+<td>Settings; Models</td>
+<td>A4, K3</td>
+<td><code>UNX-P2</code></td>
+</tr>
+<tr>
+<td><code>DR-51</code></td>
+<td>A first-run hardware check that states what the machine has (RAM, VRAM, CPU, disk) and what that means for the installed models - read-only, re-run from Settings, and never a benchmark without consent</td>
+<td>Home; Settings</td>
+<td>A5, A6</td>
+<td><code>UNX-P1</code></td>
+</tr>
+<tr>
+<td><code>DR-52</code></td>
+<td>A contract test per requirement group above: approvals (one test per gated action, covering dialog shape, timeout decline and the audit entry), storage (delete warnings), link handler (off until enabled, read-only proposal) and first-run (read-only, no benchmark); the desktop core runs them headlessly on every change</td>
+<td>all</td>
+<td>all</td>
+<td>each phase</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Rows of section 3 with no requirement here.</strong> <code>PAR-B1</code> to <code>PAR-B4</code>, <code>PAR-D1</code> and <code>PAR-D5</code> need no new interface. <code>PAR-C4</code> relies on the Memory section that the redesign already plans. <code>PAR-C5</code>, <code>PAR-D4</code> and <code>PAR-K5</code> are later work or outside this plan. Every other row is cited above.</p>
+<hr>
+<h2 id="6-the-backend-protocol-in-outline">6. The backend protocol in outline</h2>
+<p><strong>[P]</strong> The specification is task <code>UNX-RUN-01</code>. The outline is here so the requirements above can be judged.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Aspect</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Process</td>
+<td>Each backend is a separate executable started by the runtime's supervisor. A crash, hang or compromise of a backend does not take the runtime with it.</td>
+</tr>
+<tr>
+<td>Identity</td>
+<td>The supervisor opens the backend executable, hashes it through that handle and starts the process from the same handle (or holds it open with writing denied until the process has started), so the bytes checked are the bytes run. The pinned set covers every library the backend loads, not only the main file. Backends and the registry of allowed backends live where the unprivileged user account cannot write, or the registry is signed. The backend starts with a fixed, minimal environment: no inherited library search paths and no inherited handles other than the protocol channel.</td>
+</tr>
+<tr>
+<td>Privilege</td>
+<td>Targets: no network, read-only access to the model bytes it was given, one scratch folder, memory and time limits, no access to the user's other processes. A separate process alone gives none of this. <code>UNX-RUN-01</code> must name, per platform, the mechanism for each property and test it (candidates <strong>[K]</strong>: Windows AppContainer or a restricted token with a job object; Linux user and network namespaces, a system-call filter and Landlock, with control groups for memory; macOS App Sandbox entitlements). Where a mechanism is missing on the user's system (for example unprivileged namespaces disabled, or a Landlock version without UDP rules <strong>[L]</strong>, kernel documentation, 2026-11-24), the backend either does not start or runs labelled &quot;not isolated&quot; after an explicit user choice; it never runs silently unconfined. No per-process GPU-memory limit is assumed: the supervisor enforces a budget by refusing loads and by ending the backend. What a compromised backend can still reach is written down per platform: the GPU driver, the model bytes and user content it was sent, its scratch folder and the protocol channel.</td>
+</tr>
+<tr>
+<td>Transport</td>
+<td>An anonymous pipe pair or socket pair created by the supervisor and inherited by the backend, so there is no name another process could open <strong>[P]</strong>. A named local socket or named pipe is allowed only with owner-only permissions, creation that fails if the name exists, and a check of the peer's process identity. A loopback port is the last resort: bound to 127.0.0.1 on a random port, with a per-session secret from the operating system's random source, delivered over the inherited channel and never on the command line or in the environment, compared in constant time, and required on every connection.</td>
+</tr>
+<tr>
+<td>Handshake</td>
+<td>Fixed-size, length-prefixed messages with a stated maximum; a protocol version, with unknown versions refused; a plain data encoding with a schema, no object serialisation <strong>[P]</strong>. The backend states its name, version, the (role, format, encoding) combinations it can load, the tasks and features it offers, and its limits. That self-description is a claim: it is checked against the registry entry for the pinned binary, and the runtime uses only the overlap to compute <code>available</code> and <code>no-runtime</code>.</td>
+</tr>
+<tr>
+<td>Calls</td>
+<td>Load components, run a task with inputs and parameters, stream progress and previews, cancel, unload, report health.</td>
+</tr>
+<tr>
+<td>Data</td>
+<td>Inputs and outputs pass through size-capped channels. Images and audio cross in raw form <strong>[P]</strong>: pixels with declared width, height and channel count, or samples with declared rate, channels and length; the runtime checks that the byte count matches the declared shape and the job's limits, and does the encoding itself. Where raw form is impractical (video), an encoded output is checked only by a bounded decoder for an allow-listed format running outside the trusted runtime, never by the desktop's own decoder first. A backend never returns a file path. Text is length-capped and treated as untrusted (<code>UNX-SR-10</code>). The scratch folder is created per backend start, has a size quota and is deleted when the backend ends. A backend is restarted before components from a different, unverified source are loaded, and after any crash or protocol violation.</td>
+</tr>
+<tr>
+<td>Proof</td>
+<td>A conformance suite per task. A backend that fails a task's suite is not offered for it.</td>
+</tr>
+<tr>
+<td>Supply chain</td>
+<td>Version pin, bill of materials and an advisory check for each backend at build time and on a schedule (page 08).</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Candidate first backends [P]</strong>, chosen from page 06 for licence, language and reach. None is decided; each needs its own review.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Candidate</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GGUF language models with projectors, embeddings, reranking</td>
+<td>llama.cpp</td>
+<td>Reads the formats users already have; multimodal library; several dialects <strong>[L]</strong></td>
+</tr>
+<tr>
+<td>Image and video</td>
+<td>stable-diffusion.cpp</td>
+<td>No Python; many model families; GGUF and safetensors; a Rust binding exists <strong>[L]</strong></td>
+</tr>
+<tr>
+<td>Speech recognition</td>
+<td>whisper.cpp or an ONNX runtime</td>
+<td>Small and CPU-friendly <strong>[K]</strong>. The llama.cpp server now also has speech output and realtime transcription routes <strong>[L]</strong> (page 06), so one text backend may cover part of speech; the comparison against a dedicated speech runtime is task <code>UNX-RUN-19</code>.</td>
+</tr>
+<tr>
+<td>Speech synthesis</td>
+<td>An ONNX runtime with small voice models</td>
+<td>Small, permissive voices exist <strong>[K]</strong></td>
+</tr>
+<tr>
+<td>ONNX models in general</td>
+<td>ONNX Runtime</td>
+<td>One engine for many small vision and audio models <strong>[K]</strong></td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="7-api-additions-in-one-table">7. API additions in one table</h2>
+<p><strong>[P]</strong> All additive. Route names follow the dialect clients already use where one exists.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Route or family</th>
+<th>Dialect</th>
+<th>Purpose</th>
+<th>Phase</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tag_record</code> on <code>/nexus/models/inspect</code>, tag summary on <code>/nexus/models/list</code></td>
+<td>native</td>
+<td>Tags with evidence</td>
+<td><code>UNX-P1</code></td>
+</tr>
+<tr>
+<td>Taxonomy and explain routes</td>
+<td>native</td>
+<td>Vocabulary and &quot;why this tag&quot;</td>
+<td><code>UNX-P1</code></td>
+</tr>
+<tr>
+<td>Capability list on the show route</td>
+<td>Ollama</td>
+<td>Derived capabilities in that vocabulary</td>
+<td><code>UNX-P1</code></td>
+</tr>
+<tr>
+<td>Composite operations</td>
+<td>native</td>
+<td>Create, add, remove, verify, roll back, compact, unpack</td>
+<td><code>UNX-P2</code></td>
+</tr>
+<tr>
+<td>Backend listing and health</td>
+<td>native</td>
+<td>Which engines are present and what they unlock</td>
+<td><code>UNX-P3</code></td>
+</tr>
+<tr>
+<td>Embeddings route</td>
+<td>OpenAI</td>
+<td>Vectors</td>
+<td><code>UNX-P3</code></td>
+</tr>
+<tr>
+<td>Rerank route</td>
+<td>The rerank dialect llama.cpp and LocalAI already serve <strong>[L]</strong></td>
+<td>Scores</td>
+<td><code>UNX-P3</code></td>
+</tr>
+<tr>
+<td>Image parts in chat</td>
+<td>OpenAI</td>
+<td>Vision input, natively</td>
+<td><code>UNX-P3</code></td>
+</tr>
+<tr>
+<td>Transcription and speech routes</td>
+<td>OpenAI</td>
+<td>Speech in and out</td>
+<td><code>UNX-P4</code></td>
+</tr>
+<tr>
+<td>Job routes</td>
+<td>native</td>
+<td>Long work with progress</td>
+<td><code>UNX-P5</code></td>
+</tr>
+<tr>
+<td>Image generation and edit routes</td>
+<td>OpenAI</td>
+<td>Images</td>
+<td><code>UNX-P5</code></td>
+</tr>
+<tr>
+<td>Video route, realtime voice channel</td>
+<td>Whichever dialect clients use at that time</td>
+<td>Video, live voice</td>
+<td><code>UNX-P6</code></td>
+</tr>
+<tr>
+<td>Messages and responses dialects</td>
+<td>Anthropic, OpenAI</td>
+<td>Client compatibility</td>
+<td>optional</td>
+</tr>
+<tr>
+<td>Image-UI dialects</td>
+<td>AUTOMATIC1111-style, ComfyUI-style</td>
+<td>Reuse of existing front ends, as KoboldCpp does <strong>[L]</strong></td>
+<td>optional, <code>UNX-P8</code></td>
+</tr>
+<tr>
+<td>Production jobs and datasets</td>
+<td>native</td>
+<td>Submit a fine-tune, merge, quantise or convert job from a recipe; list datasets and production records; cancel</td>
+<td><code>UNX-P9</code></td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="8-what-nexus-already-has-that-the-reference-tools-do-not">8. What NEXUS already has that the reference tools do not</h2>
+<p>Parity is not the whole goal. These exist today <strong>[R]</strong> and none of the reviewed tools states an equivalent.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Strength</th>
+<th>Why it matters more once media arrives</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Context packing, airlock and artifact handling</td>
+<td>Images, audio and video are far heavier than text; keeping them out of the context unless needed is the same problem at a larger scale.</td>
+</tr>
+<tr>
+<td>Tool gateway with policy, schema pins and verification</td>
+<td>Media capabilities exposed as tools inherit those controls.</td>
+</tr>
+<tr>
+<td>Quorums and verification of outputs</td>
+<td>Can be applied to generated media, for example a check pass before an image is returned.</td>
+</tr>
+<tr>
+<td>Safeguards registry with presets</td>
+<td>The natural home for media content rules.</td>
+</tr>
+<tr>
+<td>An honest device tuner that refuses impossible requests</td>
+<td>The same honesty for &quot;this video model will not fit&quot;.</td>
+</tr>
+<tr>
+<td>A native low-bit format with growth, lineage and repair</td>
+<td>The reason for a NEXUS container at all, and the subject of the research phase.</td>
+</tr>
+<tr>
+<td>Evidence discipline in the documentation</td>
+<td>Lets this plan say what is proven and what is not.</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="9-verdicts-for-survey-capabilities-without-a-parity-row-unx-doc-10">9. Verdicts for survey capabilities without a parity row (<code>UNX-DOC-10</code>)</h2>
+<p>The survey (page 06) records capabilities the reviewed tools advertise. Every
+capability that has neither a row in the parity tables of section 3 nor a
+non-goal entry in the plan's README gets one verdict here: <strong>planned</strong> with the
+phase that owns it, <strong>existing</strong> with the modules that provide it, or <strong>out of
+scope</strong> with the reason. Nothing is silently missing.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Verdict</th>
+<th>Basis <strong>[L]</strong> for code, survey pages for tools</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Distributed or peer-to-peer inference</td>
+<td>Existing in part; cluster serving out of scope with a reason</td>
+<td><code>nexus_runtime::fourth_mode::DistributedSwarmCoordinator</code> coordinates swarm allocation across slices and the P2P sweep peers join distributed sweeps (page 09, <code>UNX-P6</code> sweep tasks); phase <code>UNX-P8</code> is titled &quot;Workflows, distribution, parity pass&quot;. Multi-node model <em>serving</em> in the Xinference/Triton sense (page 06, sections 7.1) is out of scope: the loopback-only posture (<code>DR-28</code>, <code>UNX-SEC-13</code>) leaves no cluster trust model, no task owns it, and it is revisited after the P8 parity pass.</td>
+</tr>
+<tr>
+<td>3D generation</td>
+<td>Out of scope with a reason</td>
+<td>No 3D modality exists in the Tag Record taxonomy (page 03), no detection rules or capability rows cover it, and no phase task owns it. The survey lists ComfyUI and LocalAI (page 06, section 7.2). Fingerprinting 3D asset formats can join the format registry later without a phase commitment; generation is not planned.</td>
+</tr>
+<tr>
+<td>Cloud providers</td>
+<td>Out of scope with a reason</td>
+<td>The loopback-first posture is a design decision: <code>DR-28</code> defaults Offline Mode on and <code>UNX-SEC-13</code> answers HTTP 503 for non-loopback egress at the proxy. Jan, Cherry Studio, Atomic Chat and Open WebUI call cloud providers (page 06); NEXUS deliberately does not.</td>
+</tr>
+<tr>
+<td>Metrics</td>
+<td>Existing in part; a scrape endpoint out of scope for now</td>
+<td><code>/nexus/metrics/tokens</code> counts tokens at the proxy (<code>nexus_proxy::ledger::tokens_handler</code>), and the <code>UNX-QA-07</code> budget harness measures scan and inspect operations. A Prometheus-style exposition endpoint has no owning task; health reaches the operator through the desktop supervisor's views (page 07, section 5). Metrics parity can be judged at the P8 pass.</td>
+</tr>
+<tr>
+<td>Client libraries</td>
+<td>Out of scope with a reason (strategy, not omission)</td>
+<td>The API plan speaks the dialects clients already use (page 06, section 8.1 item 1; page 07, section 7; optional dialect adapters are <code>UNX-API-10</code>, phases P3/P8). A first-party SDK would add a release surface without serving the local-first goal.</td>
+</tr>
+<tr>
+<td>Workflow templates</td>
+<td>Planned with a phase (<code>UNX-P8</code>)</td>
+<td><code>/nexus/workflows/execute</code> exists at the proxy today. <code>UNX-RUN-18</code> (P8) owns the capability-graph executor with optional importers for a documented subset of another tool's workflow files - &quot;nothing imported is executed as code&quot;. Curated templates ride the same phase once the executor exists.</td>
+</tr>
+<tr>
+<td>Personas</td>
+<td>Out of scope with a reason</td>
+<td>Character cards, personas and lorebooks (page 02, section 3.9; page 06 survey of SillyTavern-class tools) are a chat front-end concern over an OpenAI-compatible endpoint. NEXUS ships no persona layer; the detect pipeline treats card files as inert artifacts it may fingerprint, and a registry entry for card formats needs no phase task.</td>
+</tr>
+<tr>
+<td>Code execution</td>
+<td>Out of scope with a reason</td>
+<td>Arbitrary code execution (mistral.rs' agent runtime, Open WebUI's terminal, AnythingLLM's tools - page 06) contradicts the S2/S3 refusal rules (<code>UNX-SR-01</code>) and the helper-isolation contracts. The sanctioned path is the MCP gateway: operator-policy-gated tools, never arbitrary code. A code-execution backend would have to be an isolated helper under the P3..P8 backend protocol with its own task.</td>
+</tr>
+<tr>
+<td>Model comparison</td>
+<td>Existing in part; chat side-by-side belongs to the desktop</td>
+<td>Progressive sweeps compare configurations across a model's slices with certificates (<code>/v1/nexus/sweeps/*</code>), quorum evaluation arbitrates across members, and the HTTP and native benchmark harnesses measure serving paths. A chat-style side-by-side comparison UI is a desktop concern (page 07, section 5) with no phase task of its own.</td>
+</tr>
+<tr>
+<td>Keep-alive and unload</td>
+<td>Existing in part; a TTL knob out of scope for now</td>
+<td>The eviction-aware memory arbiter (<code>UNX-RUN-03</code>, <code>nexus_runtime::backend_protocol::MemoryArbiter</code>) and explicit engine invalidation on conversion or replace already bound memory; idle unload for <em>helper processes</em> is <code>UNX-RUN-24</code> (P3). A llama.cpp-style <code>keep_alive</code> TTL on loaded engines has no owning task - it is a scheduling policy better designed together with the <code>UNX-RUN-08</code> queue.</td>
+</tr>
+<tr>
+<td>Token counting</td>
+<td>Existing</td>
+<td><code>nexus_runtime::tokenizer</code> (byte-level tokenizer with a stateful UTF-8 decoder), the packer's token budgets (<code>nexus-packer</code>), and <code>/nexus/metrics/tokens</code> at the proxy.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="10-sources">10. Sources</h2>
+<ul>
+<li>Page 06 for every &quot;Seen in&quot; entry.</li>
+<li>Repository, commit <code>9143454</code>: <code>crates/nexus-runtime/src/server.rs</code>, <code>crates/nexus-proxy/src/server.rs</code>, <code>desktop/electron/src/lib/{model-registry.js,catalog.js}</code>, <a href="../nxllm-roadmap.html"><code>../NXLLM-ROADMAP.md</code></a>, <a href="../../project/roadmap-status.html"><code>../../ROADMAP_STATUS.md</code></a>, <a href="../../project/changelog.html"><code>../../CHANGELOG.md</code></a>, <a href="../../features/nexus-proxy.html"><code>../../features/nexus-proxy.md</code></a>.</li>
+<li>The desktop redesign plan, read from the project's shared files on 2026-11-23. It is not on <code>main</code>, so it is not linked.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/universal-nxm/07-nexus-parity-map.md"><code>docs/roadmap/universal-nxm/07-nexus-parity-map.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html"><span>Previous</span>06. Reference catalog of popular AI software</a><a class="pager-next" href="../../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html"><span>Next</span>08. Security and supply chain</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-how-to-read-the-tables">1. How to read the tables</a></li><li class="toc-l2"><a href="#2-where-nexus-stands-by-area">2. Where NEXUS stands, by area</a></li><li class="toc-l2"><a href="#3-parity-tables">3. Parity tables</a></li><li class="toc-l3"><a href="#a-model-library-and-management">A. Model library and management</a></li><li class="toc-l3"><a href="#b-text-generation-serving">B. Text generation serving</a></li><li class="toc-l3"><a href="#c-retrieval-memory-and-documents">C. Retrieval, memory and documents</a></li><li class="toc-l3"><a href="#d-tools-agents-and-automation">D. Tools, agents and automation</a></li><li class="toc-l3"><a href="#e-vision-input">E. Vision input</a></li><li class="toc-l3"><a href="#f-speech">F. Speech</a></li><li class="toc-l3"><a href="#g-image-generation">G. Image generation</a></li><li class="toc-l3"><a href="#h-video-and-music">H. Video and music</a></li><li class="toc-l3"><a href="#i-workflows">I. Workflows</a></li><li class="toc-l3"><a href="#j-api-surface">J. API surface</a></li><li class="toc-l3"><a href="#k-operations-and-trust">K. Operations and trust</a></li><li class="toc-l3"><a href="#l-model-production">L. Model production</a></li><li class="toc-l2"><a href="#4-backend-requirements">4. Backend requirements</a></li><li class="toc-l2"><a href="#5-desktop-requirements">5. Desktop requirements</a></li><li class="toc-l2"><a href="#6-the-backend-protocol-in-outline">6. The backend protocol in outline</a></li><li class="toc-l2"><a href="#7-api-additions-in-one-table">7. API additions in one table</a></li><li class="toc-l2"><a href="#8-what-nexus-already-has-that-the-reference-tools-do-not">8. What NEXUS already has that the reference tools do not</a></li><li class="toc-l2"><a href="#9-verdicts-for-survey-capabilities-without-a-parity-row-unx-doc-10">9. Verdicts for survey capabilities without a parity row (UNX-DOC-10)</a></li><li class="toc-l2"><a href="#10-sources">10. Sources</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../../learn/index.html">Guides</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Example apps</a><a href="../../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../../api/index.html">HTTP API</a><a href="../../../reference/index.html">Documentation</a><a href="../../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../../roadmap/index.html">Roadmap and status</a><a href="../../../reference/project/changelog.html">Changelog</a><a href="../../../gallery/index.html">Screenshots</a><a href="../../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../../assets/site.js"></script>
+</body>
+</html>

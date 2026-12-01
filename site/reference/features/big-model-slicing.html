@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Big-model slicing, dynamic slicing and sliced fusing · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Big-model slicing, dynamic slicing and sliced fusing">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">56</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/big-model-slicing.html" aria-current="page">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Big-model slicing, dynamic slicing and sliced fusing</span></p>
+<article class="content prose">
+<h1 id="big-model-slicing-dynamic-slicing-and-sliced-fusing">Big-model slicing, dynamic slicing and sliced fusing</h1>
+<p><em>Added 2026-11-29. Code: <code>crates/nexus-ollama/src/big_model.rs</code>. Commands:
+<a href="../commands/nexus-ollama-big-model.html"><code>commands/nexus-ollama-big-model.md</code></a>. Real run on a 671B model:
+<a href="../qa/real-run/w8-600b.html"><code>qa/real-run/w8-600b.md</code></a>.</em></p>
+<h2 id="1-overview">1. Overview</h2>
+<p>The &quot;slice swarm&quot; in <code>nexus-runtime::fourth_mode</code> (<code>SliceSwarmConfig::compute_allocation</code>,
+<code>POST /v1/nexus/slices/configure</code>, the load-balance evaluator) plans slice counts and RAM from parameter counts
+alone: it assumes 2.25 bits per weight and never opens a weight file. It cannot tell whether a real model loads.</p>
+<p>This feature does the real thing for models far larger than RAM:</p>
+<ul>
+<li><strong>Shard sets.</strong> A split GGUF (<code>*-00001-of-0000N.gguf</code>) or the linked GGUF component of a <code>.nxm</code> v2.1 composite
+is opened as one model with one tensor index.</li>
+<li><strong>Slice plans.</strong> Tensors are grouped in forward order: <code>head</code>, then per layer a <code>core</code> slice and MoE expert groups
+(<code>experts[a..b)</code>, the gate, up and down weights of the same experts, which is what a router asks for), then <code>tail</code>.
+Oversized tensors are cut on row or expert boundaries.</li>
+<li><strong>Sliced loading.</strong> Every slice is read into an owned buffer under a RAM budget, SHA-256 hashed, decoded, and
+checked for non-finite values. Several sweeps check full coverage and byte-identical reads.</li>
+<li><strong>Dynamic slicing.</strong> The budget is re-derived from measured free RAM before every admission; a slice that no longer
+fits is cut in two at run time, down to 1 MiB, then waits a bounded time for memory to return.</li>
+<li><strong>Sliced fusing.</strong> Two same-architecture models are merged (linear or SLERP) chunk by chunk and re-quantized, so a
+fuse of two 400 GB models needs only a few GB of RAM.</li>
+<li><strong>Linked <code>.nxm</code> from the CLI.</strong> <code>--root ALIAS=DIR</code> lets <code>composite-create/add/verify</code> use linked components, so a
+composite can wrap a 400 GB model without copying it.</li>
+<li><strong>Layout adapter.</strong> DeepSeek MLA <code>attn_kv_b</code> (older converters) is rebuilt exactly from <code>attn_k_b</code> + <code>attn_v_b</code>
+(newer converters), so two models of one architecture fuse even when their GGUF layouts differ.</li>
+<li><strong>MXFP4.</strong> gpt-oss weights (GGUF type 39) decode through the shared <code>quant::dequantize</code> (MA-24 on main).</li>
+</ul>
+<p>What it is not: it does not run a forward pass. It proves that the weights of a 671B model can be planned, loaded,
+verified, decoded and fused within a fixed RAM budget, and that slicing reacts to real memory pressure. Generating
+text with a 671B model still needs a sliced executor for that architecture (MLA attention and the DeepSeek MoE
+router), which NEXUS does not have.</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/634b3afdc0aa38b1-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/634b3afdc0aa38b1-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/634b3afdc0aa38b1-light.svg" title="Open the diagram at full size"><img src="../../diagrams/634b3afdc0aa38b1-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ShardSet::open</code> / <code>open_from_composite</code></td>
+<td>shard discovery, <code>split.no</code> / <code>split.count</code> checks, member length checks against the composite directory, confined path resolution</td>
+</tr>
+<tr>
+<td><code>plan_slices</code></td>
+<td>slice plan with a coverage invariant (planned bytes equal tensor bytes, or the plan is refused)</td>
+</tr>
+<tr>
+<td><code>run_slices</code></td>
+<td>workers, byte gate, dynamic budget, re-slicing, digests, decode checks, sweep summaries</td>
+</tr>
+<tr>
+<td><code>fuse_shard_sets</code></td>
+<td>two-pass SLERP coefficients, chunked merge and re-quantization, GGUF writer that copies A's metadata, fidelity measures</td>
+</tr>
+<tr>
+<td><code>mem_sample</code></td>
+<td>free physical RAM and this process's private bytes (Windows <code>GlobalMemoryStatusEx</code> / <code>K32GetProcessMemoryInfo</code>, Linux <code>/proc</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>The loader reads with <code>seek_read</code> / <code>read_at</code>, not through the memory map, so the private-memory figure is what the
+loader holds; a map would add file pages to the working set and make the number meaningless.</p>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<p>Threat model: model files and composites are untrusted bytes; a hostile header can try to make the loader read out
+of range, allocate without bound, or write over files.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Control</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Headers parsed only by the bounds-checked <code>GgufFile</code> reader; every split, slab and chunk range checked with exact division and checked arithmetic</td>
+<td>CWE-125, CWE-190, NIST SI-10, ASVS V5.1</td>
+</tr>
+<tr>
+<td>RAM budget gates every buffer; <code>try_reserve_exact</code> fails closed; worker, sweep and chunk counts bounded</td>
+<td>CWE-400, CWE-770, NIST SC-6</td>
+</tr>
+<tr>
+<td>Composite members resolve only through approved roots with symlink-escape refusal; on-disk lengths must equal the directory's declared lengths</td>
+<td>CWE-22, CWE-345, UNX-SEC-02</td>
+</tr>
+<tr>
+<td>SHA-256 of every loaded slice and every written shard; <code>composite-verify --verify-linked</code> streams every linked byte</td>
+<td>FIPS 180-4, CWE-345</td>
+</tr>
+<tr>
+<td>Output directories must be new; files are created with <code>create_new</code>; report files refuse to overwrite</td>
+<td>CWE-73</td>
+</tr>
+<tr>
+<td>A failed check exits non-zero</td>
+<td>CWE-754</td>
+</tr>
+<tr>
+<td>Two read-only <code>kernel32</code> calls in <code>unsafe</code> blocks with correctly sized <code>repr(C)</code> structs; no new crates</td>
+<td>CWE-119; SSDF PW.4 (minimal dependencies)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<p>See the command page. The usual sequence for a large public model: download (check the licence first), wrap it as
+a linked <code>.nxm</code> with <code>composite-create --root</code>, <code>composite-verify</code> it, <code>slice-plan</code>, then <code>slice-run</code>. To fuse,
+download a second model of the same architecture and run <code>slice-fuse</code>.</p>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<p>No new dependencies. Uses <code>sha2 0.10</code>, <code>serde 1</code>, <code>serde_json 1</code>, <code>memmap2 0.9</code> (via <code>GgufFile</code>), <code>clap 4.5</code>, all
+already pinned in the workspace and covered by the existing <code>cargo audit</code> run in <code>docs/SECURITY-LOG.md</code>.</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li>No forward pass: loading and decoding are proven, generation is not (see section 1).</li>
+<li>The decode check proves values are finite and records RMS; it does not prove the weights are the &quot;right&quot; ones.
+Byte integrity comes from the digests.</li>
+<li>Native <code>.nxm</code> v2 conversion (<code>compile-nxm</code>) does not scale: it holds the model several times in RAM (real run F5).
+Use the linked v2.1 composite for large models.</li>
+<li>Fuse re-quantizes to Q8_0, Q4_0 or F16 only (no K-quant encoder). Fusing Q4_K parents into Q4_0 costs some fidelity,
+which the report measures per tensor (<code>cos_quant</code>).</li>
+<li>A merge of two models is only meaningful when they share a base; the tool checks architecture and shapes, not
+lineage.</li>
+<li><code>--budget</code> is per process; two loaders on one PC share RAM, which <code>--min-free-mib</code> partly guards.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Error</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>shard missing</code> / <code>declares split.no=...</code></td>
+<td>A shard is absent or renamed; re-download it</td>
+</tr>
+<tr>
+<td><code>unregistered root_alias</code></td>
+<td>Pass the same <code>--root ALIAS=DIR</code> used at creation</td>
+</tr>
+<tr>
+<td><code>length of linked member ... expected</code></td>
+<td>A linked file changed after the composite was made; re-verify or recreate</td>
+</tr>
+<tr>
+<td><code>one row of '...' is N bytes, above the slice cap</code></td>
+<td>Raise <code>--max-slice-mib</code></td>
+</tr>
+<tr>
+<td><code>cannot fit the effective budget ... and cannot be split</code></td>
+<td>Free RAM is below <code>--min-free-mib</code> plus one row; close programs or lower <code>--min-free-mib</code></td>
+</tr>
+<tr>
+<td><code>architecture-mismatch</code></td>
+<td>The two fuse parents differ in tensors or shapes</td>
+</tr>
+<tr>
+<td><code>output directory ... already exists</code></td>
+<td>Choose a new <code>--out-dir</code></td>
+</tr>
+</tbody>
+</table></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/big-model-slicing.md"><code>docs/features/big-model-slicing.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/peer-swarm.html"><span>Previous</span>Automatic peering and model slice swarms</a><a class="pager-next" href="../../reference/features/nexus-cogentic.html"><span>Next</span>Cogentic-Style Proof-Discovery Harness</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

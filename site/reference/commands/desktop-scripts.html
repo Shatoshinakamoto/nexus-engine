@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Root desktop commands - npm run desktop:test, make desktop and the other desktop targets · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Root desktop commands - npm run desktop:test, make desktop and the other desktop targets">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<details class="side-group" open><summary>Commands <span class="count">53</span></summary><ul><li><a href="../../reference/commands/index.html">Commands: overview</a></li><li><a href="../../reference/commands/advisory-scan.html">advisory-scan.py — lockfile advisory, KEV and secret scan</a></li><li><a href="../../reference/commands/build-gateway-bundle.html">build-gateway-bundle - bundle the MCP gateway for the desktop apps</a></li><li><a href="../../reference/commands/claude-rust.html">claude-rust - build, test and start NEXUS Desktop (Rust and Tau…</a></li><li><a href="../../reference/commands/fido-signing-key.html">claude-rust/scripts/fido-signing-key.py</a></li><li><a href="../../reference/commands/claude-rust-package.html">claude-rust/scripts/package.mjs - make the Tauri variant's inst…</a></li><li><a href="../../reference/commands/claude-ui.html">claude-ui - build and test the shared NEXUS Desktop interface</a></li><li><a href="../../reference/commands/p2p-runtime-parity-gate.html">Command Reference</a></li><li><a href="../../reference/commands/benchmark-http.html">Command reference: local HTTP inference measurements</a></li><li><a href="../../reference/commands/benchmark-native.html">Command reference: native CPU measurements</a></li><li><a href="../../reference/commands/baseline-runner.html">Command Reference: nexus-benchmark (baseline-runner)</a></li><li><a href="../../reference/commands/nexus-cli.html">Command Reference: nexus-cli</a></li><li><a href="../../reference/commands/nexus-ir.html">Command Reference: nexus-ir</a></li><li><a href="../../reference/commands/nexus-proxy.html">Command Reference: nexus-proxy</a></li><li><a href="../../reference/commands/nexus-ternary.html">Command Reference: nexus-ternary</a></li><li><a href="../../reference/commands/cube-bench-report.html">Command reference: Rubik's Cube benchmark matrix</a></li><li><a href="../../reference/commands/conformance-suite.html">conformance-suite.py</a></li><li><a href="../../reference/commands/external-signing.html">external-signing.mjs - check installers signed by SignPath</a></li><li><a href="../../reference/commands/nexus-ollama-big-model.html">nexus-ollama slice-plan, slice-run, slice-fuse and --root</a></li><li><a href="../../reference/commands/generations.html">nexus-runtime generations: stored adapter generations</a></li><li><a href="../../reference/commands/grow.html">nexus-runtime grow and nexus-runtime grow-scan</a></li><li><a href="../../reference/commands/growth-limits.html">nexus-runtime growth-limits</a></li><li><a href="../../reference/commands/network-training.html">nexus-runtime network-training</a></li><li><a href="../../reference/commands/nxn.html">nexus-runtime nxn</a></li><li><a href="../../reference/commands/passive.html">nexus-runtime passive: passive (background) training</a></li><li><a href="../../reference/commands/retrieval-defaults.html">nexus-runtime retrieval-defaults</a></li><li><a href="../../reference/commands/retrieval-settings.html">nexus-runtime retrieval-settings</a></li><li><a href="../../reference/commands/swarm.html">nexus-runtime swarm</a></li><li><a href="../../reference/commands/sweep.html">nexus-runtime sweep</a></li><li><a href="../../reference/commands/train-lora.html">nexus-runtime train-lora and run --adapter</a></li><li><a href="../../reference/commands/update.html">nexus-runtime update</a></li><li><a href="../../reference/commands/nexus-stuns.html">nexus-stuns</a></li><li><a href="../../reference/commands/desktop-scripts.html" aria-current="page">Root desktop commands - npm run desktop:test, make desktop and …</a></li><li><a href="../../reference/commands/build-all.html">scripts/build-all.py - build every binary and the desktop insta…</a></li><li><a href="../../reference/commands/desktop-sbom.html">scripts/desktop-sbom.mjs - SBOM for a NEXUS Desktop installer</a></li><li><a href="../../reference/commands/docs-tests.html">scripts/docs-tests.py - run the documentation tests directly</a></li><li><a href="../../reference/commands/gen-container-token.html">scripts/gen-container-token.sh</a></li><li><a href="../../reference/commands/history-test.html">scripts/historytest.py - record and check test runs in HistoryT…</a></li><li><a href="../../reference/commands/fetch-models.html">scripts/real/fetchmodels.py</a></li><li><a href="../../reference/commands/fetch-wikitext-eval.html">scripts/real/fetchwikitexteval.py</a></li><li><a href="../../reference/commands/script-sweep.html">scripts/script-sweep.py - run every offline-safe script and che…</a></li><li><a href="../../reference/commands/unx-fetch-headers.html">scripts/unx-fetch-headers.py - header-only fixtures for the str…</a></li><li><a href="../../reference/commands/unx-plan-check.html">scripts/unx-plan-check.py - consistency check for the unified .…</a></li><li><a href="../../reference/commands/unx-qa02-evaluate.html">scripts/unx-qa02-evaluate.py - tagger accuracy report over the …</a></li><li><a href="../../reference/commands/verify-registry-attestations.html">scripts/verify-registry-attestations.py - cryptographic attesta…</a></li><li><a href="../../reference/commands/win-real-run.html">scripts/win/: Windows real-run test commands</a></li><li><a href="../../reference/commands/site-tools.html">Site tools</a></li><li><a href="../../reference/commands/real-run-production-tests.html">tests/real/production/.py - real-run checks for production, med…</a></li><li><a href="../../reference/commands/verify-api15-decision.html">verify-api15-decision.py</a></li><li><a href="../../reference/commands/verify-con08-matrix.html">verify-con08-matrix.py</a></li><li><a href="../../reference/commands/verify-dsk08-requirements.html">verify-dsk08-requirements</a></li><li><a href="../../reference/commands/verify-qa01-corpus.html">verify-qa01-corpus.py</a></li><li><a href="../../reference/commands/voice-clone-worker.html">Voice-cloning worker scripts (scripts/workers/voiceclone/)</a></li></ul></details>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/commands/index.html">Commands</a><span class="sep">/</span><span>Root desktop commands - npm run desktop:test, make desktop and the other desktop targets</span></p>
+<article class="content prose">
+<h1 id="root-desktop-commands---npm-run-desktoptest-make-desktop-and-the-other-desktop-targets">Root desktop commands - <code>npm run desktop:test</code>, <code>make desktop</code> and the other desktop targets</h1>
+<p><strong>Purpose.</strong> These are the short commands in the repository root that test and start the desktop apps, so that no one
+has to remember the folder of each app. Since 2026-11-24 the default desktop app is <strong>NEXUS Desktop</strong>: the React
+interface in <code>claude-ui/</code> and the Tauri 2 app in <code>claude-rust/</code> (feature page
+<a href="../features/claude-desktop.html"><code>docs/features/claude-desktop.md</code></a>, command page <a href="claude-rust.html"><code>claude-rust.md</code></a>).
+The older desktop apps moved to <code>deprecated/</code> on the same day at the owner's request
+(<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/deprecated/README.md" rel="noopener noreferrer" class="src-link"><code>deprecated/README.md</code></a>). The commands without <code>deprecated</code> in their name run NEXUS
+Desktop. The commands with <code>deprecated</code> in their name run the old Electron shell's tests, which are kept until that
+shell is removed.</p>
+<p>The commands are defined in two files:</p>
+<ul>
+<li>the <code>scripts</code> section of the root <code>package.json</code> (<code>npm run ...</code>);</li>
+<li>the root <code>Makefile</code> (<code>make ...</code>).</li>
+</ul>
+<p><strong>Synopsis.</strong></p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">npm run desktop:test                # tests of claude-ui, then the packaging and signing script tests of claude-rust
+npm run desktop:deprecated:test     # logic tests of the deprecated Electron shell
+make desktop-test                   # the same tests as npm run desktop:test, after a dependency check
+make desktop                        # builds the interface and starts NEXUS Desktop
+make desktop-deprecated-test        # the same tests as npm run desktop:deprecated:test</code></pre></div>
+<p>Run every command from the repository root.</p>
+<p><strong>Privileges.</strong> An ordinary user for every command, never root and never <code>sudo</code> (least privilege, CWE-250,
+NIST SP 800-53 AC-6). None of them needs administrator rights: the tests write only to temporary folders and to the
+repository, and NEXUS Desktop binds every service it starts to 127.0.0.1 and opens no port of its own. Running them
+as root would give any code in the tested packages, the build or the app full control of the machine, and would
+leave root-owned files in <code>node_modules/</code> and <code>target/</code> that the ordinary user can no longer change. The Makefile
+says this for <code>make desktop</code> in a <code>SECURITY:</code> comment.</p>
+<h2 id="prerequisites">Prerequisites</h2>
+<p>Install the interface and packaging dependencies once, and again after every change to a lock file. <code>make desktop-install</code>
+runs exactly these two commands:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">npm --prefix claude-ui ci --ignore-scripts
+npm --prefix claude-rust ci --ignore-scripts</code></pre></div>
+<p><code>npm ci</code> installs exactly the versions in each folder's <code>package-lock.json</code> and checks their integrity hashes.
+<code>--ignore-scripts</code> runs no install script from any package (CWE-829), which is how CI installs them too.
+<code>claude-ui/</code> and <code>claude-rust/</code> each have their own lock file; they are not npm workspaces of the root
+<code>package.json</code>, so the root <code>npm ci</code> does not install them.</p>
+<p>Other needs:</p>
+<ul>
+<li>Node.js 22.5 or newer for the root (<code>engines</code> in <code>package.json</code>), and 22.13 or newer for <code>claude-rust/</code>
+(<code>engines</code> in <code>claude-rust/package.json</code>). CI uses Node.js 22.</li>
+<li>For <code>make desktop</code> only: Rust 1.92 or newer and, on Linux, the WebKitGTK 4.1 development files. The full list is
+under &quot;Build requirements&quot; in <a href="claude-rust.html"><code>claude-rust.md</code></a>.</li>
+<li>The deprecated Electron tests need only Node.js. They use Node.js built-in modules and the files under
+<code>deprecated/desktop-electron/</code>, and no installed package.</li>
+</ul>
+<h2 id="commands">Commands</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Defined in</th>
+<th>What it runs, exactly</th>
+<th>Exit code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>npm run desktop:test</code></td>
+<td><code>package.json</code></td>
+<td><code>npm --prefix claude-ui test &amp;&amp; npm --prefix claude-rust test</code>. The first part runs the interface tests (<code>tsx --import ./tests/support/register.mjs --test tests/*.test.ts</code> in <code>claude-ui/</code>). The second part runs the packaging and signing script tests (<code>node --test tests/scripts/signing.test.mjs tests/scripts/update-signing.test.mjs tests/scripts/external-signing.test.mjs</code> in <code>claude-rust/</code>). Because of <code>&amp;&amp;</code>, the second part runs only when the first passes.</td>
+<td>0 when both pass; otherwise the non-zero code of the first part that failed (npm returns 1 for a failed script)</td>
+</tr>
+<tr>
+<td><code>npm run desktop:deprecated:test</code></td>
+<td><code>package.json</code></td>
+<td><code>node --test deprecated/desktop-electron/test/*.test.js</code>: the logic tests of the deprecated Electron &quot;Command Center&quot; shell (features F-29 to F-31).</td>
+<td>0 when all pass, 1 when a test fails</td>
+</tr>
+<tr>
+<td><code>make desktop-install</code></td>
+<td><code>Makefile</code></td>
+<td><code>npm --prefix claude-ui ci --ignore-scripts --no-audit --no-fund</code> and the same for <code>claude-rust</code>: installs exactly what each lock file lists, with integrity hashes, and runs no install scripts (CWE-829). Needs network access to the npm registry.</td>
+<td>0 on success; 2 when an install fails</td>
+</tr>
+<tr>
+<td><code>make desktop-test</code></td>
+<td><code>Makefile</code></td>
+<td>First checks that <code>claude-ui/node_modules</code> and <code>claude-rust/node_modules</code> exist; when they do not, it prints <code>desktop dependencies missing: run 'make desktop-install'</code> and stops. Then <code>npm --prefix claude-ui test</code> and <code>npm --prefix claude-rust test</code>, the same tests as <code>npm run desktop:test</code>. <code>make test</code> also runs this target, after <code>test-rust</code> and <code>test-js</code>, and then <code>desktop-deprecated-test</code>.</td>
+<td>0 when all pass; 2 when the check or a test fails (make reports the failed recipe line and exits 2)</td>
+</tr>
+<tr>
+<td><code>make desktop</code></td>
+<td><code>Makefile</code></td>
+<td>A check that <code>claude-ui/node_modules</code> exists (else it prints <code>interface dependencies missing: run 'make desktop-install'</code>), then <code>npm --prefix claude-ui run build</code> (type check and build of the interface into <code>claude-ui/dist/</code>, which Tauri embeds), then <code>cd claude-rust &amp;&amp; cargo run --locked -p claude-rust</code>, which builds the debug app and starts it with the default data folder. <code>--locked</code> makes Cargo refuse to change <code>claude-rust/Cargo.lock</code>.</td>
+<td>0 after a normal quit of the app; 2 when the check, the build or the app fails</td>
+</tr>
+<tr>
+<td><code>make desktop-deprecated-test</code></td>
+<td><code>Makefile</code></td>
+<td><code>node --test deprecated/desktop-electron/test/*.test.js</code>, the same tests as <code>npm run desktop:deprecated:test</code>.</td>
+<td>0 when all pass, 2 when a test fails</td>
+</tr>
+</tbody>
+</table></div>
+<p>The commands take no flags or options of their own. To pass options, run the underlying command directly, for
+example <code>npm --prefix claude-ui test</code> or, for app options such as <code>--nexus-data-dir=&lt;absolute path&gt;</code>,
+<code>cd claude-rust &amp;&amp; cargo run --locked -p claude-rust -- --nexus-data-dir=&quot;$(mktemp -d)&quot;</code> (see
+<a href="claude-rust.html#options-of-the-app"><code>claude-rust.md</code></a>).</p>
+<p>The <code>make</code> targets are listed in <code>make help</code>. They are <code>.PHONY</code>, so make always runs them and never treats a file of
+the same name as up to date.</p>
+<h2 id="third-party-commands-used">Third-party commands used</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Command and flags</th>
+<th>Used by</th>
+<th>What the flags do</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>npm --prefix &lt;folder&gt; test</code></td>
+<td><code>desktop:test</code>, <code>desktop-test</code></td>
+<td><code>--prefix</code> runs the <code>test</code> script of the <code>package.json</code> in that folder, as if npm were started there.</td>
+<td><a href="https://docs.npmjs.com/cli/commands/npm-run-script" rel="noopener noreferrer" class="ext">npm run</a>, <a href="https://docs.npmjs.com/cli/configuring-npm/folders" rel="noopener noreferrer" class="ext">npm folders</a></td>
+</tr>
+<tr>
+<td><code>npm --prefix claude-ui run build</code></td>
+<td><code>desktop</code></td>
+<td>Runs the interface's <code>build</code> script.</td>
+<td><a href="claude-ui.html"><code>claude-ui.md</code></a></td>
+</tr>
+<tr>
+<td><code>npm --prefix &lt;folder&gt; ci --ignore-scripts</code></td>
+<td>prerequisite</td>
+<td><code>ci</code> installs exactly the locked versions and fails when <code>package.json</code> and the lock file disagree; <code>--ignore-scripts</code> runs no package install script. <code>--no-audit --no-fund</code> (used in CI) only skip network reports.</td>
+<td><a href="https://docs.npmjs.com/cli/commands/npm-ci" rel="noopener noreferrer" class="ext">npm ci</a>. Do not drop <code>--ignore-scripts</code>: an install script runs with the user's full rights.</td>
+</tr>
+<tr>
+<td><code>node --test &lt;files&gt;</code></td>
+<td><code>desktop:deprecated:test</code>, <code>desktop-deprecated-test</code>, and the <code>claude-rust</code> test script</td>
+<td>Runs the files with the Node.js test runner and prints TAP. The shell expands the <code>*.test.js</code> pattern.</td>
+<td><a href="https://nodejs.org/api/test.html" rel="noopener noreferrer" class="ext">Node.js test runner</a></td>
+</tr>
+<tr>
+<td><code>cargo run --locked -p claude-rust</code></td>
+<td><code>desktop</code></td>
+<td><code>-p</code> picks the app package of the <code>claude-rust/</code> workspace; <code>--locked</code> refuses any change to <code>Cargo.lock</code>. App options go after <code>--</code>.</td>
+<td><a href="https://doc.rust-lang.org/cargo/commands/cargo-run.html" rel="noopener noreferrer" class="ext">cargo run</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="environment-variables">Environment variables</h2>
+<p>None of these commands reads an environment variable of its own. The tools they start read their usual ones (for
+example <code>PATH</code>, npm's <code>npm_config_*</code> settings and Cargo's <code>CARGO_*</code> settings). NEXUS Desktop, started by
+<code>make desktop</code>, reads the variables listed under &quot;Environment variables&quot; in <a href="claude-rust.html"><code>claude-rust.md</code></a>;
+several of them are marked there as dangerous and must not be set for a normal start.</p>
+<h2 id="output">Output</h2>
+<ul>
+<li><code>npm run desktop:test</code> and <code>make desktop-test</code>: the interface tests and the claude-rust script tests print TAP
+(<code>ok 1 - ...</code>, <code>not ok 2 - ...</code>) and a summary with the counts of tests, passes and failures for each part.</li>
+<li><code>npm run desktop:deprecated:test</code> and <code>make desktop-deprecated-test</code>: TAP and one summary for the Electron tests.</li>
+<li><code>make desktop</code>: the interface build output, the Cargo build output, then the app's own messages on standard error
+while the window is open.</li>
+<li>Nothing is written outside the repository except the test runners' temporary folders and, for <code>make desktop</code>, the
+app's data folder.</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Basic: install the dependencies once, then run the NEXUS Desktop tests.</span>
+npm --prefix claude-ui ci --ignore-scripts
+npm --prefix claude-rust ci --ignore-scripts
+npm run desktop:<span class="hljs-built_in">test</span>
+
+<span class="hljs-comment"># Common: the same through make, and the old Electron shell&#x27;s tests before removing or changing anything there.</span>
+make desktop-test
+make desktop-deprecated-test
+
+<span class="hljs-comment"># Start NEXUS Desktop from the repository root (an ordinary user, never sudo).</span>
+make desktop
+
+<span class="hljs-comment"># Advanced: start it on a throw-away data folder instead of the default one.</span>
+npm --prefix claude-ui run build
+D=<span class="hljs-string">&quot;<span class="hljs-subst">$(mktemp -d)</span>&quot;</span> &amp;&amp; (<span class="hljs-built_in">cd</span> claude-rust &amp;&amp; cargo run --locked -p claude-rust -- --nexus-data-dir=<span class="hljs-string">&quot;<span class="hljs-variable">$D</span>&quot;</span>)
+
+<span class="hljs-comment"># Advanced: archive a test run in HistoryTest, as CLAUDE.md section 9 requires.</span>
+python3 scripts/history_test.py run --area claude-ui --kind unit --title <span class="hljs-string">&quot;NEXUS Desktop tests&quot;</span> \
+  --what <span class="hljs-string">&quot;...&quot;</span> --how <span class="hljs-string">&quot;...&quot;</span> -- npm run desktop:<span class="hljs-built_in">test</span></code></pre></div>
+<h2 id="security-notes">Security notes</h2>
+<ul>
+<li><strong>Least privilege:</strong> run as an ordinary user (CWE-250, NIST AC-6); see Privileges above.</li>
+<li><strong>Locked dependencies:</strong> the prerequisite installs use <code>npm ci --ignore-scripts</code> and <code>make desktop</code> uses
+<code>cargo run --locked</code>, so only code pinned in a lock file, with checked hashes, is installed or built (CWE-494,
+CWE-829, SLSA build integrity, NIST SP 800-218 PS.3).</li>
+<li><strong>Fail closed:</strong> <code>make desktop-test</code> and <code>make desktop</code> stop with a message when the interface dependencies are
+missing, rather than running an incomplete test or build. <code>desktop:test</code> uses <code>&amp;&amp;</code>, so a failed interface test
+is never hidden by a passing second part.</li>
+<li><strong>Deprecated code:</strong> the Electron shell gets no new features, but its tests still run here and in CI so a security
+problem there is still noticed (NIST SP 800-218 RV.1). Nothing under <code>deprecated/</code> is shipped
+(<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/deprecated/README.md" rel="noopener noreferrer" class="src-link"><code>deprecated/README.md</code></a>).</li>
+</ul>
+<h2 id="results">Results</h2>
+<p>Measured on 2026-11-24 in the cloud, after the move to <code>deprecated/</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Command or test group</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>claude-ui</code> tests (first part of <code>desktop:test</code>)</td>
+<td>131 of 131 pass</td>
+</tr>
+<tr>
+<td><code>claude-ui</code> type check (<code>npm --prefix claude-ui run typecheck</code>, run in CI, not by these commands)</td>
+<td>clean</td>
+</tr>
+<tr>
+<td><code>claude-rust</code> script tests (second part of <code>desktop:test</code>)</td>
+<td>27 of 27 pass</td>
+</tr>
+<tr>
+<td>Deprecated Electron tests (<code>desktop:deprecated:test</code>)</td>
+<td>84 of 84 pass</td>
+</tr>
+</tbody>
+</table></div>
+<p>Older counts in the changelog and in <code>HistoryTest/</code> were measured at the old paths (<code>desktop/electron/</code> and
+<code>packages/nexus-desktop/</code>). They stay as they were recorded.</p>
+<p>TODO: link the <code>HistoryTest/runs/...</code> folder of the 2026-11-24 runs here once they are archived.</p>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>desktop dependencies missing: run 'make desktop-install'</code> or <code>interface dependencies missing: run 'make desktop-install'</code></td>
+<td><code>claude-ui/node_modules</code> or <code>claude-rust/node_modules</code> is missing. Run <code>make desktop-install</code>, then the target again.</td>
+</tr>
+<tr>
+<td><code>sh: 1: tsx: not found</code> or <code>Cannot find package</code> during <code>desktop:test</code></td>
+<td>The interface dependencies are missing or out of date. Run <code>npm --prefix claude-ui ci --ignore-scripts</code>.</td>
+</tr>
+<tr>
+<td><code>npm ci</code> fails with <code>package.json and package-lock.json ... are not in sync</code></td>
+<td>The lock file does not match <code>package.json</code>. Update the lock file in a reviewed change; do not switch to <code>npm install</code> in CI.</td>
+</tr>
+<tr>
+<td><code>npm ERR! code EBADENGINE</code> or a test that needs a newer Node.js</td>
+<td>Node.js is older than the <code>engines</code> field asks for. Install Node.js 22.13 or newer.</td>
+</tr>
+<tr>
+<td><code>Could not find test files</code> or <code>ENOENT ... desktop/electron/test</code></td>
+<td>An old script or note still uses the path from before 2026-11-24. The Electron tests are now in <code>deprecated/desktop-electron/test/</code>; see the table in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/deprecated/README.md" rel="noopener noreferrer" class="src-link"><code>deprecated/README.md</code></a>.</td>
+</tr>
+<tr>
+<td><code>make desktop</code>: <code>the lock file ... needs to be updated but --locked was passed</code></td>
+<td><code>claude-rust/Cargo.lock</code> does not match the manifests. Update it in a reviewed change (<code>cargo update -p &lt;crate&gt;</code> inside <code>claude-rust/</code>), never by dropping <code>--locked</code>.</td>
+</tr>
+<tr>
+<td><code>make desktop</code>: <code>Package webkit2gtk-4.1 was not found</code> or another build error</td>
+<td>The build requirements are missing. See the troubleshooting table in <a href="claude-rust.html#troubleshooting"><code>claude-rust.md</code></a>.</td>
+</tr>
+<tr>
+<td>Permission errors in <code>node_modules/</code> or <code>target/</code></td>
+<td>A command was once run with <code>sudo</code>. Give the folders back to your user (<code>sudo chown -R &quot;$USER&quot;: claude-ui/node_modules claude-rust/node_modules claude-rust/target</code>) and run the commands as yourself from now on.</td>
+</tr>
+</tbody>
+</table></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/commands/desktop-scripts.md"><code>docs/commands/desktop-scripts.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/commands/nexus-stuns.html"><span>Previous</span>nexus-stuns</a><a class="pager-next" href="../../reference/commands/build-all.html"><span>Next</span>scripts/build-all.py - build every binary and the desktop insta…</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#prerequisites">Prerequisites</a></li><li class="toc-l2"><a href="#commands">Commands</a></li><li class="toc-l2"><a href="#third-party-commands-used">Third-party commands used</a></li><li class="toc-l2"><a href="#environment-variables">Environment variables</a></li><li class="toc-l2"><a href="#output">Output</a></li><li class="toc-l2"><a href="#examples">Examples</a></li><li class="toc-l2"><a href="#security-notes">Security notes</a></li><li class="toc-l2"><a href="#results">Results</a></li><li class="toc-l2"><a href="#troubleshooting">Troubleshooting</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,1319 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Native .nexus Inference Runtime (F-23) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Native .nexus Inference Runtime (F-23)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">56</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/nexus-runtime.html" aria-current="page">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Native .nexus Inference Runtime (F-23)</span></p>
+<article class="content prose">
+<h1 id="native-nexus-inference-runtime-f-23">Native <code>.nexus</code> Inference Runtime (F-23)</h1>
+<h2 id="overview">Overview</h2>
+<p>Management routes (compose lifecycle, job control, production, policy and runtime configuration) refuse cross-origin calls with 403 and, when <code>NEXUS_MANAGEMENT_TOKEN</code> is set, unauthorised calls with 401 (<code>UNX-API-06</code>); OpenAI/Ollama-compatible inference routes are never management and keep working unchanged.</p>
+<p><code>crates/nexus-runtime</code> contains a local autoregressive runtime for <code>.nexus</code> model files, with CLI <code>run</code>, <code>serve</code> and <code>bench</code> commands, hardware-aware layer tiering, and OpenAI/Ollama-compatible HTTP/SSE endpoints on a separate loopback port. The implementation includes code paths for dense transformer, sparse MoE, Mamba/SSM and hybrid model graphs; the integration suite uses deterministic synthetic fixtures to exercise the supported paths.</p>
+<p>This is implementation status, not a blanket quality or speed guarantee. The runtime still needs builds and tests with Cargo, real checkpoints across architecture/quantization families, output-quality comparisons, resource/long-context validation and matched performance reports. Hardware tier planning and a benchmark command do not yet provide the planned adaptive multi-round configuration tuner (N9/M9). The tier plan is advisory: <code>GpuCompute</code> assignments do not mean the native model forward path executes on a GPU, and the RAM planning budget is not a hard process-memory cap. Native inference defaults to CPU; an experimental explicit single-tensor Q8 GPU option provides hybrid forward execution, not full GPU or multi-GPU inference. It must be validated on real hardware and reports actual matvec counts and selected adapter. The standalone ternary WGPU path is not native multi-GPU model inference. <code>scripts/benchmark-native.py</code> provides opt-in repeated CPU measurements and a target-rate check for a fixed prompt and configuration. It can choose the fastest among user-supplied model files whose declared source and prompt/output token IDs match for that one test; it does not optimize runtime settings or validate general output quality. The opt-in <code>nexus-runtime gpu-test</code> compares small global-scale ternary and Q8_0 WGPU fixtures against a CPU reference. <code>gpu-q8-model-test</code> can dispatch Q8 rows from an actual <code>.nexus</code> tensor across explicitly selected adapters and compare each shard to CPU; neither diagnostic command performs model inference or guarantees distinct physical GPUs.</p>
+<p>A successful row-slice GPU diagnostic does not establish that the full tensor fits the executor's default WGPU storage-binding limit. The current <code>ttft_ms</code> is measured to the first sample, excluding prompt tokenization and potentially preceding visible streamed text; <code>tokens_per_sec</code> includes prefill. See the <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261120-gpu-timing-source-addendum.md" rel="noopener noreferrer" class="src-link">GPU and timing addendum</a>.</p>
+<p><strong>Verification:</strong> run <code>cargo test -p nexus-runtime</code>, then the full workspace and real-model test lane. Record model hash, workload, hardware, quality, client-visible first output, inter-token latency, throughput and peak memory before making comparisons. F-23 remains M6 in progress until those gates have evidence.</p>
+<h2 id="how-it-works">How it works</h2>
+<p>The runtime loads either a <code>.nexus</code> v1 container or a compiled <code>.nxm</code> v2
+container through <code>NexusEngine::load_universal</code> (<code>UniversalContainer::open</code>,
+<code>UNX-FMT-02</code>), identifying the container from magic bytes, verifying the
+<code>.nxm</code> v2 segment Merkle root (<code>UNX-SR-06</code>), zero-copy mapping <code>SEG 2</code> from the
+same open file handle, tokenizing input, executing the model and sampling
+generated tokens. <code>GET /api/tags</code>, <code>GET /nexus/models/list</code>, and
+<code>GET /nexus/models/inspect</code> inspect <code>.nexus</code> v1 and <code>.nxm</code> v2 files in bounded
+memory without reading multi-GB weight segments onto the heap, and
+<code>POST /nexus/models/convert</code> accepts an optional <code>&quot;format&quot;: &quot;auto&quot; | &quot;nexus-v1&quot; | &quot;nxm-v2&quot;</code>
+field. Micro-cell <code>.nxm</code> v2 fixtures without an embedded <code>.nexus</code> weight
+payload still return a structured diagnostic directing callers to sliced
+execution (<code>POST /v1/nexus/slices/configure</code>). The HTTP chat endpoints first format message
+turns; CLI <code>run</code> sends its prompt directly unless <code>--chat</code> is used. The sampler
+applies a non-neutral repetition penalty once per distinct token in the full
+prompt and output history, not an Ollama-compatible <code>repeat_last_n</code> window.
+For stochastic sampling, top-p is computed over the probability mass retained
+by top-k. Rotary position encoding computes each frequency angle once per call
+and reuses it across heads, without changing the rotation equations. This is a
+kernel-level optimization, not a measured end-to-end speedup. Matching these
+settings alone does not establish output parity.</p>
+<p>Paged attention bookkeeping (<code>N3</code>): <code>crates/nexus-runtime/src/paged_kv.rs</code> provides <code>PagedKvCache</code>, the block-table allocator the paged KV cache is built on. Fixed-size pages (1..=256 tokens) are owned by sequences; a forked sequence references its parent's whole pages through reference counts and copy-on-writes only the shared tail on its next append; <code>fork_prefix</code> shares complete prefix pages; <code>truncate</code> releases whole pages as a rejected-draft rollback; the free list is ascending and allocation is deterministic first-fit. Configuration is validated fail closed (<code>page_size</code> 1..=256, <code>max_pages</code> 1..=16384, <code>max_sequences</code> 1..=4096, sequence ids of at most 64 characters) and an append that does not fit is refused with a fixed message, never clamped or served partially (<code>CWE-20</code>, <code>CWE-400</code>, <code>CWE-190</code>). Seven unit tests cover append and page mapping, fork and copy-on-write, truncate, capacity refusal, sequence caps, the free-list statistics invariant and utilization. This is the allocator the scheduler (<code>CB-01</code>) drives and the decode-loop rehearsal (<code>DL-01</code>) seeds; it performs no batching of its own and makes no speed claim (the <code>N3</code> exit gate stays open).</p>
+<p>Continuous batching (<code>CB-01</code>): <code>crates/nexus-runtime/src/batch.rs</code> provides <code>BatchScheduler</code>, a deterministic scheduler over <code>PagedKvCache</code> modelled on the vLLM V1 scheduler (per its public docs and source, Apache 2.0) and the PagedAttention paper (arXiv:2309.06180): requests wait in a FIFO queue and are admitted while the running set is below <code>max_running</code> and the free page count stays above a watermark with one decode-page of headroom; every step decodes one token per running sequence in arrival order; when the pool drains mid-decode, a victim is preempted by recompute (pages freed, full prompt re-queued at the front, per-request preemption count reported) with the victim chosen latest-arrival (FIFO policy) or largest priority value then latest arrival (priority policy); finished sequences release their pages in the same step. Configuration and requests are refused, never clamped (<code>CWE-20</code>, <code>CWE-400</code>); the schedule is fully deterministic for a given request stream. Ten unit tests cover admission order, the watermark gate, refusals, finish release, recompute preemption, the priority victim, the report counters and the decode-free <code>service</code> half-step; a Python differential oracle replayed every scenario before commit. It schedules cache pages and token slots only: no model runs behind it, so no throughput claim is made; it is wired into the decode-loop rehearsal (<code>DL-01</code>), not yet behind the engine's production decode path.</p>
+<p>Paged attention reference kernel (<code>PA-01</code>): <code>crates/nexus-runtime/src/paged_attention.rs</code> defines the reference semantics a production paged-attention kernel must reproduce - the block-table gather (page id bounds-checked before any index, <code>CWE-125</code>), masking of positions beyond the table's <code>seq_len</code> (which keeps a forked page's parent tail out of the child), numerically stabilized softmax and the weighted V sum in fixed index order. Scalar f64 only: it is a semantic specification for tests and simulation, not the SIMD/GPU execution path, and it makes no performance claim. Nine unit tests cover gather addressing across page boundaries, unallocated-page refusal, masking, equal-weight splitting and the fork-prefix score-equivalence property; a Python differential oracle verified the same values.</p>
+<p>Security event log (<code>UNX-SEC-10</code>): <code>crates/nexus-runtime/src/security_events.rs</code> records refusals, integrity failures, policy blocks, backend crashes and exposure changes as bounded, sanitised events (<code>{kind, at, component, cause, detail}</code>): ids reduced to a strict charset, details through <code>display_safe</code> and capped, an RFC 3339 UTC timestamp from a std-only formatter, a 512-event memory ring and an optional JSONL sink that stops appending at 16 MiB and reports the cap (<code>CWE-117</code>, <code>CWE-138</code>, <code>CWE-400</code>, <code>CWE-778</code>). It is wired at server startup and at the offline-policy, composite create/verify/mutate and dataset-import refusal points; six unit tests and a Python differential oracle (formatter against an independent implementation over 2,015 instants, sanitisation, JSONL shape). No viewer route or desktop surface yet.
+Backend supervisor (<code>UNX-RUN-02</code>): <code>crates/nexus-runtime/src/supervisor.rs</code> runs backend and helper processes as children of the runtime so a crashing backend is a state, not an exception. The spec is validated before anything spawns (absolute executable path only - no shell, no PATH search, missing programs refused by name, <code>CWE-78</code>), children start with the sanitized environment from <code>OfflinePolicyState::sanitized_backend_env</code> (no inherited secrets), stdio is captured and every handle is <code>kill_on_drop</code>, so helpers end with their parent (<code>UNX-RUN-24</code> leg). A restart book counts crashes in a sliding window and respawns only inside the budget (3 within 60 s by default) with doubling backoff to a ceiling; past the budget the backend is left down with a named reason instead of being retried forever. A <code>backend.ping</code> health check over the <code>UNX-RUN-01</code> framing (fixed refusal reasons, the answer is never echoed) resets the book when the child answers. The orphan sweep at start terminates helpers recorded under a previous boot id from the state file next to the models dir, prunes dead entries and replaces a malformed file, never touching the current boot's own children (<code>UNX-RUN-24</code> leg). The memory limit is recorded and passed through the environment as <code>NEXUS_BACKEND_MEMORY_LIMIT_MB</code>; enforcement itself stays with the platform sandbox (<code>UNX-RUN-03</code>). Idle unload remains open on <code>UNX-RUN-24</code>. Four unit tests pin spec validation, the budget/backoff math, the real crash loop with a failing binary (respawn, budget spent, named reason) and the sweep; a static Python mirror reports 10/10 checks.
+Capability router (<code>UNX-RUN-04</code>): <code>crates/nexus-runtime/src/capability_router.rs</code> routes a request - a task label plus media kinds from the fixed set <code>text</code>, <code>image</code>, <code>audio</code>, <code>video</code> - to the component that serves it, deterministic at every step: among the candidates whose task matches and which take every requested media kind, a loaded component is preferred, then the higher priority, then the lower id, ordered by <code>BTreeMap</code> and an internal operation counter rather than wall-clock time. Unknown tasks and media mismatches are <code>no-route</code> outcomes naming the missing capability; ids, tasks and media are validated against a strict bounded charset, so every value echoed back in a refusal or the state dump is display-safe (<code>CWE-20</code>, <code>CWE-117</code>), and the registry is capped at 64 components (<code>CWE-400</code>). The load policy - <code>lru</code>, <code>largest-first</code> or <code>priority-then-lru</code> over a byte budget with a <code>max_loaded</code> cap - plans evictions of unpinned residents only; a plan that cannot fit is refused with the policy named, an over-budget component is refused by name, and while no budget is configured every load is refused (fail closed). Applying a plan records bookkeeping only: no weights are loaded by the router - admission against the real memory ceiling stays with the memory arbiter (<code>UNX-RUN-03</code>) and process lifecycle with the supervisor (<code>UNX-RUN-02</code>). Routes: <code>POST /v1/nexus/router/components</code> (register, remove, pin), <code>POST /v1/nexus/router/policy</code>, <code>POST /v1/nexus/router/plan</code> (dry-run by default, <code>apply</code> records bookkeeping) and <code>GET /v1/nexus/router/state</code>; the three POSTs are management routes behind the <code>UNX-API-06</code> guard. Six unit tests and a live end-to-end route test pin the behavior; a static Python mirror reports 16/16 checks. The wiring of actual component loads behind this router remains open with the engine.</p>
+<ul>
+<li><strong>Capability-graph executor (<code>UNX-RUN-18</code>)</strong>: a saved <code>nexus-capability-graph-v1</code> graph runs through conformant backends only - the closed node vocabulary (<code>capability</code>/<code>component</code>/<code>output</code>) has no code fields, so nothing imported is ever executed as code; every node resolves through the router in deterministic topological order and one unresolvable node refuses the whole run with every refusal named and nothing applied. The workflow importer (<code>POST /v1/nexus/graphs/import</code>) maps the documented subset of ComfyUI API-format workflow JSON (<code>CheckpointLoaderSimple</code>, <code>KSampler</code>, <code>SaveImage</code>/<code>PreviewImage</code>), names every unmapped step with its class type and reason, and yields a graph only when every step mapped.
+Sandboxed S2 converter (<code>UNX-SEC-03</code>): <code>crates/nexus-runtime/src/sandboxed_converter.rs</code> is the converter process the escape review specified, and the trusted runtime never parses a byte of the S2 input - it digests it (sha256 over the bytes; hashing is not parsing) and hands the pinned converter child the input as inherited stdin and a fresh 0600 output file as stdout, with diagnostics on captured stderr. The spawn is argv-vector only (fixed argv <code>&lt;converter&gt; --sandboxed-converter-v1</code>, no caller arguments, no paths in argv or env, <code>env_clear</code> plus a four-key allow-list environment, <code>CWE-78</code>/<code>CWE-200</code>); the binary is pinned via <code>NEXUS_SANDBOXED_CONVERTER_BIN</code> (one absolute path; plain spaces allowed, control characters refused) or, by default, is the bundled <code>nexus-s2-converter</code> next to the runtime (Linux falls back to the runtime itself): <code>--sandboxed-converter-v1</code> (<code>torch_convert.rs</code>, mock audit MA-10) reads the zip (PyTorch 1.6+) and legacy <code>torch.save</code> layouts with candle-core's data-only unpickler and writes safetensors; the flag is checked in <code>main</code> before the async runtime exists, so the child starts no threads. Sources may sit in a sub-folder of models_dir (no symlinks, at most 8 plain components); sharded <code>pytorch_model.bin.index.json</code> sources give one output per shard plus a safetensors index. Real TinyLLama-v0 and GPT-2 checkpoints convert bit-exact (evidence <code>HistoryTest/runs/2026-11-29_061008Z_s2-converter-real_5194e00</code>). The Linux hardening runs in <code>pre_exec</code> before exec: <code>PR_SET_NO_NEW_PRIVS</code>, <code>PR_SET_PDEATHSIG(SIGKILL)</code>, <code>RLIMIT_AS</code>/<code>RLIMIT_CPU</code>/<code>RLIMIT_FSIZE</code>/<code>RLIMIT_NOFILE</code>, a seccomp-bpf filter denying the network family, <code>ptrace</code>, <code>execveat</code>, <code>clone3</code> and <code>unshare</code> (foreign architectures never run; the filter pins are unit-tested), and a best-effort <code>unshare(CLONE_NEWUSER, CLONE_NEWNET)</code>. On Windows the profile is an AppContainer with no capabilities inside a Job Object (<code>sandbox_windows.rs</code>: kill-on-close, one process, memory/CPU limits, UI restrictions, handle list, child processes forbidden, output-size watch, per-run scratch folder; no admin or UAC), verified 26/26 on the owner's PC (<code>HistoryTest/runs/2026-11-29_065038Z_s2-converter-pc_2673d17</code>). The runner fails closed on other platforms (<code>unsupported-platform</code>), refuses non-S2 formats, sources/outputs outside models_dir and existing outputs, and accepts the output only after the safe-format sniff (safetensors framed-JSON header or GGUF magic) - a refused output is removed and every attempt is recorded in the security event log. Route: <code>POST /v1/nexus/converter/sandboxed</code>, a management route behind the <code>UNX-API-06</code> guard. The live test drives the route end to end; the escape review records the honest correction that <code>openat</code>/<code>execve</code> blocking needs target-side hardening (Landlock or child-side filter cooperation) and stays open - the escape value is unchanged.</li>
+</ul>
+<p>Backend health (<code>UNX-API-04</code>): <code>crates/nexus-runtime/src/backend_health.rs</code> evaluates every backend in the declared catalog and <code>GET /v1/nexus/backends</code> embeds the report as <code>backend_health</code>. The evaluation is a pure function of declared manifests, the current offline policy and host figures - no backend process is started, nothing is probed - and every check names its subject and verdict with fixed, display-safe reasons. Four checks: <code>policy-loopback</code> (an isolated backend is policy-blocked when Offline Mode is on and loopback backends are disallowed, <code>DR-28</code>), <code>host-gpu</code> (a GPU-requiring backend fails when no compute adapter was detected; an adapter without a VRAM figure reports <code>unknown</code> - the runtime never invents one), <code>host-memory</code> (the declared overhead must fit the configured arbiter ceiling; no ceiling is <code>unknown</code>), and <code>identity-digest</code> (an isolated backend without a pinned digest is <code>unknown</code>; the digest is pinned at install, <code>UNX-RUN-23</code>, so the built-in declarations honestly report isolated backends as not yet healthy). Statuses are <code>ready</code>, <code>policy-blocked</code>, <code>host-insufficient</code> and <code>unknown</code>; <code>healthy</code> means every check passed and an <code>unknown</code> verdict is a failure, never an assumption. The record carries <code>unlocks</code>, the capabilities the backend unlocks when usable. Four unit tests and the live route test pin the behavior; a static Python mirror re-implements the evaluation over the real catalog and reports 10/10 checks.</p>
+<p>Embeddings, rerank and image parts in chat (<code>UNX-API-05</code>): the OpenAI-compatible surface grows additively and text-only clients keep byte-identical shapes. <code>POST /v1/embeddings</code> accepts a string or an array (batch cap 128, per-text cap 32 KiB) and returns the OpenAI <code>list</code> shape with real mean-pooled token embedding rows from the loaded, verified container - read-only <code>embed_lookup</code> per row, L2-normalised, token-count usage, and the <code>UNX-RUN-26</code> embedding-space descriptor (<code>nexus_embedding_space</code>) in every response; <code>prompt_variant</code> selects <code>query</code> or <code>passage</code> and a no-token input embeds as the honest zero vector. <code>POST /v1/rerank</code> embeds the query in the <code>query</code> variant and documents in the <code>passage</code> variant, scores by cosine, sorts descending with stable ties, honours <code>top_n</code>, and labels the method <code>bi-encoder-cosine</code> with a note that no cross-encoder backend is wired. Chat accepts typed content parts: text parts join in order, <code>image_url</code> parts are counted (data URLs with declared MIME and byte totals; remote URLs recorded as references, never fetched or decoded), oversized parts and unknown part types are refused with fixed messages, and the response carries <code>nexus_vision.status: received-not-grounded</code> only when image parts were present. Both routes sit in the CORS allow-list beside the other <code>/v1</code> routes. Two unit tests and the live test pin the behavior; a static Python mirror reports 14/14 checks.</p>
+<p>Fit estimate versus measured load (<code>UNX-DET-13</code>, 2026-11-26): <code>NexusEngine::resident_bytes</code> reports what the runtime actually keeps on the heap after load - the pre-loaded 1D RMSNorm vectors, GGUF RoPE divisors and the owned sensitive SSM parameters - while the weight tensors themselves stay memory-mapped, so the container length is their honest figure. The live test drives the runtime's own fit route (always labelled <code>is_estimate</code> with named <code>assumptions</code>) and a real engine load on a compiled synthetic model, then records all three errors: weights (estimate vs container bytes - nil by construction, pinning the input linkage), runtime overhead (the estimate floors at 128 MiB; the measured residency of a tiny engine is orders of magnitude smaller, so the absolute error is printed and bounded at 160 MiB), and KV/state (the estimate's assumed 4096-token context vs the measured resident state, inside the estimate's stated cap). Every error is printed in the comparison line and bounded - recorded, never hidden. The recorded figures are synthetic-model figures; a published real-model comparison belongs to the phase-gate evidence.</p>
+<p>Neutral generation-parameter schema (<code>UNX-API-13</code>, 2026-11-26): <code>registry/unx-generation-params.json</code> carries the neutral parameter names per task (<code>text-generation</code>, <code>text-to-image</code>, <code>text-to-speech</code>), the sampler and scheduler name registry with aliases (<code>nucleus</code> → <code>top_p</code>, <code>DPM++ 2M Karras</code> → <code>dpm++_2m_karras</code>, <code>euler_a</code> → <code>euler-ancestral</code>), the per-backend support statement (the native runtime's mapped parameters exactly match its <code>GenParams</code>; the isolated backends are declared, never bundled, per <code>UNX-D6</code>) and the stated OpenAI dialect subset. <code>GET /nexus/generation/schema</code> serves the schema and resolves one name against both registries (<code>?resolve=&lt;name&gt;</code>). The OpenAI routes map exactly the stated subset: unknown fields are captured with <code>serde(flatten)</code> and validated before any engine loads - output-affecting unmapped fields (<code>presence_penalty</code>, <code>frequency_penalty</code>, <code>logit_bias</code>, <code>best_of</code>, <code>echo</code>, <code>logprobs</code>, <code>top_logprobs</code>, <code>response_format</code>) are refused with the registry's named reasons, <code>n</code> is refused when it is not exactly 1, and metadata-only fields (<code>user</code>, <code>stream_options</code>, <code>metadata</code>) are ignored as the schema states. The desktop form built from the schema is the remaining UI part of the row.</p>
+<p>Adapter fit validation and the draft-model vocabulary check (<code>UNX-RUN-15</code>, 2026-11-26): <code>nexus_runtime::adapters</code> builds an adapter plan from paired <code>lora_A</code>/<code>lora_B</code> safetensors shapes (the rank from the A rows, dims from both shapes) and refuses a non-fitting adapter with a named reason - unpaired LoRA halves, disagreeing ranks, a rank above the target's dimensions or the 1024 workspace cap (CWE-400), a target module that does not exist in the loaded engine's tensor list, an input width that does not fit the base (<code>gate_proj</code>/<code>up_proj</code> check against <code>intermediate_size</code>, everything else against <code>hidden_size</code>), and a declared vocabulary that does not share the base's token space. <code>POST /v1/nexus/adapters/validate</code> runs the checks pure - nothing is loaded - and answers <code>refused: {field, reason}</code> for the desktop. The hot-swap state (<code>AdapterSet::attach</code>/<code>detach</code>/<code>snapshot</code>) swaps adapters atomically without reloading the engine (later adapters override earlier ones per target module), the pure LoRA delta core <code>apply_lora_delta</code> (<code>y = B(A x) * alpha/rank</code>) is unit-tested on a known case, and the decode-loop wiring of that delta lands with the <code>N3</code> speculative-decoding integration - the row stays Partial on that in-loop application, not on the validation or the swap state. <code>validate_draft_model</code> refuses a draft whose <code>vocab_size</code> differs from the base (draft and base emit token ids into the same logits space) and a draft without the <code>draft-model</code> role; a narrower draft width is allowed and recorded.</p>
+<p>Hand-off of packed components to backends (<code>UNX-RUN-12</code>, 2026-11-26): <code>nexus_runtime::handoff</code> chooses, per platform and with the reason recorded, how a packed component reaches a backend - <code>RangedHandle</code> (path + segment extents; the backend opens and maps the container itself; the zero-copy default on Unix where the bundled engine already maps through <code>NexusFile</code>), <code>CloneToTemp</code> (a private <code>0700</code>/<code>0600</code> copy under a per-handoff temp folder - the default on Windows, where open mappings fight replace-on-verify renames and scanner locks, and the forced mode when the backend's sandbox may not read the store root), and <code>CachedCopy</code> (a digest-keyed copy in the runtime's handoff cache, reused across sessions). Every copy is content-addressed: the digest is computed while reading and re-verified after the write (TOCTOU, CWE-367) - a mismatch or truncation refuses the hand-off and deletes the partial copy; a corrupted cache entry is re-verified and replaced, never trusted. Clones are capped at 2 GiB (CWE-400) with the ranged handle forced above it; ranged extents are verified against the container length; temp copies are removed when the guard drops (the <code>UNX-RUN-24</code> helper-lifetime tie-in). <code>GET /v1/nexus/handoff/plan</code> answers the recorded decision for a component on this host without copying anything.</p>
+<p>Helper lifetime (<code>UNX-RUN-24</code>, 2026-11-26): <code>nexus_runtime::helper_lifetime</code> manages helpers so they end with their parent - the registry's drop path and <code>stop_all</code> fire every helper's stop handle, thread-backed helpers poll the flag and child processes are terminated best-effort - and the orphan sweep at start reads the previous run's <code>helpers-state.json</code> (ids and pids only, never paths or arguments), attempts one bounded <code>kill</code>/<code>taskkill</code> per pid, marks the records swept and rewrites the file empty, so a <code>kill -9</code>'d runtime leaves nothing running. Health checks mark helpers healthy/unhealthy; the rolling restart budget allows 3 restarts inside 60 seconds and <strong>retires</strong> a helper beyond that (a crash loop is stopped, not fuelled); the idle sweep unloads helpers idle beyond 900 seconds and fires their stop handles. <code>RuntimeAppState</code> holds the registry, runs the sweep in its constructor, and <code>GET /v1/nexus/helpers</code> (with <code>?sweep=true</code>) reports records, config and the sweep result.</p>
+<p>Backend distribution (<code>UNX-RUN-23</code>, 2026-11-26): <code>nexus_runtime::backend_distribution</code> keeps the install path honest end to end. The catalogue (<code>BackendPackageCatalog</code>) lists the isolated backends - llama-cpp, sd-cpp, whisper-piper - as <code>declared_without_package</code> (the platform support table's descriptor-pending rows: declared, not bundlable, <code>UNX-D6</code>), and <code>plan_install</code> is a pure plan, never an execution: it refuses without the user's approval (<code>UNX-D6</code>), refuses an unknown package or a catalogue entry without a digest (<code>catalog</code>), refuses an unsigned package unless <code>allow_unsigned</code> was set explicitly (<code>signature</code>), refuses a runtime older than the package's minimum (numeric comparison with the semver prerelease rule, <code>version_lt</code>), and refuses a downloaded artefact whose SHA-256 or size differs from the catalogue pin (<code>digest</code>/<code>size</code>) - every refusal names its field and reason. The installed registry (<code>installed-backends.json</code> under the backends root; ids, versions, digests, states - never absolute paths, CWE-200) commits an approved plan as the active record, demoting the previous active to <code>removed</code> and keeping its digest as the rollback pin; <code>verify_installed</code> re-checks the on-disk digest and size and <strong>quarantines</strong> a mismatch fail-closed (the state is persisted, so a corrupted install is never reported active); <code>rollback</code> refuses when there is no active install, no previous pin, or the on-disk previous artefact does not match the recorded pin before reactivating it. <code>GET /v1/nexus/backends/catalog</code> (support table included), <code>POST /v1/nexus/backends/install-plan</code> and <code>GET /v1/nexus/backends/installed</code> expose the three pieces; execution stays with user-installed isolated backends.</p>
+<p>API surface discipline (<code>UNX-API-14</code>, 2026-11-26): <code>nexus_runtime::api_surface</code> declares the whole public surface as one table the runtime, the proxy and the desktop read via <code>GET /v1/nexus/api/surface</code> - every row carries its placement per modality (media routes live on the runtime only, so uploads never cross the proxy as base64-in-JSON; text compat is served by both surfaces; control lives wherever its surface lives), a per-route body limit (control 1 MiB, text 4 MiB - the historical global default, which unlisted POST paths keep - media 64 MiB), whether the upload is streamed and the output kind. Media parts cross text-only stages as opaque digest handles (<code>MediaPart</code> = mime + SHA-256 + length; <code>pass_media_through</code> is identity by type - a stage cannot re-encode bytes it was never given). <code>POST /v1/nexus/media/upload</code> consumes the body chunk-wise (<code>UploadStream</code> enforces the cap at the first over-cap chunk, buffers nothing, computes the digest while reading), stages the part file <code>0600</code> and renames it into the digest-keyed <code>media/uploads/&lt;32hex&gt;.&lt;ext&gt;</code> only after completion (idempotent for the same bytes), answering a file handle (<code>path</code>, <code>sha256</code>, <code>bytes</code>, <code>mime</code>) - never bytes; <code>GET /v1/nexus/media/fetch</code> validates the handle against the media root (<code>CWE-22</code>, no absolute paths, no traversal), hashes it fresh and streams the file with its content type and <code>x-nexus-media-sha256</code>. A per-route middleware enforces the declared caps on the declared Content-Length (413 naming <code>UNX-API-14</code>) while the transport backstop admits the largest declared class; engine-side media backends stay behind <code>UNX-RUN-05</code>/<code>UNX-RUN-16</code>/<code>UNX-RUN-17</code>.</p>
+<p>Isolation profiles (<code>UNX-RUN-03</code>, 2026-11-26): <code>nexus_runtime::isolation</code> implements the platform matrix of the backend-protocol spec (§3.2, measured by the <code>UNX-RUN-21</code> spike) for the two profile targets - the CPU parser (read-only, one inherited handle, no network, no extra file access, no exec) and the GPU helper (network denied before any code runs, read-only model handles, scratch dir, GPU adapter access). On Linux x86_64 the layers are enforced, not declared: <code>PR_SET_NO_NEW_PRIVS</code>, <code>PR_SET_PDEATHSIG(SIGKILL)</code>, the target's <code>setrlimit</code> set (the parser read-only with <code>RLIMIT_FSIZE 0</code> and a 2 GiB address cap; the helper without an address cap - GPU mappings exceed it), a best-effort <code>unshare(CLONE_NEWUSER | CLONE_NEWNET)</code> and a deterministic seccomp-cBPF filter denying the target's syscall set with <code>EPERM</code> - the GPU helper's filter installs <strong>before</strong> <code>execve</code> (it allows <code>execve</code>); the parser's full filter would block its own exec, so the child <strong>self-imprisons</strong> at startup via <code>isolation::self_imprison</code> before touching a byte of input. Every hardening failure aborts the child (fail closed: a helper that cannot be isolated does not run). Windows and macOS carry the declared mechanisms as pure data - the Job Object limits (<code>KILL_ON_JOB_CLOSE</code>, <code>ACTIVE_PROCESS = 1</code>, <code>PROCESS_MEMORY</code>, <code>UI_RESTRICTIONS</code>) with the restricted-token/no-network layers, and the <code>sandbox-exec</code> deny-default profile - answerable beside the enforced layers on <code>GET /v1/nexus/isolation</code>, every non-enforced layer naming the mechanism that owns it. The supervisor's <code>SupervisedSpec</code> carries an optional <code>isolation</code> profile applied at spawn (<code>pre_exec</code>), and the live self-probe test proves the row's guarantee on Linux x86_64: a re-invoked test binary under the GPU helper profile gets <code>EPERM</code> on <code>socket()</code> while file access stays honestly allowed; the same binary self-imprisoned as the CPU parser gets <code>EPERM</code> on <code>socket</code>, <code>open</code>, <code>unlink</code> and <code>execve</code> while the inherited stdin handle still reads - no network, no extra file access, measured.
+First-backend contract (<code>UNX-RUN-05</code>, 2026-11-26): <code>nexus_runtime::backend_first</code> owns the contract the first external backend - <code>llama-cpp-isolated</code> from the catalog, a user-installed isolated worker per <code>UNX-D6</code> - must satisfy, as data the runtime serves and checks, not as decode. The <strong>declared features</strong> (<code>BR-17</code>, <code>BR-18</code>, <code>BR-36</code>) now ride the backend handshake itself (<code>BackendManifest.declared_features</code>, serde-defaulted; the other manifests stay empty until their rows): <code>gguf-sharded-loading</code>, <code>mmproj-projector-binding</code>, <code>schema-constrained-output</code>, <code>embeddings-space</code>, <code>rerank-score</code> and <code>streaming-chat</code>. The <strong>conformance matrix</strong> maps every claimed task (text-generation, chat, vision-qa, embeddings, reranking) to the <code>UNX-QA-03</code> suite that decides it with the honest &quot;when it passes&quot; wording, and the suite-kind table is served on <code>GET /v1/nexus/backends/conformance</code> - a Python mirror cross-checks that table against <code>scripts/conformance-suite.py</code> so the two can never drift. The <strong>GGUF load plan</strong> (<code>POST /v1/nexus/backends/load-plan</code>, the model confined inside the models directory, <code>CWE-22</code>) reads headers only through <code>nexus-detect</code>'s bounded readers (<code>UNX-FMT-03</code>, <code>UNX-FMT-08</code>): the architecture must be in the declared text set, split shard sets must be complete with no header disagreement, an <code>mmproj</code> sidecar is paired by name and its lineage must be proven (the <code>CWE-345</code> compat rule - a mismatched basename refuses the load, an unproven one is a note that keeps vision-qa ineligible); refusals are named findings (<code>no-gguf-text-model</code>, <code>unknown-architecture:&lt;a&gt;</code>, <code>shard-set-incomplete:missing-[..]</code>), never exceptions. The <strong>schema-constraint descriptor</strong> surfaces what the <code>UNX-API-13</code> registry already declares for the backend (mapped params, samplers, notes) plus today's honest <code>response_format</code> refusal read from the registry itself. The decode conformance itself - the generation-heavy suites - stays <code>blocked-without-model</code> until an engine actually runs; the row stays Partial on that, not on the contract, the matrix, the load plan or the descriptor. Module tests build GGUF header fixtures (complete and incomplete shard sets, mmproj pairing, lineage mismatch, unknown architecture) and two live route tests pin the served contract and the refusals; a static Python mirror reports 37/37 checks.
+Documents, retrieval and memory recall (<code>UNX-RUN-14</code>, 2026-11-26): <code>nexus_runtime::documents</code> builds the retrieval half of the runtime - extraction, chunking, a vector index beside full-text search, citations and memory recall - as one bounded, in-memory index. Extraction is native for plain text and Markdown only and capped before any read (<code>UNX-SR-03</code>: 2 MiB per document, 2,048 characters per chunk, 4,096 chunks per document, 512 documents, 2,048 memories, 8,192 vectors, 4,096 dimensions - <code>CWE-400</code>); every structured binary format is refused natively with a named <code>helper-required:&lt;ext&gt;</code> reason because such parsers are not part of the Rust core and must run in the isolated helper process (<code>UNX-SR-07</code>), never inline. The chunker cuts at sentence-ish boundaries with a word-aligned overlap and records character ranges, and the chunk text is exactly the source slice over its range - the overlap prefix begins at a word boundary and injects no separators (pinned by test and mirror). Full-text search tokenizes both sides, weights distinct-term coverage with <code>1 + ln(tf)</code> and caps queries and results; vector search is cosine top-k over embeddings attached as data (<code>attach</code> routes; the index never computes a vector - the embedding backend supplies them, <code>UNX-RUN-05</code>/<code>BR-17</code>) with the dimension gate and the zero-vector gate refusing by name. Every result is a citation: chunk id, name, character range, snippet and score, so an answer over an ingested document names the passages it used. Memory recall (<code>BR-41</code>) is the same index under <code>scope=memories</code> (<code>remember</code>, then vector or full-text recall); the proxy's <code>/nexus/memories</code> store feeds it when wired. The <code>nx:ocr</code> gate (<code>BR-40</code>) is honest: an image page is refused <code>image-page-unreadable</code> until a backend serving <code>nx:ocr</code> exists, then it queues for recognition (<code>ocr-queued</code>) - recognition itself stays with the backend. Six routes on the runtime surface (<code>ingest</code>, <code>search</code>, <code>vector-search</code>, <code>attach</code>, <code>remember</code>, <code>stats</code>), declared in the <code>UNX-API-14</code> table as runtime-only. Six module tests and one live route test pin the behavior; a static+behavioral Python mirror re-implements the chunker and the cosine ranking over the same fixture and reports 41/41 checks.
+Optional dialect adapters (<code>UNX-API-10</code>, 2026-11-26): <code>nexus_runtime::dialects</code> adds the three optional dialect adapters of page 07 <code>BR-32</code>, each a pure request/response translation in front of the neutral surfaces with a <strong>compatibility test per adapter</strong> (the row's done-when): <code>anthropic-messages</code> (<code>PAR-B3</code> - Anthropic <code>/v1/messages</code>: <code>system</code> to a system message, text and base64 image blocks to neutral parts (<code>data:</code> URLs; remote sources refused - the media rules never fetch), <code>stop_sequences</code> to <code>stop</code>, <code>top_k</code> mapped, tool blocks and <code>tools</code> refused by name, the answer mapped back into the <code>message</code> shape with <code>stop_reason</code> (<code>end_turn</code>/<code>max_tokens</code>/<code>tool_use</code>) and <code>input_tokens</code>/<code>output_tokens</code> usage), <code>responses</code> (<code>PAR-B4</code> - <code>instructions</code> to a system message, <code>input_text</code>/<code>input_image</code> items mapped, <code>max_output_tokens</code> to <code>max_tokens</code>, stateless notes recorded, remote image URLs refused, the answer mapped into the <code>response</code> shape with total usage) and <code>image-ui-txt2img</code> (page 06 <code>J1</code>, the AUTOMATIC1111 parameter set mapped onto the neutral <code>text-to-image</code> task of the <code>UNX-API-13</code> registry, unknown fields refused by name, batches over one refused). Every adapter is <strong>off by default</strong> and must be enabled by name (<code>POST /v1/nexus/dialects</code>; a disabled dialect answers the named <code>dialect-disabled</code> refusal, never a silent translation); the text adapters ride the real neutral chat handler (no copy of the pipeline - streaming is refused in adapter v1 with a named reason, and the neutral refusal keeps its status as the dialect's error envelope), and the txt2img adapter reports the declared image backend honestly (<code>backend-unavailable</code>, <code>UNX-D6</code>) - the translated request is returned, never a fabricated image. The declared surface carries the five rows (<code>/v1/messages</code>, <code>/v1/responses</code>, <code>/sdapi/v1/txt2img</code>, <code>GET|POST /v1/nexus/dialects</code>) as runtime-only. Four module tests (one compatibility test per adapter plus the declaration test) and one live route test pin the behavior; a static+behavioral Python mirror re-implements the Anthropic translation and the response mapping over the same fixture and reports 35/35 checks.
+Vision-encoder contract (<code>UNX-RUN-16</code>, 2026-11-26): <code>nexus_runtime::vision</code> declares the vision-encoder backend's contract for <code>image-feature-extraction</code> and <code>zero-shot-image-classification</code> (the page-03 task ids the tagger already knows) with the honest decode status - the encoder backend is declared, not bundled (<code>UNX-D6</code>), and vectors arrive as data from the caller's encoder, the <code>UNX-RUN-14</code> rule. The pure half runs today: <code>zero_shot_classify</code> ranks candidate labels against one image embedding by softmax-normalised cosine (max-subtracted, temperature 1, ties broken by label order, ranks 1-based) under the named gates (1,024 labels, 4,096 dimensions, finite non-zero vectors, display-safe bounded label names, <code>CWE-400</code>), and <code>grounds_images</code> is the <code>DR-15</code> &quot;cannot see&quot; flip: a model record grounds images exactly when its task list carries a vision task, so the desktop indicator is a function of the record, never a guess. <code>GET /v1/nexus/vision/contract</code> serves the tasks, the flip rule and the caps; <code>POST /v1/nexus/vision/zero-shot</code> runs the scorer. Four module tests and one live route test pin the behavior; a static+behavioral Python mirror re-implements the softmax scorer over the same fixture and reports 27/27 checks. The decode conformance passes when a vision encoder backend is wired; the row stays Partial on that, stated on the page-09 row.
+Speech backend contract (<code>UNX-RUN-06</code>, 2026-11-26): <code>nexus_runtime::speech</code> owns the speech contract for the catalog's <code>whisper-piper-isolated</code> worker (<code>UNX-D6</code>, user-installed and isolated) - the decode stays outside the bundled runtime like <code>UNX-RUN-05</code>. The <strong>task contract</strong> maps all five declared tasks to their conformance deciders with honest when-it-passes wording: <code>speech-to-text</code> and <code>audio-translation</code> to the <code>UNX-API-07</code> OpenAI-shape route contracts plus worker-dialect fixtures, <code>text-to-speech</code> to the <code>UNX-QA-03</code> <code>text-to-speech</code> suite (kind declared, passing today), <code>voice-activity-detection</code> to the worker dialect's <code>vad</code> field, and <code>voice-cloning</code> to the consent gate - refused without a written per-person per-purpose consent record even when a backend exists (<code>UNX-D10</code>, <code>UNX-SEC-15</code>). The <strong>worker dialect</strong> is declared, never executed: the whisper.cpp server conventions (<code>POST /inference</code>, multipart <code>file</code>/<code>language</code>/<code>response_format</code> json|text|srt|verbose_json|vtt/<code>temperature</code>/<code>vad</code>, the <code>{&quot;text&quot;: ...}</code> answer, <code>GET /health</code>; verified against the public specification) and the Piper ONNX+JSON voice pair the wave-2 readers already parse (<code>UNX-FMT-10</code>); the worker binary itself is digest-pinned at install (<code>UNX-RUN-23</code>). The <strong>published metrics</strong> (<code>UNX-QA-04</code> shares the registry): WER and CER are computed - bounded Levenshtein over normalized word/character sequences with the substitution/insertion/deletion split by backtrace, case-insensitive, punctuation stripped, caps on tokens, characters and pairs - and RTF and time-to-first-audio are declared formulas measured when a backend and hardware exist; every publication must carry the sample set id, the hardware and the engine settings. Routes <code>GET /v1/nexus/speech/contract</code> and <code>POST /v1/nexus/speech/score</code> (declared runtime-only on the <code>UNX-API-14</code> surface). Four module tests and one live route test pin the behavior; a static+behavioral Python mirror re-implements the Levenshtein scorer over the same fixtures and reports 39/39 checks.
+Transcription and speech routes (<code>UNX-API-07</code>, 2026-11-26): the runtime serves the OpenAI audio shapes existing clients already send - <code>POST /v1/audio/transcriptions</code> and <code>POST /v1/audio/translations</code> (multipart <code>file</code>+<code>model</code>+<code>language</code>+<code>response_format</code> in the OpenAI set json/text/srt/verbose_json/vtt, or the whisper.cpp raw <code>audio/*</code> body with the model defaulted; the 25 MiB file cap; a bounded hand-rolled multipart parser - part count, field size, filename size and total size decided before any allocation, no new parser dependency) and <code>POST /v1/audio/speech</code> (JSON <code>model</code>+<code>input</code>+<code>voice</code>+<code>response_format</code> mp3/opus/aac/flac/wav+<code>speed</code> 0.25..4.0). The audio container is sniffed from magic only (WAV/MP3/OGG/FLAC/WebM/MP4; a non-audio payload is the named <code>unknown-audio-format</code> refusal), the WAV duration is real header math (<code>data</code> size over <code>fmt </code> byte rate, streamed-writer sizes clamped to what is present), and the decode answers the honest <code>backend-unavailable</code> refusal in the <strong>client's own error envelope</strong> (<code>error.message/type/param/code</code>) with the validated audio facts attached (<code>nexus_audio</code>/<code>nexus_speech</code>), so a conformant client renders it unchanged. The routes are declared runtime-only media rows on the <code>UNX-API-14</code> surface (audio bytes stay local, the API-14 rule); the engine-side decode stays with the <code>UNX-RUN-06</code> worker contract. Three shape tests in <code>speech.rs</code> plus one live route test pin the behavior; a static+behavioral Python mirror replicates the parser, the sniffer and the duration math over the same fixtures and reports 35/35 checks.
+Cascade voice pipeline (<code>UNX-RUN-07</code>, 2026-11-26): <code>nexus_runtime::voice_cascade</code> plans the three-stage cascade - <strong>transcribe</strong> (the <code>UNX-RUN-06</code> speech-to-text worker, whisper.cpp dialect), <strong>generate</strong> (the native chat surface), <strong>synthesize</strong> (the <code>UNX-RUN-06</code> text-to-speech worker, the Piper voice pair <code>UNX-FMT-10</code> reads) - as a pure planner and recorder: every stage names where its artifact came from (<code>supplied</code> / <code>native-route</code> / <code>isolated-worker</code>) and what it awaits, and the run is refused - never silently degraded - when a stage has neither an artifact nor a wired backend. Supplied artifacts skip their stage (the dry-run step mode that proves the orchestration today); an ambiguous input (audio handle <em>and</em> transcript), a malformed media handle (the digest-keyed <code>media/uploads/&lt;32hex&gt;.&lt;ext&gt;</code> form is validated, never normalized), a missing voice (no speech out without naming it) and over-cap artifacts are named refusals; <code>complete</code> means every stage has its <strong>final artifact now</strong> - a stage awaiting a backend is planned but honestly unresolved. Voice cloning hits the consent gate at planning time, before any stage executes (<code>consent-required:voice-cloning</code>, <code>UNX-D10</code>/<code>UNX-SEC-15</code>). Routes <code>POST /v1/nexus/voice/cascade</code> (plan one run) and <code>GET /v1/nexus/voice/cascade</code> (the stage table, the request fields, the done-when), declared runtime-only on the <code>UNX-API-14</code> surface. Three module tests and one live route test pin the behavior; a static+behavioral Python mirror re-implements the planner over the same fixtures (and caught the <code>complete</code>-semantics gap before commit) and reports 31/31 checks. The done-when - speech in, speech out through a language model - completes when the isolated workers and a loaded model serve the stages.
+Speech measurement protocol (<code>UNX-QA-04</code>, 2026-11-26): <code>nexus_runtime::speech_measure</code> owns the measurement protocol the <code>UNX-RUN-06</code> metrics registry promised: two <strong>public sample sets</strong> are declared with licence and scope - <code>librispeech-test-clean</code> (read English audiobooks, 2620 utterances, the standard WER/CER reference set) and <code>ljspeech-1.1</code> (13100 clips, the standard TTS set, scored by RTF/TTFA and round-trip WER) - and a publication must name one of them: numbers on a private set are not comparable and are refused (<code>sample-set-undeclared</code>). The acceptance - <em>published with hardware and settings</em> - is enforced by the record validation, not by discipline: a record without the machine that produced the number (<code>hardware-required</code>) or without the engine version, model, language and decode flags (<code>settings-required</code>) is refused, never stored, as are metric/task mismatches (<code>metric-mismatch:RTF not scored on librispeech-test-clean</code>), out-of-range values, malformed ISO 8601 run dates and control characters in either free-text field. Publications accumulate in a bounded in-memory store (<code>CWE-400</code>, 64 records) that starts <strong>honestly empty</strong> - no measurement run exists until the <code>UNX-D6</code> backend and target hardware run the protocol, and the routes say so rather than implying numbers. Routes <code>GET /v1/nexus/speech/protocol</code> (the sets, the record fields, the status), <code>GET</code>/<code>POST /v1/nexus/speech/reports</code> (the store), declared runtime-only on the <code>UNX-API-14</code> surface; scoring itself stays <code>POST /v1/nexus/speech/score</code> (<code>UNX-RUN-06</code>). Four module tests plus one live route test pin the behavior; a static+behavioral Python mirror re-implements the record validation over the same fixtures and reports 33/33 checks. Real numbers publish when the isolated backend runs on target hardware; the protocol, the record shape and every refusal are proven today.
+Audio/video encoder contract (<code>UNX-RUN-17</code>, 2026-11-26): <code>nexus_runtime::av</code> contracts audio encoders and video frame sampling as inputs to a language model, in the page-05 §7.1 binding vocabulary: an <strong>audio-text-to-text</strong> run binds <code>audio-encoder.embeddings</code> to <code>llm.input-embeddings</code> with the named checks <code>width-equal</code> + <code>family-match</code> (the catalog's libmtmd two-file backend form - model plus <code>mmproj</code>-style projector, <code>UNX-D6</code>/<code>UNX-RUN-05</code>'s declared feature), and a <strong>video-text-to-text</strong> run inserts the frame sampler before the <code>UNX-RUN-16</code> vision encoder (<code>frame-sampler.frames</code> → <code>vision-encoder.frames</code> under <code>frame-cap</code>/<code>pixel-budget</code>, then the same embedding binding). The <strong>sampling policy</strong> takes a frame rate or a frame count, never both (the either-or rule the public multimodal processors state and enforce): fps is reconciled into a bounded frame count clamped to <code>[4, 128]</code> and floored to the pair factor 2, then the timestamps are the uniform linspace over the clip - deterministic pure math, no decoder run in the sandbox, mirror-checked. The request planner records where each artifact comes from and what it awaits (the <code>UNX-RUN-07</code> state vocabulary, the <code>ArtifactSource</code> enum reused), media arrive as digest-keyed handles (<code>UNX-API-14</code>: bytes never cross a text stage; handles validated, never normalized), one media kind per request, and every missing piece is a named refusal (<code>task-unknown:&lt;t&gt;</code>, <code>input-ambiguous:audio-and-video</code>, <code>audio-handle-invalid:&lt;h&gt;</code>, <code>duration-required-for-sampling</code>, <code>sampling-ambiguous:fps-and-nframes</code>, <code>question-too-long</code>, <code>mime-unsupported</code>). Routes <code>GET /v1/nexus/av/contract</code> (tasks, bindings, sampling, done-when) and <code>POST /v1/nexus/av/plan</code>, declared runtime-only on the <code>UNX-API-14</code> surface. Four module tests plus one live route test; a static+behavioral Python mirror re-implements the sampling reconciliation and the planner over the same fixtures and reports 56/56 checks. The decode half - an encoder actually answering about a clip, frames actually sampled - completes when a conformant backend serves the binding.
+Media safeguard presets and consent records (<code>UNX-SEC-07</code>, 2026-11-26): <code>nexus_runtime::media_safeguards</code> extends the safeguard-registry pattern of <code>fourth_mode_safeguards</code> to image, voice and video, per page-08: nine declared rules, each citing the decision, standard row or law that fixes it, and <strong>seven of them are the locked core</strong> - voice-cloning consent (<code>UNX-D10</code>'s &quot;consent for voice cloning&quot;), face-identity consent (<code>UNX-SR-22</code>), the synthetic-provenance mark (the <code>UNX-SEC-15</code> legal read), the intimate-content block (TAKE IT DOWN Act), the child-safety block (absolute), bounded-decoders-only and output-checks-before-return (<code>UNX-SR-13</code>). <strong>The locked core cannot be switched off</strong> - not by a toggle (<code>locked-core:&lt;id&gt; cannot be switched off (UNX-D10)</code>), not by a preset (<code>apply_preset</code> re-enforces the core first and a preset's answer for a locked rule is always on), and the registry reports the invariant (<code>locked_core_intact</code>) so an evaluation never runs while a locked rule is off. Three presets (<code>safe-default</code> - the <code>UNX-D10</code> answer, <code>strict-local-only</code>, <code>research-lab</code> which relaxes only the configurable rules). <strong>Consent records</strong> carry the legal bar: written (a verbal yes is below the bar every source sets - page-08 §8.1), per-person, use-specific purpose, ISO 8601 date, the <code>consent-&lt;32hex&gt;</code> id form validated never normalized, duplicates refused, bounded (<code>CWE-400</code>); records stay local and only ids enter production records or exports (<code>UNX-SR-22</code>); revocation is dated and visible to every later check (the quarantine of outputs is <code>UNX-SEC-18</code>, built on this row). The <strong>job gate</strong> (<code>POST /v1/nexus/media/job-check</code>) refuses voice-cloning/voice-conversion/face-identity work without a valid, unrevoked, scope-matching record and lists the applied rules per media kind - the same gate <code>UNX-RUN-06</code>'s task contract and <code>UNX-RUN-07</code>'s planning gate name. Routes: <code>GET /v1/nexus/media/safeguards</code>, <code>POST /v1/nexus/media/safeguards/toggle</code> + <code>/preset</code>, <code>GET</code>/<code>POST /v1/nexus/media/consent</code>, <code>POST /v1/nexus/media/consent/revoke</code>, <code>POST /v1/nexus/media/job-check</code>, all runtime-only on the <code>UNX-API-14</code> surface. Four module tests plus one live route test (which attempts the switch-off over HTTP and sees the refusal); a static+behavioral Python mirror re-implements the registry, the consent store and the gate over the same fixtures and reports 59/59 checks - it caught the preset-wants-locked-off bug before commit.
+Generation record format and provenance marking (<code>UNX-SEC-08</code>, 2026-11-26): <code>nexus_runtime::generation_record</code> lands the P4 split review F-G33 asked for - the record format and speech here, the image and video specifics in P5. The <strong>record format</strong> anchors on the SHA-256 of the produced bytes and carries the media kind, the producing task and producer, every contributing model digest (at most 16), the ordered pipeline steps, the bounded settings, the ISO 8601 UTC generation time, the explicit-label decision (<code>{required, surface, reason}</code> - the deployer setting, EU 50(4)), the edit-assist flag and the <code>UNX-SEC-07</code> consent ids (ids only, <code>UNX-SR-22</code>). The <strong>marking decision is recorded data</strong>, not prose: the machine-readable implicit layer rides the C2PA Content Credentials 2.4 profile (the candidate the <code>UNX-SEC-15</code> legal read converges on) in the layered shape the EU Code of Practice requires and the China/India implicit-label duties demand - metadata that must survive export, plus the explicit label as a deployer flag default-on for photoreal people content. <strong>No strip feature ships</strong>: enabling the modification, hiding or removal of provenance markers is its own violation (India's IT Rules amendment; China's platform verification duty) - there is no code path that removes a mark, and the surface test proves no strip route exists. The <strong>merge decision</strong> page-08 left to this row: the <code>UNX-D16</code> EU AI Act modification record and the generation record stay separate, cross-referenced by content digest only. The <strong>edit-assist distinction</strong> (EU 50(2) exception): a record claiming both an assistive edit and a generated marking is refused as a contradiction. Verification binds the record to the bytes (<code>record-mismatch:&lt;recorded&gt;!=&lt;actual&gt;</code> - provenance survives copying); the bounded store keeps one record per output digest and starts honestly empty until the <code>UNX-D6</code> backend produces its first output (the <code>UNX-RUN-06</code> speech tasks declare this record, so synthetic speech never ships unrecorded). Routes <code>GET</code>/<code>POST /v1/nexus/media/generation-record</code> + <code>POST /v1/nexus/media/generation-record/verify</code>, runtime-only on the <code>UNX-API-14</code> surface. Four module tests plus one live route test; a static+behavioral Python mirror re-implements the validation and verification over the same fixtures and reports 58/58 checks.
+Memory arbiter (<code>UNX-RUN-25</code>, 2026-11-26): <code>nexus_runtime::memory_arbiter</code> is the memory budget across several loaded backends the <code>UNX-RUN-04</code> router row points at: it owns a <strong>ceiling per device</strong> (<code>cpu</code> and each <code>gpu:&lt;n&gt;</code>, configured separately), takes the <code>UNX-DET-13</code> header-derived estimate (always labelled an estimate, never a measured figure) as the reservation size, and runs the <strong>pre-load fit check</strong> the row's acceptance needs - a load that would not fit is <strong>refused or evicts by policy, and the desktop is told why</strong>: every plan and every refusal carries <code>explain</code> with the arithmetic (reserved of ceiling, requested, freed, and for a refusal the pinned bytes that block the way). The check is a pure dry run (<code>plan_fit</code>); applying a reservation (<code>reserve</code>) runs the same check, evicts the planned victims and records the winner. The eviction rule honors pins (a pinned reservation is never a victim) and the policy (<code>lru</code> by last-use order, <code>largest-first</code> by size - the <code>UNX-RUN-04</code> policy names), and the arbiter fails closed: every load is refused until a device ceiling is configured. The arbiter is process-local bookkeeping - no weights are loaded or freed here; the release travels with the supervisor's lifecycle (<code>UNX-RUN-02</code>) and the real ceiling is the host figure the <code>UNX-RUN-03</code> health evaluation reads. Routes <code>GET /v1/nexus/memory/state</code>, <code>POST /v1/nexus/memory/policy</code> + <code>/plan</code> + <code>/reserve</code> + <code>/release</code>, management-guarded like the router routes and declared runtime-only on the <code>UNX-API-14</code> surface. Four module tests plus one live route test; a static+behavioral Python mirror re-implements the fit check and the eviction rule over the same fixtures and reports 27/27 checks.
+Image generation and edit as jobs (<code>UNX-API-08</code>, 2026-11-26): the long-work acceptance - <strong>long work reports progress and can be cancelled</strong> - is met by <code>POST /v1/nexus/jobs/image</code>: an image generation or edit request becomes a <strong>job</strong> (<code>JobKind::Image</code>, progress unit <code>renders</code>) on the <code>UNX-RUN-08</code> queue with the same bounded fields the <code>UNX-RUN-09</code> contract validates. The request is validated <strong>before any record is created</strong> (every refusal named, 400); the runner then reports progress per stage (plan, validate, render - <code>progress_total</code> 3) and honours a cancel at <strong>every stage boundary</strong>, including while the job waits <strong>queued</strong> behind a held lease (the cancel drains it from the FIFO queue and it never runs - the <code>release_and_promote</code> queued-drain rule). The render itself refuses honestly until a backend serves it (<code>UNX-D6</code>): a fixed message, never a fake image; the queue, the scheduling, the progress and the cancel are real. The route is management-guarded and declared runtime-only on the <code>UNX-API-14</code> surface. A live HTTP test proves all three behaviours (a free-slot job's honest refusal with <code>progress_total</code> 3; a bad request refused with named fields before any record; a real conversion holding the cpu lease while the queued image job is cancelled with <code>progress_done</code> 0 and then never runs - the conversion still completes); a static+behavioral Python mirror re-implements the stage machine (cancel at any boundary cancels; no cancel ends in the honest refusal; a queued cancel never runs) and reports 15/15 checks.
+Video and audio generation as jobs (<code>UNX-API-09</code>, 2026-11-26): the video route and the realtime channel land on the <code>UNX-RUN-08</code> queue: <code>POST /v1/nexus/jobs/video</code> and <code>POST /v1/nexus/jobs/audio</code> turn the <code>UNX-RUN-10</code>-validated requests into <strong>jobs</strong> (<code>JobKind::Video</code>/<code>AudioGen</code>, progress unit <code>renders</code>) with the same stage discipline as the image job (plan, validate, render - <code>progress_total</code> 3, cancel honoured at every boundary, validation <strong>before any record</strong>, the <code>UNX-RUN-08</code> device lease). The completed artifact is a <strong>digest-keyed file handle with its generation record</strong> (<code>UNX-SEC-08</code>) - the route's note names it today, the artifact rides when a backend renders; until then the render <strong>refuses honestly</strong> (<code>UNX-D6</code>) - never a fake video or fake audio. The <strong>realtime channel</strong> carries the <code>UNX-RUN-11</code> contract (the event vocabulary, the server VAD, the barge-in flush budget, the <strong>measured delay fields</strong> - <code>first_audio_latency_ms</code> from <code>speech_stopped</code>, <code>roundtrip_ms</code> from barge-in speech, all measured by the session's own timestamps) and <strong>refuses when no conformant backend is present</strong> with the fixed honest message - never a fake conversation. Routes management-guarded, runtime-only on the <code>UNX-API-14</code> surface. A live HTTP test (the video job's honest refusal with <code>progress_total</code> 3 and the record note; the init-digest rule refusing before any record; the audio route's cross-task field refusal; the realtime refusal plus the delay contract); a static+behavioral Python mirror re-implements the stage machine and the cross-task rules and reports 19/19 checks.
+Realtime voice transport (<code>UNX-RUN-11</code>, 2026-11-26): the realtime voice contract lands in <code>crates/nexus-runtime/src/realtime.rs</code>: the <strong>declared event vocabulary</strong> (the session's events in lifecycle order - <code>session.update</code>, <code>input_audio_buffer.append</code>/<code>commit</code>/<code>speech_started</code>/<code>speech_stopped</code>, <code>response.create</code>/<code>cancel</code>, <code>response.audio.delta</code>/<code>done</code>, <code>channel.closed</code>, <code>error</code> - the shapes the public realtime references record and the RTVI client events mirror), the <strong>server voice-activity detection</strong> settings (threshold 0.5, prefix padding 300 ms, silence 500 ms, <code>create_response</code>/<code>interrupt_response</code>), the <strong>barge-in state machine</strong> (<code>RealtimeSession</code>, pure - no sockets): a caller speaking over the response cancels it (<code>response.cancel</code>), flushes the buffered playback within the <strong>50 ms budget</strong>, and returns to listening - with the <code>interrupt_response=false</code> and <code>create_response=false</code> variants honoured; unknown events refused with the allowed list. The <strong>delays are measured</strong>: <code>first_audio_latency_ms</code> (speech_stopped to the first audio delta) and <code>roundtrip_ms</code> (barge-in speech to the next audio out) recorded by the session's own timestamps, plus the barge-in count and every flush time - the acceptance's <strong>delay measured</strong> half. Bounds declared (<code>CWE-400</code>): 64 KiB audio chunks, 8 in-flight channels. The <strong>channel refuses honestly</strong> until a conformant speech backend serves it (<code>UNX-D6</code>) - never a fake conversation; the socket transport lands with the <code>UNX-RUN-06</code> speech stages. <code>GET /v1/nexus/realtime/contract</code> serves the contract; <code>POST /v1/nexus/realtime/channel</code> refuses with the fixed message. Two unit tests (the two-way loop with the mid-response barge-in and the budget check; the non-interrupting and no-auto-create variants plus the contract shape) plus a live HTTP test (the contract's events, VAD, budget and delays; the honest channel refusal); a static+behavioral Python mirror re-implements the state machine and reports 23/23 checks (it caught the missing Idle→Listening transition before merge).
+Video and audio-generation contract (<code>UNX-RUN-10</code>, 2026-11-26): the page-03 generation tasks (section 4.1 and 9.2) land as the video/audio <strong>contract</strong> in <code>crates/nexus-runtime/src/video_audio_backend.rs</code>: the declared task table (<code>text-to-video</code>, <code>image-to-video</code>, <code>image-text-to-video</code>, <code>text-to-audio</code>) with each task's conformance decider (<code>UNX-QA-03</code> suites, declared) and an honest when-it-passes statement; the <strong>bounded request schema</strong> with named refusals (video: sides multiples of 64 in 64..=1920, frames 4..=1024, fps 1.0..=30.0, motion_bucket_id 0..=255, noise_aug_strength 0.0..=1.0, steps 1..=150, cfg 1.0..=10.0; audio: duration 0.5..=30.0, temperature 0.0..=2.0, top_k 1..=500; the video fields refused on audio tasks and the audio fields on video tasks; the init image <strong>required</strong> for image-to-video, refused for text-to-video, and always a 64-hex digest key from the <code>UNX-API-14</code> streamed upload); and the <strong>limits, documented</strong> from the public pipeline references (Stable Video Diffusion: one image 1024x576, num_frames 14 or 25, 25 inference steps and its do-not-reduce-below-25 note, fps 7, motion_bucket_id 127, noise_aug_strength 0.02, guidance 1.0/3.0; MusicGen: 30-second chunks at 32000 Hz with top_k 250, temperature 1.0, cfg_coef 3.0) - the acceptance's <strong>limits documented</strong> half. The <strong>worker dialect</strong> is declared, never executed: the Diffusers video pipelines and the AudioCraft/MusicGen worker (digest-pinned installs, <code>UNX-RUN-23</code>; ComfyUI as the workflow-graph alternative); the render answers a digest-keyed file handle plus its generation record (<code>UNX-SEC-08</code>), never raw bytes. The decode stays behind the engine boundary (<code>UNX-D6</code>): <code>GET /v1/nexus/video/contract</code> and <code>GET /v1/nexus/audio/contract</code> serve the contracts, and <code>POST /v1/nexus/video/generate</code> + <code>POST /v1/nexus/audio/generate</code> validate and then refuse the render honestly - never a fake video or fake audio; adapters ride the <code>UNX-RUN-09</code> G4 planner. Two unit tests (every schema refusal named incl. the cross-task field rules and the init-handle rules; the task table parity) plus a live HTTP test (both contracts' shape and limits, a valid request refused honestly, four named refusals on a broken audio request); a static+behavioral Python mirror reports 32/32 checks.
+Memory arbitration under pressure (<code>UNX-QA-06</code>, 2026-11-26): the <code>UNX-RUN-25</code> memory arbiter is tested <strong>across the engine's component kinds</strong> (transformer, embedding, audio-encoder, image-diffusion, mmproj-projector - the arbiter is kind-agnostic, so a kind is an owner label plus its <code>UNX-DET-13</code> estimate) with a deterministic switching storm on two devices (5GB cpu, 3GB gpu:0): load and pin the chat transformer, join the embedder, switch the audio encoder in (the unpinned embedder is the only victim, the pin survives), load the image model and the projector on the gpu, try to switch the transformer to the gpu (refused with the arithmetic - it cannot fit even after every eviction), switch back (release, re-reserve, double release refused). Under both policies (<code>lru</code>, <code>largest-first</code>), after <strong>every single operation</strong>, the state must stay consistent (every device at or under its ceiling, no zero-byte reservations) and every answer must be definite (an <code>Ok</code> or a named refusal - <code>fit-refused:</code>, <code>reservation-unknown:</code>); a panic is the only way the test can fail. The same storm runs <strong>over HTTP</strong> against the <code>UNX-RUN-25</code> routes (every answer 200 with <code>ok</code> or a named <code>refused</code>, never a 500; the <code>GET /v1/nexus/memory/state</code> sums stay under the ceilings). A static+behavioral Python mirror re-implements the arbiter rules and replays the exact storm in Python - same evictions, same refusals, same final state (<code>cpu</code> 4.5GB, <code>gpu:0</code> 2.6GB) - and reports 17/17 checks.
+Image backend contract (<code>UNX-RUN-09</code>, 2026-11-26): the page-07 rows G1-G4 land as the image backend <strong>contract</strong> in <code>crates/nexus-runtime/src/image_backend.rs</code>: the declared task table (<code>text-to-image</code>, <code>image-to-image</code>, <code>instruction-editing</code>, <code>image-adapters</code>) with each row's conformance decider and an honest when-it-passes statement; the <strong>bounded request schema</strong> (prompt at most 4096 chars and display-safe, width/height in 64..=2048 and multiples of 64, steps 1..=150, cfg 1.0..=30.0, seeds in the u32-engine range, denoising 0.0..=1.0 and image-to-image only) whose <code>validate_image_gen_request</code> names <strong>every refusal</strong>; the A1111-compatible sampler set; and the <strong>G4 pipeline planner</strong> that assembles base + adapters (LoRA, control, upscaler) with compatibility checks - only parts that fit the chosen base are offered, a part that declares no fit is a named refusal (<code>part-does-not-fit-base:</code>), weights bounded 0.0..=2.0, at most 16 parts, base always the first step. The <strong>worker dialect</strong> is declared, never executed: the stable-diffusion.cpp worker (digest-pinned at install, <code>UNX-RUN-23</code>) exposing the AUTOMATIC1111-compatible image API the catalog records (<code>POST /sdapi/v1/txt2img</code>, <code>/img2img</code>; ComfyUI as the workflow-graph alternative), and the seed note pointing at <code>UNX-QA-05</code>'s fixed-seed reproducibility contract. The decode stays behind the engine boundary (<code>UNX-D6</code>): <code>GET /v1/nexus/image/contract</code> serves the whole contract, and <code>POST /v1/nexus/image/generate</code> validates, plans and then refuses the render honestly - never a fake image; generation rides the <code>UNX-RUN-08</code> queue (the preview runner consumes the same refusal through <code>preview_refusal()</code>). Routes management-guarded, runtime-only on the <code>UNX-API-14</code> surface. Three unit tests (every schema refusal named; the planner's fit rule incl. role/weight/count bounds; the task table parity) plus a live HTTP test (contract shape, a valid request refused honestly, a broken request with four named refusals, a mixed-fit pipeline planned with the non-fitting part refused); a static+behavioral Python mirror re-implements the validation and the planner over the Rust test fixtures and reports 39/39 checks (it caught the missing plain-Karras samplers before merge).
+Job queue, previews and arrays (<code>UNX-RUN-08</code>, 2026-11-26): the <code>UNX-RUN-20</code> job record gains the queue and the scheduling: <strong>device leases</strong> (<code>cpu</code>, <code>gpu:&lt;n&gt;</code>) with a configurable width (1..=8, default 1 - one job at a time per device), FIFO by creation order, and promotion when a slot frees (the promoted job's runner is spawned by the shared terminal bookkeeping); convert and preview jobs go through the lease, the caller-fed download jobs keep their transport role, and the array parent has no runner of its own. <strong>Previews</strong> (<code>POST /v1/nexus/jobs/preview</code>) are real jobs through the whole queue and record path whose render refuses honestly until a backend serves it (<code>UNX-D6</code>): a fixed message, never a fake preview. <strong>Job arrays</strong> (<code>POST /v1/nexus/jobs/array</code>, 1..=64 items) create one parent record driving N real child conversions - each child individually queryable and cancellable, the parent's progress counting terminal children, the parent completing <code>completed</code> when every child completed or <code>failed</code> with the count message otherwise, and a parent cancel cascading to its children. <code>POST /v1/nexus/jobs/queue/policy</code> sets a device's width. The restart survival is the <code>UNX-RUN-20</code> snapshot rule (a running job comes back <code>interrupted</code>, never lost silently). The routes are management-guarded under the <code>UNX-API-06</code> guard and declared runtime-only on the <code>UNX-API-14</code> surface. Two registry unit tests (FIFO + promotion + policy bounds; the array accounting incl. the failed-parent message) plus one live HTTP test (the honest preview refusal, the width-1 queue promoting the second preview, a real two-conversion array with outputs on disk, the over-cap refusal); a static+behavioral Python mirror re-implements the queue and the array accounting over the same fixtures and reports 33/33 checks.
+Template-rendering decision (<code>UNX-API-15</code>): who renders chat templates and parses tool calls is recorded in <a href="../architecture/chat-template-and-tool-call-rendering.html"><code>architecture/chat-template-and-tool-call-rendering.md</code></a> - the backend by default (declared as <code>backend.hello</code> handshake features over <code>UNX-RUN-01</code>), fixed renderers or none for native components (the inert <code>UNX-RUN-13</code> scan and the allowlisted, capped <code>nexus_runtime::tool_calls</code> scanner; no template engine exists in the workspace), and template text as untrusted input with a 1 MiB scan cap and a structural time limit. A hostile template is contained in tests on both arms, and <code>scripts/verify-api15-decision.py</code> pins every clause of the record to its source (12 checks).
+Decode-loop rehearsal (<code>DL-01</code>): <code>crates/nexus-runtime/src/decode_loop.rs</code> wires the three paged-KV slices into one loop: the scheduler admits from its queue, the rehearsal seeds each admitted prompt into the page storage at the positions the cache already holds (admission appends the prompt tokens, so seeding writes rows without appending again), every step decodes one token per running sequence through the <code>paged_attention_kernel</code> execution kernel (<code>PA-02</code>, bit-identical to the reference) over that sequence's own block table, and a preemption frees the pages and re-seeds the whole prompt on re-admission (recompute), so preemption never changes the generated tokens - a tight pool and a roomy pool produce identical token streams, which a test asserts. The scorer is a fixed arithmetic function of position and token id (<code>kv_rows</code> builds K/V rows; <code>next_token</code> runs stabilized-softmax attention and a fixed affine map into a 256-token vocabulary), deterministic by construction. Prompts ≤ 512 tokens, <code>max_new</code> ≤ 64, ≤ 32 requests, ≤ 4096 steps; a run that outlives the step cap reports <code>incomplete</code> honestly instead of hanging (<code>CWE-20</code>, <code>CWE-400</code>). Four unit tests plus one scheduler test (<code>service</code>, the preempt-and-admit half-step external decoders drive); a full-stack Python differential oracle replayed admission, decode, preemption, finish and the tight-vs-roomy equivalence before commit. It proves the bookkeeping composes; it does not put a model behind the loop and makes no performance claim (the <code>N3</code> exit gate stays open).
+Paged-attention execution kernel (<code>PA-02</code>): <code>crates/nexus-runtime/src/paged_attention_kernel.rs</code> defines the lane-blocked execution shape for attention over page tables - the flat row-major gather workspace, <code>lane_width</code> positions per pass with one accumulation chain per lane, the stabilized softmax in ascending position order, and the weighted V sum with one output chain per head-dim element. The contract is stated in the module header and proven by tests and a Python differential oracle: parallelizing across positions or lanes cannot reassociate any single chain, so the kernel is bit-identical to the <code>PA-01</code> reference kernel for any lane width (1..=64); masking is by non-gather, so a forked parent's tail beyond <code>seq_len</code> is never read (a test rewrites only the tail and asserts the output does not move), and every page id passes the audited bounds checks (<code>CWE-125</code>, <code>CWE-20</code>, <code>CWE-400</code>). Portable Rust only - no target-specific intrinsics - and no performance claim: the measured llama.cpp-baseline comparison remains the <code>N3</code> exit gate.</p>
+<h2 id="how-it-is-secure">How it is secure</h2>
+<p>Model and request inputs are bounded and the server defaults to loopback,
+addressing CWE-20 and CWE-400 and supporting OWASP ASVS boundary principles.
+Loopback binding is not a substitute for authentication on a shared machine.</p>
+<h2 id="how-to-use-it">How to use it</h2>
+<p>Run <code>nexus-runtime run --help</code> or <code>nexus-runtime serve --help</code> for CLI options.</p>
+<p>Since 2026-11-24, <code>serve</code> accepts the P2P-AI profile (<code>--profile p2p-ai</code>, <code>--p2p-token-file</code>, <code>--p2p-max-body-bytes</code>,
+<code>--p2p-max-tokens</code>, <code>--p2p-max-concurrent</code>; see <a href="p2p-ai-profile.html"><code>p2p-ai-profile.md</code></a>) and adds
+<code>GET /api/version</code>, <code>GET /nexus/p2p/profile</code> (404 while the profile is off) and <code>POST /api/pull</code> (501
+<code>pull_unavailable</code> in the profile, 404 otherwise). <strong>Changed:</strong> <code>--host</code> must be loopback unless the profile with its
+token is on (NIST SC-7).</p>
+<p><code>GET /health</code> reports <code>version</code>, <code>api_version</code> and <code>build</code> (the <code>NEXUS_BUILD_COMMIT</code> set at compile time, else
+<code>unknown</code>) beside the model counts, and <code>serve</code> stops gracefully on SIGTERM or Ctrl-C: it stops accepting
+connections, lets in-flight requests finish and exits with status 0 (backend ideas 12 and 59, 2026-11-24;
+<code>tests/graceful_shutdown.rs</code>).
+HTTP management and configuration endpoints exposed on <code>nexus-runtime</code>:</p>
+<ul>
+<li><code>GET /v1/nexus/runtime/config</code> &amp; <code>POST /v1/nexus/runtime/config</code>: Inspect or live-update runtime mode, tier, threads, context window, batch size, RAM budget, GPU offload, lookahead horizon, sampling defaults, speculative decoding, and zero-skipping.</li>
+<li><code>GET /nexus/models/explain?file=&lt;relative path&gt;</code> and <code>GET /v1/nexus/taxonomy</code> (2026-11-25, <code>UNX-API-01</code>): why a file got its tags, and the pinned tag vocabularies. Inspect gains <code>tag_record</code> and list gains <code>tag_summary</code>; see <a href="unx-tag-routes.html"><code>unx-tag-routes.md</code></a>.</li>
+<li><code>GET</code>/<code>POST /v1/nexus/records/remote</code> (2026-11-26, <code>UNX-DET-16</code>): register and list <strong>provider-declared</strong> Tag Records for models whose bytes are not on disk (<code>subject.location = &quot;remote&quot;</code>, validated fail-closed, remote records never carry <code>derived</code> trust). The registry is bounded and in-memory; while Offline Mode (<code>DR-28</code>) is on, remote entries are hidden on <code>/nexus/models/list</code>, <code>/nexus/models/stores</code>, <code>/v1/models</code> and <code>/api/tags</code> (each reports <code>provider_declared_hidden_offline</code>) - see <a href="unx-tag-routes.html"><code>unx-tag-routes.md</code></a>.</li>
+<li><code>GET /v1/nexus/jobs</code>, <code>GET /v1/nexus/jobs/:job_id</code>, <code>GET /v1/nexus/jobs/events?since=&lt;seq&gt;</code>, <code>POST /v1/nexus/jobs/scan</code>, <code>POST /v1/nexus/jobs/convert</code>, <code>POST /v1/nexus/jobs/:job_id/cancel</code>, <code>POST /v1/nexus/jobs/:job_id/resume</code>, <code>POST /v1/nexus/composites/operate</code> (<code>UNX-CMP-02</code>: create, add, remove, replace, rollback, compact, unpack, verify, check-links, pipeline export/import, one-step folder/Ollama import (<code>UNX-CMP-04</code>) and verified resumable downloads (<code>UNX-CMP-07</code>, chunk bytes as hex), integrity state (<code>UNX-CON-04</code>), ranged blob verification (<code>UNX-CON-05</code>), file-set components (<code>UNX-CON-14</code>, both modes) on <code>.nxm</code> v2.1 composites under <code>models_dir</code>, store at <code>models_dir/.nexus-composite-store</code>) (2026-11-26, <code>UNX-RUN-20</code>): long-running work as job records with progress events, cooperative cancel and resume after restart. Scans report real per-file progress and cancel between files; conversions run one at a time through the same compiler path as <code>/nexus/models/convert</code> (a cancel during the compile discards the output); a restart reports non-terminal jobs as <code>interrupted</code> from an atomic <code>0600</code> snapshot and resume re-runs them under the same id. The <code>download</code> kind is declared for <code>UNX-RUN-08</code>/<code>UNX-RUN-27</code> and refuses with a fixed message until a fetcher exists. Records, events and the snapshot carry counts and fixed messages only - never local paths.</li>
+<li><code>POST /v1/nexus/runtime/config/reset</code>: Restore default runtime tuning parameters (preserving startup <code>ram_budget_mb</code> when configured) and persist Fourth Mode state.</li>
+<li><code>POST /v1/nexus/auto-configure</code>: Auto-determine optimal settings across all 4 modes × 4 tiers (<code>Low</code>, <code>Medium</code>, <code>High</code>, <code>Ultra</code>) from probed RAM, CPU SIMD, WGPU adapter, and Storage type (<code>NVMe</code>/<code>SATA SSD</code>/<code>HDD</code>/<code>Ramdisk</code>).</li>
+<li><code>POST /v1/nexus/tune-for-device</code> (N9/M9): Evaluate 16 candidate <code>(mode, tier)</code> combinations against an analytic memory/storage roofline model (<code>analytic_optimistic_tps_bound</code>, explicitly labeled theoretical—not measured benchmarks) and return <code>FEASIBLE</code> or <code>NOT_FEASIBLE_ON_THIS_PROFILE</code> with resource bottlenecks. Responses also emit <code>x-nexus-runtime-mode</code>, <code>x-nexus-quality-tier</code>, and <code>x-nexus-context-tokens</code> headers.</li>
+<li><code>POST /v1/nexus/speculative/preview</code> (2026-11-26, <code>AG-02</code>): analytic replay of the model-free <strong>prompt-lookup drafter</strong> (<code>AG-01</code>, Saxena 2023 n-gram lookup in <code>crates/nexus-runtime/src/speculative.rs</code>) against a supplied reference continuation: <code>{prompt_token_ids, continuation_token_ids, ngram_n?, draft_m?}</code> in, per-step and total would-be-proposed / would-be-accepted counts out. No weights are loaded, so it works while Offline Mode is on; the answer is exact for the supplied ids only and no latency claim is made. Input is bounded (8192 prompt ids, 512 continuation ids, ids ≤ 500000; <code>CWE-400</code>) and config fails closed. The existing <code>N3</code> verifier (<code>verify_greedy_speculative_step</code>/<code>verify_stochastic_speculative_step</code>, exact Leviathan/Chen rejection sampling) accepts or rejects whatever the drafter proposes, so assisted output stays identical to plain decoding by construction.</li>
+<li><code>GET /v1/nexus/quorums</code>, <code>POST /v1/nexus/quorums</code>, <code>DELETE /v1/nexus/quorums/:quorum_id</code>, &amp; <code>POST /v1/nexus/quorums/evaluate</code>: List built-in and custom/community voting quorums (<code>majority</code>, <code>supermajority</code>, <code>unanimous</code>, <code>weighted_consensus</code>, <code>arbiter_veto</code>, <code>parallel_sweep</code>), create or update validated custom multi-slice role definitions (<code>QuorumRegistry</code>), refuse deleting immutable core quorums, evaluate deterministic consensus with VETO gates (<code>nxquorum_</code> receipts), and resolve optional <code>custom_quorum_id</code> on <code>POST /v1/nexus/slices/configure</code>.</li>
+</ul>
+<p>Use <code>scripts/windows/run-all-validation.cmd</code> for the Windows evidence bundle.
+For a targeted CLI diagnostic, <code>nexus-runtime run MODEL --prompt TEXT --chat --json --include-prompt-token-ids</code> includes native chat prompt IDs in the JSON;
+omit <code>--chat</code> for raw input. Prompt IDs can reveal sensitive text, and this
+opt-in does not capture source-model or middleware IDs. Matching IDs still does
+not prove matching inference. The CLI's <code>bench</code> command also reports raw IDs.</p>
+<h2 id="dependencies">Dependencies</h2>
+<p>Building requires Rust and the workspace dependencies; serving requires a
+supported compiled <code>.nexus</code> model and sufficient memory.</p>
+<h2 id="limitations">Limitations</h2>
+<p>Real-model correctness remains unproven: a recent <code>llama3.2:1b</code> conversion
+passed tensor preservation checks but failed CLI and HTTP generation checks.
+For newly converted Ollama models that explicitly declare the <code>qwen3-coder</code>
+renderer, the runtime formats text chat with its control token IDs and applies
+Qwen2 pre-tokenization when declared in GGUF. This covers ordinary messages and
+text tool responses, not tool definitions or tool-call parsing. Older <code>.nexus</code>
+files lack this metadata and must be recompiled to use it. The exact Codestral
+Ollama template from the validation logs also has a text-chat handler: when
+GGUF declares a leading SentencePiece space and supplies scores, the runtime
+uses score-prioritized adjacent merges rather than greedy longest matching.
+It handles the captured system/user/assistant template, not fill-in-the-middle
+or general Mistral templates. SentencePiece merge candidates are capped at 256
+UTF-8 bytes; byte fallback and special-token handling are not a complete
+implementation of every SentencePiece variant. Other renderers and
+pre-tokenizers are not generally implemented. The exact Llama 3.2 Ollama
+template captured in the Windows logs has a text-chat handler that includes its
+static system preamble, preserves message whitespace and handles assistant
+prefill. Existing <code>.nexus</code> files containing that exact template can use it
+without reconversion. Other Llama templates still use the generic fallback;
+structured tool-call definitions are not implemented. Actual Llama, Qwen and
+Codestral token and answer parity must still be measured against their source
+models.</p>
+<h2 id="http-route-surface">HTTP route surface</h2>
+<p>Every route registered by <code>build_router</code> in <code>crates/nexus-runtime/src/server.rs</code>.
+Management routes refuse cross-origin calls with 403 and, when <code>NEXUS_MANAGEMENT_TOKEN</code>
+is set, unauthorised calls with 401 (<code>UNX-API-06</code>); OpenAI/Ollama-compatible inference
+routes are never management. This table is the <code>UNX-API-12</code> route documentation; the
+coverage audit (<code>scripts/coverage-audit.py</code>) checks every row against the source.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET</code></td>
+<td><code>/health</code></td>
+<td>health</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/version</code></td>
+<td>api version</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/pull</code></td>
+<td>p2p pull</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/tags</code></td>
+<td>api tags</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/show</code></td>
+<td>api show</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/embed</code></td>
+<td>api embed</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/ps</code></td>
+<td>api ps</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/chat</code></td>
+<td>api chat</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/generate</code></td>
+<td>api generate</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/sdapi/v1/txt2img</code></td>
+<td>v1 dialect txt2img</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/nexus/p2p/profile</code></td>
+<td>profile</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/nexus/models/list</code></td>
+<td>nexus models list</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/nexus/models/inspect</code></td>
+<td>nexus models inspect</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/nexus/models/convert</code></td>
+<td>nexus models convert</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/nexus/models/explain</code></td>
+<td>nexus models explain</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/nexus/models/fit</code></td>
+<td>nexus models fit</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/nexus/models/label</code></td>
+<td>nexus models label</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/nexus/models/stores</code></td>
+<td>nexus models stores</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/nexus/generation/schema</code></td>
+<td>nexus generation schema</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/nexus/hardware/profile</code></td>
+<td>nexus hardware profile</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/models</code></td>
+<td>v1 models</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/chat/completions</code></td>
+<td>v1 chat completions</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/sessions/{id}/inject</code></td>
+<td>add a user turn or text to a running streamed chat opened with <code>nexus_inject</code> (<a href="rubiks-cube-runtime.html">Rubik's Cube runtime</a>)</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/sessions/{id}/undo</code></td>
+<td>take back the last injection of that stream; the stream sends a <code>nexus_rollback</code> notice saying how much text to keep (<a href="rubiks-cube-runtime.html">Rubik's Cube runtime</a>)</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/completions</code></td>
+<td>v1 completions</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/embeddings</code></td>
+<td>v1 embeddings</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/rerank</code></td>
+<td>v1 rerank</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/messages</code></td>
+<td>v1 dialect anthropic messages</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/responses</code></td>
+<td>v1 dialect responses</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/audio/transcriptions</code></td>
+<td>v1 audio transcriptions</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/audio/translations</code></td>
+<td>v1 audio translations</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/audio/speech</code></td>
+<td>v1 audio speech</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/adapters/validate</code></td>
+<td>v1 nexus adapters validate</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/adapters/bind</code></td>
+<td>v1 nexus adapter bind</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/adapters/merge</code></td>
+<td>v1 nexus adapter merge</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/adapters/bindings/remove</code></td>
+<td>v1 nexus adapter binding remove</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/backends/catalog</code></td>
+<td>v1 nexus backend catalog</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/backends/install-plan</code></td>
+<td>v1 nexus backend install plan</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/backends/installed</code></td>
+<td>v1 nexus backend installed</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/backends/conformance</code></td>
+<td>v1 nexus backend conformance get</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/backends/load-plan</code></td>
+<td>v1 nexus backend load plan post</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/backends</code></td>
+<td>v1 nexus backends get</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/documents/ingest</code></td>
+<td>v1 nexus documents ingest</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/documents/search</code></td>
+<td>v1 nexus documents search</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/documents/vector-search</code></td>
+<td>v1 nexus documents vector search</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/documents/attach</code></td>
+<td>v1 nexus documents attach</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/documents/remember</code></td>
+<td>v1 nexus documents remember</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/documents/stats</code></td>
+<td>v1 nexus documents stats</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/dialects</code></td>
+<td>v1 nexus dialects get</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/dialects</code></td>
+<td>v1 nexus dialects post</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/media/safeguards</code></td>
+<td>v1 nexus media safeguards</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/media/safeguards/toggle</code></td>
+<td>v1 nexus media toggle</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/media/safeguards/preset</code></td>
+<td>v1 nexus media preset</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/media/consent</code></td>
+<td>v1 nexus media consent get</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/media/consent</code></td>
+<td>v1 nexus media consent post</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/media/consent/revoke</code></td>
+<td>v1 nexus media consent revoke</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/media/job-check</code></td>
+<td>v1 nexus media job check</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/media/generation-record</code></td>
+<td>v1 nexus generation record get</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/media/generation-record</code></td>
+<td>v1 nexus generation record post</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/media/generation-record/verify</code></td>
+<td>v1 nexus generation record verify</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/media/upload</code></td>
+<td>v1 nexus media upload</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/media/fetch</code></td>
+<td>v1 nexus media fetch</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/production/consent-check</code></td>
+<td>v1 nexus production consent check</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/production/consent/quarantine</code></td>
+<td>v1 nexus production consent quarantine</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/production/text</code></td>
+<td>Real text production with a loaded model: prompt gate, output gate, provenance mark, stored output (<a href="real-media-production.html"><code>real-media-production.md</code></a>).</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/production/outputs</code></td>
+<td>Live and quarantined produced outputs.</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/production/outputs/:id</code></td>
+<td>Bytes of one live output (410 when quarantined).</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/production/safety-check</code></td>
+<td>Run the content gate on a text and answer allow or deny; generates nothing.</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/production/safety-status</code></td>
+<td>Installed content classifiers; the locked rule and fail-closed state.</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/production/modification-record</code></td>
+<td>v1 nexus modification record get</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/production/eval-report</code></td>
+<td>v1 nexus eval report post</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/production/eval-report/:output_digest</code></td>
+<td>v1 nexus eval report availability</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/production/datasets/import</code></td>
+<td>v1 nexus production dataset import</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/production/records</code></td>
+<td>v1 nexus production records get</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/production/eu-ai-act-export</code></td>
+<td>v1 nexus production eu export</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/production/components</code></td>
+<td>v1 nexus production component register</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/production/signing-key</code></td>
+<td>Public half (Ed25519 key id and public key) of this installation's signing key; it signs the provenance marks of outputs made here. Not a C2PA certificate. Management route.</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/production/verify-output</code></td>
+<td>Body <code>{&quot;id&quot;:&quot;out_...&quot;}</code>: checks a stored output against its embedded mark, its sidecar and this installation's key; 410 when quarantined, 400 for a malformed id.</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/production/verify-file</code></td>
+<td>Raw bytes of an exported WAV, PNG or text file (at most 2 MB): reports whether a provenance mark is embedded and whether its signature is valid. Empty body is refused.</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/production/components/decision</code></td>
+<td>v1 nexus production component decision</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/tools/review</code></td>
+<td>v1 nexus tools review get</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/tools/review/licence/:tool_id</code></td>
+<td>v1 nexus tools review licence</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/router/components</code></td>
+<td>v1 nexus router components</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/router/policy</code></td>
+<td>v1 nexus router policy</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/router/plan</code></td>
+<td>v1 nexus router plan</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/router/surface</code></td>
+<td>v1 nexus router surface</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/router/state</code></td>
+<td>v1 nexus router state</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/graphs/import</code></td>
+<td>v1 nexus graphs import</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/graphs/run</code></td>
+<td>v1 nexus graphs run</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/datasets/import</code></td>
+<td>v1 nexus datasets import</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/datasets/append</code></td>
+<td>v1 nexus datasets append</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/datasets/ledger</code></td>
+<td>v1 nexus datasets ledger</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/datasets/ledger-export</code></td>
+<td>v1 nexus datasets ledger export</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/datasets/ledger-export/withdraw</code></td>
+<td>v1 nexus datasets ledger export withdraw</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/datasets/ledger-export/output</code></td>
+<td>v1 nexus datasets ledger export output</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/datasets/unlearn</code></td>
+<td>v1 nexus datasets unlearn</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/memory/state</code></td>
+<td>v1 nexus memory state</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/memory/policy</code></td>
+<td>v1 nexus memory policy</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/memory/plan</code></td>
+<td>v1 nexus memory plan</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/memory/reserve</code></td>
+<td>v1 nexus memory reserve</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/memory/release</code></td>
+<td>v1 nexus memory release</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/jobs</code></td>
+<td>jobs list</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/jobs/events</code></td>
+<td>jobs events</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/jobs/scan</code></td>
+<td>jobs scan post</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/jobs/convert</code></td>
+<td>jobs convert post</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/jobs/production</code></td>
+<td>jobs production post</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/jobs/text-adapter</code></td>
+<td>jobs text adapter post</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/jobs/media-adapter</code></td>
+<td>jobs media adapter post</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/jobs/voice-finetune</code></td>
+<td>jobs voice finetune post</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/jobs/merge</code></td>
+<td>jobs merge post</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/jobs/quant-convert</code></td>
+<td>jobs quant convert post</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/jobs/:job_id/limits/check</code></td>
+<td>jobs limits check post</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/jobs/connector</code></td>
+<td>jobs connector post</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/jobs/download</code></td>
+<td>jobs download post</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/jobs/preview</code></td>
+<td>jobs preview post</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/jobs/image</code></td>
+<td>jobs image post</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/jobs/video</code></td>
+<td>jobs video post</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/jobs/audio</code></td>
+<td>jobs audio post</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/jobs/array</code></td>
+<td>jobs array post</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/jobs/queue/policy</code></td>
+<td>jobs queue policy post</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/jobs/native</code></td>
+<td>Starts a native production job (merge, LoRA merge, quantise, small CPU train, LoRA fine-tune) on the bundled backends after the same consent and recipe gates as other production jobs (<code>UNX-SR-24</code>, <code>UNX-SEC-19</code>); input files are re-hashed against <code>input_digests</code>. Poll the job, then read its result. Management route.</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/jobs/:job_id/result</code></td>
+<td>Measured report, quality-gate verdict and (for a passed job) the validated production record of a native job; 404 when there is none. Management route.</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/jobs/:job_id</code></td>
+<td>jobs get</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/jobs/:job_id/cancel</code></td>
+<td>jobs cancel</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/jobs/:job_id/resume</code></td>
+<td>jobs resume</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/shutdown</code></td>
+<td>Graceful stop: in-flight requests finish, then the process exits (202 <code>{&quot;status&quot;:&quot;shutting_down&quot;}</code>). Management token and local Origin required, loopback bind (CWE-306, CWE-352).</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/supervisor</code></td>
+<td>Supervised helpers with pid, state, restarts, last exit code and health-probe counters; <code>enabled:false</code> without <code>NEXUS_SUPERVISOR_DIR</code>. Management route. See <a href="serving-runtime.html">serving-runtime.md</a>.</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/supervisor/start</code></td>
+<td>Starts a helper by bare file name from the operator directory <code>NEXUS_SUPERVISOR_DIR</code> with a bounded restart policy and optional <code>health_probe</code>; 403 when disabled. Management route.</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/supervisor/stop</code></td>
+<td>Body <code>{&quot;name&quot;:...}</code>: kills and forgets a supervised helper. Management route.</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/supervisor/sweep</code></td>
+<td>Kills helpers a previous run left behind, only when the live process still has the recorded identity (start tick and machine boot); answers <code>swept: {killed, pruned_dead, skipped_unverified}</code>. Also runs at start. Management route. See <a href="serving-runtime.html">serving-runtime.md</a> section 9.</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/composites/operate</code></td>
+<td>composites operate</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/composites/prompt-help/plan</code></td>
+<td>v1 nexus composites prompt help post</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/composites/create</code></td>
+<td>v1 nexus composites create</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/composites/verify</code></td>
+<td>v1 nexus composites verify</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/composites/add-component</code></td>
+<td>composites mutate add</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/composites/remove-component</code></td>
+<td>composites mutate remove</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/composites/relink</code></td>
+<td>composites mutate relink</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/composites/compact</code></td>
+<td>composites mutate compact</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/composites/rollback</code></td>
+<td>composites mutate rollback</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/state/fork</code></td>
+<td>v1 nexus state fork</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/state/revert</code></td>
+<td>v1 nexus state revert</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/state/diff</code></td>
+<td>v1 nexus state diff</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/state/merge</code></td>
+<td>v1 nexus state merge</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/state/commits</code></td>
+<td>v1 nexus state commits</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/state/persist</code></td>
+<td>v1 nexus state persist</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/distributed/cluster/configure</code></td>
+<td>v1 nexus distributed cluster configure</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/distributed/clusters</code></td>
+<td>v1 nexus distributed clusters</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/distributed/nodes/register</code></td>
+<td>v1 nexus distributed nodes register</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/distributed/schedule</code></td>
+<td>v1 nexus distributed schedule</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/distributed/prompt/execute</code></td>
+<td>v1 nexus distributed prompt execute</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/distributed/grow</code></td>
+<td>v1 nexus distributed grow</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/distributed/sweep/peers</code></td>
+<td>v1 nexus sweep peers get</td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/v1/nexus/distributed/sweep/peers/:peer_id</code></td>
+<td>v1 nexus sweep peer delete</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/distributed/sweep/plan</code></td>
+<td>v1 nexus sweep plan</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/safeguards</code></td>
+<td>v1 nexus safeguards get</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/safeguards/toggle</code></td>
+<td>v1 nexus safeguards toggle</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/safeguards/profile</code></td>
+<td>v1 nexus safeguards profile</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/safeguards/evaluate</code></td>
+<td>v1 nexus safeguards evaluate</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/capabilities/execute</code></td>
+<td>v1 nexus capabilities execute</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/capabilities/checklist</code></td>
+<td>v1 nexus capabilities checklist</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/speech/contract</code></td>
+<td>v1 nexus speech contract</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/speech/score</code></td>
+<td>v1 nexus speech score</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/speech/protocol</code></td>
+<td>v1 nexus speech protocol</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/speech/reports</code></td>
+<td>v1 nexus speech reports get</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/speech/reports</code></td>
+<td>v1 nexus speech reports post</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/voice/cascade</code></td>
+<td>v1 nexus voice cascade post</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/voice/cascade</code></td>
+<td>v1 nexus voice cascade get</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/vision/contract</code></td>
+<td>v1 nexus vision contract</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/vision/zero-shot</code></td>
+<td>v1 nexus vision zero shot</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/av/contract</code></td>
+<td>v1 nexus av contract</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/av/plan</code></td>
+<td>v1 nexus av plan</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/realtime/contract</code></td>
+<td>realtime contract get</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/realtime/channel</code></td>
+<td>realtime channel post</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/p2p/flows/validate</code></td>
+<td>v1 nexus p2p flows validate</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/p2p/flows/traces</code></td>
+<td>v1 nexus p2p flows traces get</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/slices/configure</code></td>
+<td>v1 nexus slices configure</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/sweeps/start</code></td>
+<td>v1 nexus sweeps start</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/sweeps/step</code></td>
+<td>v1 nexus sweeps step</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/sweeps/certificates</code></td>
+<td>v1 nexus sweeps certificates</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/tuner/sla</code></td>
+<td>v1 nexus tuner sla</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/ports/evaluate</code></td>
+<td>v1 nexus ports evaluate</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/grow/determined-size</code></td>
+<td>v1 nexus grow determined size</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/quorums</code></td>
+<td>v1 nexus quorums get</td>
+</tr>
+<tr>
+<td><code>DELETE</code></td>
+<td><code>/v1/nexus/quorums/:quorum_id</code></td>
+<td>v1 nexus quorums delete</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/quorums/evaluate</code></td>
+<td>v1 nexus quorums evaluate</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/governor/config</code></td>
+<td>v1 nexus governor config get</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/governor/evaluate</code></td>
+<td>v1 nexus governor evaluate</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/speculative/preview</code></td>
+<td>v1 nexus speculative preview</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/cogentic</code></td>
+<td>v1 nexus cogentic</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/runtime/config</code></td>
+<td>v1 nexus runtime config get</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/runtime/config/reset</code></td>
+<td>v1 nexus runtime config reset</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/format/verify</code></td>
+<td>v1 nexus format verify</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/isolation</code></td>
+<td>v1 nexus isolation</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/api/surface</code></td>
+<td>v1 nexus api surface</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/hub/lookup</code></td>
+<td>v1 nexus hub lookup</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/taxonomy</code></td>
+<td>v1 nexus taxonomy</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/offline</code></td>
+<td>v1 nexus offline get</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/helpers</code></td>
+<td>v1 nexus helpers</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/handoff/plan</code></td>
+<td>v1 nexus handoff plan</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/conversions/lineage</code></td>
+<td>conversions lineage</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/dispatch</code></td>
+<td>v1 nexus dispatch</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/auto-configure</code></td>
+<td>v1 nexus auto configure</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/audio/contract</code></td>
+<td>audio contract get</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/audio/generate</code></td>
+<td>audio generate post</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/audio/generate/stream</code></td>
+<td>streamed text-to-music, NDJSON chunks with clip-clock timestamps (OGEC-3)</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/speech/generate/stream</code></td>
+<td>native streamed text-to-speech (Parler-TTS tiny), NDJSON chunks with clip-clock timestamps (OGEC-6); <code>/v1/audio/speech</code> uses the same engine when no Piper worker is installed</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/converter/sandboxed</code></td>
+<td>v1 nexus converter sandboxed</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/growth/unlearn</code></td>
+<td>v1 nexus datasets unlearn</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/training/passive</code></td>
+<td>passive training scheduler, policy limits and models, no paths (<a href="passive-training.html">feature</a>)</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/training/passive</code></td>
+<td>turn a listed model's passive training on or off (management token)</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/training/runs</code></td>
+<td>last 32 passive training outcomes</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/image/contract</code></td>
+<td>image contract get</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/image/generate</code></td>
+<td>image generate post (real SD-Turbo text-to-image when installed)</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/images/generations</code></td>
+<td>OpenAI-shaped image generation (real SD-Turbo text-to-image when installed; 501 otherwise)</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/metadata/sanitize</code></td>
+<td>v1 nexus metadata sanitize</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/records/remote</code></td>
+<td>v1 nexus records remote get</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/tune-for-device</code></td>
+<td>v1 nexus tune for device</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/v1/nexus/video/contract</code></td>
+<td>video contract get</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/nexus/video/generate</code></td>
+<td>video generate post</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<p>Inspect the model and conversion reports, compare direct Ollama and runtime
+responses, and retain prompt, model digest and sampling settings. A model listed
+by <code>/api/tags</code> only confirms discovery, not inference correctness.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/nexus-runtime.md"><code>docs/features/nexus-runtime.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/model-growth.html"><span>Previous</span>Model growth</a><a class="pager-next" href="../../reference/features/native-deepseek.html"><span>Next</span>Native DeepSeek</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#overview">Overview</a></li><li class="toc-l2"><a href="#how-it-works">How it works</a></li><li class="toc-l2"><a href="#how-it-is-secure">How it is secure</a></li><li class="toc-l2"><a href="#how-to-use-it">How to use it</a></li><li class="toc-l2"><a href="#dependencies">Dependencies</a></li><li class="toc-l2"><a href="#limitations">Limitations</a></li><li class="toc-l2"><a href="#http-route-surface">HTTP route surface</a></li><li class="toc-l2"><a href="#troubleshooting">Troubleshooting</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

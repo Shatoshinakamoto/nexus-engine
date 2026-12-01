@@ -1,0 +1,104 @@
+---
+title: HTTP API
+description: Every HTTP route of the NEXUS runtime and proxy, generated from the Rust source - plus how to authenticate, stream, handle errors and call the API from a web page.
+---
+# HTTP API
+
+NEXUS has two HTTP servers. Both listen on loopback by default and both speak the OpenAI and Ollama shapes that most
+tools already understand, plus NEXUS routes for the features only NEXUS has. The route lists below are generated from
+the Rust source at build time: **{{routes.runtime}}** runtime routes and **{{routes.proxy}}** proxy routes at commit
+`{{build.commit}}`.
+
+<div class="cards">
+
+<a class="card" href="runtime.html"><span class="card-kicker">:11436</span><span class="card-title">Runtime API</span><span class="card-text">Models, chat and completions (OpenAI and Ollama), embeddings, sweeps, injection, direct loading, swarm, updates, growth, media.</span></a>
+<a class="card" href="proxy.html"><span class="card-kicker">:11435</span><span class="card-title">Proxy API</span><span class="card-text">Prompt packing, the Vision Airlock, tools and workflows through the MCP gateway, sessions, metrics, injection relay.</span></a>
+
+</div>
+
+:::plain In plain English
+An API is a list of addresses a program can send requests to. Send a question to one address and get the answer
+back. Each route page says what to send, what comes back, and what limits apply, and many show a real recorded
+answer.
+:::
+
+## Conventions
+
+| Topic | Rule |
+|---|---|
+| Base URL | `http://127.0.0.1:11436` (runtime), `http://127.0.0.1:11435` (proxy) |
+| Body | JSON, `Content-Type: application/json`. Many NEXUS bodies reject unknown fields (`deny_unknown_fields`), so a typo is an error, not silently ignored |
+| Model names | As listed by `GET /v1/models` or `GET /api/tags`; names are matched against the listing and never used as file paths |
+| Errors | Non-2xx with `{"error": {"type": "...", "message": "..."}}`; management refusals use `{"error": "...", "code": "..."}` |
+| Streaming (OpenAI shape) | `"stream": true` → `text/event-stream`: `data: {chunk}` lines, ending with `data: [DONE]` |
+| Streaming (Ollama shape) | `"stream": true` (the Ollama default) → `application/x-ndjson`: one JSON object per line, last has `"done": true` |
+| Stream release | Streamed text passes the content gate in windows (checked every 160 bytes, 96 held back), so it arrives in pieces, not always token by token |
+| Telemetry | Non-streamed chat answers include `nexus_telemetry` (time to first token, tokens per second, KV-cache bytes) |
+
+## Authentication and origins
+
+```mermaid alt="How the runtime decides whether to answer"
+flowchart TD
+    R[Request] --> M{Management route?}
+    M -->|no| C{Origin header from localhost or 127.0.0.1?}
+    C -->|yes or no Origin| A[Answer; browser may read it]
+    C -->|other origin| B[Answer without CORS allow header: the browser hides it from the page]
+    M -->|yes| O{Origin present and not local?}
+    O -->|yes| F[403 cross_origin_refused]
+    O -->|no| T{NEXUS_MANAGEMENT_TOKEN set?}
+    T -->|no| A2[Answer]
+    T -->|yes| K{Bearer token or X-Nexus-Management-Token matches? constant-time}
+    K -->|yes| A2
+    K -->|no| U[401 unauthorized]
+```
+
+- **Ordinary routes** (chat, embeddings, sweeps, listings) need no token on loopback.
+- **Management routes** change settings or read job and production records. They refuse any foreign `Origin` (403)
+  and, when you start the runtime with `NEXUS_MANAGEMENT_TOKEN` set, every call without that token (401). Send it as
+  `Authorization: Bearer <token>` or `X-Nexus-Management-Token: <token>`. Each route page marks management routes.
+- **The P2P-AI node profile** (`--profile p2p-ai`) requires a bearer token on every route and may listen beyond
+  loopback.
+
+:::secure Keep the token out of web pages
+A token in a web page's JavaScript can be read by anyone who can open the page. Use the token from a server-side
+script or the desktop app, never from browser code, and store it in a secrets manager or an environment variable
+(CWE-798, CWE-522).
+:::
+
+## Run this site locally
+
+The **Run against my engine** panels on the API, tutorial and example pages send requests to your own runtime. Your
+browser only lets a page read the runtime's answers when the page itself comes from `localhost` or `127.0.0.1`, so the
+panels work on a local copy of this site, not on the public one.
+
+```sh
+git clone https://github.com/Shatoshinakamoto/nexus-engine.git
+cd nexus-engine
+node site/tools/serve.mjs --port 8080        # same security headers as the public site
+# open http://127.0.0.1:8080/api/runtime.html
+```
+
+`serve.mjs` binds to loopback only, serves only the built site (never `tools/` or `content/`), and sends the same
+content security policy as production. Any other static server works too, for example
+`python3 -m http.server 8080 --bind 127.0.0.1 --directory site`.
+
+## Recorded examples
+
+These were recorded from a real runtime with [capture.mjs](../examples/capture-tool.html) and also appear next to their
+routes on the reference pages.
+
+```gen transcript id=runtime-version
+```
+
+```gen transcript id=ollama-generate
+```
+
+## From code
+
+| Language | Example |
+|---|---|
+| JavaScript in a web page | [Hello](../examples/hello.html), [streaming chat](../examples/chat-stream.html), [injection](../examples/mid-prompt-inject.html), [semantic search](../examples/semantic-search.html), [sweep](../examples/sweep.html) |
+| Python (standard library) | [stream_chat.py](../examples/stream-chat-python.html) |
+| Shell | [inject.sh](../examples/inject-shell.html) |
+| Node | [capture.mjs](../examples/capture-tool.html) |
+| Existing tools | Point any OpenAI client at `http://127.0.0.1:11436/v1` or any Ollama client at `http://127.0.0.1:11436` |

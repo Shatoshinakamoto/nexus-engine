@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tag routes of the runtime (UNX-API-01) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Tag routes of the runtime (UNX-API-01)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">56</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/gpu-safety.html">GPU safety</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/native-multistep-diffusion.html">Native multi-step diffusion</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-qwen35.html">Native Qwen3.5 / Qwen3.6: Gated DeltaNet</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/network-training.html">Network training</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-command-line-tools.html">NEXUS Desktop</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/public-website.html">Public website (site/)</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html" aria-current="page">Tag routes of the runtime</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Tag routes of the runtime (UNX-API-01)</span></p>
+<article class="content prose">
+<h1 id="tag-routes-of-the-runtime-unx-api-01">Tag routes of the runtime (UNX-API-01)</h1>
+<h2 id="1-overview">1. Overview</h2>
+<p>The runtime (<code>nexus-runtime serve</code>) now shows the tags that the detection crate
+<code>nexus-detect</code> finds for its model files. This is task <code>UNX-API-01</code> of the
+<a href="../roadmap/universal-nxm/readme.html">universal <code>.nxm</code> plan</a>, and it meets
+requirement <code>BR-04</code> and parity rows <code>PAR-A2</code> and <code>PAR-J4</code> of
+<a href="../roadmap/universal-nxm/07-nexus-parity-map.html">page 07</a>.</p>
+<p>Every change is additive. No existing field of any response changes.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /nexus/models/inspect?model=&lt;name&gt;</code></td>
+<td>New field <code>tag_record</code>: the full, validated Tag Record (<a href="../roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">page 03</a>)</td>
+</tr>
+<tr>
+<td><code>GET /nexus/models/list</code></td>
+<td>New field <code>tag_summary</code> per model: <code>status</code> (<code>pending</code> or <code>ready</code>), plus <code>tasks</code>, <code>arch</code> and <code>safety_class</code> when ready</td>
+</tr>
+<tr>
+<td><code>GET /nexus/models/explain?file=&lt;relative path&gt;</code></td>
+<td>New route: why a file got its tags, store layout, hardware fit, refusal guidance, and <code>&quot;You said&quot;</code> overlay</td>
+</tr>
+<tr>
+<td><code>GET /nexus/models/fit?file=&lt;relative path&gt;&amp;context_len=&lt;n&gt;</code></td>
+<td>New route: <code>&quot;Will it fit?&quot;</code> memory estimator across weights, KV cache, activations, and host RAM/VRAM (<code>DR-06</code>)</td>
+</tr>
+<tr>
+<td><code>GET /nexus/models/stores</code></td>
+<td>New route: read-only discovery of local Ollama, LM Studio, and Hugging Face Hub model stores (<code>DR-05</code>)</td>
+</tr>
+<tr>
+<td><code>GET /nexus/models/stores</code> (image tools, 2026-11-26, <code>UNX-DET-14</code>)</td>
+<td>New field <code>image_tool_layouts</code>: read-only image-store readers for ComfyUI/ComfyUI Desktop, AUTOMATIC1111/Forge, SwarmUI, Stability Matrix and InvokeAI - each store listed with roles at trust <code>guessed</code>; no file is moved</td>
+</tr>
+<tr>
+<td><code>POST /nexus/models/label</code></td>
+<td>New route: persist an owner-local <code>&quot;You said&quot;</code> display note/capability label (<code>UNX-SR-09</code>, never marked <code>&quot;Verified&quot;</code>)</td>
+</tr>
+<tr>
+<td><code>POST /api/show</code> (<code>nexus-runtime</code> &amp; <code>nexus-proxy</code>)</td>
+<td>Ollama-compatible model details with derived <code>capabilities</code> array (<code>completion</code>, <code>tools</code>, <code>vision</code>, <code>embedding</code>, <code>thinking</code>, <code>image</code>, <code>audio</code>, <code>speech</code>; <code>UNX-API-02</code>)</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/format/verify</code></td>
+<td>Replaces static segment-count guesses with header/role-derived <code>unified_capabilities</code> (<code>UNX-INV-05</code>)</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/taxonomy</code></td>
+<td>New route: the pinned vocabularies, capability rule ids and format ids</td>
+</tr>
+<tr>
+<td><code>GET</code>/<code>POST /v1/nexus/records/remote</code></td>
+<td>New routes (<code>UNX-DET-16</code>): register and list provider-declared Tag Records for models whose bytes are not on disk; every runtime list route hides them while Offline Mode is on</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="11-provider-declared-remote-records-and-offline-hiding-unx-det-16-2026-11-26">1.1 Provider-declared remote records and offline hiding (<code>UNX-DET-16</code>, 2026-11-26)</h2>
+<p>A registry entry (a model on the Hub or another remote registry) has no bytes on
+this machine, so the inspect and explain routes can never build a record for it:
+their facts come from bounded header reads of local files. Instead, the runtime
+keeps a bounded in-memory registry of <strong>provider-declared</strong> records -
+<code>crates/nexus-runtime/src/remote_records.rs</code>:</p>
+<ul>
+<li><code>POST /v1/nexus/records/remote</code> accepts a full <code>TagRecord</code> whose
+<code>subject.location</code> is exactly <code>remote</code> (a local or <code>upstream-local</code> record is
+refused here - bytes on disk go through the inspect/explain routes). The
+record is validated with <code>validate_record</code>, which enforces the provider-declared
+trust ceiling: a remote record may never carry <code>derived</code> trust on any task,
+feature or role, because no bytes were inspected and nothing is engine-proven.
+An optional <code>source</code> note is display-safe, path-free and capped at 128 bytes;
+the registry holds at most 512 entries and lives for the process lifetime only
+(<code>CWE-400</code>), so re-fetching after a restart stays the honest path.</li>
+<li><code>GET /v1/nexus/records/remote</code> lists the entries while online. While Offline
+Mode (<code>DR-28</code>) is on, the list is empty and <code>hidden_offline</code> reports how many
+entries are withheld - hiding is fail-safe, not deletion.</li>
+</ul>
+<p>The list routes hide remote entries the same way while Offline Mode is on:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Route</th>
+<th>While online</th>
+<th>While offline</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /nexus/models/list</code></td>
+<td><code>provider_declared_models</code> array of remote items (each marked <code>provider_declared: true</code>, <code>location: &quot;remote&quot;</code>)</td>
+<td>empty array, <code>provider_declared_hidden_offline</code> set, <code>offline: true</code></td>
+</tr>
+<tr>
+<td><code>GET /nexus/models/stores</code></td>
+<td><code>provider_declared_records</code> array</td>
+<td>empty array + hidden count</td>
+</tr>
+<tr>
+<td><code>GET /v1/models</code></td>
+<td>remote entries in <code>data</code> (<code>owned_by: &quot;provider-declared&quot;</code>)</td>
+<td>absent from <code>data</code> + hidden count</td>
+</tr>
+<tr>
+<td><code>GET /api/tags</code></td>
+<td>remote entries in <code>models</code> (<code>provider_declared: true</code>)</td>
+<td>absent from <code>models</code> + hidden count</td>
+</tr>
+</tbody>
+</table></div>
+<p>The extra response keys appear on <code>/v1/models</code> and <code>/api/tags</code> only when the
+registry is non-empty or Offline Mode is on, so an Ollama- or OpenAI-shaped
+client that never registered a remote record sees the exact old response shape.
+Local items are never filtered by any of this: they are bytes on disk.</p>
+<p>An HTTP test (<code>test_remote_records_offline_hiding_http</code>) walks the whole cycle:
+register, see it on all four list routes and the registry route, flip Offline
+Mode on, watch every route hide it and report the hidden count, flip Offline
+Mode off and see the entry again - hidden, not deleted.</p>
+<h2 id="12-image-tool-store-readers-unx-det-14-2026-11-26">1.2 Image-tool store readers (<code>UNX-DET-14</code>, 2026-11-26)</h2>
+<p><code>GET /nexus/models/stores</code> reports the image-generation stores it can recognise
+from the same bounded scan it already runs - no new path input, no file is
+moved, opened or renamed. <code>registry/unx-image-store-folders.json</code> carries the
+folder tables verified from the primary sources (AUTOMATIC1111 and Forge
+<code>modules/cmd_args.py</code>/<code>sd_models.py</code>/<code>sd_vae.py</code>/Lora <code>preload.py</code>, SwarmUI
+<code>src/Core/Settings.cs</code> <code>PathsData</code>, Stability Matrix's data-directory
+documentation, InvokeAI's <code>config_default.py</code>, and the ComfyUI table verified
+for <code>UNX-TAX-09</code>). <code>nexus_detect::image_stores</code> validates every role against
+the role registry at load time (<code>CWE-20</code>) and matches folder names exactly as
+each tool creates them; when the scan root is the tool's models folder itself,
+the root segment is dropped so either root choice detects the same layout.</p>
+<p>Every role on a hit is <code>guessed</code> - a folder name suggests a role, never proves
+one - and InvokeAI is listed without roles because its v4 store is
+database-backed: roles live in its own record store, not in folder names.
+ComfyUI's <code>extra_model_paths.yaml</code> is reported as data only; the paths it
+declares are never followed outside the scanned root (<code>CWE-22</code>).</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/dd9cbebde6eb530b-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/dd9cbebde6eb530b-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/dd9cbebde6eb530b-light.svg" title="Open the diagram at full size"><img src="../../diagrams/dd9cbebde6eb530b-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<p>The code is in <code>crates/nexus-runtime/src/tags.rs</code>. Here is what happens for one file:</p>
+<ol>
+<li>The relative path is checked by an allow-list (see section 3).</li>
+<li>The file is opened inside the models folder with <code>ApprovedRoot::open</code>.</li>
+<li>The sniffer decides the format. Headers are parsed only for GGUF and
+safetensors. Every other format keeps only its sniff result.</li>
+<li>The built-in tagger runs over the tensor table: the structural fingerprints
+plus rule pack v1 (<code>nexus_detect::tagger::tag</code>, <code>UNX-DET-05</code>). Its outcome
+feeds the Tag Record writer, which validates the record before returning it.</li>
+<li>The capability checker runs on the file alone and gives a verdict per task.</li>
+<li>The subject id is the SHA-256 of the whole file. Hashing reads the file
+once, so this work runs in <code>tokio::task::spawn_blocking</code>.</li>
+<li>The result is cached in memory under the relative path, with the file's
+size and modification time. A changed file gets a new record. The cache
+holds at most 1,024 records and is cleared when full.</li>
+</ol>
+<p>The list route reads only the cache, never the file's contents. A model shows
+<code>pending</code> until inspect or explain has built its record.</p>
+<p>The explain response has these fields:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>file</code></td>
+<td>The relative path as asked</td>
+</tr>
+<tr>
+<td><code>sniff</code></td>
+<td>Format, trust, safety class, extension claims, polyglot flag, findings</td>
+</tr>
+<tr>
+<td><code>fingerprints</code></td>
+<td>Each match: id, family, roles, tasks, features, measured properties, confidence, evidence</td>
+</tr>
+<tr>
+<td><code>record</code></td>
+<td>The Tag Record, same as the inspect field</td>
+</tr>
+<tr>
+<td><code>dropped_tags</code></td>
+<td>Tags not stored, with the reason</td>
+</tr>
+<tr>
+<td><code>capabilities</code></td>
+<td>One verdict per task: <code>complete</code> or <code>incomplete</code>, missing roles and reasons</td>
+</tr>
+</tbody>
+</table></div>
+<p>The taxonomy response has <code>nx_taxonomy_version</code>, <code>lists</code> (the fields <code>nx</code>,
+<code>hf_tasks</code>, <code>modalities</code>, <code>tasks</code>, <code>features</code>, <code>roles</code>, <code>architectures</code>,
+<code>base_groups</code>, <code>licenses</code>), <code>capability_rules</code> (<code>id</code> and <code>task</code>), and <code>formats</code>
+(<code>id</code> and <code>safety_class</code>).</p>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<p>Threat model: a local HTTP client sends a hostile path, and a model file is
+hostile. The assets are files outside the models folder and the local layout of
+the machine.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Control</th>
+<th>Threat</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>validate_relative</code> accepts 1 to 512 bytes of plain path parts. It refuses NUL, control characters, backslashes, absolute paths, and <code>.</code> or <code>..</code> parts</td>
+<td>Path traversal</td>
+<td>CWE-22, OWASP ASVS V12.3, NIST SI-10</td>
+</tr>
+<tr>
+<td><code>ApprovedRoot::open</code> resolves every link and refuses a target outside the models folder. A missing file and an escaping link get the same 404</td>
+<td>Link following, probing for files</td>
+<td>CWE-59, CWE-367, CWE-200</td>
+</tr>
+<tr>
+<td>Header reads use the <code>nexus-detect</code> byte budgets. The cache is bounded</td>
+<td>Resource exhaustion</td>
+<td>CWE-400</td>
+</tr>
+<tr>
+<td>Formats that can carry code (class S2) are sniffed only, never parsed. Nothing in a file is run</td>
+<td>Code execution</td>
+<td>UNX-SR-01, CWE-502</td>
+</tr>
+<tr>
+<td>Records hold only display-safe text. The display name is the file name, never the folder. Errors are fixed messages with no path or OS text</td>
+<td>Information exposure</td>
+<td>CWE-200, CWE-209, CWE-532, UNX-SR-10, UNX-SR-11</td>
+</tr>
+<tr>
+<td>All four routes are read-only and keep the runtime's loopback default</td>
+<td>Unwanted change, remote access</td>
+<td>NIST AC-6, SC-7</td>
+</tr>
+<tr>
+<td><code>subject.id</code> is SHA-256</td>
+<td>Weak hash</td>
+<td>FIPS 180-4, NIST SP 800-131A</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<p>Start the runtime with a models folder, then call the routes:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-runtime serve --models-dir ./models
+<span class="hljs-comment"># The pinned vocabularies, for offline display and validation:</span>
+curl -s http://127.0.0.1:11436/v1/nexus/taxonomy | jq <span class="hljs-string">&#x27;.lists.tasks | length&#x27;</span>
+<span class="hljs-comment"># Inspect a model; the old fields plus tag_record:</span>
+curl -s <span class="hljs-string">&#x27;http://127.0.0.1:11436/nexus/models/inspect?model=tiny&#x27;</span> | jq <span class="hljs-string">&#x27;.tag_record.tasks&#x27;</span>
+<span class="hljs-comment"># Explain any file in the models folder, such as a GGUF or safetensors file:</span>
+curl -s <span class="hljs-string">&#x27;http://127.0.0.1:11436/nexus/models/explain?file=llama.safetensors&#x27;</span> | jq <span class="hljs-string">&#x27;.fingerprints[].id&#x27;</span>
+<span class="hljs-comment"># The list now has a summary per model:</span>
+curl -s http://127.0.0.1:11436/nexus/models/list | jq <span class="hljs-string">&#x27;.models[] | {name, tag_summary}&#x27;</span></code></pre></div>
+<p>Error answers use the runtime's usual shape, <code>{&quot;error&quot;: {&quot;type&quot;, &quot;message&quot;}}</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Status</th>
+<th><code>type</code></th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>400</td>
+<td><code>security_error</code></td>
+<td>The path failed the allow-list</td>
+</tr>
+<tr>
+<td>404</td>
+<td><code>model_not_found</code></td>
+<td>The file is missing, not a regular file, or outside the models folder</td>
+</tr>
+<tr>
+<td>422</td>
+<td><code>model_format_error</code></td>
+<td>A header could not be read within the limits</td>
+</tr>
+<tr>
+<td>500</td>
+<td><code>internal_error</code></td>
+<td>The record failed validation (a bug in this build)</td>
+</tr>
+</tbody>
+</table></div>
+<p>On inspect, a failure to build the record does not fail the request. Instead,
+<code>tag_record</code> becomes <code>{&quot;error&quot;: &quot;&lt;fixed message&gt;&quot;}</code>.</p>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Version</th>
+<th>Purpose</th>
+<th>CVE check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>nexus-detect</code></td>
+<td>workspace crate</td>
+<td>Detection and Tag Records</td>
+<td>Internal crate; adds no third-party crate</td>
+</tr>
+</tbody>
+</table></div>
+<p>No new third-party dependency was added. <code>Cargo.lock</code> gains only the internal
+edge from <code>nexus-runtime</code> to <code>nexus-detect</code>.</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li><code>.nexus</code> v1 and <code>.nxm</code> v2 files have no tensor table that the fingerprints
+read yet. Their records give the format, size and digest, but usually no
+task. The declared manifest family is not yet mapped to tags. That is follow-up
+work, together with <code>UNX-TAX-06</code>.</li>
+<li>The first inspect or explain of a large file hashes the whole file, which can
+take seconds for a multi-gigabyte model. Later calls use the cache until the
+file changes.</li>
+<li>The cache is in memory only and is lost on restart. The on-disk
+<code>RecordCache</code> of <code>nexus-detect</code> is not wired in yet.</li>
+<li>Size and modification time decide whether a cached record is still current.
+A file rewritten with the same size and time would keep its old record until
+the runtime restarts.</li>
+<li>Capability verdicts cover one file on its own. Kits made of several files
+(an image model plus its autoencoder and text encoder) need the group view,
+which is planned for later work.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tag_summary.status</code> stays <code>pending</code></td>
+<td>No inspect or explain has run for that file since start. Call inspect once</td>
+</tr>
+<tr>
+<td>400 <code>security_error</code> on explain</td>
+<td>The path is absolute, has <code>..</code>, <code>.</code> or a backslash, or is longer than 512 bytes. Send a plain relative path</td>
+</tr>
+<tr>
+<td>404 for a file you can see</td>
+<td>The file is a link to somewhere outside the models folder, or not a regular file</td>
+</tr>
+<tr>
+<td>422 on explain</td>
+<td>The GGUF or safetensors header is malformed or over the limits; the sniff result alone is in <code>/nexus/models/inspect</code> only for <code>.nexus</code>/<code>.nxm</code></td>
+</tr>
+<tr>
+<td><code>tasks</code> empty for a <code>.nexus</code> file</td>
+<td>See section 6: native containers are not fingerprinted yet</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li>Unit tests in <code>crates/nexus-runtime/src/tags.rs</code> (3): the path allow-list,
+that error messages carry no detail, and that the taxonomy is complete.</li>
+<li>Live HTTP test <code>crates/nexus-runtime/tests/tag_routes.rs</code>: the taxonomy route;
+list before and after inspect (<code>pending</code>, then <code>ready</code>); inspect keeps its old
+fields and adds a valid record; explain on a Llama-style safetensors file
+gives <code>text.decoder.transformers</code> and <code>text-generation</code>; explain on GGUF;
+traversal, absolute, backslash, empty and <code>./</code> paths give 400; a missing file
+and an escaping link both give 404; no response contains the scratch folder's
+path.</li>
+<li><code>cargo test --workspace</code>, 334 passed, 0 failed, 4 skipped:
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-25_005508Z_runtime-tags_142c80a/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-25_005508Z_runtime-tags_142c80a</code></a>.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/unx-tag-routes.md"><code>docs/features/unx-tag-routes.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/sweep-modes.html"><span>Previous</span>Sweep modes and configurable retrieval</a><a class="pager-next" href="../../reference/features/mcp-gateway.html"><span>Next</span>TypeScript MCP Gateway</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#11-provider-declared-remote-records-and-offline-hiding-unx-det-16-2026-11-26">1.1 Provider-declared remote records and offline hiding (UNX-DET-16, 2026-11-26)</a></li><li class="toc-l2"><a href="#12-image-tool-store-readers-unx-det-14-2026-11-26">1.2 Image-tool store readers (UNX-DET-14, 2026-11-26)</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

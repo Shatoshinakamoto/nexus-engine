@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>.nxu file format (v1) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content=".nxu file format (v1)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<details class="side-group" open><summary>Files and formats <span class="count">23</span></summary><ul><li><a href="../../reference/files/index.html">Files and formats: overview</a></li><li><a href="../../reference/files/nxn-format.html">.nxn file format (v1)</a></li><li><a href="../../reference/files/nxu-format.html" aria-current="page">.nxu file format (v1)</a></li><li><a href="../../reference/files/nxz-format.html">.nxz compressed update format (v1, magic NXZ1)</a></li><li><a href="../../reference/files/adapter-generations-store.html">Adapter generations store (.nexus-generations/)</a></li><li><a href="../../reference/files/claude-rust-capabilities.html">claude-rust window capability (capabilities/main.json)</a></li><li><a href="../../reference/files/credits-and-citations.html">Credits, notices and citations (CREDITS.md, NOTICE, thirdparty/…</a></li><li><a href="../../reference/files/gitattributes.html">Line-ending rules (.gitattributes)</a></li><li><a href="../../reference/files/claude-desktop-entitlements.html">macOS entitlements of NEXUS Desktop</a></li><li><a href="../../reference/files/claude-desktop-allowlists.html">NEXUS Desktop (redesign): allow-lists and deny-lists</a></li><li><a href="../../reference/files/claude-desktop-data-folder.html">NEXUS Desktop (redesign): the data folder</a></li><li><a href="../../reference/files/nexus-stun-servers.html">NEXUS STUN server list</a></li><li><a href="../../reference/files/registry-manifest.html">Public Registry Attestation Manifest (registry/REGISTRYMANIFEST…</a></li><li><a href="../../reference/files/unx-registries-and-corpora.html">registry/unx-.json</a></li><li><a href="../../reference/files/unx-taxonomy-and-format-registries.html">registry/unx-.json &amp; registry/schemas/.schema.json</a></li><li><a href="../../reference/files/gitleaks-ignore.html">Secret-scan ignore list (.gitleaksignore)</a></li><li><a href="../../reference/files/signpath-artifact-configuration.html">SignPath artifact configuration (claude-rust/signpath/artifact-…</a></li><li><a href="../../reference/files/site-publication-rules.html">Site publication rules (site/tools/lib/docs.mjs, site/.vercelig…</a></li><li><a href="../../reference/files/sqlite-schema.html">Supporting File Specification</a></li><li><a href="../../reference/files/nexus-ir-manifest.html">Supporting File Specification: .nexus-ir Manifest Schema</a></li><li><a href="../../reference/files/tool-card-schema.html">Supporting File Specification: ToolCard Schema</a></li><li><a href="../../reference/files/unx-header-fixtures.html">tests/fixtures/unx-headers/ - real-file header fixtures</a></li><li><a href="../../reference/files/unx-license-flag-table.html">The licence flag table and the licence summary</a></li></ul></details>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/files/index.html">Files and formats</a><span class="sep">/</span><span>.nxu file format (v1)</span></p>
+<article class="content prose">
+<h1 id="nxu-file-format-v1"><code>.nxu</code> file format (v1)</h1>
+<p>Read by <code>crates/nexus-runtime/src/nxu.rs</code> (<code>parse_and_authenticate</code>, <code>check_against_base</code>), written by <code>build_update</code>.
+Feature: <a href="../features/nxu-updates.html"><code>features/nxu-updates.md</code></a>. Added 2026-11-30 (roadmap NT-01), requested by the
+owner for passive and network training. Changes to this format need a new <code>v</code> and owner review, because peers will
+depend on the exact bytes.</p>
+<h2 id="layout">Layout</h2>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">[8 bytes] header length N (u64, little-endian, multiple of 8, at most 65536)
+[N bytes] header: canonical JSON, then spaces up to N
+[...]     tensor data, contiguous, in the header's sorted-name order, nothing after it</code></pre></div>
+<p>The header is a safetensors header, so any safetensors reader can open the file. Its keys are the tensor names and
+<code>__metadata__</code>. Each tensor is <code>{&quot;data_offsets&quot;:[start,end],&quot;dtype&quot;:&quot;F32|F16|BF16&quot;,&quot;shape&quot;:[rows,cols]}</code>.
+<code>__metadata__</code> is exactly <code>{&quot;nxu&quot;:&quot;&lt;canonical manifest JSON&gt;&quot;}</code>.</p>
+<p><strong>Canonical JSON</strong>: keys sorted by UTF-8 bytes, no whitespace, integers only, strings escaped as <code>serde_json</code> /
+<code>JSON.stringify</code> do, at most 8 levels deep. The verifier re-encodes and requires byte equality.</p>
+<h2 id="tensors">Tensors</h2>
+<p>For each target <code>X.weight</code> in the manifest: <code>X.lora_A.weight</code> with shape <code>[rank, in]</code> and <code>X.lora_B.weight</code> with shape
+<code>[out, rank]</code>, where <code>[out, in]</code> is the base tensor's shape. No other tensors.</p>
+<p>Allowed targets (last name segment before <code>.weight</code>): <code>q_proj</code>, <code>k_proj</code>, <code>v_proj</code>, <code>o_proj</code>, <code>gate_proj</code>, <code>up_proj</code>,
+<code>down_proj</code>, <code>q_a_proj</code>, <code>q_b_proj</code>, <code>kv_a_proj_with_mqa</code>, <code>kv_b_proj</code>, <code>attn_q</code>, <code>attn_k</code>, <code>attn_v</code>, <code>attn_output</code>,
+<code>ffn_gate</code>, <code>ffn_up</code>, <code>ffn_down</code>, <code>attn_q_a</code>, <code>attn_q_b</code>, <code>attn_kv_a_mqa</code>, <code>attn_kv_b</code>, <code>fc1</code>, <code>fc2</code>. Names
+containing <code>embed</code>, <code>norm</code>, <code>lm_head</code>, <code>token</code>, <code>router</code>, <code>lora_</code> or ending in <code>output.weight</code> (other than
+<code>attn_output.weight</code>) are refused. Names use <code>[A-Za-z0-9._-]</code>, at most 200 characters.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Entry</th>
+<th>Why</th>
+<th>Requested by</th>
+<th>Date</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HF projections (<code>q/k/v/o_proj</code>, <code>gate/up/down_proj</code>)</td>
+<td>Standard LoRA targets for safetensors LLMs</td>
+<td>design NTD-01</td>
+<td>2026-11-30</td>
+</tr>
+<tr>
+<td>GGUF projections (<code>attn_q/k/v/output</code>, <code>ffn_gate/up/down</code>)</td>
+<td>Same weights in GGUF naming</td>
+<td>design NTD-01</td>
+<td>2026-11-30</td>
+</tr>
+<tr>
+<td>DeepSeek MLA (<code>q_a_proj</code>, <code>q_b_proj</code>, <code>kv_a_proj_with_mqa</code>, <code>kv_b_proj</code>; GGUF <code>attn_q_a</code>, <code>attn_q_b</code>, <code>attn_kv_a_mqa</code>, <code>attn_kv_b</code>)</td>
+<td>Attention projections of DeepSeek-V2/V3/R1 (671B) for 600B-class adapters; their <code>*_layernorm</code> and the MoE <code>gate</code> (router) stay refused; stacked 3-D GGUF experts (<code>ffn_*_exps</code>) are not targets yet</td>
+<td>owner, 600B network training (roadmap NT-14)</td>
+<td>2026-11-30</td>
+</tr>
+<tr>
+<td><code>fc1</code>, <code>fc2</code></td>
+<td>The small native MLPs <code>train_native.rs</code> fine-tunes</td>
+<td>design section 4.3</td>
+<td>2026-11-30</td>
+</tr>
+</tbody>
+</table></div>
+<p>Adding a target name widens what a peer can change: add one only with a test, a reason in this table, and owner review.</p>
+<h2 id="manifest">Manifest</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>v</code></td>
+<td>int</td>
+<td><code>1</code></td>
+</tr>
+<tr>
+<td><code>kind</code></td>
+<td>string</td>
+<td><code>&quot;lora_delta&quot;</code></td>
+</tr>
+<tr>
+<td><code>base</code></td>
+<td>object</td>
+<td><code>{&quot;arch&quot;: [a-z0-9._-]{1,32}, &quot;params&quot;: 1..1e13, &quot;sha256&quot;: 64 hex}</code></td>
+</tr>
+<tr>
+<td><code>targets</code></td>
+<td>array of strings</td>
+<td>1 to 1024, strictly sorted, each allowed</td>
+</tr>
+<tr>
+<td><code>rank</code></td>
+<td>int</td>
+<td>1 to 64</td>
+</tr>
+<tr>
+<td><code>alpha_milli</code></td>
+<td>int</td>
+<td>1 to 1,000,000 (alpha × 1000)</td>
+</tr>
+<tr>
+<td><code>parent</code></td>
+<td>string or null</td>
+<td>64 hex</td>
+</tr>
+<tr>
+<td><code>body_sha256</code></td>
+<td>string</td>
+<td>64 hex: SHA-256(<code>NXU-BODY-V1\n</code> + canonical tensor table + data)</td>
+</tr>
+<tr>
+<td><code>stats</code></td>
+<td>object</td>
+<td><code>{&quot;clip_norm_milli&quot;: 0..1e9, &quot;dp_epsilon_milli&quot;: null or 0..1e9, &quot;rows&quot;: 0..1e12, &quot;steps&quot;: 0..1e12}</code></td>
+</tr>
+<tr>
+<td><code>peer</code></td>
+<td>string</td>
+<td>Ed25519 public key, 64 hex</td>
+</tr>
+<tr>
+<td><code>issued_at</code>, <code>expires_at</code></td>
+<td>int</td>
+<td>Unix seconds; <code>0 &lt; issued_at &lt; expires_at &lt;= issued_at + 30 days</code></td>
+</tr>
+<tr>
+<td><code>sig</code></td>
+<td>string</td>
+<td>128 hex: Ed25519 over <code>NEXUS-NXU-V1\n</code> + canonical manifest without <code>sig</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Key id = first 16 hex characters of SHA-256 of the public key.</p>
+<p>On the network an <code>.nxu</code> may travel compressed inside a <code>.nxz</code> wrapper: <a href="nxz-format.html"><code>nxz-format.md</code></a>.</p>
+<h2 id="reason-codes">Reason codes</h2>
+<p><code>too_large</code>, <code>header_too_large</code>, <code>malformed</code>, <code>not_canonical</code>, <code>manifest_missing</code>, <code>manifest_invalid</code>,
+<code>unsupported_version</code>, <code>bad_signature</code>, <code>not_yet_valid</code>, <code>expired</code>, <code>peer_banned</code>, <code>peer_not_trusted</code>,
+<code>body_hash_mismatch</code>, <code>wrong_base</code>, <code>target_not_allowed</code>, <code>tensor_set_mismatch</code>, <code>shape_mismatch</code>, <code>dtype_not_allowed</code>,
+<code>non_finite</code>, <code>value_too_large</code>, <code>norm_too_large</code>, <code>base_unreadable</code>, <code>dp_required</code> (only when the verify policy sets
+<code>max_dp_epsilon</code>: the update must claim <code>dp_epsilon_milli</code> at or below it and a non-zero <code>clip_norm_milli</code>; NT-06).</p>
+<h2 id="example-manifest-placeholders">Example manifest (placeholders)</h2>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;alpha_milli&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">16000</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;base&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;arch&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;llama&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;params&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">1235814400</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;sha256&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;&lt;64 hex&gt;&quot;</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;body_sha256&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;&lt;64 hex&gt;&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;expires_at&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">1767139200</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;issued_at&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">1764547200</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;kind&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;lora_delta&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;parent&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;peer&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;&lt;64 hex&gt;&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;rank&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">8</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;sig&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;&lt;128 hex&gt;&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;stats&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;clip_norm_milli&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">1000</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;dp_epsilon_milli&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">8000</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;rows&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">2000</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;steps&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">300</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;targets&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-punctuation">[</span><span class="hljs-string">&quot;model.layers.0.self_attn.q_proj.weight&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-string">&quot;model.layers.0.self_attn.v_proj.weight&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;v&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-number">1</span><span class="hljs-punctuation">}</span></code></pre></div>
+<h2 id="misconfiguration-risks">Misconfiguration risks</h2>
+<ul>
+<li>Raising <code>max_rel_norm</code> lets bigger (possibly harmful) changes through.</li>
+<li>Adding broad target names (embeddings, output head) would let a peer change what every token means.</li>
+<li>Sharing the signing key lets others sign as you; peers will judge your reputation by it.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/files/nxu-format.md"><code>docs/files/nxu-format.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/files/nxn-format.html"><span>Previous</span>.nxn file format (v1)</a><a class="pager-next" href="../../reference/files/nxz-format.html"><span>Next</span>.nxz compressed update format (v1, magic NXZ1)</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#layout">Layout</a></li><li class="toc-l2"><a href="#tensors">Tensors</a></li><li class="toc-l2"><a href="#manifest">Manifest</a></li><li class="toc-l2"><a href="#reason-codes">Reason codes</a></li><li class="toc-l2"><a href="#example-manifest-placeholders">Example manifest (placeholders)</a></li><li class="toc-l2"><a href="#misconfiguration-risks">Misconfiguration risks</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

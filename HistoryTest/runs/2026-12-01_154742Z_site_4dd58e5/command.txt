@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+node site/tools/test-examples.cjs /tmp/claude-0/-home-user/761a5481-b8b7-5bc6-b6b2-bbb59ef08438/scratchpad/e2e --model qwen2.5-0.5b-instruct-q4_k_m

@@ -1,0 +1,56 @@
+{
+  "results": {
+    "hello": {
+      "status": "Done in 2721 ms · 39 prompt tokens, 22 generated.",
+      "reply": "A context window is a small area within a larger window that displays information related to the current focus or query.",
+      "errors": []
+    },
+    "chatStream": {
+      "s1": "Finished (stop) · first words after 3656 ms · 4 events in 6.9 s.",
+      "s2": "Finished (stop) · first words after 3652 ms · 2 events in 3.7 s.",
+      "log": "You: Give me three tips for writing clear error messages.\nModel: 1. Use clear and concise error messages that explain what went wrong and how to fix it.\n2. Include error codes and status codes that allow the system to provide more detailed information about the error.\n3. Use error messages that are easy to read and understand, with appropriate spacing and formatting to make them easier to read.\nYou: Now say the first tip again in five words.\nModel: \"Use clear, concise, error messages.\"",
+      "wireLines": 4,
+      "errors": []
+    },
+    "inject": {
+      "status": "Finished (stop). Injections applied at token positions: 19.",
+      "inj": "Queued. It enters at the next token boundary.",
+      "reply": "1\n2\n3\n4\n5\n6\n7\n8\n9\n1DONE",
+      "errors": []
+    },
+    "search": {
+      "idx": "8 notes → 896 numbers each, 94 tokens, 16 ms (space embspace-5a8c1ed00b9709d5641387a4, mean pooling).",
+      "status": "Ranked 8 notes in 11 ms.",
+      "top": [
+        "0.302\t",
+        "\tThe invoice for March is overdue by two weeks.",
+        "0.271\t",
+        "\tThe quarterly bill from the supplier has not been paid yet.",
+        "0.190\t",
+        "\tBook a table for four on Friday night."
+      ],
+      "errors": []
+    },
+    "sweep": {
+      "s1": "One cycle done. Press Continue to run the next.",
+      "s2": "One cycle done. Press Continue to run the next.",
+      "answer": "No answer yet. \nStatus: in_progress · coverage 80% (4/5 slices) · 294 tokens in, 2 out · 6991 ms",
+      "rows": "0\ttext#2, text#3\tnot_found\t\t336 / 2\t8009\n1\ttext#0, text#1\tnot_found\t\t294 / 2\t6989",
+      "errors": []
+    },
+    "livePanel": {
+      "status": "Done: HTTP 200 in 2659 ms.",
+      "errors": []
+    }
+  },
+  "checks": {
+    "hello": true,
+    "chatStream": true,
+    "inject": true,
+    "search": true,
+    "sweep": true,
+    "livePanel": true,
+    "noErrors": true
+  }
+}
+PASSED: 7 checks

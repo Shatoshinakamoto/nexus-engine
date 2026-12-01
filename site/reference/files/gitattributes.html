@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Line-ending rules (.gitattributes) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Line-ending rules (.gitattributes)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (55)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (12)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (52)</a>
+<details class="side-group" open><summary>Files and formats <span class="count">23</span></summary><ul><li><a href="../../reference/files/index.html">Files and formats: overview</a></li><li><a href="../../reference/files/nxn-format.html">.nxn file format (v1)</a></li><li><a href="../../reference/files/nxu-format.html">.nxu file format (v1)</a></li><li><a href="../../reference/files/nxz-format.html">.nxz compressed update format (v1, magic NXZ1)</a></li><li><a href="../../reference/files/adapter-generations-store.html">Adapter generations store (.nexus-generations/)</a></li><li><a href="../../reference/files/claude-rust-capabilities.html">claude-rust window capability (capabilities/main.json)</a></li><li><a href="../../reference/files/credits-and-citations.html">Credits, notices and citations (CREDITS.md, NOTICE, thirdparty/…</a></li><li><a href="../../reference/files/gitattributes.html" aria-current="page">Line-ending rules (.gitattributes)</a></li><li><a href="../../reference/files/claude-desktop-entitlements.html">macOS entitlements of NEXUS Desktop</a></li><li><a href="../../reference/files/claude-desktop-allowlists.html">NEXUS Desktop (redesign): allow-lists and deny-lists</a></li><li><a href="../../reference/files/claude-desktop-data-folder.html">NEXUS Desktop (redesign): the data folder</a></li><li><a href="../../reference/files/nexus-stun-servers.html">NEXUS STUN server list</a></li><li><a href="../../reference/files/registry-manifest.html">Public Registry Attestation Manifest (registry/REGISTRYMANIFEST…</a></li><li><a href="../../reference/files/unx-registries-and-corpora.html">registry/unx-.json</a></li><li><a href="../../reference/files/unx-taxonomy-and-format-registries.html">registry/unx-.json &amp; registry/schemas/.schema.json</a></li><li><a href="../../reference/files/gitleaks-ignore.html">Secret-scan ignore list (.gitleaksignore)</a></li><li><a href="../../reference/files/signpath-artifact-configuration.html">SignPath artifact configuration (claude-rust/signpath/artifact-…</a></li><li><a href="../../reference/files/site-publication-rules.html">Site publication rules (site/tools/lib/docs.mjs, site/.vercelig…</a></li><li><a href="../../reference/files/sqlite-schema.html">Supporting File Specification</a></li><li><a href="../../reference/files/nexus-ir-manifest.html">Supporting File Specification: .nexus-ir Manifest Schema</a></li><li><a href="../../reference/files/tool-card-schema.html">Supporting File Specification: ToolCard Schema</a></li><li><a href="../../reference/files/unx-header-fixtures.html">tests/fixtures/unx-headers/ - real-file header fixtures</a></li><li><a href="../../reference/files/unx-license-flag-table.html">The licence flag table and the licence summary</a></li></ul></details>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (2)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/files/index.html">Files and formats</a><span class="sep">/</span><span>Line-ending rules (.gitattributes)</span></p>
+<article class="content prose">
+<h1 id="line-ending-rules-gitattributes">Line-ending rules (<code>.gitattributes</code>)</h1>
+<p><strong>What this is.</strong> Git attributes for files whose exact bytes matter. There are two files:</p>
+<ul>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/.gitattributes" rel="noopener noreferrer" class="src-link"><code>.gitattributes</code></a> at the repository root;</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/.gitattributes" rel="noopener noreferrer" class="src-link"><code>HistoryTest/.gitattributes</code></a> inside the test history archive (its patterns
+are relative to <code>HistoryTest/</code>).</li>
+</ul>
+<p>Git reads both on every checkout, add and commit, on every system; for a path that both files match, the rule in
+the deeper file wins. No product code reads them.</p>
+<p><strong>Why they exist.</strong> Git for Windows usually runs with <code>core.autocrlf=true</code>, which turns LF into CRLF in text files
+when they are checked out. Two kinds of files in this repository are compared byte for byte, so the conversion
+breaks their checks on Windows only:</p>
+<ul>
+<li>generated files whose <code>--check</code> compares the committed bytes with what the generator writes;</li>
+<li>the test history archive, whose <code>manifest.json</code> files hold the SHA-256 of every archived file
+(<code>scripts/history_test.py verify</code>, NIST AU-10).</li>
+</ul>
+<p><strong>Format.</strong> One rule per line: a path pattern, then attributes. <code>#</code> starts a comment.</p>
+<ul>
+<li><code>text eol=lf</code>: a text file that is always stored and checked out with LF line endings, whatever
+<code>core.autocrlf</code> says.</li>
+<li><code>-text</code>: never converted at all; the bytes in the working tree are the bytes in the repository.</li>
+</ul>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"># .gitattributes (repository root)
+claude-rust/parity/fixtures.json text eol=lf
+HistoryTest/** -text
+
+# HistoryTest/.gitattributes
+runs/** -text</code></pre></div>
+<h2 id="entries">Entries</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>Entry</th>
+<th>Added</th>
+<th>Requested by</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>HistoryTest/.gitattributes</code></td>
+<td><code>runs/** -text</code></td>
+<td>2026-11-23 (5900045, with the archive)</td>
+<td>CLAUDE.md Section 9 (integrity of the archive)</td>
+<td>A CRLF checkout would change every archived text file, so each SHA-256 in the manifests would differ and <code>history_test.py verify</code> would fail. <code>-text</code> rather than <code>eol=lf</code>: a file archived with CRLF must also keep its bytes, or its hash would not match after a fresh clone.</td>
+</tr>
+<tr>
+<td><code>.gitattributes</code></td>
+<td><code>claude-rust/parity/fixtures.json text eol=lf</code></td>
+<td>2026-11-23 (6845144)</td>
+<td>NEXUS Desktop redesign (Rust port), Windows run of 4eeb097 on the owner's PC</td>
+<td>The file was checked out with CRLF on all 34 lines, so <code>claude-rust/parity/generate-fixtures.ts --check</code> reported it out of date. The generator always writes LF.</td>
+</tr>
+<tr>
+<td><code>.gitattributes</code></td>
+<td><code>HistoryTest/** -text</code></td>
+<td>2026-11-23 (6845144)</td>
+<td>added with the fix of that Windows run, as a precaution</td>
+<td>Repeats the archive rule for the whole folder, so <code>INDEX.csv</code> and <code>README.md</code> keep their bytes too. The run folders were already covered by <code>HistoryTest/.gitattributes</code>; <code>verify</code> reads <code>INDEX.csv</code> and the README table with either line ending, so this entry is not needed for the check to pass. Either rule alone protects the run folders.</td>
+</tr>
+<tr>
+<td><code>.gitattributes</code></td>
+<td><code>registry/{mcp-toolkits,community-quorums,REGISTRY_MANIFEST}.json text eol=lf</code></td>
+<td>2026-11-25</td>
+<td>Roadmap <code>N9</code> registry attestation gate</td>
+<td><code>scripts/verify-registry-attestations.py --check</code> checks <code>raw_sha256</code> byte-for-byte across Linux, macOS, and Windows checkouts.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="how-to-change-it">How to change it</h2>
+<p>Add a rule only for a file that a tool compares byte for byte, or whose format needs a fixed line ending (for
+example a shell script that must keep LF). Add a row above with the date, the reason and who asked. A new rule
+does not rewrite files already in the working tree: after adding one, check the effect with
+<code>git ls-files --eol &lt;path&gt;</code> and, if needed, <code>git add --renormalize &lt;path&gt;</code> in a separate commit. Never remove the
+archive rule in <code>HistoryTest/.gitattributes</code>. The project owner approves in a reviewed pull request.</p>
+<h2 id="risks">Risks</h2>
+<ul>
+<li><code>-text</code> on a folder means git never fixes line endings there; a file added from Windows with CRLF keeps CRLF.
+That is intended for the archive (the hash covers the bytes as archived).</li>
+<li>A rule that is too broad (<code>* text eol=lf</code>) would also apply to files that need CRLF, such as Windows batch
+files, and could rewrite many files at the next commit.</li>
+<li>Removing the archive rule would make <code>verify</code> fail on every Windows checkout with <code>core.autocrlf=true</code>, which
+could be mistaken for tampering.</li>
+</ul>
+<h2 id="verify">Verify</h2>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Expect &quot;eol: lf&quot; for the fixtures and &quot;text: unset&quot; for the archive.</span>
+git check-attr -a claude-rust/parity/fixtures.json HistoryTest/INDEX.csv HistoryTest/runs/&lt;run&gt;/RUN.md
+<span class="hljs-comment"># On a Windows checkout: the working tree copy has LF (&quot;w/lf&quot;).</span>
+git ls-files --eol claude-rust/parity/fixtures.json
+python scripts/history_test.py verify</code></pre></div>
+<p>Checked on the owner's Windows PC at 6845144 with <code>core.autocrlf=true</code>: the fixtures file has LF in the index and
+the working tree, <code>generate-fixtures.ts --check</code> passes, and <code>verify</code> finds all 34 archived runs of that commit
+intact (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_193003Z_claude-rust_6845144-5/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_193003Z_claude-rust_6845144-5</code></a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_193003Z_history-test_6845144/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_193003Z_history-test_6845144</code></a>).
+The Windows run of 4eeb097, before the fixtures rule, failed the fixtures check
+(<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_190617Z_claude-rust_4eeb097-6/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_190617Z_claude-rust_4eeb097-6</code></a>).</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/files/gitattributes.md"><code>docs/files/gitattributes.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/files/credits-and-citations.html"><span>Previous</span>Credits, notices and citations (CREDITS.md, NOTICE, thirdparty/…</a><a class="pager-next" href="../../reference/files/claude-desktop-entitlements.html"><span>Next</span>macOS entitlements of NEXUS Desktop</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#entries">Entries</a></li><li class="toc-l2"><a href="#how-to-change-it">How to change it</a></li><li class="toc-l2"><a href="#risks">Risks</a></li><li class="toc-l2"><a href="#verify">Verify</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>
