@@ -867,6 +867,41 @@ arch_body = hero("Architecture", "Architecture & tech stack",
               this process and locks it off — even if the settings file can't be saved. The dangerous option
               (letting <em>any</em> peer compute for you, rather than only ones you've trust-added) stays off by
               default and is never turned on by an update.</p></div>
+            <div class="card"><h3>Peer sessions — QUIC + TLS 1.3 (SWM-6)</h3>
+              <p>Real peer networking is now implemented. <strong>SWM-6</strong> runs <strong>QUIC with TLS 1.3</strong>
+              (quinn + rustls, ring provider) on the socket the STUN client used. There are <strong>no certificates
+              and no authority</strong>: both ends authenticate with their swarm <strong>node keys as raw public
+              keys</strong> (RFC 7250). The dialer pins the key from the peer's signed advert; the listener learns the
+              caller's node id from the handshake and can restrict to trusted peers. Request/response messages ride
+              bidirectional streams; every message is compressed (DEFLATE, only when smaller) then encrypted by the
+              session, with inflate capped at the declared size.</p>
+              <p><strong>Hole punching</strong> works because both peers race dials to every candidate address of the
+              other at once — when both do it simultaneously, each side's packets open its own NAT mapping and the
+              QUIC session establishes through the punched path.</p></div>
+            <div class="card"><h3>Discovery — LAN, rendezvous &amp; the directory (SWM-7)</h3>
+              <p><strong>SWM-7</strong> adds discovery. <strong>LAN discovery</strong> runs over multicast
+              (<code>239.255.78.83:37478</code>, TTL 1): listening is on by default (receive only), announcing a signed
+              advert every 30 s only after consent. A <strong>PeerTable</strong> holds verified adverts (signature,
+              time window, replay per node, capped). A <strong>Directory</strong> answers <code>lookup</code> (peer
+              exchange, any node) and, on a rendezvous, <code>register</code> — a node may register only its own
+              advert, and the answer reports the address the rendezvous saw (a public-address hint). A
+              <code>SeqCounter</code> keeps advert numbers increasing across restarts, and
+              <code>serve_node_session</code> routes one session's requests to the slice server and the directory.</p></div>
+            <div class="card"><h3>Slice exchange — verified, resumable downloads (SWM-8)</h3>
+              <p><strong>SWM-8</strong> turns the swarm into a real model-sharing network. A peer holding a complete
+              (or partly downloaded) model becomes a <strong>SliceServer</strong>; a <strong>Download</strong> fetches
+              the missing slices <strong>rarest-first, from several peers at once</strong> — each slice from one peer,
+              hashed as it arrives, into a private <code>.nexus-swarm-partial/&lt;swarm id&gt;/</code> folder.
+              Progress <strong>survives restarts</strong>; when every slice is held, each file is hashed in full and
+              only then moved to its final name (never overwriting). A peer whose slice does not match is
+              <strong>banned for the run</strong> and its slices go to other peers, and a manifest is accepted only if
+              it hashes to the swarm id the user asked for. The <code>manifest / have / chunk</code> requests run over
+              a QUIC session, with the switches checked on every request and upload capped by
+              <code>max_upload_kbps</code>.</p>
+              <p class="plain"><strong>In plain terms:</strong> several friends each hold different pages of a huge
+              book. You ask each for the pages they have that nobody else has, take each page from one person, and
+              check it's genuine as it arrives. A wrong page means you stop using that person for this round and get
+              the page elsewhere. You can stop and restart without losing what you've collected.</p></div>
             <div class="card"><h3>The P2P-AI profile (<code>nexus-p2p-profile</code>)</h3>
               <p>A separate, opt-in switch (<code>--profile p2p-ai</code>) turns a NEXUS service into a
               <strong>model backend for a P2P-AI node</strong>. Remote callers reach the service through the node,
@@ -877,9 +912,14 @@ arch_body = hero("Architecture", "Architecture & tech stack",
               optional <code>offers</code> and <code>tls_pin_sha256</code> fields in exactly their documented shapes
               and refusing anything else. Off by default, it changes nothing when disabled.</p></div>
           </div>
-          <p class="section-note">The swarm and P2P-AI profile are implemented in source and gated in CI (loopback
-          STUN tests, advert vectors). Real multi-node hole punching, relayed sharing and QUIC peer sessions are
-          planned in later SWM tasks and are not yet executed end-to-end. See the <a class="link" href="status.html">status ledger</a>.</p>
+          <p class="section-note">The swarm is implemented through <strong>SWM-1–SWM-8</strong>: the STUN stack, signed
+          adverts and capability gate (SWM-1/3/4), settings, consent and the kill switch (SWM-5), QUIC + TLS 1.3
+          sessions and hole punching (SWM-6), LAN/rendezvous discovery (SWM-7) and verified, resumable slice
+          exchange (SWM-8) — all gated in CI (loopback STUN tests, advert vectors, QUIC handshake tests). The swarm
+          manager that starts the transport/exchange/discovery after consent arrives with SWM-9, so turning the
+          swarm on today records the choice and starts listening, but a default install still sends nothing until
+          consent is accepted. See the <a class="link" href="status.html">status ledger</a> and the
+          <a class="link" href="visuals.html">3D visualizations</a>.</p>
 
           <h2 id="science">The native model science &amp; algorithms</h2>
           <p>The capabilities above are the surfaces. This section is the <strong>science underneath them</strong>:
@@ -933,7 +973,9 @@ arch_body = hero("Architecture", "Architecture & tech stack",
             <p>Implemented in source (<code>crates/nexus-runtime/src/neuro_gate.rs</code>,
             <code>crates/nexus-ternary-kernels/src/block_sparse.rs</code>) with the numbers above measured on
             Phi-4-mini. The <code>.nxn</code> profile format is implemented; per-layer calibration automation is
-            the next step.</p></div></div>
+            the next step. <strong>NNS-2 / NNS-3</strong> have also run predictive-coding gate measurements on real
+            models — <strong>Qwen3-Coder-30B-A3B</strong> and <strong>gpt-oss-20b</strong> — on the owner's PC,
+            extending the measured result beyond the Phi-4-mini reference.</p></div></div>
 
           <h3 id="science-deepseek">Native DeepSeek: multi-head latent attention &amp; MoE</h3>
           <p>NEXUS runs the <strong>DeepSeek-V2 family natively</strong> (task <code>NRT-3</code>): DeepSeek-Coder-V2-Lite
@@ -1345,7 +1387,7 @@ wiki_body = hero("Wiki", "Wiki & concepts",
             <tr><td>Quantisation</td><td>target (f16 / q8_0 / q4_0 / ternary-hybrid / ternary-all), fidelity gate.</td><td>compiler flags, <code>quantize</code></td><td>per target</td></tr>
             <tr><td>Swarm peering</td><td>capability switches (share.slices, run.engine.*, train.*, …), peer scope (Trusted / All), STUN server list.</td><td>capability switches, config</td><td>all off (opt-in)</td></tr>
             <tr><td>P2P-AI profile</td><td>enable <code>--profile p2p-ai</code>, token file, body/token/concurrent caps, allowed routes.</td><td>env vars, CLI flags</td><td>off</td></tr>
-            <tr><td>Peer swarm (SWM-5)</td><td>enabled, consent_version, lan_listen, seed, share_nxn, share_nxu, inference/training (enabled + peers), stun_servers, rendezvous, trusted_peers, port, max_disk_mb, max_upload_kbps — every switch off until consent accepted; process-wide kill switch.</td><td><code>swarm.json</code>, <code>nexus-runtime swarm</code> CLI, <code>/v1/nexus/swarm/*</code></td><td>all off (fail-closed)</td></tr>
+            <tr><td>Peer swarm (SWM-1–SWM-8)</td><td>enabled, consent_version, lan_listen, seed, share_nxn, share_nxu, inference/training (enabled + peers), stun_servers, rendezvous, trusted_peers, port, max_disk_mb, max_upload_kbps — every switch off until consent accepted; process-wide kill switch; QUIC/TLS sessions, LAN/rendezvous discovery and slice exchange all governed by the same switches and peer scope.</td><td><code>swarm.json</code>, <code>nexus-runtime swarm</code> CLI, <code>/v1/nexus/swarm/*</code></td><td>all off (fail-closed)</td></tr>
             <tr><td>Robust aggregation</td><td>min-updates threshold, median-norm clip, trust reference, per-key newest-wins.</td><td><code>update aggregate</code>, policy</td><td>median clip, equal weights</td></tr>
             <tr><td>Compressed updates</td><td>pack/unpack, round-delta vs full, previous-round selection.</td><td><code>update pack</code> / <code>update unpack</code></td><td>round-delta</td></tr>
             <tr><td>Cogentic</td><td>round budget (1–64), prover slots (1–16), directions (1–16), caps on ledger/records/notes.</td><td><code>POST /v1/nexus/cogentic</code></td><td>bounded, fail-closed</td></tr>
@@ -1448,7 +1490,7 @@ wiki_body = hero("Wiki", "Wiki & concepts",
 # =====================================================================
 tut_body = hero("Tutorials", "Tutorials",
     "Professional, interactive, follow-along guides for the full NEXUS Engine stack: running the proxy, connecting from a web app, wiring MCP tools, the Data Airlock, model inspection and conversion, the desktop, jobs, benchmarking and production safeguards. Mark steps complete to track your progress — your checklist is saved in this browser. Each tutorial states what is proven and what still needs a real backend or hardware.",
-    [("30 tutorials", ""), ("interactive", "subtle"), ("progress saved", "subtle")]) + """
+    [("32 tutorials", ""), ("interactive", "subtle"), ("progress saved", "subtle")]) + """
     <section class="section">
       <div class="wrap" data-tutorial="nexus-tutorials">
         <div class="tut-progress">
@@ -1489,6 +1531,8 @@ tut_body = hero("Tutorials", "Tutorials",
           <a class="doc-card" href="#t-aggregate"><span>28 / SCIENCE</span><strong>Robust aggregation</strong><small>Merge shared updates safely →</small></a>
           <a class="doc-card" href="#t-swarmset"><span>29 / SWARM</span><strong>Configure the swarm</strong><small>Settings, consent &amp; kill switch →</small></a>
           <a class="doc-card" href="#t-sandbox"><span>30 / SANDBOX</span><strong>OS sandbox copies</strong><small>Flow stages &amp; safe tool calls →</small></a>
+          <a class="doc-card" href="#t-swarmsessions"><span>31 / SWARM</span><strong>Swarm sessions &amp; exchange</strong><small>QUIC, discovery &amp; slice downloads →</small></a>
+          <a class="doc-card" href="#t-ogec"><span>32 / SCIENCE</span><strong>Omnimodal cortex</strong><small>Predictive coding across modalities →</small></a>
         </div>
 
         <div class="prose">
@@ -2517,8 +2561,97 @@ curl -X POST localhost:11436/v1/nexus/swarm/kill</code></pre>
         names, stage hints and the airlock behaviour are implemented in source. The full multi-copy flow engine
         lives in P2P-AI's gateway, not in this repository.</p>
 
+        <h2 id="t-swarmsessions">Tutorial 31 — Run swarm sessions &amp; exchange slices (SWM-6/7/8)</h2>
+        <p>With consent granted, the swarm moves from "records the choice" to a real peer network. This tutorial
+        walks the three new layers: QUIC + TLS 1.3 sessions with hole punching (SWM-6), LAN/rendezvous discovery
+        (SWM-7) and verified, resumable slice exchange (SWM-8).</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Once you've opted in, your machine can talk to other NEXUS machines directly — no central server. They
+          find each other on the local network (or through a rendezvous server), establish a secure, certificate-free
+          connection by swapping and pinning each other's public keys, punch through the NAT between them, and then
+          trade pieces of large models. Each piece is checked as it arrives, you can grab different pieces from
+          different friends at once, and if you stop and restart you don't lose your progress.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Discover peers (SWM-7)</h3><p>LAN discovery listens on multicast and, after consent, announces a
+            signed advert every 30 s. A <code>PeerTable</code> holds verified adverts; a <code>Directory</code>
+            answers <code>lookup</code> and, on a rendezvous, <code>register</code> — a node registers only its own
+            advert and learns the public address the rendezvous saw.</p>
+            <pre class="code"><code>multicast 239.255.78.83:37478 (TTL 1) · advert every 30 s (post-consent)
+directory: lookup (peer exchange) · register (own advert only)</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Punch a QUIC session (SWM-6)</h3><p>Both peers race dials to every candidate address of the other
+            over QUIC + TLS 1.3. Authentication uses the swarm <strong>node keys as raw public keys</strong>
+            (RFC 7250) — no certificates. When both dial at once, the packets open each side's NAT and the session
+            establishes through the punched path. Messages are compressed then encrypted.</p>
+            <pre class="code"><code>punch_connect: race dials to every candidate addr
+auth: node public key pinned from the signed advert (RFC 7250)
+frame: DEFLATE (if smaller) → encrypt; inflate capped at declared size</code></pre>
+            <div class="tryit" data-tryit="quicsession">
+              <div class="tryit-head"><span class="ti-label">QUIC hole-punch handshake · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>QUIC session understood</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Exchange slices (SWM-8)</h3><p>A peer holding a model becomes a <strong>SliceServer</strong>; a
+            <strong>Download</strong> fetches missing slices <strong>rarest-first from several peers at once</strong>,
+            each slice from one peer and hashed on arrival, into a private partial folder. Progress survives
+            restarts; a bad slice bans that peer for the run.</p>
+            <pre class="code"><code>manifest / have / chunk over a QUIC session
+rarest_first · each slice one peer · SHA-256 on arrival
+full-file hash → move to final name (never overwrite)</code></pre>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Slice exchange complete</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">SWM-6/7/8 are implemented in source (<code>nexus_swarm::transport</code>,
+        <code>discovery</code>, <code>exchange</code>) and gated in CI. The swarm manager that starts them after
+        consent arrives with SWM-9, so a default install still sends nothing until consent is accepted.</p>
+
+        <h2 id="t-ogec">Tutorial 32 — Run the omnimodal generative cortex</h2>
+        <p>The <strong>omnimodal generative cortex</strong> (OGEC) unifies text, vision, audio, video and tools into
+        one runtime. This tutorial shows how the thalamic router and predictive coding make it do less work.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Instead of five separate engines (one for text, one for images, one for sound, and so on), NEXUS has a
+          single "brain" that handles everything. When input arrives, it first asks: "do I already expect this?" If
+          the input matches the prediction, nothing happens — zero compute. Only the surprise, the difference
+          between what came in and what was expected, gets routed to the part of the brain that handles it. So
+          repetitive or predictable input costs almost nothing.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Normalise every modality to spike packets</h3><p>Text, vision, audio, video and tool signals are
+            transduced at the sensory boundary into a <strong>universal spatio-temporal spike/latent bus</strong>,
+            so one resident weight lattice serves every modality.</p>
+            <pre class="code"><code>text/vision/audio/video/tools → sensory spike packets → thalamic hub</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Compute the prediction error</h3><p>The thalamic router computes
+            <code>ε = ||incoming − top-down prediction||</code>. If <code>ε &lt; θ</code> the packet is suppressed
+            (0 FLOPs, 0 memory reads); otherwise only the delta ε is routed to the matching cortical column.</p>
+            <pre class="code"><code>ε = || sensory_packet − prediction ||
+if ε < θ: suppress → 0 compute
+else:     route delta ε to the cortical column</code></pre>
+            <div class="tryit" data-tryit="ogec">
+              <div class="tryit-head"><span class="ti-label">predictive-coding gate · ε threshold · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Predictive coding understood</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Route to cortical columns</h3><p>The delta is dispatched to the matching cortical column built atop
+            the Rubik's Cube weight lattice — linguistic, visuo-spatial/diffusion, or acoustic/temporal — so streaming
+            video, audio and multi-turn chat skip deep recomputation when the prediction holds.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Omnimodal cortex complete</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">OGEC is a specification (<code>docs/architecture/rubiks-cube-runtime/</code>) built on
+        the Rubik's Cube lattice and the Neuro-Synaptic runtime; the predictive-coding gate is the same
+        <code>ε</code>-threshold principle the activation gate uses, applied at the sensory boundary.</p>
+
         <div class="callout info"><div><h3>You finished the tutorials</h3>
-          <p>You have walked the full stack: middleware, web integration, streaming chat, tools and their gating, the airlock, model conversion, the desktop, jobs, measurement, sweeps, direct-load, the supervisor, training, production, the swarm/P2P peering layer, the complete API surface, the native model science (Neuro-Synaptic gate, native vision/embeddings, big-model slicing, growth, Cogentic and robust aggregation), swarm settings and consent, and the OS sandbox copies. For the complete route-by-route reference, see the <a class="link" href="api.html">developer API</a>, and for a working client to copy, see the <a class="link" href="examples.html">interactive example</a>.</p></div></div>
+          <p>You have walked the full stack: middleware, web integration, streaming chat, tools and their gating, the airlock, model conversion, the desktop, jobs, measurement, sweeps, direct-load, the supervisor, training, production, the swarm/P2P peering layer, the complete API surface, the native model science (Neuro-Synaptic gate, native vision/embeddings, big-model slicing, growth, Cogentic and robust aggregation), swarm settings and consent, the OS sandbox copies, swarm QUIC sessions and slice exchange, and the omnimodal
+        generative cortex. For the complete route-by-route reference, see the <a class="link" href="api.html">developer API</a>, and for a working client to copy, see the <a class="link" href="examples.html">interactive example</a>.</p></div></div>
         </div>
       </div>
     </section>
@@ -2797,11 +2930,12 @@ status_body = hero("Status", "Project status",
             <li>Composite integrity end to end: capability diffs on every ledger change, XOR parity that repairs a damaged extent, and honest lineage/fidelity reports</li>
             <li>Backend handshake and preflight (can-load / cannot-load / unknown), embedding-space identity, consent-gated Hub lookup</li>
             <li>Native model science: Neuro-Synaptic activation gate with block-sparse kernels, DeepSeek MLA/MoE, native embeddings, SigLIP vision and in-process LoRA training</li>
+            <li>Measured Neuro-Synaptic predictive-coding (NNS-2/NNS-3) results on real models: Qwen3-Coder-30B-A3B and gpt-oss-20b on the owner's PC</li>
             <li>Big-model slicing (shard sets, dynamic RAM-budgeted slicing, sliced fusing, MXFP4) and model growth (depth / widen / MoE)</li>
             <li>The omnimodal generative cortex: tiled and tiny VAE decoding, patch-convergence profiling, streaming music/speech</li>
             <li>Cogentic proof-discovery orchestration with dual adversarial verification, a verified ledger and receipts</li>
             <li>Robust <code>.nxu</code> aggregation (median-norm clipping, cosine trust weights) and bit-exact <code>.nxz</code> compression</li>
-            <li>Swarm peering: STUN discovery, signed adverts, capability switches and slice manifests (SWM-4)</li>
+            <li>Swarm peering end to end: STUN discovery, signed adverts, capability switches, slice manifests (SWM-1–SWM-4), settings/consent/kill switch (SWM-5), QUIC + TLS 1.3 sessions and hole punching (SWM-6), LAN/rendezvous discovery (SWM-7) and verified, resumable slice exchange (SWM-8)</li>
             <li>Sweep modes, configurable retrieval, mid-prompt injection, growth limits and production-backend merge/quantise/train</li>
           </ul>
           <p>Code, fixture coverage and a real-model benchmark are different kinds of evidence. A checklist or receipt alone is not a demonstration of general capability.</p>
@@ -2839,8 +2973,10 @@ visuals_body = """<section class="section">
       <p>Every capability this engine implements runs on real mathematics. This page turns that math into
       interactive 3D renders you can rotate, zoom and watch run — the Rubik's Cube tensor lattice, the
       Neuro-Synaptic activation gate, big-model slicing, the peer swarm, tool routing, the OS sandbox
-      copies, the model formats, speculative decoding, network aggregation and the Cogentic proof ring.
-      Each scene is a live WebGL render driven by Three.js, with the underlying formula shown beside it.
+      copies, the model formats, speculative decoding, network aggregation, the Cogentic proof ring, the
+      swarm's QUIC sessions and hole punching, slice exchange across peers, the omnimodal cortex, model
+      growth and the supervisor. Each scene is a live WebGL render driven by Three.js, with the underlying
+      formula shown beside it.
       These are visual representations of the runtime's behaviour, not the engine itself — they are built
       to make the science legible, and every one corresponds to code and specification in the tree.</p>
     </div>
@@ -2863,6 +2999,11 @@ visuals_body = """<section class="section">
       <button class="viz-tab" data-viz="spec">8 · Speculative decoding</button>
       <button class="viz-tab" data-viz="agg">9 · Network aggregation</button>
       <button class="viz-tab" data-viz="cogentic">10 · Cogentic proofs</button>
+      <button class="viz-tab" data-viz="quic">11 · Swarm QUIC sessions</button>
+      <button class="viz-tab" data-viz="exchange">12 · Slice exchange</button>
+      <button class="viz-tab" data-viz="ogec">13 · Omnimodal cortex</button>
+      <button class="viz-tab" data-viz="growth">14 · Model growth</button>
+      <button class="viz-tab" data-viz="supervisor">15 · Supervisor &amp; backends</button>
     </div>
 
     <!-- 1 RUBIK -->
@@ -3138,6 +3279,134 @@ caps: rounds ∈ [1,64], prover slots ∈ [1,16], fail-closed</code></pre>
       <p>The render shows the ring of prover/verifier rounds, with drafts passing only through the dual-verify
       gate before landing in the ledger.</p>
       <div class="viz-readout" id="ro-cogentic">Live readout: —</div>
+    </div>
+
+    <!-- 11 QUIC -->
+    <div class="viz-panel" id="viz-quic">
+      <div class="viz-stage" data-viz-canvas="quic">
+        <div class="viz-hud"><span class="hud-tag">SWARM SESSIONS · QUIC + TLS 1.3 · HOLE PUNCH</span><span class="hud-stat" id="hs-quic">—</span></div>
+        <div class="viz-ctrl">
+          <button class="viz-btn on" data-viz-toggle="quic" data-viz-act="play">Play</button>
+          <button class="viz-btn" data-viz-toggle="quic" data-viz-act="rotate">Auto-rotate</button>
+        </div>
+      </div>
+      <p><strong>SWM-6</strong> wires real peer sessions over <strong>QUIC with TLS 1.3</strong> (quinn + rustls,
+      ring provider) on the very socket the STUN client used. There are <strong>no certificates and no
+      certificate authority</strong>: both ends authenticate with their swarm <strong>node keys as raw public
+      keys</strong> (RFC 7250). The dialer pins the key from the peer's signed advert; the listener learns the
+      caller's node id from the handshake and can restrict to trusted peers. Request/response messages ride
+      bidirectional streams, and every message is compressed (DEFLATE, only when smaller) then encrypted by the
+      session, with inflate capped at the declared size.</p>
+      <p><strong>Hole punching</strong> works because both peers race dials to every candidate address of the other
+      at once — when both do it simultaneously, each side's packets open its own NAT mapping, and the QUIC session
+      establishes through the punched path. The render shows the two peers behind their NAT walls, the STUN
+      mapping, and the racing dial packets closing the path.</p>
+      <pre class="code"><code>punch_connect: race dials to every candidate addr of the peer
+auth: node public key (RFC 7250), pinned from the signed advert
+frame: DEFLATE (if smaller) → encrypt → send; inflate capped at declared size</code></pre>
+      <div class="viz-readout" id="ro-quic">Live readout: —</div>
+    </div>
+
+    <!-- 12 EXCHANGE -->
+    <div class="viz-panel" id="viz-exchange">
+      <div class="viz-stage" data-viz-canvas="exchange">
+        <div class="viz-hud"><span class="hud-tag">SLICE EXCHANGE · SWM-8 · RESUMABLE MULTI-PEER</span><span class="hud-stat" id="hs-exchange">—</span></div>
+        <div class="viz-ctrl">
+          <button class="viz-btn on" data-viz-toggle="exchange" data-viz-act="play">Play</button>
+          <button class="viz-btn" data-viz-toggle="exchange" data-viz-act="rotate">Auto-rotate</button>
+        </div>
+      </div>
+      <p><strong>SWM-8</strong> turns the swarm into a real model-sharing network. A peer that has a complete (or
+      partly downloaded) model becomes a <strong>SliceServer</strong>; anyone who needs it runs a
+      <strong>Download</strong> that fetches the missing slices <strong>rarest-first, from several peers at
+      once</strong> — each slice from one peer, hashed as it arrives, into a private
+      <code>.nexus-swarm-partial/&lt;swarm id&gt;/</code> folder. Progress <strong>survives restarts</strong>; when
+      every slice is held, each file is hashed in full and only then moved to its final name (never
+      overwriting). A peer whose slice does not match is <strong>banned for the run</strong> and its slices go to
+      other peers, and a peer's manifest is accepted only if it hashes to the swarm id the user asked for.</p>
+      <pre class="code"><code>requests: manifest / have / chunk over a QUIC session
+rarest_first: order missing slices by how few peers hold them
+verify: SHA-256 on arrival + full-file hash before final move</code></pre>
+      <p class="plain"><strong>In plain terms:</strong> imagine several friends each holding different pages of a
+      huge book. You ask each of them for the pages they have that nobody else has, take each page from one person,
+      and check it's the real page as it arrives. If someone hands you a wrong page, you stop using them for this
+      round and get that page from someone else. You can stop and restart and you won't lose what you've already
+      collected.</p>
+      <div class="viz-readout" id="ro-exchange">Live readout: —</div>
+    </div>
+
+    <!-- 13 OGEC -->
+    <div class="viz-panel" id="viz-ogec">
+      <div class="viz-stage" data-viz-canvas="ogec">
+        <div class="viz-hud"><span class="hud-tag">OMNIMODAL CORTEX · OGEC · PREDICTIVE CODING</span><span class="hud-stat" id="hs-ogec">—</span></div>
+        <div class="viz-ctrl">
+          <button class="viz-btn on" data-viz-toggle="ogec" data-viz-act="play">Play</button>
+          <button class="viz-btn" data-viz-toggle="ogec" data-viz-act="rotate">Auto-rotate</button>
+        </div>
+      </div>
+      <p>The <strong>omnimodal generative cortex</strong> (OGEC) unifies every modality into one runtime instead of
+      separate text, vision, audio, video and tool pipelines. Every modality is normalised at the sensory boundary
+      into <strong>spatio-temporal spike/latent packets</strong> entering a single <strong>thalamic router</strong>,
+      which computes a <strong>prediction error</strong> <code>ε = ||incoming − top-down prediction||</code>. If
+      ε is below threshold (a redundant frame, silence, boilerplate) the packet is <strong>suppressed — 0 compute
+      cycles</strong>. Only the delta error is routed to the relevant <strong>cortical columns</strong> built atop
+      the Rubik's Cube weight lattice.</p>
+      <pre class="code"><code>ε = || sensory_packet − top_down_prediction ||
+if ε < θ:  suppress → 0 FLOPs, 0 memory reads
+else:       route delta ε to the matching cortical column</code></pre>
+      <p>This is the <strong>predictive-coding</strong> principle (Friston / Rao-Ballard) mapped onto the runtime:
+      higher areas predict, lower areas send only the error, and streaming video, audio and multi-turn chat skip
+      deep recomputation when the prediction holds.</p>
+      <div class="viz-readout" id="ro-ogec">Live readout: —</div>
+    </div>
+
+    <!-- 14 GROWTH -->
+    <div class="viz-panel" id="viz-growth">
+      <div class="viz-stage" data-viz-canvas="growth">
+        <div class="viz-hud"><span class="hud-tag">MODEL GROWTH · DEPTH / WIDEN / MoE</span><span class="hud-stat" id="hs-growth">—</span></div>
+        <div class="viz-ctrl">
+          <button class="viz-btn on" data-viz-toggle="growth" data-viz-act="play">Play</button>
+          <button class="viz-btn" data-viz-toggle="growth" data-viz-act="rotate">Auto-rotate</button>
+        </div>
+      </div>
+      <p><strong>Model growth</strong> makes a model larger from existing same-architecture weights, in three
+      methods. <strong>Depth growth</strong> (SOLAR / Kim 2023) stacks layer ranges from one or more models —
+      not function-preserving without continued pre-training. <strong>Widen growth</strong> (Net2Net / Chen 2016)
+      concatenates FFN neurons with per-source weights so the new FFN computes
+      <code>Σ_s w_s · FFN_s(x)</code>, which is function-preserving for repeats with weights summing to 1.
+      <strong>MoE growth</strong> (Komatsuzaki 2023, sparse up-cycling) replaces a dense FFN with expert FFNs plus
+      a router.</p>
+      <pre class="code"><code>depth:  stack layer ranges L_0..L_k        (SOLAR / Kim 2023)
+widen:  FFN'(x) = Σ_s w_s · FFN_s(x)      (Net2Net / Chen 2016)
+moe:    dense FFN → E experts + top-k router (Komatsuzaki 2023)</code></pre>
+      <p>The render shows a base model on the left growing into a larger model on the right as the three methods
+      add layers, width and experts — all from one resident weight pool.</p>
+      <div class="viz-readout" id="ro-growth">Live readout: —</div>
+    </div>
+
+    <!-- 15 SUPERVISOR -->
+    <div class="viz-panel" id="viz-supervisor">
+      <div class="viz-stage" data-viz-canvas="supervisor">
+        <div class="viz-hud"><span class="hud-tag">SUPERVISOR · HELPER PROCESSES · CONFORMANCE</span><span class="hud-stat" id="hs-supervisor">—</span></div>
+        <div class="viz-ctrl">
+          <button class="viz-btn on" data-viz-toggle="supervisor" data-viz-act="play">Play</button>
+          <button class="viz-btn" data-viz-toggle="supervisor" data-viz-act="rotate">Auto-rotate</button>
+        </div>
+      </div>
+      <p>The <strong>supervisor</strong> does not run everything in one process. It starts, watches, stops and
+      <strong>sweeps</strong> long-running helpers — conversion workers, model backends, connectors — as separate
+      processes, exposed through <code>/v1/nexus/supervisor</code> (list, start, stop, sweep). The
+      <strong>backend protocol</strong> and the <code>/v1/nexus/backends/*</code> catalog describe how helpers are
+      installed and checked for conformance, so a helper is verified before it is used.</p>
+      <pre class="code"><code>GET  /v1/nexus/supervisor           list supervised helpers &amp; state
+POST /v1/nexus/supervisor/start     start a helper
+POST /v1/nexus/supervisor/stop      stop a helper
+POST /v1/nexus/supervisor/sweep     sweep helpers (reclaim, restart policy)</code></pre>
+      <p class="plain"><strong>In plain terms:</strong> the supervisor is like a process manager for the engine's
+      background workers. Instead of one giant program doing everything, it keeps a set of small helper programs
+      running, can start or stop any of them, periodically sweeps them to keep things tidy, and checks each helper
+      conforms to the rules before letting it do work.</p>
+      <div class="viz-readout" id="ro-supervisor">Live readout: —</div>
     </div>
 
     <h2 id="viz-science">The science behind each scene</h2>

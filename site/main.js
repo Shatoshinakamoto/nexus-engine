@@ -315,6 +315,28 @@
           '<span class="k">airlock</span>: <span class="s">keeps compiler/test error lines verbatim, marked untrusted</span>',
       };
     },
+    quicsession: () => {
+      return {
+        ok: true,
+        body:
+          '<span class="k">transport</span>: <span class="s">QUIC + TLS 1.3 (quinn + rustls)</span><br>' +
+          '<span class="k">auth</span>: <span class="s">node public key, RFC 7250, pinned from advert</span><br>' +
+          '<span class="k">punch</span>: <span class="s">both peers race dials → NAT opens</span><br>' +
+          '<span class="k">frame</span>: <span class="s">DEFLATE (if smaller) → encrypt</span><br>' +
+          '<span class="k">result</span>: <span class="s">session established through the punched path</span>',
+      };
+    },
+    ogec: () => {
+      return {
+        ok: true,
+        body:
+          '<span class="k">input</span>: <span class="s">text · vision · audio · video · tools → spike packets</span><br>' +
+          '<span class="k">error</span>: <span class="s">ε = ||incoming − prediction||</span><br>' +
+          '<span class="k">gate</span>: <span class="s">ε &lt; θ → suppress (0 FLOPs)</span><br>' +
+          '<span class="k">route</span>: <span class="s">delta ε → matching cortical column</span><br>' +
+          '<span class="k">benefit</span>: <span class="s">predictable input costs ~nothing</span>',
+      };
+    },
   };
 
   window.__nexusPlayground = (method, route, body) => {

@@ -72,8 +72,10 @@ function makeBase(canvas, opts) {
   const rim = new THREE.DirectionalLight(0x2dd4bf, 0.3); rim.position.set(0, 6, -14); scene.add(rim);
   function resize() {
     const r = canvas.getBoundingClientRect();
-    renderer.setSize(r.width, r.height, false);
-    camera.aspect = r.width / r.height;
+    const w = Math.max(1, Math.min(r.width, 2000));
+    const h = Math.max(1, Math.min(r.height, 2000));
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
     camera.updateProjectionMatrix();
   }
   resize();
@@ -128,7 +130,7 @@ function sceneRubik(canvas) {
     const p = sph(0.55, THREE_COLORS.teal, 0.95); p.visible = false; group.add(p);
     probes.push({ mesh: p, x: 0, z: 0, active: false });
   }
-  let t = 0, playing = true, speed = 1, autoRotate = false;
+  let rafId, t = 0, playing = true, speed = 1, autoRotate = false;
   let cycle = 0;
   function step() {
     if (playing) {
@@ -163,10 +165,11 @@ function sceneRubik(canvas) {
       const activeCount = cells.filter(c => c.active).length;
       ro.innerHTML = `Cycle <b>${cycle}</b> · slices active <b>${activeCount}</b>/${cells.length} · virtual sessions <b>4</b> · resident weights <b>1×</b> RAM`;
     }
-    requestAnimationFrame(step);
+    rafId = requestAnimationFrame(step);
   }
-  step();
+  rafId = requestAnimationFrame(step);
   return {
+    dispose: () => { cancelAnimationFrame(rafId); try { b.renderer.dispose(); } catch (_) {} if (b.ro) b.ro.disconnect(); },
     set(act, val) {
       if (act === 'play') { playing = !playing; return playing; }
       if (act === 'speed') { speed = speed >= 3 ? 0.5 : speed * 2; return speed; }
@@ -189,7 +192,7 @@ function sceneGate(canvas) {
     group.add(m);
     neurons.push({ mesh: m, i, j, energy: Math.random(), firing: false, inhibited: false });
   }
-  let t = 0, playing = true, tau = 0.45, autoRotate = false;
+  let rafId, t = 0, playing = true, tau = 0.45, autoRotate = false;
   function step() {
     if (playing) {
       t += 0.016;
@@ -221,10 +224,11 @@ function sceneGate(canvas) {
       const sparsity = (1 - firing / total);
       ro.innerHTML = `Threshold τ <b>${tau.toFixed(2)}</b> · firing <b>${firing}</b>/${total} · activation sparsity <b>${Math.round(sparsity * 100)}%</b>`;
     }
-    requestAnimationFrame(step);
+    rafId = requestAnimationFrame(step);
   }
-  step();
+  rafId = requestAnimationFrame(step);
   return {
+    dispose: () => { cancelAnimationFrame(rafId); try { b.renderer.dispose(); } catch (_) {} if (b.ro) b.ro.disconnect(); },
     set(act, val) {
       if (act === 'play') { playing = !playing; return playing; }
       if (act === 'tau') { tau = tau >= 0.85 ? 0.2 : tau + 0.15; return tau; }
@@ -256,7 +260,7 @@ function sceneSlicing(canvas) {
   // RAM budget bar
   const barBg = boxMesh(16, 1.2, 0.4, THREE_COLORS.dim, 0.3); barBg.position.set(0, -5.5, 6); group.add(barBg);
   const bar = boxMesh(16, 1.0, 0.4, THREE_COLORS.teal, 0.9); bar.position.set(0, -5.5, 6.02); group.add(bar);
-  let t = 0, playing = true, budget = 60, autoRotate = false;
+  let rafId, t = 0, playing = true, budget = 60, autoRotate = false;
   function step() {
     if (playing) {
       t += 0.016;
@@ -281,10 +285,11 @@ function sceneSlicing(canvas) {
       const loadedCount = slices.filter(s => s.mesh.material.opacity > 0.5).length;
       ro.innerHTML = `RAM budget <b>${budget} GiB</b> · slices loaded <b>${loadedCount}</b>/4 · forward order <b>head → tail</b> · SHA-256 verified`;
     }
-    requestAnimationFrame(step);
+    rafId = requestAnimationFrame(step);
   }
-  step();
+  rafId = requestAnimationFrame(step);
   return {
+    dispose: () => { cancelAnimationFrame(rafId); try { b.renderer.dispose(); } catch (_) {} if (b.ro) b.ro.disconnect(); },
     set(act, val) {
       if (act === 'play') { playing = !playing; return playing; }
       if (act === 'budget') { budget = budget >= 120 ? 20 : budget + 40; return budget; }
@@ -316,7 +321,7 @@ function sceneSwarm(canvas) {
       new THREE.LineBasicMaterial({ color: THREE_COLORS.amber, transparent: true, opacity: 0.3 }));
     group.add(ln); links.push(ln);
   });
-  let t = 0, playing = true, capsOn = false, autoRotate = false;
+  let rafId, t = 0, playing = true, capsOn = false, autoRotate = false;
   function step() {
     if (playing) {
       t += 0.016;
@@ -340,10 +345,11 @@ function sceneSwarm(canvas) {
       const sharing = nodes.filter(nd => nd.sharing).length;
       ro.innerHTML = `STUN hub <b>${capsOn ? 'resolved' : 'idle'}</b> · sharing <b>${sharing}</b>/${n} nodes · capability gate <b>${capsOn ? 'on' : 'off'}</b> · kill switch <b>armed</b>`;
     }
-    requestAnimationFrame(step);
+    rafId = requestAnimationFrame(step);
   }
-  step();
+  rafId = requestAnimationFrame(step);
   return {
+    dispose: () => { cancelAnimationFrame(rafId); try { b.renderer.dispose(); } catch (_) {} if (b.ro) b.ro.disconnect(); },
     set(act, val) {
       if (act === 'play') { playing = !playing; return playing; }
       if (act === 'caps') { capsOn = !capsOn; return capsOn; }
@@ -377,7 +383,7 @@ function sceneRouter(canvas) {
   });
   // airlock node
   const airlock = boxMesh(1.4, 1.4, 1.4, THREE_COLORS.amber, 0.8); airlock.position.set(0, 0, -5); group.add(airlock);
-  let t = 0, playing = true, topk = 3, autoRotate = false;
+  let rafId, t = 0, playing = true, topk = 3, autoRotate = false;
   function step() {
     if (playing) {
       t += 0.016;
@@ -403,10 +409,11 @@ function sceneRouter(canvas) {
     if (ro) {
       ro.innerHTML = `ToolCards <b>${cards.length}</b> · top-k injected <b>${topk}</b> · hybrid score <b>BM25 + cos</b> · airlock <b>${cards.filter(c => c.selected).length} outputs</b>`;
     }
-    requestAnimationFrame(step);
+    rafId = requestAnimationFrame(step);
   }
-  step();
+  rafId = requestAnimationFrame(step);
   return {
+    dispose: () => { cancelAnimationFrame(rafId); try { b.renderer.dispose(); } catch (_) {} if (b.ro) b.ro.disconnect(); },
     set(act, val) {
       if (act === 'play') { playing = !playing; return playing; }
       if (act === 'topk') { topk = topk >= 5 ? 1 : topk + 1; return topk; }
@@ -438,7 +445,7 @@ function sceneSandbox(canvas) {
     new THREE.LineBasicMaterial({ color: THREE_COLORS.dim, transparent: true, opacity: 0.4 }));
   group.add(stageLine);
   const stageDots = nodes.map(n => { const d = sph(0.3, THREE_COLORS.dim, 1); d.position.set(n.x, -5, 0); group.add(d); return d; });
-  let t = 0, playing = true, stageIdx = 0, autoRotate = false;
+  let rafId, t = 0, playing = true, stageIdx = 0, autoRotate = false;
   const stages = ['edit · universal', 'test · linux+windows', 'debug · failing copy', 'sync · signed drafts'];
   function step() {
     if (playing) {
@@ -466,10 +473,11 @@ function sceneSandbox(canvas) {
     if (ro) {
       ro.innerHTML = `Stage <b>${stageIdx + 1}</b>: ${stages[stageIdx]} · copies <b>${nodes.length}</b> · tool calls <b>returned, never run</b>`;
     }
-    requestAnimationFrame(step);
+    rafId = requestAnimationFrame(step);
   }
-  step();
+  rafId = requestAnimationFrame(step);
   return {
+    dispose: () => { cancelAnimationFrame(rafId); try { b.renderer.dispose(); } catch (_) {} if (b.ro) b.ro.disconnect(); },
     set(act, val) {
       if (act === 'play') { playing = !playing; return playing; }
       if (act === 'stage') { stageIdx = (stageIdx + 1) % 4; return stageIdx; }
@@ -500,7 +508,7 @@ function sceneFormats(canvas) {
     }
     return { ...f, meshes: arr, x };
   });
-  let t = 0, playing = true, autoRotate = false;
+  let rafId, t = 0, playing = true, autoRotate = false;
   function step() {
     if (playing) {
       t += 0.016;
@@ -520,10 +528,11 @@ function sceneFormats(canvas) {
       const idx = Math.floor((t * 0.5) % formats.length);
       ro.innerHTML = `Cycling <b>${formats[idx].name}</b> · ${formats[idx].layers} layer${formats[idx].layers > 1 ? 's' : ''} · signed · integrity-checked · ${formats.length} formats in the family`;
     }
-    requestAnimationFrame(step);
+    rafId = requestAnimationFrame(step);
   }
-  step();
+  rafId = requestAnimationFrame(step);
   return {
+    dispose: () => { cancelAnimationFrame(rafId); try { b.renderer.dispose(); } catch (_) {} if (b.ro) b.ro.disconnect(); },
     set(act, val) {
       if (act === 'play') { playing = !playing; return playing; }
       if (act === 'cycle') { return 'cycling'; }
@@ -548,7 +557,7 @@ function sceneSpec(canvas) {
     const m = sph(0.3, THREE_COLORS.dim, 0.8); m.position.set(-3.5 + i * 1.2, 1, 0); group.add(m);
     tokens.push({ mesh: m, state: 'draft' });
   }
-  let t = 0, playing = true, ratio = 0.6, autoRotate = false;
+  let rafId, t = 0, playing = true, ratio = 0.6, autoRotate = false;
   function step() {
     if (playing) {
       t += 0.016;
@@ -573,10 +582,11 @@ function sceneSpec(canvas) {
     if (ro) {
       ro.innerHTML = `Accept ratio <b>${ratio.toFixed(2)}</b> · draft → verify → accept/reject · distribution <b>identical to target</b> · rejected tokens resampled from residual`;
     }
-    requestAnimationFrame(step);
+    rafId = requestAnimationFrame(step);
   }
-  step();
+  rafId = requestAnimationFrame(step);
   return {
+    dispose: () => { cancelAnimationFrame(rafId); try { b.renderer.dispose(); } catch (_) {} if (b.ro) b.ro.disconnect(); },
     set(act, val) {
       if (act === 'play') { playing = !playing; return playing; }
       if (act === 'ratio') { ratio = ratio >= 0.95 ? 0.3 : ratio + 0.15; return ratio; }
@@ -608,7 +618,7 @@ function sceneAgg(canvas) {
       new THREE.LineBasicMaterial({ color: THREE_COLORS.dim, transparent: true, opacity: 0.25 }));
     group.add(ln); links.push(ln);
   });
-  let t = 0, playing = true, clipOn = true, autoRotate = false;
+  let rafId, t = 0, playing = true, clipOn = true, autoRotate = false;
   function step() {
     if (playing) {
       t += 0.016;
@@ -634,10 +644,11 @@ function sceneAgg(canvas) {
       const good = peers.filter(p => p.good).length;
       ro.innerHTML = `Peers <b>${peers.length}</b> · median-norm clip <b>${clipOn ? 'on' : 'off'}</b> · robust (${good} good / ${peers.length - good} outliers) · merged to <b>1 update</b>`;
     }
-    requestAnimationFrame(step);
+    rafId = requestAnimationFrame(step);
   }
-  step();
+  rafId = requestAnimationFrame(step);
   return {
+    dispose: () => { cancelAnimationFrame(rafId); try { b.renderer.dispose(); } catch (_) {} if (b.ro) b.ro.disconnect(); },
     set(act, val) {
       if (act === 'play') { playing = !playing; return playing; }
       if (act === 'clip') { clipOn = !clipOn; return clipOn; }
@@ -672,7 +683,7 @@ function sceneCogentic(canvas) {
   const vB = sph(0.7, THREE_COLORS.amber, 0.95); vB.position.set(0, 3.2, 0); group.add(vB);
   // ledger
   const ledger = boxMesh(2, 1.2, 0.5, THREE_COLORS.teal, 0.9); ledger.position.set(0, -3.2, 0); group.add(ledger);
-  let t = 0, playing = true, rounds = 4, autoRotate = false;
+  let rafId, t = 0, playing = true, rounds = 4, autoRotate = false;
   function step() {
     if (playing) {
       t += 0.016;
@@ -700,13 +711,306 @@ function sceneCogentic(canvas) {
       const proven = roundNodes.filter(n => n.proven).length;
       ro.innerHTML = `Rounds <b>${proven}/${NR}</b> proven · dual adversarial verify <b>A ∧ B</b> · ledger <b>${proven} receipts</b> · fail-closed`;
     }
-    requestAnimationFrame(step);
+    rafId = requestAnimationFrame(step);
   }
-  step();
+  rafId = requestAnimationFrame(step);
   return {
+    dispose: () => { cancelAnimationFrame(rafId); try { b.renderer.dispose(); } catch (_) {} if (b.ro) b.ro.disconnect(); },
     set(act, val) {
       if (act === 'play') { playing = !playing; return playing; }
       if (act === 'rounds') { rounds = rounds >= 6 ? 2 : rounds + 1; return rounds; }
+      if (act === 'rotate') { autoRotate = !autoRotate; return autoRotate; }
+    },
+  };
+}
+
+// ---- 11. Swarm QUIC sessions & hole punching (SWM-6) -------------------
+function sceneQuic(canvas) {
+  const b = makeBase(canvas);
+  const group = new THREE.Group(); b.add(group);
+  b.add(gridPlane(34, 0x1d2a45));
+  // two peers behind NAT
+  const peerA = sph(1.0, THREE_COLORS.teal, 0.95); peerA.position.set(-6, 1, 0); group.add(peerA);
+  const peerB = sph(1.0, THREE_COLORS.violet, 0.95); peerB.position.set(6, 1, 0); group.add(peerB);
+  // NAT "walls"
+  const wallA = boxMesh(0.4, 5, 4, THREE_COLORS.dim, 0.3); wallA.position.set(-3.5, 0, 0); group.add(wallA);
+  const wallB = boxMesh(0.4, 5, 4, THREE_COLORS.dim, 0.3); wallB.position.set(3.5, 0, 0); group.add(wallB);
+  // STUN + punch link
+  const link = new THREE.Line(new THREE.BufferGeometry().setFromPoints([peerA.position, peerB.position]),
+    new THREE.LineBasicMaterial({ color: THREE_COLORS.amber, transparent: true, opacity: 0.5 }));
+  group.add(link);
+  // handshake packets
+  const packets = [];
+  for (let i = 0; i < 4; i++) {
+    const p = sph(0.22, THREE_COLORS.ok, 1); group.add(p); packets.push({ mesh: p, dir: i % 2 === 0 ? 1 : -1, x: i % 2 === 0 ? -6 : 6 });
+  }
+  let t = 0, playing = true, punched = false, autoRotate = false;
+  function step() {
+    if (playing) {
+      t += 0.016;
+      peerA.scale.setScalar(1 + 0.1 * Math.sin(t * 3));
+      peerB.scale.setScalar(1 + 0.1 * Math.sin(t * 3 + 1));
+      packets.forEach((p, i) => {
+        const phase = (t * 0.7 + i * 0.4) % 1;
+        p.mesh.position.x = p.dir > 0 ? -6 + phase * 12 : 6 - phase * 12;
+        p.mesh.position.y = 1 + Math.sin(phase * 8) * 0.4;
+        p.mesh.material.opacity = Math.sin(phase * Math.PI);
+      });
+      link.material.opacity = punched ? 0.8 : 0.4 + 0.2 * Math.sin(t * 2);
+      link.material.color.setHex(punched ? THREE_COLORS.ok : THREE_COLORS.amber);
+      if (t > 2.5 && !punched) punched = true;
+    }
+    b.orbit.tick();
+    group.rotation.y += (autoRotate ? 0.002 : 0);
+    b.renderer.render(b.scene, b.camera);
+    const ro = document.getElementById('ro-quic');
+    if (ro) {
+      ro.innerHTML = `QUIC + TLS 1.3 · node-key auth (RFC 7250) · hole punch <b>${punched ? 'established' : 'racing dials'}</b> · compressed frames · bidirectional streams`;
+    }
+    rafId = requestAnimationFrame(step);
+  }
+  rafId = requestAnimationFrame(step);
+  return {
+    dispose: () => { cancelAnimationFrame(rafId); try { b.renderer.dispose(); } catch (_) {} if (b.ro) b.ro.disconnect(); },
+    set(act, val) {
+      if (act === 'play') { playing = !playing; return playing; }
+      if (act === 'rotate') { autoRotate = !autoRotate; return autoRotate; }
+    },
+  };
+}
+
+// ---- 12. Slice exchange network (SWM-8) ---------------------------------
+function sceneExchange(canvas) {
+  const b = makeBase(canvas);
+  const group = new THREE.Group(); b.add(group);
+  b.add(gridPlane(36, 0x1d2a45));
+  // seed peer (has full model) + several downloaders
+  const seed = sph(1.2, THREE_COLORS.teal, 0.95); seed.position.set(0, 1, 0); group.add(seed);
+  const peers = [];
+  const n = 6;
+  for (let i = 0; i < n; i++) {
+    const ang = (i / n) * Math.PI * 2;
+    const r = 7;
+    const m = sph(0.6, THREE_COLORS.dim, 0.9);
+    m.position.set(Math.cos(ang) * r, Math.sin(i) * 1.5, Math.sin(ang) * r);
+    group.add(m);
+    peers.push({ mesh: m, ang, r, have: 0, done: false });
+  }
+  // slice flow lines
+  const flows = [];
+  peers.forEach((p, i) => {
+    const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([seed.position, p.mesh.position]),
+      new THREE.LineBasicMaterial({ color: THREE_COLORS.amber, transparent: true, opacity: 0.2 }));
+    group.add(ln); flows.push(ln);
+    const dot = sph(0.2, THREE_COLORS.ok, 1); dot.visible = false; group.add(dot);
+    p.dot = dot;
+  });
+  let t = 0, playing = true, autoRotate = false;
+  function step() {
+    if (playing) {
+      t += 0.016;
+      seed.scale.setScalar(1 + 0.1 * Math.sin(t * 2));
+      peers.forEach((p, i) => {
+        // rarest-first download progress
+        const target = Math.floor((t * 0.15 + i * 0.1) % 1 * 10);
+        p.have = Math.min(10, target);
+        p.done = p.have >= 10;
+        p.mesh.position.y = Math.sin(t + i) * 1.5;
+        p.mesh.material.color.setHex(p.done ? THREE_COLORS.ok : THREE_COLORS.violet);
+        p.mesh.material.emissive = new THREE.Color(p.done ? THREE_COLORS.ok : THREE_COLORS.violet);
+        p.mesh.material.emissiveIntensity = 0.4;
+        flows[i].material.opacity = p.done ? 0.1 : 0.4 + 0.3 * (p.have / 10);
+        // moving slice dot
+        const phase = (t * 0.8 + i * 0.3) % 1;
+        p.dot.visible = !p.done;
+        p.dot.position.lerpVectors(seed.position, p.mesh.position, phase);
+        p.dot.material.opacity = Math.sin(phase * Math.PI);
+      });
+    }
+    b.orbit.tick();
+    group.rotation.y += (autoRotate ? 0.002 : 0);
+    b.renderer.render(b.scene, b.camera);
+    const ro = document.getElementById('ro-exchange');
+    if (ro) {
+      const done = peers.filter(p => p.done).length;
+      ro.innerHTML = `Slice exchange · rarest-first · multi-peer <b>${done}/${n}</b> complete · each slice one peer, SHA-256 on arrival · resumable across restarts`;
+    }
+    rafId = requestAnimationFrame(step);
+  }
+  rafId = requestAnimationFrame(step);
+  return {
+    dispose: () => { cancelAnimationFrame(rafId); try { b.renderer.dispose(); } catch (_) {} if (b.ro) b.ro.disconnect(); },
+    set(act, val) {
+      if (act === 'play') { playing = !playing; return playing; }
+      if (act === 'rotate') { autoRotate = !autoRotate; return autoRotate; }
+    },
+  };
+}
+
+// ---- 13. Omnimodal generative cortex (OGEC) -----------------------------
+function sceneOgec(canvas) {
+  const b = makeBase(canvas);
+  const group = new THREE.Group(); b.add(group);
+  // central cortex hub
+  const hub = sph(1.6, THREE_COLORS.violet, 0.9); group.add(hub);
+  // modality inputs around it
+  const modals = [
+    { name: 'text', color: THREE_COLORS.teal, a: 0 },
+    { name: 'vision', color: THREE_COLORS.ok, a: 1.25 },
+    { name: 'audio', color: THREE_COLORS.amber, a: 2.5 },
+    { name: 'video', color: THREE_COLORS.red, a: 3.75 },
+    { name: 'tools', color: THREE_COLORS.violet, a: 5.0 },
+  ];
+  const inputs = modals.map(m => {
+    const mesh = sph(0.7, m.color, 0.9);
+    mesh.position.set(Math.cos(m.a) * 5, Math.sin(m.a) * 2, Math.sin(m.a) * 5);
+    group.add(mesh);
+    const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([mesh.position, new THREE.Vector3(0,0,0)]),
+      new THREE.LineBasicMaterial({ color: m.color, transparent: true, opacity: 0.3 }));
+    group.add(ln);
+    return { ...m, mesh, ln };
+  });
+  let t = 0, playing = true, autoRotate = false;
+  function step() {
+    if (playing) {
+      t += 0.016;
+      hub.scale.setScalar(1 + 0.12 * Math.sin(t * 2));
+      inputs.forEach((m, i) => {
+        m.mesh.position.x = Math.cos(m.a + t * 0.3) * 5;
+        m.mesh.position.z = Math.sin(m.a + t * 0.3) * 5;
+        m.mesh.material.emissive = new THREE.Color(m.color);
+        m.mesh.material.emissiveIntensity = 0.4 + 0.3 * Math.sin(t * 3 + i);
+        // pulse the link
+        m.ln.geometry.setFromPoints([m.mesh.position, new THREE.Vector3(0, 0, 0)]);
+        m.ln.material.opacity = 0.3 + 0.4 * Math.abs(Math.sin(t * 2 + i));
+      });
+    }
+    b.orbit.tick();
+    group.rotation.y += (autoRotate ? 0.002 : 0);
+    b.renderer.render(b.scene, b.camera);
+    const ro = document.getElementById('ro-ogec');
+    if (ro) {
+      ro.innerHTML = `Omnimodal cortex · 5 sensory streams → thalamic router → cortical columns · predictive coding (ε = x − x̂) suppresses redundant input · 0 FLOPs on silence`;
+    }
+    rafId = requestAnimationFrame(step);
+  }
+  rafId = requestAnimationFrame(step);
+  return {
+    dispose: () => { cancelAnimationFrame(rafId); try { b.renderer.dispose(); } catch (_) {} if (b.ro) b.ro.disconnect(); },
+    set(act, val) {
+      if (act === 'play') { playing = !playing; return playing; }
+      if (act === 'rotate') { autoRotate = !autoRotate; return autoRotate; }
+    },
+  };
+}
+
+// ---- 14. Model growth: depth / widen / MoE ------------------------------
+function sceneGrowth(canvas) {
+  const b = makeBase(canvas);
+  const group = new THREE.Group(); b.add(group);
+  b.add(gridPlane(32, 0x1d2a45));
+  // base model (left), grown model (right)
+  const base = boxMesh(2.5, 2.5, 2.5, THREE_COLORS.dim, 0.7); base.position.set(-4, 0, 0); group.add(base);
+  const grown = boxMesh(3.2, 3.2, 3.2, THREE_COLORS.teal, 0.5); grown.position.set(4, 0, 0); group.add(grown);
+  // growth layers stacking on the grown model
+  const layers = [];
+  const colors = [THREE_COLORS.teal, THREE_COLORS.ok, THREE_COLORS.amber, THREE_COLORS.violet];
+  for (let i = 0; i < 4; i++) {
+    const m = boxMesh(2.8, 0.6, 2.8, colors[i], 0.6); m.position.set(4, 0, 0); group.add(m);
+    layers.push(m);
+  }
+  // arrow
+  const arrow = new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(-2.3, 0, 0), new THREE.Vector3(2.3, 0, 0)]),
+    new THREE.LineBasicMaterial({ color: THREE_COLORS.teal, transparent: true, opacity: 0.6 }));
+  group.add(arrow);
+  let t = 0, playing = true, autoRotate = false;
+  function step() {
+    if (playing) {
+      t += 0.016;
+      base.material.emissive = new THREE.Color(THREE_COLORS.dim); base.material.emissiveIntensity = 0.1;
+      layers.forEach((m, i) => {
+        const phase = (t * 0.5 + i * 0.25) % 1;
+        m.position.y = 0.4 + i * 0.7 + (phase < 0.5 ? phase * 1.4 : 0);
+        m.material.opacity = 0.4 + 0.5 * Math.sin(t * 2 + i);
+        m.material.emissive = new THREE.Color(colors[i]);
+        m.material.emissiveIntensity = 0.3;
+      });
+      grown.scale.setScalar(1 + 0.05 * Math.sin(t * 2));
+    }
+    b.orbit.tick();
+    group.rotation.y += (autoRotate ? 0.002 : 0);
+    b.renderer.render(b.scene, b.camera);
+    const ro = document.getElementById('ro-growth');
+    if (ro) {
+      ro.innerHTML = `Growth · depth (stack layers) · widen (Σw_s·FFN_s, Net2Net) · MoE (sparsify to E experts) · one weight pool, larger model`;
+    }
+    rafId = requestAnimationFrame(step);
+  }
+  rafId = requestAnimationFrame(step);
+  return {
+    dispose: () => { cancelAnimationFrame(rafId); try { b.renderer.dispose(); } catch (_) {} if (b.ro) b.ro.disconnect(); },
+    set(act, val) {
+      if (act === 'play') { playing = !playing; return playing; }
+      if (act === 'rotate') { autoRotate = !autoRotate; return autoRotate; }
+    },
+  };
+}
+
+// ---- 15. Supervisor & backend processes ---------------------------------
+function sceneSupervisor(canvas) {
+  const b = makeBase(canvas);
+  const group = new THREE.Group(); b.add(group);
+  b.add(gridPlane(32, 0x1d2a45));
+  // supervisor core
+  const core = sph(1.1, THREE_COLORS.teal, 0.95); group.add(core);
+  // helper backends as a ring of cubes
+  const helpers = [];
+  const n = 7;
+  const labels = ['convert', 'backend', 'connector', 'worker', 'loader', 'trainer', 'sweep'];
+  for (let i = 0; i < n; i++) {
+    const ang = (i / n) * Math.PI * 2;
+    const r = 5.5;
+    const m = boxMesh(1.1, 1.1, 1.1, THREE_COLORS.dim, 0.7);
+    m.position.set(Math.cos(ang) * r, Math.sin(ang) * r, 0);
+    group.add(m);
+    const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([core.position, m.position]),
+      new THREE.LineBasicMaterial({ color: THREE_COLORS.dim, transparent: true, opacity: 0.25 }));
+    group.add(ln);
+    helpers.push({ mesh: m, ln, name: labels[i], state: 'idle' });
+  }
+  let t = 0, playing = true, autoRotate = false;
+  function step() {
+    if (playing) {
+      t += 0.016;
+      core.scale.setScalar(1 + 0.1 * Math.sin(t * 2));
+      helpers.forEach((h, i) => {
+        const state = Math.floor((t * 0.3 + i * 0.5) % 3);
+        h.state = ['idle', 'running', 'sweeping'][state];
+        const color = h.state === 'running' ? THREE_COLORS.ok : (h.state === 'sweeping' ? THREE_COLORS.amber : THREE_COLORS.dim);
+        h.mesh.material.color.setHex(color);
+        h.mesh.material.emissive = new THREE.Color(color);
+        h.mesh.material.emissiveIntensity = h.state === 'idle' ? 0 : 0.4;
+        h.mesh.position.y = Math.sin(t + i) * 0.4;
+        h.ln.material.color.setHex(color);
+        h.ln.material.opacity = h.state === 'idle' ? 0.15 : 0.5;
+      });
+    }
+    b.orbit.tick();
+    group.rotation.y += (autoRotate ? 0.002 : 0);
+    b.renderer.render(b.scene, b.camera);
+    const ro = document.getElementById('ro-supervisor');
+    if (ro) {
+      const running = helpers.filter(h => h.state !== 'idle').length;
+      ro.innerHTML = `Supervisor · <b>${helpers.length}</b> helper processes · <b>${running}</b> active · start/stop/sweep · conformance-checked backends`;
+    }
+    rafId = requestAnimationFrame(step);
+  }
+  rafId = requestAnimationFrame(step);
+  return {
+    dispose: () => { cancelAnimationFrame(rafId); try { b.renderer.dispose(); } catch (_) {} if (b.ro) b.ro.disconnect(); },
+    set(act, val) {
+      if (act === 'play') { playing = !playing; return playing; }
       if (act === 'rotate') { autoRotate = !autoRotate; return autoRotate; }
     },
   };
@@ -724,6 +1028,11 @@ const SCENES = {
   spec: sceneSpec,
   agg: sceneAgg,
   cogentic: sceneCogentic,
+  quic: sceneQuic,
+  exchange: sceneExchange,
+  ogec: sceneOgec,
+  growth: sceneGrowth,
+  supervisor: sceneSupervisor,
 };
 
 const instances = {};
@@ -735,19 +1044,16 @@ function activateViz(name) {
   if (panel) panel.classList.add('active');
   // tabs
   document.querySelectorAll('.viz-tab').forEach(t => t.classList.toggle('active', t.dataset.viz === name));
-  // (re)build the canvas scene
-  const canvas = document.querySelector(`[data-viz-canvas="${name}"] canvas`) ||
-    document.querySelector(`[data-viz-canvas="${name}"]`);
   const stage = document.querySelector(`[data-viz-canvas="${name}"]`);
   if (!stage) return;
-  // create canvas if missing
-  let cv = stage.querySelector('canvas');
-  if (!cv) {
-    cv = document.createElement('canvas');
-    stage.insertBefore(cv, stage.firstChild);
-  }
-  // destroy previous instance
+  // remove any previous canvas so each activation gets a fresh WebGL context
+  const oldCv = stage.querySelector('canvas');
+  if (oldCv) oldCv.remove();
+  // destroy previous instance (cancels its rAF loop and disposes its renderer)
   if (instances[name] && instances[name].dispose) instances[name].dispose();
+  // create a fresh canvas, absolutely positioned, bounded by the stage
+  const cv = document.createElement('canvas');
+  stage.appendChild(cv);
   try {
     instances[name] = SCENES[name](cv) || {};
   } catch (e) {

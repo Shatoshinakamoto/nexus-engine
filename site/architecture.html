@@ -220,6 +220,41 @@
               this process and locks it off — even if the settings file can't be saved. The dangerous option
               (letting <em>any</em> peer compute for you, rather than only ones you've trust-added) stays off by
               default and is never turned on by an update.</p></div>
+            <div class="card"><h3>Peer sessions — QUIC + TLS 1.3 (SWM-6)</h3>
+              <p>Real peer networking is now implemented. <strong>SWM-6</strong> runs <strong>QUIC with TLS 1.3</strong>
+              (quinn + rustls, ring provider) on the socket the STUN client used. There are <strong>no certificates
+              and no authority</strong>: both ends authenticate with their swarm <strong>node keys as raw public
+              keys</strong> (RFC 7250). The dialer pins the key from the peer's signed advert; the listener learns the
+              caller's node id from the handshake and can restrict to trusted peers. Request/response messages ride
+              bidirectional streams; every message is compressed (DEFLATE, only when smaller) then encrypted by the
+              session, with inflate capped at the declared size.</p>
+              <p><strong>Hole punching</strong> works because both peers race dials to every candidate address of the
+              other at once — when both do it simultaneously, each side's packets open its own NAT mapping and the
+              QUIC session establishes through the punched path.</p></div>
+            <div class="card"><h3>Discovery — LAN, rendezvous &amp; the directory (SWM-7)</h3>
+              <p><strong>SWM-7</strong> adds discovery. <strong>LAN discovery</strong> runs over multicast
+              (<code>239.255.78.83:37478</code>, TTL 1): listening is on by default (receive only), announcing a signed
+              advert every 30 s only after consent. A <strong>PeerTable</strong> holds verified adverts (signature,
+              time window, replay per node, capped). A <strong>Directory</strong> answers <code>lookup</code> (peer
+              exchange, any node) and, on a rendezvous, <code>register</code> — a node may register only its own
+              advert, and the answer reports the address the rendezvous saw (a public-address hint). A
+              <code>SeqCounter</code> keeps advert numbers increasing across restarts, and
+              <code>serve_node_session</code> routes one session's requests to the slice server and the directory.</p></div>
+            <div class="card"><h3>Slice exchange — verified, resumable downloads (SWM-8)</h3>
+              <p><strong>SWM-8</strong> turns the swarm into a real model-sharing network. A peer holding a complete
+              (or partly downloaded) model becomes a <strong>SliceServer</strong>; a <strong>Download</strong> fetches
+              the missing slices <strong>rarest-first, from several peers at once</strong> — each slice from one peer,
+              hashed as it arrives, into a private <code>.nexus-swarm-partial/&lt;swarm id&gt;/</code> folder.
+              Progress <strong>survives restarts</strong>; when every slice is held, each file is hashed in full and
+              only then moved to its final name (never overwriting). A peer whose slice does not match is
+              <strong>banned for the run</strong> and its slices go to other peers, and a manifest is accepted only if
+              it hashes to the swarm id the user asked for. The <code>manifest / have / chunk</code> requests run over
+              a QUIC session, with the switches checked on every request and upload capped by
+              <code>max_upload_kbps</code>.</p>
+              <p class="plain"><strong>In plain terms:</strong> several friends each hold different pages of a huge
+              book. You ask each for the pages they have that nobody else has, take each page from one person, and
+              check it's genuine as it arrives. A wrong page means you stop using that person for this round and get
+              the page elsewhere. You can stop and restart without losing what you've collected.</p></div>
             <div class="card"><h3>The P2P-AI profile (<code>nexus-p2p-profile</code>)</h3>
               <p>A separate, opt-in switch (<code>--profile p2p-ai</code>) turns a NEXUS service into a
               <strong>model backend for a P2P-AI node</strong>. Remote callers reach the service through the node,
@@ -230,9 +265,14 @@
               optional <code>offers</code> and <code>tls_pin_sha256</code> fields in exactly their documented shapes
               and refusing anything else. Off by default, it changes nothing when disabled.</p></div>
           </div>
-          <p class="section-note">The swarm and P2P-AI profile are implemented in source and gated in CI (loopback
-          STUN tests, advert vectors). Real multi-node hole punching, relayed sharing and QUIC peer sessions are
-          planned in later SWM tasks and are not yet executed end-to-end. See the <a class="link" href="status.html">status ledger</a>.</p>
+          <p class="section-note">The swarm is implemented through <strong>SWM-1–SWM-8</strong>: the STUN stack, signed
+          adverts and capability gate (SWM-1/3/4), settings, consent and the kill switch (SWM-5), QUIC + TLS 1.3
+          sessions and hole punching (SWM-6), LAN/rendezvous discovery (SWM-7) and verified, resumable slice
+          exchange (SWM-8) — all gated in CI (loopback STUN tests, advert vectors, QUIC handshake tests). The swarm
+          manager that starts the transport/exchange/discovery after consent arrives with SWM-9, so turning the
+          swarm on today records the choice and starts listening, but a default install still sends nothing until
+          consent is accepted. See the <a class="link" href="status.html">status ledger</a> and the
+          <a class="link" href="visuals.html">3D visualizations</a>.</p>
 
           <h2 id="science">The native model science &amp; algorithms</h2>
           <p>The capabilities above are the surfaces. This section is the <strong>science underneath them</strong>:
@@ -286,7 +326,9 @@
             <p>Implemented in source (<code>crates/nexus-runtime/src/neuro_gate.rs</code>,
             <code>crates/nexus-ternary-kernels/src/block_sparse.rs</code>) with the numbers above measured on
             Phi-4-mini. The <code>.nxn</code> profile format is implemented; per-layer calibration automation is
-            the next step.</p></div></div>
+            the next step. <strong>NNS-2 / NNS-3</strong> have also run predictive-coding gate measurements on real
+            models — <strong>Qwen3-Coder-30B-A3B</strong> and <strong>gpt-oss-20b</strong> — on the owner's PC,
+            extending the measured result beyond the Phi-4-mini reference.</p></div></div>
 
           <h3 id="science-deepseek">Native DeepSeek: multi-head latent attention &amp; MoE</h3>
           <p>NEXUS runs the <strong>DeepSeek-V2 family natively</strong> (task <code>NRT-3</code>): DeepSeek-Coder-V2-Lite

@@ -42,8 +42,10 @@
       <p>Every capability this engine implements runs on real mathematics. This page turns that math into
       interactive 3D renders you can rotate, zoom and watch run — the Rubik's Cube tensor lattice, the
       Neuro-Synaptic activation gate, big-model slicing, the peer swarm, tool routing, the OS sandbox
-      copies, the model formats, speculative decoding, network aggregation and the Cogentic proof ring.
-      Each scene is a live WebGL render driven by Three.js, with the underlying formula shown beside it.
+      copies, the model formats, speculative decoding, network aggregation, the Cogentic proof ring, the
+      swarm's QUIC sessions and hole punching, slice exchange across peers, the omnimodal cortex, model
+      growth and the supervisor. Each scene is a live WebGL render driven by Three.js, with the underlying
+      formula shown beside it.
       These are visual representations of the runtime's behaviour, not the engine itself — they are built
       to make the science legible, and every one corresponds to code and specification in the tree.</p>
     </div>
@@ -66,6 +68,11 @@
       <button class="viz-tab" data-viz="spec">8 · Speculative decoding</button>
       <button class="viz-tab" data-viz="agg">9 · Network aggregation</button>
       <button class="viz-tab" data-viz="cogentic">10 · Cogentic proofs</button>
+      <button class="viz-tab" data-viz="quic">11 · Swarm QUIC sessions</button>
+      <button class="viz-tab" data-viz="exchange">12 · Slice exchange</button>
+      <button class="viz-tab" data-viz="ogec">13 · Omnimodal cortex</button>
+      <button class="viz-tab" data-viz="growth">14 · Model growth</button>
+      <button class="viz-tab" data-viz="supervisor">15 · Supervisor &amp; backends</button>
     </div>
 
     <!-- 1 RUBIK -->
@@ -345,6 +352,134 @@ caps: rounds ∈ [1,64], prover slots ∈ [1,16], fail-closed</code></pre>
       <p>The render shows the ring of prover/verifier rounds, with drafts passing only through the dual-verify
       gate before landing in the ledger.</p>
       <div class="viz-readout" id="ro-cogentic">Live readout: —</div>
+    </div>
+
+    <!-- 11 QUIC -->
+    <div class="viz-panel" id="viz-quic">
+      <div class="viz-stage" data-viz-canvas="quic">
+        <div class="viz-hud"><span class="hud-tag">SWARM SESSIONS · QUIC + TLS 1.3 · HOLE PUNCH</span><span class="hud-stat" id="hs-quic">—</span></div>
+        <div class="viz-ctrl">
+          <button class="viz-btn on" data-viz-toggle="quic" data-viz-act="play">Play</button>
+          <button class="viz-btn" data-viz-toggle="quic" data-viz-act="rotate">Auto-rotate</button>
+        </div>
+      </div>
+      <p><strong>SWM-6</strong> wires real peer sessions over <strong>QUIC with TLS 1.3</strong> (quinn + rustls,
+      ring provider) on the very socket the STUN client used. There are <strong>no certificates and no
+      certificate authority</strong>: both ends authenticate with their swarm <strong>node keys as raw public
+      keys</strong> (RFC 7250). The dialer pins the key from the peer's signed advert; the listener learns the
+      caller's node id from the handshake and can restrict to trusted peers. Request/response messages ride
+      bidirectional streams, and every message is compressed (DEFLATE, only when smaller) then encrypted by the
+      session, with inflate capped at the declared size.</p>
+      <p><strong>Hole punching</strong> works because both peers race dials to every candidate address of the other
+      at once — when both do it simultaneously, each side's packets open its own NAT mapping, and the QUIC session
+      establishes through the punched path. The render shows the two peers behind their NAT walls, the STUN
+      mapping, and the racing dial packets closing the path.</p>
+      <pre class="code"><code>punch_connect: race dials to every candidate addr of the peer
+auth: node public key (RFC 7250), pinned from the signed advert
+frame: DEFLATE (if smaller) → encrypt → send; inflate capped at declared size</code></pre>
+      <div class="viz-readout" id="ro-quic">Live readout: —</div>
+    </div>
+
+    <!-- 12 EXCHANGE -->
+    <div class="viz-panel" id="viz-exchange">
+      <div class="viz-stage" data-viz-canvas="exchange">
+        <div class="viz-hud"><span class="hud-tag">SLICE EXCHANGE · SWM-8 · RESUMABLE MULTI-PEER</span><span class="hud-stat" id="hs-exchange">—</span></div>
+        <div class="viz-ctrl">
+          <button class="viz-btn on" data-viz-toggle="exchange" data-viz-act="play">Play</button>
+          <button class="viz-btn" data-viz-toggle="exchange" data-viz-act="rotate">Auto-rotate</button>
+        </div>
+      </div>
+      <p><strong>SWM-8</strong> turns the swarm into a real model-sharing network. A peer that has a complete (or
+      partly downloaded) model becomes a <strong>SliceServer</strong>; anyone who needs it runs a
+      <strong>Download</strong> that fetches the missing slices <strong>rarest-first, from several peers at
+      once</strong> — each slice from one peer, hashed as it arrives, into a private
+      <code>.nexus-swarm-partial/&lt;swarm id&gt;/</code> folder. Progress <strong>survives restarts</strong>; when
+      every slice is held, each file is hashed in full and only then moved to its final name (never
+      overwriting). A peer whose slice does not match is <strong>banned for the run</strong> and its slices go to
+      other peers, and a peer's manifest is accepted only if it hashes to the swarm id the user asked for.</p>
+      <pre class="code"><code>requests: manifest / have / chunk over a QUIC session
+rarest_first: order missing slices by how few peers hold them
+verify: SHA-256 on arrival + full-file hash before final move</code></pre>
+      <p class="plain"><strong>In plain terms:</strong> imagine several friends each holding different pages of a
+      huge book. You ask each of them for the pages they have that nobody else has, take each page from one person,
+      and check it's the real page as it arrives. If someone hands you a wrong page, you stop using them for this
+      round and get that page from someone else. You can stop and restart and you won't lose what you've already
+      collected.</p>
+      <div class="viz-readout" id="ro-exchange">Live readout: —</div>
+    </div>
+
+    <!-- 13 OGEC -->
+    <div class="viz-panel" id="viz-ogec">
+      <div class="viz-stage" data-viz-canvas="ogec">
+        <div class="viz-hud"><span class="hud-tag">OMNIMODAL CORTEX · OGEC · PREDICTIVE CODING</span><span class="hud-stat" id="hs-ogec">—</span></div>
+        <div class="viz-ctrl">
+          <button class="viz-btn on" data-viz-toggle="ogec" data-viz-act="play">Play</button>
+          <button class="viz-btn" data-viz-toggle="ogec" data-viz-act="rotate">Auto-rotate</button>
+        </div>
+      </div>
+      <p>The <strong>omnimodal generative cortex</strong> (OGEC) unifies every modality into one runtime instead of
+      separate text, vision, audio, video and tool pipelines. Every modality is normalised at the sensory boundary
+      into <strong>spatio-temporal spike/latent packets</strong> entering a single <strong>thalamic router</strong>,
+      which computes a <strong>prediction error</strong> <code>ε = ||incoming − top-down prediction||</code>. If
+      ε is below threshold (a redundant frame, silence, boilerplate) the packet is <strong>suppressed — 0 compute
+      cycles</strong>. Only the delta error is routed to the relevant <strong>cortical columns</strong> built atop
+      the Rubik's Cube weight lattice.</p>
+      <pre class="code"><code>ε = || sensory_packet − top_down_prediction ||
+if ε < θ:  suppress → 0 FLOPs, 0 memory reads
+else:       route delta ε to the matching cortical column</code></pre>
+      <p>This is the <strong>predictive-coding</strong> principle (Friston / Rao-Ballard) mapped onto the runtime:
+      higher areas predict, lower areas send only the error, and streaming video, audio and multi-turn chat skip
+      deep recomputation when the prediction holds.</p>
+      <div class="viz-readout" id="ro-ogec">Live readout: —</div>
+    </div>
+
+    <!-- 14 GROWTH -->
+    <div class="viz-panel" id="viz-growth">
+      <div class="viz-stage" data-viz-canvas="growth">
+        <div class="viz-hud"><span class="hud-tag">MODEL GROWTH · DEPTH / WIDEN / MoE</span><span class="hud-stat" id="hs-growth">—</span></div>
+        <div class="viz-ctrl">
+          <button class="viz-btn on" data-viz-toggle="growth" data-viz-act="play">Play</button>
+          <button class="viz-btn" data-viz-toggle="growth" data-viz-act="rotate">Auto-rotate</button>
+        </div>
+      </div>
+      <p><strong>Model growth</strong> makes a model larger from existing same-architecture weights, in three
+      methods. <strong>Depth growth</strong> (SOLAR / Kim 2023) stacks layer ranges from one or more models —
+      not function-preserving without continued pre-training. <strong>Widen growth</strong> (Net2Net / Chen 2016)
+      concatenates FFN neurons with per-source weights so the new FFN computes
+      <code>Σ_s w_s · FFN_s(x)</code>, which is function-preserving for repeats with weights summing to 1.
+      <strong>MoE growth</strong> (Komatsuzaki 2023, sparse up-cycling) replaces a dense FFN with expert FFNs plus
+      a router.</p>
+      <pre class="code"><code>depth:  stack layer ranges L_0..L_k        (SOLAR / Kim 2023)
+widen:  FFN'(x) = Σ_s w_s · FFN_s(x)      (Net2Net / Chen 2016)
+moe:    dense FFN → E experts + top-k router (Komatsuzaki 2023)</code></pre>
+      <p>The render shows a base model on the left growing into a larger model on the right as the three methods
+      add layers, width and experts — all from one resident weight pool.</p>
+      <div class="viz-readout" id="ro-growth">Live readout: —</div>
+    </div>
+
+    <!-- 15 SUPERVISOR -->
+    <div class="viz-panel" id="viz-supervisor">
+      <div class="viz-stage" data-viz-canvas="supervisor">
+        <div class="viz-hud"><span class="hud-tag">SUPERVISOR · HELPER PROCESSES · CONFORMANCE</span><span class="hud-stat" id="hs-supervisor">—</span></div>
+        <div class="viz-ctrl">
+          <button class="viz-btn on" data-viz-toggle="supervisor" data-viz-act="play">Play</button>
+          <button class="viz-btn" data-viz-toggle="supervisor" data-viz-act="rotate">Auto-rotate</button>
+        </div>
+      </div>
+      <p>The <strong>supervisor</strong> does not run everything in one process. It starts, watches, stops and
+      <strong>sweeps</strong> long-running helpers — conversion workers, model backends, connectors — as separate
+      processes, exposed through <code>/v1/nexus/supervisor</code> (list, start, stop, sweep). The
+      <strong>backend protocol</strong> and the <code>/v1/nexus/backends/*</code> catalog describe how helpers are
+      installed and checked for conformance, so a helper is verified before it is used.</p>
+      <pre class="code"><code>GET  /v1/nexus/supervisor           list supervised helpers &amp; state
+POST /v1/nexus/supervisor/start     start a helper
+POST /v1/nexus/supervisor/stop      stop a helper
+POST /v1/nexus/supervisor/sweep     sweep helpers (reclaim, restart policy)</code></pre>
+      <p class="plain"><strong>In plain terms:</strong> the supervisor is like a process manager for the engine's
+      background workers. Instead of one giant program doing everything, it keeps a set of small helper programs
+      running, can start or stop any of them, periodically sweeps them to keep things tidy, and checks each helper
+      conforms to the rules before letting it do work.</p>
+      <div class="viz-readout" id="ro-supervisor">Live readout: —</div>
     </div>
 
     <h2 id="viz-science">The science behind each scene</h2>

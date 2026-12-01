@@ -168,3 +168,12 @@ serve a previous document; use a cache-busting query when checking.
 - **Tutorials grew from 28 to 30** — added *Configure the peer swarm (SWM-5)* and *Use the OS sandbox copies*, with two new try-it panels (`swarmkill`, `sandbox`). Now 109 steps, 27 try-it panels.
 - **Whitepaper** capability map cross-links to the 3D visualizations; runtime count corrected to 236.
 - Regenerate with `python3 _gen_pages.py` and `python3 _gen_api.py`.
+
+## Swarm SWM-6/7/8, more 3D scenes & tutorials (2026-12-01, fifth pass)
+
+- **Fixed the 3D stage sizing** — the visualization canvas is now absolutely positioned (`inset:0`) and the stage is height-bounded, so scenes no longer blow up the page. Each scene now properly disposes its renderer and animation loop, and gets a fresh WebGL context on activation.
+- **Visuals grew 10 → 15 scenes** — added Swarm QUIC sessions & hole punching (SWM-6), Slice exchange (SWM-8), the Omnimodal generative cortex (OGEC), Model growth (depth/widen/MoE) and the Supervisor & backends.
+- **Captured SWM-6/7/8** from main: QUIC + TLS 1.3 node-key sessions and hole punching, LAN/rendezvous discovery, and verified resumable slice exchange — now in architecture, the wiki config reference and the status page.
+- **NNS-2/NNS-3 measured results** — predictive-coding gate measurements on Qwen3-Coder-30B-A3B and gpt-oss-20b recorded in the science section and status page.
+- **Tutorials grew 30 → 32** — added *Run swarm sessions & exchange slices (SWM-6/7/8)* and *Run the omnimodal generative cortex*, with two new try-it panels. Now 115 steps, 29 try-it panels.
+- Regenerate with `python3 _gen_pages.py` and `python3 _gen_api.py`.
