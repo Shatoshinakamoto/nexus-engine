@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXUS Engine → NEXUSEngineLLM: unified model conversion roadmap · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="NEXUS Engine → NEXUSEngineLLM: unified model conversion roadmap">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">14</span></summary><ul><li><a href="../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../reference/roadmap/nxllm-roadmap.html" aria-current="page">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">12</span></summary><ul><li><a href="../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>NEXUS Engine → NEXUSEngineLLM: unified model conversion roadmap</span></p>
+<article class="content prose">
+<h1 id="nexus-engine--nexusenginellm-unified-model-conversion-roadmap">NEXUS Engine → NEXUSEngineLLM: unified model conversion roadmap</h1>
+<p>This document is the single place where the ambition, the current reality and the
+next engineering steps are written down together. It is deliberately blunt about
+which parts are shipped, which are scaffolding, and which are research that no
+one has finished yet.</p>
+<hr>
+<h2 id="1-the-thesis">1. The thesis</h2>
+<p>Four independent results make a &quot;unified conversion engine&quot; plausible:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Result</th>
+<th>What it proves</th>
+<th>What it does <strong>not</strong> prove</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>llama.cpp</code></td>
+<td>Weights can run on CPU/GPU/RAM without PyTorch, with mmap'd files and per-device offload</td>
+<td>That a dense model can be <em>changed</em> into a sparser one</td>
+</tr>
+<tr>
+<td>BitNet b1.58 (Microsoft)</td>
+<td>1.58-bit <code>{-1,0,+1}</code> models trained (or QAT'd) at scale keep most quality</td>
+<td>That you can cast <em>any</em> dense checkpoint to ternary and keep quality</td>
+</tr>
+<tr>
+<td>MoE / sparse activation</td>
+<td>Serving cost can track active parameters, not total parameters</td>
+<td>That experts can be invented post-hoc without retraining</td>
+</tr>
+<tr>
+<td>Mamba / SSM</td>
+<td>Linear-time sequence models can replace attention at scale</td>
+<td>That attention weights can be renamed into SSM weights</td>
+</tr>
+</tbody>
+</table></div>
+<p>So the honest framing of the end goal is:</p>
+<blockquote>
+<p><strong>One IR + one toolchain</strong> that (a) ingests every common container, (b) applies
+the <em>cheapest applicable</em> transformation — quantise, distil, sparse-ify,
+offload — measured against a fidelity budget, and (c) serves the result through
+a single OpenAI-compatible endpoint, with the same middleware benefits
+available to models that are <em>never</em> converted.</p>
+</blockquote>
+<p>Turning a 600B dense checkpoint into a ternary model by file rewriting alone is
+not physics. What <em>is</em> achievable, and what this roadmap targets, is: a 600B MoE
+model served with 4-bit/ternary experts, expert-parallel sharding and RAM
+offload on a workstation — with per-stage quality deltas you can measure.</p>
+<hr>
+<h2 id="2-layered-architecture">2. Layered architecture</h2>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">┌── L5  Desktop surfaces ────────────────────────────────────────────────────┐
+│ claude-ui + claude-rust: NEXUS Desktop, the default desktop app (Tauri 2)  │
+│ deprecated/ (since 2026-11-24, tested in CI, not shipped):                 │
+│   nexus-desktop (Studio + standalone Tauri scaffold)                       │
+│   desktop-electron (Electron Command Center + catalog + graph editor)      │
+│   desktop-rust (headless-tested Tauri 2 port of the Electron shell)        │
+├── L4  Serving ─────────────────────────────────────────────────────────────┤
+│ nexus-proxy: middleware / Ollama-facing API on 11435                      │
+│ nexus-runtime: native .nexus OpenAI/Ollama API on 11436                   │
+├── L3  Runtime &amp; kernels ───────────────────────────────────────────────────┤
+│ nexus-runtime: autoregressive engine, hardware tier planner, streaming     │
+│ ternary grouped/SIMD and Transformer/MoE/Mamba-SSM kernel implementations │
+├── L2  Ingestion / compiler ────────────────────────────────────────────────┤
+│ nexus-ollama: Ollama store, GGUF/SafeTensors ingestion, architecture scan │
+│ .nexus v1 container/compiler; research/converter remains a small prototype│
+├── L1  IR &amp; state ─────────────────────────────────────────────────────────┤
+│ nexus-ir: GGUF/SafeTensors metadata, topology and paged tensor inspection │
+│ nexus-store / airlock / packer: state, tool/context middleware             │
+└────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
+<p>The integrated tree contains a native <code>.nexus</code> compiler and inference runtime
+in addition to the earlier Python converter experiment. “Implemented in the
+tree” is not the same as validated production performance: Rust compilation,
+real-model end-to-end quality, memory behavior on large checkpoints, and
+hardware throughput still require the appropriate toolchain and test hardware.
+The runtime's existence also does not imply that a dense checkpoint can be
+converted into a faithful MoE or Mamba model without training/distillation.</p>
+<hr>
+<h2 id="3-status-board-integrated-tree-distinguish-code-from-verified-behavior">3. Status board (integrated tree; distinguish code from verified behavior)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Piece</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L1</td>
+<td><code>nexus-ir</code> GGUF/SafeTensors inspection and topology</td>
+<td>✅ implementation present; build/tests require a Rust validation lane</td>
+</tr>
+<tr>
+<td>L1</td>
+<td><code>nexus-store</code>, airlock, packer</td>
+<td>✅ implementation present; regression verification status is in the current release runbook</td>
+</tr>
+<tr>
+<td>L2</td>
+<td><code>nexus-ollama</code> ingest + <code>.nexus</code> v1 compiler/writer</td>
+<td>✅ implementation present for Ollama manifests/blobs and GGUF/SafeTensors; do not infer broad real-checkpoint fidelity from synthetic tests alone</td>
+</tr>
+<tr>
+<td>L2</td>
+<td><code>research/converter</code> GGUF→ternary prototype</td>
+<td>✅ small offline-tested reference (F32/F16/BF16/Q8_0/Q4_0/Q4_K); a prototype beside the native compiler, not the only conversion path</td>
+</tr>
+<tr>
+<td>L2</td>
+<td>Dense → learned MoE / Mamba/SSM conversion</td>
+<td>⛔ no general fidelity-preserving post-hoc conversion; requires model-specific training/distillation</td>
+</tr>
+<tr>
+<td>L3</td>
+<td>Grouped ternary, SIMD and Transformer/MoE/SSM kernels</td>
+<td>✅ implementation present; performance and quality on representative real models need reproducible measurements</td>
+</tr>
+<tr>
+<td>L3</td>
+<td><code>nexus-runtime</code> generation/API + hardware tier planner</td>
+<td>✅ implementation present; actual tok/s, model coverage, long-context stability and resource scaling are not established as product guarantees</td>
+</tr>
+<tr>
+<td>L4</td>
+<td>Middleware proxy, vision/MCP additions and native runtime APIs</td>
+<td>✅ code paths built &amp; pass <code>cargo test --workspace</code>, <code>234/234</code> E2E, Tier 5 (<code>93/93</code> + <code>1/1</code>), and <code>run_gateway_proxy_integration.mjs</code>; Docker smoke &amp; external Ollama hardware trials remain environment-dependent</td>
+</tr>
+<tr>
+<td>L5</td>
+<td>Electron Command Center, model catalog, swarm-graph editor, offline Wiki &amp; Toolkits/Quorums (<code>F-29</code>–<code>F-31</code>); deprecated since 2026-11-24, now <code>deprecated/desktop-electron</code></td>
+<td>✅ <code>83/83</code> Electron tests (measured at the old path <code>desktop/electron</code>) (<code>Toolkits &amp; Quorums</code> w/ Community Quorums Hub cards/filters, <code>.nxmcp.json</code>/<code>.nxquorum.json</code> import, Clean/Adversarial VETO presets &amp; Publish PR/Issue Composer + <code>github.com</code> allow-listed <code>openExternal</code>, <code>tabDocs</code> offline Dual-Mode Wiki/API Docs, Overview inspect/prune, multi-turn Chat + <code>/api/generate</code>, <code>unlinkNode</code>, Fit Calculator <code>coreB</code> fix, &amp; race-free <code>x-nexus-*</code> headers); graph edits/validates configuration while <code>nexus-runtime</code> hosts the Distributed <code>5.00T</code> Swarm Coordinator</td>
+</tr>
+<tr>
+<td>L5</td>
+<td><code>packages/nexus-desktop</code> Studio (<code>33/33</code>), <code>src-tauri</code> (<code>2/2</code>), and <code>desktop/rust</code> (<code>12/12</code> headless Rust); deprecated since 2026-11-24, now <code>deprecated/nexus-desktop</code> and <code>deprecated/desktop-rust</code> (counts measured at the old paths)</td>
+<td>🟡 All headless logic &amp; HTTP suites pass cleanly (<code>12/12</code> pure-Rust <code>desktop/rust</code> tests + React/TS <code>frontend/</code> UI w/ Community Quorums Hub &amp; Publish Bundle, <code>33/33</code> Studio <code>v2.7.0</code> tests on <code>127.0.0.1:11438</code> incl. Community Quorums Hub + 4-point Readiness Checklist + <code>generate-registry.mjs --merge &amp;&amp; --check</code> staging, <code>2/2</code> <code>src-tauri</code> headless tests); <code>desktop/rust/frontend</code> <code>npm install</code> + Vite build, <code>--features native-webview</code> WebKitGTK link, signed packaging, &amp; real-display GUI launch remain environment-dependent</td>
+</tr>
+<tr>
+<td>L5 / benchmark</td>
+<td>Adaptive hardware profiling, repeatable inference sweeps, target-rate configuration recommendations</td>
+<td>🟡 Analytic N9/M9 roofline preflight (<code>/v1/nexus/tune-for-device</code>, <code>/api/desktop/tune-for-device</code>, <code>NOT_FEASIBLE_ON_THIS_PROFILE</code>) implemented; empirical multi-round target-hardware calibration remains open</td>
+</tr>
+<tr>
+<td>Research governance</td>
+<td>Persistent, evidence-driven revisit of the large-model/low-resource north star</td>
+<td>⏳ planned (N10 / M10); the living notebook exists (<a href="../research/n10-feasibility-notebook.html"><code>n10-feasibility-notebook.md</code></a>, Cycle 1 dated 2026-11-25) but its Cycle 2 experiments have not run <em>(reconciled 2026-11-28: the earlier text &quot;no living feasibility notebook yet&quot; contradicted the notebook link further down this page)</em></td>
+</tr>
+<tr>
+<td>—</td>
+<td>Fully validated vision quality/performance pipeline</td>
+<td>⚠️ code-level support exists; end-to-end quality, efficiency and compatibility remain to be measured</td>
+</tr>
+<tr>
+<td>Format / planning</td>
+<td>Unified multi-modal <code>.nxm</code>: more model formats, a tag taxonomy, automatic tagging and one combined container for text, image, voice and video models, and producing models (<code>UNX-P0</code>–<code>UNX-P9</code>)</td>
+<td>⏳ code merged, real-run verification pending <em>(reconciled 2026-11-28: the earlier text &quot;planned, docs only ... no code, test or endpoint exists&quot; was true on 2026-11-23 and is false now; P0 to P9 code and routes are merged, <code>cargo test --workspace</code> passed 954/0 failed on 2026-11-28, and 3 of 191 rows are independently verified, see <a href="../qa/real-run/readme.html"><code>../qa/real-run/README.md</code></a>)</em>. Next: the real-run plan. See <a href="universal-nxm/10-handoff-and-next-steps.html"><code>universal-nxm/10-handoff-and-next-steps.md</code></a></td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="4-the-two-paths-a-user-will-actually-take">4. The two paths a user will actually take</h2>
+<h3 id="path-a--middleware-no-conversion">Path A — middleware, no conversion</h3>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">Existing Ollama model  ←  nexus-proxy  ←  clients (OpenAI/Ollama-compatible)</code></pre></div>
+<p>This path keeps the user's existing model and adds the middleware features that
+are implemented by the selected proxy build (tool/context handling, caching and
+other documented behavior). Middleware does not change the model's weight format
+or guarantee more generation tokens/second. Verify live forwarding, vision and
+MCP bridge behavior against the exact runtime and configured upstream; mock tests
+do not establish real model performance.</p>
+<h3 id="path-b--compile-and-serve-a-nexus-model">Path B — compile and serve a <code>.nexus</code> model</h3>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">Ollama/GGUF/SafeTensors ─▶ nexus-ollama inspect/compile ─▶ .nexus v1
+                                                         │
+                                  nexus-runtime (:11436) ◀┘
+                                      └─▶ OpenAI/Ollama-compatible clients</code></pre></div>
+<p>The integrated source includes <code>crates/nexus-ollama</code> for model ingestion and
+<code>.nexus</code> writing, and <code>crates/nexus-runtime</code> for local autoregressive generation,
+serving and benchmark commands. <code>research/converter/convert.py</code> remains a narrow,
+dependency-free GGUF dequantize/ternary-fidelity prototype, not a substitute for
+the native full-format compiler.</p>
+<p>What still must be proven before making broad “convert and run anything” claims:</p>
+<ol>
+<li>successful Rust workspace builds and all compiler/runtime tests in a real
+toolchain environment (Cargo was unavailable in the authoring sandbox),</li>
+<li>conversion and output-quality comparisons on unmodified real Ollama and
+SafeTensors checkpoints across supported architectures and quant types,</li>
+<li>reproducible perplexity/task-quality, TTFT, inter-token latency, tokens/sec,
+peak RAM/VRAM and failure reports against the original model and a strong
+baseline, and</li>
+<li>failure-safe handling of malformed/oversized files and evidence that claimed
+hardware tiering behaves correctly on constrained devices.</li>
+</ol>
+<p>A container writer or HTTP endpoint in source is an engineering step, not by
+itself evidence of production readiness or a 600B performance result. Keep the
+compiler/runtime compatibility matrix and benchmark artifacts with each verified
+release.</p>
+<hr>
+<h2 id="5-ollama-compression-precisely">5. Ollama compression, precisely</h2>
+<p>An Ollama model directory contains a manifest plus content-addressed blobs. Model
+blobs are commonly already-quantized GGUF (<code>Q4_K_M</code>, <code>Q5_K_M</code>, <code>Q8_0</code>, and
+others). The compiler must parse the manifest/tag relationship and actual GGUF
+tensor encodings rather than treating a blob as raw F32 weights. Conversion from
+a quantized source adds another lossy transformation; quality checks should
+compare generated outputs against the original quantized checkpoint, not a
+hypothetical FP16 model the user did not provide.</p>
+<p>The native compiler and <code>.nexus</code> writer are present in the integrated tree; the
+narrow Python prototype separately demonstrates dequant → Absmean ternary
+quantization → 2-bit packing for a limited set of tensor encodings. The middleware
+path avoids conversion and preserves source quants, but its context-efficiency
+benefits must not be confused with model-generation speedups.</p>
+<h2 id="6-phased-plan">6. Phased plan</h2>
+<h3 id="n1--finish-the-measurement-backbone-blocking-everything-else">N1 — Finish the measurement backbone (blocking everything else)</h3>
+<ul>
+<li>Execute the 234-test E2E suite with real binaries (needs a Rust toolchain + Docker).</li>
+<li>Add a <strong>fidelity report</strong>: for a converted model, per-layer cosine, MSE, and an
+end-to-end perplexity delta plus tokens/second at fixed context.</li>
+<li>Publish those numbers in <code>docs/benchmarks/</code> and on the site. No claim without a
+reproducible artefact.</li>
+<li><strong>Exit gate:</strong> one GGUF → ternary conversion with a committed report.</li>
+</ul>
+<h3 id="n2--ggufollama-ingestion-the-highest-value-single-feature">N2 — GGUF/Ollama ingestion (the highest-value single feature)</h3>
+<ul>
+<li>Implement dequant for <code>Q4_0/Q4_K/Q5_K/Q8_0/F16/BF16</code> inside the IR crate.</li>
+<li>Read the Ollama manifest + blob layout, resolve tags, map to a model record.</li>
+<li>&quot;Convert this Ollama model&quot; end-to-end in the desktop Models page.</li>
+<li><strong>Exit gate:</strong> converting a stock <code>llama3.2:3b</code> Ollama blob produces a <code>.nexus</code>
+file that serves <code>/v1/chat/completions</code> with a measured quality delta.</li>
+</ul>
+<h3 id="n3--runtime-real-moe-and-real-speed">N3 — Runtime: real MoE and real speed</h3>
+<ul>
+<li>
+<p>Expert dispatch over packed tensors; top-k routing compatible with the graph
+editor's router node.</p>
+</li>
+<li>
+<p>Paged KV cache, continuous batching, speculative decoding.</p>
+</li>
+<li>
+<p>SIMD path measured against a llama.cpp baseline at identical quantisation.</p>
+</li>
+<li>
+<p><strong>Exit gate:</strong> tokens/second within a stated factor of llama.cpp on CPU.</p>
+<p><em>Progress note (2026-11-26):</em> the lossless speculative <strong>verifier</strong> (<code>N3</code>, exact
+Leviathan/Chen rejection sampling, greedy and stochastic) and the adaptive <code>k</code>
+controller have shipped in <code>crates/nexus-runtime/src/speculative.rs</code>, together with the
+model-free <strong>prompt-lookup drafter</strong> (<code>AG-01</code>, Saxena 2023 n-gram lookup — no companion
+model, no extra VRAM, works offline) and the analytic <code>POST /v1/nexus/speculative/preview</code>
+replay route (<code>AG-02</code>). The paged KV cache's block manager has landed as
+<code>crates/nexus-runtime/src/paged_kv.rs</code> (2026-11-26): fixed-size pages with fail-closed
+caps, copy-on-write tail sharing, prefix forking, truncate-as-rollback and a deterministic
+ascending free list - the allocator slice, not yet wired into the decode loop. The same day,
+<code>crates/nexus-runtime/src/batch.rs</code> landed the continuous batching scheduler over that
+allocator (<code>CB-01</code>: watermark-gated FIFO admission, per-step decode, recompute preemption
+with deterministic victims) and <code>crates/nexus-runtime/src/paged_attention.rs</code> the reference
+kernel semantics for attention over page tables (<code>PA-01</code>: bounds-checked gather, seq_len
+masking, stabilized softmax) - both verified against Python differential oracles - and then
+composed all three into the decode-loop rehearsal (<code>DL-01</code>,
+<code>crates/nexus-runtime/src/decode_loop.rs</code>: prompt rows seeded at the positions admission
+already holds, per-step decode through the reference kernel, recompute preemption whose
+tight-pool and roomy-pool token streams are identical, and the decode itself runs through
+the lane-blocked execution kernel <code>crates/nexus-runtime/src/paged_attention_kernel.rs</code>
+(<code>PA-02</code>, bit-identical to the <code>PA-01</code> reference for any lane width) - a wiring rehearsal
+with a synthetic scorer and still no model weights behind it. What remains for this line:
+wiring the drafter and the scheduler into the real decode path behind the engine, explicit
+AVX2/NEON implementations behind the <code>PA-02</code> lane contract, and the measured
+tokens/second exit gate on real hardware.</p>
+<p><em>Progress note (2026-11-28, serving wiring, RRW1-09):</em> these pieces now run in the served
+path, with real-model tests (details and limits in
+<a href="../features/serving-runtime.html"><code>docs/features/serving-runtime.md</code></a>). Status words follow
+the real-run check-off rule; nothing here is marked independently verified (only W8 does that).</p>
+<ul>
+<li>Row-sharded parallel matvec (<code>sharding::plan_row_shards</code>): <strong>implemented, acceptance run</strong> -
+bit-identical to serial for all five dtypes; Qwen2.5-0.5B Q8_0 on 4 cores 4.4 to 11.7 tok/s.</li>
+<li>Paged KV cache (storage and attention gather): <strong>implemented, acceptance run</strong> - HF greedy
+parity on SmolLM2-135M and Qwen2.5-0.5B. Prefix sharing (<code>NEXUS_PREFIX_CACHE</code>, shared copy-on-write pages): <strong>implemented, acceptance run</strong> - identical replies, repeated system prompt about 5x faster on SmolLM2-135M; off by default (timing side channel).</li>
+<li>Continuous batching (<code>NEXUS_BATCHING=1</code>): <strong>implemented, acceptance run</strong> for per-request
+output equal to serial under a tight KV budget with preemption (real SmolLM2 over HTTP). It is
+iteration-level scheduling; since the batched multi-sequence weight pass (<strong>implemented, acceptance run</strong>: output
+identical, prefill x3.3, 8 concurrent requests x1.4 to 1.9 on SmolLM2-135M and Qwen2.5-0.5B, 4 vCPU) every
+decoding request of a tick shares one weight read.</li>
+<li>Speculative decoding (<code>NEXUS_SPECULATIVE=prompt-lookup</code>): <strong>implemented, acceptance run</strong> for
+identical greedy output on two real models and exact KV rollback; verification is one batched pass, measured
+x2.9 to 3.0 faster on a repetitive prompt; model-based drafting and stochastic speculation are <strong>not wired</strong>.</li>
+<li>The <code>decode_loop</code> rehearsal stays a rehearsal; the served path uses <code>GenSession</code> instead.</li>
+<li>The tokens/second exit gate against llama.cpp is still open.</li>
+</ul>
+</li>
+</ul>
+<h3 id="n4--swarm--cluster-execution">N4 — Swarm / cluster execution</h3>
+<ul>
+<li>Cluster node → tensor/pipeline/data partition planner with VRAM budget checks.</li>
+<li>Multi-node transport (loopback RPC first), health + shard registry.</li>
+<li>The graph editor's cluster/router nodes drive it directly.</li>
+<li><strong>Exit gate:</strong> a 2-node pipeline split serves one model over the proxy.</li>
+</ul>
+<h3 id="n5--learning-based-structural-changes-research">N5 — Learning-based structural changes (research)</h3>
+<ul>
+<li>MoE conversion by expert clustering of dense FFN rows (distillation required).</li>
+<li>Mamba/SSM distillation from attention layers (training, not file rewriting).</li>
+<li>Explicitly gated behind fidelity budgets; nothing ships without a report.</li>
+<li><strong>Exit gate:</strong> a published method + report, or an honest &quot;does not meet budget&quot;.</li>
+</ul>
+<h3 id="n6--product-completeness">N6 — Product completeness</h3>
+<ul>
+<li>Vision: image encoder ingest (SigLIP/CLIP), image tokens through the packer,
+vision-aware airlock; then a multimodal chat panel.</li>
+<li>Model registry with signing (SHA-256 + detached signature) for distributed <code>.nexus</code>.</li>
+<li>Installers, auto-update, crash reporting off by default.</li>
+<li><strong>Exit gate:</strong> install → pick a model → chat with tools/images, offline.</li>
+</ul>
+<p>Incremental tool-path work (not the N6 exit gate):</p>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Gateway validates a bounded input-schema profile before live MCP dispatch;
+tested with a counting local stdio MCP fixture. See the
+<a href="../project/mcp-gateway.html#gateway-input-schema-validation">profile and compatibility limits</a>.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Fail closed on received MCP tool-list changes or transport closure;
+readiness and registry endpoints indicate degraded state. Node tests cover real
+local stdio and SSE fixtures; this is not silent-drift detection or reapproval.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Follow bounded MCP tool-list pagination and refuse incomplete configured
+registries at service startup; local stdio fixtures cover success and failures.
+Paginated tools with output schemas or task metadata remain unsupported.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Bound SDK stdio read buffering before JSON parsing, mask extra SDK-inherited
+environment variables and discard child stderr; tested with spawned local MCP fixtures.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Bound SSE event bytes before parser buffering, reject unexpected stream EOF,
+cap opening time, and discard POST error bodies; tested with local SSE fixtures.
+This is not a total memory limit, and it cannot undo effects already dispatched.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Bound per-transport SSE POST header waits and pending sends, including those
+left after an SDK request timeout; local MCP/SSE tests cover saturation, abort,
+recovery and redirect boundaries. Cancellation can fail when slots are full and
+abort does not prove upstream work stopped.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Reserve Gateway HTTP call capacity before reading request bodies; enforce
+a 10-second absolute upload deadline and 256-KiB cap. Local socket tests cover
+trickling, saturation, disconnect, recovery and an actual stdio MCP call.
+These are not total TCP connection or process-memory bounds.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Atomically persist embedded TypeScript Gateway ToolCard batches and FTS
+updates, publishing direct registries only after complete validation and storage.
+SQLite fault-injection and local stdio tests cover rollback, not proxy sync.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Validate Rust proxy startup sync in Cargo and live proxy-to-Gateway tests.
+Verified via <code>cargo test --workspace</code>, <code>run_gateway_proxy_integration.mjs</code>,
+and extracted-SQL tests: startup checks the complete unique policy ID set
+before an atomic ToolCard/FTS batch.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Safely reconcile stale Gateway ToolCards inside atomic startup sync (<code>NexusStore::reconcile_gateway_tool_cards</code> invoked from <code>nexus-proxy/src/server.rs</code> removes unlisted stale rows and FTS entries while failing closed on empty snapshots); full multi-tenant/namespace ownership boundaries across disparate Gateway sources remain under line 245 below.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Exercise the memory-ID session collision UPSERT and FTS update behavior
+against SQLite using extracted production SQL, including same-session updates.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Validate the Rust removal of implicit global memory fallback and the
+memory-ID session collision guard with Cargo and proxy E2E tests (<code>cargo test</code>,
+<code>T4-11</code>, and <code>test_memory_session_sql_contract.py</code>; validates session-scoped
+isolation rather than multi-tenant authentication).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Support optional complete operator-approved input-schema pins at Gateway
+startup, with deterministic candidate generation and local fixture tests.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>With pins configured, compare allowed input/output schemas, task metadata
+and names against the startup snapshot before live dispatch, failing closed on
+observed drift or check failure. Local stdio and SSE fixtures cover this bounded,
+non-atomic check; it does not prove behavior or approve output/task metadata.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>Full schema coverage across local/virtual and Gateway paths, continuous or
+atomic schema-drift detection and enforced reapproval, authenticated tenant
+boundaries, explicit authorized shared memory and artifact ownership, and
+durable side-effect handling.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Rust proxy ↔ Gateway end-to-end verification on the current tree
+(<code>run_gateway_proxy_integration.mjs</code> passing after local <code>#/</code> <code>$ref</code> support
+in <code>verifier.rs</code> and Tier 5 <code>mcp_gateway_http</code> <code>93/93</code>).</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>Install-to-real-model tool/vision workflows on target hardware.</li>
+</ul>
+<h3 id="n9--m9--adaptive-benchmark--user-targeted-configuration-planned">N9 / M9 — Adaptive benchmark &amp; user-targeted configuration (planned)</h3>
+<p><strong>Product goal:</strong> for any supported model size—from a 1B model to a claimed 600B
+model—the user can state a desired generation rate (for example, 100 output
+tokens/second), choose a quality tolerance and context length, and ask NEXUS to
+measure the machine and determine the best <em>actually runnable</em> settings. This is
+a measured optimizer and feasibility report, not a promise that arbitrary
+hardware can hit an arbitrary rate. A dense 600B model's weights, active work,
+memory bandwidth, architecture, quantization and available accelerators can make
+100 tokens/second physically out of reach; a MoE model's active parameters and
+expert placement change the estimate, but do not erase the underlying limits.</p>
+<p><strong>Inputs and constraints</strong></p>
+<ul>
+<li>Opt-in local hardware profile: CPU model/cores and supported SIMD, RAM, GPU(s),
+VRAM/unified memory, backend capabilities, and measured memory bandwidth where
+practical. Label reported, detected and microbenchmarked values separately.</li>
+<li>Selected model identity/hash, architecture, total and (for MoE) active
+parameters, weight format/quantization, layer/KV topology, context target and
+available runtime backends. Unknown metadata stays unknown, never guessed.</li>
+<li>User objective: target output tokens/sec, acceptable quality delta, context
+length, maximum memory use, TTFT/latency preference, run-time/energy budget,
+and whether conversion or only runtime settings are allowed.</li>
+</ul>
+<p><strong>Search strategy</strong></p>
+<ol>
+<li>Run a low-cost resource preflight and analytic memory/roofline checks. Estimate
+weight residency, KV-cache growth at the requested context, host/device
+transfers and a clearly labelled optimistic throughput bound. Reject or mark
+impossible configurations before loading a model when they exceed hard limits.</li>
+<li>Generate only backend-supported candidates: quantization/precision (where a
+compatible model exists), KV-cache format, context/batch size, CPU threads,
+GPU offload or layer split, MoE top-k/expert placement, and speculative
+decoding only when a compatible draft model exists. Preserve the original
+model; conversion candidates have an explicit quality budget and rollback.</li>
+<li>Use a staged, adaptive sweep: short warm-up and smoke test; coarse trials over
+promising settings; repeat the finalists to estimate variance; then a longer
+quality/evaluation run for the best feasible candidates. Use fixed prompts,
+context, output length, seed where supported, runtime/model hashes, and
+temperature/power-aware notes so runs can be compared fairly.</li>
+<li>Rank configurations on the user's actual objective—not raw peak speed alone:
+meet target throughput if possible, stay within measured quality degradation,
+memory and latency limits, then prefer stable results with headroom. Use
+repeated medians and spread (p50/p95 or equivalent), not a lucky single run.</li>
+<li>If no candidate meets the request, report the best measured configuration,
+the limiting resource(s), confidence/variance and nearest feasible target.
+Offer explicit next options (smaller/quantized model, lower context, different
+backend, additional accelerator/cluster); never silently relax quality limits
+or label an estimate as a benchmark result.</li>
+</ol>
+<p><strong>Desktop experience:</strong> add a Model/Runtime “Tune for my device” workflow with a
+user-entered target tokens/sec, context and quality budget; a preview of resource
+costs and estimated feasibility; cancellable progress across benchmark rounds;
+a results comparison table; and an explicit <strong>Apply configuration</strong> action.
+Expose the chosen settings in the runtime graph and save a reproducible report
+with model hash, hardware/software, all trial configs, warmups/repetitions,
+quality results, memory/thermal observations, achieved tok/s and the user's goal.
+Keep reports local by default; make benchmark generation resource-intensive only
+after explicit consent and allow cancellation/idle scheduling.</p>
+<p><strong>Current incremental measurement:</strong> <code>scripts/benchmark-native.py</code> can run
+repeated fixed-workload CPU measurements with warmups, a user target and a local
+partial report. It can select the fastest of explicitly supplied converted
+files with matching declared source and matching token IDs on a single prompt;
+this is not general quality validation. It does not tune runtime settings,
+enforce a resource cap, implement GPU model inference, or replace the
+comparative runner.</p>
+<p><strong>Additional incremental measurement:</strong> <code>scripts/benchmark-http.py</code> makes opt-in
+streaming <code>/api/chat</code> calls to local Ollama-compatible endpoints and records
+client wall time, first visible content, server-reported token counts, failures
+and repeated-run summaries. It does not verify endpoint identity, model
+equivalence, output quality or GPU execution, and is not the planned adaptive
+tuner or a live MCP workload benchmark. The <code>nexus-cli benchmark</code> command also
+exposes this HTTP measurement, with explicit synthetic mock mode and no-clobber
+output by default. See the <a href="../commands/benchmark-http.html">command reference</a>.</p>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Rotate explicitly supplied native model variants by round, record execution
+sequence and offer atomic no-clobber report creation; tested with fixtures, not
+real model comparisons. See the <a href="../commands/benchmark-native.html">command reference</a>.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Detect observed native benchmark input changes using metadata checks and
+before/after runtime hashes (optional model hashes), invalidating affected
+evidence. Fixture tests cover mutation and interruption; this is not immutable
+input binding or proof of the bytes a subprocess used.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Expose bounded local HTTP endpoint measurements through the CLI and test
+request, failure and report-preservation behavior with HTTP fixtures (not models).</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Optionally record and compare each HTTP endpoint's reported model catalog
+before and after a run, failing on observed changes or check errors. Local HTTP
+fixtures cover this; catalog metadata is not independent model-identity proof.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Optionally check that reported response model names match the requested
+identifier for each warmup and trial, including a required final-event name.
+Script, CLI and parallel Studio paths are fixture-tested; this is not independent
+model identity or evidence that inference used those bytes.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Provide an opt-in per-request worker deadline for HTTP chat and catalog
+reads, including trickle-stream fixture tests and Unix SIGTERM cleanup. This is
+not a whole-run deadline or proof that upstream inference stopped.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Expose catalog and per-request deadline options in the parallel Studio
+benchmark UI and loopback API; fixture tests cover validation, drift, deadlines,
+cancellation and UI labels. This does not verify real-model performance or
+implement the separate Electron workflow.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>Run and publish independently verified real-model comparisons on target
+systems, including model/workload identity and quality evidence.</li>
+</ul>
+<p><strong>GPU execution prerequisites:</strong> distinguish adapter enumeration from usable
+compute devices and actual execution. An opt-in per-adapter WGPU diagnostic
+now checks standalone ternary and Q8 kernels against CPU, and a separate opt-in
+check shards rows of an actual Q8 model tensor across selected adapters. These
+are not full inference or proof of parallel execution on distinct physical GPUs.
+Implement and validate full model kernels,
+quantized tensor formats and synchronization on a real supported backend before
+claiming GPU support. Multi-GPU requires explicit per-device placement/scheduling,
+separate memory budgets, transfer and synchronization handling, CPU fallback or
+clear failure, and per-device evidence. Mixed NVIDIA/AMD systems may expose
+multiple API adapters for the same device; cross-vendor transport and peer access
+must be detected rather than presumed. Validate outputs against the CPU path and
+measure utilization and throughput on each device; never sum VRAM and call the
+result a shared pool. Adapter inventory or a planned layer split alone is not
+multi-GPU inference.</p>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Implement the analytic N9/M9 host/model roofline feasibility evaluator
+(<code>POST /v1/nexus/tune-for-device</code> + Studio <code>POST /api/desktop/tune-for-device</code>),
+separating <code>analytic_optimistic_tps_bound</code> (theoretical estimate) from measured
+benchmarks and explicitly rejecting oversized targets (<code>600B @ 100 tok/s</code>) with
+<code>NOT_FEASIBLE_ON_THIS_PROFILE</code> and resource bottlenecks (<code>cargo test -p nexus-runtime</code>,
+<code>nexus-desktop</code> tests). Live real-checkpoint repeated hardware trials remain
+dependent on dedicated target hardware + checkpoints.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Ship multi-runtime MCP toolkit support (<code>npx</code>, <code>uvx</code>, <code>uv</code>, <code>npm</code>, <code>python</code>,
+<code>node</code>, <code>docker</code>, <code>go</code>, <code>rust</code>, native <code>binary</code> executables), the GitHub-attached
+public browseable catalog (<code>registry/mcp-toolkits.json</code>, <code>registry/README.md</code>,
+<code>scripts/generate-registry.mjs</code>), <code>nexus-cli tools catalog|add|registry generate</code>,
+strict <code>raw.githubusercontent.com</code> sync, secret-scrubbed PR/Gateway export, opt-in
+live stdio JSON-RPC probing, and SQLite ToolCard registration across Studio,
+Electron Command Center, and Tauri frontend. Executing a third-party toolkit live
+still requires its local runtime executable (for example <code>npx</code>, <code>uvx</code>, or <code>docker</code>)
+on the operator's <code>PATH</code>.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Ship custom &amp; community multi-slice quorums (<code>QuorumRegistry</code> and
+<code>/v1/nexus/quorums*</code> in <code>crates/nexus-runtime</code>, <code>registry/community-quorums.json</code>,
+Studio Graphical Quorum Topology SVG &amp; Role Seat Designer, and synced Electron &amp;
+Tauri editors) allowing users to fork, customize, test-evaluate, and export
+PR-ready multi-slice voting councils.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Ship deterministic SHA-256 + canonical-JSON registry attestation manifest
+(<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/registry/REGISTRY_MANIFEST.json" rel="noopener noreferrer" class="src-link"><code>registry/REGISTRY_MANIFEST.json</code></a>),
+detached OpenSSH Ed25519 / FIDO2 (<code>ed25519-sk</code>) signature verification gate
+(<a href="../commands/verify-registry-attestations.html"><code>scripts/verify-registry-attestations.py</code></a>),
+and strict <code>community_auto_enable_allowed: false</code> trust-tier enforcement so
+third-party community quorums and MCP toolkits never auto-enable without
+explicit operator review; decentralized maintainer reputation scoring and
+Sigstore transparency-log integration remain future extensions.</li>
+</ul>
+<p><strong>Delivery slices</strong></p>
+<ul>
+<li>First extend the existing baseline runner to capture trustworthy live
+generation metrics and versioned JSON reports (mock mode is not a performance
+benchmark). This depends on N1's real-binary validation and an inference path.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Add host/model inventory and the analytic roofline estimator (<code>evaluate_device_tune</code>)
+with unit-tested bounds and explicit estimated vs. measured separation.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Connect the Low–Ultra 4×4 auto-configurator matrix and &quot;Tune for my device&quot;
+feasibility evaluator to the Studio desktop UI (<code>packages/nexus-desktop</code>, now <code>deprecated/nexus-desktop</code>) and
+runtime HTTP API (<code>/v1/nexus/tune-for-device</code>, <code>/v1/nexus/auto-configure</code>).</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>Validate on representative small, medium and large live checkpoints across
+dedicated consumer/workstation/accelerator hosts; publish anonymized hardware-independent
+reproducible measurement reports (keeping <code>600B @ 100 tok/s</code> <code>NOT_FEASIBLE_ON_THIS_PROFILE</code>
+honest until measured otherwise).</li>
+</ul>
+<p><strong>Exit gate:</strong> repeated end-to-end trials choose a configuration that meets an
+explicit throughput target and quality/resource budgets on a supported test
+machine, and a deliberately infeasible target is rejected with an evidence-based
+explanation. Real-checkpoint repeated hardware trials remain open on target machines.</p>
+<h3 id="n10--m10--persistent-feasibility-research-loop-north-star-goal">N10 / M10 — Persistent feasibility research loop (north-star goal)</h3>
+<p><strong>Active living notebook:</strong> <a href="../research/n10-feasibility-notebook.html"><code>docs/research/n10-feasibility-notebook.md</code></a> (Cycle 1 baseline dated <code>2026-11-25</code>).</p>
+<p>The long-term ambition—making very large, high-quality models usable at
+interactive rates on increasingly modest devices—must remain an active research
+goal even when a particular model/hardware combination is currently infeasible.
+Do not convert “not feasible on this profile with today's methods” into “never
+possible,” and do not convert the aspiration into an unsupported product claim.
+Revisit it as model architectures, algorithms, compilers, runtimes, and hardware
+evolve.</p>
+<p>Maintain a living feasibility notebook that records the question, model/task,
+quality target, hardware assumptions, estimates, measured results, bottlenecks,
+failed ideas, and what new evidence would change the conclusion. Revisit at each
+major runtime/model-format milestone and at least once per release-planning cycle;
+trigger an earlier review when a relevant model architecture, quantization or
+distillation method, accelerator, memory technology, interconnect, compiler, or
+published result materially changes an assumption. Each review should update
+“what is feasible now,” “what remains a hard limit,” “what might change,” and a
+small set of falsifiable experiments. Keep dated notes so old conclusions are
+not mistaken for current ones.</p>
+<p>Candidate avenues to keep testing—not claims that any one will meet a particular
+rate or quality bar:</p>
+<ul>
+<li><strong>Reduce work per generated token:</strong> learned MoE / conditional computation,
+token-adaptive depth, early exits, structured sparsity, recurrent or
+state-space/hybrid architectures, and distillation into smaller task-capable
+models. Structural changes require training or distillation; they are not
+generally recoverable by rewriting a dense checkpoint.</li>
+<li><strong>Avoid recomputing or rereading everything:</strong> draft-model/speculative and
+multi-token decoding, prefix/KV reuse, adaptive context, retrieval or external
+memory where task quality allows, and batching when aggregate throughput—not
+single-user latency—is the objective.</li>
+<li><strong>Use the hardware hierarchy better:</strong> low-bit and mixed-precision formats,
+cache-aware kernels, memory mapping and tiered RAM/VRAM/SSD placement,
+prefetching, GPU/NPU/FPGA/ASIC acceleration, and eventually pooled memory or
+expert-parallel/disaggregated serving over fast interconnects. Transfers,
+synchronization and power/thermal limits must be measured, not hidden.</li>
+<li><strong>Make the goal precise:</strong> distinguish per-request decode speed from aggregate
+batch tokens/sec, and record TTFT, inter-token latency, quality, context,
+concurrency, power and cost. A claimed 100 tok/s is meaningful only with a
+declared workload and quality budget.</li>
+</ul>
+<p>For each hypothesis, estimate the resource lower bound first, then design the
+smallest experiment that could falsify or support it. Compare against a strong
+baseline on the same model/task and report quality as well as speed. Preserve
+negative results and uncertainty; a better algorithm or future hardware may
+change the answer. The exit gate is not “solve the physics”: it is that every
+release-planning cycle records a real review, refreshes the experiment backlog,
+and updates the best-known evidence without erasing the north-star objective.</p>
+<h3 id="unx-p0--unx-p9--unified-multi-modal-nxm-planned-2026-11-23-as-docs-only-code-merged-since-real-run-verification-pending">UNX-P0 … UNX-P9 — Unified multi-modal <code>.nxm</code> (planned 2026-11-23 as docs only; code merged since, real-run verification pending)</h3>
+<p>Phases N1 to N10 are about text models: conversion, runtime speed and
+measurement. A separate plan, dated 2026-11-23, widens the scope to every kind
+of model file and to image, voice and video models, with one combined <code>.nxm</code> as
+the container. Its phases carry their own prefix so that they cannot be mistaken
+for the N phases above or for the research hypothesis numbers used in
+<code>docs/track2/</code>.</p>
+<ul>
+<li><code>UNX-P0</code>: owner decisions and specifications.</li>
+<li><code>UNX-P1</code>: inspect and tag every model file, read-only, without executing
+anything from it.</li>
+<li><code>UNX-P2</code>: composite <code>.nxm</code>, with many components in one file, linked or
+packed, with verified digests and signatures.</li>
+<li><code>UNX-P3</code>: isolated helper backends; embeddings, reranking and image input.</li>
+<li><code>UNX-P4</code>: speech. <code>UNX-P5</code>: image generation. <code>UNX-P6</code>: video, music and
+realtime voice.</li>
+<li><code>UNX-P7</code>: research. Do the native low-bit encodings hold quality on non-text
+components? Each study ends in &quot;adopt&quot;, &quot;adopt with limits&quot; or &quot;does not meet
+the budget&quot;.</li>
+<li><code>UNX-P8</code>: workflows, signed distribution and a full parity pass against the
+reference apps.</li>
+<li><code>UNX-P9</code>: model production (fine-tuning, adapters, merging, quantising and
+converting) through isolated, user-installed tools, added on 2026-11-24.</li>
+</ul>
+<p>All eighteen owner decisions were answered on 2026-11-24. The handoff page
+<a href="universal-nxm/10-handoff-and-next-steps.html"><code>universal-nxm/10-handoff-and-next-steps.md</code></a>
+lists the state, the rules and the ordered to-do.</p>
+<p>How it connects to the phases above:</p>
+<ul>
+<li>It builds on N2 (ingestion) and N6 (vision ingest, signing). It replaces
+neither.</li>
+<li>It assumes Stage 2 of
+<a href="../track2/unified-nxm-format-consolidation-plan.html"><code>../track2/unified-nxm-format-consolidation-plan.md</code></a>:
+one loader for both containers, and compiling a real text model into <code>.nxm</code>.</li>
+<li>The honesty rules in section 8 apply unchanged. No phase claims a speed or
+quality result without a reproducible report.</li>
+<li><strong>Status:</strong> plan only. No code, test or endpoint exists for any <code>UNX</code> phase.
+Ten owner decisions (<code>UNX-D1</code>–<code>UNX-D10</code>) are open; <code>UNX-D1</code>, <code>UNX-D3</code> and
+<code>UNX-D5</code> are needed first.</li>
+<li><strong>Exit gates:</strong> one per phase, listed in
+<a href="universal-nxm/09-roadmap-goals-and-tasks.html"><code>universal-nxm/09-roadmap-goals-and-tasks.md</code></a>.
+Start reading at <a href="universal-nxm/readme.html"><code>universal-nxm/README.md</code></a>.</li>
+</ul>
+<hr>
+<h2 id="7-what-the-desktop-app-is-for">7. What the desktop app is for</h2>
+<p>The default desktop app is NEXUS Desktop: the React interface in <code>claude-ui/</code> and the Tauri 2 app in <code>claude-rust/</code> (see
+<a href="../features/claude-desktop.html"><code>../features/claude-desktop.md</code></a>). New desktop work goes there. The older apps that this
+section first described, the Electron Command Center, its Tauri port and NEXUS Studio, moved on 2026-11-24 to
+<code>deprecated/desktop-electron</code>, <code>deprecated/desktop-rust</code> and <code>deprecated/nexus-desktop</code>. They still build and are tested
+in CI, but they get no new features and are not shipped (see <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/deprecated/README.md" rel="noopener noreferrer" class="src-link"><code>../../deprecated/README.md</code></a>).</p>
+<p>The desktop apps form the control plane for all of the above:</p>
+<ul>
+<li><strong>Models</strong> — see everything you already own, filter by convertibility, add it to
+a topology, or plan a pull from Ollama / Hugging Face / Mamba / ternary.</li>
+<li><strong>Swarm graph</strong> — declare MoE routing, cluster shards, conversion stage, runtime
+backend and the OpenAI-compatible sink, then validate the graph before running.</li>
+<li><strong>Chat</strong> — talk to the proxy or native runtime with synced Mode (1–4) × Low–Ultra Auto-Run bars, tools, X-Ray, and airlock controls one click away.</li>
+<li><strong>Overview / Settings &amp; Developer Control Plane</strong> — supervisor state, logs, themes, preferences, live <code>/nexus/config</code> + <code>/v1/nexus/runtime/config</code> dials, Reset Defaults, and Config Diff Inspector.</li>
+<li><strong>“Tune for my device” (N9 / M9 analytic preflight + hardware benchmark link)</strong> — Studio Tab 04 + <code>/v1/nexus/tune-for-device</code> evaluate all 16 <code>(mode, tier)</code> candidates against RAM/storage/CPU/GPU bounds, apply feasible profiles, and refuse impossible claims (<code>NOT_FEASIBLE_ON_THIS_PROFILE</code>); repeated real-checkpoint tok/s measurement depends on live model benchmarks.</li>
+</ul>
+<p>The Rust/Tauri shell exists so the same UI can ship ~10 MB instead of ~90 MB and
+call <code>nexus-ir</code> in-process instead of shelling out.</p>
+<hr>
+<h2 id="8-honesty-rules-for-this-repository">8. Honesty rules for this repository</h2>
+<ol>
+<li>A feature is &quot;done&quot; only when its tests run in CI <strong>and</strong> the docs say what it
+does not do.</li>
+<li>No performance or quality claim without a committed, reproducible artefact.</li>
+<li>Scaffolding is labelled scaffolding — <code>desktop/rust</code> (now <code>deprecated/desktop-rust</code>) pure-Rust backend logic passes <code>12/12</code> headless unit tests while Vite/WebKitGTK GUI bundling, MoE/SSM post-hoc conversion, and the public ternary registry remain incomplete.</li>
+<li>The coverage gate (<code>scripts/coverage-audit.py</code>) fails the build if a feature
+loses its documentation or its tests.</li>
+</ol>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/NXLLM-ROADMAP.md"><code>docs/roadmap/NXLLM-ROADMAP.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/roadmap/verification-and-debug-goals.html"><span>Previous</span>NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a><a class="pager-next" href="../../reference/roadmap/master-unified-roadmap.html"><span>Next</span>NEXUS Master Unified Roadmap</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-the-thesis">1. The thesis</a></li><li class="toc-l2"><a href="#2-layered-architecture">2. Layered architecture</a></li><li class="toc-l2"><a href="#3-status-board-integrated-tree-distinguish-code-from-verified-behavior">3. Status board (integrated tree; distinguish code from verified behavior)</a></li><li class="toc-l2"><a href="#4-the-two-paths-a-user-will-actually-take">4. The two paths a user will actually take</a></li><li class="toc-l3"><a href="#path-a--middleware-no-conversion">Path A — middleware, no conversion</a></li><li class="toc-l3"><a href="#path-b--compile-and-serve-a-nexus-model">Path B — compile and serve a .nexus model</a></li><li class="toc-l2"><a href="#5-ollama-compression-precisely">5. Ollama compression, precisely</a></li><li class="toc-l2"><a href="#6-phased-plan">6. Phased plan</a></li><li class="toc-l3"><a href="#n1--finish-the-measurement-backbone-blocking-everything-else">N1 — Finish the measurement backbone (blocking everything else)</a></li><li class="toc-l3"><a href="#n2--ggufollama-ingestion-the-highest-value-single-feature">N2 — GGUF/Ollama ingestion (the highest-value single feature)</a></li><li class="toc-l3"><a href="#n3--runtime-real-moe-and-real-speed">N3 — Runtime: real MoE and real speed</a></li><li class="toc-l3"><a href="#n4--swarm--cluster-execution">N4 — Swarm / cluster execution</a></li><li class="toc-l3"><a href="#n5--learning-based-structural-changes-research">N5 — Learning-based structural changes (research)</a></li><li class="toc-l3"><a href="#n6--product-completeness">N6 — Product completeness</a></li><li class="toc-l3"><a href="#n9--m9--adaptive-benchmark--user-targeted-configuration-planned">N9 / M9 — Adaptive benchmark &amp; user-targeted configuration (planned)</a></li><li class="toc-l3"><a href="#n10--m10--persistent-feasibility-research-loop-north-star-goal">N10 / M10 — Persistent feasibility research loop (north-star goal)</a></li><li class="toc-l3"><a href="#unx-p0--unx-p9--unified-multi-modal-nxm-planned-2026-11-23-as-docs-only-code-merged-since-real-run-verification-pending">UNX-P0 … UNX-P9 — Unified multi-modal .nxm (planned 2026-11-23 as docs only; code merged since, real-run verification pending)</a></li><li class="toc-l2"><a href="#7-what-the-desktop-app-is-for">7. What the desktop app is for</a></li><li class="toc-l2"><a href="#8-honesty-rules-for-this-repository">8. Honesty rules for this repository</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

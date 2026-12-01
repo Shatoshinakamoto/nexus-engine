@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study: comparison with an outside low-bit engine on the same model (UNX-RSH-05) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Study: comparison with an outside low-bit engine on the same model (UNX-RSH-05)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<details class="side-group" open><summary>Research <span class="count">10</span></summary><ul><li><a href="../../reference/research/index.html">Research: overview</a></li><li><a href="../../reference/research/go-no-go-by-component-kind.html">Go or no-go, per component kind</a></li><li><a href="../../reference/research/n10-feasibility-notebook.html">N10 / M10 Living Feasibility Notebook</a></li><li><a href="../../reference/research/selective-retrieval-plan.html">Research plan</a></li><li><a href="../../reference/research/lowbit-ffn-tiling-study.html">Study: cell tiling and sliced execution on feed-forward blocks …</a></li><li><a href="../../reference/research/lowbit-outside-engine-comparison.html" aria-current="page">Study: comparison with an outside low-bit engine on the same model</a></li><li><a href="../../reference/research/lowbit-asr-study.html">Study: low-bit quantisation of a speech recogniser</a></li><li><a href="../../reference/research/lowbit-dit-study.html">Study: low-bit quantisation of diffusion transformer blocks</a></li><li><a href="../../reference/research/qat-ternary-study.html">Study: quantisation-aware training and distillation into the Ne…</a></li><li><a href="../../reference/research/ggml-ternary-bridge-study.html">Study: the lossless bridge between the GGML ternary types and t…</a></li></ul></details>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/research/index.html">Research</a><span class="sep">/</span><span>Study: comparison with an outside low-bit engine on the same model (UNX-RSH-05)</span></p>
+<article class="content prose">
+<h1 id="study-comparison-with-an-outside-low-bit-engine-on-the-same-model-unx-rsh-05">Study: comparison with an outside low-bit engine on the same model (<code>UNX-RSH-05</code>)</h1>
+<p>Recorded: 2026-11-26. Task: page 09 <code>UNX-RSH-05</code> (&quot;Comparison with an outside low-bit engine on the
+same model&quot;, P7, done when: <strong>same model, same task, both numbers</strong>). This document is that report;
+the measured artifact is <code>research/weight-compiler/lowbit_outside_engine_study.py</code>, and the golden
+capture it is verified against is <code>research/weight-compiler/golden_capture_rsh05.c</code>.</p>
+<h2 id="the-outside-engine">The outside engine</h2>
+<p><strong><code>ggml-org/llama.cpp</code> at pinned commit <code>6d8a8886fa44a4a404c58ace93052ea680193981</code>.</strong> Its reference
+quantisers — <code>quantize_row_q8_0_ref</code>, <code>quantize_row_q4_0_ref</code>, <code>dequantize_row_q4_0</code>,
+<code>dequantize_row_q8_0</code> and ggml's <code>fp32↔fp16</code> bit-trick conversions — were transcribed <strong>verbatim</strong>
+(including the C <code>(int8_t)</code> truncation cast, the <code>MIN(15, …)</code> clamp, the signed <code>d = max/-8</code> scale,
+and the nibble layout) into <code>golden_capture_rsh05.c</code>, <strong>compiled with gcc in this session</strong>, and
+run over four deterministic vectors: a harness-LCG vector plus three edge vectors (the clamp, the
+negative dominant sign, and the all-zero block — where the C code produces a <em>negative zero</em> scale,
+<code>0x8000</code>, faithfully captured). The Python replication in the study module must match <strong>every
+captured byte and every dequantised bit</strong> — the same golden-block discipline as <code>UNX-FMT-13</code>. It
+does: <code>golden_checks()</code> passes, and is re-pinned by the study's <code>--self-check</code> (exit 0) and the test
+suite (14 tests). The same engine's ternary blocks (<code>TQ1_0</code>, 1.6875 bpw) ride the already
+C-verified codec in <code>fidelity_and_bridge_harness.py</code>.</p>
+<h2 id="same-model-same-task-both-numbers">Same model, same task, both numbers</h2>
+<p>The comparison quantises <strong>the same matrices, imported from the same modules</strong> the earlier studies
+measured, weights-only, rows zero-padded to a block multiple where needed (exact: zero pads
+quantise to zero blocks and dequantise back to exactly zero). Then it runs the <strong>same tasks</strong> with
+the <strong>same gates</strong>:</p>
+<ul>
+<li><strong>The <code>UNX-RSH-02</code> adaLN-zero DiT block</strong> — single-call epsilon-update fidelity (worst-batch
+cosine + relative error) and the 16-step compounding trajectory.</li>
+<li><strong>The <code>UNX-RSH-03</code> constructed CTC recogniser</strong> — greedy decode, WER/CER by bounded Levenshtein.</li>
+</ul>
+<h3 id="the-dit-block-both-numbers">The DiT block (both numbers)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variant</th>
+<th>Engine</th>
+<th>bpw</th>
+<th>Cosine (worst)</th>
+<th>Rel. err (worst)</th>
+<th>Trajectory</th>
+<th><strong>Verdict</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>affine-8bit</td>
+<td>NEXUS</td>
+<td>8.0</td>
+<td>0.999924</td>
+<td>0.0123</td>
+<td>0.0075</td>
+<td><strong>meets the budget</strong></td>
+</tr>
+<tr>
+<td><strong>Q8_0</strong></td>
+<td>llama.cpp</td>
+<td>8.5</td>
+<td><strong>0.999953</strong></td>
+<td>0.0102</td>
+<td>0.0114</td>
+<td><strong>meets the budget</strong></td>
+</tr>
+<tr>
+<td>affine-4bit</td>
+<td>NEXUS</td>
+<td>4.0</td>
+<td>0.981327</td>
+<td>0.2003</td>
+<td>0.1730</td>
+<td>does not meet</td>
+</tr>
+<tr>
+<td><strong>Q4_0</strong></td>
+<td>llama.cpp</td>
+<td>4.5</td>
+<td><strong>0.984697</strong></td>
+<td>0.1761</td>
+<td>0.1566</td>
+<td><strong>does not meet</strong></td>
+</tr>
+<tr>
+<td>ternary-absmean-g256</td>
+<td>NEXUS</td>
+<td>2.0</td>
+<td>0.393416</td>
+<td>1.9746</td>
+<td>1.4590</td>
+<td>does not meet</td>
+</tr>
+<tr>
+<td><strong>TQ1_0</strong></td>
+<td>llama.cpp</td>
+<td>1.69</td>
+<td>0.345132</td>
+<td>1.8140</td>
+<td>1.4150</td>
+<td><strong>does not meet</strong></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="the-ctc-recogniser-both-numbers">The CTC recogniser (both numbers)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variant</th>
+<th>Engine</th>
+<th>bpw</th>
+<th>WER</th>
+<th>CER</th>
+<th><strong>Verdict</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>affine-8bit</td>
+<td>NEXUS</td>
+<td>8.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>meets</td>
+</tr>
+<tr>
+<td><strong>Q8_0</strong></td>
+<td>llama.cpp</td>
+<td>8.5</td>
+<td>0.0</td>
+<td>0.0</td>
+<td><strong>meets</strong></td>
+</tr>
+<tr>
+<td>affine-4bit</td>
+<td>NEXUS</td>
+<td>4.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>meets</td>
+</tr>
+<tr>
+<td><strong>Q4_0</strong></td>
+<td>llama.cpp</td>
+<td>4.5</td>
+<td>0.0</td>
+<td>0.0</td>
+<td><strong>meets</strong></td>
+</tr>
+<tr>
+<td>ternary-absmean-g256</td>
+<td>NEXUS</td>
+<td>2.0</td>
+<td>1.0</td>
+<td>0.667</td>
+<td>does not meet</td>
+</tr>
+<tr>
+<td><strong>TQ1_0</strong></td>
+<td>llama.cpp</td>
+<td>1.69</td>
+<td>1.0</td>
+<td>0.667</td>
+<td><strong>does not meet</strong></td>
+</tr>
+<tr>
+<td>reference-f32</td>
+<td>NEXUS</td>
+<td>32.0</td>
+<td>0.0</td>
+<td>0.0</td>
+<td>(construction proof)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="findings">Findings</h2>
+<ol>
+<li><strong>The scale's granularity, not the bit width, is the next lever.</strong> At the same nominal bit
+class, llama.cpp's per-block-of-32 scales edge out our per-tensor scales on the DiT block (8-bit:
+cosine 0.999953 vs 0.999924; 4-bit: 0.9847 vs 0.9813) — while spending 6–12% more bits (8.5 vs
+8.0 bpw, 4.5 vs 4.0 bpw). This measures exactly the improvement <code>UNX-RSH-02</code>'s caveat predicted
+from per-channel scales: real, but on its own <strong>not enough to move the 4-bit DiT verdict</strong> —
+Q4_0 still fails the 0.99 cosine gate (0.9847 &lt; 0.99).</li>
+<li><strong>Both ternary implementations fail everywhere, on both tasks.</strong> Our Absmean g256 (f32 group
+scales, 2.0 bpw) is slightly <em>better</em> than the engine's own TQ1_0 (f16 scale, 1.69 bpw) — more
+bits in the scales, more bits per weight — but both collapse (cosine 0.35–0.39, WER 1.0). The
+ternary verdict is engine-independent: it is the parameterisation, not the codec.</li>
+<li><strong>The task-level result is architecture-dependent, engine-independent.</strong> On the recogniser,
+<em>both</em> engines' 4-bit decode exactly (0/0) — the wide-margin argmax absorbs block quantisation
+the same way it absorbed ours; on the DiT block, <em>neither</em> engine's 4-bit passes. This
+independently replicates <code>UNX-RSH-03</code>'s architecture-dependence finding with a second engine's
+quantisers — the evidence <code>UNX-RSH-07</code>'s go/no-go table needs.</li>
+<li><strong>The comparison machinery is verified, not assumed.</strong> The bit-exact golden capture means the
+&quot;theirs&quot; column really is llama.cpp's algorithm — including its quirks (the negative-zero scale
+on zero blocks, the asymmetric offset rounding) — and not an approximation of it.</li>
+</ol>
+<h2 id="honest-caveats">Honest caveats</h2>
+<ul>
+<li>The models are the studies' synthetic instantiations (declared in <code>UNX-RSH-02</code>/<code>-03</code>); real
+checkpoints remain the <code>UNX-QA-07</code> machine measurement.</li>
+<li><strong>bpw is not the whole cost story</strong>: Q8_0/Q4_0 store an f16 scale per 32 weights (8.5/4.5 bpw
+here), TQ1_0 per 256 (1.6875 bpw); dequantisation cost and kernel support differ per engine and
+are not measured here.</li>
+<li>Only the reference (non-K) quants are compared. <code>Q4_K</code>/<code>Q8_K</code> super-blocks, i-quants, GPTQ-style
+rounding, and AWQ remain unmeasured — they are the same <em>family</em> of levers as finding 1, but
+stronger; measuring them needs the same capture discipline (a future extension of this study).</li>
+<li>The row padding to block multiples is exact for the <em>values</em> but changes the effective bpw for
+rows that are not multiples of 32/256 (the study's small dims pad; real dims rarely need to).</li>
+</ul>
+<h2 id="reproduce">Reproduce</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">gcc -O2 -o /tmp/gc research/weight-compiler/golden_capture_rsh05.c -lm &amp;&amp; /tmp/gc   <span class="hljs-comment"># the capture (evidence, optional)</span>
+python3 research/weight-compiler/lowbit_outside_engine_study.py --study        <span class="hljs-comment"># the JSON tables above</span>
+python3 research/weight-compiler/lowbit_outside_engine_study.py --self-check   <span class="hljs-comment"># exit 0 = goldens reproduced</span>
+python3 research/weight-compiler/test_lowbit_outside_engine_study.py           <span class="hljs-comment"># 14 tests (~90 s)</span></code></pre></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/research/lowbit-outside-engine-comparison.md"><code>docs/research/lowbit-outside-engine-comparison.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/research/lowbit-ffn-tiling-study.html"><span>Previous</span>Study: cell tiling and sliced execution on feed-forward blocks …</a><a class="pager-next" href="../../reference/research/lowbit-asr-study.html"><span>Next</span>Study: low-bit quantisation of a speech recogniser</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#the-outside-engine">The outside engine</a></li><li class="toc-l2"><a href="#same-model-same-task-both-numbers">Same model, same task, both numbers</a></li><li class="toc-l3"><a href="#the-dit-block-both-numbers">The DiT block (both numbers)</a></li><li class="toc-l3"><a href="#the-ctc-recogniser-both-numbers">The CTC recogniser (both numbers)</a></li><li class="toc-l2"><a href="#findings">Findings</a></li><li class="toc-l2"><a href="#honest-caveats">Honest caveats</a></li><li class="toc-l2"><a href="#reproduce">Reproduce</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

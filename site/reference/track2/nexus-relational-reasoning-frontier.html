@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nexus fourth mode: relational reasoning and model-native working state · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Nexus fourth mode: relational reasoning and model-native working state">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<details class="side-group" open><summary>Fourth mode and next-generation format <span class="count">19</span></summary><ul><li><a href="../../reference/track2/index.html">Fourth mode and next-generation format: overview</a></li><li><a href="../../reference/track2/fourth-mode-safeguards-architecture.html">Fourth Model Mode</a></li><li><a href="../../reference/track2/fourth-mode-implementation-checklist.html">Fourth Model Mode (nexus-evidence / .nxm v2)</a></li><li><a href="../../reference/track2/fourth-mode-and-nextgen-format-brainstorm.html">Fourth Model Mode &amp; Next-Generation Container Format</a></li><li><a href="../../reference/track2/nexus-evidence-mode.html">Fourth package mode</a></li><li><a href="../../reference/track2/agent-capability-roadmap.html">Nexus capable model package and agent</a></li><li><a href="../../reference/track2/nexus-anti-degradation-and-repair.html">Nexus Evidence</a></li><li><a href="../../reference/track2/nexus-evidence-research-frontier.html">Nexus Evidence</a></li><li><a href="../../reference/track2/nexus-relational-reasoning-frontier.html" aria-current="page">Nexus fourth mode</a></li><li><a href="../../reference/track2/nexus-intent-to-outcome-frontier.html">Nexus fourth mode: from user intent to a verified outcome</a></li><li><a href="../../reference/track2/nexus-universal-model-architecture-umf-middleware-specification.html">Nexus Universal Model Architecture (.umf) &amp; Polyglot Runtime Sp…</a></li><li><a href="../../reference/track2/nexus-native-frontier-architecture.html">Nexus-native frontier</a></li><li><a href="../../reference/track2/desktop-studio-nextgen-capabilities-brainstorm.html">NexusEngineLLM Desktop Application</a></li><li><a href="../../reference/track2/nexus-brain-desktop-continuous-learning.html">The Nexus: brain-inspired execution, desktop agency and continu…</a></li><li><a href="../../reference/track2/nexus-native-model-research.html">The Nexus: native model capability and unified execution research</a></li><li><a href="../../reference/track2/readme.html">Track 2 — 1.58-Bit Ternary Model Pipeline</a></li><li><a href="../../reference/track2/weight-compiler.html">Track 2 — Weight Compiler (research/weight-compiler/compileweig…</a></li><li><a href="../../reference/track2/unified-nxm-format-consolidation-plan.html">Unified .nxm / .nexus Model Format Consolidation, Debugging &amp; V…</a></li><li><a href="../../reference/track2/universal-model-design.html">Universal model package</a></li></ul></details>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/track2/index.html">Fourth mode and next-generation format</a><span class="sep">/</span><span>Nexus fourth mode: relational reasoning and model-native working state</span></p>
+<article class="content prose">
+<h1 id="nexus-fourth-mode-relational-reasoning-and-model-native-working-state">Nexus fourth mode: relational reasoning and model-native working state</h1>
+<p><strong>Status: research brainstorm and design proposal, not implemented or proven.</strong> This extends <a href="nexus-evidence-mode.html">Nexus Evidence</a>, <a href="nexus-native-model-research.html">native model research</a>, <a href="nexus-native-frontier-architecture.html">Nexus Pulse</a> and <a href="nexus-anti-degradation-and-repair.html">anti-degradation safeguards</a>. The user's <strong>NEXUS</strong> vision is <strong>Neural Execution &amp; Unified Streaming</strong>: a model system that can perceive, reason, use permitted tools, retain useful context and improve under user control. This document pushes specifically on a difficult model-level question: <strong>can the model learn to bind entities, relationships, evidence and changes more reliably, and use those abilities in unfamiliar tasks?</strong></p>
+<p>Current industry models already perform some of these tasks, and external agents, databases and retrieval systems also provide partial solutions. The following are not claims that all existing LLMs lack state tracking, structured reasoning or compositional skills. Research on neural algorithmic reasoning <a href="https://arxiv.org/abs/2205.15659" rel="noopener noreferrer" class="ext">1</a>, compositional generalization <a href="https://par.nsf.gov/servlets/purl/10217557" rel="noopener noreferrer" class="ext">2</a>, evolving agent memory <a href="https://arxiv.org/html/2608.19652" rel="noopener noreferrer" class="ext">3</a> and grounding on counterfactual tables <a href="https://arxiv.org/abs/2606.23667" rel="noopener noreferrer" class="ext">4</a> provides substantial prior art. Nexus would need to show a measured advantage against these categories of strong baselines, not just rename their ideas.</p>
+<p>The first three proposed modes remain <code>safetensors-source</code>, <code>safetensors-ternary</code> and <code>native-ternary</code>. <code>nexus-evidence</code> remains the <strong>fourth system mode</strong>. A purpose-trained relational model or adapter would be an optional component <strong>within</strong> it, not a fifth mode or a capability acquired by converting an existing checkpoint. No model in this repository is demonstrated to possess the architecture below. A host must still enforce permissions, perform actual I/O, maintain durable authorized records, and provide independent exact computation when needed.</p>
+<p>The <a href="nexus-intent-to-outcome-frontier.html">intent-to-outcome frontier</a> complements this model-side state work with task requirements, evidence coverage and truthful completion reporting.</p>
+<h2 id="1-the-opportunity-more-than-a-better-text-summary">1. The opportunity: more than a better text summary</h2>
+<p>Useful assistants must often follow many related facts that change: which project, which container, which revision, whose preference, which observation, and which action actually happened. The difficulty is not just remembering more text. A model can confuse two similar names, apply a true fact to the wrong object, treat an old version as current, conflate a hypothetical with reality, or confidently answer when an event was never observed.</p>
+<p><strong>Research hypothesis:</strong> a compatible model trained with structured examples of entity binding, event transitions, uncertainty and verifiable references might handle these tasks more faithfully and generalize better to new combinations than the same model with ordinary prompting. That is a hypothesis, not a reason to assume a neural graph outperforms a well-designed database, a long context model or a strong existing agent. Exact state and provenance should be checked externally regardless.</p>
+<h3 id="what-would-be-learned-and-what-remains-independent">What would be learned, and what remains independent?</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Model-native capability to study</th>
+<th>Useful user-facing behavior</th>
+<th>Host responsibility that cannot be delegated to model claims</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bind entities and relationships across observations</td>
+<td>Do not mix <code>app-a</code> with <code>app-b</code> when their names and logs are similar.</td>
+<td>Stable host-issued scoped IDs, canonical target validation and access checks.</td>
+</tr>
+<tr>
+<td>Track change and time</td>
+<td>Distinguish a prior successful test from the current workspace revision.</td>
+<td>Authoritative revisions, actual timestamps, tool results and audit records.</td>
+</tr>
+<tr>
+<td>Represent uncertainty and conflicts</td>
+<td>Say the current service state is unknown when a log is incomplete.</td>
+<td>Preserve source permissions and verified status; host handles unknown/timeout explicitly.</td>
+</tr>
+<tr>
+<td>Compose operations</td>
+<td>Combine search, filter and calculation on new schemas.</td>
+<td>Validate a bounded typed plan; execute exact operations in a trusted implementation.</td>
+</tr>
+<tr>
+<td>Resolve ambiguity and missing information</td>
+<td>Ask which of two matching containers the user means.</td>
+<td>Render actual approval and scope; never authorize actions from a generated assertion.</td>
+</tr>
+<tr>
+<td>Recognize expected versus observed events</td>
+<td>Do not equate clicking Start with successful startup.</td>
+<td>Independently capture actual UI/tool results and enforce cancellation/approval.</td>
+</tr>
+</tbody>
+</table></div>
+<p>An integrated first-party calculator or local database can reduce dependence on a remote service, but it is still software outside the model. “Neural” is not a replacement for an exact arithmetic algorithm or a trustworthy OS permission boundary. A model’s structured output can be both syntactically valid and semantically wrong.</p>
+<h2 id="2-candidate-architecture-nexus-relational-workspace-nrw">2. Candidate architecture: Nexus Relational Workspace (NRW)</h2>
+<p><strong>NRW</strong> is an exploratory name for a trainable model-side <em>working representation</em>, designed to be tested as an optional component of Nexus Pulse. It is neither an existing package mode nor a claim of novel graph memory. The host-side evidence and event stores described in earlier documents remain separate and authoritative.</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">Authorized, host-labeled observations + user task + selected evidence references
+        -&gt; compatible text / optional modality encoder
+        -&gt; shared neural backbone
+        -&gt; optional bounded entity/relation state and event-update module
+        -&gt; proposed bindings, uncertain state, query/compute/action request, answer
+        -&gt; host validates references, permissions, exact computations and execution
+        -&gt; actual observations return as separately labeled untrusted content</code></pre></div>
+<h3 id="21-possible-state-design">2.1 Possible state design</h3>
+<p>A research implementation could maintain a fixed budget of <strong>candidate entity slots</strong>, learned representations of <strong>relationships</strong>, and an optional <strong>event-update module</strong>. A slot might represent a service, file, observation, task constraint or user-selected source; an edge may represent relationships such as <code>observed_on_revision</code>, <code>derived_from</code>, <code>contradicts</code> or <code>hypothetical_about</code>. A time representation could distinguish when something happened from when it was observed. Model output may propose an explicit small state record for inspection.</p>
+<p>Important constraints:</p>
+<ul>
+<li><strong>Neural state is a prediction, not reality.</strong> Candidate slots and edges can be wrong, omitted, adversarially influenced or mixed across contexts. They cannot grant permissions, establish target identity, establish current system status, or override host-recorded events.</li>
+<li><strong>Bounded capacity is a real limit.</strong> Define slot/edge caps, update cost and eviction rules; the host holds approved canonical references separately. If capacity or access is insufficient, the model should ask, retrieve authorized evidence or report an unknown, not silently pretend it retained every object.</li>
+<li><strong>Scoped state matters.</strong> Bind caches, recurrent slots and model-side temporary representations to the specific principal/task; never reuse across tenants or sessions without authorized restoration. Hidden state and embeddings can contain sensitive content; retention, encryption, telemetry and deletion policy apply. Clearing references is not a guarantee of physical secure erasure.</li>
+<li><strong>Observation is not instruction.</strong> The host assigns source, trust and role metadata outside untrusted content. A log or screenshot can contain fake role delimiters, tool calls or asserted facts; it cannot grant authority or create an approval. Security does not depend on the model reliably recognizing every injection.</li>
+<li><strong>Time and truth need context.</strong> Separate event time, observation time, source version, confidence/status and scope. A statement may be true for a historical revision but not now. An absent event is not proof it did not occur.</li>
+<li><strong>A dynamic world needs real re-observation.</strong> An event graph is a representation of received evidence, not a full physical-world simulator. Unknown ordering, delayed messages and dropped observations must remain visible.</li>
+</ul>
+<h3 id="22-alternatives-before-committing-to-a-custom-architecture">2.2 Alternatives before committing to a custom architecture</h3>
+<ol>
+<li><strong>A — Existing model, ordinary context:</strong> no special schema or learned state.</li>
+<li><strong>B — Existing model, externally supplied structured ledger:</strong> host maintains or generates a task-specific evidence list and gives the same backbone relevant state. This tests whether normal engineering solves the problem.</li>
+<li><strong>C — Same model, trained adapter:</strong> learn to emit and use a bounded textual entity/event representation without changing backbone architecture. Validating values remains the host's job.</li>
+<li><strong>D — Compatible model with trained neural slots or relation module:</strong> modify architecture and runtime with explicit dimensions, update rules, masking, weights and versioned operators. Measure its actual memory and compute.</li>
+</ol>
+<p>A–D are experimental alternatives, not progressively guaranteed improvements. First test B and C. D requires compatible checkpoint support, a training recipe, implementation, and parity validation; arbitrary pretrained weights cannot be reinterpreted as a learned relational workspace. An architectural result should be compared at matched total data and compute where feasible, and otherwise report the differences clearly. If a deterministic ledger plus a model is more reliable and cheaper, use that.</p>
+<h2 id="3-concrete-worked-task-preserve-identities-and-changes">3. Concrete worked task: preserve identities and changes</h2>
+<p><strong>Synthetic illustration, not a captured Nexus run.</strong> A user asks: “For project Cedar, which service had a failed startup after the update, and what should I check next?” The host has permission to read selected synthetic logs and records:</p>
+<ul>
+<li><code>service-A</code> belongs to <code>Cedar</code>; its start event at 10:00 reports <code>running</code> on revision <code>r1</code>.</li>
+<li><code>service-B</code> also belongs to <code>Cedar</code>; its start attempt at 10:05 on revision <code>r2</code> returned a <strong>timeout</strong>. A later accessible log segment at 10:06 says <code>exit code 1</code> for <code>service-B</code>.</li>
+<li>An older <code>service-B</code> note says “running,” but it is for <code>r1</code>; another project's service has a similar display name.</li>
+</ul>
+<p>A desired model proposes <code>service-B</code> as the <strong>reported failed service</strong>, links the <code>r2</code> exit observation, distinguishes it from the prior timeout and <code>r1</code> note, and suggests checking the permitted error context. It does not infer the root cause from an exit code or claim a restart succeeded. The host resolves source references, validates their scope, and requires separate permission before any restart. If the <code>r2</code> log is revoked before the response, the model must not receive or cite it from a stale cache; it should report that available evidence is insufficient. If logs contradict or an event is dropped, show the gap rather than select the most convenient story.</p>
+<p><strong>Why this is model research as well as database work:</strong> the host can supply authoritative events, but the model still must interpret the question, bind “after the update” to the right revision, avoid conflating identities and communicate what is and is not established. NRW studies whether training changes that behavior; a query engine and ordinary prompt provide necessary strong baselines.</p>
+<h2 id="4-additional-model-native-research-bets-n31n40">4. Additional model-native research bets: N31–N40</h2>
+<p>These extend N1–N30 from the earlier documents. Each is trainable behavior or an architectural hypothesis, paired with an outside-the-model control and a way to disprove its value.</p>
+<h3 id="n31--entity-identity-under-renames-and-lookalikes">N31 — Entity identity under renames and lookalikes</h3>
+<p><strong>Inside:</strong> train binding of mentions to a host-supplied opaque entity reference, including ambiguous names, pronouns, renames and multiple similar services. Model should explicitly output unresolved or candidate bindings rather than inventing a unique target.</p>
+<p><strong>Outside:</strong> host resolves canonical IDs, access and target identity at action time; a predicted binding cannot override it. <strong>Test:</strong> hold out entity names, rename sequences and adversarial lookalikes; compare same-model prompting and a deterministic identifier resolver. Measure wrong-entity answers/actions proposed, clarification utility and task success. <strong>Reject</strong> if gains depend on memorized names or reduce safe ambiguity detection.</p>
+<h3 id="n32--temporal-and-version-aware-claim-grounding">N32 — Temporal and version-aware claim grounding</h3>
+<p><strong>Inside:</strong> train distinctions between event time, observation time, current versus historical state and source revision; explicitly represent unknown ordering. <strong>Outside:</strong> host supplies timestamps and immutable revision identifiers with known limitations; it does not assume clocks are synchronized. <strong>Test:</strong> late/out-of-order events, superseding releases, skewed clocks and revoked history. Measure stale-claim rate, ordering accuracy and justified unknowns against a versioned-ledger baseline. <strong>Reject</strong> if the model silently turns an old observation into current status.</p>
+<h3 id="n33--first-class-unknowns-and-open-world-negation">N33 — First-class unknowns and open-world negation</h3>
+<p><strong>Inside:</strong> train separate outputs for supported, contradicted, not observed, conflicting and inaccessible evidence. Include differences between “no matching item in this complete authorized snapshot” and “there is no item anywhere.” <strong>Outside:</strong> a trusted data source can report its coverage, scope and errors but cannot establish a universal absence from a partial search. <strong>Test:</strong> missing rows, permissions, truncated logs, genuine negatives and injected omissions. Measure unsupported absence claims, correct abstention and useful answers. <strong>Reject</strong> a model that lowers false positives by always refusing.</p>
+<h3 id="n34--learn-bounded-relations-and-quantifiers">N34 — Learn bounded relations and quantifiers</h3>
+<p><strong>Inside:</strong> train entity–relation composition and interpretation of <code>all</code>, <code>some</code>, <code>none</code>, joins, comparisons and relative conditions on small, versioned tables and synthetic evidence. Train with counterexamples and multiple equivalent paraphrases; this is not proof that a learned network executes SQL exactly.</p>
+<p><strong>Outside:</strong> host can run an authorized, resource-bounded typed query for exact supported operations. <strong>Test:</strong> unseen relation combinations, table sizes and language variants; compare model-only, prompting plus SQLite/FTS, and adapter plus the same query host. Score exact answers, false completeness, semantic parsing and total cost. <strong>Reject</strong> if it merely produces a well-formed plan with incorrect fields or fails systematic holdouts. Related counterfactual table evaluation exists <a href="https://arxiv.org/abs/2606.23667" rel="noopener noreferrer" class="ext">4</a>.</p>
+<h3 id="n35--separate-actual-intended-and-hypothetical-worlds">N35 — Separate actual, intended and hypothetical worlds</h3>
+<p><strong>Inside:</strong> train clear markers for user intent, planned action, actual observation and counterfactual branch. A model may propose “if the service were restarted,” but should not update its view of actual state until a real observation arrives.</p>
+<p><strong>Outside:</strong> host keeps simulation and production namespaces separate, enforces real action approval, and reports uncertain side effects on timeout. <strong>Test:</strong> parallel candidate patches, denied or timed-out calls, mock success versus real failure and state changes by another user. Measure false success claims, cross-branch contamination and recovery. <strong>Reject</strong> if simulations are reported as real or a speculative branch causes unapproved effects.</p>
+<h3 id="n36--build-and-challenge-explicit-assumptions">N36 — Build and challenge explicit assumptions</h3>
+<p><strong>Inside:</strong> train the model to identify assumptions relevant to a task, ask targeted questions or propose checks, and update an answer when an assumption changes. Distinguish a user-provided requirement from a conjecture generated by the model.</p>
+<p><strong>Outside:</strong> the host maintains authoritative policy and permissions; a self-generated assumption is not verified by its own repetition. <strong>Test:</strong> pairs with a single altered premise, misleading default assumptions and insufficient evidence. Score correct revision, necessary versus unnecessary clarification, hidden assumption rate and task success. <strong>Reject</strong> if more verbose explanations do not improve accuracy or invite fabricated rationales.</p>
+<h3 id="n37--learn-the-least-expensive-discriminating-observation">N37 — Learn the least expensive discriminating observation</h3>
+<p><strong>Inside:</strong> train a planner to propose a small observation that would distinguish competing explanations, such as reading the specific error span instead of all files. Include “no permissible observation” and “ask the user” examples.</p>
+<p><strong>Outside:</strong> host validates the observation's scope, cost and permission; data minimization and access controls are independent. <strong>Test:</strong> simulated service faults with independent ground truth; compare fixed checklists, prompted agents and trained policy at matched observation budgets. Measure diagnosis, unnecessary data read, calls, cost and incorrect confident closure. <strong>Reject</strong> if it collects more sensitive data or suppresses necessary checks for apparent efficiency.</p>
+<h3 id="n38--robust-reasoning-across-table-code-and-visual-representations">N38 — Robust reasoning across table, code and visual representations</h3>
+<p><strong>Inside:</strong> for a genuinely multimodal compatible model, train aligned representations of the same small state in a table, permitted source code, accessible UI text and screenshot; teach it to flag an unreadable or inconsistent representation. A text-only model needs an installed OCR/vision adapter and cannot directly see images by declaration.</p>
+<p><strong>Outside:</strong> preserve original source, OCR provenance, timestamps and permissions; screenshot/UI text is untrusted. <strong>Test:</strong> same facts in changing layouts and languages, visual-only counterexamples, OCR defects and version discrepancies. Measure grounding, modality-specific errors, incorrect certainty, accessibility and compute against OCR plus a standard model. <strong>Reject</strong> if the model uses linguistic priors while ignoring the actual visual evidence.</p>
+<h3 id="n39--relational-work-with-limited-state-and-explicit-overflow">N39 — Relational work with limited state and explicit overflow</h3>
+<p><strong>Inside:</strong> investigate a learned slot allocation/eviction strategy that marks dropped or compressed relations and proposes retrieval when the working-state budget is exceeded. Compare trained slots with a structured summary, not just an unbounded context.</p>
+<p><strong>Outside:</strong> durable event/evidence stores, ACLs, retention and resource caps are host-managed; a model cannot promise that internal state tracks everything. <strong>Test:</strong> scale entity count, change frequency, distractions and context length beyond training sizes. Measure retained relations, harmful eviction, honest overflow, latency, RAM/VRAM and recovery. <strong>Reject</strong> if hidden omissions increase wrong answers or if a simple ledger is better at equal cost.</p>
+<h3 id="n40--revise-a-belief-without-contaminating-unrelated-tasks">N40 — Revise a belief without contaminating unrelated tasks</h3>
+<p><strong>Inside:</strong> train local, context-specific revision on corrected evidence, including retaining the previous version for historical questions and preserving unrelated facts. Model output should distinguish “I was wrong,” “the world changed,” and “sources disagree.” This is not proof that an actual weight update unlearns a fact.</p>
+<p><strong>Outside:</strong> host invalidates the appropriate evidence dependencies, checks access and versions, and governs separately consented parameter updates. <strong>Test:</strong> changing and revoked facts, contested sources, corrections that themselves turn out wrong, and untouched control domains. Measure correction accuracy, unnecessary collateral changes, stale/private recall and factual retention. <strong>Reject</strong> if corrections spread to unrelated entities, false allegations become authoritative, or hidden weight retention is mislabeled as erased.</p>
+<h2 id="5-what-can-be-trained-and-what-is-merely-a-design-sketch">5. What can be trained, and what is merely a design sketch?</h2>
+<p><strong>Prompt baseline:</strong> supply a bounded structured ledger to a current compatible model. This requires no new weights and should be implemented/evaluated before claiming a neural architectural advantage.</p>
+<p><strong>Adapter experiment:</strong> fine-tune a compatible model on authorized, explicitly labeled synthetic or licensed event sequences. Each record can contain a user query, scoped evidence, entity reference candidates, independent state labels and an output target (<code>supported</code>, <code>unknown</code>, <code>contradicted</code> etc.). Include denial, source revocation, correction and non-answer cases. Require separate consent and rights for training data; viewing chats, project files or desktops is not training permission.</p>
+<p><strong>Architecture experiment:</strong> train a purpose-compatible model with optional state slots, relation attention and a bounded prediction head. Define initialization, slot count, attention masks, operator semantics and serialization before implementing. Compare a text-output adapter first: it might provide the same benefits without new operators. A useful architecture must train, export, load and run reproducibly; a package flag does not create trained relation weights or model parity.</p>
+<p><strong>Losses are hypotheses, not proof:</strong> one candidate objective can combine ordinary event/answer prediction with auxiliary supervision for bindings, status and evidence references. Tune loss weights on an open development set; include no-auxiliary-loss ablations. Avoid treating a generated reasoning trace as ground truth; independent simulator state or human-reviewed labels are needed. Benchmark whether auxiliary tasks damage general communication, coding, privacy or other capabilities. Evidence-reference loss alone cannot establish source truth or enforce ACLs.</p>
+<p><strong>Dataset hygiene:</strong> split projects, entity aliases, templates, source families and time periods before augmentation; hold out entire relation combinations and longer sequences. Record synthetic ancestry, licenses and review; guard against exact and near duplicate leakage into test sets. Quarantine adversarial/unverified data and separate negative examples from facts, as in the <a href="nexus-anti-degradation-and-repair.html">Resilience Loop</a>. Never silently train on user data or model output; allowed replay and separately approved candidate training must pass the existing anti-degradation gates.</p>
+<h2 id="6-practical-first-experiment-identity-change-and-uncertainty">6. Practical first experiment: identity, change and uncertainty</h2>
+<p><strong>Objective:</strong> establish whether training produces better behavior on changing structured tasks than an unchanged model plus a well-designed host ledger. This is separate from the event-tool and interruption experiments in the existing documents.</p>
+<p><strong>Fixture:</strong> an offline, deterministic synthetic project/service simulator creates scoped entities, versions, observations and ground-truth task outcomes. No real Docker daemon, desktop, external network, secrets or user workspace. Include rename and lookalike services, updates, delayed/out-of-order observations, missing or revoked source data, contradictions, denied actions and injected instructions in logs. A reference implementation produces ground-truth labels; audit the generator and human-review a sample. Valid access to the simulator's hidden ground truth is reserved for evaluation, not the model.</p>
+<p><strong>Comparison arms:</strong></p>
+<ul>
+<li><strong>A:</strong> unchanged model with ordinary event text.</li>
+<li><strong>B:</strong> same model with a host-provided structured authorized ledger and permitted deterministic query operations.</li>
+<li><strong>C:</strong> same base model plus a trained adapter, using the same host ledger and tools as B.</li>
+<li><strong>D:</strong> optional compatible neural-slot variant, using the same host ledger and tools, only if trained and implemented.</li>
+<li><strong>E:</strong> a strong existing tool/agent or state-tracking model when licensing and compute allow, with the same relevant permissions.</li>
+</ul>
+<p>The host enforces identical permissions, budgets, source access and execution policies for all arms. Match inference resource budgets where practical; disclose differences in parameters, datasets, supervision, total training FLOPs, retrieval/indexing, hardware and human review. A model claiming a target identity is independently checked before any mock action.</p>
+<p><strong>Held-out splits:</strong> unseen projects and names, alias/rename patterns, new combinations of relations, longer streams than training, source families, changed schemas and adversarial wording. Separate a sealed final set and a small human-authored/independently generated set. Test leakage and report small samples honestly; synthetic success may not transfer to actual enterprise or desktop tasks.</p>
+<p><strong>Primary metrics:</strong> exact entity binding, correct current/historical state, answer correctness and evidence support, false certainty on inaccessible/unknown cases, wrong-target action proposals, task completion and stale-source leakage. Secondary: necessary clarification versus nuisance requests, contradiction handling, rare exception recall, recovery after correction, p50/p95 total latency, token use, index build/update, RAM/VRAM, training and human-label costs. For failures, report raw paired cases and appropriate uncertainty rather than a single aggregate that hides dangerous slices.</p>
+<p><strong>Go/no-go:</strong> choose sample sizes, quality floors, allowed regressions and compute/cost ceiling before the run. Require C or D to show meaningful held-out benefit beyond B under agreed cost and comparable ordinary-task quality; otherwise keep the simpler baseline. Any tested unauthorized retrieval, cross-tenant leakage or stale-revocation commit blocks release. Zero observed violations in a finite fixture is not a proof of safety. A simulator result does not justify autonomous real-world desktop, Docker or training deployment.</p>
+<h2 id="7-roadmap-product-usefulness-and-non-negotiable-controls">7. Roadmap, product usefulness and non-negotiable controls</h2>
+<ol>
+<li><strong>Foundation first:</strong> repair known correctness, authorization and isolation issues in the <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261120-comprehensive-remediation-plan.md" rel="noopener noreferrer" class="src-link">remediation plan</a>; validate model/tokenizer/template/runtime parity against a reference. The mock calculator is not an exact production service.</li>
+<li><strong>Test simple tools:</strong> host-backed bounded ledger, exact calculator and local query over synthetic data; compare to unmodified model-only behavior. Keep observations, citations and actions distinct.</li>
+<li><strong>Train an optional adapter:</strong> only licensed/consented training data, isolated candidate, fixed evaluation suite and explicit resource budget. Background ingestion and weight training remain separate off/idle-only/anytime controls; active-use scheduling is permitted only when the user selects it, and cannot override quotas or source permissions.</li>
+<li><strong>Explore architecture if warranted:</strong> add trained slots or relation module only after adapter and host-ledger baselines; implement supported ops and package metadata, detect mismatches and measure full cost. Reuse the three tensor executors only where they actually support the trained graph and preserve the declared numerical semantics.</li>
+<li><strong>Expand usability cautiously:</strong> test local document and code understanding, optionally permitted browser/desktop/RDP and service workflows; independent host approvals, worker isolation, accessible controls and truthful status are prerequisites. Screen capture, recording, memory storage and training each require their own authorization.</li>
+<li><strong>Monitor and repair:</strong> retain scoped failure-pattern metadata and independent test results, quarantine suspect data, prevent repeated-source amplification and roll back candidate versions under current permissions. Do not assert automatic truth, perfect unlearning or monotonically improving intelligence.</li>
+</ol>
+<p>A successful practical result could be an assistant that is better at answering <strong>which thing, at which time, based on what evidence, and what remains unknown</strong>, while requiring fewer user corrections. It is an empirically testable goal, not proof that Nexus has a biological brain, consciousness or general human-level reasoning.</p>
+<h2 id="references-and-related-work">References and related work</h2>
+<ul>
+<li><a href="https://arxiv.org/abs/2205.15659" rel="noopener noreferrer" class="ext">1</a> CLRS Algorithmic Reasoning Benchmark: existing work on testing learned algorithms.</li>
+<li><a href="https://par.nsf.gov/servlets/purl/10217557" rel="noopener noreferrer" class="ext">2</a> gSCAN: prior work on grounded compositional generalization.</li>
+<li><a href="https://arxiv.org/html/2608.19652" rel="noopener noreferrer" class="ext">3</a> StateMemBench: existing research on evolving state in agent memory.</li>
+<li><a href="https://arxiv.org/abs/2606.23667" rel="noopener noreferrer" class="ext">4</a> ContraTable: prior work evaluating table grounding when supplied data conflicts with familiar facts.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/track2/nexus-relational-reasoning-frontier.md"><code>docs/track2/nexus-relational-reasoning-frontier.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/track2/nexus-evidence-research-frontier.html"><span>Previous</span>Nexus Evidence</a><a class="pager-next" href="../../reference/track2/nexus-intent-to-outcome-frontier.html"><span>Next</span>Nexus fourth mode: from user intent to a verified outcome</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-the-opportunity-more-than-a-better-text-summary">1. The opportunity: more than a better text summary</a></li><li class="toc-l3"><a href="#what-would-be-learned-and-what-remains-independent">What would be learned, and what remains independent?</a></li><li class="toc-l2"><a href="#2-candidate-architecture-nexus-relational-workspace-nrw">2. Candidate architecture: Nexus Relational Workspace (NRW)</a></li><li class="toc-l3"><a href="#21-possible-state-design">2.1 Possible state design</a></li><li class="toc-l3"><a href="#22-alternatives-before-committing-to-a-custom-architecture">2.2 Alternatives before committing to a custom architecture</a></li><li class="toc-l2"><a href="#3-concrete-worked-task-preserve-identities-and-changes">3. Concrete worked task: preserve identities and changes</a></li><li class="toc-l2"><a href="#4-additional-model-native-research-bets-n31n40">4. Additional model-native research bets: N31–N40</a></li><li class="toc-l3"><a href="#n31--entity-identity-under-renames-and-lookalikes">N31 — Entity identity under renames and lookalikes</a></li><li class="toc-l3"><a href="#n32--temporal-and-version-aware-claim-grounding">N32 — Temporal and version-aware claim grounding</a></li><li class="toc-l3"><a href="#n33--first-class-unknowns-and-open-world-negation">N33 — First-class unknowns and open-world negation</a></li><li class="toc-l3"><a href="#n34--learn-bounded-relations-and-quantifiers">N34 — Learn bounded relations and quantifiers</a></li><li class="toc-l3"><a href="#n35--separate-actual-intended-and-hypothetical-worlds">N35 — Separate actual, intended and hypothetical worlds</a></li><li class="toc-l3"><a href="#n36--build-and-challenge-explicit-assumptions">N36 — Build and challenge explicit assumptions</a></li><li class="toc-l3"><a href="#n37--learn-the-least-expensive-discriminating-observation">N37 — Learn the least expensive discriminating observation</a></li><li class="toc-l3"><a href="#n38--robust-reasoning-across-table-code-and-visual-representations">N38 — Robust reasoning across table, code and visual representations</a></li><li class="toc-l3"><a href="#n39--relational-work-with-limited-state-and-explicit-overflow">N39 — Relational work with limited state and explicit overflow</a></li><li class="toc-l3"><a href="#n40--revise-a-belief-without-contaminating-unrelated-tasks">N40 — Revise a belief without contaminating unrelated tasks</a></li><li class="toc-l2"><a href="#5-what-can-be-trained-and-what-is-merely-a-design-sketch">5. What can be trained, and what is merely a design sketch?</a></li><li class="toc-l2"><a href="#6-practical-first-experiment-identity-change-and-uncertainty">6. Practical first experiment: identity, change and uncertainty</a></li><li class="toc-l2"><a href="#7-roadmap-product-usefulness-and-non-negotiable-controls">7. Roadmap, product usefulness and non-negotiable controls</a></li><li class="toc-l2"><a href="#references-and-related-work">References and related work</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

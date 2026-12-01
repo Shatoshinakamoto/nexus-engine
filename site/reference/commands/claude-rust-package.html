@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>claude-rust/scripts/package.mjs - make the Tauri variant's installers · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="claude-rust/scripts/package.mjs - make the Tauri variant&#39;s installers">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<details class="side-group" open><summary>Commands <span class="count">48</span></summary><ul><li><a href="../../reference/commands/index.html">Commands: overview</a></li><li><a href="../../reference/commands/advisory-scan.html">advisory-scan.py — lockfile advisory, KEV and secret scan</a></li><li><a href="../../reference/commands/build-gateway-bundle.html">build-gateway-bundle - bundle the MCP gateway for the desktop apps</a></li><li><a href="../../reference/commands/claude-rust.html">claude-rust - build, test and start NEXUS Desktop (Rust and Tau…</a></li><li><a href="../../reference/commands/fido-signing-key.html">claude-rust/scripts/fido-signing-key.py</a></li><li><a href="../../reference/commands/claude-rust-package.html" aria-current="page">claude-rust/scripts/package.mjs - make the Tauri variant's inst…</a></li><li><a href="../../reference/commands/claude-ui.html">claude-ui - build and test the shared NEXUS Desktop interface</a></li><li><a href="../../reference/commands/p2p-runtime-parity-gate.html">Command Reference</a></li><li><a href="../../reference/commands/benchmark-http.html">Command reference: local HTTP inference measurements</a></li><li><a href="../../reference/commands/benchmark-native.html">Command reference: native CPU measurements</a></li><li><a href="../../reference/commands/baseline-runner.html">Command Reference: nexus-benchmark (baseline-runner)</a></li><li><a href="../../reference/commands/nexus-cli.html">Command Reference: nexus-cli</a></li><li><a href="../../reference/commands/nexus-ir.html">Command Reference: nexus-ir</a></li><li><a href="../../reference/commands/nexus-proxy.html">Command Reference: nexus-proxy</a></li><li><a href="../../reference/commands/nexus-ternary.html">Command Reference: nexus-ternary</a></li><li><a href="../../reference/commands/conformance-suite.html">conformance-suite.py</a></li><li><a href="../../reference/commands/external-signing.html">external-signing.mjs - check installers signed by SignPath</a></li><li><a href="../../reference/commands/nexus-ollama-big-model.html">nexus-ollama slice-plan, slice-run, slice-fuse and --root</a></li><li><a href="../../reference/commands/grow.html">nexus-runtime grow and nexus-runtime grow-scan</a></li><li><a href="../../reference/commands/growth-limits.html">nexus-runtime growth-limits</a></li><li><a href="../../reference/commands/nxn.html">nexus-runtime nxn</a></li><li><a href="../../reference/commands/passive.html">nexus-runtime passive: passive (background) training</a></li><li><a href="../../reference/commands/retrieval-defaults.html">nexus-runtime retrieval-defaults</a></li><li><a href="../../reference/commands/retrieval-settings.html">nexus-runtime retrieval-settings</a></li><li><a href="../../reference/commands/swarm.html">nexus-runtime swarm</a></li><li><a href="../../reference/commands/sweep.html">nexus-runtime sweep</a></li><li><a href="../../reference/commands/train-lora.html">nexus-runtime train-lora and run --adapter</a></li><li><a href="../../reference/commands/update.html">nexus-runtime update</a></li><li><a href="../../reference/commands/desktop-scripts.html">Root desktop commands - npm run desktop:test, make desktop and …</a></li><li><a href="../../reference/commands/build-all.html">scripts/build-all.py - build every binary and the desktop insta…</a></li><li><a href="../../reference/commands/desktop-sbom.html">scripts/desktop-sbom.mjs - SBOM for a NEXUS Desktop installer</a></li><li><a href="../../reference/commands/docs-tests.html">scripts/docs-tests.py - run the documentation tests directly</a></li><li><a href="../../reference/commands/gen-container-token.html">scripts/gen-container-token.sh</a></li><li><a href="../../reference/commands/history-test.html">scripts/historytest.py - record and check test runs in HistoryT…</a></li><li><a href="../../reference/commands/fetch-models.html">scripts/real/fetchmodels.py</a></li><li><a href="../../reference/commands/fetch-wikitext-eval.html">scripts/real/fetchwikitexteval.py</a></li><li><a href="../../reference/commands/script-sweep.html">scripts/script-sweep.py - run every offline-safe script and che…</a></li><li><a href="../../reference/commands/unx-fetch-headers.html">scripts/unx-fetch-headers.py - header-only fixtures for the str…</a></li><li><a href="../../reference/commands/unx-plan-check.html">scripts/unx-plan-check.py - consistency check for the unified .…</a></li><li><a href="../../reference/commands/unx-qa02-evaluate.html">scripts/unx-qa02-evaluate.py - tagger accuracy report over the …</a></li><li><a href="../../reference/commands/verify-registry-attestations.html">scripts/verify-registry-attestations.py - cryptographic attesta…</a></li><li><a href="../../reference/commands/win-real-run.html">scripts/win/: Windows real-run test commands</a></li><li><a href="../../reference/commands/real-run-production-tests.html">tests/real/production/.py - real-run checks for production, med…</a></li><li><a href="../../reference/commands/verify-api15-decision.html">verify-api15-decision.py</a></li><li><a href="../../reference/commands/verify-con08-matrix.html">verify-con08-matrix.py</a></li><li><a href="../../reference/commands/verify-dsk08-requirements.html">verify-dsk08-requirements</a></li><li><a href="../../reference/commands/verify-qa01-corpus.html">verify-qa01-corpus.py</a></li><li><a href="../../reference/commands/voice-clone-worker.html">Voice-cloning worker scripts (scripts/workers/voiceclone/)</a></li></ul></details>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/commands/index.html">Commands</a><span class="sep">/</span><span>claude-rust/scripts/package.mjs - make the Tauri variant's installers</span></p>
+<article class="content prose">
+<h1 id="claude-rustscriptspackagemjs---make-the-tauri-variants-installers"><code>claude-rust/scripts/package.mjs</code> - make the Tauri variant's installers</h1>
+<p><strong>Purpose.</strong> Builds the installers of NEXUS Desktop, Tauri variant (plan PR 5, row P52 and section 10.1): it builds
+the shared interface, bundles the MCP gateway, optionally adds the two service programs, and runs the pinned Tauri
+CLI with a generated configuration that turns bundling on. It copies the installers, a CycloneDX SBOM,
+<code>package-manifest.json</code> and <code>SHA256SUMS</code> to the output folder. Nothing is signed unless <code>--sign</code> is given (step N4),
+and the app has no in-app updater unless <code>--update-pubkey</code> and <code>--update-endpoint</code> are given (plan section 10.4). Feature page:
+<a href="../features/claude-desktop.html"><code>docs/features/claude-desktop.md</code></a>.</p>
+<p><strong>Synopsis.</strong></p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">npm ci --ignore-scripts                                     # once, repository root (gateway bundle)
+npm --prefix claude-ui ci --ignore-scripts                  # once
+npm --prefix claude-rust ci --ignore-scripts                # once (Tauri CLI 2.12.4)
+cargo build --release --locked -p nexus-proxy -p nexus-runtime   # only for --services
+node claude-rust/scripts/package.mjs --out &lt;new folder&gt; [--bundles &lt;list&gt;] [--services &lt;folder&gt;] [--sign]
+    [--update-pubkey &lt;file&gt; --update-endpoint &lt;https url&gt;...] [--allow-dirty]</code></pre></div>
+<p><code>npm --prefix claude-rust run package -- --out …</code> runs the same thing.</p>
+<p><strong>Privileges.</strong> An ordinary user (CWE-250). It writes only the output folder and its own staging folder
+<code>claude-rust/target/package/</code>. Linux needs the WebKitGTK build packages (see
+<a href="claude-rust.html"><code>docs/commands/claude-rust.md</code></a>) and <code>rpm</code> for rpm bundles.</p>
+<h2 id="options">Options</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed values</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--out &lt;folder&gt;</code></td>
+<td>path</td>
+<td>none (required)</td>
+<td>a folder that does not exist yet, or an empty one</td>
+<td>Where the results go. Nothing in it is overwritten or deleted (CWE-73).</td>
+</tr>
+<tr>
+<td><code>--bundles &lt;list&gt;</code></td>
+<td>comma-separated</td>
+<td>Linux <code>deb,rpm</code>; Windows <code>nsis</code>; macOS <code>app</code></td>
+<td>Linux <code>deb</code>, <code>rpm</code>, <code>appimage</code>; Windows <code>nsis</code>, <code>msi</code>; macOS <code>app</code>, <code>dmg</code></td>
+<td>Installer types. Anything else stops the script before work starts.</td>
+</tr>
+<tr>
+<td><code>--services &lt;folder&gt;</code></td>
+<td>path</td>
+<td>none</td>
+<td>a folder holding <code>nexus-proxy</code>, <code>nexus-runtime</code> and <code>nexus-s2-converter</code> (<code>.exe</code> on Windows; the converter is built by <code>-p nexus-runtime</code>)</td>
+<td>Bundles the service programs as resources (<code>bin/</code>). <code>nexus-s2-converter</code> is the S2 sandbox's PyTorch converter, which the runtime pins from its own folder (mock audit MA-10). Each must be a regular file, not a link, and answer <code>--version</code> with its own name (CWE-59, CWE-345). Without it the first-run wizard looks for the programs.</td>
+</tr>
+<tr>
+<td><code>--sign</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Windows, macOS</td>
+<td>Signs the app, the bundled gateway and service programs, and the installers, then checks every signature with the system's verifier (Windows <code>Get-AuthenticodeSignature</code>: Valid, timestamped, the expected certificate; macOS <code>codesign --verify --deep --strict</code> and Gatekeeper <code>spctl</code>). The manifest then says <code>&quot;signed&quot;: true</code> and lists each signature. Settings come only from the environment (<a href="#signing-settings">below</a>). Refused on Linux (Tauri does not sign deb or rpm), together with <code>--allow-dirty</code>, and when a setting is missing, partial or malformed. Without <code>--sign</code>, any signing variable that is set stops the script, so nothing is signed by accident.</td>
+</tr>
+<tr>
+<td><code>--update-pubkey &lt;file&gt;</code></td>
+<td>path</td>
+<td>none</td>
+<td>the <code>.pub</code> file <code>tauri signer generate</code> wrote: a regular file (not a link) of at most 4 KB holding a minisign Ed25519 public key</td>
+<td>Gives the app an in-app updater: the key is embedded as <code>plugins.updater.pubkey</code>, the update packages are signed (<code>bundle.createUpdaterArtifacts</code>), and their <code>.sig</code> files are copied next to the installers. Needs <code>--update-endpoint</code> and <code>TAURI_SIGNING_PRIVATE_KEY</code> (<a href="#update-signing-settings">below</a>). Refused with <code>--allow-dirty</code>.</td>
+</tr>
+<tr>
+<td><code>--update-endpoint &lt;url&gt;</code></td>
+<td>URL, repeatable</td>
+<td>none</td>
+<td><code>https://</code> without user name or password, at most 2,048 characters; Tauri's <code>{{target}}</code>, <code>{{arch}}</code> and <code>{{current_version}}</code> may appear</td>
+<td>The feed (<code>latest.json</code>) the app asks when the person presses Check now. Embedded with <code>requireSignedVersion: true</code>; the plugin's &quot;dangerous&quot; switches are never set, and the app refuses a config that sets them (CWE-319, CWE-757). Needs <code>--update-pubkey</code>.</td>
+</tr>
+<tr>
+<td><code>--allow-dirty</code></td>
+<td>flag</td>
+<td>off</td>
+<td></td>
+<td><strong>INSECURE — DEV ONLY.</strong> Packages a tree with uncommitted changes; the manifest then says <code>&quot;clean&quot;: false</code>. Never publish such an installer (SLSA provenance).</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="environment-variables">Environment variables</h2>
+<p>Refused (the script stops): <code>TAURI_CONFIG</code> (would merge extra JSON into the configuration and could turn the CSP,
+the capability list or the asset protocol back on; NIST CM-5, CWE-15) and <code>ESBUILD_BINARY_PATH</code> (would replace the
+locked esbuild compiler). Everything else is passed to the Tauri CLI as usual.</p>
+<h2 id="signing-settings">Signing settings</h2>
+<p>Read from the environment only, never from arguments, so they do not land in shell history or build logs (NIST
+SP 800-53 IA-5, CWE-214). The private keys never pass through the script: they stay on the hardware token, in the
+Windows certificate store, in Azure or in the macOS keychain. Code in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/scripts/signing.mjs" rel="noopener noreferrer" class="src-link"><code>scripts/signing.mjs</code></a>;
+tests <code>npm --prefix claude-rust test</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>System</th>
+<th>Required</th>
+<th>Allowed values</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEXUS_SIGNTOOL</code></td>
+<td>Windows</td>
+<td>yes</td>
+<td>absolute path of a regular file (not a link)</td>
+<td><code>signtool.exe</code> from the Windows SDK, for example <code>C:\Program Files (x86)\Windows Kits\10\bin\&lt;version&gt;\x64\signtool.exe</code>. No search through PATH (CWE-426).</td>
+</tr>
+<tr>
+<td><code>NEXUS_SIGN_TIMESTAMP_URL</code></td>
+<td>Windows</td>
+<td>yes (optional with <code>NEXUS_SIGN_SELF_SIGNED=1</code>)</td>
+<td><code>https://</code> URL without user name or password</td>
+<td>The certificate authority's RFC 3161 timestamp service, so signatures stay valid after the certificate expires.</td>
+</tr>
+<tr>
+<td><code>NEXUS_SIGN_CERT_SHA1</code></td>
+<td>Windows</td>
+<td>one of the two methods</td>
+<td>40 hexadecimal characters</td>
+<td>Thumbprint of a certificate in the Windows store, for example on a USB token (signtool <code>/sha1</code>). It only names the certificate; the signatures use SHA-256.</td>
+</tr>
+<tr>
+<td><code>NEXUS_SIGN_SELF_SIGNED</code></td>
+<td>Windows</td>
+<td>no</td>
+<td><code>1</code> or unset</td>
+<td>Your own self-signed certificate, named by <code>NEXUS_SIGN_CERT_SHA1</code> (owner's choice of 2026-11-24). The check after the build then accepts the &quot;root not trusted&quot; status of that one self-issued certificate instead of <code>Valid</code>; <code>HashMismatch</code>, <code>NotSigned</code> or another signer still fail. The manifest says <code>&quot;selfSigned&quot;: true</code>. Windows shows the installers as from an <strong>unknown publisher</strong>, and SmartScreen warns on other computers. <strong>Security:</strong> proves the files are unchanged since you signed them, not who you are to anyone else.</td>
+</tr>
+<tr>
+<td><code>NEXUS_SIGN_DLIB</code>, <code>NEXUS_SIGN_DMDF</code></td>
+<td>Windows</td>
+<td>the other method, both together</td>
+<td>absolute paths of regular files</td>
+<td>Azure Trusted Signing: <code>Azure.CodeSigning.Dlib.dll</code> and its metadata JSON (endpoint, account name, certificate profile). Sign-in comes from the session's Azure identity (<code>az login</code> or a workload identity).</td>
+</tr>
+<tr>
+<td><code>APPLE_SIGNING_IDENTITY</code></td>
+<td>macOS</td>
+<td>yes</td>
+<td><code>Developer ID Application: …</code></td>
+<td>The keychain identity. Ad hoc (<code>-</code>) and development identities are refused.</td>
+</tr>
+<tr>
+<td><code>APPLE_API_ISSUER</code>, <code>APPLE_API_KEY</code>, <code>APPLE_API_KEY_PATH</code></td>
+<td>macOS</td>
+<td>these three, or the next three</td>
+<td><code>APPLE_API_KEY_PATH</code> an absolute regular file</td>
+<td>App Store Connect API key for notarisation (read by the Tauri CLI).</td>
+</tr>
+<tr>
+<td><code>APPLE_ID</code>, <code>APPLE_PASSWORD</code>, <code>APPLE_TEAM_ID</code></td>
+<td>macOS</td>
+<td>instead of the API key</td>
+<td>an app-specific password</td>
+<td>Notarisation with an Apple ID.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="signing-with-your-own-self-signed-certificate-windows">Signing with your own self-signed certificate (Windows)</h3>
+<ol>
+<li>Make the certificate once, in your own store only. The key is made on this computer and cannot be exported:<div class="code" data-lang="powershell" data-title="powershell"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-variable">$c</span> = <span class="hljs-built_in">New-SelfSignedCertificate</span> <span class="hljs-literal">-Type</span> CodeSigningCert <span class="hljs-literal">-Subject</span> <span class="hljs-string">&quot;CN=NEXUS Desktop (self-signed)&quot;</span> `
+  <span class="hljs-literal">-KeyAlgorithm</span> RSA <span class="hljs-literal">-KeyLength</span> <span class="hljs-number">3072</span> <span class="hljs-literal">-HashAlgorithm</span> SHA256 <span class="hljs-literal">-KeyExportPolicy</span> NonExportable `
+  <span class="hljs-literal">-NotAfter</span> (<span class="hljs-built_in">Get-Date</span>).AddYears(<span class="hljs-number">3</span>) <span class="hljs-literal">-CertStoreLocation</span> Cert:\CurrentUser\My
+<span class="hljs-variable">$c</span>.Thumbprint</code></pre></div>
+PowerShell also puts a public copy (no key) in <code>Cert:\CurrentUser\CA</code>; that copy does not make it trusted. Do not
+add it to <code>Root</code> or <code>TrustedPublisher</code> unless you want this one computer to show it as trusted.</li>
+<li>Sign while packaging (signtool comes with the Windows SDK):<div class="code" data-lang="powershell" data-title="powershell"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-variable">$env:NEXUS_SIGNTOOL</span> = <span class="hljs-string">&quot;C:\Program Files (x86)\Windows Kits\10\bin\10.0.26100.0\x64\signtool.exe&quot;</span>
+<span class="hljs-variable">$env:NEXUS_SIGN_CERT_SHA1</span> = <span class="hljs-string">&quot;&lt;thumbprint from step 1&gt;&quot;</span>
+<span class="hljs-variable">$env:NEXUS_SIGN_SELF_SIGNED</span> = <span class="hljs-string">&quot;1&quot;</span>
+<span class="hljs-comment"># optional: $env:NEXUS_SIGN_TIMESTAMP_URL = &quot;https://&lt;an RFC 3161 timestamp service&gt;&quot;</span>
+node claude<span class="hljs-literal">-rust</span>\scripts\package.mjs <span class="hljs-literal">--out</span> <span class="hljs-variable">$env:TEMP</span>\nexus<span class="hljs-literal">-signed</span> <span class="hljs-literal">--bundles</span> nsis,msi <span class="hljs-literal">--services</span> target\release <span class="hljs-literal">--sign</span></code></pre></div>
+</li>
+<li><code>Get-AuthenticodeSignature &lt;installer&gt;</code> shows <code>UnknownError</code> (&quot;terminated in a root certificate which is not
+trusted&quot;): expected for a self-signed certificate. A changed file shows <code>HashMismatch</code>.</li>
+<li>To retire the certificate: <code>Remove-Item Cert:\CurrentUser\My\&lt;thumbprint&gt;</code> and the same under <code>CA</code>.</li>
+</ol>
+<p>A FIDO2 security key (for example a Thetis FIDO key) cannot sign files: it only answers web sign-in challenges, and
+Windows cannot use it as a certificate store. A key with a PIV (smart card) part, such as a YubiKey 5, can hold the
+certificate instead; so can the computer's TPM (<code>-Provider &quot;Microsoft Platform Crypto Provider&quot;</code>, RSA 2048 or ECDSA
+P-256 there). For installers that other people's computers trust, use a certificate from a certificate authority
+or Azure Trusted Signing.</p>
+<h3 id="signing-by-signpath-in-ci-windows-msi">Signing by SignPath in CI (Windows MSI)</h3>
+<p>For public releases with a trusted certificate, the <code>windows-signpath</code> job of <code>.github/workflows/claude-desktop.yml</code>
+runs this script without <code>--sign</code> (<code>--bundles msi</code>) and has SignPath sign the result afterwards;
+<a href="external-signing.html"><code>external-signing.mjs</code></a> then checks the signed MSI and writes its manifest. Setup and limits:
+<a href="../features/signpath-signing.html"><code>features/signpath-signing.md</code></a>.</p>
+<h2 id="update-signing-settings">Update signing settings</h2>
+<p>Used only with <code>--update-pubkey</code> and <code>--update-endpoint</code> (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/scripts/update-signing.mjs" rel="noopener noreferrer" class="src-link"><code>scripts/update-signing.mjs</code></a>,
+tests <code>npm --prefix claude-rust test</code>). The script never reads, prints or records the private key; the Tauri CLI
+reads it from the environment. Without the two options, any of these that is set stops the script, so no update
+package is ever signed for an app that cannot check it.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Required</th>
+<th>Allowed values</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TAURI_SIGNING_PRIVATE_KEY</code></td>
+<td>yes (or <code>TAURI_SIGNING_PRIVATE_KEY_PATH</code>)</td>
+<td>the private key text, or the path of its file</td>
+<td>The minisign private key matching <code>--update-pubkey</code>. Keep it in a secrets manager or a protected CI environment, with an offline backup: losing it means a manual-install release with a new key (plan section 10.4).</td>
+</tr>
+<tr>
+<td><code>TAURI_SIGNING_PRIVATE_KEY_PATH</code></td>
+<td>instead of the above</td>
+<td>path of the key file</td>
+<td>Same, as a path.</td>
+</tr>
+<tr>
+<td><code>TAURI_SIGNING_PRIVATE_KEY_PASSWORD</code></td>
+<td>when the key has one</td>
+<td>text</td>
+<td>The key's password.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Make a key pair once, on a trusted machine, and never commit the private key:</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">node claude-rust/node_modules/@tauri-apps/cli/tauri.js signer generate -w ~/nexus-update-keys/nexus-desktop.key
+# writes nexus-desktop.key (private, keep secret) and nexus-desktop.key.pub (public, give to --update-pubkey)</code></pre></div>
+<p>The installed app accepts an update only when the package's signature matches the embedded key and the version in
+the signature's trusted comment matches the feed's version. Linux .deb and .rpm installs are not updated in place:
+the plugin would ask for the person's password, which this app refuses to do, so those copies update through the
+package manager. AppImage, NSIS, MSI and macOS copies update in place.</p>
+<p>Every Windows signature uses <code>signtool sign /fd sha256 /tr &lt;timestamp URL&gt; /td sha256</code> plus <code>/sha1 &lt;thumbprint&gt;</code> or
+<code>/dlib … /dmdf …</code>, run from an argument list (Tauri's <code>signCommand</code> object form, no shell). Tauri signs the app's
+program and the installers; the script signs <code>gateway/nexus-gateway(.exe)</code> and <code>bin/nexus-proxy</code>, <code>bin/nexus-runtime</code>
+itself before Tauri packs them. On macOS those three get the hardened runtime and a secure timestamp, and the
+gateway the single entitlement V8 needs (<a href="../files/claude-desktop-entitlements.html"><code>claude-desktop-entitlements</code></a>).</p>
+<h2 id="outputs">Outputs</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>nexus-desktop_&lt;version&gt;_&lt;arch&gt;.deb</code>, <code>nexus-desktop-&lt;version&gt;-1.&lt;arch&gt;.rpm</code>, <code>…setup.exe</code>, <code>….msi</code>, <code>….dmg</code></td>
+<td>The installers, renamed from Tauri's &quot;NEXUS Desktop…&quot; names (no spaces). The deb installs <code>/usr/bin/nexus-desktop</code> and the resources in <code>/usr/lib/NEXUS Desktop/</code>.</td>
+</tr>
+<tr>
+<td><code>gateway/nexus-gateway</code> (<code>.exe</code> on Windows), inside the installer</td>
+<td>The MCP gateway as one program with its own Node.js (plan section 11.2 step N1), made by <a href="#the-single-executable-gateway"><code>build-gateway-sea.mjs</code></a> from the Node.js running the script. A release build starts it instead of <code>node gateway.js</code> while <code>services.gateway.binary</code> is the default <code>node</code>, so the computer needs no Node.js. Its SHA-256 and Node.js version are in the manifest (<code>gatewayProgram</code>).</td>
+</tr>
+<tr>
+<td><code>nexus-desktop-&lt;version&gt;.cdx.json</code></td>
+<td>CycloneDX 1.6 SBOM of the shipped third-party code (<a href="desktop-sbom.html"><code>desktop-sbom</code></a>).</td>
+</tr>
+<tr>
+<td><code>package-manifest.json</code></td>
+<td>Commit, clean tree yes/no, tool versions, <code>&quot;signed&quot;</code> (true only after every signature was verified) with <code>signatures</code> (file, method, signer, thumbprint), each installer's size and SHA-256, every bundled resource's SHA-256, the service programs and the SBOM.</td>
+</tr>
+<tr>
+<td><code>&lt;installer&gt;.sig</code>, <code>&lt;app&gt;.tar.gz</code> and <code>.tar.gz.sig</code> (macOS)</td>
+<td>Only with <code>--update-pubkey</code>: the minisign signature of each update package (AppImage, NSIS, MSI, and also .deb and .rpm: the installer itself; macOS: the <code>.app</code> as <code>.tar.gz</code>). The Tauri CLI 2.12.4 writes the version into each signature's trusted comment (<code>version:&lt;v&gt;</code>), which <code>requireSignedVersion</code> needs. The .deb and .rpm signatures are written but the installed app does not use them (it refuses in-place installs of those). The manifest's <code>installers[].update</code> holds each package's name, SHA-256 and signature text for the feed, and <code>updater</code> the feed addresses and the SHA-256 of the public key.</td>
+</tr>
+<tr>
+<td><code>SHA256SUMS</code></td>
+<td><code>sha256sum -c</code> format for the installers, the update packages and signatures, the SBOM and the manifest.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Exit codes: 0 on success, 1 with a <code>package:</code> message on any failure.</p>
+<h2 id="the-single-executable-gateway">The single-executable gateway</h2>
+<p><code>node claude-rust/scripts/build-gateway-sea.mjs &lt;gateway folder&gt;</code> (the package script calls it) writes
+<code>nexus-gateway</code> beside <code>gateway.js</code>: Node.js makes the SEA blob (<code>--experimental-sea-config</code>, no code cache or
+snapshot) and postject 1.0.0-alpha.6 injects it into a copy of the running Node.js binary. It refuses a Node.js that
+is not an official nodejs.org release or older than 22.13, an existing output file and a linked <code>gateway.js</code>. On
+macOS it removes the copied signature first and signs ad hoc afterwards. The program reads <code>re2.wasm</code> from its own
+folder. It adds about 120 MB unpacked (the Node.js binary). A program entered in Settings › Services is still used as
+chosen, after the usual Node.js version check.</p>
+<h2 id="examples">Examples</h2>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"># Basic: Linux deb and rpm without service programs, from a clean checkout.
+node claude-rust/scripts/package.mjs --out /tmp/nexus-tauri
+
+# Common: with the service programs bundled.
+cargo build --release --locked -p nexus-proxy -p nexus-runtime
+node claude-rust/scripts/package.mjs --out /tmp/nexus-tauri --services target/release
+
+# Advanced: Windows NSIS and MSI, then check the sums.
+node claude-rust\scripts\package.mjs --out %TEMP%\nexus-tauri --bundles nsis,msi --services target\release
+cd /tmp/nexus-tauri &amp;&amp; sha256sum -c SHA256SUMS
+
+# Advanced: an AppImage with the in-app updater (key file from `tauri signer generate`; private key from a secret store).
+export TAURI_SIGNING_PRIVATE_KEY_PATH=/run/secrets/nexus-desktop.key TAURI_SIGNING_PRIVATE_KEY_PASSWORD=…
+node claude-rust/scripts/package.mjs --out /tmp/nexus-tauri --bundles appimage \
+  --update-pubkey keys/nexus-desktop.key.pub \
+  --update-endpoint 'https://updates.example.org/nexus-desktop/{{target}}/{{arch}}/{{current_version}}'</code></pre></div>
+<p>Check an installed deb in a real window:
+<code>xvfb-run -a node claude-rust/tests/e2e/tauri-smoke.mjs --app /usr/bin/nexus-desktop --resources &quot;/usr/lib/NEXUS Desktop&quot;</code>.</p>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>… is set, but --sign was not given</code></td>
+<td>Unset the signing variables for an unsigned build, or pass <code>--sign</code>.</td>
+</tr>
+<tr>
+<td><code>either NEXUS_SIGN_CERT_SHA1 … or NEXUS_SIGN_DLIB and NEXUS_SIGN_DMDF</code></td>
+<td>Choose one Windows method.</td>
+</tr>
+<tr>
+<td><code>not an intact self-signed one</code></td>
+<td>With <code>NEXUS_SIGN_SELF_SIGNED=1</code>: the file is not signed, was changed after signing (<code>HashMismatch</code>), or the certificate is not self-issued.</td>
+</tr>
+<tr>
+<td><code>the signature is NotSigned/HashMismatch/UnknownError, not Valid</code></td>
+<td>Check that the certificate chains to a trusted root on this computer and that the token is plugged in and unlocked; do not publish that folder.</td>
+</tr>
+<tr>
+<td><code>Gatekeeper refuses it</code></td>
+<td>Notarisation failed or the ticket is missing; read the notarytool log the Tauri CLI printed.</td>
+</tr>
+<tr>
+<td><code>the Tauri CLI is missing; run npm ci in claude-rust first</code></td>
+<td>Run <code>npm --prefix claude-rust ci --ignore-scripts</code> (the pinned Tauri CLI lives in <code>claude-rust/package-lock.json</code>, not in the root one). Seen in the Windows run of 2026-11-24.</td>
+</tr>
+<tr>
+<td><code>the working tree has uncommitted changes</code></td>
+<td>Commit first, or use <code>--allow-dirty</code> for a local test build only.</td>
+</tr>
+<tr>
+<td><code>… is set, but --update-pubkey and --update-endpoint were not given</code></td>
+<td>Unset <code>TAURI_SIGNING_PRIVATE_KEY*</code> for a build without an updater, or give both options.</td>
+</tr>
+<tr>
+<td><code>--update-pubkey does not hold a minisign Ed25519 public key</code></td>
+<td>Pass the <code>.pub</code> file, not the private key or a minisign key made another way.</td>
+</tr>
+<tr>
+<td><code>the updater is on, but Tauri signed no update package for these installer types</code></td>
+<td>The private key or its password was not accepted by the Tauri CLI, or the bundle type made no package; read the CLI output above the message.</td>
+</tr>
+<tr>
+<td><code>TAURI_CONFIG is set</code></td>
+<td>Unset it; the configuration comes from <code>src-tauri/tauri.conf.json</code> and this script only.</td>
+</tr>
+<tr>
+<td><code>&lt;name&gt; --version did not answer …</code></td>
+<td><code>--services</code> points at the wrong folder or an old build; rebuild the services.</td>
+</tr>
+<tr>
+<td><code>Cargo build fails on webkit2gtk-4.1</code></td>
+<td>Install the WebKitGTK development packages.</td>
+</tr>
+</tbody>
+</table></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/commands/claude-rust-package.md"><code>docs/commands/claude-rust-package.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/commands/fido-signing-key.html"><span>Previous</span>claude-rust/scripts/fido-signing-key.py</a><a class="pager-next" href="../../reference/commands/claude-ui.html"><span>Next</span>claude-ui - build and test the shared NEXUS Desktop interface</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#options">Options</a></li><li class="toc-l2"><a href="#environment-variables">Environment variables</a></li><li class="toc-l2"><a href="#signing-settings">Signing settings</a></li><li class="toc-l3"><a href="#signing-with-your-own-self-signed-certificate-windows">Signing with your own self-signed certificate (Windows)</a></li><li class="toc-l3"><a href="#signing-by-signpath-in-ci-windows-msi">Signing by SignPath in CI (Windows MSI)</a></li><li class="toc-l2"><a href="#update-signing-settings">Update signing settings</a></li><li class="toc-l2"><a href="#outputs">Outputs</a></li><li class="toc-l2"><a href="#the-single-executable-gateway">The single-executable gateway</a></li><li class="toc-l2"><a href="#examples">Examples</a></li><li class="toc-l2"><a href="#troubleshooting">Troubleshooting</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UNX-CON-13 — Compile a real text model into the native .nxm v2 segments · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="UNX-CON-13 — Compile a real text model into the native .nxm v2 segments">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script src="../../../assets/theme.js"></script>
+</head>
+<body data-root="../../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../../learn/index.html">Learn</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Examples</a><a href="../../../lab/index.html">Visual Lab</a><a href="../../../api/index.html">API</a><a href="../../../reference/index.html" aria-current="true">Reference</a><a href="../../../roadmap/index.html">Roadmap</a><a href="../../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../../reference/specs/index.html">Specifications (8)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">14</span></summary><ul><li><a href="../../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">12</span></summary><ul><li><a href="../../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../../reference/roadmap/universal-nxm/09-unx-con-13.html" aria-current="page">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>UNX-CON-13 — Compile a real text model into the native .nxm v2 segments</span></p>
+<article class="content prose">
+<h1 id="unx-con-13--compile-a-real-text-model-into-the-native-nxm-v2-segments">UNX-CON-13 — Compile a real text model into the native <code>.nxm</code> v2 segments</h1>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>ID</strong></td>
+<td>UNX-CON-13</td>
+</tr>
+<tr>
+<td><strong>Status</strong></td>
+<td><strong>Source done on 2026-11-26:</strong> the eight-segment writer landed as <code>crates/nexus-ollama/src/compile_nxm_v2.rs</code> (<code>compile_gguf_to_nxm_v2</code>, <code>compile_safetensors_to_nxm_v2</code>, SEG 2 dual storage with F16 companions, SEG 0 <code>NxMCompileReport</code> with <code>file_sha256</code>/<code>seg2_sha256</code>/<code>global_merkle_root</code>, atomic temp-write + on-disk SHA-256 verify + rename, 64 MiB cap). <code>tests/nxm_compile_integration.rs</code> proves the round trip with the fidelity report and the caps compliance. The runtime convert route additionally surfaces <code>fidelity_report</code> with the <code>UNX-QA-12</code> fidelity gate and the conversion lineage. The measured-load comparison on a running host stays open with <code>UNX-DET-13</code>.</td>
+</tr>
+<tr>
+<td><strong>Target file</strong></td>
+<td><code>docs/roadmap/universal-nxm/09_UNX-CON-13.md</code></td>
+</tr>
+<tr>
+<td><strong>Related</strong></td>
+<td>UNX-CON-01 (v2.1 composite layout), UNX-CON-03 (extension locator slots), UNX-SEC-01 (digital signatures), UNX-CON-10 (fidelity audit), P2-NATIVE-EXEC (native executor), P2-STREAMING (streaming load)</td>
+</tr>
+<tr>
+<td><strong>Documented cap</strong></td>
+<td>64 MiB <code>open_container</code> reader cap unchanged (do not bump in this PR)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="1-overview">1. Overview</h2>
+<p>Compiles a real text model (GGUF v2/v3 or HF <code>.safetensors</code>) into the <strong>native <code>.nxm</code> v2</strong> container's eight segments, so the bundled P2 native executor can run the model without any intermediate format. The output is a page-aligned <code>.nxm</code> file whose SEG 0 carries an honest fidelity report and a SHA-256 that a reader can verify against the on-disk digest. A dequantized F16 companion copy of every SEG 2 tensor is stored alongside the encoded native-quant payload, so HF-style readers can decode F16 immediately while the P2 native executor decodes the encoded form.</p>
+<blockquote>
+<p>Scope note (per project decision): this is the <strong>legacy eight-segment <code>.nxm</code> v2 writer</strong> — no v2.1 composite (no extension locator slots, no RFC 8785 JCS directory, no identity/location split, no signatures). Signatures/identity/location split are UNX-CON-01/UNX-CON-03/UNX-SEC-01 (phase P2).</p>
+</blockquote>
+<h2 id="2-how-it-works">2. How it works</h2>
+<p><strong>Architecture / data flow:</strong></p>
+<ol>
+<li><code>compile_gguf_to_nxm_v2(source, output, opts, max_bytes)</code> → the top-level entry point.</li>
+<li>The source is first compiled to a <strong>staged <code>.nexus</code> v1</strong> file by the shared encoder (<code>compile_gguf</code> in <code>compiler.rs</code>), which yields the <code>NexusManifest</code> plus the honest per-tensor fidelity metrics. The staged file is then re-read for SEG 2.</li>
+<li><strong>SEG 2 dual-storage</strong>: for each tensor the writer emits:
+<ul>
+<li>a name-keyed SafeTensors-NX record <code>&lt;u64 name_len&gt;&lt;name&gt;&lt;u64 dtype_len&gt;&lt;dtype&gt;&lt;u64 data_len&gt;&lt;data&gt;</code> where <code>dtype</code> is the native-quant dtype string (this is the payload the P2 executor decodes);</li>
+<li>a companion key <code>&lt;canon_name&gt;.f16</code> holding the dequantized F16 bytes (HF-style readers decode this today).</li>
+</ul>
+</li>
+<li>The container is assembled: a 4096-byte page-0 superblock directory (8 × 16-byte offset/length pairs) followed by the eight segments at page-aligned offsets, then SHA-256 over SEG 2 and over the full file.</li>
+<li>The file is written to a private temp path, SHA-256 verified against the in-memory digest, and atomically renamed to the final path (<code>UNX-SR-14</code>). A malformed or truncated file is never left on disk.</li>
+<li>The on-disk digest, SEG 2 digest, and a non-zero Merkle root over all 8 segments are embedded in SEG 0 (<code>NxMCompileReport</code> / <code>FidelityEntry</code>) for verification.</li>
+</ol>
+<p><strong>Mermaid:</strong></p>
+<figure class="diagram"><a class="only-dark" href="../../../diagrams/a43e8c3c10db4fff-dark.svg" title="Open the diagram at full size"><img src="../../../diagrams/a43e8c3c10db4fff-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../../diagrams/a43e8c3c10db4fff-light.svg" title="Open the diagram at full size"><img src="../../../diagrams/a43e8c3c10db4fff-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<p><strong>Key components</strong> (all in <code>crates/nexus-ollama</code>):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>compile_nxm_v2.rs</code></td>
+<td>The eight-segment writer + fidelity report (<code>compile_gguf_to_nxm_v2</code>, <code>build_seg2_slots</code>, <code>assemble_nxm_v2</code>, <code>parse_nxm_v2</code>, <code>assert_extension_is_nxm</code>, <code>reject_input_output_alias</code>).</td>
+</tr>
+<tr>
+<td><code>safetensors_nx.rs</code></td>
+<td><code>NxmV2Container</code> struct + <code>from_page_aligned_bytes</code> parser; all segment field accessors.</td>
+</tr>
+<tr>
+<td><code>universal.rs</code></td>
+<td><code>compute_nxm_segments_root</code>, <code>NxmV2Opened</code>, <code>wrap_nexus_v1_into_nxm_v2_streaming</code> (control-plane).</td>
+</tr>
+<tr>
+<td><code>compiler.rs</code></td>
+<td>Shared encoder, <code>NexusManifest</code>, honest per-layer fidelity (<code>LayerConversionMetrics</code>), <code>encode_tensor</code> (made <code>pub</code>).</td>
+</tr>
+<tr>
+<td><code>quant.rs</code></td>
+<td><code>f32_to_f16</code>, <code>f16_to_f32</code>, dequantize path for the F16 companion.</td>
+</tr>
+<tr>
+<td><code>error.rs</code></td>
+<td>Project <code>Error</code> type with <code>Format</code>, <code>Digest</code>, <code>Io</code> variants used below.</td>
+</tr>
+<tr>
+<td><code>integration test</code></td>
+<td><code>tests/nxm_compile_integration.rs</code> — round-trip + 64 MiB cap compliance.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Control</th>
+<th>Standard / CWE</th>
+<th>What it defends against</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Page-aligned, checked integer math for every SEG 0 offset/length and SEG 2 slice</td>
+<td>CWE-190, CWE-400</td>
+<td>Integer overflow in offsets, out-of-bounds reads, unbounded allocation.</td>
+</tr>
+<tr>
+<td><code>max_bytes</code> cap (default <code>DEFAULT_MAX_NXM_V2_BYTES</code>) on file size and payload</td>
+<td>CWE-400</td>
+<td>Resource exhaustion / unbounded memory.</td>
+</tr>
+<tr>
+<td>Output extension must be exactly <code>.nxm</code>; any other extension rejected with a clear error</td>
+<td>CWE-436 (magic/extension agreement)</td>
+<td>Accepting a truncated, wrong-format, or attacker-chosen file as <code>.nxm</code>.</td>
+</tr>
+<tr>
+<td>Input and output paths must not alias the same file</td>
+<td>CWE-73</td>
+<td>Overwriting the source model during compile.</td>
+</tr>
+<tr>
+<td>SHA-256 (FIPS 180-4 / SC-13) over SEG 2 and over the whole file, embedded in SEG 0</td>
+<td>CWE-347, NIST SC-13</td>
+<td>Tampered or partially-written files; a reader can prove integrity.</td>
+</tr>
+<tr>
+<td>Atomic write: temp file → SHA-256 verify → <code>fs::rename</code></td>
+<td>NIST AU-3, SA-4</td>
+<td>A reader never sees a half-written or truncated <code>.nxm</code>.</td>
+</tr>
+<tr>
+<td>SEG 0 superblock JSON is the only field a reader trusts; SEG 2 is parsed structurally only, full tensor decode lives in P2 executor</td>
+<td>CWE-20 (input validation)</td>
+<td>Malicious SEG 2 payloads executing on a consumer; defense-in-depth.</td>
+</tr>
+<tr>
+<td><code>parse_nxm_v2</code> refuses zero bytes; <code>assert_extension_is_nxm</code> refuses non-<code>.nxm</code> outputs</td>
+<td>CWE-843, CWE-436</td>
+<td>Signature/spoof attacks on file identity.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Threat model (STRIDE):</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Spoofed file extension (<code>.nxm</code>)</td>
+<td><code>assert_extension_is_nxm</code> enforces exact <code>.nxm</code> (CWE-436).</td>
+</tr>
+<tr>
+<td>Malicious source to compile</td>
+<td>SEG 2 is never executed at compile time; the output waits for P2 executor validation; SHA-256 anchor in SEG 0.</td>
+</tr>
+<tr>
+<td>Tampered output on disk</td>
+<td><code>file_sha256</code> in SEG 0 verified by the reader before use.</td>
+</tr>
+<tr>
+<td>Resource exhaustion</td>
+<td>64 MiB cap; bounds-checked slices; <code>max_bytes</code> enforced at write time.</td>
+</tr>
+<tr>
+<td>Input/output alias</td>
+<td><code>reject_input_output_alias</code> refuses identity compile.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Security notes:</strong></p>
+<ul>
+<li>The 64 MiB reader cap is <strong>not</strong> changed in this PR. With dual storage (<code>encoded + F16 companion</code>), SEG 2 payloads are capped at ≈2× the 64 MiB bound so a model compiles in a single step; the limitation is documented below.</li>
+<li>This writer is a <strong>container format producer</strong>, not a FIPS 140-3 validated module. Cryptography is standard-library + <code>sha2</code> (SHA-256 only); no cipher, nonce, or key material is involved. Do not route this through HSMs or FIPS-validated trust anchors unless the P2 executor layer is explicitly certified for that context.</li>
+</ul>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<h3 id="prerequisites">Prerequisites</h3>
+<ul>
+<li><code>cargo</code> (edition 2021) — build toolchain for <code>nexus-ollama</code>.</li>
+<li>Native GCC/Clang on the host (<code>nexus-ternary-kernels</code> builds C intrinsics).</li>
+</ul>
+<h3 id="build-the-crate">Build the crate</h3>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cargo build -p nexus-ollama</code></pre></div>
+<h3 id="compile-a-real-text-model-to-native-nxm-v2">Compile a real text model to native <code>.nxm</code> v2</h3>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Using the CLI (CompileNxm subcommand):</span>
+cargo run -p nexus-ollama -- compile-nxm \
+  --<span class="hljs-built_in">source</span> models/tiny.gguf \
+  --output models/tiny.nxm \
+  --policy TernaryHybrid --group-size 128 \
+  --max-bytes 67108864
+
+<span class="hljs-comment"># Programmatic (library):</span>
+<span class="hljs-built_in">let</span> report = nexus_ollama::compile_gguf_to_nxm_v2(
+    &amp;<span class="hljs-built_in">source</span>,
+    &amp;output,
+    &amp;nexus_ollama::CompileOptions {
+        policy: nexus_ollama::QuantPolicy::TernaryHybrid,
+        group_size: 128,
+        verify_digest: <span class="hljs-literal">true</span>,
+    },
+    nexus_ollama::DEFAULT_MAX_NXM_V2_BYTES,
+).map_err(|e| e.into())?;
+
+println!(<span class="hljs-string">&quot;file_sha256: {}&quot;</span>, report.file_sha256);
+println!(<span class="hljs-string">&quot;seg2_sha256: {}&quot;</span>, report.seg2_sha256);
+println!(<span class="hljs-string">&quot;mean cosine: {:.4}, mean mse: {:.6}&quot;</span>, report.mean_cosine_similarity, report.mean_mse);</code></pre></div>
+<h3 id="verify-the-emitted-container-acceptance-check">Verify the emitted container (acceptance check)</h3>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Re-parse and re-hash the file the reader would see:</span>
+cargo <span class="hljs-built_in">test</span> -p nexus-ollama -- tests::nxm_compile_integration::compile_gguf_to_nxm_v2_round_trip_with_fidelity_report
+cargo <span class="hljs-built_in">test</span> -p nexus-ollama -- tests::nxm_compile_integration::compile_gguf_to_nxm_v2_caps_compliance_within_64_mib</code></pre></div>
+<p>The round-trip test re-parses SEG 0 JSON, asserts the on-disk SHA-256 equals <code>file_sha256</code>, confirms the global Merkle root is non-zero, and confirms the SEG 0 fidelity report is present and bounded.</p>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Dependency</th>
+<th>Pinned version (approx.)</th>
+<th>Purpose</th>
+<th>CVE check status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>nexus-ollama</code></td>
+<td>crate root</td>
+<td>The compiler + container types.</td>
+<td>Checked via <code>cargo audit</code> (no advisories in scope). Live check not run; run <code>cargo audit -p nexus-ollama</code> before use.</td>
+</tr>
+<tr>
+<td><code>sha2</code></td>
+<td><code>0.10</code></td>
+<td>SHA-256 over SEG 2 and full file.</td>
+<td>No known high-severity advisories in the pinned range. Verify with <code>cargo audit</code>.</td>
+</tr>
+<tr>
+<td><code>hex</code></td>
+<td><code>0.4</code></td>
+<td>Hex-encoded digests in SEG 0.</td>
+<td>Static-only; verify with <code>cargo audit</code>.</td>
+</tr>
+<tr>
+<td><code>serde</code> / <code>serde_json</code></td>
+<td><code>1.0</code></td>
+<td>SEG 0 superblock JSON serialization.</td>
+<td>No known high-severity advisories in the pinned range. Verify with <code>cargo audit</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<blockquote>
+<p>Per project rule §2: if no live scanner is available, do not claim the crate is &quot;CVE-free.&quot; The README of <code>nexus-ollama</code> should list <code>cargo audit</code>, <code>cargo check</code>, and the suite of plan checks (<code>scripts/unx-plan-check.py</code>, <code>coverage-audit.py</code>) as the authoritative verification commands. This table records the check method and date, not a certificate.</p>
+</blockquote>
+<h2 id="6-limitations--known-risks">6. Limitations &amp; known risks</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Limitation</th>
+<th>Mitigation / follow-on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>64 MiB reader cap (unchanged).</strong> SEG 2 dual storage is capped at ≈2× the 64 MiB bound, so large models that exceed ~32 MiB of weight+dequantized bytes cannot compile in a single <code>.nxm</code> file.</td>
+<td>Follow-on P2-STREAMING: streaming load + compression so an <code>.nxm</code> can exceed the on-disk cap. Task tracked separately; not in this PR.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>SEG 2 is a <strong>structural verifier only</strong> here; tensor-level decode/decode-and-apply for the P2 native executor is out of scope.</td>
+<td>P2-NATIVE-EXEC: native executor decode pass for the encoded SEG 2 payload. Task tracked separately.</td>
+</tr>
+<tr>
+<td>3</td>
+<td>SEG 0 fidelity metrics are computed by the staged v1 encoder; the per-layer cosine/MSE are honest but derived from the STAGED v1 reconstruction, not from the P2 executor's decoder.</td>
+<td>Follow-on: P2 decoder fidelity cross-check in the executor test suite.</td>
+</tr>
+<tr>
+<td>4</td>
+<td>The writer does not perform P2 identity/location split, JCS directory, or signatures (UNX-CON-01/03/SEC-01 are separate).</td>
+<td>Add only when the P2 native executor accepts those forms.</td>
+</tr>
+<tr>
+<td>5</td>
+<td>No FIPS 140-3 validated crypto module used yet (no secrets/cipher involved at this layer).</td>
+<td>FIPS 140-3 attestation applies to the P2 executor layer if a regulated deployment is required.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Cause</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>output path '...' does not end with </code>.nxm``</td>
+<td>Output extension not <code>.nxm</code>.</td>
+<td>Rename the output to end with <code>.nxm</code>.</td>
+</tr>
+<tr>
+<td><code>input source and output path must not be the same file</code></td>
+<td><code>source</code> == <code>output</code>.</td>
+<td>Use a separate input and output path.</td>
+</tr>
+<tr>
+<td><code>SEG 2 dual-storage payload exceeds the 64 MiB-cap * 2 bound</code></td>
+<td>Model too large for single-step dual storage.</td>
+<td>Split into multiple tensors/models, or switch to the follow-on P2-STREAMING path.</td>
+</tr>
+<tr>
+<td><code>tensor 'X' has out-of-bounds SEG 2 payload range</code></td>
+<td>Staged v1 payload layout mismatch with the manifest offsets.</td>
+<td>Verify the staged <code>.nexus</code> v1 header <code>payload_offset</code> against <code>NexusManifest</code> tensor offsets (manifest alignment). Fix the sharing encoder if the range is genuinely wrong.</td>
+</tr>
+<tr>
+<td><code>compiled .nxm v2 would exceed &lt;cap&gt;-byte cap</code></td>
+<td>Estimated total file size overflows the cap.</td>
+<td>Lower <code>--max-bytes</code> or reduce the model.</td>
+</tr>
+<tr>
+<td>Test fails with <code>on-disk digest mismatch</code></td>
+<td>File was modified after writing.</td>
+<td>Re-run the compile; do not edit the output before the test.</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="change-log">Change log</h2>
+<ul>
+<li>2026-11-26: status corrected from &quot;In-progress&quot; to &quot;Source done&quot; - the writer, its integration tests and the runtime fidelity surface are all in the tree and verified by the static mirror <code>mirror_con13.py</code> (8/8).</li>
+</ul>
+<p>See <code>docs/CHANGELOG.md</code> for the cross-cutting history of this PR. This file records the feature-specific contract; high-level additions, removals, and breaking changes live in the changelog.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/universal-nxm/09_UNX-CON-13.md"><code>docs/roadmap/universal-nxm/09_UNX-CON-13.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../../reference/roadmap/universal-nxm/readme.html"><span>Previous</span>Unified multi-modal .nxm</a><span></span></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l3"><a href="#prerequisites">Prerequisites</a></li><li class="toc-l3"><a href="#build-the-crate">Build the crate</a></li><li class="toc-l3"><a href="#compile-a-real-text-model-to-native-nxm-v2">Compile a real text model to native .nxm v2</a></li><li class="toc-l3"><a href="#verify-the-emitted-container-acceptance-check">Verify the emitted container (acceptance check)</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations--known-risks">6. Limitations &amp; known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#change-log">Change log</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../../learn/index.html">Guides</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Example apps</a><a href="../../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../../api/index.html">HTTP API</a><a href="../../../reference/index.html">Documentation</a><a href="../../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../../roadmap/index.html">Roadmap and status</a><a href="../../../reference/project/changelog.html">Changelog</a><a href="../../../gallery/index.html">Screenshots</a><a href="../../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../../assets/site.js"></script>
+</body>
+</html>

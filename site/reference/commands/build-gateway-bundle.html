@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>build-gateway-bundle - bundle the MCP gateway for the desktop apps · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="build-gateway-bundle - bundle the MCP gateway for the desktop apps">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<details class="side-group" open><summary>Commands <span class="count">48</span></summary><ul><li><a href="../../reference/commands/index.html">Commands: overview</a></li><li><a href="../../reference/commands/advisory-scan.html">advisory-scan.py — lockfile advisory, KEV and secret scan</a></li><li><a href="../../reference/commands/build-gateway-bundle.html" aria-current="page">build-gateway-bundle - bundle the MCP gateway for the desktop apps</a></li><li><a href="../../reference/commands/claude-rust.html">claude-rust - build, test and start NEXUS Desktop (Rust and Tau…</a></li><li><a href="../../reference/commands/fido-signing-key.html">claude-rust/scripts/fido-signing-key.py</a></li><li><a href="../../reference/commands/claude-rust-package.html">claude-rust/scripts/package.mjs - make the Tauri variant's inst…</a></li><li><a href="../../reference/commands/claude-ui.html">claude-ui - build and test the shared NEXUS Desktop interface</a></li><li><a href="../../reference/commands/p2p-runtime-parity-gate.html">Command Reference</a></li><li><a href="../../reference/commands/benchmark-http.html">Command reference: local HTTP inference measurements</a></li><li><a href="../../reference/commands/benchmark-native.html">Command reference: native CPU measurements</a></li><li><a href="../../reference/commands/baseline-runner.html">Command Reference: nexus-benchmark (baseline-runner)</a></li><li><a href="../../reference/commands/nexus-cli.html">Command Reference: nexus-cli</a></li><li><a href="../../reference/commands/nexus-ir.html">Command Reference: nexus-ir</a></li><li><a href="../../reference/commands/nexus-proxy.html">Command Reference: nexus-proxy</a></li><li><a href="../../reference/commands/nexus-ternary.html">Command Reference: nexus-ternary</a></li><li><a href="../../reference/commands/conformance-suite.html">conformance-suite.py</a></li><li><a href="../../reference/commands/external-signing.html">external-signing.mjs - check installers signed by SignPath</a></li><li><a href="../../reference/commands/nexus-ollama-big-model.html">nexus-ollama slice-plan, slice-run, slice-fuse and --root</a></li><li><a href="../../reference/commands/grow.html">nexus-runtime grow and nexus-runtime grow-scan</a></li><li><a href="../../reference/commands/growth-limits.html">nexus-runtime growth-limits</a></li><li><a href="../../reference/commands/nxn.html">nexus-runtime nxn</a></li><li><a href="../../reference/commands/passive.html">nexus-runtime passive: passive (background) training</a></li><li><a href="../../reference/commands/retrieval-defaults.html">nexus-runtime retrieval-defaults</a></li><li><a href="../../reference/commands/retrieval-settings.html">nexus-runtime retrieval-settings</a></li><li><a href="../../reference/commands/swarm.html">nexus-runtime swarm</a></li><li><a href="../../reference/commands/sweep.html">nexus-runtime sweep</a></li><li><a href="../../reference/commands/train-lora.html">nexus-runtime train-lora and run --adapter</a></li><li><a href="../../reference/commands/update.html">nexus-runtime update</a></li><li><a href="../../reference/commands/desktop-scripts.html">Root desktop commands - npm run desktop:test, make desktop and …</a></li><li><a href="../../reference/commands/build-all.html">scripts/build-all.py - build every binary and the desktop insta…</a></li><li><a href="../../reference/commands/desktop-sbom.html">scripts/desktop-sbom.mjs - SBOM for a NEXUS Desktop installer</a></li><li><a href="../../reference/commands/docs-tests.html">scripts/docs-tests.py - run the documentation tests directly</a></li><li><a href="../../reference/commands/gen-container-token.html">scripts/gen-container-token.sh</a></li><li><a href="../../reference/commands/history-test.html">scripts/historytest.py - record and check test runs in HistoryT…</a></li><li><a href="../../reference/commands/fetch-models.html">scripts/real/fetchmodels.py</a></li><li><a href="../../reference/commands/fetch-wikitext-eval.html">scripts/real/fetchwikitexteval.py</a></li><li><a href="../../reference/commands/script-sweep.html">scripts/script-sweep.py - run every offline-safe script and che…</a></li><li><a href="../../reference/commands/unx-fetch-headers.html">scripts/unx-fetch-headers.py - header-only fixtures for the str…</a></li><li><a href="../../reference/commands/unx-plan-check.html">scripts/unx-plan-check.py - consistency check for the unified .…</a></li><li><a href="../../reference/commands/unx-qa02-evaluate.html">scripts/unx-qa02-evaluate.py - tagger accuracy report over the …</a></li><li><a href="../../reference/commands/verify-registry-attestations.html">scripts/verify-registry-attestations.py - cryptographic attesta…</a></li><li><a href="../../reference/commands/win-real-run.html">scripts/win/: Windows real-run test commands</a></li><li><a href="../../reference/commands/real-run-production-tests.html">tests/real/production/.py - real-run checks for production, med…</a></li><li><a href="../../reference/commands/verify-api15-decision.html">verify-api15-decision.py</a></li><li><a href="../../reference/commands/verify-con08-matrix.html">verify-con08-matrix.py</a></li><li><a href="../../reference/commands/verify-dsk08-requirements.html">verify-dsk08-requirements</a></li><li><a href="../../reference/commands/verify-qa01-corpus.html">verify-qa01-corpus.py</a></li><li><a href="../../reference/commands/voice-clone-worker.html">Voice-cloning worker scripts (scripts/workers/voiceclone/)</a></li></ul></details>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/commands/index.html">Commands</a><span class="sep">/</span><span>build-gateway-bundle - bundle the MCP gateway for the desktop apps</span></p>
+<article class="content prose">
+<h1 id="build-gateway-bundle---bundle-the-mcp-gateway-for-the-desktop-apps"><code>build-gateway-bundle</code> - bundle the MCP gateway for the desktop apps</h1>
+<p><strong>Purpose.</strong> <code>scripts/build-gateway-bundle.mjs</code> turns the MCP gateway service (<code>packages/mcp-gateway</code>, entry
+<code>src/host/service.ts</code>) into one self-contained JavaScript file that the redesigned desktop apps ship and start
+(plan section 4.9). Until its removal on 2026-11-24 (step N5) claude-electron ran it in an Electron utility process; claude-rust
+runs it with a system Node.js 22.13 or newer. The bundle needs nothing from <code>node_modules</code> at run time. Feature
+page: <a href="../features/claude-desktop.html"><code>docs/features/claude-desktop.md</code></a>; the gateway itself:
+<a href="../features/mcp-gateway.html"><code>docs/features/mcp-gateway.md</code></a>.</p>
+<p><strong>Synopsis.</strong></p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">npm ci --ignore-scripts                                    # once, in the repository root
+node scripts/build-gateway-bundle.mjs &lt;out-folder&gt;</code></pre></div>
+<p><code>claude-rust/scripts/package.mjs</code> runs it for every installer. For a development build of claude-rust, run
+it yourself into <code>gateway/</code> beside the binary until packaging (plan PR 5) copies it into the installer's resources:
+<code>claude-rust/target/debug/gateway</code> or <code>claude-rust/target/release/gateway</code>.</p>
+<p><strong>Privileges.</strong> An ordinary user (least privilege, CWE-250). It reads the repository and writes only the new output
+folder; it opens no network connection and starts no program other than esbuild's own compiler.</p>
+<h2 id="arguments-and-options">Arguments and options</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Argument</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed values</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&lt;out-folder&gt;</code></td>
+<td>path, absolute or relative to the current folder</td>
+<td>none (required)</td>
+<td>a folder that does not exist yet, or an empty folder; not the repository root, not under <code>packages/</code>, <code>node_modules/</code> or <code>.git/</code></td>
+<td>Where the four output files go. Created when missing.</td>
+</tr>
+</tbody>
+</table></div>
+<p>There are no other flags. Any other number of arguments stops the script with its usage line (exit code 1).</p>
+<p>Security of the argument: the script never deletes or replaces anything, so a wrong path cannot destroy files
+(CWE-73), and it refuses to write into the sources it bundles from or into Git's folder. A symbolic link given as the
+output folder is refused (it is not a directory to <code>lstat</code>), and <code>re2.wasm</code> is copied only as a regular file
+(CWE-59).</p>
+<h2 id="environment-variables">Environment variables</h2>
+<p>The script reads none. It refuses to run when <code>ESBUILD_BINARY_PATH</code> is set, because esbuild's JavaScript API would
+then run that program instead of the compiler installed from the lockfile (SLSA build integrity). esbuild also
+reads <code>ESBUILD_WORKER_THREADS</code> and <code>ESBUILD_MAX_BUFFER</code>; they change only how esbuild talks to its compiler, not
+the output.</p>
+<h2 id="what-it-checks">What it checks</h2>
+<ol>
+<li>The repository's dependencies are installed (<code>node_modules/esbuild/package.json</code> exists) and the loaded esbuild
+reports the version that the root <code>package-lock.json</code> records (0.28.2).</li>
+<li>esbuild bundles the entry for <code>platform: node</code>, <code>format: cjs</code>, <code>target: node22</code>, with only <code>node:</code> built-ins
+external, no source maps (no source paths shipped), no minification (readable for review), licence comments at
+the end of the file, and <code>nodePaths: []</code> (no <code>NODE_PATH</code> lookups).</li>
+<li>Every input file esbuild used must be gateway source (<code>packages/mcp-gateway/src/</code>) or belong to a package that
+the root <code>package-lock.json</code> records, and that package's installed <code>package.json</code> must have the recorded name
+and version. Anything else stops the build. <code>npm ci</code> checks each package's integrity hash when it installs; this
+check makes sure the tree is still that locked tree when the bundle is made (NIST SI-7, NIST SP 800-161).</li>
+<li><code>re2-wasm</code> must be among the bundled packages (the gateway's argument validator needs it), and its
+<code>build/wasm/re2.wasm</code> must be a regular file.</li>
+</ol>
+<h2 id="output">Output</h2>
+<p>In <code>&lt;out-folder&gt;</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gateway.js</code></td>
+<td>The gateway as one CommonJS file (about 1.5 MB). Start it with <code>node gateway.js</code> and the gateway's environment variables (see the gateway's feature page); the desktop apps set them from <code>claude-desktop.json</code>.</td>
+</tr>
+<tr>
+<td><code>re2.wasm</code></td>
+<td>RE2's WebAssembly module, which <code>re2-wasm</code> reads from the folder of the running script. Mode 644: data, not a program.</td>
+</tr>
+<tr>
+<td><code>gateway-packages.json</code></td>
+<td><code>{entry, format, target, packages: [{name, version, license, integrity, resolved}]}</code> for every bundled package, from the lockfile. A software bill of materials for the bundle.</td>
+</tr>
+<tr>
+<td><code>THIRD-PARTY-NOTICES.txt</code></td>
+<td>Each bundled package's own licence file (MIT, ISC and BSD ask for their notice in copies; Apache-2.0 for its licence text).</td>
+</tr>
+</tbody>
+</table></div>
+<p>On standard output: one line per file with its SHA-256 and size (<code>&lt;sha256&gt;  gateway.js (1554444 bytes)</code>), then
+<code>build-gateway-bundle: 18 packages bundled: &lt;name@version, ...&gt;</code>. Messages go to standard error as
+<code>build-gateway-bundle: &lt;message&gt;</code>.</p>
+<p>The same sources and the same lockfile give the same bytes: the runs of 2026-11-23 all produced <code>gateway.js</code> with
+SHA-256 <code>9d127de12fa2d0d354e99de6b48fa338bcded623bef523ee2e99e879c474730d</code> (see Test evidence).</p>
+<p><strong>Exit codes.</strong> 0 when all four files were written; 1 with a message for any failure (bad arguments, output folder
+not empty, dependencies missing, esbuild error, a file from outside the locked tree, <code>re2.wasm</code> missing).</p>
+<h2 id="tests">Tests</h2>
+<p><code>node --test scripts/build-gateway-bundle.test.mjs</code> from the repository root (after <code>npm ci --ignore-scripts</code>; no
+other dependencies). Nine tests: the usage line for a missing or extra argument; the repository root, <code>packages/</code>,
+<code>node_modules/</code> and <code>.git/</code> refused with nothing created; a non-empty folder refused with its file unchanged; a
+symbolic link refused even to an empty folder (skipped on Windows); <code>ESBUILD_BINARY_PATH</code> refused before esbuild
+loads; the four files, their SHA-256 lines, every bundled package at its locked version with its integrity hash, the
+notices, no source map and no path of the build machine; byte-identical files from two builds; and the bundle run on
+its own from a temporary folder with no <code>node_modules</code> above it and only <code>PATH</code> and the gateway's variables in its
+environment: it must start with the echo MCP server (<code>claude-ui/tests/support/mcp-echo-server.mjs</code>), answer
+<code>/health</code>, refuse <code>/v1/tools</code> without the token or with a wrong one, list <code>fixture:echo</code> as read-only, run a tool call,
+refuse arguments the tool's schema does not allow (422), keep its state in <code>node:sqlite</code> and stop on SIGTERM. That
+last test needs Node.js 22.13 or newer and is skipped, with the reason, on an older one. Exit code 0 when all pass.</p>
+<h2 id="bundled-packages-2026-11-23">Bundled packages (2026-11-23)</h2>
+<p><code>@modelcontextprotocol/sdk</code> 1.32.2, <code>ajv</code> 8.20.0, <code>ajv-formats</code> 3.0.1, <code>cross-spawn</code> 7.0.6, <code>eventsource</code> 3.0.7,
+<code>eventsource-parser</code> 3.1.1, <code>fast-deep-equal</code> 3.1.3, <code>fast-uri</code> 3.1.9, <code>isexe</code> 2.0.0, <code>json-schema-traverse</code> 1.0.0,
+<code>path-key</code> 3.1.1, <code>pkce-challenge</code> 5.0.1, <code>re2-wasm</code> 1.0.2, <code>shebang-command</code> 2.0.0, <code>shebang-regex</code> 3.0.0,
+<code>which</code> 2.0.2, <code>zod</code> 4.6.7, <code>zod-to-json-schema</code> 3.25.2. Advisory check and versions: see the feature page's
+Dependencies section and the security log.</p>
+<h2 id="third-party-commands-used">Third-party commands used</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Where</th>
+<th>Flags and what they do</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>npm ci --ignore-scripts</code></td>
+<td>repository root, before the first bundle</td>
+<td><code>ci</code> installs exactly the root <code>package-lock.json</code> and checks every package's integrity hash, failing on any difference; <code>--ignore-scripts</code> runs no package's install scripts, so installing cannot run code from a package (CWE-829). Other relevant flags: <code>--omit=dev</code> (skip development packages; esbuild is one, so not usable here), <code>--audit=false</code> (skip the audit report).</td>
+<td><a href="https://docs.npmjs.com/cli/commands/npm-ci" rel="noopener noreferrer" class="ext">npm ci</a></td>
+</tr>
+<tr>
+<td>esbuild 0.28.2 (JavaScript API, not the command line)</td>
+<td>inside the script</td>
+<td>Options as listed under What it checks.</td>
+<td><a href="https://esbuild.github.io/api/" rel="noopener noreferrer" class="ext">esbuild API</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="examples">Examples</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Basic: the bundle into a new folder.</span>
+npm ci --ignore-scripts
+node scripts/build-gateway-bundle.mjs /tmp/gateway-bundle
+
+<span class="hljs-comment"># Common: beside the claude-rust binary, then the app finds it (resources folder of a build without an installer).</span>
+cargo build -p claude-rust --release --manifest-path claude-rust/Cargo.toml
+node scripts/build-gateway-bundle.mjs claude-rust/target/release/gateway
+
+<span class="hljs-comment"># Common: the package script builds it into the installer (with the single-executable gateway).</span>
+node claude-rust/scripts/package.mjs --out /tmp/nexus-out
+node scripts/build.mjs --no-gateway
+
+<span class="hljs-comment"># Advanced: check that a shipped bundle is the one this checkout makes (the script prints each file&#x27;s SHA-256),</span>
+<span class="hljs-comment"># then archive a build in HistoryTest.</span>
+node scripts/build-gateway-bundle.mjs <span class="hljs-string">&quot;<span class="hljs-subst">$(mktemp -d)</span>/gw&quot;</span> | grep <span class="hljs-string">&#x27; gateway.js &#x27;</span>
+<span class="hljs-built_in">sha256sum</span> claude-rust/target/package/gateway/gateway.js
+python3 scripts/history_test.py run --area claude-rust --kind build --title <span class="hljs-string">&quot;MCP gateway bundle&quot;</span> \
+  --what <span class="hljs-string">&quot;...&quot;</span> --how <span class="hljs-string">&quot;...&quot;</span> -- node scripts/build-gateway-bundle.mjs claude-rust/target/release/gateway</code></pre></div>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>the repository's dependencies are not installed: run npm ci --ignore-scripts in the repository root</code></td>
+<td><code>node_modules/</code> in the repository root is missing. Run that command there.</td>
+</tr>
+<tr>
+<td><code>&lt;folder&gt; must not exist yet or be an empty folder</code></td>
+<td>The output folder holds files. Choose a new folder, or empty it yourself after checking what is in it; the script never deletes.</td>
+</tr>
+<tr>
+<td><code>refusing to write into ...</code></td>
+<td>The output folder is the repository root or under <code>packages/</code>, <code>node_modules/</code> or <code>.git/</code>. Choose a folder outside them.</td>
+</tr>
+<tr>
+<td><code>ESBUILD_BINARY_PATH is set ...</code></td>
+<td>Unset it (<code>env -u ESBUILD_BINARY_PATH node scripts/...</code>); the bundle is made only with the compiler from the lockfile.</td>
+</tr>
+<tr>
+<td><code>esbuild &lt;x&gt; is installed, the lockfile says &lt;y&gt;</code></td>
+<td><code>node_modules</code> is not the locked tree. Run <code>npm ci --ignore-scripts</code> again.</td>
+</tr>
+<tr>
+<td><code>&lt;package&gt; is installed as ..., the lockfile says ...</code></td>
+<td>Same cause: a package in <code>node_modules</code> was changed or updated outside the lockfile. Run <code>npm ci --ignore-scripts</code>.</td>
+</tr>
+<tr>
+<td><code>&lt;package&gt; is not in the root package-lock.json</code> / <code>unexpected file in the bundle</code></td>
+<td>The gateway now imports something that is not a locked dependency (or a file from outside the repository). Add the dependency to <code>packages/mcp-gateway/package.json</code>, run <code>npm install</code> in the root to update the lockfile, review the change, and build again.</td>
+</tr>
+<tr>
+<td>The app shows the gateway as Unavailable: &quot;This build does not include the MCP gateway.&quot;</td>
+<td><code>gateway/gateway.js</code> is not beside the binary (claude-rust) or in <code>build/gateway</code> (claude-electron). Build the bundle as above.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="test-evidence">Test evidence</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Run</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bundle build at 1a29e77, beside the claude-rust release binary (18 packages, <code>gateway.js</code> SHA-256 <code>9d127de1…</code>)</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_204357Z_claude-rust_1a29e77/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_204357Z_claude-rust_1a29e77</code></a></td>
+</tr>
+<tr>
+<td>The same bytes from the Electron build at 1a29e77</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_204801Z_claude-electron_1a29e77/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_204801Z_claude-electron_1a29e77</code></a></td>
+</tr>
+<tr>
+<td>The bundle in both apps at 1a29e77: Tauri end-to-end test 27 of 27, Electron smoke test 20 of 20 (gateway check 6 in both)</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_204738Z_claude-rust_1a29e77/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_204738Z_claude-rust_1a29e77</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_204801Z_claude-electron_1a29e77-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_204801Z_claude-electron_1a29e77-2</code></a></td>
+</tr>
+<tr>
+<td>Advisories (osv-scanner) and newest releases (npm registry) of the bundled packages</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_204358Z_security-scan_1a29e77/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_204358Z_security-scan_1a29e77</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_205302Z_security-scan_1a29e77/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_205302Z_security-scan_1a29e77</code></a></td>
+</tr>
+<tr>
+<td>Tests of this script at the hardening commit ec6d3e1: 9 of 9</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_205847Z_gateway-bundle_ec6d3e1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_205847Z_gateway-bundle_ec6d3e1</code></a></td>
+</tr>
+<tr>
+<td>Electron build at ec6d3e1 with the hardened scripts: the same 26 file digests as the build at 1a29e77 (see its note)</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_205902Z_claude-electron_ec6d3e1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_205902Z_claude-electron_ec6d3e1</code></a></td>
+</tr>
+<tr>
+<td>Tests of this script, development run before the hardening commit: 9 of 9</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_205120Z_gateway-bundle_1a29e77/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_205120Z_gateway-bundle_1a29e77</code></a></td>
+</tr>
+</tbody>
+</table></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/commands/build-gateway-bundle.md"><code>docs/commands/build-gateway-bundle.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/commands/advisory-scan.html"><span>Previous</span>advisory-scan.py — lockfile advisory, KEV and secret scan</a><a class="pager-next" href="../../reference/commands/claude-rust.html"><span>Next</span>claude-rust - build, test and start NEXUS Desktop (Rust and Tau…</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#arguments-and-options">Arguments and options</a></li><li class="toc-l2"><a href="#environment-variables">Environment variables</a></li><li class="toc-l2"><a href="#what-it-checks">What it checks</a></li><li class="toc-l2"><a href="#output">Output</a></li><li class="toc-l2"><a href="#tests">Tests</a></li><li class="toc-l2"><a href="#bundled-packages-2026-11-23">Bundled packages (2026-11-23)</a></li><li class="toc-l2"><a href="#third-party-commands-used">Third-party commands used</a></li><li class="toc-l2"><a href="#examples">Examples</a></li><li class="toc-l2"><a href="#troubleshooting">Troubleshooting</a></li><li class="toc-l2"><a href="#test-evidence">Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

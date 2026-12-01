@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXUS Engine: Technical Architecture &amp; Multi-OS Tech Stack Specification · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="NEXUS Engine: Technical Architecture &amp; Multi-OS Tech Stack Specification">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<details class="side-group" open><summary>Specifications <span class="count">9</span></summary><ul><li><a href="../../reference/specs/index.html">Specifications: overview</a></li><li><a href="../../reference/specs/nexus-format.html">.nexus v1 Binary Model Container Specification</a></li><li><a href="../../reference/specs/01-nexus-architecture-and-tech-stack-spec.html" aria-current="page">NEXUS Engine</a></li><li><a href="../../reference/specs/00-nexus-master-context-and-handoff-guide.html">NEXUS Engine: Master Context &amp; AI Handoff Guide</a></li><li><a href="../../reference/specs/02-nexus-roadmap-and-task-backlog.html">NEXUS Engine: Master Roadmap &amp; Actionable Task Backlog</a></li><li><a href="../../reference/specs/unx-composite-container-v2-1.html">UNX Composite .nxm v2.1 Container Specification</a></li><li><a href="../../reference/specs/unx-backend-protocol-and-isolation.html">UNX Isolated Backend Protocol &amp; Platform Isolation Spike</a></li><li><a href="../../reference/specs/unx-model-production.html">UNX Model Production, Canonical Dataset &amp; Modification Record S…</a></li><li><a href="../../reference/specs/unx-tag-record.html">UNX Tag Record &amp; Taxonomy Versioning Specification</a></li></ul></details>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/specs/index.html">Specifications</a><span class="sep">/</span><span>NEXUS Engine: Technical Architecture &amp; Multi-OS Tech Stack Specification</span></p>
+<article class="content prose">
+<h1>NEXUS Engine: Technical Architecture &amp; Multi-OS Tech Stack Specification</h1>
+<h2 id="nexus-engine-technical-architecture--multi-os-tech-stack-specification"><strong>NEXUS Engine: Technical Architecture &amp; Multi-OS Tech Stack Specification</strong></h2>
+<h2 id="1-why-the-hybrid-rust--typescript--pythonwgpu-stack-wins"><strong>1. Why the Hybrid Rust + TypeScript + Python/WGPU Stack Wins</strong></h2>
+<p>To meet the requirements of extreme speed, minimal RAM footprint, full cross-OS portability (Windows, Linux, macOS), and low-level binary manipulation, NEXUS employs a tiered architecture leveraging each language where it exhibits maximum mechanical sympathy.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th class="ta-left">Layer</th>
+<th class="ta-left">Primary Language</th>
+<th class="ta-left">Key Libraries / Crates</th>
+<th class="ta-left">Why It Is Optimal</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="ta-left"><strong>Core Proxy, Context Packer &amp; Airlock</strong></td>
+<td class="ta-left"><strong>Rust</strong></td>
+<td class="ta-left"><code>tokio</code>, <code>axum</code>, <code>reqwest</code>, <code>serde_json</code></td>
+<td class="ta-left">Microsecond routing overhead, native async SSE streaming for Ollama <code>/api/chat</code> and <code>/v1/chat/completions</code>, tiny memory footprint, compiles to a single cross-OS binary.</td>
+</tr>
+<tr>
+<td class="ta-left"><strong>Episodic Store, Artifact DB &amp; Task Graph</strong></td>
+<td class="ta-left"><strong>Rust + SQLite</strong></td>
+<td class="ta-left"><code>rusqlite</code> (bundled + FTS5) + float32 L2 cosine rank fusion</td>
+<td class="ta-left">Embedded single-file database with zero external server setup on Windows/Linux/macOS; combines relational task graphs, FTS5 BM25 keyword search, and embedded float32 vector cosine similarity (no external <code>sqlite-vec</code> or <code>Tantivy</code> runtime dependency required).</td>
+</tr>
+<tr>
+<td class="ta-left"><strong>MCP Host &amp; Ecosystem Bridge</strong></td>
+<td class="ta-left"><strong>TypeScript (Node.js)</strong></td>
+<td class="ta-left"><code>@modelcontextprotocol/sdk</code>, <code>zod</code></td>
+<td class="ta-left">Official first-class MCP protocol support, effortless spawning/pooling of community stdio and SSE MCP servers, and direct compatibility with existing Node/TS IDE projects.</td>
+</tr>
+<tr>
+<td class="ta-left"><strong>Track 2: Universal IR &amp; Weight Parser</strong></td>
+<td class="ta-left"><strong>Rust</strong></td>
+<td class="ta-left"><code>memmap2</code>, <code>gguf-rs</code>, <code>safetensors</code>, <code>wgpu</code></td>
+<td class="ta-left">Zero-copy <code>mmap</code> inspection of multi-gigabyte model files directly from NVMe/RAM without loading full weights into memory; portable GPU compute via WebGPU/Vulkan/DirectX12/Metal.</td>
+</tr>
+<tr>
+<td class="ta-left"><strong>Track 2: Ternary Post-Training Quantisation &amp; SVD Analysis</strong></td>
+<td class="ta-left"><strong>Python</strong></td>
+<td class="ta-left"><code>torch</code>, <code>safetensors</code>, <code>numpy</code>, <code>scipy</code></td>
+<td class="ta-left">SVD analysis (report-only) and Absmean 1.58-bit post-training ternary quantization before exporting compiled <code>.nexus</code> weight graphs to the Rust runtime. This row was titled &quot;Ternary Distillation &amp; Calibration&quot; before <code>UNX-DOC-12</code> corrected the label: no distillation, calibration-data or training pipeline exists here.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-monorepo-directory-layout-nexus-engine"><strong>2. Monorepo Directory Layout (<code>nexus-engine/</code>)</strong></h2>
+<p>The workspace is organized to isolate low-level proxying and hardware-adjacent crates from high-level protocol hosts and data science pipelines.</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-engine/
+├── Cargo.toml                     # Rust Workspace root (Track 1 Core + Track 2 Runtime)
+├── package.json                   # TypeScript Workspace root (MCP Bridge &amp; CLI)
+├── crates/
+│   ├── nexus-proxy/               # Axum HTTP/SSE proxy intercepting Ollama endpoints (port 11435 -&gt; 11434)
+│   ├── nexus-packer/              # Token budgeter, KV-prefix stabilizer &amp; Working Memory scrubber
+│   ├── nexus-airlock/             # Tool output interceptor, chunker &amp; 30-token Concept Map builder
+│   ├── nexus-store/               # Embedded SQLite (FTS5 + Vector + Task Graph + Artifact blobs)
+│   ├── nexus-ir/                  # Track 2: Zero-copy GGUF &amp; safetensors parser &amp; Universal IR builder
+│   └── nexus-ternary-kernels/     # Track 2: Experimental 1.58-bit (-1, 0, +1) CPU/WGPU execution kernels
+├── packages/
+│   ├── mcp-gateway/               # TypeScript MCP client pool, Tool Card compiler &amp; schema validator
+│   └── nexus-cli/                 # Developer CLI for starting middleware, inspecting task graphs &amp; running benchmarks
+├── research/
+│   └── weight-compiler/           # Python scripts for activation tracing, SVD &amp; ternary weight distillation
+└── docs/                          # Local mirror of Google Drive specification documents</code></pre></div>
+<h2 id="3-core-database-schema-sqlite-nexus_statedb"><strong>3. Core Database Schema (SQLite <code>nexus_state.db</code>)</strong></h2>
+<p>The unified state database handles structural metadata, long-term memory, working task trees, and cached tool schemas in a single transactional SQLite file.</p>
+<h3 id="31-episodic--artifact-store-artifacts--episodic_memories"><strong>3.1 Episodic &amp; Artifact Store (<code>artifacts</code> &amp; <code>episodic_memories</code>)</strong></h3>
+<h4 id="artifacts"><strong><code>artifacts</code></strong></h4>
+<p>Stores bulky intermediate raw output from execution steps to prevent prompt bloat while retaining verifiable data access.</p>
+<ul>
+<li><code>id TEXT PRIMARY KEY</code> — Deterministic hash of payload or generated UUID.</li>
+<li><code>tool_name TEXT</code> — Identifier of the executing MCP or virtual tool.</li>
+<li><code>args_hash TEXT</code> — SHA-256 string of execution arguments for cache lookup.</li>
+<li><code>raw_payload BLOB</code> — Complete, uncompressed tool output binary/text.</li>
+<li><code>byte_size INTEGER</code> — Payload size in bytes.</li>
+<li><code>structure_map TEXT</code> — JSON outline mapping internal indices, lines, or keys.</li>
+<li><code>created_at INTEGER</code> — Unix epoch timestamp in milliseconds.</li>
+<li><code>ttl INTEGER</code> — Expiration epoch in milliseconds; null if persistent.</li>
+</ul>
+<h4 id="episodic_memories"><strong><code>episodic_memories</code></strong></h4>
+<p>Dense semantic representations and structural context logs retrieved via hybrid search.</p>
+<ul>
+<li><code>id TEXT PRIMARY KEY</code> — Memory entry unique identifier.</li>
+<li><code>session_id TEXT</code> — Logical session scoping identifier.</li>
+<li><code>entry_type TEXT</code> — Categorization tag: <code>fact</code>, <code>observation</code>, <code>summary</code>, or <code>decision</code>.</li>
+<li><code>content TEXT</code> — Cleaned text segment for prompt injection.</li>
+<li><code>source_artifact_id TEXT</code> — FK reference to raw data source in <code>artifacts</code>.</li>
+<li><code>confidence REAL</code> — Floating-point confidence score ($0.0 - 1.0$).</li>
+<li><code>embedding BLOB</code> — Float32 byte array representing the vector embedding.</li>
+<li><code>created_at INTEGER</code> — Unix epoch timestamp in milliseconds.</li>
+</ul>
+<h3 id="32-task-state-graph-task_nodes--task_edges"><strong>3.2 Task State Graph (<code>task_nodes</code> &amp; <code>task_edges</code>)</strong></h3>
+<h4 id="task_nodes"><strong><code>task_nodes</code></strong></h4>
+<p>Tracks execution goals, active sub-tasks, dynamic constraints, and intermediate execution state.</p>
+<ul>
+<li><code>id TEXT PRIMARY KEY</code> — Task node identifier.</li>
+<li><code>session_id TEXT</code> — Associated session identifier.</li>
+<li><code>node_type TEXT</code> — Operational type: <code>Goal</code>, <code>Subgoal</code>, <code>Constraint</code>, <code>Fact</code>, <code>Artifact</code>, <code>ToolCall</code>, <code>Observation</code>, <code>Decision</code>, or <code>Error</code>.</li>
+<li><code>status TEXT</code> — State enum: <code>active</code>, <code>completed</code>, <code>pruned</code>, or <code>failed</code>.</li>
+<li><code>summary TEXT</code> — Concise textual description of the node state.</li>
+<li><code>provenance_id TEXT</code> — FK reference tracking triggering memory or artifact.</li>
+</ul>
+<h4 id="task_edges"><strong><code>task_edges</code></strong></h4>
+<p>Directed execution dependencies and dynamic relationships between tasks and constraints.</p>
+<ul>
+<li><code>source_id TEXT</code> — Origin <code>task_nodes</code> identifier.</li>
+<li><code>target_id TEXT</code> — Destination <code>task_nodes</code> identifier.</li>
+<li><code>relation TEXT</code> — Relationship classification: <code>depends_on</code>, <code>derived_from</code>, <code>produced_by</code>, <code>contradicts</code>, <code>supports</code>, or <code>supersedes</code>.</li>
+</ul>
+<h3 id="33-pre-compiled-tool-engrams-tool_cards"><strong>3.3 Pre-Compiled Tool Engrams (<code>tool_cards</code>)</strong></h3>
+<h4 id="tool_cards"><strong><code>tool_cards</code></strong></h4>
+<p>Minimal tool representation registry used by the central context router to inject schema context on demand.</p>
+<ul>
+<li><code>id TEXT PRIMARY KEY</code> — Tool card identifier (<code>server_name:tool_name</code>).</li>
+<li><code>server_name TEXT</code> — Source MCP host identifier.</li>
+<li><code>tool_name TEXT</code> — Name of the executable function.</li>
+<li><code>capability_tags TEXT</code> — Comma-separated domain classification tags.</li>
+<li><code>one_line_purpose TEXT</code> — High-density, 15-word tool functionality description.</li>
+<li><code>compact_signature TEXT</code> — Minified function signature string.</li>
+<li><code>full_schema_json TEXT</code> — Complete JSON-Schema spec loaded only on demand.</li>
+<li><code>side_effect_level TEXT</code> — Safety classification: <code>readonly</code>, <code>write</code>, or <code>destructive</code>.</li>
+<li><code>embedding BLOB</code> — Vector embedding of tool descriptions for dynamic routing.</li>
+</ul>
+<h2 id="4-built-in-nexus-virtual-tools"><strong>4. Built-In NEXUS Virtual Tools</strong></h2>
+<p>To keep system prompt overhead low, standard MCP tool definitions are withheld from the default prompt context. Instead, NEXUS provides four core virtual meta-tools to the Ollama model:</p>
+<ol>
+<li><code>capability.find(description: string)</code><br>
+Queries the local <code>tool_cards</code> semantic vector database to dynamically discover, fetch, and mount full JSON schemas for relevant external MCP tools into active context.</li>
+<li><code>artifact.query(artifact_id: string, query: string)</code><br>
+Executes structural extraction operations (such as line slicing, JSONPath queries, or regex filtering) on raw execution output buffered in <code>nexus-airlock</code> without loading full raw payloads into the model context window.</li>
+<li><code>memory.recall(query: string, budget_tokens?: number)</code><br>
+Searches the <code>episodic_memories</code> table using hybrid search (FTS5 BM25 + embedded float32 cosine similarity), dynamic rank fusion, and token budgeting to retrieve previous context decisions and facts.</li>
+<li><code>task.update(subgoal_id: string, status: string, distilled_summary: string)</code><br>
+Updates node status in <code>task_nodes</code>, flushes expired intermediate tool logs from the context buffer via <code>nexus-packer</code>, and logs key progress outputs to stabilize KV-caches.</li>
+</ol>
+<h2 id="5-track-2-nexus-weight-compiler-specification"><strong>5. Track 2: NEXUS Weight Compiler Specification</strong></h2>
+<p>Track 2 focuses on high-performance execution of quantized base models, optimizing memory layout and compute pathways directly on heterogeneous hardware.</p>
+<h3 id="51-universal-ir-header-nexus-ir"><strong>5.1 Universal IR Header (<code>.nexus-ir</code>)</strong></h3>
+<p>The <code>.nexus-ir</code> specification acts as a zero-copy mapping layer over <code>.gguf</code> and <code>.safetensors</code> model files. It maps tensor locations directly to contiguous memory regions, bypassing full-model loading.</p>
+<ul>
+<li><strong>Layer &amp; Tensor Indexing:</strong> Exposes fixed-offset metadata maps detailing tensor names, parameter shapes, array strides, and byte offsets.</li>
+<li><strong>Attention Topology:</strong> Standardizes model attributes across parameter families into unified execution fields, explicitly modeling key-value head counts ($H_{kv}$) and dimension strides ($d_{head}$).</li>
+<li><strong>Sparsity Masks:</strong> Embeds pre-computed activation sparsity bitmasks directly into layer headers to allow skipping deactivated feed-forward blocks during compute sweeps.</li>
+</ul>
+<h3 id="52-ternary-weight-quantization--1-0-1"><strong>5.2 Ternary Weight Quantization (<code>-1, 0, +1</code>)</strong></h3>
+<p>NEXUS converts standard floating-point model weights into low-bit representation graphs tailored for commodity hardware.</p>
+<ul>
+<li><strong>Absmean Quantization:</strong> Quantizes linear transformation matrices to ternary states ($W \in {-1, 0, +1}$) using symmetric scaling factors:</li>
+</ul>
+<p>$$\alpha = \frac{1}{N} \sum_{i,j} |W_{ij}|, \quad \tilde{W} = \text{Clip}\left(\text{Round}\left(\frac{W}{\alpha}\right), -1, +1\right)$$</p>
+<ul>
+<li><strong>Bit Packing &amp; Zero-Point Skipping:</strong> Packs ternary values into 2-bit physical storage formats (4 values per byte). Kernel execution loops drop zero-value multiplications, executing weight matrices entirely via low-power bitwise masking and integer accumulation steps.</li>
+</ul>
+<h3 id="53-3d-concept-router"><strong>5.3 3D Concept Router</strong></h3>
+<p>A runtime execution optimizer designed to reduce memory transfer overhead by predicting required weight blocks.</p>
+<ul>
+<li><strong>Activation Profiling:</strong> Pre-calculates activation probability vectors across targeted operational domains (Coding, Mathematics, Tool Routing, Summarization).</li>
+<li><strong>Lookahead Prefetcher:</strong> A lightweight CPU execution hook evaluates early-layer hidden states ($L_0 - L_3$) against activation signatures, calculating dynamic route probability vectors.</li>
+<li><strong>Dynamic Loading:</strong> Prefetches and streams only active matrix sub-blocks into GPU/VRAM cache buffers for downstream layers, lowering total active memory pressure during processing runs.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/specs/01_NEXUS_Architecture_and_Tech_Stack_Spec.md"><code>docs/specs/01_NEXUS_Architecture_and_Tech_Stack_Spec.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/specs/nexus-format.html"><span>Previous</span>.nexus v1 Binary Model Container Specification</a><a class="pager-next" href="../../reference/specs/00-nexus-master-context-and-handoff-guide.html"><span>Next</span>NEXUS Engine: Master Context &amp; AI Handoff Guide</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#nexus-engine-technical-architecture--multi-os-tech-stack-specification">NEXUS Engine: Technical Architecture &amp; Multi-OS Tech Stack Specification</a></li><li class="toc-l2"><a href="#1-why-the-hybrid-rust--typescript--pythonwgpu-stack-wins">1. Why the Hybrid Rust + TypeScript + Python/WGPU Stack Wins</a></li><li class="toc-l2"><a href="#2-monorepo-directory-layout-nexus-engine">2. Monorepo Directory Layout (nexus-engine/)</a></li><li class="toc-l2"><a href="#3-core-database-schema-sqlite-nexus_statedb">3. Core Database Schema (SQLite nexus_state.db)</a></li><li class="toc-l3"><a href="#31-episodic--artifact-store-artifacts--episodic_memories">3.1 Episodic &amp; Artifact Store (artifacts &amp; episodic_memories)</a></li><li class="toc-l3"><a href="#32-task-state-graph-task_nodes--task_edges">3.2 Task State Graph (task_nodes &amp; task_edges)</a></li><li class="toc-l3"><a href="#33-pre-compiled-tool-engrams-tool_cards">3.3 Pre-Compiled Tool Engrams (tool_cards)</a></li><li class="toc-l2"><a href="#4-built-in-nexus-virtual-tools">4. Built-In NEXUS Virtual Tools</a></li><li class="toc-l2"><a href="#5-track-2-nexus-weight-compiler-specification">5. Track 2: NEXUS Weight Compiler Specification</a></li><li class="toc-l3"><a href="#51-universal-ir-header-nexus-ir">5.1 Universal IR Header (.nexus-ir)</a></li><li class="toc-l3"><a href="#52-ternary-weight-quantization--1-0-1">5.2 Ternary Weight Quantization (-1, 0, +1)</a></li><li class="toc-l3"><a href="#53-3d-concept-router">5.3 3D Concept Router</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

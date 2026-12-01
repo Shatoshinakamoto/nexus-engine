@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>scripts/real/fetchmodels.py — pinned downloader for real-run test models · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="scripts/real/fetchmodels.py — pinned downloader for real-run test models">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<details class="side-group" open><summary>Commands <span class="count">48</span></summary><ul><li><a href="../../reference/commands/index.html">Commands: overview</a></li><li><a href="../../reference/commands/advisory-scan.html">advisory-scan.py — lockfile advisory, KEV and secret scan</a></li><li><a href="../../reference/commands/build-gateway-bundle.html">build-gateway-bundle - bundle the MCP gateway for the desktop apps</a></li><li><a href="../../reference/commands/claude-rust.html">claude-rust - build, test and start NEXUS Desktop (Rust and Tau…</a></li><li><a href="../../reference/commands/fido-signing-key.html">claude-rust/scripts/fido-signing-key.py</a></li><li><a href="../../reference/commands/claude-rust-package.html">claude-rust/scripts/package.mjs - make the Tauri variant's inst…</a></li><li><a href="../../reference/commands/claude-ui.html">claude-ui - build and test the shared NEXUS Desktop interface</a></li><li><a href="../../reference/commands/p2p-runtime-parity-gate.html">Command Reference</a></li><li><a href="../../reference/commands/benchmark-http.html">Command reference: local HTTP inference measurements</a></li><li><a href="../../reference/commands/benchmark-native.html">Command reference: native CPU measurements</a></li><li><a href="../../reference/commands/baseline-runner.html">Command Reference: nexus-benchmark (baseline-runner)</a></li><li><a href="../../reference/commands/nexus-cli.html">Command Reference: nexus-cli</a></li><li><a href="../../reference/commands/nexus-ir.html">Command Reference: nexus-ir</a></li><li><a href="../../reference/commands/nexus-proxy.html">Command Reference: nexus-proxy</a></li><li><a href="../../reference/commands/nexus-ternary.html">Command Reference: nexus-ternary</a></li><li><a href="../../reference/commands/conformance-suite.html">conformance-suite.py</a></li><li><a href="../../reference/commands/external-signing.html">external-signing.mjs - check installers signed by SignPath</a></li><li><a href="../../reference/commands/nexus-ollama-big-model.html">nexus-ollama slice-plan, slice-run, slice-fuse and --root</a></li><li><a href="../../reference/commands/grow.html">nexus-runtime grow and nexus-runtime grow-scan</a></li><li><a href="../../reference/commands/growth-limits.html">nexus-runtime growth-limits</a></li><li><a href="../../reference/commands/nxn.html">nexus-runtime nxn</a></li><li><a href="../../reference/commands/passive.html">nexus-runtime passive: passive (background) training</a></li><li><a href="../../reference/commands/retrieval-defaults.html">nexus-runtime retrieval-defaults</a></li><li><a href="../../reference/commands/retrieval-settings.html">nexus-runtime retrieval-settings</a></li><li><a href="../../reference/commands/swarm.html">nexus-runtime swarm</a></li><li><a href="../../reference/commands/sweep.html">nexus-runtime sweep</a></li><li><a href="../../reference/commands/train-lora.html">nexus-runtime train-lora and run --adapter</a></li><li><a href="../../reference/commands/update.html">nexus-runtime update</a></li><li><a href="../../reference/commands/desktop-scripts.html">Root desktop commands - npm run desktop:test, make desktop and …</a></li><li><a href="../../reference/commands/build-all.html">scripts/build-all.py - build every binary and the desktop insta…</a></li><li><a href="../../reference/commands/desktop-sbom.html">scripts/desktop-sbom.mjs - SBOM for a NEXUS Desktop installer</a></li><li><a href="../../reference/commands/docs-tests.html">scripts/docs-tests.py - run the documentation tests directly</a></li><li><a href="../../reference/commands/gen-container-token.html">scripts/gen-container-token.sh</a></li><li><a href="../../reference/commands/history-test.html">scripts/historytest.py - record and check test runs in HistoryT…</a></li><li><a href="../../reference/commands/fetch-models.html" aria-current="page">scripts/real/fetchmodels.py</a></li><li><a href="../../reference/commands/fetch-wikitext-eval.html">scripts/real/fetchwikitexteval.py</a></li><li><a href="../../reference/commands/script-sweep.html">scripts/script-sweep.py - run every offline-safe script and che…</a></li><li><a href="../../reference/commands/unx-fetch-headers.html">scripts/unx-fetch-headers.py - header-only fixtures for the str…</a></li><li><a href="../../reference/commands/unx-plan-check.html">scripts/unx-plan-check.py - consistency check for the unified .…</a></li><li><a href="../../reference/commands/unx-qa02-evaluate.html">scripts/unx-qa02-evaluate.py - tagger accuracy report over the …</a></li><li><a href="../../reference/commands/verify-registry-attestations.html">scripts/verify-registry-attestations.py - cryptographic attesta…</a></li><li><a href="../../reference/commands/win-real-run.html">scripts/win/: Windows real-run test commands</a></li><li><a href="../../reference/commands/real-run-production-tests.html">tests/real/production/.py - real-run checks for production, med…</a></li><li><a href="../../reference/commands/verify-api15-decision.html">verify-api15-decision.py</a></li><li><a href="../../reference/commands/verify-con08-matrix.html">verify-con08-matrix.py</a></li><li><a href="../../reference/commands/verify-dsk08-requirements.html">verify-dsk08-requirements</a></li><li><a href="../../reference/commands/verify-qa01-corpus.html">verify-qa01-corpus.py</a></li><li><a href="../../reference/commands/voice-clone-worker.html">Voice-cloning worker scripts (scripts/workers/voiceclone/)</a></li></ul></details>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/commands/index.html">Commands</a><span class="sep">/</span><span>scripts/real/fetchmodels.py — pinned downloader for real-run test models</span></p>
+<article class="content prose">
+<h1 id="scriptsrealfetch_modelspy--pinned-downloader-for-real-run-test-models"><code>scripts/real/fetch_models.py</code> — pinned downloader for real-run test models</h1>
+<p><em>Test tooling for the <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/qa/real-run-test-plan.md" rel="noopener noreferrer" class="src-link">real-run test plan</a>. Not a product feature; nothing in the crates, packages or desktop apps reads it.</em></p>
+<h2 id="overview">Overview</h2>
+<p>Downloads the small public checkpoints the real-run tests need (tiny GGUF LMs, SmolLM2, Qwen2.5-0.5B, MiniLM, Whisper-tiny) into a folder <strong>outside</strong> the repository. Repo id, Hub commit, size and SHA-256 (or Git blob id for small non-LFS files) of every file are pinned in <code>scripts/real/models.lock.json</code>, so every test run records the same names, revisions and digests.</p>
+<h2 id="synopsis">Synopsis</h2>
+<p><code>python3 -I scripts/real/fetch_models.py {list | fetch [ids] [--set S]... [--dest D] [--json] | verify [ids] [--set S] [--dest D] | path ID [--dest D] | pin}</code></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Command / flag</th>
+<th>Meaning</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>list</code></td>
+<td>Show pinned models, size, licence, repo@revision</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>fetch ids…</code></td>
+<td>Download and verify (resumable via <code>.part</code>); already-verified files are skipped</td>
+<td>all models if no id/set</td>
+</tr>
+<tr>
+<td><code>--set smoke|chat|merge|s2-pickle|all</code></td>
+<td>Add a named group (repeatable): <code>smoke</code> = tiny-llama-260k + 15m; <code>chat</code> = SmolLM2 safetensors + GGUF; <code>merge</code> = SmolLM2 base + instruct + two public LoRA adapters; <code>s2-pickle</code> = <code>tinyllama-v0-pt</code> + <code>gpt2-pt</code> (PyTorch <code>.bin</code> plus the official safetensors, for the S2 sandbox converter tests; needs <code>--allow-pickle-for-sandbox</code>)</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>--accept-licence ID</code></td>
+<td>Fetch model <code>ID</code> although its licence is not on the allow-list (repeatable; an explicit, per-model opt-in; read the licence first, <code>sd-turbo</code> is <code>stabilityai-community</code>, an opt-in licence named in <code>OPT_IN_LICENCES</code> with its terms: free for research and non-commercial use and for commercial use under the revenue limit in the licence; <code>musicgen-small</code> is <code>cc-by-nc-4.0</code>, non-commercial only). Never default.</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>--allow-pickle-for-sandbox</code></td>
+<td><code>fetch</code> only. Also download lock entries marked <code>pickle</code> (PyTorch pickle checkpoints). Without it they are skipped with status <code>skipped-pickle</code>. The script never opens them; only <code>nexus-runtime --sandboxed-converter-v1</code> reads them, inside the sandbox (CWE-502). <strong>Dangerous if the files are opened with <code>torch.load</code> outside the sandbox.</strong></td>
+<td>off</td>
+</tr>
+<tr>
+<td><code>--allow-large</code></td>
+<td><code>fetch</code> only. Also download lock entries marked <code>large</code> (one file over 16 GiB is still refused, and a run over 20 GiB stops). Without it they are skipped with status <code>skipped-large</code>. Used for <code>gpt-oss-20b-gguf</code> (12.1 GB), <code>gemma-4-12b-it-gguf</code> (7.1 GB) and <code>glm-4.6v-flash-gguf</code> (6.2 GB). Check free disk first.</td>
+<td>off</td>
+</tr>
+<tr>
+<td><code>--dest D</code></td>
+<td>Destination root; refused if inside a Git work tree</td>
+<td><code>$NEXUS_REAL_MODELS</code>, else <code>~/.cache/nexus-real-models</code></td>
+</tr>
+<tr>
+<td><code>--json</code></td>
+<td>Machine-readable result list on stdout</td>
+<td>off</td>
+</tr>
+<tr>
+<td><code>verify</code></td>
+<td>Re-hash files on disk against the lock; exit 1 on any missing/bad file</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>path ID</code></td>
+<td>Print the model folder</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>pin</code></td>
+<td><strong>Dev only</strong>: re-resolve repos to current commits and rewrite the lock. Review the diff and re-run the real runs before committing</td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div>
+<p>Environment: <code>NEXUS_REAL_MODELS</code>; standard <code>HTTPS_PROXY</code>/<code>SSL_CERT_FILE</code> are honoured. Exit codes: 0 ok (skipped-licence and skipped-pickle count as ok), 1 failure (download, digest, licence), 2 usage error. Needs no privileges.</p>
+<h2 id="how-it-is-secure">How it is secure</h2>
+<p>Only <code>https://huggingface.co</code> is contacted with TLS verification on (NIST SC-8); digest mismatch deletes the file and fails closed (CWE-494, SI-7); file names come only from the lock and cannot leave the model folder (CWE-22); nothing is extracted, executed or unpickled (CWE-502, no <code>.bin</code> in the lock); per-file and per-run size caps (CWE-400); licence gate skips models whose licence is not in the allowed list (<code>apache-2.0</code>, <code>mit</code>, <code>bsd-3-clause</code>, <code>cc-by-4.0</code>, <code>openrail++</code>); no credentials are read or sent, gated models unsupported.</p>
+<h2 id="examples">Examples</h2>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">export NEXUS_REAL_MODELS=/tmp/nexus-real-models
+python3 -I scripts/real/fetch_models.py fetch --set smoke --set chat
+python3 -I scripts/real/fetch_models.py verify tiny-llama-260k
+# Media models (2026-11-28): whisper-tiny (transcription), piper-ljspeech-medium (speech voice),
+# distilbert-nsfw-text (text safety layer), vit-nsfw-image (image safety layer, pinned for the image backend).
+python3 -I scripts/real/fetch_models.py fetch whisper-tiny piper-ljspeech-medium distilbert-nsfw-text
+# OGEC-6 (2026-12-01): parler-tts-tiny, the native in-process text-to-speech model (Apache-2.0,
+# parler-tts/parler-tts-tiny-v1, about 1 GB; no licence opt-in needed).
+python3 -I scripts/real/fetch_models.py fetch parler-tts-tiny
+python3 -I scripts/real/fetch_models.py path smollm2-135m-instruct</code></pre></div>
+<h2 id="dependencies">Dependencies</h2>
+<p>Python standard library only (3.9+); no CVE surface. Pinned model licences were read from Hub cards on 2026-11-28. <code>ggml-org/tiny-llamas</code> has no licence field on its card; the lock records <code>mit</code> with a note (llama2.c checkpoints trained on TinyStories) — owner to confirm.</p>
+<h2 id="limitations">Limitations</h2>
+<p>Pins are a snapshot; a re-pin changes expected outputs. Whisper/MiniLM/vision need runtime support before they can be exercised. BitNet is not yet in the lock; <code>pin [ids]</code> re-pins only the given ids.</p>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<p>403/proxy errors: read <code>/root/.ccr/README.md</code>, never disable TLS verification. &quot;digest mismatch&quot;: delete the folder and retry; if it persists the upstream file moved — report, do not edit the lock by hand. Interrupted download: re-run, it resumes.</p>
+<h2 id="test-evidence">Test evidence</h2>
+<p>Offline checks: <code>python3 -I tests/real/runtime/test_fetch_models.py</code> (8 tests). Real download runs are archived under <code>HistoryTest/runs/</code> (linked from <code>docs/qa/real-run/w1-runtime.md</code>).</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/commands/fetch-models.md"><code>docs/commands/fetch-models.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/commands/history-test.html"><span>Previous</span>scripts/historytest.py - record and check test runs in HistoryT…</a><a class="pager-next" href="../../reference/commands/fetch-wikitext-eval.html"><span>Next</span>scripts/real/fetchwikitexteval.py</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#overview">Overview</a></li><li class="toc-l2"><a href="#synopsis">Synopsis</a></li><li class="toc-l2"><a href="#how-it-is-secure">How it is secure</a></li><li class="toc-l2"><a href="#examples">Examples</a></li><li class="toc-l2"><a href="#dependencies">Dependencies</a></li><li class="toc-l2"><a href="#limitations">Limitations</a></li><li class="toc-l2"><a href="#troubleshooting">Troubleshooting</a></li><li class="toc-l2"><a href="#test-evidence">Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

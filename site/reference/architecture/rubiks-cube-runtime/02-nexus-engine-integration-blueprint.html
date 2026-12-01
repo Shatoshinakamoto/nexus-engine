@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02: nexus-engine Integration Blueprint &amp; Runtime Specification · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="02: nexus-engine Integration Blueprint &amp; Runtime Specification">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script src="../../../assets/theme.js"></script>
+</head>
+<body data-root="../../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../../learn/index.html">Learn</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Examples</a><a href="../../../lab/index.html">Visual Lab</a><a href="../../../api/index.html">API</a><a href="../../../reference/index.html" aria-current="true">Reference</a><a href="../../../roadmap/index.html">Roadmap</a><a href="../../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../../reference/files/index.html">Files and formats (20)</a>
+<details class="side-group" open><summary>Architecture <span class="count">6</span></summary><ul><li><a href="../../../reference/architecture/index.html">Architecture: overview</a></li><li><a href="../../../reference/architecture/chat-template-and-tool-call-rendering.html">Decision record</a></li><li><a href="../../../reference/architecture/claude-desktop-redesign-plan.html">NEXUS Desktop redesign plan</a></li><li><a href="../../../reference/architecture/p2p-ai-universal-sandbox-and-flows.html">NEXUS Engine and the P2P-AI universal sandbox, per-OS copies an…</a></li><li><a href="../../../reference/architecture/p2p-ai-porting-and-orchestration-plan.html">P2P-AI Porting, Bundling &amp; Unified Desktop Orchestration Plan</a></li><li><a href="../../../reference/architecture/network-training-design.html">Passive training and opt-in public network training</a></li></ul></details>
+<details class="side-group" open><summary>Architecture / rubiks cube runtime <span class="count">8</span></summary><ul><li><a href="../../../reference/architecture/rubiks-cube-runtime/01-rubiks-cube-execution-architecture.html">01: Rubik's Cube Dynamic Tensor Slicing &amp; Cyclic Execution Arch…</a></li><li><a href="../../../reference/architecture/rubiks-cube-runtime/02-nexus-engine-integration-blueprint.html" aria-current="page">02: nexus-engine Integration Blueprint &amp; Runtime Specification</a></li><li><a href="../../../reference/architecture/rubiks-cube-runtime/03-evolutionary-roadmap-and-topologies.html">03: Evolutionary Roadmap &amp; Advanced Cube Topologies</a></li><li><a href="../../../reference/architecture/rubiks-cube-runtime/nexus-neuro-synaptic-omnimodal-runtime-nxn-format-specification.html">04: The Nexus Neuro-Synaptic Runtime (NNSR) &amp; .nxn Model Format…</a></li><li><a href="../../../reference/architecture/rubiks-cube-runtime/omnimodal-generative-efferent-cortex-continuous-synthesis-specification.html">05: Omnimodal Generative Efferent Cortex (OGEC) &amp; Unified Media…</a></li><li><a href="../../../reference/architecture/rubiks-cube-runtime/rubik-s-cube-execution-architecture-tensor-slicing-theory.html">Architecture Specification</a></li><li><a href="../../../reference/architecture/rubiks-cube-runtime/nexus-engine-integration-blueprint-core-algorithms.html">Engineering Blueprint</a></li><li><a href="../../../reference/architecture/rubiks-cube-runtime/evolutionary-roadmap-advanced-cube-topologies.html">Evolutionary Roadmap</a></li></ul></details>
+<a class="side-link" href="../../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../../reference/architecture/index.html">Architecture</a><span class="sep">/</span><span>02: nexus-engine Integration Blueprint &amp; Runtime Specification</span></p>
+<article class="content prose">
+<h1 id="02-nexus-engine-integration-blueprint--runtime-specification">02: <code>nexus-engine</code> Integration Blueprint &amp; Runtime Specification</h1>
+<h2 id="1-architectural-integration-into-nexus-engine">1. Architectural Integration into <code>nexus-engine</code></h2>
+<p>To implement the Rubik's Cube execution runtime inside <code>nexus-engine</code> without increasing resident memory overhead, the runtime is divided into four decoupled subsystems:</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">+-----------------------------------------------------------------------------+
+|                           nexus-engine Control Plane                        |
+|  [ Session Registry ]   [ Mid-Prompt Mailbox ]   [ Slice Topology Planner ] |
++--------------------------------------+--------------------------------------+
+                                       |
+                                       v
++-----------------------------------------------------------------------------+
+|                        Rubik's Cube Slice Scheduler                         |
+|   * Mode A: Deterministic Incremental Ring (Fixed Latency / Predictable)    |
+|   * Mode B: Work-Stealing Completion Queue (Max Throughput / Early-Exit)    |
++--------------------------------------+--------------------------------------+
+                                       |
+                    +------------------+------------------+
+                    |                                     |
+                    v                                     v
++-----------------------------------+   +-------------------------------------+
+|    Zero-Copy Weight Tensor Pool   |   |    Per-Session Isolated State       |
+|  * Single mmap / VRAM allocation  |   |  * VirtualSessionContext[0..N-1]    |
+|  * Stride descriptors (Z, X)      |   |  * Paged KV-Cache + Activation Buf  |
++-----------------------------------+   +-------------------------------------+</code></pre></div>
+<hr>
+<h2 id="2-zero-copy-memory-budget-analysis">2. Zero-Copy Memory Budget Analysis</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th class="ta-left">Resource Component</th>
+<th class="ta-left">Traditional <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> Parallel Instances</th>
+<th class="ta-left"><code>nexus-engine</code> Rubik's Cube (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> Virtual Models)</th>
+<th class="ta-left">Delta / Savings</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="ta-left"><strong>Model Weights (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>W</mi></mrow><annotation encoding="application/x-tex">W</annotation></semantics></math></span>)</strong></td>
+<td class="ta-left"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mi>i</mi><mi>m</mi><mi>e</mi><mi>s</mi><mi>e</mi><mi>x</mi><mi>t</mi><mrow><mi>S</mi><mi>i</mi><mi>z</mi><mi>e</mi></mrow><mo stretchy="false">(</mo><mi>W</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">N 	imes 	ext{Size}(W)</annotation></semantics></math></span></td>
+<td class="ta-left"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>i</mi><mi>m</mi><mi>e</mi><mi>s</mi><mi>e</mi><mi>x</mi><mi>t</mi><mrow><mi>S</mi><mi>i</mi><mi>z</mi><mi>e</mi></mrow><mo stretchy="false">(</mo><mi>W</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">1 	imes 	ext{Size}(W)</annotation></semantics></math></span> (Pinned Read-Only)</td>
+<td class="ta-left"><strong><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>−</mo><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mi>i</mi><mi>m</mi><mi>e</mi><mi>s</mi><mi>e</mi><mi>x</mi><mi>t</mi><mrow><mi>S</mi><mi>i</mi><mi>z</mi><mi>e</mi></mrow><mo stretchy="false">(</mo><mi>W</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">-(N-1) 	imes 	ext{Size}(W)</annotation></semantics></math></span></strong></td>
+</tr>
+<tr>
+<td class="ta-left"><strong>Activation Scratchpad</strong></td>
+<td class="ta-left"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mi>i</mi><mi>m</mi><mi>e</mi><mi>s</mi><mi>e</mi><mi>x</mi><mi>t</mi><mrow><mi>P</mi><mi>e</mi><mi>a</mi><mi>k</mi><mi>A</mi><mi>c</mi><mi>t</mi></mrow><mo stretchy="false">(</mo><mi>W</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">N 	imes 	ext{PeakAct}(W)</annotation></semantics></math></span></td>
+<td class="ta-left"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>M</mi><mrow><mi>e</mi><mi>x</mi><mi>t</mi><mrow><mi>a</mi><mi>c</mi><mi>t</mi><mi>i</mi><mi>v</mi><mi>e</mi></mrow></mrow></msub><mi>i</mi><mi>m</mi><mi>e</mi><mi>s</mi><mi>e</mi><mi>x</mi><mi>t</mi><mrow><mi>S</mi><mi>l</mi><mi>i</mi><mi>c</mi><mi>e</mi><mi>A</mi><mi>c</mi><mi>t</mi></mrow><mo stretchy="false">(</mo><msub><mi>W</mi><mrow><mi>z</mi><mo separator="true">,</mo><mi>x</mi></mrow></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">M_{	ext{active}} 	imes 	ext{SliceAct}(W_{z,x})</annotation></semantics></math></span></td>
+<td class="ta-left"><strong>Bounded by active slice width</strong></td>
+</tr>
+<tr>
+<td class="ta-left"><strong>KV Cache</strong></td>
+<td class="ta-left"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mi>i</mi><mi>m</mi><mi>e</mi><mi>s</mi><mi>e</mi><mi>x</mi><mi>t</mi><msub><mrow><mi>K</mi><mi>V</mi></mrow><mi>max</mi><mo>⁡</mo></msub></mrow><annotation encoding="application/x-tex">N 	imes 	ext{KV}_{\max}</annotation></semantics></math></span></td>
+<td class="ta-left">Paged per-session blocks (allocated on demand)</td>
+<td class="ta-left"><strong>Dynamic, zero fragmentation</strong></td>
+</tr>
+<tr>
+<td class="ta-left"><strong>Scheduler Overhead</strong></td>
+<td class="ta-left">Process/Thread context switches</td>
+<td class="ta-left">Lock-free ring pointer rotation (~ns)</td>
+<td class="ta-left"><strong>Near-zero overhead</strong></td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="3-core-runtime-data-structures">3. Core Runtime Data Structures</h2>
+<div class="code" data-lang="rust" data-title="rust"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment">// Conceptual Rust / C++ ABI layout for nexus-engine core</span>
+<span class="hljs-meta">#[repr(C)]</span>
+<span class="hljs-keyword">pub</span> <span class="hljs-keyword">struct</span> <span class="hljs-title class_">WeightSliceDescriptor</span> {
+    <span class="hljs-keyword">pub</span> z_layer_start: <span class="hljs-type">u16</span>,
+    <span class="hljs-keyword">pub</span> z_layer_end: <span class="hljs-type">u16</span>,
+    <span class="hljs-keyword">pub</span> x_head_offset: <span class="hljs-type">u16</span>,
+    <span class="hljs-keyword">pub</span> x_head_count: <span class="hljs-type">u16</span>,
+    <span class="hljs-keyword">pub</span> tensor_ptr: *<span class="hljs-keyword">const</span> <span class="hljs-type">u8</span>,      <span class="hljs-comment">// Zero-copy pointer into resident model buffer</span>
+    <span class="hljs-keyword">pub</span> stride_bytes: <span class="hljs-type">usize</span>,
+}
+
+<span class="hljs-keyword">pub</span> <span class="hljs-keyword">struct</span> <span class="hljs-title class_">VirtualSessionContext</span> {
+    <span class="hljs-keyword">pub</span> session_id: <span class="hljs-type">u64</span>,
+    <span class="hljs-keyword">pub</span> current_z: <span class="hljs-type">u16</span>,
+    <span class="hljs-keyword">pub</span> current_x: <span class="hljs-type">u16</span>,
+    <span class="hljs-keyword">pub</span> token_cursor: <span class="hljs-type">u32</span>,
+    <span class="hljs-keyword">pub</span> rope_position_offset: <span class="hljs-type">u32</span>,  <span class="hljs-comment">// Tracks true sequence position across mid-prompt edits</span>
+    <span class="hljs-keyword">pub</span> kv_page_table: <span class="hljs-type">Vec</span>&lt;<span class="hljs-type">u32</span>&gt;,    <span class="hljs-comment">// Isolated paged KV blocks</span>
+    <span class="hljs-keyword">pub</span> activation_buf: TensorView, <span class="hljs-comment">// Intermediate residual stream between Z blocks</span>
+    <span class="hljs-keyword">pub</span> pending_injection: <span class="hljs-type">Option</span>&lt;PromptPatch&gt;,
+    <span class="hljs-keyword">pub</span> state: SessionState,        <span class="hljs-comment">// Ready | RunningSlice | Mutating | Completed</span>
+}</code></pre></div>
+<hr>
+<h2 id="4-scheduling-algorithms">4. Scheduling Algorithms</h2>
+<h3 id="41-mode-a-deterministic-incremental-ordering-slice-cycling">4.1 Mode A: Deterministic Incremental Ordering (Slice Cycling)</h3>
+<ul>
+<li>Best for uniform latency guarantees across <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> active sessions (e.g., 4, 8, or 12 concurrent agents).</li>
+<li>At tick <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi></mrow><annotation encoding="application/x-tex">T</annotation></semantics></math></span>, session <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">V_i</annotation></semantics></math></span> advances along <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mi>Z</mi><mo separator="true">,</mo><mi>X</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">(Z, X)</annotation></semantics></math></span> according to:<div class="code" data-lang="tex"><pre><code class="hljs">ext{Slice}(V_i, T) = ig((T + i) mod N_Z,\; \lfloor (T + i) / N_Z 
+floor mod N_Xig)</code></pre></div>
+</li>
+<li>Guarantees every session completes a full depth sweep in exactly <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mi>Z</mi></msub><mi>i</mi><mi>m</mi><mi>e</mi><mi>s</mi><msub><mi>N</mi><mi>X</mi></msub></mrow><annotation encoding="application/x-tex">N_Z 	imes N_X</annotation></semantics></math></span> ticks.</li>
+</ul>
+<h3 id="42-mode-b-work-stealing-free-slice-reclamation">4.2 Mode B: Work-Stealing Free-Slice Reclamation</h3>
+<ul>
+<li>Best for variable-length prompts where sessions finish early or pause on tool calls.</li>
+<li>When session <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">V_k</annotation></semantics></math></span> emits <code>&lt;EOS&gt;</code> or yields at slice <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><msub><mi>Z</mi><mi>a</mi></msub><mo separator="true">,</mo><msub><mi>X</mi><mi>b</mi></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">(Z_a, X_b)</annotation></semantics></math></span>, it immediately releases its coordinate to the <strong>Free Slice Queue</strong>.</li>
+<li>The next queued prompt <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>e</mi><mi>x</mi><mi>t</mi><mrow><mi>n</mi><mi>e</mi><mi>x</mi><mi>t</mi></mrow></mrow></msub></mrow><annotation encoding="application/x-tex">V_{	ext{next}}</annotation></semantics></math></span> binds to <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><msub><mi>Z</mi><mi>a</mi></msub><mo separator="true">,</mo><msub><mi>X</mi><mi>b</mi></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">(Z_a, X_b)</annotation></semantics></math></span> on the very next clock cycle—starting at $Z_0$ if <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><msub><mi>Z</mi><mi>a</mi></msub><mo>=</mo><mn>0</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">(Z_a=0)</annotation></semantics></math></span> or backfill-pipelining into the open compute lane without waiting for a global barrier.</li>
+</ul>
+<hr>
+<h2 id="5-rope-safe-mid-prompt-context-injection-protocol">5. RoPE-Safe Mid-Prompt Context Injection Protocol</h2>
+<p>Modifying a prompt mid-generation normally corrupts Rotary Position Embeddings (RoPE) and cached Key/Value projections. <code>nexus-engine</code> resolves this cleanly at Safe Mutation Windows:</p>
+<ol>
+<li><strong>Pause at Slice Boundary:</strong> Session <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">V_i</annotation></semantics></math></span> finishes current <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mi>Z</mi><mo separator="true">,</mo><mi>X</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">(Z, X)</annotation></semantics></math></span> step; scheduler sets <code>state = SessionState::Mutating</code>.</li>
+<li><strong>Delta Tokenization:</strong> New injected context <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>P</mi></mrow><annotation encoding="application/x-tex">\Delta P</annotation></semantics></math></span> is tokenized into <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> tokens.</li>
+<li><strong>Positional Continuity:</strong> Rather than re-encoding the entire history from token 0, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>P</mi></mrow><annotation encoding="application/x-tex">\Delta P</annotation></semantics></math></span> is assigned contiguous RoPE indices <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">[</mo><mi>e</mi><mi>x</mi><mi>t</mi><mrow><mi>c</mi><mi>u</mi><mi>r</mi><mi>s</mi><mi>o</mi><mi>r</mi></mrow><mo separator="true">,</mo><mi>e</mi><mi>x</mi><mi>t</mi><mrow><mi>c</mi><mi>u</mi><mi>r</mi><mi>s</mi><mi>o</mi><mi>r</mi></mrow><mo>+</mo><mi>k</mi><mo>−</mo><mn>1</mn><mo stretchy="false">]</mo></mrow><annotation encoding="application/x-tex">[	ext{cursor}, 	ext{cursor} + k - 1]</annotation></semantics></math></span> and prefills through slices <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><msub><mi>Z</mi><mn>0</mn></msub><mo>…</mo><msub><mi>Z</mi><mi>max</mi><mo>⁡</mo></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">(Z_0 \dots Z_{\max})</annotation></semantics></math></span> in fast-path chunked mode.</li>
+<li><strong>Resume:</strong> <code>token_cursor</code> updates to <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mi>x</mi><mi>t</mi><mrow><mi>c</mi><mi>u</mi><mi>r</mi><mi>s</mi><mi>o</mi><mi>r</mi></mrow><mo>+</mo><mi>k</mi></mrow><annotation encoding="application/x-tex">	ext{cursor} + k</annotation></semantics></math></span>, and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">V_i</annotation></semantics></math></span> re-enters the active Rubik's Cube rotation seamlessly.</li>
+</ol>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/architecture/rubiks-cube-runtime/02_NEXUS_ENGINE_INTEGRATION_BLUEPRINT.md"><code>docs/architecture/rubiks-cube-runtime/02_NEXUS_ENGINE_INTEGRATION_BLUEPRINT.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../../reference/architecture/rubiks-cube-runtime/01-rubiks-cube-execution-architecture.html"><span>Previous</span>01: Rubik's Cube Dynamic Tensor Slicing &amp; Cyclic Execution Arch…</a><a class="pager-next" href="../../../reference/architecture/rubiks-cube-runtime/03-evolutionary-roadmap-and-topologies.html"><span>Next</span>03: Evolutionary Roadmap &amp; Advanced Cube Topologies</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-architectural-integration-into-nexus-engine">1. Architectural Integration into nexus-engine</a></li><li class="toc-l2"><a href="#2-zero-copy-memory-budget-analysis">2. Zero-Copy Memory Budget Analysis</a></li><li class="toc-l2"><a href="#3-core-runtime-data-structures">3. Core Runtime Data Structures</a></li><li class="toc-l2"><a href="#4-scheduling-algorithms">4. Scheduling Algorithms</a></li><li class="toc-l3"><a href="#41-mode-a-deterministic-incremental-ordering-slice-cycling">4.1 Mode A: Deterministic Incremental Ordering (Slice Cycling)</a></li><li class="toc-l3"><a href="#42-mode-b-work-stealing-free-slice-reclamation">4.2 Mode B: Work-Stealing Free-Slice Reclamation</a></li><li class="toc-l2"><a href="#5-rope-safe-mid-prompt-context-injection-protocol">5. RoPE-Safe Mid-Prompt Context Injection Protocol</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../../learn/index.html">Guides</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Example apps</a><a href="../../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../../api/index.html">HTTP API</a><a href="../../../reference/index.html">Documentation</a><a href="../../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../../roadmap/index.html">Roadmap and status</a><a href="../../../reference/project/changelog.html">Changelog</a><a href="../../../gallery/index.html">Screenshots</a><a href="../../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../../assets/site.js"></script>
+</body>
+</html>

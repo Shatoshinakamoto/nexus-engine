@@ -1,0 +1,1146 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fourth Model Mode &amp; Next-Generation Container Format: Deep Architecture Brainstorm · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Fourth Model Mode &amp; Next-Generation Container Format: Deep Architecture Brainstorm">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<details class="side-group" open><summary>Fourth mode and next-generation format <span class="count">19</span></summary><ul><li><a href="../../reference/track2/index.html">Fourth mode and next-generation format: overview</a></li><li><a href="../../reference/track2/fourth-mode-safeguards-architecture.html">Fourth Model Mode</a></li><li><a href="../../reference/track2/fourth-mode-implementation-checklist.html">Fourth Model Mode (nexus-evidence / .nxm v2)</a></li><li><a href="../../reference/track2/fourth-mode-and-nextgen-format-brainstorm.html" aria-current="page">Fourth Model Mode &amp; Next-Generation Container Format</a></li><li><a href="../../reference/track2/nexus-evidence-mode.html">Fourth package mode</a></li><li><a href="../../reference/track2/agent-capability-roadmap.html">Nexus capable model package and agent</a></li><li><a href="../../reference/track2/nexus-anti-degradation-and-repair.html">Nexus Evidence</a></li><li><a href="../../reference/track2/nexus-evidence-research-frontier.html">Nexus Evidence</a></li><li><a href="../../reference/track2/nexus-relational-reasoning-frontier.html">Nexus fourth mode</a></li><li><a href="../../reference/track2/nexus-intent-to-outcome-frontier.html">Nexus fourth mode: from user intent to a verified outcome</a></li><li><a href="../../reference/track2/nexus-universal-model-architecture-umf-middleware-specification.html">Nexus Universal Model Architecture (.umf) &amp; Polyglot Runtime Sp…</a></li><li><a href="../../reference/track2/nexus-native-frontier-architecture.html">Nexus-native frontier</a></li><li><a href="../../reference/track2/desktop-studio-nextgen-capabilities-brainstorm.html">NexusEngineLLM Desktop Application</a></li><li><a href="../../reference/track2/nexus-brain-desktop-continuous-learning.html">The Nexus: brain-inspired execution, desktop agency and continu…</a></li><li><a href="../../reference/track2/nexus-native-model-research.html">The Nexus: native model capability and unified execution research</a></li><li><a href="../../reference/track2/readme.html">Track 2 — 1.58-Bit Ternary Model Pipeline</a></li><li><a href="../../reference/track2/weight-compiler.html">Track 2 — Weight Compiler (research/weight-compiler/compileweig…</a></li><li><a href="../../reference/track2/unified-nxm-format-consolidation-plan.html">Unified .nxm / .nexus Model Format Consolidation, Debugging &amp; V…</a></li><li><a href="../../reference/track2/universal-model-design.html">Universal model package</a></li></ul></details>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/track2/index.html">Fourth mode and next-generation format</a><span class="sep">/</span><span>Fourth Model Mode &amp; Next-Generation Container Format: Deep Architecture Brainstorm</span></p>
+<article class="content prose">
+<h1 id="fourth-model-mode--next-generation-container-format-deep-architecture-brainstorm">Fourth Model Mode &amp; Next-Generation Container Format: Deep Architecture Brainstorm</h1>
+<p><strong>Status: architecture &amp; format brainstorm specification — deliberately holding off on fourth-mode source code implementation while locking down format, execution, and cognitive capabilities.</strong></p>
+<p>This document expands the <a href="universal-model-design.html">Universal Model Package Design</a>, the <a href="nexus-evidence-mode.html">Fourth Package Mode (<code>nexus-evidence</code>)</a>, the <a href="nexus-native-model-research.html">Nexus-Native Model Research Plan</a>, and the <a href="nexus-native-frontier-architecture.html">Nexus Pulse Frontier</a>. It answers two core architectural questions:</p>
+<ol>
+<li><strong>Container Format Strategy</strong>: Should we maintain an optimized, backward-compatible fork/extension of HuggingFace <code>.safetensors</code> (<code>SafeTensors-NX</code>), design a purpose-built next-generation container format (<code>.nxm</code> / <code>.nexus</code> v2 Cognitive Container), or unify both via a dual-envelope design?</li>
+<li><strong>Capabilities Beyond Text Generation</strong>: What concrete model-level and format-level capabilities can we build into the Fourth Model Mode that today's autoregressive text-only Transformer LLMs and flat weight containers simply do not have? (See also the companion <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md" rel="noopener noreferrer" class="src-link"><strong>560-Capability Master Architecture Encyclopedia (<code>CAP-001</code> to <code>CAP-560</code>)</strong></a> for the complete 14-domain catalog of 560 capabilities and built-in Developer API services.)</li>
+</ol>
+<hr>
+<h2 id="1-why-existing-formats-safetensors--gguf-hit-a-structural-wall">1. Why Existing Formats (<code>.safetensors</code> &amp; <code>.gguf</code>) Hit a Structural Wall</h2>
+<p>Both <code>.safetensors</code> and <code>.gguf</code> were designed for <strong>static, read-only, text-in / text-out weight arrays</strong>. When moving from a pure next-token text predictor to a <strong>Four-Mode Cognitive &amp; Evidence Architecture</strong>, vanilla <code>.safetensors</code> imposes seven hard structural restrictions:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Restriction in Vanilla <code>.safetensors</code></th>
+<th>Why It Blocks Next-Gen Model Capabilities</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1. Flat <code>string -&gt; tensor</code> key-value map</strong></td>
+<td>No native concept of operator graphs, heterogeneous layer types (e.g., interleaving GQA Attention, Mamba-2 SSD state-space layers, Sparse MoE, and symbolic verification heads), or execution topology.</td>
+</tr>
+<tr>
+<td><strong>2. Rigid byte-aligned dtype enum (<code>F32</code>, <code>F16</code>, <code>BF16</code>, <code>I8</code>, <code>U8</code>, ...)</strong></td>
+<td>No native sub-byte or block-quantized dtypes (<code>Ternary2BitGrouped</code> 1.58-bit <code>{-1, 0, +1}</code>, <code>Q4_K_M</code>, <code>Q8_0</code>, or mixed-precision residual tiles). Storing ternary weights in vanilla <code>.safetensors</code> requires splitting logical matrices into opaque <code>U8</code> code tensors and separate <code>F32</code> scale tensors.</td>
+</tr>
+<tr>
+<td><strong>3. Monolithic tensor byte ranges (<code>data_offsets: [start, end]</code>)</strong></td>
+<td>No first-class 2D/3D <strong>sub-tensor tile index</strong> or <strong>co-located FFN channel shards</strong> (pairing <code>gate_proj</code>/<code>up_proj</code> rows with <code>down_proj</code> columns) for zero-copy per-token micro-routing without strided page faults.</td>
+</tr>
+<tr>
+<td><strong>4. No per-chunk cryptographic integrity or provenance</strong></td>
+<td>Vanilla <code>.safetensors</code> has no built-in SHA-256 / Merkle tree over tensor tiles, no signed capability manifest, and no content-addressed block deduplication across model variants.</td>
+</tr>
+<tr>
+<td><strong>5. Append-hostile static header layout</strong></td>
+<td>The 8-byte header length (<code>N</code>) followed by <code>N</code> JSON bytes at offset <code>0</code> means adding a mutable episodic memory snapshot, learned router calibration, or fast-weight LoRA/IA3 delta requires rewriting the entire multi-gigabyte file.</td>
+</tr>
+<tr>
+<td><strong>6. Zero representation for active state or non-parametric memory</strong></td>
+<td>Cannot store persistent Mamba/SSM recurrent state priors (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>h</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">h_0</annotation></semantics></math></span>), HNSW spatial concept-graph indexes, or pre-verified episodic evidence anchors alongside parametric weights.</td>
+</tr>
+<tr>
+<td><strong>7. No native action, grammar, or neuro-symbolic verification contracts</strong></td>
+<td>Today's models treat tool calls, math, and state transitions as raw token strings guessed by the LM head rather than typed, grammar-constrained, host-verifiable operator ports embedded in the model contract.</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="2-two-pronged-format-strategy-safetensors-nx-fork-vs-nxm-nexus-v2-native-container">2. Two-Pronged Format Strategy: <code>SafeTensors-NX</code> Fork vs. <code>.nxm</code> (<code>NEXUS v2</code>) Native Container</h2>
+<p>Rather than choosing between ecosystem interoperability and next-generation capabilities, we can design a <strong>two-tier format architecture</strong> where Tier A is a 100% backward-compatible optimized fork/profile of <code>.safetensors</code> and Tier B is our purpose-built page-aligned cognitive container.</p>
+<h3 id="option-a-safetensors-nx-maintained-optimized-fork--superset-of-safetensors">Option A: <code>SafeTensors-NX</code> (Maintained Optimized Fork &amp; Superset of <code>safetensors</code>)</h3>
+<p><code>SafeTensors-NX</code> keeps the outer wire format 100% readable by standard <code>safetensors</code> parsers (<code>8-byte LE header size + JSON header + contiguous data buffer</code>) while extending our maintained fork of the reader/writer with six high-leverage capabilities:</p>
+<ol>
+<li><strong>64-Byte Cache-Line &amp; SIMD Page Alignment</strong>:
+<ul>
+<li>Standard <code>safetensors</code> only aligns to 8 bytes. <code>SafeTensors-NX</code> pads tensor start offsets (and internal tile boundaries) to <strong>64-byte boundaries</strong> (AVX-512 cache line) or <strong>4096-byte OS page boundaries</strong>, enabling direct zero-copy <code>mmap</code> into AVX2/AVX-512/NEON and WGPU/Vulkan host-visible buffers without unaligned loads.</li>
+</ul>
+</li>
+<li><strong>First-Class Sub-Byte &amp; Block-Quantized Dtypes in the Fork + Companion Tensor Fallback</strong>:
+<ul>
+<li>In standard <code>safetensors</code> compatibility mode, a logical tensor <code>layers.0.mlp.up_proj</code> is stored as companion <code>U8</code>/<code>F32</code> entries (<code>nexus.ternary.codes</code>, <code>nexus.ternary.scales</code>) indexed in <code>__metadata__[&quot;nexus.manifest&quot;]</code> (as proven in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/research/weight-compiler/prototype_unified_container.py" rel="noopener noreferrer" class="src-link"><code>research/weight-compiler/prototype_unified_container.py</code></a>).</li>
+<li>In our maintained <code>SafeTensors-NX</code> fork, native dtypes <code>T2_GROUPED</code> (1.58-bit 2-bit packed ternary + inline FP16/FP32 group scales), <code>Q4_K</code>, <code>Q8_0</code>, and <code>MXFP4</code> are recognized directly by the parser with zero key proliferation.</li>
+</ul>
+</li>
+<li><strong>Co-Located Micro-Shard Tile Descriptors (<code>tile_offsets</code>)</strong>:
+<ul>
+<li>Extends tensor metadata with an optional <code>tiles</code> table mapping neuron groups / MoE experts to contiguous byte slices containing <code>[gate_rows || up_rows || down_cols || router_centroid_f16]</code>. A single sequential OS page read fetches an entire functional FFN micro-expert instead of issuing three scattered strided reads across three matrices.</li>
+</ul>
+</li>
+<li><strong>Embedded Per-Tile Activation Concept Centroids</strong>:
+<ul>
+<li>Each weight tile carries a compact L2-normalized 64-D or 128-D signature vector in the index tensor (<code>nexus.routing.centroids</code>), allowing the runtime's Lookahead Router to score and prefetch active weight tiles <em>before</em> loading the layer's heavy weight pages.</li>
+</ul>
+</li>
+<li><strong>Per-Tile Merkle / SHA-256 Integrity Tensor (<code>nexus.integrity.merkle</code>)</strong>:
+<ul>
+<li>Stores a flat array of 32-byte SHA-256 digests (one per 4 MiB page or logical tile), enabling on-demand zero-copy verification of individual streamed shards without hashing a 60 GB file upfront at startup.</li>
+</ul>
+</li>
+<li><strong>Zero-Rewrite Sidecar Overlay Mounting (<code>.safetensors.nxdelta</code>)</strong>:
+<ul>
+<li>Allows the base <code>.safetensors</code> file to remain immutable and read-only while mounting an append-only copy-on-write delta file containing calibrated router weights, LoRA/ternary adapters, and spatial context graph snapshots.</li>
+</ul>
+</li>
+</ol>
+<h3 id="option-b-nxm--nexus-v2-nexus-cognitive-model-container--our-own-next-gen-format">Option B: <code>.nxm</code> / <code>.nexus</code> v2 (<code>NEXUS Cognitive Model Container</code>) — Our Own Next-Gen Format</h3>
+<p>When we move beyond compatibility with legacy tensor-only loaders, <code>.nxm</code> (<code>.nexus</code> v2) replaces the flat tensor dictionary with an <strong>8-Segment, 4096-Byte Page-Aligned Cognitive Container</strong> designed specifically for a model that reasons, remembers, routes, verifies, and acts:</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">┌─────────────────────────────────────────────────────────────────────────────┐
+│ SEG 0: SUPERBLOCK &amp; CAPABILITY MANIFEST (4096B aligned, SHA-256 + Ed25519)  │
+│   - Magic: "NXM\x00\x02\x00\x00\x00" | Mode flags (Modes 1..4)              │
+│   - Merkle Root | Hardware Tier Envelope | Required Operator ISA Version    │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ SEG 1: TYPED EXECUTION DAG (Heterogeneous Operator Graph, not flat layers)  │
+│   - Explicit DAG of GQA-Attention, Mamba-2/SSM, MoE, Halting &amp; Escape Nodes │
+│   - Per-node precision, KV/state lifecycle, and fallback contracts          │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ SEG 2: MULTI-VARIANT TILED WEIGHT PAYLOAD (Source + 1.58-Bit Ternary + Q8)  │
+│   - Co-located FFN/Expert micro-shards with inline group scales             │
+│   - Pre-computed Activation Concept Centroids &amp; Matryoshka rank slices      │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ SEG 3: STATE &amp; WORKING-MEMORY TEMPLATES                                     │
+│   - Learned initial recurrent SSM states (h_0) &amp; bounded Task-State Slots   │
+│   - Latent working-memory compression projectors (KV -&gt; recurrent slot)     │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ SEG 4: MODEL-INTEGRATED SPATIAL ENGRAM &amp; EVIDENCE INDEX                     │
+│   - Pre-embedded non-parametric factual/concept graph + provenance digests  │
+│   - Decouples static world knowledge from FFN weights                       │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ SEG 5: TYPED ACTION, GRAMMAR &amp; NEURO-SYMBOLIC VERIFIER CONTRACTS            │
+│   - Compiled CFG / JSON-Schema finite-state machines for guaranteed syntax  │
+│   - Symbolic &lt;COMPUTE_TRAP&gt; descriptors (exact math, units, logic, AST)     │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ SEG 6: MULTIMODAL &amp; STREAMING SENSOR CODECS                                 │
+│   - Vision patch-graph projectors, audio/event stream encoders, UI/DOM maps │
+│   - Missing-modality &amp; temporal-gap tokens                                  │
+├─────────────────────────────────────────────────────────────────────────────┤
+│ SEG 7: COPY-ON-WRITE EPISODIC &amp; ADAPTER RING (Optional tail / sidecar)      │
+│   - Quarantine-verified fast-weight adapters, router updates, rollback log  │
+└─────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
+<hr>
+<h2 id="3-brainstorming-capabilities-for-the-fourth-model-mode-that-todays-llms-do-not-have">3. Brainstorming Capabilities for the Fourth Model Mode That Today's LLMs Do Not Have</h2>
+<p>Today's mainstream LLMs are fundamentally <strong>autoregressive next-token text predictors</strong>: every capability—whether arithmetic, factual recall, tool execution, state tracking, or uncertainty estimation—is forced through a single flat vocabulary softmax over text tokens.</p>
+<p>For the <strong>Fourth Model Mode (<code>nexus-evidence</code> + <code>Nexus-Native</code> cognitive architecture)</strong>, we can design the model and its container around <strong>ten capabilities that current text-generation architectures lack</strong>:</p>
+<h3 id="capability-1-decoupled-parametric-reasoning-core-vs-non-parametric-engram-memory">Capability 1: Decoupled Parametric Reasoning Core vs. Non-Parametric Engram Memory</h3>
+<ul>
+<li><strong>The Problem Today</strong>: Modern LLMs use 90%+ of their FFN parameters as a lossy, uneditable associative lookup table for world facts. To remember 10× more facts, industry scales the dense FFN from 7B to 70B to 600B parameters, paying a massive compute tax on <em>every single token</em> just to carry static facts in weights.</li>
+<li><strong>Fourth-Mode Design</strong>: Separate the <strong>Parametric Reasoning &amp; Skill Core</strong> (a compact 1B–7B 1.58-bit ternary + Mamba/Attention hybrid backbone trained purely on logic, syntax, causal state transitions, and tool composition) from the <strong>Spatial Engram &amp; Evidence Segment (<code>SEG 4</code>)</strong>.</li>
+<li><strong>What It Enables</strong>:
+<ul>
+<li>Factual memories live in an indexed, content-addressed, memory-mapped Engram Graph with cross-attention / gated latent injection into mid-network layers (building on RETRO-style cross-attention + typed provenance).</li>
+<li>Updating a fact, revoking a document, or mounting a domain pack (e.g., Rust stdlib + security advisories) swaps or updates an Engram Segment in milliseconds <strong>without retraining weights</strong> and <strong>without stuffing 50,000 tokens into the text prompt</strong>.</li>
+</ul>
+</li>
+</ul>
+<h3 id="capability-2-multi-head-typed-output-ports-moving-beyond-a-single-text-softmax">Capability 2: Multi-Head Typed Output Ports (Moving Beyond a Single Text Softmax)</h3>
+<ul>
+<li><strong>The Problem Today</strong>: Standard LLMs only have one output: <code>logits[vocab_size]</code>. To call a tool, express uncertainty, or update state, the model must emit dozens of fragile JSON text tokens and hope it doesn't hallucinate a closing brace or fabricate a confidence number in prose.</li>
+<li><strong>Fourth-Mode Design</strong>: Equip the architecture with specialized, lightweight parallel output heads alongside the language head:
+<ol>
+<li><strong><code>H_text</code> (Language Head)</strong>: Standard token generation for human-facing explanation.</li>
+<li><strong><code>H_epistemic</code> (Calibrated Epistemic &amp; Abstention Head)</strong>: Predicts <code>(p_supported, p_contradicted, p_unknown, entropy_surprisal)</code> trained directly against ground-truth verification outcomes (not self-reported verbal confidence). When <code>p_unknown</code> exceeds a threshold, the runtime automatically triggers retrieval or clarification <em>before</em> emitting speculative text.</li>
+<li><strong><code>H_compute_trap</code> (Neuro-Symbolic Escape Hatch Head)</strong>: Emits a latent interrupt signal when the hidden state enters an exact-computation regime (arithmetic, unit conversion, date/time delta, regex/AST check, cryptographic hash), handing the operand embeddings to the host's deterministic engine and injecting the exact result back into the hidden state stream.</li>
+<li><strong><code>H_state_delta</code> (Structured Working-Memory Gate)</strong>: Emits typed <code>(slot_id, operation: BIND | UPDATE | INVALIDATE | COMPLETE, provenance_ref)</code> transitions for the bounded recurrent task-state register.</li>
+<li><strong><code>H_halt</code> (Adaptive Compute Depth / Ponder Controller)</strong>: Per-token halting probability allowing trivial tokens (<code>the</code>, <code>;</code>, closing brackets) to exit after 4–6 layers while routing hard reasoning steps through the full layer stack or recurrent refinement loops.</li>
+</ol>
+</li>
+</ul>
+<h3 id="capability-3-dual-timescale-stateful-memory-o1-fast-synaptic-state--verified-episodic-consolidation">Capability 3: Dual-Timescale Stateful Memory (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(1)</annotation></semantics></math></span> Fast Synaptic State + Verified Episodic Consolidation)</h3>
+<ul>
+<li><strong>The Problem Today</strong>: Transformers suffer from a brutal dichotomy: either pay <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><msup><mi>N</mi><mn>2</mn></msup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(N^2)</annotation></semantics></math></span> attention and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>N</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(N)</annotation></semantics></math></span> KV-cache RAM growth inside a temporary context window, or lose everything the moment the session resets.</li>
+<li><strong>Fourth-Mode Design</strong>:
+<ul>
+<li><strong>Tier 1 (Fast Intratask State)</strong>: Mamba-2 / SSM recurrent state slots (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(1)</annotation></semantics></math></span> memory per token regardless of sequence length) hold active entity bindings, variable values, and active constraints across 100k+ token streams with zero KV-cache explosion.</li>
+<li><strong>Tier 2 (Verified Working Ledger)</strong>: Every state transition proposed by the model is mirrored against the host-enforced Task &amp; Constraint Graph (<code>task_nodes</code>, <code>task_edges</code>) with mandatory provenance IDs (<code>EC-05</code>).</li>
+<li><strong>Tier 3 (Offline/Idle Quarantine Consolidation)</strong>: During user-authorized idle windows, verified trajectories (where tests passed and provenance was confirmed) can be distilled into reversible, signed <code>SEG 7</code> micro-adapters—while failed or unverified trajectories are recorded strictly in Failure Memory so the model never reinforces its own hallucinations.</li>
+</ul>
+</li>
+</ul>
+<h3 id="capability-4-native-causal-world-state--counterfactual-pre-flight-simulation">Capability 4: Native Causal World-State &amp; Counterfactual Pre-Flight Simulation</h3>
+<ul>
+<li><strong>The Problem Today</strong>: Autoregressive LLMs act &quot;reflexively&quot;—they emit a tool call or code edit token-by-token without simulating whether the action's post-conditions will violate an earlier constraint.</li>
+<li><strong>Fourth-Mode Design</strong>:
+<ul>
+<li>Before dispatching any <code>write</code> or <code>destructive</code> action, the Fourth Mode executes a bounded <strong>Latent Pre-Flight Rollout</strong>:
+<ul>
+<li>Given <code>(Current_Task_State, Proposed_Action)</code>, predict <code>(Expected_Observation, Constraint_Conflict_Score, Reversibility_Class)</code>.</li>
+<li>After the host executes the permitted tool and returns the actual <code>Observation</code>, compute the <strong>Causal Prediction Error</strong> (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="normal">Δ</mi><mtext>surprise</mtext></msub><mo>=</mo><mtext>Observed</mtext><mo>⊖</mo><mtext>Expected</mtext></mrow><annotation encoding="application/x-tex">\Delta_{\text{surprise}} = \text{Observed} \ominus \text{Expected}</annotation></semantics></math></span>).</li>
+<li>High surprise automatically halts multi-step workflow continuation and forces hypothesis revision instead of blindly charging ahead into a broken loop.</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+<h3 id="capability-5-hardware-elastic-matryoshka-sub-network--micro-shard-routing">Capability 5: Hardware-Elastic &quot;Matryoshka&quot; Sub-Network &amp; Micro-Shard Routing</h3>
+<ul>
+<li><strong>The Problem Today</strong>: A model is compiled for one fixed parameter count (e.g., 8B or 70B). If a device only has 4 GB of free RAM, it either fails to load or thrashes swap at 0.05 tokens/sec.</li>
+<li><strong>Fourth-Mode Design</strong>:
+<ul>
+<li>Structure weight matrices in <code>SEG 2</code> using <strong>Matryoshka Nested Dimension Ordering + Co-Located Sparse Micro-Shards</strong>:
+<ul>
+<li>The first <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mtext>core</mtext></msub></mrow><annotation encoding="application/x-tex">d_{\text{core}}</annotation></semantics></math></span> channels of every FFN/attention projection form a self-contained, independently calibrated &quot;backbone slice&quot; (always resident in fast RAM/VRAM), while outer channels are partitioned into domain-specialized 1.58-bit ternary micro-shards loaded on demand via the Lookahead Router.</li>
+<li>The same <code>.nxm</code> model file can run at <strong>Tier 1 (0.5B active core)</strong> on an ultrabook CPU at high speed, <strong>Tier 2 (2B active core + top-2 micro-shards)</strong> on a 16 GB desktop, or <strong>Tier 3 (full capacity)</strong> on a dual-GPU workstation—dynamically adapting per token to thermal, memory, and target tokens/sec budgets.</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+<h3 id="capability-6-native-byteidentifier-exactness--anti-paraphrase-copy-pointers">Capability 6: Native Byte/Identifier Exactness &amp; Anti-Paraphrase Copy Pointers</h3>
+<ul>
+<li><strong>The Problem Today</strong>: BPE tokenization splits UUIDs, SHA-256 hashes, file paths, and hex addresses into arbitrary subword fragments, causing LLMs to silently transpose characters (<code>CWE</code> IDs, commit hashes, variable names) during generation.</li>
+<li><strong>Fourth-Mode Design</strong>:
+<ul>
+<li>Include a <strong>Pointer-Generator / Exact-Span Copy Gate</strong> over active Working Memory and Airlock Artifact slices:
+<ul>
+<li>When referencing an identifier, path, hash, or numeric literal from an artifact (<code>artifact://...</code>), the model can emit an exact byte-span pointer <code>(source_id, byte_start, byte_len)</code> resolved deterministically by the runtime rather than re-sampling 16 subword tokens through a noisy temperature softmax.</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+<h3 id="capability-7-multi-modal-causal-event-streams-with-explicit-missing-sensor-semantics">Capability 7: Multi-Modal Causal Event Streams with Explicit Missing-Sensor Semantics</h3>
+<ul>
+<li><strong>The Problem Today</strong>: Multimodal LLMs bolt a static image patch encoder onto a text prompt, treating a live computer desktop, terminal stream, or audio feed as disconnected static snapshots and hallucinating details during dropped frames.</li>
+<li><strong>Fourth-Mode Design</strong>:
+<ul>
+<li>Represent all inputs as a <strong>Causally Ordered, Host-Timestamped Event Envelope Stream</strong> (<code>USER_INTENT</code>, <code>VISUAL_ROI_DELTA</code>, <code>AUDIO_FRAME</code>, <code>TOOL_OBSERVATION</code>, <code>SENSOR_GAP</code>, <code>POLICY_REVOCATION</code>, <code>USER_INTERRUPT</code>).</li>
+<li>Include explicit <code>&lt;OBSERVATION_GAP duration_ms=... reason=...&gt;</code> primitives so the model natively represents <em>what it could not see</em> and requests a re-observation rather than hallucinating state across blind spots.</li>
+</ul>
+</li>
+</ul>
+<h3 id="capability-8-built-in-provenance-contradiction-preservation--epistemic-lineage">Capability 8: Built-In Provenance, Contradiction Preservation &amp; Epistemic Lineage</h3>
+<ul>
+<li><strong>The Problem Today</strong>: RAG systems flatten retrieved chunks into a prompt; when two sources disagree or a source is later revoked, the model blends them into an unattributed answer.</li>
+<li><strong>Fourth-Mode Design</strong>:
+<ul>
+<li>Every generated claim span in <code>nexus-evidence</code> mode is linked to an explicit <strong>Epistemic Lineage Graph</strong> (<code>supported_by</code>, <code>contradicts</code>, <code>supersedes</code>, <code>computed_by_tool</code>).</li>
+<li>When authoritative sources conflict, the Fourth Mode is trained and constrained to surface the conflict (<code>Source A v1.2 states X, whereas Source B v1.4 states Y</code>) rather than collapsing them into a single fabricated consensus.</li>
+</ul>
+</li>
+</ul>
+<h3 id="capability-9-elastic-self-growing-model-files-expert-mitosis--embedded-self-training-dataset-ledgers">Capability 9: Elastic Self-Growing Model Files, Expert Mitosis &amp; Embedded Self-Training Dataset Ledgers</h3>
+<ul>
+<li><strong>The Problem Today</strong>: Every model today is frozen at birth. If an 8B model encounters a new programming language, API, or recurring user workflow, it cannot grow new parameters or persist a curated training dataset inside its own package—any fine-tuning overwrites existing weights and risks catastrophic forgetting.</li>
+<li><strong>Fourth-Mode Design (<code>Living SafeTensors-NX</code>)</strong>:
+<ul>
+<li><strong>Append-Only Cell Allocation Table (<code>CAT</code>)</strong>: <code>SafeTensors-NX</code> and <code>.nxm</code> v2 reserve a dynamic <strong>Cell Allocation Table</strong> in the <code>.nxdelta</code> overlay / <code>SEG 7</code> ring. The model file can physically grow on disk by appending new 4096-byte-aligned 1.58-bit <code>Micro-Cells</code> without rewriting or disturbing frozen base weights.</li>
+<li><strong>Surprise-Driven Expert Mitosis</strong>: When a micro-cell's activation surprise (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="normal">Δ</mi><mtext>surprise</mtext></msub></mrow><annotation encoding="application/x-tex">\Delta_{\text{surprise}}</annotation></semantics></math></span>) and router gradient variance remain elevated on a new domain cluster, the runtime triggers <strong>Mitosis</strong>: cloning the overloaded parent cell's anchor routing centroid into two specialized child micro-cells and training only the new child cells on verified trajectories.</li>
+<li><strong>Self-Growing Dataset Ledger (<code>SEG 8 / .nxdataset</code>)</strong>: The model maintains its own content-addressed, deduplicated, provenance-verified training dataset store alongside its weights. Every time a tool chain, code patch, or math proof passes deterministic host verification (<code>Verifier</code> + test runner), the minimal state-action-outcome trajectory is appended as a high-purity training example for idle-time consolidation.</li>
+</ul>
+</li>
+</ul>
+<h3 id="capability-10-cross-model-capability-harvesting--dataset-growth-from-existing-models">Capability 10: Cross-Model Capability Harvesting &amp; Dataset Growth from Existing Models</h3>
+<ul>
+<li><strong>The Problem Today</strong>: Knowledge trapped inside existing massive dense models (Ollama GGUF models, HuggingFace <code>.safetensors</code> models, Mamba checkpoints) requires expensive full-model distillation clusters to transfer.</li>
+<li><strong>Fourth-Mode Design</strong>:
+<ul>
+<li><strong>Universal Model Ingestor &amp; Teacher Harvester</strong>: NEXUS can mount any existing local Ollama model (<code>sha256-*</code> blob), HuggingFace checkpoint, or Mamba model and use it in two ways:
+<ol>
+<li><strong>Direct Structural Transcoding</strong>: Convert existing dense/MoE/Mamba weights into <code>SafeTensors-NX</code> 1.58-bit Cell-Major micro-shards with SVD/Absmean activation calibration.</li>
+<li><strong>Targeted Failure-Driven Dataset Harvesting</strong>: When a compact local 1B–3B NEXUS model encounters an epistemic abstention (<code>p_unknown &gt; τ</code>) or a verification failure, it queries a mounted teacher model (locally in sectioned 1B passes or via endpoint), runs the teacher's output through the deterministic <strong>NEXUS Verifier &amp; Execution Sandbox</strong>, and—<em>only if verification passes</em>—stores the verified trace in its own Self-Growing Dataset Ledger and compiles a new domain <code>Micro-Cell</code> into itself.</li>
+</ol>
+</li>
+</ul>
+</li>
+</ul>
+<h3 id="capability-11-public--private-federated-knowledge-sharing-nxskill-capsules--encrypted-private-mesh-networks">Capability 11: Public &amp; Private Federated Knowledge Sharing (<code>.nxskill</code> Capsules &amp; Encrypted Private Mesh Networks)</h3>
+<ul>
+<li><strong>The Problem Today</strong>: Sharing what a model has learned requires either uploading raw private conversation logs to a central server or redistributing a multi-gigabyte full model checkpoint.</li>
+<li><strong>Fourth-Mode Design</strong>:
+<ul>
+<li><strong>Modular Knowledge &amp; Skill Capsules (<code>.nxskill</code> / <code>.nxdelta</code>)</strong>: Because new knowledge is stored in isolated, 4KB-aligned <code>Micro-Cells</code>, Spatial Engram sub-graphs (<code>SEG 4</code>), and verified dataset shards rather than smeared across all parameters, a model can export a 5–50 MB <strong>signed Skill Capsule</strong> (e.g., <code>rust-security-auditor.nxskill</code>) that other NEXUS instances can mount instantly.</li>
+<li><strong>Two-Tier Sharing Network (Public Commons + Private Encrypted Enterprise/Team Mesh)</strong>:
+<ul>
+<li><strong>Public Mode</strong>: Opt-in sharing of secret-scrubbed (<code>crates/nexus-airlock</code> + <code>packages/mcp-gateway</code>), provenance-signed skill capsules and verified dataset benchmarks.</li>
+<li><strong>Private Network Mode</strong>: End-to-end encrypted (<code>X25519</code> key exchange + <code>ChaCha20-Poly1305</code> / <code>AES-256-GCM</code>), zero-trust private mesh where a user's personal devices or an organization's private cluster share proprietary trained datasets, Engram graphs, and domain micro-cells across a LAN/VPN without ever exposing weights or datasets to the public internet. Every incoming peer capsule is quarantined and tested against the local regression suite before mounting.</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+<h3 id="capability-12-native-relationalvector-database-sqlite-nx--graphicalheadless-mcp-co-processing">Capability 12: Native Relational/Vector Database (<code>SQLite-NX</code>) &amp; Graphical/Headless MCP Co-Processing</h3>
+<ul>
+<li><strong>The Problem Today</strong>: Models interact with databases and tools clumsily by emitting long markdown code blocks or JSON strings, waiting for an external wrapper to parse text, and reading back huge text dumps.</li>
+<li><strong>Fourth-Mode Design</strong>:
+<ul>
+<li><strong>Database-Native Latent Cursors</strong>: The model's <code>H_state_delta</code> and <code>H_compute_trap</code> heads bind directly to <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-store/src/lib.rs" rel="noopener noreferrer" class="src-link"><code>NexusStore</code></a> transactional SQLite WAL tables, FTS5 BM25 indexes, and vector similarity engines—allowing the model to open a cursor, filter rows, join tables, and read Airlock Concept Maps (<code>art_&lt;hash12&gt;</code>) as structured state slots rather than raw text dumps.</li>
+<li><strong>First-Class Graphical &amp; Headless MCP Toolkit Execution</strong>: Tool cards (<code>ToolCard</code>) are compiled directly into the model's <code>SEG 5</code> grammar and routing table. In the NexusEngineLLM Desktop App, tool calls render live interactive graphical cards, visual diff inspectors, and swarm DAG execution nodes while enforcing fail-closed capability allow-lists and schema pins.</li>
+</ul>
+</li>
+</ul>
+<h3 id="capability-13-latent-to-latent-inter-model-telepathy-latent-bus--thought-packets">Capability 13: Latent-to-Latent Inter-Model Telepathy (<code>Latent Bus</code> / Thought Packets)</h3>
+<ul>
+<li><strong>The Problem Today</strong>: When multiple agents or models collaborate today, Model A must decode its rich high-dimensional hidden state (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mo>=</mo><mn>4096</mn></mrow><annotation encoding="application/x-tex">d=4096</annotation></semantics></math></span>) into slow, ambiguous English text tokens one by one, and Model B must re-tokenize and re-encode that English text back into hidden states.</li>
+<li><strong>Fourth-Mode Design</strong>:
+<ul>
+<li><strong>Calibrated Latent Thought Bus</strong>: All micro-cells and sub-models compiled into <code>SafeTensors-NX</code> share a calibrated <strong>Universal Anchor Subspace</strong> (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mtext>anchor</mtext></msub><mo>=</mo><mn>256</mn><mtext> or </mtext><mn>512</mn></mrow><annotation encoding="application/x-tex">d_{\text{anchor}} = 256\text{ or }512</annotation></semantics></math></span>).</li>
+<li>A 1B Coordinator Capsule can send a compact <strong>Latent Thought Packet</strong> (<code>[Anchor_State_F16 || Epistemic_Covariance || Provenance_IDs]</code>) directly into a specialist 1B Capsule (or a 600B specialist shard) at memory bandwidth speed—<strong>50× to 100× faster</strong> than serializing and re-parsing conversational text.</li>
+</ul>
+</li>
+</ul>
+<h3 id="capability-14-reversible-cognitive-execution--neural-fork--git-revert-checkpointing">Capability 14: Reversible Cognitive Execution &amp; Neural <code>fork()</code> / <code>git revert</code> Checkpointing</h3>
+<ul>
+<li><strong>The Problem Today</strong>: When an autoregressive LLM goes down a wrong reasoning path or makes a bad tool call in a 32k-token context, the failed reasoning stays in the KV cache and continues to poison subsequent attention layers (&quot;context pollution&quot;).</li>
+<li><strong>Fourth-Mode Design</strong>:
+<ul>
+<li>Because active working state is held in a compact <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(1)</annotation></semantics></math></span> Mamba/SSM recurrent state vector (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>&lt;</mo><mn>16</mn><mtext> MB</mtext></mrow><annotation encoding="application/x-tex">&lt; 16\text{ MB}</annotation></semantics></math></span>) plus a transactional SQLite savepoint, the runtime supports <strong><code>cognitive_fork()</code></strong> and <strong><code>cognitive_revert()</code></strong>:
+<ul>
+<li>Before exploring an uncertain hypothesis, the runtime snapshots <code>(SSM_State_h, KV_Anchor_Prefix, SQLite_Savepoint)</code>.</li>
+<li>If a branch hits a verification failure or high causal surprise, the runtime <strong>reverts the neural state</strong> back to the exact pre-branch checkpoint in <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>&lt;</mo><mn>1</mn><mtext> ms</mtext></mrow><annotation encoding="application/x-tex">&lt; 1\text{ ms}</annotation></semantics></math></span>, writing only a 30-token failure signature into <code>FailureMemory</code> so the model immediately tries a clean alternative path with zero context pollution.</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+<h3 id="capability-15-hardware-telemetry-proprioception-self-awareness-of-live-device-resources">Capability 15: Hardware-Telemetry Proprioception (Self-Awareness of Live Device Resources)</h3>
+<ul>
+<li><strong>The Problem Today</strong>: An LLM has zero awareness of the hardware executing it—it generates the same verbose chain-of-thought whether it is running on a throttling 8 GB laptop on battery or a 128 GB workstation.</li>
+<li><strong>Fourth-Mode Design</strong>:
+<ul>
+<li>Inject a live <strong>Hardware Proprioception Vector</strong> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi>p</mi><mo>⃗</mo></mover><mtext>hw</mtext></msub><mo>=</mo><mo stretchy="false">[</mo><mtext>free_ram_ratio</mtext><mo separator="true">,</mo><mtext>vram_pressure</mtext><mo separator="true">,</mo><mtext>nvme_page_fault_ms</mtext><mo separator="true">,</mo><mtext>target_tok_s_delta</mtext><mo separator="true">,</mo><mtext>thermal_headroom</mtext><mo stretchy="false">]</mo></mrow><annotation encoding="application/x-tex">\vec{p}_{\text{hw}} = [\text{free\_ram\_ratio}, \text{vram\_pressure}, \text{nvme\_page\_fault\_ms}, \text{target\_tok\_s\_delta}, \text{thermal\_headroom}]</annotation></semantics></math></span> into the Lookahead Router and Halting Head (<code>H_halt</code>).</li>
+<li>When memory pressure rises or <code>tok/s</code> drops below the user's target floor, the model automatically tightens its active Micro-Cell budget (e.g., dropping from 8 active cells/layer to 2), switches to copy-pointers instead of verbose prose, and exits earlier on high-confidence tokens.</li>
+</ul>
+</li>
+</ul>
+<h3 id="capability-16-multi-resolution-speculative-self-drafting-hot-1b-core-drafts-streamed-600b-shards-verify-in-one-batch-pass">Capability 16: Multi-Resolution Speculative Self-Drafting (Hot 1B Core Drafts, Streamed 600B Shards Verify in One Batch Pass)</h3>
+<ul>
+<li><strong>The Problem Today</strong>: Streaming weights from RAM/NVMe for a huge model on every single autoregressive token is latency-bound by sequential I/O.</li>
+<li><strong>Fourth-Mode Design</strong>:
+<ul>
+<li>Because the <strong>1B Core Trunk</strong> lives permanently in hot RAM/VRAM inside the 600B <code>SafeTensors-NX</code> package, the 1B Core acts as a native zero-overhead <strong>Self-Drafter</strong>, generating <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>=</mo><mn>8</mn><mo>…</mo><mn>16</mn></mrow><annotation encoding="application/x-tex">M = 8\dots 16</annotation></semantics></math></span> candidate draft tokens + predicted routing paths at <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>150</mn><mo>+</mo><mtext> tok/s</mtext></mrow><annotation encoding="application/x-tex">150+\text{ tok/s}</annotation></semantics></math></span>.</li>
+<li>The runtime then streams the union of required 600B <code>Micro-Cells</code> <strong>once</strong> from NVMe/RAM and verifies all <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi></mrow><annotation encoding="application/x-tex">M</annotation></semantics></math></span> draft tokens in parallel in a <strong>single batched matrix-matrix pass</strong>, multiplying effective tokens/sec by <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mo>×</mo><mtext> to </mtext><mn>10</mn><mo>×</mo></mrow><annotation encoding="application/x-tex">4\times\text{ to }10\times</annotation></semantics></math></span> while preserving exact 600B-level output distribution.</li>
+</ul>
+</li>
+</ul>
+<h3 id="capability-17-sleep-cycle-counterfactual-dreaming--system-2-to-system-1-skill-compilation">Capability 17: Sleep-Cycle Counterfactual Dreaming &amp; System-2 <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>→</mo></mrow><annotation encoding="application/x-tex">\to</annotation></semantics></math></span> System-1 Skill Compilation</h3>
+<ul>
+<li><strong>The Problem Today</strong>: If an agent takes 15 slow tool-and-reflection steps (&quot;System 2&quot;) to solve a complex task today, it will still take 15 slow steps the next hundred times it sees the same pattern.</li>
+<li><strong>Fourth-Mode Design</strong>:
+<ul>
+<li>During authorized idle windows, the background consolidation loop replays multi-step verified episodes from the Self-Growing Dataset Ledger, generates counterfactual perturbations, verifies them in the sandbox, and compiles the 15-step deliberate trajectory into a single fast 1.58-bit reflexive <code>Micro-Cell</code> (&quot;System 1 muscle memory&quot;).</li>
+</ul>
+</li>
+</ul>
+<h3 id="capability-18-cryptographic-provenance-lineage-temporal-fact-supersession--instant-surgical-unlearning">Capability 18: Cryptographic Provenance Lineage, Temporal Fact Supersession &amp; Instant Surgical Unlearning</h3>
+<ul>
+<li><strong>The Problem Today</strong>: Once bad, outdated, or copyrighted/private data is trained into a standard LLM, removing it is practically impossible without retraining from scratch.</li>
+<li><strong>Fourth-Mode Design</strong>:
+<ul>
+<li>Every <code>Micro-Cell</code> delta and Engram node carries a cryptographic lineage tag (<code>source_dataset_merkle_hash</code>, <code>valid_from_utc</code>, <code>valid_until_utc</code>, <code>supersedes_node_id</code>).</li>
+<li>If an API changes in v2.0 or a private dataset must be revoked, the runtime can <strong>surgically unlearn or supersede</strong> that exact knowledge in milliseconds by tombstoning the linked Engram nodes and unmounting the specific <code>.nxdelta</code> micro-cell pages tied to that Merkle lineage.</li>
+</ul>
+</li>
+</ul>
+<h3 id="capability-19-user-configurable-m-times-b-elastic-slicing--progressive-600b-weightdataset-cycling">Capability 19: User-Configurable <code>$M \times #B$</code> Elastic Slicing &amp; Progressive 600B Weight/Dataset Cycling</h3>
+<ul>
+<li><strong>The Problem Today</strong>: Even if a runtime could load a 1B slice of a 600B model, a static router only ever visits the same narrow subset of weights for a given prompt—leaving 99% of the 600B model's deep cross-domain parameters and embedded datasets untouched. Furthermore, users have no way to choose their own slice granularity (<code>#B</code>, e.g., <code>0.5B</code>, <code>1B</code>, <code>2B</code>, <code>4B</code>, <code>8B</code>) or how many concurrent <code>#B</code> sub-models (<code>M</code>, e.g., <code>4 × 1B</code>) to run simultaneously.</li>
+<li><strong>Fourth-Mode Design (<code>Configurable M × #B Slicer &amp; Progressive 600B Cycler</code>)</strong>:
+<ol>
+<li><strong>Arbitrary <code>#B</code> Slice Granularity &amp; <code>M</code> Concurrent Sub-Models</strong>:
+<ul>
+<li>The user (or adaptive device tuner) specifies both <strong>Target Slice Size</strong> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>B</mi><mtext>slice</mtext></msub><mo>=</mo><mi mathvariant="normal">#</mi><mtext>B</mtext></mrow><annotation encoding="application/x-tex">B_{\text{slice}} = \#\text{B}</annotation></semantics></math></span> (e.g., <code>1B</code>, <code>2B</code>, <code>4B</code>) and <strong>Concurrency Count</strong> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>M</mi><mtext>concurrent</mtext></msub></mrow><annotation encoding="application/x-tex">M_{\text{concurrent}}</annotation></semantics></math></span> (e.g., <code>1</code>, <code>2</code>, <code>4</code>, <code>8</code>).</li>
+<li>All <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi></mrow><annotation encoding="application/x-tex">M</annotation></semantics></math></span> concurrent <code>#B</code> sub-models share <strong>one single copy</strong> of the Always-Hot Core Trunk in RAM/VRAM while mounting <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi></mrow><annotation encoding="application/x-tex">M</annotation></semantics></math></span> distinct specialist <code>Micro-Cell</code> partitions and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi></mrow><annotation encoding="application/x-tex">M</annotation></semantics></math></span> independent <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(1)</annotation></semantics></math></span> Mamba/SSM state vectors (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>h</mi><mrow><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></msup><mo>…</mo><msup><mi>h</mi><mrow><mo stretchy="false">(</mo><mi>M</mi><mo stretchy="false">)</mo></mrow></msup></mrow><annotation encoding="application/x-tex">h^{(1)} \dots h^{(M)}</annotation></semantics></math></span>).</li>
+</ul>
+</li>
+<li><strong>Progressive Turn-Over-Turn Prompt Cycling (<code>Incremental Climbing Cursor</code>)</strong>:
+<ul>
+<li>When enabled (<code>cycle_mode: &quot;incremental_turns&quot;</code>), each new user prompt increments a persistent SQLite sweep cursor (<code>cycle_cursor_id</code>), climbing step-by-step through the 600B model's <code>Micro-Cell</code> partitions and attached <code>.nxdataset</code> / Spatial Engram database (<code>Slice 1 -&gt; Slice 2 -&gt; ... -&gt; Slice 600</code>).</li>
+<li>Over 600 prompts at <code>1 × 1B</code> (or 150 prompts at <code>4 × 1B</code>), the user interacts at instant 1B speed without being forced to wait on a full-model sweep on a single turn, while the persistent SQLite Task/Evidence Ledger and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(1)</annotation></semantics></math></span> SSM state accumulate insights across all 600 slices!</li>
+</ul>
+</li>
+<li><strong>Optional Single-Prompt Full-600B Deep Audit Sweep (<code>Exhaustive Project &amp; Security Scanner</code>)</strong>:
+<ul>
+<li>When enabled (<code>cycle_mode: &quot;exhaustive_sweep&quot;</code>), a user on a lower-end machine can submit an entire project codebase for a deep security and architecture review <strong>once</strong>, and the runtime automatically cycles a <code>1B</code> (or <code>$M \times #B$</code>) window through <strong>all 600 slices of the 600B model + 100% of its trained dataset/Engram database</strong>.</li>
+<li>Trading wall-clock time for a <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>600</mn><mo>×</mo></mrow><annotation encoding="application/x-tex">600\times</annotation></semantics></math></span> reduction in peak RAM/VRAM, a budget laptop gets a <strong>complete 600B-depth security and code audit</strong> at the per-step memory and compute footprint of a 1B model.</li>
+</ul>
+</li>
+</ol>
+</li>
+</ul>
+<h3 id="capability-20-adversarial-red-team--blue-team--verifier-triad-across-concurrent-b-slices">Capability 20: Adversarial Red-Team / Blue-Team / Verifier Triad Across Concurrent <code>#B</code> Slices</h3>
+<ul>
+<li><strong>The Problem Today</strong>: Single-pass LLM outputs are prone to confirmation bias—the same forward pass that writes a subtle security bug will happily claim the code is secure.</li>
+<li><strong>Fourth-Mode Design</strong>:
+<ul>
+<li>When running <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>≥</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">M \ge 3</annotation></semantics></math></span> concurrent <code>#B</code> slices split from the 600B model (e.g., <code>4 × 1B</code>), the runtime can assign orthogonal cortical slices to an <strong>Internal Adversarial Quorum</strong>:
+<ul>
+<li><strong>Slice 1 (<code>Architect / Builder #B</code>)</strong>: Synthesizes the proposed implementation or fix.</li>
+<li><strong>Slice 2 (<code>Red-Team Exploit Hunter #B</code>)</strong>: Mounts offensive security / CWE / edge-case micro-cells and attempts to falsify or exploit Slice 1's output.</li>
+<li><strong>Slice 3 (<code>Formal Verifier / Blue-Team #B</code>)</strong>: Mounts invariant and test-generation micro-cells, executing deterministic checks via <code>&lt;COMPUTE_TRAP&gt;</code> and the sandboxed Verifier.</li>
+<li><strong>Slice 4 (<code>Judge &amp; Synthesizer #B</code>)</strong>: Reconciles the debate and emits only the hardened, verified solution.</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+<h3 id="capability-21-resumable-long-horizon-sweep-checkpoints--live-600b-coverage-heatmaps">Capability 21: Resumable Long-Horizon Sweep Checkpoints &amp; Live 600B Coverage Heatmaps</h3>
+<ul>
+<li><strong>The Problem Today</strong>: Long-running multi-pass codebase analyses cannot survive a process restart, laptop sleep, or machine migration without starting over from scratch.</li>
+<li><strong>Fourth-Mode Design</strong>:
+<ul>
+<li>After every <code>#B</code> slice step in an incremental or exhaustive 600B cycle, the runtime commits an atomic <code>&lt; 16 MB</code> <strong>Sweep Checkpoint</strong> (<code>visited_slices_bitmap[600]</code>, <code>ssm_recurrent_state_h</code>, <code>sqlite_audit_ledger_merkle_root</code>).</li>
+<li>The NexusEngineLLM Desktop App renders a live <strong>600B Cortical Coverage Heatmap</strong> showing which domains, weight slices, and <code>.nxdataset</code> partitions have inspected the project (<code>e.g., 248 / 600 slices [41.3%] complete</code>), with instant pause, resume-after-reboot, or LAN migration to another device.</li>
+</ul>
+</li>
+</ul>
+<h3 id="capability-22-holographic-codebase--project-digital-twin-co-seated-with-model-slices">Capability 22: Holographic Codebase &amp; Project Digital Twin Co-Seated with Model Slices</h3>
+<ul>
+<li><strong>The Problem Today</strong>: Auditing a 500,000-line repository with an LLM requires repeatedly chunking and re-tokenizing raw source files across dozens of prompts.</li>
+<li><strong>Fourth-Mode Design</strong>:
+<ul>
+<li>Ingests the target repository once into a <strong>Holographic Project Twin</strong> inside <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-store/src/lib.rs" rel="noopener noreferrer" class="src-link"><code>NexusStore</code></a> + Airlock (<code>art_&lt;hash12&gt;</code>): pre-indexing the typed AST, symbol call graph, data-flow taint paths (<code>source -&gt; sanitizer -&gt; sink</code>), and dependency edges.</li>
+<li>As the 600B model cycles its <code>#B</code> slices across the project, each slice inspects the compact latent AST/taint graph directly rather than wasting compute re-parsing raw text boilerplate.</li>
+</ul>
+</li>
+</ul>
+<h3 id="capability-23-novelty-first-smart-cycling--orthogonal-slice-fast-skip">Capability 23: Novelty-First Smart Cycling &amp; Orthogonal Slice Fast-Skip</h3>
+<ul>
+<li><strong>The Problem Today</strong>: In a naive linear sweep (<code>Slice 1..600</code>), Slice #412 might encode domain weights completely unrelated to a software security audit (e.g., creative poetry or molecular biology).</li>
+<li><strong>Fourth-Mode Design</strong>:
+<ul>
+<li>Uses the 64-D <strong>Activation Concept Centroids</strong> and <strong>Epistemic Novelty Scores</strong> in <code>SafeTensors-NX</code> to order the 600-slice sweep in <strong>Novelty-First Priority Order</strong>:
+<ul>
+<li>Slices with the highest semantic and causal intersection with the project's AST/CWE surface run first (uncovering 95%+ of critical findings in the first 25–40 slices), while orthogonal slices can either be fast-screened in <code>&lt; 0.1 ms</code> via centroid dot-product or swept in the background for 100% exhaustive certification.</li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+<h3 id="capability-24-cross-slice-epistemic-divergence--ensemble-consensus-calibration">Capability 24: Cross-Slice Epistemic Divergence &amp; Ensemble Consensus Calibration</h3>
+<ul>
+<li><strong>The Problem Today</strong>: A single model pass cannot tell the difference between a rock-solid invariant and a plausible-sounding guess.</li>
+<li><strong>Fourth-Mode Design</strong>:
+<ul>
+<li>As <code>#B</code> slices cycle over the project, each slice logs its structured findings and <code>H_epistemic</code> distribution into the SQLite Audit Ledger.</li>
+<li>High <strong>Inter-Slice Jensen-Shannon Divergence</strong> (where Slice A and Slice B disagree on a function's safety or contract) automatically flags high-risk ambiguity zones and triggers a targeted <code>&lt;COMPUTE_TRAP&gt;</code> verification test.</li>
+</ul>
+</li>
+</ul>
+<h3 id="capability-25-differential-git-diff-triggered-partial-600b-re-auditing">Capability 25: Differential Git-Diff Triggered Partial 600B Re-Auditing</h3>
+<ul>
+<li><strong>The Problem Today</strong>: Changing 20 lines of code in a repository normally invalidates a previous audit or requires re-running the entire review.</li>
+<li><strong>Fourth-Mode Design</strong>:
+<ul>
+<li>Every completed 600B sweep maps each file/AST symbol to the exact <code>#B</code> slices (<code>slice_ids</code>) whose findings depended on it.</li>
+<li>On <code>git commit</code> or file save, NEXUS computes the <strong>Causal Dependency Cone</strong> of the diff and wakes up <strong>only the 3–8 relevant <code>#B</code> slices</strong> needed to re-certify the change in seconds, preserving the full 600B audit seal.</li>
+</ul>
+</li>
+</ul>
+<h3 id="capability-26-autonomous-property-based-fuzz-harness--invariant-oracle-synthesis-during-sweep-cycles">Capability 26: Autonomous Property-Based Fuzz-Harness &amp; Invariant Oracle Synthesis During Sweep Cycles</h3>
+<ul>
+<li><strong>The Problem Today</strong>: Static code review by an LLM only guesses whether a bug exists without proving reachability.</li>
+<li><strong>Fourth-Mode Design</strong>:
+<ul>
+<li>During a 600B codebase cycle, specialist <code>#B</code> slices don't just write passive review comments—they synthesize compact, self-contained <strong>property-based test and fuzz harnesses</strong> (<code>cargo test</code>, Node <code>node:test</code>, Python hypothesis fixtures) and execute them inside the sandboxed Verifier to attach reproducible proof-of-concept evidence (<code>artifact://...</code>) to every reported vulnerability.</li>
+</ul>
+</li>
+</ul>
+<h3 id="capability-27-proof-carrying-inference-built-in-deterministic-sandbox--execution-proof-receipts">Capability 27: Proof-Carrying Inference (Built-In Deterministic Sandbox &amp; Execution Proof Receipts)</h3>
+<ul>
+<li><strong>The Problem Today</strong>: Open-source LLM servers emit raw code, SQL, or configuration text and leave the user or external client to discover syntax errors, broken imports, or failing assertions.</li>
+<li><strong>Fourth-Mode Design</strong>:
+<ul>
+<li>Supports <strong>Proof-Carrying Responses</strong>: before emitting a final code patch, database query, or schema migration, the model dispatches the candidate artifact to an isolated, ephemeral verifier worker against the project's Holographic Twin and attaches a signed <strong>Cryptographic Execution Receipt</strong> (<code>compile_exit_code: 0</code>, <code>tests_passed: 14/14</code>, <code>ast_diff_sha256</code>, <code>artifact_id: &quot;art_...&quot;</code>) directly in the API response envelope.</li>
+</ul>
+</li>
+</ul>
+<h3 id="capability-28-native-multi-tenant-cryptographic-neural-workspaces-zero-duplication-multi-project-isolation">Capability 28: Native Multi-Tenant Cryptographic Neural Workspaces (<code>Zero-Duplication Multi-Project Isolation</code>)</h3>
+<ul>
+<li><strong>The Problem Today</strong>: In Ollama, vLLM, or <code>llama.cpp</code>, serving multiple private projects or users on one model risks KV-cache timing/prefix leakage or RAG cross-contamination unless separate multi-gigabyte model processes are launched.</li>
+<li><strong>Fourth-Mode Design</strong>:
+<ul>
+<li>The immutable <code>SafeTensors-NX</code> base weights are memory-mapped <strong>once</strong> across the host, while every mutable neural structure—the <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(1)</annotation></semantics></math></span> Mamba/SSM state vector <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>h</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">h_t</annotation></semantics></math></span>, the <code>.nxdelta</code> fast-weight Micro-Cell overlay, the <code>.nxdataset</code> self-training ledger, and the SQLite Engram cursor—is cryptographically keyed and isolated by <code>(tenant_id, workspace_id, key_id)</code>.</li>
+<li>One running NEXUS instance can serve 20 strictly isolated private workspaces simultaneously with zero weight duplication and zero cross-workspace leakage.</li>
+</ul>
+</li>
+</ul>
+<h3 id="capability-29-content-addressed-model-diffing--git-push--git-pull-for-model-capabilities">Capability 29: Content-Addressed Model Diffing &amp; <code>git push / git pull</code> for Model Capabilities</h3>
+<ul>
+<li><strong>The Problem Today</strong>: Updating an open-source model or distributing a fine-tuned checkpoint requires re-downloading a 10 GB to 168 GB monolithic file.</li>
+<li><strong>Fourth-Mode Design</strong>:
+<ul>
+<li>Because <code>SafeTensors-NX</code> partitions weights into content-addressed 4096-byte <code>Cell-Major</code> <code>Micro-Cells</code> covered by a SHA-256 Merkle tree (<code>SEG 7</code>), updating a model, syncing a self-trained growth step, or pulling a peer's <code>.nxskill</code> update transfers <strong>only the changed 4 KB Micro-Cell pages and <code>.nxdataset</code> rows</strong> (<code>nexus-cli model pull --delta-only</code>).</li>
+</ul>
+</li>
+</ul>
+<h3 id="capability-30-self-diagnosing-circuit-attribution--neural-stack-traces-hot-patching-individual-4-kb-micro-cells">Capability 30: Self-Diagnosing Circuit Attribution &amp; Neural Stack Traces (<code>Hot-Patching Individual 4 KB Micro-Cells</code>)</h3>
+<ul>
+<li><strong>The Problem Today</strong>: When an open-source LLM hallucinates or produces an insecure pattern, the user has no idea which weights or training examples caused it.</li>
+<li><strong>Fourth-Mode Design</strong>:
+<ul>
+<li>Every generated span and decision records a lightweight <strong>Neural Stack Trace</strong>: the exact top-activated <code>Micro-Cell</code> IDs (<code>cell_l14_k089</code>), Spatial Engram node IDs (<code>engram_9f2a</code>), and <code>.nxdataset</code> lineage hashes that contributed to the output.</li>
+<li>Developers can inspect the trace, quarantine a misbehaving 4 KB <code>Micro-Cell</code>, or hot-patch/re-train just that single cell without touching the rest of the model.</li>
+</ul>
+</li>
+</ul>
+<h3 id="capability-31-event-driven-reactive-daemon-mode-zero-polling-interrupt-driven-sentinelslices">Capability 31: Event-Driven Reactive Daemon Mode (<code>Zero-Polling Interrupt-Driven SentinelSlices</code>)</h3>
+<ul>
+<li><strong>The Problem Today</strong>: Open-source LLM frameworks are purely request-response HTTP servers that sit idle until a user sends a chat prompt.</li>
+<li><strong>Fourth-Mode Design</strong>:
+<ul>
+<li>Supports <strong>Event-Driven Subscriptions</strong>: a lightweight <code>1 × 0.5B</code> or <code>1 × 1B</code> Sentinel Slice (<code>~156 MB</code> RAM) subscribes to filesystem <code>inotify</code> deltas, <code>git commit</code> hooks, SQLite WAL triggers, build/test failure streams, or MCP server events.</li>
+<li>When a code change or anomaly arrives, the <code>0.5B</code> Sentinel inspects the delta in milliseconds and only wakes up larger <code>#B</code> specialist slices or schedules a progressive 600B sweep when a non-trivial risk or invariant violation is detected.</li>
+</ul>
+</li>
+</ul>
+<h3 id="capability-32-cross-architecture-chimera-grafting-unifying-transformer-moe-and-mambassm-cells-into-one-model">Capability 32: Cross-Architecture Chimera Grafting (<code>Unifying Transformer, MoE, and Mamba/SSM Cells into One Model</code>)</h3>
+<ul>
+<li><strong>The Problem Today</strong>: Open-source models live in incompatible silos—a Mamba model, a Dense Llama model, and a DeepSeek MoE model cannot share layers or experts.</li>
+<li><strong>Fourth-Mode Design</strong>:
+<ul>
+<li>Through the <strong>Universal Anchor Subspace</strong> (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mtext>anchor</mtext></msub></mrow><annotation encoding="application/x-tex">d_{\text{anchor}}</annotation></semantics></math></span>) and <code>SafeTensors-NX</code> <code>Cell-Major</code> normalization, the NEXUS compiler can harvest specialized coding <code>Micro-Cells</code> from Qwen/Codestral, security/reasoning cells from DeepSeek/Llama, and an <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(1)</annotation></semantics></math></span> Mamba-2 recurrent backbone into a single unified <strong>Chimera Model Package</strong>.</li>
+</ul>
+</li>
+</ul>
+<h3 id="capability-33-per-request-programmable-compute-latency-ram--energy-sla-contracts">Capability 33: Per-Request Programmable Compute, Latency, RAM &amp; Energy SLA Contracts</h3>
+<ul>
+<li><strong>The Problem Today</strong>: Standard LLM APIs only accept <code>max_tokens</code> and <code>temperature</code>; callers cannot specify hardware resource ceilings or quality floors per call.</li>
+<li><strong>Fourth-Mode Design</strong>:
+<ul>
+<li>Every inference or audit call accepts an explicit <code>sla_contract</code> (<code>max_ram_mb</code>, <code>target_tok_per_sec</code>, <code>max_latency_ms</code>, <code>min_epistemic_confidence</code>, <code>power_profile: &quot;battery&quot; | &quot;balanced&quot; | &quot;max_coverage&quot;</code>).</li>
+<li>The runtime's Hardware Proprioception controller dynamically tunes <code>$M \times #B$</code> slice count, halting depth (<code>H_halt</code>), and speculative self-drafting to satisfy the contract deterministically.</li>
+</ul>
+</li>
+</ul>
+<h3 id="capability-34-bi-directional-schema-synchronized-state-streaming-live-reactive-sqlite--json-patch-ui-binding">Capability 34: Bi-Directional Schema-Synchronized State Streaming (<code>Live Reactive SQLite / JSON-Patch UI Binding</code>)</h3>
+<ul>
+<li><strong>The Problem Today</strong>: Developers building apps on open-source LLMs must parse fragile streaming markdown/JSON text chunks and reconcile them manually with application databases and UI state.</li>
+<li><strong>Fourth-Mode Design</strong>:
+<ul>
+<li>The model's <code>H_state_delta</code> head can bind directly to a client's JSON Schema or SQLite table contract and emit atomic, verified <strong>RFC 6902 JSON Patches</strong> or <strong>SQLite WAL state transitions</strong> over SSE/WebSocket—driving live reactive desktop/web UIs, swarm graphs, and database dashboards with zero text-parsing glue code.</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h2 id="4-deep-dive-how-safetensors-nx--nxm-v2-solve-the-600b-to-1b-dynamic-execution-barrier">4. Deep Dive: How <code>SafeTensors-NX</code> &amp; <code>.nxm</code> v2 Solve the 600B <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>→</mo></mrow><annotation encoding="application/x-tex">\to</annotation></semantics></math></span> 1B Dynamic Execution Barrier</h2>
+<p>The single biggest physical barrier in modern AI is that <strong>even sparse or Mixture-of-Experts (MoE) 600B-class models still require massive RAM/VRAM footprints at runtime</strong>. Why does vanilla <code>.safetensors</code> fail at running a 600B model inside a 1B active memory budget, and how does our <code>SafeTensors-NX</code> fork / <code>.nxm</code> v2 architecture solve it?</p>
+<h3 id="41-the-three-physical-reasons-vanilla-safetensors-cannot-run-a-600b-model-as-a-1b-model">4.1 The Three Physical Reasons Vanilla <code>.safetensors</code> Cannot Run a 600B Model as a 1B Model</h3>
+<ol>
+<li><strong>The Row-vs-Column Strided Page-Fault Trap (The Hidden <code>mmap</code> Killer)</strong>:
+<ul>
+<li>In a standard Transformer FFN (<code>SwiGLU</code>), activating a sparse subset of neurons <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>⊂</mo><mo stretchy="false">{</mo><mn>1</mn><mo>…</mo><msub><mi>d</mi><mtext>ff</mtext></msub><mo stretchy="false">}</mo></mrow><annotation encoding="application/x-tex">S \subset \{1 \dots d_{\text{ff}}\}</annotation></semantics></math></span> where <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">∣</mi><mi>S</mi><mi mathvariant="normal">∣</mi><mo>≪</mo><msub><mi>d</mi><mtext>ff</mtext></msub></mrow><annotation encoding="application/x-tex">|S| \ll d_{\text{ff}}</annotation></semantics></math></span> requires reading:
+<ul>
+<li>Row slices <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>W</mi><mtext>gate</mtext></msub><mo stretchy="false">[</mo><mi>S</mi><mo separator="true">,</mo><mo>:</mo><mo stretchy="false">]</mo></mrow><annotation encoding="application/x-tex">W_{\text{gate}}[S, :]</annotation></semantics></math></span> and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>W</mi><mtext>up</mtext></msub><mo stretchy="false">[</mo><mi>S</mi><mo separator="true">,</mo><mo>:</mo><mo stretchy="false">]</mo></mrow><annotation encoding="application/x-tex">W_{\text{up}}[S, :]</annotation></semantics></math></span> from shape <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><msub><mi>d</mi><mtext>ff</mtext></msub><mo separator="true">,</mo><msub><mi>d</mi><mtext>model</mtext></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">(d_{\text{ff}}, d_{\text{model}})</annotation></semantics></math></span> — which are contiguous in row-major storage.</li>
+<li><strong>Column slices</strong> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>W</mi><mtext>down</mtext></msub><mo stretchy="false">[</mo><mo>:</mo><mo separator="true">,</mo><mi>S</mi><mo stretchy="false">]</mo></mrow><annotation encoding="application/x-tex">W_{\text{down}}[:, S]</annotation></semantics></math></span> from shape <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><msub><mi>d</mi><mtext>model</mtext></msub><mo separator="true">,</mo><msub><mi>d</mi><mtext>ff</mtext></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">(d_{\text{model}}, d_{\text{ff}})</annotation></semantics></math></span> — where the weights for neuron <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>j</mi><mo>∈</mo><mi>S</mi></mrow><annotation encoding="application/x-tex">j \in S</annotation></semantics></math></span> are <strong>strided by <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mtext>ff</mtext></msub></mrow><annotation encoding="application/x-tex">d_{\text{ff}}</annotation></semantics></math></span> elements across every single row of the matrix</strong>!</li>
+</ul>
+</li>
+<li>Because OS virtual memory (<code>mmap</code>) pages in 4096-byte (4 KB) blocks, reading 0.5% of the columns of <code>down_proj</code> touches a few bytes inside <strong>almost 100% of the 4 KB pages of <code>down_proj</code></strong>, causing the OS to fault the entire multi-gigabyte matrix into RAM anyway!</li>
+</ul>
+</li>
+<li><strong>Synchronous Layer-by-Layer Router Stalls</strong>:
+<ul>
+<li>Standard MoE routers compute gate probabilities <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>g</mi><mi>l</mi></msub><mo stretchy="false">(</mo><msub><mi>x</mi><mi>l</mi></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">g_l(x_l)</annotation></semantics></math></span> at layer <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>l</mi></mrow><annotation encoding="application/x-tex">l</annotation></semantics></math></span> right before layer <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>l</mi></mrow><annotation encoding="application/x-tex">l</annotation></semantics></math></span>'s FFN executes. The runtime has zero lookahead window to prefetch layer <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>l</mi></mrow><annotation encoding="application/x-tex">l</annotation></semantics></math></span>'s shards from NVMe SSD, forcing all 600B parameters to remain pinned in DRAM/VRAM.</li>
+</ul>
+</li>
+<li><strong>Unsharded Monolithic Trunk Layers</strong>:
+<ul>
+<li>Conventional 600B architectures keep full dense attention and shared experts across all 60–80 layers, meaning the &quot;always-active&quot; baseline floor is already 30B–40B parameters before a single routed expert is even selected.</li>
+</ul>
+</li>
+</ol>
+<h3 id="42-how-safetensors-nx--nxm-v2-break-all-three-barriers-600b---1b-dynamic-execution">4.2 How <code>SafeTensors-NX</code> &amp; <code>.nxm</code> v2 Break All Three Barriers (<code>600B &lt;-&gt; 1B Dynamic Execution</code>)</h3>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/106928fbd6b42521-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/106928fbd6b42521-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/106928fbd6b42521-light.svg" title="Open the diagram at full size"><img src="../../diagrams/106928fbd6b42521-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<h4 id="breakthrough-1-dual-transposed-cell-major-storage-zero-strided-page-faults">Breakthrough 1: Dual-Transposed <code>Cell-Major</code> Storage (Zero Strided Page Faults)</h4>
+<p>In <code>SafeTensors-NX</code>, our compiler transposes <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>W</mi><mtext>down</mtext></msub></mrow><annotation encoding="application/x-tex">W_{\text{down}}</annotation></semantics></math></span> columns into rows at compile time and bundles each co-activating group of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi></mrow><annotation encoding="application/x-tex">g</annotation></semantics></math></span> neurons (e.g., <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi><mo>=</mo><mn>64</mn></mrow><annotation encoding="application/x-tex">g = 64</annotation></semantics></math></span> or <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>128</mn></mrow><annotation encoding="application/x-tex">128</annotation></semantics></math></span>) across <code>gate_proj</code>, <code>up_proj</code>, and <code>down_proj^T</code> into a <strong>single contiguous, 4096-byte page-aligned <code>Micro-Cell</code></strong>:</p>
+<div class="code" data-lang="tex"><pre><code class="hljs">\text{MicroCell}_{l, k} = \Bigl[\; \underbrace{W_{\text{gate}}[k\cdot g : (k+1)g, :]}_{\text{1.58-bit packed rows}} \;\Big\|\; \underbrace{W_{\text{up}}[k\cdot g : (k+1)g, :]}_{\text{1.58-bit packed rows}} \;\Big\|\; \underbrace{\bigl(W_{\text{down}}[:, k\cdot g : (k+1)g]\bigr)^T}_{\text{Transposed columns -&gt; contiguous rows!}} \;\Big\|\; \underbrace{\alpha_{\text{gate}}, \alpha_{\text{up}}, \alpha_{\text{down}}}_{\text{FP16 group scales}} \;\Bigr]</code></pre></div>
+<ul>
+<li><strong>Why this changes everything</strong>: Activating 1B parameters out of a 600B model (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.167</mn><mi mathvariant="normal">%</mi></mrow><annotation encoding="application/x-tex">0.167\%</annotation></semantics></math></span> active ratio) now reads <strong>strictly <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.167</mn><mi mathvariant="normal">%</mi></mrow><annotation encoding="application/x-tex">0.167\%</annotation></semantics></math></span> of the physical 4 KB pages on disk/RAM</strong> in pure sequential bursts. There are zero strided column reads and zero wasted page faults.</li>
+<li>In 1.58-bit grouped ternary (<code>2.25 bits/weight</code> effective with scales), a <strong>1B active parameter slice is only ~280 MB of memory</strong>, while the entire 600B model on disk shrinks from <code>~1.2 TB</code> (FP16) to <strong><code>~168 GB</code></strong> (fits on any standard consumer NVMe SSD).</li>
+</ul>
+<h4 id="breakthrough-2-horizon-k-lookahead-routing--double-buffered-1b-ring-arena">Breakthrough 2: Horizon-<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi></mrow><annotation encoding="application/x-tex">K</annotation></semantics></math></span> Lookahead Routing &amp; Double-Buffered 1B Ring Arena</h4>
+<ul>
+<li>Instead of routing only at layer <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>l</mi></mrow><annotation encoding="application/x-tex">l</annotation></semantics></math></span>, <code>SafeTensors-NX</code> stores lightweight <strong>Horizon-<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi></mrow><annotation encoding="application/x-tex">K</annotation></semantics></math></span> Lookahead Projectors</strong> and <strong>64-D Activation Concept Centroids</strong> inside the always-resident Hot Skeleton (<code>~20–30 MB</code>).</li>
+<li>At layer <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>l</mi></mrow><annotation encoding="application/x-tex">l</annotation></semantics></math></span>, the runtime predicts the top active <code>Micro-Cell</code> IDs for layers <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>l</mi><mo>+</mo><mn>1</mn><mo separator="true">,</mo><mi>l</mi><mo>+</mo><mn>2</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mi>l</mi><mo>+</mo><mn>8</mn></mrow><annotation encoding="application/x-tex">l+1, l+2, \dots, l+8</annotation></semantics></math></span> and queues asynchronous <code>io_uring</code> (Linux) / <code>IORing</code> &amp; <code>DirectStorage</code> (Windows) DMA reads into a <strong>Double-Buffered 1B Ring Arena</strong> in RAM/VRAM.</li>
+<li>While the CPU/GPU computes layer <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>l</mi></mrow><annotation encoding="application/x-tex">l</annotation></semantics></math></span>, layers <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>l</mi><mo>+</mo><mn>1</mn><mo>…</mo><mi>l</mi><mo>+</mo><mn>4</mn></mrow><annotation encoding="application/x-tex">l+1 \dots l+4</annotation></semantics></math></span> are already streaming into the ring buffer, and completed pages from layer <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>l</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">l-1</annotation></semantics></math></span> are immediately evicted or recycled.</li>
+</ul>
+<h4 id="breakthrough-3-three-concrete-ways-to-run-a-600b-model-as-a-1b-model">Breakthrough 3: Three Concrete Ways to Run a 600B Model as a 1B Model</h4>
+<ol>
+<li><strong>Execution Mode 1 — Per-Token Sparse Micro-Cell Streaming (<code>600B Brain in a 1B Active Window</code>)</strong>:
+<ul>
+<li>The <strong>Always-Hot Core Trunk</strong> (<code>~0.5B</code> parameters = <code>~140 MB</code>) stays pinned in RAM/VRAM alongside a <strong>0.5B Ring Buffer Arena</strong> (<code>~140 MB</code>) for streamed <code>Micro-Cells</code>.</li>
+<li>Total active compute and memory per token pass is capped to a <strong>1B budget (<code>~280 MB</code> active working set)</strong>, dynamically pulling specialized micro-cells from the 600B pool on demand.</li>
+</ul>
+</li>
+<li><strong>Execution Mode 2 — Sectioned 1B Pass-Scheduled Execution (<code>Sequential 1B Sub-Passes via O(1) SSM State Handoff</code>)</strong>:
+<ul>
+<li>The 600B model is partitioned into <strong>vertical or functional 1B Sections</strong> (e.g., <code>Section 0: Core + Parsing (1B)</code>, <code>Section 1: Deep Domain Synthesis (1B)</code>, <code>Section 2: Verification &amp; Code Patching (1B)</code>).</li>
+<li>Because Mamba-2 / SSM recurrent state (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>h</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">h_t</annotation></semantics></math></span>) plus our compressed latent residual checkpoint is <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(1)</annotation></semantics></math></span> in sequence length (<code>&lt; 16 MB</code> total!), a low-end device can:
+<ol>
+<li>Load <strong>Section A (1B)</strong> into RAM (<code>~280 MB</code>), run the full pass over the input to produce latent state $H_A$ (<code>16 MB</code>).</li>
+<li>Unload Section A completely (<code>0 MB</code>) and load <strong>Section B (1B)</strong> (<code>~280 MB</code>).</li>
+<li>Feed $H_A$ directly into Section B, and repeat across as many 1B sections of the 600B model as needed!</li>
+</ol>
+</li>
+<li><strong>Result</strong>: A machine that can physically hold only <strong>one 1B model at a time</strong> can execute a multi-stage 600B reasoning pipeline without ever holding more than 1B of weights in memory at once.</li>
+</ul>
+</li>
+<li><strong>Execution Mode 3 — Detachable Standalone 1B Miniature Models (<code>600B -&gt; Portable 1B Clones</code>)</strong>:
+<ul>
+<li>Because every <code>Micro-Cell</code> in <code>SafeTensors-NX</code> is aligned to the shared Core Trunk subspace, any user can run <code>nexus-cli model carve --source 600b.safetensors-nx --domain rust-systems --budget 1B --out rust-1b.safetensors-nx</code> to extract a <strong>self-contained, standalone 1B miniature model</strong> of the 600B parent for offline laptop/edge use—and later sync its newly learned <code>.nxdelta</code> micro-cells back into the 600B parent!</li>
+</ul>
+</li>
+</ol>
+<h3 id="43-user-configurable-m-times-b-elastic-slicing---slice-size-b---concurrency-m">4.3 User-Configurable <code>$M \times #B$</code> Elastic Slicing (<code>--slice-size #B --concurrency M</code>)</h3>
+<p>Instead of hardcoding a 1B target, <code>SafeTensors-NX</code> allows the user (or hardware auto-tuner) to specify <strong>any target slice size <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>B</mi><mtext>slice</mtext></msub><mo>=</mo><mi mathvariant="normal">#</mi><mtext>B</mtext></mrow><annotation encoding="application/x-tex">B_{\text{slice}} = \#\text{B}</annotation></semantics></math></span></strong> (e.g., <code>0.5B</code>, <code>1B</code>, <code>2B</code>, <code>4B</code>, <code>8B</code>, <code>16B</code>) and <strong>how many concurrent sub-models <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi></mrow><annotation encoding="application/x-tex">M</annotation></semantics></math></span></strong> to run in parallel (e.g., <code>4 × 1B</code>, <code>2 × 3B</code>, or <code>1 × 1B</code>).</p>
+<p>Because all <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi></mrow><annotation encoding="application/x-tex">M</annotation></semantics></math></span> concurrent slices share the <strong>single Always-Hot Core Trunk</strong> (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>B</mi><mtext>core</mtext></msub><mo>≈</mo><mn>0.5</mn><mtext>B</mtext><mo>≈</mo><mn>140</mn><mtext> MB</mtext></mrow><annotation encoding="application/x-tex">B_{\text{core}} \approx 0.5\text{B} \approx 140\text{ MB}</annotation></semantics></math></span>) in physical RAM/VRAM without duplicating it, total active memory scales linearly only in the specialist delta (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>B</mi><mtext>slice</mtext></msub><mo>−</mo><msub><mi>B</mi><mtext>core</mtext></msub></mrow><annotation encoding="application/x-tex">B_{\text{slice}} - B_{\text{core}}</annotation></semantics></math></span>) and the compact <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(1)</annotation></semantics></math></span> Mamba/SSM state (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>h</mi><mtext>SSM</mtext></msub><mo>≈</mo><mn>16</mn><mtext> MB</mtext></mrow><annotation encoding="application/x-tex">h_{\text{SSM}} \approx 16\text{ MB}</annotation></semantics></math></span>):</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mtext>RAM</mtext><mtext>active</mtext></msub><mo stretchy="false">(</mo><mi>M</mi><mo separator="true">,</mo><msub><mi>B</mi><mtext>slice</mtext></msub><mo stretchy="false">)</mo><mo>=</mo><munder><munder><mrow><mtext>RAM</mtext><mo stretchy="false">(</mo><msub><mi>B</mi><mtext>core</mtext></msub><mo stretchy="false">)</mo></mrow><mo stretchy="true">⏟</mo></munder><mtext>Shared once ( 140 MB)</mtext></munder><mo>+</mo><mi>M</mi><mo>⋅</mo><munder><munder><mrow><mtext>RAM</mtext><mo stretchy="false">(</mo><msub><mi>B</mi><mtext>slice</mtext></msub><mo>−</mo><msub><mi>B</mi><mtext>core</mtext></msub><mo stretchy="false">)</mo></mrow><mo stretchy="true">⏟</mo></munder><mtext>Per-slice Cell-Major Arena</mtext></munder><mo>+</mo><mi>M</mi><mo>⋅</mo><munder><munder><mrow><mtext>RAM</mtext><mo stretchy="false">(</mo><msub><mi>h</mi><mtext>SSM</mtext></msub><mo stretchy="false">)</mo></mrow><mo stretchy="true">⏟</mo></munder><mtext>16 MB / slice</mtext></munder></mrow><annotation encoding="application/x-tex">\text{RAM}_{\text{active}}(M, B_{\text{slice}}) = \underbrace{\text{RAM}(B_{\text{core}})}_{\text{Shared once (~140 MB)}} + M \cdot \underbrace{\text{RAM}(B_{\text{slice}} - B_{\text{core}})}_{\text{Per-slice Cell-Major Arena}} + M \cdot \underbrace{\text{RAM}(h_{\text{SSM}})}_{\text{16 MB / slice}}</annotation></semantics></math></span></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>User Configuration (<code>M × #B</code>)</th>
+<th>Effective Active Model Capacity / Step</th>
+<th>Total RAM / VRAM Footprint (1.58-Bit Ternary)</th>
+<th>Ideal Hardware &amp; Use Case</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>1 × 0.5B</code></strong></td>
+<td><code>0.5B</code> active</td>
+<td><code>~156 MB</code></td>
+<td>Ultrabooks, Raspberry Pi / edge nodes, battery-saver background sentinel</td>
+</tr>
+<tr>
+<td><strong><code>1 × 1B</code></strong></td>
+<td><code>1.0B</code> active (600 slices cover 600B)</td>
+<td><code>~296 MB</code></td>
+<td>Any 4 GB–8 GB PC; full 600B progressive cycling at minimal compute cost</td>
+</tr>
+<tr>
+<td><strong><code>4 × 1B</code></strong></td>
+<td><code>4.0B</code> active quorum (150 steps cover 600B)</td>
+<td><code>~764 MB</code></td>
+<td>8 GB–16 GB laptop/desktop running a 4-way Specialist or Red/Blue/Verifier Quorum</td>
+</tr>
+<tr>
+<td><strong><code>4 × 2B</code></strong></td>
+<td><code>8.0B</code> active quorum (85 steps cover 600B)</td>
+<td><code>~1.88 GB</code></td>
+<td>16 GB+ developer workstation running fast parallel codebase audits</td>
+</tr>
+<tr>
+<td><strong><code>8 × 4B</code></strong></td>
+<td><code>32.0B</code> active swarm (22 steps cover 600B)</td>
+<td><code>~8.10 GB</code></td>
+<td>High-end desktop GPU/CPU sweeping a 600B brain across an entire monorepo in minutes</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="44-universal-scale-agnostic-progressive-dataset--weight-space-cycling-turn-by-turn-climbing-vs-full-model-deep-audit-sweep">4.4 Universal Scale-Agnostic Progressive Dataset &amp; Weight-Space Cycling (<code>Turn-by-Turn Climbing</code> vs. <code>Full-Model Deep Audit Sweep</code>)</h3>
+<blockquote>
+<p>[!IMPORTANT]
+<strong>Universal Model-Size Invariance &amp; Unbounded Self-Growing Scale (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mtext>determined</mtext></msub><mo stretchy="false">(</mo><mi>g</mi><mo stretchy="false">)</mo><mo>↔</mo><mi>M</mi><mo>×</mo><mi mathvariant="normal">#</mi><mi>B</mi></mrow><annotation encoding="application/x-tex">P_{\text{determined}}(g) \leftrightarrow M \times \#B</annotation></semantics></math></span>, from <code>1B</code> to <code>600B</code> to <code>1.25T</code>–<code>10T+</code>)</strong>:</p>
+<ol>
+<li><strong>Works for Any Initial Model Size</strong>: The <strong>Progressive Dataset/Weight Cycler (<code>ProgressiveModelCycler</code> / <code>ProgressiveDatasetWeightCycler</code>)</strong> and <strong>Cryptographic Proof-of-Coverage Certificates (<code>ProofOfCoverageCertificate</code>)</strong> operate identically across <strong>any</strong> base model size <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mtext>base</mtext></msub></mrow><annotation encoding="application/x-tex">P_{\text{base}}</annotation></semantics></math></span> (<code>1B</code>, <code>3B</code>, <code>7B</code>, <code>8B</code>, <code>14B</code>, <code>32B</code>, <code>70B</code>, <code>120B</code>, <code>405B</code>, <code>600B</code>, <code>1T+</code>).</li>
+<li><strong>Doesn't Stop at 600B — Live Determined Model Size Calculation as Models Self-Grow</strong>: Because <code>SafeTensors-NX</code> and <code>.nxm</code> v2 models <strong>grow as they train</strong> (via <code>CAT</code> Surprise-Driven Expert Mitosis <code>CAP-122</code>, Teacher-Student Assimilation <code>CAP-168</code>, <code>.nxskill</code> Mesh Imports <code>CAP-206</code>, Dynamic Concept Slots <code>CAP-131</code>, and <code>.nxdataset</code> continual learning), a <code>600B</code> model converted to our format does <strong>not</strong> stay frozen at <code>600B</code>! At any generation <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi></mrow><annotation encoding="application/x-tex">g</annotation></semantics></math></span>, the runtime dynamically calculates its <strong>actual determined model size</strong>:<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>P</mi><mtext>determined</mtext></msub><mo stretchy="false">(</mo><mi>g</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi>P</mi><mtext>trunk</mtext></msub><mo>+</mo><munder><mo>∑</mo><mrow><mi>c</mi><mo>∈</mo><mtext>CAT</mtext><mo stretchy="false">(</mo><mi>g</mi><mo stretchy="false">)</mo></mrow></munder><mo fence="true" stretchy="true" minsize="1.8em" maxsize="1.8em">(</mo><mn>3</mn><mo>⋅</mo><msub><mi>N</mi><mtext>neurons</mtext></msub><mo stretchy="false">(</mo><mi>c</mi><mo stretchy="false">)</mo><mo>⋅</mo><msub><mi>d</mi><mtext>model</mtext></msub><mo>+</mo><mi mathvariant="normal">∣</mi><mtext>SuperWeights</mtext><mo stretchy="false">(</mo><mi>c</mi><mo stretchy="false">)</mo><mi mathvariant="normal">∣</mi><mo fence="true" stretchy="true" minsize="1.8em" maxsize="1.8em">)</mo><mo>+</mo><msub><mi>P</mi><mtext>dynamic_concepts</mtext></msub><mo stretchy="false">(</mo><mi>g</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">P_{\text{determined}}(g) = P_{\text{trunk}} + \sum_{c \in \text{CAT}(g)} \Bigl(3 \cdot N_{\text{neurons}}(c) \cdot d_{\text{model}} + |\text{SuperWeights}(c)|\Bigr) + P_{\text{dynamic\_concepts}}(g)</annotation></semantics></math></span></div>
+As the model grows from <code>600B</code> to <strong><code>750B</code> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>→</mo></mrow><annotation encoding="application/x-tex">\to</annotation></semantics></math></span> <code>1.25T</code> (<code>1,250B</code>) <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>→</mo></mrow><annotation encoding="application/x-tex">\to</annotation></semantics></math></span> <code>5.00T</code> (<code>5,000B</code>) <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>→</mo></mrow><annotation encoding="application/x-tex">\to</annotation></semantics></math></span> <code>10T+</code></strong>, <code>ProgressiveModelCycler::apply_live_model_growth</code> automatically updates its determined <code>#B</code> / <code>#T</code> scale and expands <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mtext>slices</mtext></msub><mo stretchy="false">(</mo><mi>g</mi><mo stretchy="false">)</mo><mo>=</mo><mo stretchy="false">⌈</mo><msub><mi>P</mi><mtext>determined</mtext></msub><mo stretchy="false">(</mo><mi>g</mi><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mi mathvariant="normal">#</mi><mi>B</mi><mo stretchy="false">⌉</mo></mrow><annotation encoding="application/x-tex">N_{\text{slices}}(g) = \lceil P_{\text{determined}}(g) / \#B \rceil</annotation></semantics></math></span> in place—<strong>while preserving 100% of already-visited slice coverage and keeping active RAM strictly constant (<code>~250 MB–800 MB</code>)</strong>:</li>
+</ol>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Live Determined Model Size (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mtext>determined</mtext></msub><mo stretchy="false">(</mo><mi>g</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">P_{\text{determined}}(g)</annotation></semantics></math></span>)</th>
+<th>Growth Stage</th>
+<th>Active Slice Config (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>×</mo><mi mathvariant="normal">#</mi><mi>B</mi></mrow><annotation encoding="application/x-tex">M \times \#B</annotation></semantics></math></span>)</th>
+<th class="ta-right">Total Slices (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mtext>slices</mtext></msub></mrow><annotation encoding="application/x-tex">N_{\text{slices}}</annotation></semantics></math></span>)</th>
+<th class="ta-right">Prompts / Steps for 100% Cycle (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mtext>full_cycle</mtext></msub></mrow><annotation encoding="application/x-tex">T_{\text{full\_cycle}}</annotation></semantics></math></span>)</th>
+<th>Active RAM Footprint</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong><code>3.00B</code> Model</strong></td>
+<td>Base / Edge</td>
+<td><code>2 × 0.5B</code></td>
+<td class="ta-right"><code>6</code> slices</td>
+<td class="ta-right"><strong><code>3</code> steps</strong></td>
+<td><code>~255 MB</code></td>
+</tr>
+<tr>
+<td><strong><code>7.00B</code> Model</strong></td>
+<td>Base Workstation</td>
+<td><code>1 × 1.0B</code></td>
+<td class="ta-right"><code>7</code> slices</td>
+<td class="ta-right"><strong><code>7</code> steps</strong></td>
+<td><code>~284 MB</code></td>
+</tr>
+<tr>
+<td><strong><code>70.00B</code> Model</strong></td>
+<td>Base Medium</td>
+<td><code>5 × 2.0B</code></td>
+<td class="ta-right"><code>35</code> slices</td>
+<td class="ta-right"><strong><code>7</code> steps</strong></td>
+<td><code>~2.23 GB</code></td>
+</tr>
+<tr>
+<td><strong><code>600.00B</code> Model</strong></td>
+<td>Base Flagship (Gen 0)</td>
+<td><code>4 × 1.0B</code></td>
+<td class="ta-right"><code>600</code> slices</td>
+<td class="ta-right"><strong><code>150</code> steps</strong></td>
+<td><code>~734 MB</code></td>
+</tr>
+<tr>
+<td><strong><code>750.00B</code> Model</strong></td>
+<td>Self-Grown (<code>600B + 150B</code> Mitosis/Skills)</td>
+<td><code>4 × 1.0B</code></td>
+<td class="ta-right"><code>750</code> slices</td>
+<td class="ta-right"><strong><code>188</code> steps</strong></td>
+<td><strong><code>~734 MB</code> (Unchanged!)</strong></td>
+</tr>
+<tr>
+<td><strong><code>1.25T (1250.0B)</code> Model</strong></td>
+<td>Self-Grown Trillion-Scale (<code>+108.3%</code>)</td>
+<td><code>4 × 1.0B</code></td>
+<td class="ta-right"><code>1,250</code> slices</td>
+<td class="ta-right"><strong><code>313</code> steps</strong></td>
+<td><strong><code>~734 MB</code> (Unchanged!)</strong></td>
+</tr>
+<tr>
+<td><strong><code>5.00T (5000.0B)</code> Model</strong></td>
+<td>Self-Grown Multi-Trillion Federation</td>
+<td><code>4 × 1.0B</code></td>
+<td class="ta-right"><code>5,000</code> slices</td>
+<td class="ta-right"><strong><code>1,250</code> steps</strong></td>
+<td><strong><code>~734 MB</code> (Unchanged!)</strong></td>
+</tr>
+</tbody>
+</table></div>
+</blockquote>
+<p>Given any total model capacity <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mtext>total</mtext></msub></mrow><annotation encoding="application/x-tex">P_{\text{total}}</annotation></semantics></math></span> plus its embedded <code>.nxdataset</code> / Spatial Engram database partitioned into <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mtext>slices</mtext></msub><mo>=</mo><mo stretchy="false">⌈</mo><msub><mi>P</mi><mtext>total</mtext></msub><mi mathvariant="normal">/</mi><msub><mi>B</mi><mtext>slice</mtext></msub><mo stretchy="false">⌉</mo></mrow><annotation encoding="application/x-tex">N_{\text{slices}} = \lceil P_{\text{total}} / B_{\text{slice}} \rceil</annotation></semantics></math></span> slices, the runtime supports two user-selectable cycling policies:</p>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/fd783c531ed65c90-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/fd783c531ed65c90-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/fd783c531ed65c90-light.svg" title="Open the diagram at full size"><img src="../../diagrams/fd783c531ed65c90-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<ol>
+<li><strong>Policy 1 — Turn-Over-Turn Incremental Climbing (<code>cycle_mode: &quot;incremental_turns&quot;</code>)</strong>:
+<ul>
+<li>Does <strong>not</strong> force a single prompt to wait for all <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mtext>slices</mtext></msub></mrow><annotation encoding="application/x-tex">N_{\text{slices}}</annotation></semantics></math></span> sequential passes.</li>
+<li>Instead, each new user prompt <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span> responds immediately at <code>#B</code> speed while advancing a persistent <code>cycle_cursor_id</code> across the model's <code>Micro-Cells</code> and <code>.nxdataset</code> / Engram partitions:<div class="code" data-lang="tex"><pre><code class="hljs">\text{ActiveCells}(t) = \underbrace{\alpha \cdot \text{TopRoutedCells}(\text{prompt}_t)}_{\text{Immediate task relevance}} \;\cup\; \underbrace{(1 - \alpha) \cdot \text{SweepSlice}\bigl((\text{cursor}_0 + t \cdot M) \bmod N_{\text{slices}}\bigr)}_{\text{Progressive model weight &amp; dataset climb}}</code></pre></div>
+</li>
+<li>Because every turn's discoveries are recorded into the shared <strong>SQLite Evidence Ledger</strong> and <strong><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(1)</annotation></semantics></math></span> SSM Persistent State</strong>, after <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">⌈</mo><msub><mi>N</mi><mtext>slices</mtext></msub><mi mathvariant="normal">/</mi><mi>M</mi><mo stretchy="false">⌉</mo></mrow><annotation encoding="application/x-tex">\lceil N_{\text{slices}} / M \rceil</annotation></semantics></math></span> prompts over time, the project has been cumulatively analyzed by <strong>100% of the model's weights and dataset</strong> (whether <code>3B</code>, <code>7B</code>, <code>70B</code>, <code>405B</code>, or <code>600B</code>) at the per-turn cost of a tiny <code>#B</code> model!</li>
+</ul>
+</li>
+<li><strong>Policy 2 — Single-Prompt Full-Model Deep Audit Sweep (<code>cycle_mode: &quot;exhaustive_sweep&quot;</code>)</strong>:
+<ul>
+<li>Designed for intensive source-code reviews, CWE security audits, and architecture verification on lower-spec machines across <strong>any</strong> model size <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mtext>total</mtext></msub></mrow><annotation encoding="application/x-tex">P_{\text{total}}</annotation></semantics></math></span>.</li>
+<li>The user triggers an exhaustive sweep (<code>nexus-cli audit --model &lt;any_model&gt;.safetensors-nx --slice-size #B --concurrency M --cycle-mode exhaustive_sweep</code>).</li>
+<li>The runtime automatically loops through all <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mtext>slices</mtext></msub></mrow><annotation encoding="application/x-tex">N_{\text{slices}}</annotation></semantics></math></span> slices in batches of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi></mrow><annotation encoding="application/x-tex">M</annotation></semantics></math></span>, loading each <code>#B</code> slice + its paired <code>.nxdataset</code> shard into the Ring Arena, scanning the codebase's Holographic AST Twin, writing verified findings + provenance IDs into SQLite, saving a resumable checkpoint after each step, handing the <code>&lt; 16 MB</code> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(1)</annotation></semantics></math></span> SSM state to the next slice, and issuing a scale-bound <strong><code>ProofOfCoverageCertificate</code> (<code>nxcert_&lt;sha256&gt;</code>)</strong>.</li>
+<li><strong>Why this is unprecedented</strong>: A developer on an ordinary laptop can run any model (<code>7B</code>, <code>70B</code>, <code>405B</code>, or <code>600B</code>) in a bounded <code>#B</code> memory window (<code>~250 MB–800 MB</code>) and have their entire repository inspected by 100% of that model's specialist circuits and dataset shards!</li>
+</ul>
+</li>
+</ol>
+<h3 id="45-built-in-network-wide-parallel-distributed-slice-swarm-execution-1250-devices--410b--500t-in-1-step--heterogeneous-extra-run-deficit-balancing">4.5 Built-In Network-Wide Parallel Distributed Slice Swarm Execution (<code>1,250 Devices × 4×1.0B = 5.00T in 1 Step</code> &amp; Heterogeneous Extra-Run Deficit Balancing)</h3>
+<p>When a model self-grows to <strong><code>5.00T</code> (<code>5,000B</code>)</strong> or <strong><code>10T+</code></strong>, a single device running <code>4 × 1.0B</code> slices (<code>~734 MB</code> active RAM) needs <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mtext>single</mtext></msub><mo>=</mo><mo stretchy="false">⌈</mo><mn>5</mn><mo separator="true">,</mo><mn>000</mn><mi mathvariant="normal">/</mi><mn>4</mn><mo stretchy="false">⌉</mo><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mn>250</mn></mrow><annotation encoding="application/x-tex">T_{\text{single}} = \lceil 5,000 / 4 \rceil = 1,250</annotation></semantics></math></span> sequential steps to complete a 100% full-model sweep. By combining our <strong>Runtime Live Growth &amp; Dynamic Slice Expansion</strong> engine with <strong>Built-In Network-Wide Parallel Distributed Execution</strong>, NEXUS turns any cluster of laptops, workstations, edge nodes, or community peers into a unified multi-trillion-parameter supercomputer:</p>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/9dfefdf147ae7d69-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/9dfefdf147ae7d69-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/9dfefdf147ae7d69-light.svg" title="Open the diagram at full size"><img src="../../diagrams/9dfefdf147ae7d69-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<h4 id="1-the-mathematical-law-of-heterogeneous-distributed-slice-swarms--per-client-extra-runs">1. The Mathematical Law of Heterogeneous Distributed Slice Swarms &amp; Per-Client Extra Runs</h4>
+<p>Suppose a model has grown to a live determined capacity <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mtext>determined</mtext></msub><mo stretchy="false">(</mo><mi>g</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">P_{\text{determined}}(g)</annotation></semantics></math></span> (e.g., <code>5.00T = 5,000.0B</code>), partitioned into canonical unit slices of size <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>B</mi><mtext>unit</mtext></msub></mrow><annotation encoding="application/x-tex">B_{\text{unit}}</annotation></semantics></math></span> (e.g., <code>0.5B</code> or <code>1.0B</code>), and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi></mrow><annotation encoding="application/x-tex">D</annotation></semantics></math></span> connected devices join the network. Each connected device <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>∈</mo><mo stretchy="false">{</mo><mn>1</mn><mo>…</mo><mi>D</mi><mo stretchy="false">}</mo></mrow><annotation encoding="application/x-tex">i \in \{1 \dots D\}</annotation></semantics></math></span> independently configures its own slice size <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>B</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">B_i</annotation></semantics></math></span> and local concurrency <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>M</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">M_i</annotation></semantics></math></span>, giving device <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi></mrow><annotation encoding="application/x-tex">i</annotation></semantics></math></span> a single-run capacity of:</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>C</mi><mi>i</mi></msub><mo>=</mo><msub><mi>M</mi><mi>i</mi></msub><mo>⋅</mo><msub><mi>B</mi><mi>i</mi></msub><mspace width="1em"/><mtext>(in billions of parameters per run)</mtext></mrow><annotation encoding="application/x-tex">C_i = M_i \cdot B_i \quad\text{(in billions of parameters per run)}</annotation></semantics></math></span></div>
+<p>The total parallel network capacity in <strong>one single synchronized wave</strong> across all <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi></mrow><annotation encoding="application/x-tex">D</annotation></semantics></math></span> devices is:</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>C</mi><mtext>wave</mtext></msub><mo>=</mo><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>D</mi></munderover><msub><mi>C</mi><mi>i</mi></msub><mo>=</mo><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>D</mi></munderover><msub><mi>M</mi><mi>i</mi></msub><mo>⋅</mo><msub><mi>B</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">C_{\text{wave}} = \sum_{i=1}^{D} C_i = \sum_{i=1}^{D} M_i \cdot B_i</annotation></semantics></math></span></div>
+<ul>
+<li><strong>Case A — Full-Coverage Single-Wave Swarm (<code>1,250 Devices × 4 × 1.0B = 5.00T</code>)</strong>:
+<ul>
+<li>When <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mn>250</mn></mrow><annotation encoding="application/x-tex">D = 1,250</annotation></semantics></math></span> connected devices each run <code>4 × 1.0B</code> slices (<code>~734 MB</code> RAM per device), <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mtext>wave</mtext></msub><mo>=</mo><mn>1</mn><mo separator="true">,</mo><mn>250</mn><mo>×</mo><mn>4.0</mn><mtext>B</mtext><mo>=</mo><mn>5</mn><mo separator="true">,</mo><mn>000.0</mn><mtext>B</mtext><mo>=</mo><mn>5.00</mn><mtext>T</mtext></mrow><annotation encoding="application/x-tex">C_{\text{wave}} = 1,250 \times 4.0\text{B} = 5,000.0\text{B} = 5.00\text{T}</annotation></semantics></math></span>.</li>
+<li>Every device executes <strong><code>1</code> base run (<code>0</code> extra runs needed)</strong> in parallel, and the network processes the prompt through <strong>100% of the <code>5.00T</code> model's dataset and weights in a single parallel step</strong>!</li>
+</ul>
+</li>
+<li><strong>Case B — Partial or Heterogeneous Swarm (<code>Calculating Exact Extra Runs Per Client</code>)</strong>:
+<ul>
+<li>When <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mtext>wave</mtext></msub><mo>&lt;</mo><msub><mi>P</mi><mtext>determined</mtext></msub><mo stretchy="false">(</mo><mi>g</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">C_{\text{wave}} &lt; P_{\text{determined}}(g)</annotation></semantics></math></span>—either because fewer than 1,250 devices are connected, or because different clients run different custom configurations (e.g., some run <code>1 × 0.5B</code>, some <code>2 × 1.0B</code>, some <code>4 × 1.0B</code>, some <code>8 × 2.0B</code>), or because the model <strong>grew live at runtime</strong> from <code>5.00T</code> to <code>5.50T</code>—there is a remaining uncovered parameter deficit after the initial base wave:<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>P</mi><mtext>deficit</mtext></msub><mo>=</mo><mi>max</mi><mo>⁡</mo><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><mn>0</mn><mo separator="true">,</mo><mtext>  </mtext><msub><mi>P</mi><mtext>determined</mtext></msub><mo stretchy="false">(</mo><mi>g</mi><mo stretchy="false">)</mo><mo>−</mo><msub><mi>C</mi><mtext>wave</mtext></msub><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo></mrow><annotation encoding="application/x-tex">P_{\text{deficit}} = \max\bigl(0,\; P_{\text{determined}}(g) - C_{\text{wave}}\bigr)</annotation></semantics></math></span></div>
+</li>
+<li>The built-in <code>DistributedSwarmCoordinator</code> automatically computes three exact extra-run metrics for every connected client <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi></mrow><annotation encoding="application/x-tex">i</annotation></semantics></math></span>:
+<ol>
+<li><strong>Proportional Fair-Share Extra Runs (<code>extra_runs_fair_share</code>)</strong>: Each client <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi></mrow><annotation encoding="application/x-tex">i</annotation></semantics></math></span> is assigned a share of the deficit proportional to its configured capacity <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">C_i</annotation></semantics></math></span> (and optional throughput weight <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>w</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">w_i</annotation></semantics></math></span>), requiring:<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>R</mi><mrow><mi>i</mi><mo separator="true">,</mo><mtext>extra</mtext></mrow></msub><mo>=</mo><mrow><mo fence="true">⌈</mo><mfrac><msub><mi>P</mi><mtext>deficit</mtext></msub><msub><mi>C</mi><mtext>wave</mtext></msub></mfrac><mo fence="true">⌉</mo></mrow><mspace width="1em"/><mtext>extra runs (or exact slice-granularity remainder assignment so </mtext><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>D</mi></munderover><mo stretchy="false">(</mo><mn>1</mn><mo>+</mo><msub><mi>R</mi><mrow><mi>i</mi><mo separator="true">,</mo><mtext>extra</mtext></mrow></msub><mo stretchy="false">)</mo><msub><mi>C</mi><mi>i</mi></msub><mo>≥</mo><msub><mi>P</mi><mtext>determined</mtext></msub><mo stretchy="false">(</mo><mi>g</mi><mo stretchy="false">)</mo><mtext>)</mtext></mrow><annotation encoding="application/x-tex">R_{i,\text{extra}} = \left\lceil \frac{P_{\text{deficit}}}{C_{\text{wave}}} \right\rceil \quad\text{extra runs (or exact slice-granularity remainder assignment so } \sum_{i=1}^{D} (1 + R_{i,\text{extra}}) C_i \ge P_{\text{determined}}(g)\text{)}</annotation></semantics></math></span></div>
+</li>
+<li><strong>Volunteer / Fast-Node Deficit Absorption (<code>extra_runs_assigned</code>)</strong>: When heterogeneous clients have different capacities or speeds, the scheduler assigns exact disjoint slice batches <code>assigned_slice_batches: Vec&lt;Vec&lt;usize&gt;&gt;</code> to each client so that the sum of base runs + extra runs across all connected clients covers <strong>exact 100% of <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mtext>slices</mtext></msub></mrow><annotation encoding="application/x-tex">N_{\text{slices}}</annotation></semantics></math></span> (<code>0</code> missing slices, <code>0</code> wasted duplicate runs)</strong>.</li>
+<li><strong>Solo Fallback Extra Runs (<code>extra_runs_if_solo</code>)</strong>: How many extra runs client <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi></mrow><annotation encoding="application/x-tex">i</annotation></semantics></math></span> would need to perform if it had to finish the remaining uncovered gap of the model by itself:<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>R</mi><mrow><mi>i</mi><mo separator="true">,</mo><mtext>solo</mtext></mrow></msub><mo>=</mo><mrow><mo fence="true">⌈</mo><mfrac><msub><mi>P</mi><mtext>deficit</mtext></msub><mrow><msub><mi>M</mi><mi>i</mi></msub><mo>⋅</mo><msub><mi>B</mi><mi>i</mi></msub></mrow></mfrac><mo fence="true">⌉</mo></mrow></mrow><annotation encoding="application/x-tex">R_{i,\text{solo}} = \left\lceil \frac{P_{\text{deficit}}}{M_i \cdot B_i} \right\rceil</annotation></semantics></math></span></div>
+</li>
+</ol>
+</li>
+</ul>
+</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Network Scenario (Target Model: <code>5.00T = 5,000B</code>)</th>
+<th>Connected Clients &amp; Custom Configurations (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>M</mi><mi>i</mi></msub><mo>×</mo><msub><mi>B</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">M_i \times B_i</annotation></semantics></math></span>)</th>
+<th class="ta-right">Single-Wave Network Capacity (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mtext>wave</mtext></msub></mrow><annotation encoding="application/x-tex">C_{\text{wave}}</annotation></semantics></math></span>)</th>
+<th class="ta-right">Uncovered Deficit (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mtext>deficit</mtext></msub></mrow><annotation encoding="application/x-tex">P_{\text{deficit}}</annotation></semantics></math></span>)</th>
+<th>Calculated Extra Runs Needed Per Client</th>
+<th>Total Parallel Waves for 100% <code>5.00T</code> Cycle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1. Homogeneous 1,250-Node Swarm</strong></td>
+<td><code>1,250</code> devices × (<code>4 × 1.0B</code>)</td>
+<td class="ta-right"><strong><code>5,000.0B (5.00T)</code></strong></td>
+<td class="ta-right"><code>0.0B</code></td>
+<td><strong><code>0</code> extra runs</strong> (<code>1</code> base run each)</td>
+<td><strong><code>1</code> single wave (<code>100%</code> instant coverage)</strong></td>
+</tr>
+<tr>
+<td><strong>2. Homogeneous 625-Node Swarm</strong></td>
+<td><code>625</code> devices × (<code>4 × 1.0B</code>)</td>
+<td class="ta-right"><strong><code>2,500.0B (2.50T)</code></strong></td>
+<td class="ta-right"><code>2,500.0B</code></td>
+<td><strong><code>+1</code> extra run</strong> per device (<code>2</code> total runs each)</td>
+<td><strong><code>2</code> waves</strong></td>
+</tr>
+<tr>
+<td><strong>3. Live Model Growth (<code>5.00T -&gt; 5.50T</code>) on 1,250 Nodes</strong></td>
+<td><code>1,250</code> devices × (<code>4 × 1.0B</code>) after <code>+500B</code> live growth</td>
+<td class="ta-right"><strong><code>5,000.0B (5.00T)</code></strong></td>
+<td class="ta-right"><code>500.0B</code></td>
+<td><strong><code>+1</code> extra run on <code>125</code> devices</strong> (<code>0</code> extra on <code>1,125</code> devices)</td>
+<td><strong><code>1</code> base wave + <code>1</code> partial delta wave</strong></td>
+</tr>
+<tr>
+<td><strong>4. Heterogeneous Mixed Community Swarm (<code>310</code> Devices)</strong></td>
+<td><code>50</code> workstations (<code>8 × 2.0B = 800B</code>)<br><code>200</code> laptops (<code>4 × 1.0B = 800B</code>)<br><code>60</code> edge nodes (<code>2 × 0.5B = 60B</code>)</td>
+<td class="ta-right"><strong><code>1,660.0B (1.66T)</code></strong></td>
+<td class="ta-right"><code>3,340.0B</code></td>
+<td><strong><code>+2</code> extra runs</strong> on <code>305</code> devices, <strong><code>+3</code> extra runs</strong> on <code>5</code> fast workstations</td>
+<td><strong><code>3</code> waves (<code>100%</code> of <code>5.00T</code> covered)</strong></td>
+</tr>
+</tbody>
+</table></div>
+<h4 id="2-ten-additional-capabilities-unlocked-by-our-distributed-parallel-slice-swarm">2. Ten Additional Capabilities Unlocked by Our Distributed Parallel Slice Swarm</h4>
+<ol>
+<li><strong>Locality-Aware Sticky Slice Affinity (<code>Zero Network Weight Transfers</code>)</strong>: Each connected device keeps the same primary slice range pinned in its local NVMe/RAM Waterfall Cache across prompts, so nodes only exchange <code>&lt; 4 KB</code> binary <code>NXLP</code> Latent Thought Packets and <code>&lt; 16 MB</code> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(1)</annotation></semantics></math></span> SSM state deltas over the network—never multi-gigabyte weights or KV caches!</li>
+<li><strong>Peer-to-Peer Content-Addressed 4KB <code>Micro-Cell</code> Page Seeding</strong>: When a model grows new cells (<code>5.00T -&gt; 5.50T</code>) or a node is assigned an extra run on unfamiliar slices, it streams only the missing 4KB <code>Cell-Major</code> pages by SHA-256 Merkle hash directly from neighboring peers.</li>
+<li><strong>Speculative Straggler Hedging (<code>Zero Tail-Latency Stalls</code>)</strong>: If any device in a 1,250-node wave exceeds <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1.5</mn><mo>×</mo></mrow><annotation encoding="application/x-tex">1.5\times</annotation></semantics></math></span> median step latency, its slice batch is automatically hedged as <code>+1</code> extra run on the lowest-latency idle peer.</li>
+<li><strong>Byzantine Canary Proof-of-Slice-Execution</strong>: To support open community swarms safely, the coordinator injects deterministic <code>&lt;COMPUTE_TRAP&gt;</code> canary vectors and spot-checks 5% overlapping slices across independent peers to reject spoofed or corrupted outputs.</li>
+<li><strong>Elastic Mid-Prompt Hot-Join &amp; Disconnect Rebalancing</strong>: Devices can connect or disconnect mid-sweep; the coordinator reassigns unvisited slices in <code>&lt; 2 ms</code> and updates <code>extra_runs_needed</code> live.</li>
+<li><strong>Epistemic-Precision-Weighted Fisher Latent All-Reduce</strong>: Per-node latent thought vectors and SSM state deltas are merged weighted by inverse epistemic variance (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>w</mi><mi>i</mi></msub><mo>∝</mo><mn>1</mn><mi mathvariant="normal">/</mi><msubsup><mi>σ</mi><mrow><mtext>epistemic</mtext><mo separator="true">,</mo><mi>i</mi></mrow><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">w_i \propto 1 / \sigma_{\text{epistemic}, i}^2</annotation></semantics></math></span>) so high-confidence domain slices dominate noisy slices.</li>
+<li><strong>Live Network Growth Re-Sharding (<code>apply_network_live_model_growth</code>)</strong>: As the model grows during distributed execution (<code>600B -&gt; 1.25T -&gt; 5.00T -&gt; 10T+</code>), the cluster dynamically expands <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mtext>slices</mtext></msub></mrow><annotation encoding="application/x-tex">N_{\text{slices}}</annotation></semantics></math></span> without restarting or invalidating completed slice coverage.</li>
+<li><strong>Hardware-Proprioceptive Per-Client Auto-Step Pacing</strong>: Each connected client's <code>SlaContract</code> governor automatically throttles or volunteers extra runs based on live battery, thermal (<code>&lt; 78°C</code>), and RAM headroom.</li>
+<li><strong>Network-Wide Distributed Proof-of-Coverage Certificates (<code>nxcert_dist_&lt;sha256&gt;</code>)</strong>: Cryptographically attests every participating node ID, the exact slice batches and extra runs each node executed, the live determined model scale (<code>#B</code> / <code>#T</code>), and the merged findings Merkle root.</li>
+<li><strong>Unified Developer SDK &amp; Built-In <code>/v1/nexus/distributed/*</code> Control Plane</strong>: Full REST/JSON API allowing any developer to spin up a private LAN/enterprise cluster or public open-source distributed inference/audit network in minutes.</li>
+</ol>
+<hr>
+<h2 id="5-companion-fork--ecosystem-strategy-removing-every-upstream-roadblock">5. Companion Fork &amp; Ecosystem Strategy: Removing Every Upstream Roadblock</h2>
+<p>Since maintaining our own optimized fork of <code>.safetensors</code> (<code>SafeTensors-NX</code>) unlocks <code>Cell-Major</code> 600B <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>→</mo></mrow><annotation encoding="application/x-tex">\to</annotation></semantics></math></span> 1B execution, what other upstream ecosystem roadblocks should we fork or extend so nothing holds back our architecture?</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Upstream Component</th>
+<th>What Roadblock It Imposes Today</th>
+<th>Our Maintained Fork / Extension Strategy</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1. <code>safetensors</code> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>→</mo></mrow><annotation encoding="application/x-tex">\to</annotation></semantics></math></span> <code>SafeTensors-NX</code></strong></td>
+<td>Matrix-major layout causes strided column page faults on <code>down_proj</code>; 8B unaligned offsets; no native 1.58-bit ternary dtype; immutable header requires full-file rewrite to grow weights.</td>
+<td><strong><code>SafeTensors-NX</code> Fork</strong>: 4096B page alignment; native <code>T2_GROUPED</code> dtype + companion <code>U8</code>/<code>F32</code> fallback; <code>Cell-Major</code> transposed micro-cells; per-tile SHA-256 Merkle tree; append-only <code>.nxdelta</code> Cell Allocation Table (<code>CAT</code>).</td>
+</tr>
+<tr>
+<td><strong>2. <code>tokenizers</code> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>→</mo></mrow><annotation encoding="application/x-tex">\to</annotation></semantics></math></span> <code>Tokenizer-NX</code></strong></td>
+<td>Flat text-only vocabulary forces tool calls, byte copy pointers, compute traps, and latent thought packets through fragile string subwords; static vocab size blocks self-growing concepts.</td>
+<td><strong><code>Tokenizer-NX</code> Fork</strong>: Partitioned 32-bit Token ID space: <code>0..255</code> raw byte fallback, <code>256..200_000</code> BPE text vocab, <code>0x4000_0000+</code> typed control/trap/pointer opcodes (<code>&lt;COPY_SPAN&gt;</code>, <code>&lt;COMPUTE_TRAP&gt;</code>, <code>&lt;STATE_PATCH&gt;</code>), and <code>0x8000_0000+</code> <strong>Dynamic Concept Slots</strong> that bind to newly grown Engram/Micro-Cell embeddings without resizing the base embedding matrix.</td>
+</tr>
+<tr>
+<td><strong>3. <code>GGUF</code> / Ollama Loader <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>→</mo></mrow><annotation encoding="application/x-tex">\to</annotation></semantics></math></span> <code>Ollama-Blob-NX</code> Transcoder</strong></td>
+<td>Ollama stores models as content-addressed <code>sha256-*</code> GGUF blobs designed for full-model sequential load; converting 70B–600B checkpoints via Python/FP32 exhausts RAM.</td>
+<td><strong><code>Ollama-Blob-NX</code> Streaming Transcoder</strong> (extending <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ollama/src/lib.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-ollama</code></a>): Zero-copy block-by-block streaming transcoder that reads GGUF <code>Q4_0</code>/<code>Q4_K</code>/<code>Q8_0</code>/<code>F16</code> and HuggingFace shards directly from disk and emits 4KB-aligned <code>Cell-Major</code> <code>SafeTensors-NX</code> / <code>.nxm</code> v2 tiles within a bounded <code>&lt; 512 MB</code> RAM ceiling.</td>
+</tr>
+<tr>
+<td><strong>4. <code>@modelcontextprotocol/sdk</code> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>→</mo></mrow><annotation encoding="application/x-tex">\to</annotation></semantics></math></span> <code>MCP-NX</code> Binary &amp; DB Transport</strong></td>
+<td>Standard MCP serializes every tool input/output as verbose UTF-8 JSON strings over stdio/SSE, wasting CPU and context tokens on database rows, tensors, and images.</td>
+<td><strong><code>MCP-NX</code> Protocol Extension</strong> (extending <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/packages/mcp-gateway/src/index.ts" rel="noopener noreferrer" class="src-link"><code>packages/mcp-gateway</code></a>): Negotiates an optional <code>nexus-binary-v1</code> capability supporting direct SQLite Airlock <code>art_&lt;hash12&gt;</code> descriptors, shared-memory (<code>memfd</code> / named-pipe) Arrow/SQLite cursors, foveated vision ROI buffers, and Latent Thought Packets alongside standard JSON-RPC 2.0 fallback.</td>
+</tr>
+<tr>
+<td><strong>5. Compute Kernels <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>→</mo></mrow><annotation encoding="application/x-tex">\to</annotation></semantics></math></span> <code>Ternary-ISA</code> (<code>SIMD-NX</code> &amp; <code>WGPU-NX</code>)</strong></td>
+<td>Standard BLAS/CUDA/WebGPU libraries expect dense FP16/BF16 matrices and cannot execute sparse 2-bit ternary <code>Cell-Major</code> tiles without dequantizing to float first.</td>
+<td><strong><code>Ternary-ISA</code> Kernel Suite</strong> (extending <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ternary-kernels/src/lib.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-ternary-kernels</code></a>): Direct register-resident 2-bit <code>{-1, 0, +1}</code> + int8 activation lookup/add/sub kernels for AVX2, AVX-512, ARM NEON, and WebGPU compute shaders operating directly on 4KB <code>Micro-Cell</code> pages with zero float dequantization buffer.</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="6-private-shared-trained-knowledge--database-mesh-networking-configuration-nexus-meshtoml">6. Private Shared Trained Knowledge &amp; Database Mesh Networking Configuration (<code>nexus-mesh.toml</code>)</h2>
+<p>While opt-in public knowledge federation is outlined in <a href="nexus-evidence-mode.html#7-shared-universal-knowledge-opt-in-federation-experiment"><code>docs/track2/nexus-evidence-mode.md</code> §7</a>, enterprises, engineering teams, and power users running multiple local machines need a <strong>first-class Private Shared Trained Model Knowledge &amp; Database Network</strong>—where nodes share self-trained <code>.nxdataset</code> ledgers, Spatial Engram databases (<code>SEG 4</code>), and newly grown <code>.nxskill</code> / <code>.nxdelta</code> micro-cells <strong>strictly inside a private cryptographic boundary</strong>.</p>
+<h3 id="61-declarative-private-mesh-configuration-nexus-meshtoml">6.1 Declarative Private Mesh Configuration (<code>nexus-mesh.toml</code>)</h3>
+<div class="code" data-lang="toml" data-title="toml"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Declarative Private Shared Knowledge &amp; Database Network Configuration (Planned Spec)</span>
+<span class="hljs-section">[mesh]</span>
+<span class="hljs-attr">enabled</span> = <span class="hljs-literal">true</span>
+<span class="hljs-attr">node_id</span> = <span class="hljs-string">&quot;workstation-alpha-01&quot;</span>
+<span class="hljs-attr">mode</span> = <span class="hljs-string">&quot;private_zero_trust&quot;</span>               <span class="hljs-comment"># &quot;isolated&quot; | &quot;private_zero_trust&quot; | &quot;hybrid_selective&quot;</span>
+<span class="hljs-attr">bind_addr</span> = <span class="hljs-string">&quot;127.0.0.1:11439&quot;</span>             <span class="hljs-comment"># Or private LAN / WireGuard interface IP</span>
+
+<span class="hljs-section">[mesh.crypto]</span>
+<span class="hljs-attr">transport_protocol</span> = <span class="hljs-string">&quot;noise_ik_x25519_chacha20poly1305&quot;</span>
+<span class="hljs-attr">signing_algorithm</span> = <span class="hljs-string">&quot;ed25519&quot;</span>
+<span class="hljs-attr">node_keypair_path</span> = <span class="hljs-string">&quot;/data/keys/node_ed25519.key&quot;</span>
+<span class="hljs-attr">trusted_cluster_ca_pubkey</span> = <span class="hljs-string">&quot;ed25519:8f9c2a...&quot;</span>
+<span class="hljs-attr">require_mutual_attestation</span> = <span class="hljs-literal">true</span>
+
+<span class="hljs-section">[mesh.discovery]</span>
+<span class="hljs-attr">mdns_lan_discovery</span> = <span class="hljs-literal">false</span>                <span class="hljs-comment"># Explicit opt-in for local LAN peer discovery</span>
+<span class="hljs-attr">static_peers</span> = [
+  <span class="hljs-string">&quot;nxmesh://10.20.0.12:11439?pubkey=ed25519:3b71...&quot;</span>,
+  <span class="hljs-string">&quot;nxmesh://10.20.0.15:11439?pubkey=ed25519:9a4e...&quot;</span>
+]
+<span class="hljs-attr">airgapped_usb_bundle_import</span> = <span class="hljs-literal">true</span>        <span class="hljs-comment"># Support offline signed .nxbundlesneakernet sync</span>
+
+<span class="hljs-section">[mesh.namespaces.&quot;team-security-core&quot;]</span>
+<span class="hljs-attr">access_policy</span> = <span class="hljs-string">&quot;read_write_quarantined&quot;</span>
+<span class="hljs-attr">allowed_peer_pubkeys</span> = [<span class="hljs-string">&quot;ed25519:3b71...&quot;</span>, <span class="hljs-string">&quot;ed25519:9a4e...&quot;</span>]
+<span class="hljs-attr">sync_targets</span> = [<span class="hljs-string">&quot;nxdataset_verified&quot;</span>, <span class="hljs-string">&quot;engram_graph_v2&quot;</span>, <span class="hljs-string">&quot;microcell_skills&quot;</span>]
+<span class="hljs-attr">encryption_at_rest_key_id</span> = <span class="hljs-string">&quot;kms:team-security-aes256gcm&quot;</span>
+
+<span class="hljs-section">[mesh.sanitization_and_quarantine]</span>
+<span class="hljs-attr">enforce_airlock_secret_scrub</span> = <span class="hljs-literal">true</span>       <span class="hljs-comment"># Mandatory regex + entropy + AST secret/PII redaction</span>
+<span class="hljs-attr">block_raw_conversation_logs</span> = <span class="hljs-literal">true</span>        <span class="hljs-comment"># Only export verified generalized claims, dataset rows &amp; micro-cells</span>
+<span class="hljs-attr">require_deterministic_verifier_pass</span> = <span class="hljs-literal">true</span>
+<span class="hljs-attr">min_heldout_benchmark_delta</span> = <span class="hljs-number">0.0</span>         <span class="hljs-comment"># Reject incoming peer micro-cells that regress local eval suite</span></code></pre></div>
+<h3 id="62-how-private-shared-dataset--micro-cell-synchronization-works">6.2 How Private Shared Dataset &amp; Micro-Cell Synchronization Works</h3>
+<ol>
+<li><strong>Merkle-CRDT Delta Exchange (<code>Zero Full-Database Copies</code>)</strong>:
+<ul>
+<li>Every node maintains a SHA-256 Merkle DAG over its scoped <code>.nxdataset</code> rows, Spatial Engram triples, and 4 KB <code>Micro-Cell</code> pages.</li>
+<li>When two authorized private peers connect over the <code>X25519 + ChaCha20-Poly1305</code> encrypted channel, they exchange root digests for their shared namespace (<code>team-security-core</code>) and transfer <strong>only the missing 4 KB micro-cell pages and verified dataset records</strong>.</li>
+</ul>
+</li>
+<li><strong>Pre-Egress Airlock Scrubbing &amp; Post-Ingress Quarantine Verification</strong>:
+<ul>
+<li>Before any locally learned <code>.nxdataset</code> trace or <code>.nxskill</code> capsule leaves a node, it passes through the <strong>Outbound Airlock Scrubber</strong> (stripping API keys, file paths outside the shared schema, credentials, and raw private chat prose).</li>
+<li>When a peer receives a shared <code>.nxdataset</code> shard or <code>.nxskill</code> micro-cell, it lands in a <strong>Local Quarantine Table</strong> first. The receiving node runs its deterministic Verifier and held-out regression checks against the incoming shard before promoting it into active routing—And can instantaneously revoke/unlearn any peer's contribution via its Merkle lineage hash!</li>
+</ul>
+</li>
+</ol>
+<hr>
+<h2 id="7-next-gen-developer-api-services-missing-from-todays-open-source-llm-frameworks">7. Next-Gen Developer API Services Missing from Today's Open-Source LLM Frameworks</h2>
+<p>Today's open-source LLM frameworks (<code>Ollama</code>, <code>vLLM</code>, <code>llama.cpp</code>, <code>TGI</code>) only expose stateless text-generation pipes (<code>/v1/chat/completions</code>, <code>/api/generate</code>, <code>/api/embeddings</code>). They lack native framework APIs for slicing models, cycling datasets, forking neural state, growing weights, harvesting teacher models, or managing private knowledge meshes.</p>
+<p>In addition to maintaining <strong>100% drop-in compatibility</strong> with OpenAI (<code>/v1/chat/completions</code>, <code>/v1/models</code>) and Ollama (<code>/api/chat</code>, <code>/api/tags</code>), NEXUS defines <strong>10 Next-Gen Developer API Service Families</strong>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>API Service Family</th>
+<th>Proposed Endpoints</th>
+<th>What It Gives Developers That Today's Open-Source LLMs Cannot</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1. Elastic <code>$M \times #B$</code> Slicer &amp; Model Carve API</strong></td>
+<td><code>POST /v1/nexus/slices/configure</code><br><code>POST /v1/nexus/models/carve</code><br><code>GET /v1/nexus/slices/telemetry</code></td>
+<td>Programmatically set <code>{&quot;slice_size&quot;: &quot;1B&quot;, &quot;concurrency&quot;: 4, &quot;quorum_mode&quot;: &quot;red_blue_verifier&quot;}</code> at runtime, inspect live per-slice RAM/VRAM &amp; page-fault latency, or carve a standalone 1B miniature <code>.safetensors-nx</code> model from a 600B+ parent.</td>
+</tr>
+<tr>
+<td><strong>2. Universal Progressive Dataset/Weight Sweep API</strong></td>
+<td><code>POST /v1/nexus/sweeps/start</code><br><code>POST /v1/nexus/sweeps/{id}/pause</code><br><code>POST /v1/nexus/sweeps/{id}/resume</code><br><code>GET /v1/nexus/sweeps/{id}/heatmap</code></td>
+<td>Launch or control an <code>incremental_turns</code> cursor or a full-model <code>exhaustive_sweep</code> over a repository across any model size (<code>3B</code>–<code>5.00T+</code>); stream the live <strong>Cortical Coverage Heatmap</strong> bitmap; or export/import a <code>&lt; 16 MB</code> sweep checkpoint.</td>
+</tr>
+<tr>
+<td><strong>3. Cognitive State Git API (<code>Time-Travel State</code>)</strong></td>
+<td><code>POST /v1/nexus/state/fork</code><br><code>POST /v1/nexus/state/revert</code><br><code>POST /v1/nexus/state/diff</code><br><code>POST /v1/nexus/state/merge</code></td>
+<td>Snapshot the model's <code>&lt; 16 MB</code> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(1)</annotation></semantics></math></span> Mamba/SSM recurrent state + SQLite task graph (<code>fork</code>) before trying speculative tool chains, diff two reasoning branches, and <code>revert</code> or <code>merge</code> in <code>&lt; 1 ms</code> with zero KV context pollution.</td>
+</tr>
+<tr>
+<td><strong>4. Self-Growing Model, Mitosis, Live Determined Size &amp; <code>.nxdataset</code> API</strong></td>
+<td><code>GET /v1/nexus/datasets/ledger</code><br><code>POST /v1/nexus/grow/determined-size</code><br><code>POST /v1/nexus/growth/consolidate</code><br><code>POST /v1/nexus/growth/unlearn</code></td>
+<td>Calculate the live determined parameter size (<code>#B</code> / <code>#T</code>, e.g., <code>600B -&gt; 750B -&gt; 1.25T -&gt; 5.00T</code>) as the model self-grows; query <code>.nxdataset</code> trajectories; trigger Mitosis expert splitting; or surgically unlearn specific Merkle lineages in <code>&lt; 5 ms</code>.</td>
+</tr>
+<tr>
+<td><strong>5. Universal Model Converter &amp; Teacher Harvester API</strong></td>
+<td><code>POST /v1/nexus/convert/stream</code><br><code>POST /v1/nexus/harvest/teacher</code></td>
+<td>Stream-convert local Ollama <code>sha256-*</code> blobs, HuggingFace checkpoints, or Mamba models into 4KB <code>Cell-Major</code> <code>SafeTensors-NX</code> / <code>.nxm</code> v2 packages; or run automated Teacher-Student capability harvesting gated by deterministic sandbox tests.</td>
+</tr>
+<tr>
+<td><strong>6. Private Shared Knowledge &amp; Database Mesh API</strong></td>
+<td><code>POST /v1/nexus/mesh/peers</code><br><code>POST /v1/nexus/mesh/sync</code><br><code>POST /v1/nexus/skills/export</code><br><code>POST /v1/nexus/skills/import</code></td>
+<td>Configure private zero-trust <code>X25519 + ChaCha20-Poly1305</code> peer networks, sync encrypted <code>.nxdataset</code> / Spatial Engram deltas across a team's private cluster, and export/import signed <code>.nxskill</code> capsules through mandatory Quarantine verification.</td>
+</tr>
+<tr>
+<td><strong>7. Native Database Co-Processor &amp; Holographic Twin API</strong></td>
+<td><code>POST /v1/nexus/db/twin/index</code><br><code>POST /v1/nexus/db/query</code><br><code>GET /v1/nexus/artifacts/{id}/slice</code></td>
+<td>Index a repository into a <strong>Holographic AST/Taint Digital Twin</strong> in <code>NexusStore</code> + Airlock, execute hybrid SQL + FTS5 BM25 + vector + graph queries co-processed with the model's <code>H_state_delta</code> head, and resolve exact <code>&lt;COPY_SPAN&gt;</code> byte pointers.</td>
+</tr>
+<tr>
+<td><strong>8. Neuro-Symbolic Contracts, SLA &amp; Latent Bus API</strong></td>
+<td><code>POST /v1/nexus/contracts/trap</code><br><code>POST /v1/nexus/latent/exchange</code><br><code>POST /v1/nexus/stream/state-patch</code></td>
+<td>Register custom deterministic <code>&lt;COMPUTE_TRAP&gt;</code> evaluators, attach per-request hardware/quality <code>sla_contract</code> envelopes, stream live RFC 6902 JSON-Patch / SQLite state deltas to UI components, and send binary <strong>Latent Thought Packets</strong> between models at 100× text speed.</td>
+</tr>
+<tr>
+<td><strong>9. Network-Wide Parallel Distributed Slice Swarm API</strong></td>
+<td><code>POST /v1/nexus/distributed/cluster/configure</code><br><code>POST /v1/nexus/distributed/nodes/register</code><br><code>GET /v1/nexus/distributed/schedule</code><br><code>POST /v1/nexus/distributed/prompt/execute</code><br><code>POST /v1/nexus/distributed/grow</code></td>
+<td>Connect up to <code>1,250+</code> homogeneous or heterogeneous devices (each running its own configured <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>M</mi><mi>i</mi></msub><mo>×</mo><msub><mi>B</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">M_i \times B_i</annotation></semantics></math></span> slices, e.g., <code>4 × 1.0B</code>), automatically calculate how many <strong>extra runs</strong> each client needs to complete a 100% cycle of a <code>5.00T+</code> model, execute prompts in parallel over <code>&lt; 4 KB</code> <code>NXLP</code> packets, and dynamically re-shard as the model grows!</td>
+</tr>
+<tr>
+<td><strong>10. Configurable Domain Safeguards &amp; Policy Control API</strong></td>
+<td><code>GET /v1/nexus/safeguards</code><br><code>POST /v1/nexus/safeguards/profile</code><br><code>POST /v1/nexus/safeguards/toggle</code><br><code>POST /v1/nexus/safeguards/evaluate</code></td>
+<td>Expose self-describing domain safeguards (<code>summary</code>, <code>description</code>, <code>examples_when_on</code>, <code>examples_when_off</code>, <code>risk_tier</code>, <code>scope_allowlist</code>) so operators can switch presets (<code>authorized_pentest_lab</code>, <code>strict_airgap</code>) or toggle individual rules while keeping immutable sandbox cores locked (<code>configurable: false</code>) with <code>nxguard_&lt;sha256&gt;</code> audit receipts.</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="8-master-verification-checklist-of-all-core-architectural-capabilities">8. Master Verification Checklist of All Core Architectural Capabilities</h2>
+<p>To double-check that every required capability from our architectural vision is explicitly accounted for and documented:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Core Capability Requirement</th>
+<th>Documented &amp; Specified In</th>
+<th>Key Architectural Mechanism</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1. Splitting a 600B+ model into a 1B model at runtime</strong></td>
+<td><a href="#4-deep-dive-how-safetensors-nx--nxm-v2-solve-the-600b-to-1b-dynamic-execution-barrier">§4.1–§4.2</a></td>
+<td>Dual-Transposed 4KB <code>Cell-Major</code> <code>Micro-Cells</code> (<code>down_proj</code> columns transposed to rows) + Horizon-<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi></mrow><annotation encoding="application/x-tex">K</annotation></semantics></math></span> Lookahead DMA Ring Arena (<code>~280 MB</code> active 1B footprint).</td>
+</tr>
+<tr>
+<td><strong>2. Specifying what <code>#B</code> slice size to split into &amp; how many <code>M</code> concurrent slices to run</strong></td>
+<td><a href="#capability-19-user-configurable-m-times-b-elastic-slicing--progressive-600b-weightdataset-cycling">Capability 19</a>, <a href="#43-user-configurable-m-times-b-elastic-slicing---slice-size-b---concurrency-m">§4.3</a>, <a href="#capability-20-adversarial-red-team--blue-team--verifier-triad-across-concurrent-b-slices">Capability 20</a></td>
+<td><code>--slice-size #B --concurrency M</code> with Shared-Trunk Zero-Duplication memory scaling (<code>RAM(Core) + M * RAM(Slice_Delta) + M * 16MB</code>) and Red/Blue/Verifier quorums.</td>
+</tr>
+<tr>
+<td><strong>3. Universal progressive turn-over-turn dataset/weight cycling + full-model sweep across any model size (<code>3B</code>–<code>5.00T+</code>)</strong></td>
+<td><a href="#capability-19-user-configurable-m-times-b-elastic-slicing--progressive-600b-weightdataset-cycling">Capability 19</a>, <a href="#44-universal-scale-agnostic-progressive-dataset--weight-space-cycling-turn-by-turn-climbing-vs-full-model-deep-audit-sweep">§4.4</a>, <a href="#capability-21-resumable-long-horizon-sweep-checkpoints--live-600b-coverage-heatmaps">Capabilities 21–26</a></td>
+<td>Scale-agnostic <code>ProgressiveModelCycler</code> (<code>incremental_turns</code> &amp; <code>exhaustive_sweep</code>) with <code>&lt; 16 MB</code> resumable checkpoints and scale-bound <code>ProofOfCoverageCertificate</code>.</td>
+</tr>
+<tr>
+<td><strong>4. Models that physically grow past 600B (<code>750B -&gt; 1.25T -&gt; 5.00T+</code>) &amp; dynamically calculate their actual determined model size</strong></td>
+<td><a href="#capability-9-elastic-self-growing-model-files-expert-mitosis--embedded-self-training-dataset-ledgers">Capability 9</a>, <a href="#44-universal-scale-agnostic-progressive-dataset--weight-space-cycling-turn-by-turn-climbing-vs-full-model-deep-audit-sweep">§4.4</a></td>
+<td>Append-only Cell Allocation Table (<code>CAT</code>), <code>calculate_determined_model_capacity</code>, <code>CellAllocationTable::calculate_determined_model_size</code>, and <code>apply_live_model_growth</code>.</td>
+</tr>
+<tr>
+<td><strong>5. Growing the model's own trained datasets &amp; harvesting from existing models today</strong></td>
+<td><a href="#capability-9-elastic-self-growing-model-files-expert-mitosis--embedded-self-training-dataset-ledgers">Capability 9</a>, <a href="#capability-10-cross-model-capability-harvesting--dataset-growth-from-existing-models">Capability 10</a></td>
+<td>Content-addressed <code>.nxdataset</code> Self-Training Ledger populated only by trajectories that pass deterministic Verifier checks + Teacher Harvesting from mounted Ollama/HF/Mamba models.</td>
+</tr>
+<tr>
+<td><strong>6. Converting existing models today (Ollama blobs, GGUF, SafeTensors, Mamba, MoE) into our architecture</strong></td>
+<td><a href="#2-two-pronged-format-strategy-safetensors-nx-fork-vs-nxm-nexus-v2-native-container">§2</a>, <a href="#5-companion-fork--ecosystem-strategy-removing-every-upstream-roadblock">§5 (<code>Ollama-Blob-NX</code>)</a>, <a href="#capability-32-cross-architecture-chimera-grafting-unifying-transformer-moe-and-mambassm-cells-into-one-model">Capability 32</a></td>
+<td>Streaming <code>&lt; 512 MB</code> RAM transcoder converting GGUF/SafeTensors/Ollama <code>sha256-*</code> blobs into 4KB <code>Cell-Major</code> <code>SafeTensors-NX</code> &amp; <code>.nxm</code> v2 packages, plus Cross-Architecture Chimera Grafting.</td>
+</tr>
+<tr>
+<td><strong>7. Shared trained model knowledge (Public Opt-In Commons)</strong></td>
+<td><a href="#capability-11-public--private-federated-knowledge-sharing-nxskill-capsules--encrypted-private-mesh-networks">Capability 11</a>, <a href="nexus-evidence-mode.html#7-shared-universal-knowledge-opt-in-federation-experiment"><code>nexus-evidence-mode.md</code> §7</a></td>
+<td>Modular signed <code>.nxskill</code> capsules + Airlock secret scrubbing + reviewed publication &amp; tombstone revocation.</td>
+</tr>
+<tr>
+<td><strong>8. Private shared trained model knowledge &amp; private shared database networking configuration</strong></td>
+<td><a href="#capability-11-public--private-federated-knowledge-sharing-nxskill-capsules--encrypted-private-mesh-networks">Capability 11</a>, <a href="#6-private-shared-trained-knowledge--database-mesh-networking-configuration-nexus-meshtoml">§6 (<code>nexus-mesh.toml</code>)</a>, <a href="#7-next-gen-developer-api-services-missing-from-todays-open-source-llm-frameworks">§7 API #6</a></td>
+<td>Zero-trust <code>X25519 + ChaCha20-Poly1305</code> private mesh (<code>nexus-mesh.toml</code>), namespace ACLs, Merkle-CRDT delta sync for <code>.nxdataset</code> &amp; <code>.nxskill</code>, and mandatory local Quarantine regression gates.</td>
+</tr>
+<tr>
+<td><strong>9. Native database support &amp; MCP toolkit support (graphical &amp; headless)</strong></td>
+<td><a href="#capability-12-native-relationalvector-database-sqlite-nx--graphicalheadless-mcp-co-processing">Capability 12</a>, <a href="#5-companion-fork--ecosystem-strategy-removing-every-upstream-roadblock">§5 (<code>MCP-NX</code>)</a>, <a href="#capability-22-holographic-codebase--project-digital-twin-co-seated-with-model-slices">Capability 22</a></td>
+<td><code>SQLite-NX</code> native cursors (WAL, FTS5 BM25, float32 vectors, Holographic AST Twin) bound to <code>H_state_delta</code>, plus <code>MCP-NX</code> zero-copy binary/Airlock transport and Desktop graphical tool/swarm cards.</td>
+</tr>
+<tr>
+<td><strong>10. Doing far more than generating text responses &amp; exposing next-gen Developer API services</strong></td>
+<td><a href="#3-brainstorming-capabilities-for-the-fourth-model-mode-that-todays-llms-do-not-have">Capabilities 1–34</a>, <a href="#7-next-gen-developer-api-services-missing-from-todays-open-source-llm-frameworks">§7 (10 Developer API Service Families)</a></td>
+<td>Multi-head typed ports (<code>H_epistemic</code>, <code>H_compute_trap</code>, <code>H_state_delta</code>, <code>H_halt</code>), <code>&lt;COPY_SPAN&gt;</code> pointers, Proof-Carrying Inference receipts, Cognitive Git (<code>fork</code>/<code>revert</code>), Latent Bus, and 10 developer API families.</td>
+</tr>
+<tr>
+<td><strong>11. Network-wide parallel distributed model execution (<code>1,250 × 4×1B = 5.00T</code>) with heterogeneous client configs &amp; exact extra-run deficit calculation</strong></td>
+<td><a href="#45-built-in-network-wide-parallel-distributed-slice-swarm-execution-1250-devices--410b--500t-in-1-step--heterogeneous-extra-run-deficit-balancing">§4.5</a>, <a href="#7-next-gen-developer-api-services-missing-from-todays-open-source-llm-frameworks">§7 API #9</a></td>
+<td><code>DistributedSwarmCoordinator</code>, heterogeneous <code>DistributedClientConfig</code> (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>M</mi><mi>i</mi></msub><mo>×</mo><msub><mi>B</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">M_i \times B_i</annotation></semantics></math></span>), <code>DistributedNodeRunPlan</code> (<code>extra_runs_needed</code>, <code>extra_runs_if_solo</code>, disjoint slice batches), live growth re-sharding, and <code>/v1/nexus/distributed/*</code> APIs.</td>
+</tr>
+<tr>
+<td><strong>12. Configurable Domain Safeguards (12 user-toggleable contexts + Authorized Pentest Lab Mode + 1 immutable core + Desktop UI/Wiki/Tutorials)</strong></td>
+<td><a href="fourth-mode-safeguards-architecture.html"><code>fourth-mode-safeguards-architecture.md</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/fourth_mode_safeguards.rs" rel="noopener noreferrer" class="src-link"><code>crates/nexus-runtime/src/fourth_mode_safeguards.rs</code></a></td>
+<td><code>SafeguardPolicyRegistry</code> (<code>summary</code>/<code>description</code>/<code>examples_when_on</code>/<code>examples_when_off</code>, <code>scope_allowlist</code>, 4 OSS profiles, <code>nxguard_&lt;sha256&gt;</code> audit log, immutable runtime core <code>configurable: false</code>) &amp; Desktop Studio/Electron UI controls.</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="9-pre-coding-architecture-roadmap-for-the-fourth-model-mode">9. Pre-Coding Architecture Roadmap for the Fourth Model Mode</h2>
+<p>Per project direction, <strong>no Fourth Model Mode source code is being written until the architecture specification is locked</strong>. The planned pre-coding design milestones are:</p>
+<ol>
+<li><strong>Phase 4A — Lock the <code>SafeTensors-NX</code> Cell-Major &amp; <code>.nxm</code> v2 Binary Specification</strong>:
+<ul>
+<li>Finalize the exact binary layout for 4096-byte page-aligned <code>Cell-Major</code> Dual-Transposed <code>Micro-Cells</code> (<code>[Gate_row || Up_row || Down_col^T || Scales || Centroid]</code>), the Horizon-<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi></mrow><annotation encoding="application/x-tex">K</annotation></semantics></math></span> Lookahead Router header, per-tile SHA-256 Merkle trees, and the append-only <code>.nxdelta</code> Cell Allocation Table (<code>CAT</code>).</li>
+<li>Specify the configurable <code>$M \times #B$</code> slicer and the two progressive 600B cycling policies (<code>incremental_turns</code> and <code>exhaustive_sweep</code>).</li>
+</ul>
+</li>
+<li><strong>Phase 4B — Lock the Companion Fork Contracts (<code>Tokenizer-NX</code>, <code>MCP-NX</code>, <code>Ollama-Blob-NX</code>, <code>Ternary-ISA</code>) &amp; Developer API Schemas</strong>:
+<ul>
+<li>Specify the partitioned 32-bit <code>Tokenizer-NX</code> opcode space (<code>&lt;COPY_SPAN&gt;</code>, <code>&lt;COMPUTE_TRAP&gt;</code>, <code>&lt;STATE_PATCH&gt;</code>, Dynamic Concept Slots), the tensor ABIs for <code>H_epistemic</code>, <code>H_compute_trap</code>, <code>H_state_delta</code>, <code>H_halt</code>, and the OpenAPI/JSON-Schema contracts for the 8 <code>/v1/nexus/*</code> Developer API service families.</li>
+</ul>
+</li>
+<li><strong>Phase 4C — Lock the Self-Growing <code>.nxdataset</code> Ledger, Teacher Harvesting &amp; <code>nexus-mesh.toml</code> Private Network Protocol</strong>:
+<ul>
+<li>Define the deterministic verification gate that governs when a teacher model response or multi-step execution trace is promoted into the model's <code>.nxdataset</code> ledger or compiled into a new Mitosis <code>Micro-Cell</code>.</li>
+<li>Specify the cryptographic envelope (<code>Ed25519</code> provenance signatures + <code>X25519</code>/<code>ChaCha20-Poly1305</code> private network encryption + Merkle-CRDT delta sync + mandatory Airlock secret scrubbing and quarantine regression gates) for sharing <code>.nxskill</code> capsules and datasets across public commons and private team networks.</li>
+</ul>
+</li>
+</ol>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/track2/fourth-mode-and-nextgen-format-brainstorm.md"><code>docs/track2/fourth-mode-and-nextgen-format-brainstorm.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/track2/fourth-mode-implementation-checklist.html"><span>Previous</span>Fourth Model Mode (nexus-evidence / .nxm v2)</a><a class="pager-next" href="../../reference/track2/nexus-evidence-mode.html"><span>Next</span>Fourth package mode</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-why-existing-formats-safetensors--gguf-hit-a-structural-wall">1. Why Existing Formats (.safetensors &amp; .gguf) Hit a Structural Wall</a></li><li class="toc-l2"><a href="#2-two-pronged-format-strategy-safetensors-nx-fork-vs-nxm-nexus-v2-native-container">2. Two-Pronged Format Strategy: SafeTensors-NX Fork vs. .nxm (NEXUS v2) Native Container</a></li><li class="toc-l3"><a href="#option-a-safetensors-nx-maintained-optimized-fork--superset-of-safetensors">Option A: SafeTensors-NX (Maintained Optimized Fork &amp; Superset of safetensors)</a></li><li class="toc-l3"><a href="#option-b-nxm--nexus-v2-nexus-cognitive-model-container--our-own-next-gen-format">Option B: .nxm / .nexus v2 (NEXUS Cognitive Model Container) — Our Own Next-Gen Format</a></li><li class="toc-l2"><a href="#3-brainstorming-capabilities-for-the-fourth-model-mode-that-todays-llms-do-not-have">3. Brainstorming Capabilities for the Fourth Model Mode That Today's LLMs Do Not Have</a></li><li class="toc-l3"><a href="#capability-1-decoupled-parametric-reasoning-core-vs-non-parametric-engram-memory">Capability 1: Decoupled Parametric Reasoning Core vs. Non-Parametric Engram Memory</a></li><li class="toc-l3"><a href="#capability-2-multi-head-typed-output-ports-moving-beyond-a-single-text-softmax">Capability 2: Multi-Head Typed Output Ports (Moving Beyond a Single Text Softmax)</a></li><li class="toc-l3"><a href="#capability-3-dual-timescale-stateful-memory-o1-fast-synaptic-state--verified-episodic-consolidation">Capability 3: Dual-Timescale Stateful Memory (O(1) Fast Synaptic State + Verified Episodic Consolidation)</a></li><li class="toc-l3"><a href="#capability-4-native-causal-world-state--counterfactual-pre-flight-simulation">Capability 4: Native Causal World-State &amp; Counterfactual Pre-Flight Simulation</a></li><li class="toc-l3"><a href="#capability-5-hardware-elastic-matryoshka-sub-network--micro-shard-routing">Capability 5: Hardware-Elastic "Matryoshka" Sub-Network &amp; Micro-Shard Routing</a></li><li class="toc-l3"><a href="#capability-6-native-byteidentifier-exactness--anti-paraphrase-copy-pointers">Capability 6: Native Byte/Identifier Exactness &amp; Anti-Paraphrase Copy Pointers</a></li><li class="toc-l3"><a href="#capability-7-multi-modal-causal-event-streams-with-explicit-missing-sensor-semantics">Capability 7: Multi-Modal Causal Event Streams with Explicit Missing-Sensor Semantics</a></li><li class="toc-l3"><a href="#capability-8-built-in-provenance-contradiction-preservation--epistemic-lineage">Capability 8: Built-In Provenance, Contradiction Preservation &amp; Epistemic Lineage</a></li><li class="toc-l3"><a href="#capability-9-elastic-self-growing-model-files-expert-mitosis--embedded-self-training-dataset-ledgers">Capability 9: Elastic Self-Growing Model Files, Expert Mitosis &amp; Embedded Self-Training Dataset Ledgers</a></li><li class="toc-l3"><a href="#capability-10-cross-model-capability-harvesting--dataset-growth-from-existing-models">Capability 10: Cross-Model Capability Harvesting &amp; Dataset Growth from Existing Models</a></li><li class="toc-l3"><a href="#capability-11-public--private-federated-knowledge-sharing-nxskill-capsules--encrypted-private-mesh-networks">Capability 11: Public &amp; Private Federated Knowledge Sharing (.nxskill Capsules &amp; Encrypted Private Mesh Networks)</a></li><li class="toc-l3"><a href="#capability-12-native-relationalvector-database-sqlite-nx--graphicalheadless-mcp-co-processing">Capability 12: Native Relational/Vector Database (SQLite-NX) &amp; Graphical/Headless MCP Co-Processing</a></li><li class="toc-l3"><a href="#capability-13-latent-to-latent-inter-model-telepathy-latent-bus--thought-packets">Capability 13: Latent-to-Latent Inter-Model Telepathy (Latent Bus / Thought Packets)</a></li><li class="toc-l3"><a href="#capability-14-reversible-cognitive-execution--neural-fork--git-revert-checkpointing">Capability 14: Reversible Cognitive Execution &amp; Neural fork() / git revert Checkpointing</a></li><li class="toc-l3"><a href="#capability-15-hardware-telemetry-proprioception-self-awareness-of-live-device-resources">Capability 15: Hardware-Telemetry Proprioception (Self-Awareness of Live Device Resources)</a></li><li class="toc-l3"><a href="#capability-16-multi-resolution-speculative-self-drafting-hot-1b-core-drafts-streamed-600b-shards-verify-in-one-batch-pass">Capability 16: Multi-Resolution Speculative Self-Drafting (Hot 1B Core Drafts, Streamed 600B Shards Verify in One Batch Pass)</a></li><li class="toc-l3"><a href="#capability-17-sleep-cycle-counterfactual-dreaming--system-2-to-system-1-skill-compilation">Capability 17: Sleep-Cycle Counterfactual Dreaming &amp; System-2 \to System-1 Skill Compilation</a></li><li class="toc-l3"><a href="#capability-18-cryptographic-provenance-lineage-temporal-fact-supersession--instant-surgical-unlearning">Capability 18: Cryptographic Provenance Lineage, Temporal Fact Supersession &amp; Instant Surgical Unlearning</a></li><li class="toc-l3"><a href="#capability-19-user-configurable-m-times-b-elastic-slicing--progressive-600b-weightdataset-cycling">Capability 19: User-Configurable $M \times #B$ Elastic Slicing &amp; Progressive 600B Weight/Dataset Cycling</a></li><li class="toc-l3"><a href="#capability-20-adversarial-red-team--blue-team--verifier-triad-across-concurrent-b-slices">Capability 20: Adversarial Red-Team / Blue-Team / Verifier Triad Across Concurrent #B Slices</a></li><li class="toc-l3"><a href="#capability-21-resumable-long-horizon-sweep-checkpoints--live-600b-coverage-heatmaps">Capability 21: Resumable Long-Horizon Sweep Checkpoints &amp; Live 600B Coverage Heatmaps</a></li><li class="toc-l3"><a href="#capability-22-holographic-codebase--project-digital-twin-co-seated-with-model-slices">Capability 22: Holographic Codebase &amp; Project Digital Twin Co-Seated with Model Slices</a></li><li class="toc-l3"><a href="#capability-23-novelty-first-smart-cycling--orthogonal-slice-fast-skip">Capability 23: Novelty-First Smart Cycling &amp; Orthogonal Slice Fast-Skip</a></li><li class="toc-l3"><a href="#capability-24-cross-slice-epistemic-divergence--ensemble-consensus-calibration">Capability 24: Cross-Slice Epistemic Divergence &amp; Ensemble Consensus Calibration</a></li><li class="toc-l3"><a href="#capability-25-differential-git-diff-triggered-partial-600b-re-auditing">Capability 25: Differential Git-Diff Triggered Partial 600B Re-Auditing</a></li><li class="toc-l3"><a href="#capability-26-autonomous-property-based-fuzz-harness--invariant-oracle-synthesis-during-sweep-cycles">Capability 26: Autonomous Property-Based Fuzz-Harness &amp; Invariant Oracle Synthesis During Sweep Cycles</a></li><li class="toc-l3"><a href="#capability-27-proof-carrying-inference-built-in-deterministic-sandbox--execution-proof-receipts">Capability 27: Proof-Carrying Inference (Built-In Deterministic Sandbox &amp; Execution Proof Receipts)</a></li><li class="toc-l3"><a href="#capability-28-native-multi-tenant-cryptographic-neural-workspaces-zero-duplication-multi-project-isolation">Capability 28: Native Multi-Tenant Cryptographic Neural Workspaces (Zero-Duplication Multi-Project Isolation)</a></li><li class="toc-l3"><a href="#capability-29-content-addressed-model-diffing--git-push--git-pull-for-model-capabilities">Capability 29: Content-Addressed Model Diffing &amp; git push / git pull for Model Capabilities</a></li><li class="toc-l3"><a href="#capability-30-self-diagnosing-circuit-attribution--neural-stack-traces-hot-patching-individual-4-kb-micro-cells">Capability 30: Self-Diagnosing Circuit Attribution &amp; Neural Stack Traces (Hot-Patching Individual 4 KB Micro-Cells)</a></li><li class="toc-l3"><a href="#capability-31-event-driven-reactive-daemon-mode-zero-polling-interrupt-driven-sentinelslices">Capability 31: Event-Driven Reactive Daemon Mode (Zero-Polling Interrupt-Driven SentinelSlices)</a></li><li class="toc-l3"><a href="#capability-32-cross-architecture-chimera-grafting-unifying-transformer-moe-and-mambassm-cells-into-one-model">Capability 32: Cross-Architecture Chimera Grafting (Unifying Transformer, MoE, and Mamba/SSM Cells into One Model)</a></li><li class="toc-l3"><a href="#capability-33-per-request-programmable-compute-latency-ram--energy-sla-contracts">Capability 33: Per-Request Programmable Compute, Latency, RAM &amp; Energy SLA Contracts</a></li><li class="toc-l3"><a href="#capability-34-bi-directional-schema-synchronized-state-streaming-live-reactive-sqlite--json-patch-ui-binding">Capability 34: Bi-Directional Schema-Synchronized State Streaming (Live Reactive SQLite / JSON-Patch UI Binding)</a></li><li class="toc-l2"><a href="#4-deep-dive-how-safetensors-nx--nxm-v2-solve-the-600b-to-1b-dynamic-execution-barrier">4. Deep Dive: How SafeTensors-NX &amp; .nxm v2 Solve the 600B \to 1B Dynamic Execution Barrier</a></li><li class="toc-l3"><a href="#41-the-three-physical-reasons-vanilla-safetensors-cannot-run-a-600b-model-as-a-1b-model">4.1 The Three Physical Reasons Vanilla .safetensors Cannot Run a 600B Model as a 1B Model</a></li><li class="toc-l3"><a href="#42-how-safetensors-nx--nxm-v2-break-all-three-barriers-600b---1b-dynamic-execution">4.2 How SafeTensors-NX &amp; .nxm v2 Break All Three Barriers (600B &lt;-&gt; 1B Dynamic Execution)</a></li><li class="toc-l3"><a href="#43-user-configurable-m-times-b-elastic-slicing---slice-size-b---concurrency-m">4.3 User-Configurable $M \times #B$ Elastic Slicing (--slice-size #B --concurrency M)</a></li><li class="toc-l3"><a href="#44-universal-scale-agnostic-progressive-dataset--weight-space-cycling-turn-by-turn-climbing-vs-full-model-deep-audit-sweep">4.4 Universal Scale-Agnostic Progressive Dataset &amp; Weight-Space Cycling (Turn-by-Turn Climbing vs. Full-Model Deep Audit Sweep)</a></li><li class="toc-l3"><a href="#45-built-in-network-wide-parallel-distributed-slice-swarm-execution-1250-devices--410b--500t-in-1-step--heterogeneous-extra-run-deficit-balancing">4.5 Built-In Network-Wide Parallel Distributed Slice Swarm Execution (1,250 Devices × 4×1.0B = 5.00T in 1 Step &amp; Heterogeneous Extra-Run Deficit Balancing)</a></li><li class="toc-l2"><a href="#5-companion-fork--ecosystem-strategy-removing-every-upstream-roadblock">5. Companion Fork &amp; Ecosystem Strategy: Removing Every Upstream Roadblock</a></li><li class="toc-l2"><a href="#6-private-shared-trained-knowledge--database-mesh-networking-configuration-nexus-meshtoml">6. Private Shared Trained Knowledge &amp; Database Mesh Networking Configuration (nexus-mesh.toml)</a></li><li class="toc-l3"><a href="#61-declarative-private-mesh-configuration-nexus-meshtoml">6.1 Declarative Private Mesh Configuration (nexus-mesh.toml)</a></li><li class="toc-l3"><a href="#62-how-private-shared-dataset--micro-cell-synchronization-works">6.2 How Private Shared Dataset &amp; Micro-Cell Synchronization Works</a></li><li class="toc-l2"><a href="#7-next-gen-developer-api-services-missing-from-todays-open-source-llm-frameworks">7. Next-Gen Developer API Services Missing from Today's Open-Source LLM Frameworks</a></li><li class="toc-l2"><a href="#8-master-verification-checklist-of-all-core-architectural-capabilities">8. Master Verification Checklist of All Core Architectural Capabilities</a></li><li class="toc-l2"><a href="#9-pre-coding-architecture-roadmap-for-the-fourth-model-mode">9. Pre-Coding Architecture Roadmap for the Fourth Model Mode</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

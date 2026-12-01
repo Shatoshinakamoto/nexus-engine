@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neuro-Synaptic exact reuse caches (NNS-4) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Neuro-Synaptic exact reuse caches (NNS-4)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">48</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html" aria-current="page">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Neuro-Synaptic exact reuse caches (NNS-4)</span></p>
+<article class="content prose">
+<h1 id="neuro-synaptic-exact-reuse-caches-nns-4">Neuro-Synaptic exact reuse caches (<code>NNS-4</code>)</h1>
+<h2 id="1-overview">1. Overview</h2>
+<p>The second piece of the Nexus Neuro-Synaptic Runtime plan (<a href="../roadmap/neuro-synaptic-plan.html"><code>roadmap/NEURO-SYNAPTIC-PLAN.md</code></a>),
+and the lossless form of the &quot;predictive coding&quot; idea in the design document: do not compute again what has not
+changed.</p>
+<ul>
+<li><strong>Image soft tokens.</strong> When the same picture (same size, same pixels) is sent again, for example in every turn of a
+chat about one photo, the vision encoder is not run again. On Gemma 3 4B on the cloud CPU that saves about 56 s per
+repeated picture; the stored result comes back in about 1 ms.</li>
+<li><strong>Text embeddings.</strong> When the same text is embedded again (re-indexing a document, repeated queries), the
+embedding model is not run again. On Qwen3-Embedding 0.6B: 2.3 s for 8 passages, then 0.01 ms.</li>
+<li><strong>Silent audio windows (opt-in).</strong> Whisper reads audio in 30-second windows. With <code>NEXUS_ASR_SKIP_SILENT=1</code>, a
+window with no speech at all is skipped. It saves time and removes the words Whisper sometimes writes for pure
+silence (on the test recording, a stray &quot;you&quot; after each silent window).</li>
+</ul>
+<p>The two caches are <strong>exact</strong>: a hit returns the stored result, bit for bit what a fresh run gives (tested). Both are
+<strong>off by default</strong> (rule <code>NNS-SR-1</code>) and turned on with <code>NEXUS_NNS_REUSE=on</code> or <code>engine.set_reuse_caches(true)</code>.
+Silent-window skipping can change the text, so it is off by default too.</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/0f11ff5b2a325a63-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/0f11ff5b2a325a63-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/0f11ff5b2a325a63-light.svg" title="Open the diagram at full size"><img src="../../diagrams/0f11ff5b2a325a63-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<ul>
+<li><code>crates/nexus-runtime/src/reuse_cache.rs</code>: <code>ExactCache&lt;V&gt;</code> (bounded least-recently-used map from a 32-byte key to a
+value), <code>key(domain, parts)</code> (SHA-256 over a domain tag and length-prefixed parts), <code>CacheStats</code> (hits, misses,
+evictions, entries, bytes, saved compute time) and <code>enabled_from_env</code>.</li>
+<li><code>crates/nexus-runtime/src/engine.rs</code>:
+<ul>
+<li><code>encode_image</code> looks up the key of (width, height, pixels) before running the Gemma 3 vision encoder.</li>
+<li><code>embed_text</code> looks up the key of the prompt text before the embedding forward pass. The server's <code>/v1/embeddings</code>,
+<code>/api/embed</code> and rerank routes go through it.</li>
+<li><code>set_adapter</code>, <code>set_activation_gate</code> and <code>set_gate_profile</code> clear the text cache, because those change what the
+embedding model computes. The vision encoder does not use adapters or the gate, so its cache stays.</li>
+<li><code>reuse_cache_stats()</code> returns <code>(images, texts)</code> counters.</li>
+</ul>
+</li>
+<li><code>crates/nexus-runtime/src/speech_asr_candle.rs</code>: <code>WhisperAsr::skip_silent_windows</code> and <code>window_is_silent</code>. A window is
+skipped only when both hold: its loudest 30 ms frame is below -40 dBFS, and the voice-activity detector
+(<code>speech_vad.rs</code>, start threshold 0.2, no minimum length) finds no segment. Loud audio is always transcribed.
+Language detection runs on the first window that is not skipped. <code>Transcription::windows_skipped</code> reports the count.</li>
+</ul>
+<p>Caps: images 128 MiB (about 12 Gemma 3 pictures of 2.6 MB each), texts 32 MiB, at most 65,536 entries each. A value
+larger than the whole cap is returned but not stored.</p>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RAM exhaustion by many distinct inputs</td>
+<td>Byte cap and entry cap per cache; least recently used entries are evicted; an oversized value is never stored.</td>
+<td>CWE-400, NIST SC-5</td>
+</tr>
+<tr>
+<td>Two different inputs sharing an entry</td>
+<td>SHA-256 over every byte, with a domain tag and length prefixes (<code>[&quot;ab&quot;,&quot;c&quot;]</code> and <code>[&quot;a&quot;,&quot;bc&quot;]</code> differ; image and text keys never meet).</td>
+<td>CWE-328, NIST SC-13</td>
+</tr>
+<tr>
+<td>Stale result after the model changes</td>
+<td>The text cache is cleared on every adapter, gate or gate-profile change; keys carry a version tag (<code>/v1</code>).</td>
+<td>CWE-672</td>
+</tr>
+<tr>
+<td>Cached value supplied by a client</td>
+<td>Values are only ever the engine's own output; clients cannot write to a cache.</td>
+<td>CWE-345</td>
+</tr>
+<tr>
+<td>Races</td>
+<td>One mutex guards the map and counters; the encoder runs outside the lock; a double miss just computes twice and stores the same value.</td>
+<td>CWE-362</td>
+</tr>
+<tr>
+<td>Information exposure</td>
+<td>Nothing is written to disk or logged; counters hold counts and times only.</td>
+<td>CWE-200, CWE-532</td>
+</tr>
+<tr>
+<td>Timing side channel on a shared server</td>
+<td>A hit is much faster than a miss, so a client could learn whether the same picture or text was sent recently by anyone. The caches are off by default; turn them on only for a single user (SECURITY-LOG 2026-12-01). Turning them off at run time also drops every entry.</td>
+<td>CWE-208</td>
+</tr>
+<tr>
+<td>Speech dropped by skipping</td>
+<td>Opt-in only; two conditions (absolute loudness and the detector) must both say silent; non-finite samples or a detector error keep the window.</td>
+<td>CWE-754, fail safe</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<p>Turn the caches on for a single-user setup (keep them off on a server shared between users):</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">NEXUS_NNS_REUSE=on nexus-runtime serve --models-dir ~/models</code></pre></div>
+<p>To skip silent windows in transcription:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">NEXUS_ASR_SKIP_SILENT=1 nexus-runtime serve --models-dir ~/models</code></pre></div>
+<p>From Rust: <code>engine.set_reuse_caches(true)</code>, <code>engine.reuse_cache_stats()</code>; <code>asr.skip_silent_windows = true</code> on a <code>WhisperAsr</code>.</p>
+<p>Measure on real models (each test prints one <code>NNS_REUSE_RESULT</code> JSON line):</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">NEXUS_NNS_EMBED_MODEL=~/models/qwen3-embedding.nexus \
+NEXUS_NNS_VISION_MODEL=~/models/gemma3-4b-q8.nexus \
+NEXUS_NNS_WHISPER_DIR=~/.cache/nexus-real-models/whisper-tiny \
+NEXUS_NNS_SPEECH_WAV=jfk.wav \
+cargo <span class="hljs-built_in">test</span> --release -p nexus-runtime --<span class="hljs-built_in">test</span> nns_reuse -- --nocapture --test-threads 1</code></pre></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Values</th>
+<th>Default</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEXUS_NNS_REUSE</code></td>
+<td><code>on</code>, <code>off</code>, <code>1</code>, <code>0</code></td>
+<td>off</td>
+<td>Turns both exact caches on or off; other values leave them off with one warning (<code>NNS-SR-2</code>). Read when a model loads.</td>
+</tr>
+<tr>
+<td><code>NEXUS_ASR_SKIP_SILENT</code></td>
+<td><code>1</code></td>
+<td>unset</td>
+<td>Skip silent 30-second windows in Whisper. Only <code>1</code> turns it on. Read when a Whisper model loads.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<p>No new third-party dependencies. <code>sha2</code> was already a workspace dependency of <code>nexus-runtime</code>. CVE check: nothing new
+to check (2026-12-01).</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li>Only exact repeats hit. A picture re-encoded as JPEG, resized or with one changed pixel is a different input (tested:
+one changed pixel costs a full encode). Near-duplicate reuse with a tolerance is <code>NNS-11</code>.</li>
+<li>The caches live in RAM for the life of the loaded model and are not shared between processes or kept across
+restarts.</li>
+<li>Chat models used for embeddings (mean of token embedding rows) are not cached; that path is already cheap.</li>
+<li>Timing side channel on shared servers (section 3); turn the caches off there.</li>
+<li>Silent-window skipping uses the signal-processing detector, not a trained model. A whispered word in a very quiet
+recording (below -40 dBFS peak) could be skipped; that is why it is opt-in.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Cause</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEXUS_NNS_REUSE: expected on or off; caches stay off</code> on stderr</td>
+<td>Unknown value.</td>
+<td>Use <code>on</code> or <code>off</code>.</td>
+</tr>
+<tr>
+<td>No hits at all</td>
+<td>The caches are off by default.</td>
+<td><code>NEXUS_NNS_REUSE=on</code> or <code>set_reuse_caches(true)</code>.</td>
+</tr>
+<tr>
+<td>No hits for a picture sent twice</td>
+<td>The client re-encoded or resized it, so the pixels differ.</td>
+<td>Send the same file bytes; check <code>reuse_cache_stats()</code>.</td>
+</tr>
+<tr>
+<td>Whisper misses quiet speech</td>
+<td><code>NEXUS_ASR_SKIP_SILENT=1</code> skipped a very quiet window.</td>
+<td>Unset it, or normalise the recording's volume.</td>
+</tr>
+<tr>
+<td>RAM higher than expected</td>
+<td>Up to 160 MiB for the two caches.</td>
+<td><code>NEXUS_NNS_REUSE=off</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li>Off by default (<code>NNS-SR-1</code>), 2026-12-01 follow-up, unit and real-model tests: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_020156Z_runtime_19ecffb/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_020156Z_runtime_19ecffb</code></a>.</li>
+<li>Real models, all exact: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_014714Z_runtime_70135ed/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_014714Z_runtime_70135ed</code></a>.
+Gemma 3 4B picture: 59.5 s encode, 1.3 ms hit, one changed pixel 55.6 s. Qwen3-Embedding 0.6B: 2374 ms for 8
+passages, 0.011 ms on repeat. Whisper tiny on 4 windows (speech, silence, speech, faint noise): 4.3 s to 3.1 s,
+2 windows skipped, the stray &quot;you&quot; after each silent window removed, speech text unchanged.</li>
+<li>Unit and synthetic tests, 31 passed (the three real-model tests skip without their variables): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_015131Z_runtime_70135ed/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_015131Z_runtime_70135ed</code></a>.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/neuro-synaptic-reuse-cache.md"><code>docs/features/neuro-synaptic-reuse-cache.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/neuro-synaptic-gate.html"><span>Previous</span>Neuro-Synaptic activation gate</a><a class="pager-next" href="../../reference/features/desktop-model-intake.html"><span>Next</span>NEXUS Desktop</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

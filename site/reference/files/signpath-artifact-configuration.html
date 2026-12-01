@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SignPath artifact configuration (claude-rust/signpath/artifact-configuration.xml) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="SignPath artifact configuration (claude-rust/signpath/artifact-configuration.xml)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<details class="side-group" open><summary>Files and formats <span class="count">21</span></summary><ul><li><a href="../../reference/files/index.html">Files and formats: overview</a></li><li><a href="../../reference/files/nxn-format.html">.nxn file format (v1)</a></li><li><a href="../../reference/files/nxu-format.html">.nxu file format (v1)</a></li><li><a href="../../reference/files/nxz-format.html">.nxz compressed update format (v1, magic NXZ1)</a></li><li><a href="../../reference/files/claude-rust-capabilities.html">claude-rust window capability (capabilities/main.json)</a></li><li><a href="../../reference/files/credits-and-citations.html">Credits, notices and citations (CREDITS.md, NOTICE, thirdparty/…</a></li><li><a href="../../reference/files/gitattributes.html">Line-ending rules (.gitattributes)</a></li><li><a href="../../reference/files/claude-desktop-entitlements.html">macOS entitlements of NEXUS Desktop</a></li><li><a href="../../reference/files/claude-desktop-allowlists.html">NEXUS Desktop (redesign): allow-lists and deny-lists</a></li><li><a href="../../reference/files/claude-desktop-data-folder.html">NEXUS Desktop (redesign): the data folder</a></li><li><a href="../../reference/files/nexus-stun-servers.html">NEXUS STUN server list</a></li><li><a href="../../reference/files/registry-manifest.html">Public Registry Attestation Manifest (registry/REGISTRYMANIFEST…</a></li><li><a href="../../reference/files/unx-registries-and-corpora.html">registry/unx-.json</a></li><li><a href="../../reference/files/unx-taxonomy-and-format-registries.html">registry/unx-.json &amp; registry/schemas/.schema.json</a></li><li><a href="../../reference/files/gitleaks-ignore.html">Secret-scan ignore list (.gitleaksignore)</a></li><li><a href="../../reference/files/signpath-artifact-configuration.html" aria-current="page">SignPath artifact configuration (claude-rust/signpath/artifact-…</a></li><li><a href="../../reference/files/sqlite-schema.html">Supporting File Specification</a></li><li><a href="../../reference/files/nexus-ir-manifest.html">Supporting File Specification: .nexus-ir Manifest Schema</a></li><li><a href="../../reference/files/tool-card-schema.html">Supporting File Specification: ToolCard Schema</a></li><li><a href="../../reference/files/unx-header-fixtures.html">tests/fixtures/unx-headers/ - real-file header fixtures</a></li><li><a href="../../reference/files/unx-license-flag-table.html">The licence flag table and the licence summary</a></li></ul></details>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/files/index.html">Files and formats</a><span class="sep">/</span><span>SignPath artifact configuration (claude-rust/signpath/artifact-configuration.xml)</span></p>
+<article class="content prose">
+<h1 id="signpath-artifact-configuration-claude-rustsignpathartifact-configurationxml">SignPath artifact configuration (<code>claude-rust/signpath/artifact-configuration.xml</code>)</h1>
+<p><strong>What it is.</strong> The list of files SignPath signs in a NEXUS Desktop signing request, in SignPath's XML format
+(namespace <code>http://signpath.io/artifact-configuration/v1</code>). SignPath reads its own copy (Project &gt; Artifact
+configurations); this file is the reviewed source, so a change to what is signed goes through a pull request. Added
+2026-11-24 with the SignPath signing job (<a href="../features/signpath-signing.html">feature page</a>).</p>
+<p><strong>What reads it.</strong> SignPath, after the owner pastes it into the SignPath project. The CI job passes the slug of that
+configuration (<code>SIGNPATH_ARTIFACT_CONFIGURATION_SLUG</code>) and the parameter <code>version</code>.</p>
+<p><strong>Format.</strong> The root is <code>&lt;zip-file&gt;</code> because GitHub workflow artifacts are ZIP files. Inside it, one <code>&lt;msi-file&gt;</code>
+(deep signing): the <code>&lt;pe-file&gt;</code> elements are signed first, then the MSI by its own <code>&lt;authenticode-sign&gt;</code>. Paths use
+SignPath wildcards (<code>**</code> = any folders); each element must match exactly one file (SignPath's default <code>min-matches</code>
+and <code>max-matches</code> of 1). <code>${version}</code> is a parameter declared in <code>&lt;parameters&gt;</code>.</p>
+<h2 id="entries">Entries</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Entry</th>
+<th>Why</th>
+<th>Requested by, date</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&lt;parameter name=&quot;version&quot; required=&quot;true&quot;&gt;</code></td>
+<td>The app's version; used in the MSI name and the version restrictions.</td>
+<td>owner's SignPath choice, 2026-11-24</td>
+</tr>
+<tr>
+<td><code>&lt;msi-file path=&quot;nexus-desktop_${version}_x64_en-US.msi&quot; subject=&quot;NEXUS Desktop&quot; author=&quot;NEXUS Engine&quot;&gt;</code></td>
+<td>The installer <code>package.mjs</code> builds, restricted by its summary information (values read from a real build on the owner's PC with <code>external-signing.mjs inspect</code>, 2026-11-24). Inside it the programs sit under <code>PFiles/NEXUS Desktop/</code>.</td>
+<td>same</td>
+</tr>
+<tr>
+<td><code>**/nexus-desktop.exe</code>, product name <code>NEXUS Desktop</code>, product version <code>${version}</code></td>
+<td>The app program.</td>
+<td>same</td>
+</tr>
+<tr>
+<td><code>**/bin/nexus-proxy.exe</code>, same restrictions</td>
+<td>NEXUS proxy service, built from this repository.</td>
+<td>same</td>
+</tr>
+<tr>
+<td><code>**/bin/nexus-runtime.exe</code>, same restrictions</td>
+<td>NEXUS runtime service, built from this repository.</td>
+<td>same</td>
+</tr>
+<tr>
+<td><code>&lt;authenticode-sign hash-algorithm=&quot;sha256&quot;&gt;</code> on each</td>
+<td>SHA-256 (NIST SP 800-131A); SignPath adds the timestamp.</td>
+<td>same</td>
+</tr>
+<tr>
+<td>not listed: <code>gateway/nexus-gateway.exe</code></td>
+<td>A Node.js single executable, an upstream binary; SignPath's terms say upstream binaries must not be signed with the project's certificate.</td>
+<td>same</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="changing-it-safely">Changing it safely</h2>
+<ul>
+<li>Change the file in a pull request, review it like code (SignPath Foundation's terms single out build scripts and CI
+configuration for review), then paste the same content into SignPath. The owner approves both.</li>
+<li>Add a program only if it is built from this repository's source and carries product name <code>NEXUS Desktop</code> and the
+build's version; add the same path to <code>MUST_BE_SIGNED</code> in <code>claude-rust/scripts/external-signing.mjs</code>, or the check
+after signing fails.</li>
+<li>Never use <code>max-matches=&quot;unbounded&quot;</code> on <code>*.exe</code> or <code>*.dll</code>: it would sign whatever happens to be in the installer.</li>
+</ul>
+<h2 id="risks-of-getting-it-wrong">Risks of getting it wrong</h2>
+<ul>
+<li>Too broad a path signs an upstream or unexpected program under SignPath Foundation's name; this can lead to the
+project's certificate being revoked.</li>
+<li>A path that matches nothing makes the signing request fail (safe, but no release).</li>
+<li>Dropping a restriction lets a program with the wrong name or version be signed, against SignPath Foundation's
+metadata rule.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/files/signpath-artifact-configuration.md"><code>docs/files/signpath-artifact-configuration.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/files/gitleaks-ignore.html"><span>Previous</span>Secret-scan ignore list (.gitleaksignore)</a><a class="pager-next" href="../../reference/files/sqlite-schema.html"><span>Next</span>Supporting File Specification</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#entries">Entries</a></li><li class="toc-l2"><a href="#changing-it-safely">Changing it safely</a></li><li class="toc-l2"><a href="#risks-of-getting-it-wrong">Risks of getting it wrong</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

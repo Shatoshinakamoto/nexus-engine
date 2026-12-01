@@ -1,0 +1,656 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mid-prompt injection on every runtime: plan, matrix and tasks · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Mid-prompt injection on every runtime: plan, matrix and tasks">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">14</span></summary><ul><li><a href="../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/roadmap/mid-prompt-injection-plan.html" aria-current="page">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">12</span></summary><ul><li><a href="../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>Mid-prompt injection on every runtime: plan, matrix and tasks</span></p>
+<article class="content prose">
+<h1 id="mid-prompt-injection-on-every-runtime-plan-matrix-and-tasks">Mid-prompt injection on every runtime: plan, matrix and tasks</h1>
+<p>Started 2026-12-01 at the owner's request: &quot;the mid prompt during the middle of an already running prompt, as done in
+the Rubik's Cube runtime, must work on all runtimes&quot;: the native per-architecture engines, <code>.nxm</code> / <code>.nexus</code>
+loading, direct GGUF / safetensors loading, the Neuro-Synaptic Runtime and <code>.nxn</code>, the omnimodal generative cortex,
+and the middleware proxy.</p>
+<p>Ids in this plan: tasks <code>MPI-&lt;n&gt;</code>, goals <code>MPI-G&lt;n&gt;</code>, decisions <code>MPI-D&lt;n&gt;</code>, security rules <code>MPI-SR-&lt;n&gt;</code>. They never
+contain <code>F-NN</code> (the coverage audit matches feature ids by substring).</p>
+<p>Same rule as <a href="native-runtime-plan.html"><code>NATIVE-RUNTIME-PLAN.md</code></a>: a row is <strong>done</strong> only when a native NEXUS run on a
+real model file shows the model changing course after an injection, archived in <code>HistoryTest/</code>. Fixture tests prove
+exactness; real runs prove usefulness.</p>
+<hr>
+<h2 id="1-what-already-exists-rubiks-cube-runtime-rcr-4">1. What already exists (Rubik's Cube runtime, <code>RCR-4</code>)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Where</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Session injection</td>
+<td><code>engine.rs</code> <code>GenSession::inject_tokens</code> / <code>inject_text</code> / <code>inject_user_turn</code>, <code>apply_injection</code></td>
+<td>Queued tokens enter at the next step boundary as a delta prefill at positions <code>cursor..cursor+k</code>. RoPE continues, nothing earlier is recomputed, other sessions are untouched. Exactly equal to a longer prompt.</td>
+</tr>
+<tr>
+<td>Batched serving</td>
+<td><code>serving.rs</code> <code>Injector</code>, <code>submit_with</code>, <code>generate_chat_injectable</code></td>
+<td>Per-request mailbox, charged to the paged-KV budget, replayed after recompute preemption. Equal to a serial run.</td>
+</tr>
+<tr>
+<td>HTTP</td>
+<td><code>inject_routes.rs</code>, <code>server.rs</code> <code>/v1/chat/completions</code> with <code>&quot;nexus_inject&quot;: true</code></td>
+<td>First stream chunk carries a 128-bit CSPRNG session id; <code>POST /v1/nexus/sessions/{id}/inject</code> queues a user turn or text.</td>
+</tr>
+<tr>
+<td>Chat markers</td>
+<td><code>tokenizer.rs</code> <code>chat_turn_injection</code></td>
+<td>ChatML (Qwen family) and Llama 3 only.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Evidence: PRs #365, #366, #369; real Qwen 2.5 0.5B told to count to 40 stops and answers &quot;DONE&quot; after an injected
+user turn.</p>
+<p><strong>Gaps found in the audit (2026-12-01):</strong> only <code>/v1/chat/completions</code> accepts <code>nexus_inject</code> (the desktop and the
+proxy use Ollama's <code>/api/chat</code>); injection is refused with pictures and with tools; only two chat templates have turn
+markers; a picture cannot be injected; generators (diffusion, MusicGen, TTS) have no injection; the proxy and the
+desktop have none.</p>
+<hr>
+<h2 id="2-goals">2. Goals</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Goal</th>
+<th>Measured by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MPI-G1</code></td>
+<td>Every text-generating runtime path accepts an injection mid-answer with one API and one HTTP contract.</td>
+<td>The matrix below has no &quot;missing&quot; row for a generating path.</td>
+</tr>
+<tr>
+<td><code>MPI-G2</code></td>
+<td>Exactness where the runtime is native: an injection equals a longer prompt (bit-identical, greedy), and neighbours are untouched.</td>
+<td>Fixture tests per architecture family.</td>
+</tr>
+<tr>
+<td><code>MPI-G3</code></td>
+<td>Honest adaptation where the upstream cannot take an injection natively (proxy to Ollama or another server): cancel and resume with the injected context, labelled <code>restart</code>, never presented as native.</td>
+<td>Proxy tests show the label and the re-sent context.</td>
+</tr>
+<tr>
+<td><code>MPI-G4</code></td>
+<td>Generators take new conditioning between steps (diffusion) or frames (audio) through one bounded mailbox.</td>
+<td>A real SD-Turbo / MusicGen run changes output after an injection.</td>
+</tr>
+<tr>
+<td><code>MPI-G5</code></td>
+<td>The desktop chat can add a message while the answer is still streaming.</td>
+<td>Click-through on cloud and the owner's PC.</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="3-per-runtime-matrix">3. Per-runtime matrix</h2>
+<p>Legend: <strong>native</strong> = the runtime itself continues the running computation with the new context (no recompute);
+<strong>adapted</strong> = the context is applied by a defined workaround (restart, conditioning switch), labelled as such;
+<strong>not meaningful</strong> = there is no running generation to steer.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Runtime / path</th>
+<th>Model types</th>
+<th>Status 2026-12-01</th>
+<th>Mode</th>
+<th>How</th>
+<th>Where in code</th>
+<th>Task</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Native engine, dense decoder</td>
+<td>Llama, Qwen, Mistral, Gemma 2/3, Phi, Granite, GLM, Falcon</td>
+<td>done; markers for every structured template (MPI-1)</td>
+<td>native</td>
+<td>delta prefill at the next step</td>
+<td><code>engine.rs</code> <code>GenSession</code>, <code>tokenizer.rs</code></td>
+<td><code>MPI-1</code> markers</td>
+</tr>
+<tr>
+<td>Native engine, MoE</td>
+<td>Mixtral, Qwen MoE, DeepSeek MoE</td>
+<td>done on fixtures (packed-expert GGUF, MoE safetensors, compiled and direct)</td>
+<td>native</td>
+<td>same; router runs on injected tokens like prompt tokens</td>
+<td><code>engine.rs</code></td>
+<td><code>MPI-2</code> tests</td>
+</tr>
+<tr>
+<td>Native engine, DeepSeek MLA</td>
+<td>DeepSeek V2 / V3 / R1</td>
+<td>done on V2 and V3 fixtures (MLA + MoE)</td>
+<td>native</td>
+<td>absorbed-MLA KV append</td>
+<td><code>engine.rs</code></td>
+<td><code>MPI-2</code></td>
+</tr>
+<tr>
+<td>Native engine, Mamba / Mamba-2</td>
+<td>Mamba</td>
+<td>done on fixtures (RCR-4)</td>
+<td>native, append-only</td>
+<td>recurrent state advances over injected tokens; undo needs <code>RCR-6</code> snapshots</td>
+<td><code>engine.rs</code></td>
+<td><code>MPI-2</code> real run</td>
+</tr>
+<tr>
+<td>Native engine, hybrid</td>
+<td>Jamba-style, LFM2, Granite 4 hybrid</td>
+<td>done on fixtures; real Granite 4.0 H 350M follows an injection</td>
+<td>native, append-only</td>
+<td>as dense + SSM</td>
+<td><code>engine.rs</code></td>
+<td><code>MPI-2</code></td>
+</tr>
+<tr>
+<td>Native engine, vision chat</td>
+<td>Gemma 3 + SigLIP</td>
+<td>text injection done (MPI-3 part); <code>inject_image</code> open</td>
+<td>native</td>
+<td>text injection into an image chat (the picture is already in KV); new <code>inject_image</code> puts a picture's soft tokens at the next positions through <code>forward_embeddings_block</code></td>
+<td><code>engine.rs</code> <code>GenSession</code>, <code>server.rs</code></td>
+<td><code>MPI-3</code></td>
+</tr>
+<tr>
+<td>Native engine, tool calls</td>
+<td>Hermes / Qwen tools</td>
+<td>refused with tools</td>
+<td>native</td>
+<td>tool-call parsing runs on the final text, so injection is allowed when the stream is not buffered for tool parsing; buffered tool streams stay refused with a named error</td>
+<td><code>server.rs</code></td>
+<td><code>MPI-4</code></td>
+</tr>
+<tr>
+<td>Runtime HTTP <code>/api/chat</code> (Ollama shape)</td>
+<td>all text</td>
+<td>done (MPI-5)</td>
+<td>native</td>
+<td>same flag <code>nexus_inject</code>, first NDJSON line carries <code>nexus_session</code></td>
+<td><code>server.rs</code> <code>handle_api_chat</code></td>
+<td><code>MPI-5</code></td>
+</tr>
+<tr>
+<td>Runtime HTTP <code>/api/generate</code></td>
+<td>all text</td>
+<td>done (MPI-5)</td>
+<td>native</td>
+<td>raw text injection only (no turns)</td>
+<td><code>server.rs</code></td>
+<td><code>MPI-5</code></td>
+</tr>
+<tr>
+<td><code>.nxm</code> / <code>.nexus</code> loading</td>
+<td>all</td>
+<td>done on fixtures (one <code>NexusEngine</code>)</td>
+<td>native</td>
+<td>no format-specific code</td>
+<td><code>lib.rs</code> <code>load_universal</code></td>
+<td><code>MPI-2</code> test</td>
+</tr>
+<tr>
+<td>Direct GGUF / safetensors (NFL)</td>
+<td>all the engine runs</td>
+<td>done: real runs load GGUF directly (zero-copy Q8_0, transcoded Q4_K_M)</td>
+<td>native</td>
+<td>direct loads build the same engine</td>
+<td><code>direct_load.rs</code></td>
+<td>fixture test on direct GGUF and safetensors done</td>
+</tr>
+<tr>
+<td>Neuro-Synaptic Runtime + <code>.nxn</code></td>
+<td>gated dense FFN</td>
+<td>done on fixtures with <code>sffn=0.6</code> and <code>keep=0.5</code>, token by token</td>
+<td>native</td>
+<td>injected tokens pass the same gates; exact-reuse caches (NNS-4) must key on token content</td>
+<td><code>neuro_gate.rs</code> (read only)</td>
+<td><code>MPI-6</code> test with gates on</td>
+</tr>
+<tr>
+<td>Rubik's Cube sliced ring</td>
+<td>all</td>
+<td>session level done</td>
+<td>native</td>
+<td>injection lands at a slice-sweep boundary</td>
+<td><code>cube.rs</code>, <code>serving.rs</code></td>
+<td>(RCR)</td>
+</tr>
+<tr>
+<td>Speculative decoding</td>
+<td>prompt-lookup</td>
+<td>handled: drafts are planned after injection</td>
+<td>native</td>
+<td><code>apply_injection</code> runs before sampling and drafting</td>
+<td><code>engine.rs</code></td>
+<td>covered</td>
+</tr>
+<tr>
+<td>Per-session adapters (RCR-5)</td>
+<td>all</td>
+<td>inherits</td>
+<td>native</td>
+<td>adapter applies to injected tokens</td>
+<td><code>engine.rs</code></td>
+<td><code>MPI-2</code> test</td>
+</tr>
+<tr>
+<td>Embeddings / rerank</td>
+<td>EmbeddingGemma, Qwen3-Embedding, BERT</td>
+<td>n/a</td>
+<td>not meaningful</td>
+<td>one forward pass, no running generation; send a new request</td>
+<td><code>embed_rerank.rs</code></td>
+<td>none</td>
+</tr>
+<tr>
+<td>Image diffusion (SD-Turbo, later SD 1.5 / SDXL / FLUX)</td>
+<td>U-Net / DiT</td>
+<td>missing</td>
+<td>adapted</td>
+<td>conditioning switch: new text is content-gated, re-encoded, and used from the next denoising step; finished steps are kept (prompt scheduling)</td>
+<td><code>media_inject.rs</code> (mailbox, route); sampler hook owned by the cortex thread</td>
+<td><code>MPI-7</code></td>
+</tr>
+<tr>
+<td>MusicGen</td>
+<td>text-to-music decoder</td>
+<td>missing</td>
+<td>adapted</td>
+<td>new T5 conditioning from the next frame group; generated codes are kept</td>
+<td><code>audio_musicgen_candle.rs</code> hook after cortex OGEC-4 chunked decode</td>
+<td><code>MPI-8</code></td>
+</tr>
+<tr>
+<td>TTS (Piper worker today, native Kokoro-class later)</td>
+<td>TTS</td>
+<td>missing</td>
+<td>adapted</td>
+<td>append text to the speaking queue between sentences; &quot;replace&quot; cancels the rest (barge-in)</td>
+<td><code>speech_synthesize.rs</code>, cortex OGEC-5</td>
+<td><code>MPI-9</code></td>
+</tr>
+<tr>
+<td>Audio-in LLMs (NRT-8, planned)</td>
+<td>Qwen2-Audio class</td>
+<td>planned</td>
+<td>native</td>
+<td>as vision: audio soft tokens at the next positions</td>
+<td><code>engine.rs</code></td>
+<td>after NRT-8</td>
+</tr>
+<tr>
+<td>Omnimodal generative cortex (OGEC)</td>
+<td>all generators</td>
+<td>planned by the cortex thread</td>
+<td>native for text, adapted for media</td>
+<td>cortex samplers drain the same <code>media_inject.rs</code> mailbox; barge-in = <code>RunningRequest::cancel</code> + mailbox</td>
+<td>cortex modules</td>
+<td><code>MPI-10</code> (cortex thread builds the drain)</td>
+</tr>
+<tr>
+<td>Middleware proxy, runtime upstream</td>
+<td>models the native runtime lists</td>
+<td>done (MPI-11)</td>
+<td>native (passthrough)</td>
+<td>proxy forwards <code>nexus_inject</code>, keeps its own session id, relays <code>inject</code> to the runtime</td>
+<td><code>nexus-proxy</code> <code>routes/chat.rs</code>, new <code>routes/inject.rs</code></td>
+<td><code>MPI-11</code></td>
+</tr>
+<tr>
+<td>Middleware proxy, Ollama / other upstream</td>
+<td>anything Ollama serves</td>
+<td>done (MPI-11)</td>
+<td>adapted (<code>restart</code>)</td>
+<td>proxy aborts the upstream stream, appends the partial assistant text and the injected user turn, re-opens the stream; Ollama's prompt cache usually reuses the shared prefix</td>
+<td><code>nexus-proxy</code> <code>routes/inject.rs</code></td>
+<td><code>MPI-11</code></td>
+</tr>
+<tr>
+<td>Desktop chat (<code>claude-rust</code> shell + <code>claude-ui</code>)</td>
+<td>through the proxy</td>
+<td>done, click-through open (MPI-12)</td>
+<td>as the proxy reports</td>
+<td>&quot;Add to running answer&quot; box while streaming; shows <code>native</code> or <code>restart</code></td>
+<td><code>core/src/chat.rs</code>, <code>views/Chat.tsx</code>, <code>lib/chat.ts</code></td>
+<td><code>MPI-12</code></td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="4-decisions-auto-decided-reversible">4. Decisions (auto-decided, reversible)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Decision</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MPI-D1</code></td>
+<td>One HTTP contract everywhere: <code>&quot;nexus_inject&quot;: true</code> on a streamed request, <code>nexus_session</code> in the first frame, <code>POST .../sessions/{id}/inject</code> with <code>{content, as}</code>. The proxy serves the same path under its own port.</td>
+<td>Clients and the desktop need one code path.</td>
+</tr>
+<tr>
+<td><code>MPI-D2</code></td>
+<td>The proxy's injection result says <code>mode: &quot;native&quot;</code> or <code>mode: &quot;restart&quot;</code>; <code>restart</code> is never shown as native.</td>
+<td>Honest labelling (owner rule against mocks).</td>
+</tr>
+<tr>
+<td><code>MPI-D3</code></td>
+<td>Default injection is a new user turn in the model's own template; raw text is opt-in (<code>as: &quot;text&quot;</code>). Templates without known markers refuse <code>user_turn</code> with a named error rather than guessing.</td>
+<td>Same as RCR-4; guessing markers could leak control text.</td>
+</tr>
+<tr>
+<td><code>MPI-D4</code></td>
+<td>Generators use a conditioning switch, not a KV-style append, and say so (<code>mode: &quot;conditioning_switch&quot;</code>).</td>
+<td>Diffusion and MusicGen have no token context to append to.</td>
+</tr>
+<tr>
+<td><code>MPI-D5</code></td>
+<td>Embeddings are &quot;not meaningful&quot; and the flag is refused there with a named error.</td>
+<td>No running generation.</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="5-tasks">5. Tasks</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Task</th>
+<th>Acceptance</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MPI-0</code></td>
+<td>This plan, the matrix, and coordination with the Rubik's Cube, Neuro-Synaptic, cortex, native runtime and formats threads.</td>
+<td>Plan merged.</td>
+<td>done (#379)</td>
+</tr>
+<tr>
+<td><code>MPI-1</code></td>
+<td>Turn markers for Gemma 2/3, Phi 3/4, Mistral (<code>[INST]</code>), Granite, GLM-4, DeepSeek, gpt-oss Harmony.</td>
+<td>Fixture test per template: injected ids equal the template's own rendering of the longer conversation. Real run on at least one non-ChatML model.</td>
+<td>done: derived from each structured renderer; real Granite 4 H, Gemma 3, Qwen 2.5 follow the injection</td>
+</tr>
+<tr>
+<td><code>MPI-2</code></td>
+<td>Per-family injection tests: MoE, DeepSeek MLA, LFM2, adapters, direct-loaded GGUF vs <code>.nxm</code>. Real runs on DeepSeek-V2-Lite and a Mamba/hybrid model.</td>
+<td>Bit-identical to a longer prompt on fixtures; real model changes course.</td>
+<td>fixtures done (10 loads, <code>tests/mpi_inject_families.rs</code>); real Qwen, Granite 4 hybrid, Gemma 3 continuations equal the longer prompt token for token; adapters covered by RCR-5; real DeepSeek-V2-Lite and pure Mamba open</td>
+</tr>
+<tr>
+<td><code>MPI-3</code></td>
+<td>Vision: allow text injection into picture chats; <code>GenSession::inject_image</code>.</td>
+<td>Real Gemma 3 4B describes a second picture injected mid-answer.</td>
+<td>part done: text injection into picture chats; <code>inject_image</code> open</td>
+</tr>
+<tr>
+<td><code>MPI-4</code></td>
+<td>Tools: allow injection on tool-enabled streams that are not buffered; named refusal otherwise.</td>
+<td>Test both cases.</td>
+<td>done: every tool stream is buffered, so injection is allowed on all streamed tool requests (session id first, turn at the end); refused without streaming</td>
+</tr>
+<tr>
+<td><code>MPI-5</code></td>
+<td><code>nexus_inject</code> on the runtime's <code>/api/chat</code> and <code>/api/generate</code>.</td>
+<td>Same output as <code>/v1/chat/completions</code> for the same injection point.</td>
+<td>done</td>
+</tr>
+<tr>
+<td><code>MPI-6</code></td>
+<td>Neuro-Synaptic: injection with an <code>.nxn</code> gate profile equals a longer prompt with the same profile.</td>
+<td>Fixture test; real Qwen run with gates on.</td>
+<td>done: fixtures, and real Qwen 2.5 0.5B, Granite 4.0 H 350M, Gemma 3 270M with <code>sffn=0.6</code> (about 40% of FFN work zeroed; injected run equals the longer prompt; all answer DONE)</td>
+</tr>
+<tr>
+<td><code>MPI-7</code></td>
+<td><code>media_inject.rs</code> mailbox + <code>POST /v1/nexus/jobs/{id}/inject</code> for media jobs; SD-Turbo step-loop drain (after the cortex thread's step hook merges).</td>
+<td>Real SD-Turbo image changes with an injection at step 2 of 4 vs none.</td>
+<td>planned</td>
+</tr>
+<tr>
+<td><code>MPI-8</code></td>
+<td>MusicGen conditioning switch at frame-group boundaries (after cortex OGEC-4).</td>
+<td>Real MusicGen small run differs after the switch point only.</td>
+<td>planned</td>
+</tr>
+<tr>
+<td><code>MPI-9</code></td>
+<td>TTS append / replace between sentences.</td>
+<td>Real voice output includes the appended sentence.</td>
+<td>planned</td>
+</tr>
+<tr>
+<td><code>MPI-10</code></td>
+<td>Cortex integration: cortex samplers and barge-in use the mailbox (built by the cortex thread).</td>
+<td>Cortex thread's acceptance.</td>
+<td>planned</td>
+</tr>
+<tr>
+<td><code>MPI-11</code></td>
+<td>Proxy: native passthrough for runtime models, <code>restart</code> adaptation for Ollama.</td>
+<td>Tests with a fake upstream for both; real run through the proxy to the runtime and to Ollama.</td>
+<td>done: native passthrough + labelled restart, fake-upstream tests; real proxy run open</td>
+</tr>
+<tr>
+<td><code>MPI-12</code></td>
+<td>Desktop: shell <code>chat.inject</code>, UI box under a streaming answer, mode badge.</td>
+<td>Click-through on cloud and the owner's PC (A:).</td>
+<td>part done: shell <code>chat.inject</code> + UI <strong>Add to answer</strong>; click-through on cloud and PC open</td>
+</tr>
+</tbody>
+</table></div>
+<p>Order: <code>MPI-5</code> and <code>MPI-1</code> first (they unblock the proxy and desktop on real models), then <code>MPI-11</code>, <code>MPI-12</code>,
+<code>MPI-2</code>, <code>MPI-3</code>, <code>MPI-4</code>, <code>MPI-6</code>, then the media rows as the cortex thread's hooks land.</p>
+<hr>
+<h2 id="6-security-rules">6. Security rules</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Rule</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MPI-SR-1</code></td>
+<td>Every injected text is untrusted prompt text: the same content gate as prompts, the same byte caps (<code>MAX_INJECT_BYTES</code> 32 KiB) and token caps (<code>MAX_INJECT_TOKENS</code> 4096).</td>
+<td>OWASP LLM01, CWE-400, CWE-20</td>
+</tr>
+<tr>
+<td><code>MPI-SR-2</code></td>
+<td>Injected text is encoded as text, never as control tokens; turn markers come only from the vocabulary by exact name.</td>
+<td>CWE-74</td>
+</tr>
+<tr>
+<td><code>MPI-SR-3</code></td>
+<td>Session ids are 128-bit CSPRNG bearer capabilities, allow-listed format, same 404 for unknown and ended ids, removed when the stream ends. The proxy issues its own ids and never exposes the runtime's.</td>
+<td>CWE-330, CWE-639, CWE-204, CWE-613</td>
+</tr>
+<tr>
+<td><code>MPI-SR-4</code></td>
+<td>Bounded registries in the runtime and the proxy; bounded restarts per proxy session (a client cannot loop an upstream).</td>
+<td>CWE-400, NIST SC-5</td>
+</tr>
+<tr>
+<td><code>MPI-SR-5</code></td>
+<td>The proxy only re-sends to the upstream that served the stream (no client-chosen URL).</td>
+<td>CWE-918, NIST SC-7</td>
+</tr>
+<tr>
+<td><code>MPI-SR-6</code></td>
+<td>Media conditioning switches re-run the content gate on the new text before encoding; the output gate still runs on the finished output.</td>
+<td>W5-F6</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="7-coordination">7. Coordination</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Thread</th>
+<th>Agreed / asked</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rubik's Cube runtime (<code>RCR</code>)</td>
+<td>Asked to take the open RCR-4 marker item (<code>MPI-1</code>), <code>/api/chat</code> (<code>MPI-5</code>), pictures and tools (<code>MPI-3</code>, <code>MPI-4</code>), proxy and desktop box (<code>MPI-11</code>, <code>MPI-12</code>). No changes to the scheduler or submit paths.</td>
+</tr>
+<tr>
+<td>Omnimodal generative cortex (<code>OGEC</code>)</td>
+<td>Agreed 2026-12-01: this plan owns the mailbox type <code>media_inject.rs</code>, its capability gate and HTTP route; the cortex owns the sampler-side loops. SD-Turbo drain goes right before the U-Net call after the cortex step-hook PR merges; MusicGen waits for OGEC-4 chunked decode; barge-in (OGEC-5) uses <code>RunningRequest::cancel</code> plus the mailbox. New text is content-gated before re-encoding.</td>
+</tr>
+<tr>
+<td>Neuro-Synaptic (<code>NNS</code>)</td>
+<td>Answered 2026-12-01: NNS-4 reuse caches hold only whole-input encoder outputs (image soft tokens keyed by pixel SHA-256, <code>embed_text</code> by text SHA-256), never KV or context, so injection cannot hit a stale entry. <code>.nxn</code> is read-only numbers (NNS-D1) with no runtime state; ThalamusMux state, when built, lives in the RCR session and snapshots with it. Test caveat: the gate runs only on the token path (<code>forward_token</code>); batched prefill is ungated until NNS-2, so the <code>MPI-6</code> comparison runs token by token with <code>set_gate_profile</code> or <code>sffn</code>, and never switches the gate mid-session.</td>
+</tr>
+<tr>
+<td>Native runtime (<code>NRT</code>)</td>
+<td>Agreed 2026-12-01: <code>GenSession::inject_image</code> as a new function on <code>forward_embeddings_block</code>, mirroring the prefill span (<code>&lt;start_of_image&gt;</code> / <code>&lt;end_of_image&gt;</code> wrapper tokens, one bidirectional block, not scaled by <code>embed_scale</code>, position advances by <code>tokens_per_image()</code>); Gemma 3 vision only (dense attention, <code>MAX_EMBED_BLOCK</code> 4096); must not reuse a cached prefix after an image. Existing <code>GenSession</code> signatures stay unchanged. DeepSeek real check needs a full Lite <code>.nexus</code> compile.</td>
+</tr>
+<tr>
+<td>Native formats (<code>NFL</code>)</td>
+<td>Confirmed 2026-12-01: every direct path ends in <code>NexusEngine::from_direct_file</code> = <code>from_nexus_file</code>, so <code>GenSession</code> / <code>forward_chain</code> run unchanged; only <code>tensor_bytes</code> reads from regions. Test with zero-copy synthetic GGUF and <code>DirectLoadOptions { zero_copy: false }</code> (see <code>tests/direct_load.rs</code>). NFL-2 kernels add dtypes inside matmul only.</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="8-progress-log">8. Progress log</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Task</th>
+<th>Result</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026-12-01</td>
+<td><code>MPI-0</code></td>
+<td>Plan and matrix written from a code audit of every runtime path.</td>
+<td>this file</td>
+</tr>
+<tr>
+<td>2026-12-01</td>
+<td><code>MPI-1</code>, <code>MPI-5</code>, <code>MPI-3</code> part, <code>MPI-11</code>, <code>MPI-12</code> part</td>
+<td>Derived user-turn markers for every structured template (fixed: Granite 4 shares the Llama 3 pre-tokenizer and got no markers); <code>nexus_inject</code> on <code>/api/chat</code> and <code>/api/generate</code>; injection in picture chats; proxy native/restart; desktop <strong>Add to answer</strong>. Real Granite 4.0 H 350M, Gemma 3 270M, Qwen 2.5 0.5B (Q8_0 zero-copy and Q4_K_M transcoded) all answer &quot;DONE&quot; after an injected user turn.</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_022523Z_runtime-mpi_8ac6673/RUN.md" rel="noopener noreferrer" class="src-link"><code>runtime-mpi</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_022344Z_runtime_8ac6673/RUN.md" rel="noopener noreferrer" class="src-link">runtime 949 passed</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_022516Z_proxy_8ac6673/RUN.md" rel="noopener noreferrer" class="src-link">proxy 66</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_022004Z_claude-rust_8ac6673/RUN.md" rel="noopener noreferrer" class="src-link">shell 184</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_022010Z_claude-ui_8ac6673/RUN.md" rel="noopener noreferrer" class="src-link">UI 205</a></td>
+</tr>
+<tr>
+<td>2026-12-01</td>
+<td><code>MPI-2</code>, <code>MPI-6</code> (fixtures)</td>
+<td>Injection equals a longer prompt (9 tokens compared) on dense, packed MoE GGUF, MoE safetensors, DeepSeek V2 and V3, Mamba, hybrid, and direct GGUF / safetensors loads; repeated with the gate at <code>sffn=0.6</code> and <code>keep=0.5</code> (30 comparisons, 0 skipped). Gate counters prove it skipped work on dense, DeepSeek and hybrid; it does not act on routed experts or Mamba.</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_023030Z_runtime-mpi-families_e8cca59/RUN.md" rel="noopener noreferrer" class="src-link"><code>runtime-mpi-families</code></a></td>
+</tr>
+<tr>
+<td>2026-12-01</td>
+<td><code>MPI-2</code>, <code>MPI-6</code> (real)</td>
+<td><code>tests/mpi_inject_real.rs</code> now also checks that the injected continuation equals a longer prompt token for token, and <code>NEXUS_REAL_INJECT_GATE</code> repeats it with the gate on. Qwen 2.5 0.5B, Granite 4.0 H 350M and Gemma 3 270M pass with the gate off and at <code>sffn=0.6</code> (40% of FFN elements zeroed).</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_023321Z_runtime-mpi-real-gate_505e0da/RUN.md" rel="noopener noreferrer" class="src-link">gate off</a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_023342Z_runtime-mpi-real-gate_505e0da/RUN.md" rel="noopener noreferrer" class="src-link">gate on</a></td>
+</tr>
+<tr>
+<td>2026-12-01</td>
+<td><code>MPI-6</code> re-check</td>
+<td>After NNS-2 (gate inside MoE experts) and NNS-3 (adaptive expert count) merged: 40 comparisons equal across all families with the gate off, <code>sffn=0.6</code>, <code>keep=0.5</code> and expert <code>mass=0.6</code>. The gate now acts on every family except pure Mamba.</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_093636Z_runtime-mpi-families_d168672/RUN.md" rel="noopener noreferrer" class="src-link"><code>runtime-mpi-families</code></a></td>
+</tr>
+<tr>
+<td>2026-12-01</td>
+<td><code>MPI-4</code></td>
+<td><code>/v1/chat/completions</code> with tools + <code>stream</code> + <code>nexus_inject</code> opens a session; the final chunk carries <code>nexus_injections_applied</code>; the id closes with the stream.</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_093858Z_runtime-mpi-tools_6e833a9/RUN.md" rel="noopener noreferrer" class="src-link"><code>runtime-mpi-tools</code></a></td>
+</tr>
+</tbody>
+</table></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/MID-PROMPT-INJECTION-PLAN.md"><code>docs/roadmap/MID-PROMPT-INJECTION-PLAN.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/roadmap/peer-swarm-plan.html"><span>Previous</span>Automatic peering and model slice swarms</a><a class="pager-next" href="../../reference/roadmap/native-format-loading-plan.html"><span>Next</span>Native loading of other model formats</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-what-already-exists-rubiks-cube-runtime-rcr-4">1. What already exists (Rubik's Cube runtime, RCR-4)</a></li><li class="toc-l2"><a href="#2-goals">2. Goals</a></li><li class="toc-l2"><a href="#3-per-runtime-matrix">3. Per-runtime matrix</a></li><li class="toc-l2"><a href="#4-decisions-auto-decided-reversible">4. Decisions (auto-decided, reversible)</a></li><li class="toc-l2"><a href="#5-tasks">5. Tasks</a></li><li class="toc-l2"><a href="#6-security-rules">6. Security rules</a></li><li class="toc-l2"><a href="#7-coordination">7. Coordination</a></li><li class="toc-l2"><a href="#8-progress-log">8. Progress log</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

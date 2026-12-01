@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>W4 real-run results: proxy, MCP gateway, CLI, end-to-end · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="W4 real-run results: proxy, MCP gateway, CLI, end-to-end">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script src="../../../assets/theme.js"></script>
+</head>
+<body data-root="../../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../../learn/index.html">Learn</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Examples</a><a href="../../../lab/index.html">Visual Lab</a><a href="../../../api/index.html">API</a><a href="../../../reference/index.html" aria-current="true">Reference</a><a href="../../../roadmap/index.html">Roadmap</a><a href="../../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<details class="side-group" open><summary>Real-run evidence <span class="count">5</span></summary><ul><li><a href="../../../reference/qa/index.html">Real-run evidence: overview</a></li><li><a href="../../../reference/qa/advisory-scan-log.html">advisory-scan-log</a></li><li><a href="../../../reference/qa/unx-sec03-escape-review.html">Converter sandbox escape review</a></li><li><a href="../../../reference/qa/unx-det03-table-confirmations.html">Table confirmations for the four remaining fingerprint families</a></li><li><a href="../../../reference/qa/unx-tagger-accuracy.html">Tagger accuracy on the pinned corpus (page 04 section 12, UNX-Q…</a></li></ul></details>
+<details class="side-group" open><summary>Real-run evidence / real run <span class="count">10</span></summary><ul><li><a href="../../../reference/qa/real-run/w8-600b.html">Real run W8</a></li><li><a href="../../../reference/qa/real-run/readme.html">Real-run verification</a></li><li><a href="../../../reference/qa/real-run/w1-runtime.html">W1 results: runtime with real models</a></li><li><a href="../../../reference/qa/real-run/w2-formats.html">W2 results: formats, detection and conversion (real runs)</a></li><li><a href="../../../reference/qa/real-run/w3-merge.html">W3 real-run results: merge, fuse, quantize, train</a></li><li><a href="../../../reference/qa/real-run/w4-middleware.html" aria-current="page">W4 real-run results: proxy, MCP gateway, CLI, end-to-end</a></li><li><a href="../../../reference/qa/real-run/w5-production.html">W5 real-run results</a></li><li><a href="../../../reference/qa/real-run/w6-desktop-chat.html">W6 — Desktop chat with a real model (2026-11-28)</a></li><li><a href="../../../reference/qa/real-run/w6-desktop.html">W6 — Desktop real-desktop and safeguard-friction results (2026-…</a></li><li><a href="../../../reference/qa/real-run/w7-windows.html">W7: Windows and hardware results (2026-11-28)</a></li></ul></details>
+<a class="side-link" href="../../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../../reference/qa/index.html">Real-run evidence</a><span class="sep">/</span><span>W4 real-run results: proxy, MCP gateway, CLI, end-to-end</span></p>
+<article class="content prose">
+<h1 id="w4-real-run-results-proxy-mcp-gateway-cli-end-to-end">W4 real-run results: proxy, MCP gateway, CLI, end-to-end</h1>
+<p>Workstream W4 of <code>docs/qa/real-run-test-plan.md</code>. Run on 2026-11-28 in the cloud container (Linux, 4 cores, 16 GB, no GPU),
+commit <code>3534a17</code>. Nothing here uses <code>--mock-ollama</code>, <code>mock_output</code> or a canned upstream. Archived runs are in section 3.</p>
+<h2 id="1-headline">1. Headline</h2>
+<ul>
+<li><strong>The proxy, the gateway and the CLI work for real.</strong> The proxy chats through a real <code>nexus-runtime</code> serving SmolLM2-135M-Instruct
+(compiled to <code>.nexus</code> q8_0). The gateway runs the official reference filesystem and memory MCP servers: real file reads, paths
+outside the root denied, a write without the operator grant answered 403, caller-supplied <code>mock_output</code> ignored, an injection-style
+file kept out of the answer by the airlock. 54 new tests: 52 passed on the first run, and all 54 pass after W1 added <code>/api/embed</code> and <code>/api/ps</code>.</li>
+<li><strong>Cost of the proxy on a CPU runtime: 14 times slower.</strong> A 2-token user message becomes 562 packed tokens (virtual tool
+definitions). Median wall time for 16 generated tokens: 1.36 s straight to the runtime, 19.5 s through the proxy. Prefill is about
+17 tokens/s here. This is a design cost, not a bug, but it makes small CPU models feel broken through the proxy.</li>
+<li><strong>The proxy's hard 30 s upstream timeout made that chat fail with HTTP 502</strong> (RRB-W4-04, fixed): <code>NEXUS_UPSTREAM_TIMEOUT_SECS</code>
+(default 30, range 1 to 3600, a bad value stops the start).</li>
+<li><strong>The existing 4-tier E2E suite passes 234 of 234</strong> on a release build, after a one-line fix: a W3 comment (&quot;no eval (&quot;) matched the
+weak-crypto scan T2-F20-02. Note that this suite uses mock tool output in places, so it is not evidence of real behaviour.</li>
+<li><strong>Ollama run done later the same day</strong> (owner approved the install into a scratch folder): <code>live-model-validation.py</code> with Ollama 0.40.19 and <code>smollm2:135m</code>: 39 checks, 11 passed, 28 failed (section 2b). Most failures are strict-answer checks the 135M model fails even straight through Ollama.</li>
+</ul>
+<h2 id="2-results">2. Results</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Tests</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Proxy chat in front of real runtime: <code>/api/chat</code> (stream and not), <code>/v1/chat/completions</code> (JSON and SSE with <code>[DONE]</code>), tags, show, v1/models, unknown model fails closed, malformed JSON</td>
+<td>8</td>
+<td>pass</td>
+</tr>
+<tr>
+<td><code>/api/embed</code>, <code>/api/ps</code></td>
+<td>2</td>
+<td>first run: expected failures (runtime lacked both, proxy answered 502, RRB-W4-01, -02). After W1 added the routes (#249) both pass, 54 of 54 (re-run archived)</td>
+</tr>
+<tr>
+<td>Airlock 250 passes through, 251 is intercepted, query by <code>lines:</code>, unknown artifact refused, artifact list</td>
+<td>1</td>
+<td>pass</td>
+</tr>
+<tr>
+<td>Memory round trip and session isolation, config all-or-nothing, state summary, token ledger, events carry no content</td>
+<td>4</td>
+<td>pass</td>
+</tr>
+<tr>
+<td>Gateway with reference servers: exact allow-list discovery, token required, read and list, path traversal and siblings denied, write needs grant, unlisted real tool refused, schema errors, secret redaction, injection stays in airlock, cache hit, failure memory, 48 concurrent calls, real file written</td>
+<td>12</td>
+<td>pass</td>
+</tr>
+<tr>
+<td>Workflow: two real steps complete; a destructive step with no grant does not run</td>
+<td>1</td>
+<td>pass</td>
+</tr>
+<tr>
+<td>Offline mode: remote upstream refused with a host-only 503 and counted, loopback chat still works</td>
+<td>1</td>
+<td>pass</td>
+</tr>
+<tr>
+<td>Bind rule: <code>0.0.0.0</code>, a public address and <code>::</code> refused; <code>127.0.0.1</code> and <code>localhost</code> accepted</td>
+<td>4</td>
+<td>pass</td>
+</tr>
+<tr>
+<td>P2P-AI profile with a real runtime: token required, handshake, non-node routes refused, body and token limits, chat with token</td>
+<td>5</td>
+<td>pass</td>
+</tr>
+<tr>
+<td>CLI: <code>nexus-ir inspect</code> on real GGUF and safetensors, hostile files fail closed, <code>nexus-ternary quantize</code> matches a NumPy reference, <code>matmul</code> on cpu/simd/auto matches, <code>nexus-cli</code> status, tools register/route/catalog/add, registry check, graph, airlock query, benchmark against a real model, shell metacharacters rejected</td>
+<td>16</td>
+<td>pass</td>
+</tr>
+<tr>
+<td>Docs honesty: every <code>--flag</code> in <code>nexus-proxy.md</code>, <code>nexus-cli.md</code>, <code>nexus-ir.md</code>, <code>nexus-ternary.md</code> is accepted by its binary</td>
+<td>4</td>
+<td>pass</td>
+</tr>
+</tbody>
+</table></div>
+<p>Benchmarks (16 tokens, 1 warmup, 3 repetitions, CPU only, Intel Xeon 2.30 GHz, 4 cores):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Measure</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HTTP, runtime directly (median wall, first content)</td>
+<td>1.36 s, 0.61 s</td>
+</tr>
+<tr>
+<td>HTTP, through proxy</td>
+<td>19.5 s, 18.8 s</td>
+</tr>
+<tr>
+<td>Native decode q8_0 (median)</td>
+<td>14.2 tok/s, ttft 328 ms</td>
+</tr>
+<tr>
+<td>Native decode q4_0 (median)</td>
+<td>6.7 tok/s, ttft 668 ms (q4_0 is <strong>slower</strong>; a W1 matter)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Conformance suite with <code>--model</code>: text-generation, chat, tool-use, embeddings and rerank answer 200 with real content;
+<code>response_format</code> is refused with a named reason. Tool-use only checks a 200 and content, not that a tool call is extracted.
+Reasoning, code and fill-in-middle stay blocked (no check written).</p>
+<h3 id="2b-live-model-validation-real-ollama">2b. Live model validation (real Ollama)</h3>
+<p>Run <code>2026-11-28_200128Z_w4-live-model_b44c0dc</code>. Passed: Ollama daemon, proxy start and <code>/api/tags</code>, compile of the Ollama model to
+<code>.nexus</code>, converted-model exact marker through chat, HTTP and streaming. The converted runtime's chat and HTTP answers matched
+Ollama's direct answer in 5 of 6 questions (not <code>logical_reasoning</code>); the raw-prompt CLI matched 0 of 6 (five of those checks report
+&quot;did not report a positive integer generated_tokens&quot;, traced in 2c); the proxy matched 1 of 6. Ollama direct itself fails 5 of 6
+strict-answer checks, so those failures are the model, not the engine. One real fault: through the proxy the logical-reasoning reply
+echoed <code>[SYSTEM_INSTRUCTIONS] You are operating inside the NEX...</code> (RRB-W4-11, open). Raw-prompt CLI check failures are RRB-W4-12 (open).</p>
+<h3 id="2c-live-model-validation-with-a-model-that-can-answer-qwen2515b">2c. Live model validation with a model that can answer (qwen2.5:1.5b)</h3>
+<p>Run <code>2026-11-28_201517Z_w4-live-model_53a11b1</code>. 39 checks, 29 passed. The proxy, the converted runtime's chat and its HTTP
+server each matched Ollama's direct answer in <strong>6 of 6</strong> questions. So the smollm2 numbers (proxy 1 of 6, no echo-free replies) were
+small-model effects, not engine faults:</p>
+<ul>
+<li><strong>Proxy matched 1 of 6 (smollm2):</strong> the proxy sends a different, longer packed prompt, so a 135M model answers differently (on
+context retrieval it answered right where Ollama direct did not). With a 1.5B model the answers are identical.</li>
+<li><strong>Prompt echo (RRB-W4-11):</strong> not reproduced with qwen2.5:1.5b. The packed prompt starts with a literal <code>[SYSTEM_INSTRUCTIONS]</code> header,
+which a 135M model can copy. Closed as a weak-model effect; the design cost stays in RRB-W4-05.</li>
+<li><strong>Raw-prompt CLI failures (RRB-W4-12):</strong> traced. <code>nexus-runtime run</code> without <code>--chat</code> sends no chat template. A chat-tuned 135M model then
+stops at once (0 tokens, <code>finish_reason: stop</code>; with <code>--chat</code> the same prompt gives <code>19 + 23 = 42</code>); a 1.5B model answers and keeps
+going past the marker, so the strict exact-answer check cannot pass. Not a runtime fault. The script now says so in its error text.</li>
+<li><strong>logical_reasoning:</strong> every path including Ollama direct answers &quot;no&quot; where &quot;yes&quot; is right; the model is wrong.</li>
+</ul>
+<h2 id="3-archived-runs">3. Archived runs</h2>
+<p><code>HistoryTest/runs/2026-11-28_134856Z_w4-proxy-gateway-cli_3534a17</code>, <code>..._134857Z_w4-e2e-4tier_3534a17</code>,
+<code>..._134857Z_w4-benchmarks_3534a17</code>, <code>..._134857Z_w4-unit_3534a17</code> (the last has a dated correction note), <code>2026-11-28_144440Z_w4-proxy-gateway-cli_d033fc3</code> (54 of 54 after W1's routes) and <code>2026-11-28_200128Z_w4-live-model_b44c0dc</code> and <code>2026-11-28_201517Z_w4-live-model_53a11b1</code>.</p>
+<h2 id="4-findings">4. Findings</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Severity</th>
+<th>Status</th>
+<th>Finding</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RRB-W4-01</td>
+<td>medium</td>
+<td><strong>fixed</strong> (W1, #249; re-run 2026-11-28 passes)</td>
+<td>Proxy <code>/api/embed</code> forwards to the runtime's <code>/api/embed</code>, which does not exist (the runtime serves <code>/v1/embeddings</code>). Embeddings through the proxy do not work with the native runtime.</td>
+</tr>
+<tr>
+<td>RRB-W4-02</td>
+<td>low</td>
+<td><strong>fixed</strong> (W1, #249; re-run passes)</td>
+<td>Same for <code>/api/ps</code>.</td>
+</tr>
+<tr>
+<td>RRB-W4-03</td>
+<td>low</td>
+<td>open</td>
+<td><code>POST /nexus/offline</code> accepts unknown fields (HTTP 200); docs say it takes exactly two.</td>
+</tr>
+<tr>
+<td>RRB-W4-04</td>
+<td>high</td>
+<td><strong>fixed</strong></td>
+<td>Fixed 30 s upstream timeout cut off any chat through the proxy on a CPU runtime (HTTP 502). Now <code>NEXUS_UPSTREAM_TIMEOUT_SECS</code>.</td>
+</tr>
+<tr>
+<td>RRB-W4-05</td>
+<td>medium</td>
+<td>open</td>
+<td>Proxy packs about 560 tokens around a 2-token message. The 260K tiny model (context 128) cannot be used through the proxy at all; small models answer worse behind it (&quot;Paris&quot; directly, rambling through it).</td>
+</tr>
+<tr>
+<td>RRB-W4-06</td>
+<td>medium</td>
+<td><strong>fixed</strong></td>
+<td><code>conformance-suite.py</code> crashed with <code>KeyError: 'tool-use'</code>, and its model-dependent suites reported &quot;blocked&quot; for any model, never testing one. New <code>--model</code> runs real checks.</td>
+</tr>
+<tr>
+<td>RRB-W4-07</td>
+<td>info</td>
+<td>open</td>
+<td><code>nexus-ir route</code> is labelled <code>simulated</code>, <code>runtime_verified: false</code> and gives fixed ratios. It is not evidence of routing.</td>
+</tr>
+<tr>
+<td>RRB-W4-08</td>
+<td>low</td>
+<td>fixed</td>
+<td>T2-F20-02 failed on main because of a W3 comment.</td>
+</tr>
+<tr>
+<td>RRB-W4-09</td>
+<td>info</td>
+<td>open</td>
+<td><code>test_master_roadmap_inventory</code> fails on main: <code>docs/roadmap/MASTER-ROADMAP-CHECKLIST.txt</code> is stale (W8).</td>
+</tr>
+<tr>
+<td>RRB-W4-11</td>
+<td>low</td>
+<td>closed (weak-model effect)</td>
+<td>Proxy prompt text echoed in a 135M model's answer; not reproduced at 1.5B (see 2c).</td>
+</tr>
+<tr>
+<td>RRB-W4-12</td>
+<td>low</td>
+<td>closed (test design)</td>
+<td>Raw-prompt CLI checks cannot pass without a chat template (see 2c); the script's error text now says so.</td>
+</tr>
+<tr>
+<td>RRB-W4-10</td>
+<td>info</td>
+<td>open</td>
+<td>Not covered: session roots with an allow-list, long chats, desktop. IPv6 <code>--host ::1</code> could not be tested (the container has no IPv6).</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="5-rows-w4-believes-w8-can-review">5. Rows W4 believes W8 can review</h2>
+<p>Bind rule (non-loopback <code>--host</code> refused), gateway allow-list and write-grant gate, airlock 250/251 boundary, P2P-AI profile token and
+limits, offline mode loopback rule, CLI flag honesty. W4 does not edit <code>REVIEWED_ROWS</code>.</p>
+<h2 id="6-reproduce">6. Reproduce</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 -I scripts/real/fetch_models.py fetch smollm2-135m-instruct tiny-llama-260k
+cargo build --release --workspace &amp;&amp; npm ci &amp;&amp; npm run build
+<span class="hljs-built_in">mkdir</span> /tmp/ref-mcp &amp;&amp; <span class="hljs-built_in">cd</span> /tmp/ref-mcp &amp;&amp; npm init -y &amp;&amp; npm install --ignore-scripts @modelcontextprotocol/server-filesystem @modelcontextprotocol/server-memory
+<span class="hljs-built_in">cd</span> &lt;repo&gt; &amp;&amp; NEXUS_REF_MCP=/tmp/ref-mcp python3 -I -m unittest discover -s tests/e2e/real_w4 -v   <span class="hljs-comment"># run from tests/e2e/real_w4 with PYTHONPATH=.</span>
+python3 -I tests/e2e/real_w4/run_benchmarks.py --out &lt;<span class="hljs-built_in">dir</span>&gt;
+NEXUS_REF_MCP=/tmp/ref-mcp python3 -I tests/e2e/real_w4/stack_up.py --model smollm2   <span class="hljs-comment"># a running stack for other tests</span>
+python3 tests/e2e/run_e2e.py --all</code></pre></div>
+<p>The reference servers install with <code>--ignore-scripts</code>; <code>npm audit</code> on them listed 3 moderate advisories (not triaged here).</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/qa/real-run/w4-middleware.md"><code>docs/qa/real-run/w4-middleware.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../../reference/qa/real-run/w3-merge.html"><span>Previous</span>W3 real-run results: merge, fuse, quantize, train</a><a class="pager-next" href="../../../reference/qa/real-run/w5-production.html"><span>Next</span>W5 real-run results</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-headline">1. Headline</a></li><li class="toc-l2"><a href="#2-results">2. Results</a></li><li class="toc-l3"><a href="#2b-live-model-validation-real-ollama">2b. Live model validation (real Ollama)</a></li><li class="toc-l3"><a href="#2c-live-model-validation-with-a-model-that-can-answer-qwen2515b">2c. Live model validation with a model that can answer (qwen2.5:1.5b)</a></li><li class="toc-l2"><a href="#3-archived-runs">3. Archived runs</a></li><li class="toc-l2"><a href="#4-findings">4. Findings</a></li><li class="toc-l2"><a href="#5-rows-w4-believes-w8-can-review">5. Rows W4 believes W8 can review</a></li><li class="toc-l2"><a href="#6-reproduce">6. Reproduce</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../../learn/index.html">Guides</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Example apps</a><a href="../../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../../api/index.html">HTTP API</a><a href="../../../reference/index.html">Documentation</a><a href="../../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../../roadmap/index.html">Roadmap and status</a><a href="../../../reference/project/changelog.html">Changelog</a><a href="../../../gallery/index.html">Screenshots</a><a href="../../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../../assets/site.js"></script>
+</body>
+</html>

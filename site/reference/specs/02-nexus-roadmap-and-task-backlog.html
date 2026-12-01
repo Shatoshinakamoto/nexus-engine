@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXUS Engine: Master Roadmap &amp; Actionable Task Backlog · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="NEXUS Engine: Master Roadmap &amp; Actionable Task Backlog">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<details class="side-group" open><summary>Specifications <span class="count">9</span></summary><ul><li><a href="../../reference/specs/index.html">Specifications: overview</a></li><li><a href="../../reference/specs/nexus-format.html">.nexus v1 Binary Model Container Specification</a></li><li><a href="../../reference/specs/01-nexus-architecture-and-tech-stack-spec.html">NEXUS Engine</a></li><li><a href="../../reference/specs/00-nexus-master-context-and-handoff-guide.html">NEXUS Engine: Master Context &amp; AI Handoff Guide</a></li><li><a href="../../reference/specs/02-nexus-roadmap-and-task-backlog.html" aria-current="page">NEXUS Engine: Master Roadmap &amp; Actionable Task Backlog</a></li><li><a href="../../reference/specs/unx-composite-container-v2-1.html">UNX Composite .nxm v2.1 Container Specification</a></li><li><a href="../../reference/specs/unx-backend-protocol-and-isolation.html">UNX Isolated Backend Protocol &amp; Platform Isolation Spike</a></li><li><a href="../../reference/specs/unx-model-production.html">UNX Model Production, Canonical Dataset &amp; Modification Record S…</a></li><li><a href="../../reference/specs/unx-tag-record.html">UNX Tag Record &amp; Taxonomy Versioning Specification</a></li></ul></details>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/specs/index.html">Specifications</a><span class="sep">/</span><span>NEXUS Engine: Master Roadmap &amp; Actionable Task Backlog</span></p>
+<article class="content prose">
+<h1>NEXUS Engine: Master Roadmap &amp; Actionable Task Backlog</h1>
+<h2 id="nexus-engine-master-roadmap--actionable-task-backlog"><strong>NEXUS Engine: Master Roadmap &amp; Actionable Task Backlog</strong></h2>
+<h2 id="how-to-use-this-document"><strong>How to Use This Document</strong></h2>
+<p>This roadmap tracks both <strong>Track 1 (NEXUS-CT / NEXUS-MCP Middleware for Ollama)</strong> and <strong>Track 2 (NEXUS Weight Compiler &amp; Runtime)</strong>. When starting a new development session or handing off to an execution agent thread, review the execution status and pick up the next uncompleted task item sequentially.</p>
+<h3 id="architecture-tracks-overview"><strong>Architecture Tracks Overview</strong></h3>
+<ul>
+<li><strong>Track 1 (NEXUS-CT / Middleware):</strong> Context compression, tool engram routing, working memory state maintenance, and SQLite artifact storage sitting between clients and Ollama.</li>
+<li><strong>Track 2 (NEXUS Compiler &amp; Runtime):</strong> Deep model weight quantization (1.58-bit ternary execution), dynamic parameter activation via sparse concept graphs, and custom hardware kernels.</li>
+</ul>
+<hr>
+<h2 id="technical-stack--target-baseline"><strong>Technical Stack &amp; Target Baseline</strong></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th class="ta-left">Layer</th>
+<th class="ta-left">System Component</th>
+<th class="ta-left">Primary Technology</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="ta-left"><strong>Workspace &amp; Monorepo</strong></td>
+<td class="ta-left">Task Orchestration</td>
+<td class="ta-left">Cargo Workspace, Node.js pnpm Workspaces, TypeScript</td>
+</tr>
+<tr>
+<td class="ta-left"><strong>Track 1 Core</strong></td>
+<td class="ta-left">Middleware &amp; Proxy</td>
+<td class="ta-left">Rust (<code>axum</code>, <code>tokio</code>, <code>reqwest</code>), SQLite3 (<code>rusqlite</code> + FTS5)</td>
+</tr>
+<tr>
+<td class="ta-left"><strong>Track 1 MCP Gateway</strong></td>
+<td class="ta-left">Tool Management</td>
+<td class="ta-left">TypeScript (<code>@modelcontextprotocol/sdk</code>), ONNX Runtime / Ollama Embeddings</td>
+</tr>
+<tr>
+<td class="ta-left"><strong>Track 2 Compiler</strong></td>
+<td class="ta-left">Model Conversion</td>
+<td class="ta-left">Python (<code>torch</code>, <code>safetensors</code>), Rust (<code>memmap2</code>, custom binary parser)</td>
+</tr>
+<tr>
+<td class="ta-left"><strong>Track 2 Runtime</strong></td>
+<td class="ta-left">Execution Engine</td>
+<td class="ta-left">Rust (<code>wgpu</code> for GPU compute, AVX2/NEON SIMD for CPU kernels)</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="phase-0-workspace-setup--baseline-benchmark-harness"><strong>Phase 0: Workspace Setup &amp; Baseline Benchmark Harness</strong></h2>
+<p><strong>Goal:</strong> Establish the cross-platform Rust + TypeScript monorepo and record baseline metrics on standard Ollama + MCP execution.</p>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span>Create Google Drive project workspace (<code>NEXUS-Engine-Project</code>) and core specification documents.</li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>Task 0.1</strong>: Initialize local Git monorepo (<code>nexus-engine</code>) with Cargo workspace (<code>crates/</code>) and Node/TypeScript workspace (<code>packages/</code>). <em>(Verified: Cargo workspace builds &amp; tests green; all 4 TS workspaces build &amp; pass <code>npm test</code>.)</em></li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>Task 0.2</strong>: Build <code>benchmarks/baseline-runner</code> to measure vanilla Ollama <code>/api/chat</code> with 20 MCP tool schemas loaded (recording prompt tokens, TTFT, tokens/sec, RAM/VRAM usage, and redundant tool calls). <em>(Verified: <code>baseline-runner</code> 6/6 tests, <code>T3-20</code>, <code>T4-09</code>, and <code>scripts/benchmark-http.py</code> / <code>test_benchmark_http.py</code>.)</em></li>
+</ul>
+<hr>
+<h2 id="phase-1-track-1-core--ollama-proxy-sqlite-state--data-airlock-v01-mvp"><strong>Phase 1: Track 1 Core — Ollama Proxy, SQLite State &amp; Data Airlock (v0.1 MVP)</strong></h2>
+<p><strong>Goal:</strong> Intercept Ollama traffic, strip bulky tool outputs via the Data Airlock, and maintain a clean ~500-word Working Memory window.</p>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>Task 1.1 (<code>crates/nexus-store</code>)</strong>: Implement embedded SQLite initialization with tables for <code>artifacts</code>, <code>episodic_memories</code>, <code>task_nodes</code>, <code>task_edges</code>, and <code>tool_cards</code> (with FTS5 full-text search enabled). <em>(Verified across Cargo unit tests, SQL contract tests, and E2E Tiers 1–4.)</em></li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>Task 1.2 (<code>crates/nexus-proxy</code>)</strong>: Build the Rust <code>axum</code> HTTP/SSE reverse proxy listening on <code>localhost:11435</code> and forwarding inspected/packed payloads to Ollama on <code>localhost:11434</code>. <em>(Verified with live forwarding, streaming SSE/NDJSON, and mock fixture modes across Cargo, E2E <code>234/234</code>, and <code>run_gateway_proxy_integration.mjs</code>.)</em></li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>Task 1.3 (<code>crates/nexus-airlock</code>)</strong>: Build the Data Airlock interceptor that catches MCP tool outputs &gt;250 tokens, writes raw data to <code>artifacts</code>, and generates a ~30-token structural Concept Map (JSON keys, line counts, section headers, and <code>artifact_id</code>), including binary magic-byte image/MIME extraction. <em>(Verified across Cargo tests and E2E Tiers 1–4.)</em></li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>Task 1.4 (<code>crates/nexus-packer</code>)</strong>: Implement the Context Packer and virtual tools (<code>artifact.query</code>, <code>memory.recall</code>, <code>capability.find</code>, and <code>task.update</code>) so the Ollama model can inspect specific slices of stored artifacts on demand. <em>(Verified across Cargo tests and E2E Tiers 1–4.)</em></li>
+</ul>
+<hr>
+<h2 id="phase-2-track-1-mcp-gateway--tool-engrams-hybrid-router--caching-v02"><strong>Phase 2: Track 1 MCP Gateway — Tool Engrams, Hybrid Router &amp; Caching (v0.2)</strong></h2>
+<p><strong>Goal:</strong> Eliminate the 10,000-token MCP &quot;Prompt Tax&quot; by indexing MCP servers into Tool Engrams and exposing only the top-k tools per turn.</p>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>Task 2.1 (<code>packages/mcp-gateway</code>)</strong>: Build the TypeScript MCP host manager that connects to configured MCP servers, extracts their JSON schemas, and compiles them into compact <code>ToolCard</code> records. <em>(Verified: <code>96/96</code> MCP Gateway tests + Tier 5 <code>93/93</code> and live stdio bridge integration.)</em></li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>Task 2.2 (<code>crates/nexus-store</code>)</strong>: Implement hybrid Tool Routing (FTS5 BM25 + lightweight local embedding cosine similarity via <code>/api/embed</code> and feature hashing) to rank top 3–5 tool cards per user prompt. <em>(Verified across Cargo, <code>nexus-cli</code>, and E2E Tiers 1–4.)</em></li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>Task 2.3 (<code>crates/nexus-proxy</code>)</strong>: Implement lazy schema expansion and session-scoped exact caching for read-only MCP tool calls (with TTL and failure-memory loop prevention; write idempotency fails closed cleanly). <em>(Verified via Cargo, <code>T2-F13-04</code>, <code>T3-09</code>, <code>T3-10</code>, and <code>T4-04</code>.)</em></li>
+</ul>
+<hr>
+<h2 id="phase-3-track-1-task-state-graph--working-memory-scrubber-v03"><strong>Phase 3: Track 1 Task State Graph &amp; Working Memory Scrubber (v0.3)</strong></h2>
+<p><strong>Goal:</strong> Prevent context bleed and &quot;lost-in-the-middle&quot; hallucinations during long multi-step coding or research workflows.</p>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>Task 3.1 (<code>crates/nexus-packer</code>)</strong>: Build the Working Memory Scrubber that detects completed subgoals, collapses multi-turn tool call/observation chains into a single verified <code>Fact</code> node in the Task Graph, and flushes the raw turns from active context. <em>(Verified via Cargo and E2E <code>T3-05</code>, <code>T3-06</code>, <code>T4-01</code>.)</em></li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>Task 3.2 (<code>crates/nexus-packer</code>)</strong>: Lock prompt prefix ordering (System Instructions -&gt; Goal/Constraints -&gt; Stable Task Graph Slice -&gt; Dynamic Working Memory) to maximize Ollama KV-cache reuse across turns. <em>(Verified via Cargo and <code>T3-06</code>.)</em></li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>Task 3.3 (<code>crates/nexus-proxy</code>)</strong>: Add the Verifier check that validates tool arguments against nested MCP JSON schemas (including local <code>#/...</code> <code>$ref</code> resolution) before execution and requires provenance pointers (<code>source_artifact_id</code>/<code>provenance_id</code>) on summarized facts. <em>(Verified via Cargo, <code>T3-12</code>, and Gateway integration.)</em></li>
+</ul>
+<hr>
+<h2 id="phase-4-track-2-foundation--universal-ir-inspector--ternary-micro-models-rd-stage-1"><strong>Phase 4: Track 2 Foundation — Universal IR Inspector &amp; Ternary Micro-Models (R&amp;D Stage 1)</strong></h2>
+<p><strong>Goal:</strong> Begin building the NEXUS Weight Compiler in parallel without blocking Track 1, using Track 1's internal summarization/routing needs as the first testbed.</p>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>Task 4.1 (<code>crates/nexus-ir</code>)</strong>: Build a zero-copy <code>memmap2</code> file inspector in Rust that reads <code>.gguf</code> and <code>.safetensors</code> headers, outputting a unified <code>.nexus-ir</code> JSON/binary manifest of layers, tensor shapes, and attention head layouts. <em>(Verified via Cargo and <code>T1/T2-F17</code>, <code>T3-17</code>, <code>T3-18</code>.)</em></li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>Task 4.2 (<code>research/weight-compiler</code> &amp; <code>crates/nexus-ollama</code>)</strong>: Write Python calibration/ternary quantization (<code>test_gguf_reader.py</code> <code>12/12</code>, <code>test_compile_weights.py</code> <code>3/3</code>) plus the native <code>.nexus</code> v1 / <code>.nxm</code> v2 <code>SafeTensors-NX</code> ternary compiler (<code>crates/nexus-ollama</code>) with cosine similarity validation. <em>(Verified via <code>T1/T2-F18</code> and Cargo tests.)</em></li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>Task 4.3 (<code>crates/nexus-ternary-kernels</code>)</strong>: Implement portable CPU (SIMD AVX2/NEON) and <code>wgpu</code> ternary addition/subtraction matrix kernels (including grouped ternary and Mamba selective scan) with CPU fallback. <em>(Verified via Cargo, <code>T1/T2-F19</code>, <code>T3-18</code>, <code>T3-19</code>.)</em></li>
+</ul>
+<hr>
+<h2 id="phase-5-track-2-scale-up--3d-sparse-concept-graph-fourth-mode--comparative-benchmarks-rd-stage-2"><strong>Phase 5: Track 2 Scale-Up — 3D Sparse Concept Graph, Fourth Mode &amp; Comparative Benchmarks (R&amp;D Stage 2)</strong></h2>
+<p><strong>Goal:</strong> Extend weight conversion to full-scale models with dynamic pathway routing, elastic slicing, distributed execution, and Desktop Studio controls.</p>
+<ul>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>Task 5.1 (<code>research/weight-compiler</code> &amp; <code>crates/nexus-ollama</code>)</strong>: Record activation sparsity profiles (<code>--calibrate --profile-sparsity</code>) to cluster FFN neurons into functional domain blocks and 64-D Concept Centroid dual-transposed <code>Micro-Cells</code>. <em>(Verified via <code>T3-17</code>, <code>T4-06</code>, and Fourth Mode Rust tests.)</em></li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>Task 5.2 (<code>crates/nexus-ir</code>, <code>crates/nexus-ollama</code>, <code>crates/nexus-runtime</code>)</strong>: Restructure compiled model files into paged concept blocks with CPU Lookahead Router, native <code>nexus-runtime</code> inference server, Elastic <code>M x #B</code> Slicer, scale-agnostic Progressive Dataset/Weight Cycler (<code>3B</code>–<code>5.00T+</code>), live determined size growth beyond <code>600B</code>, and Distributed <code>5.00T</code> Swarm Coordinator. <em>(Verified via Cargo workspace tests, <code>T4-06</code>, <code>T4-07</code>, and <code>verify-fourth-mode-checklist.py</code> <code>16860/16860</code>.)</em></li>
+<li class="task done"><span class="task-box" aria-hidden="true">✓</span><span class="sr">Done: </span><strong>Task 5.3a (<code>benchmarks/</code> &amp; <code>packages/nexus-desktop</code>)</strong>: Comparative mock &amp; HTTP fixture benchmark harness (<code>baseline-runner</code> <code>6/6</code>, <code>scripts/benchmark-http.py</code>, <code>packages/nexus-cli</code> <code>8/8</code>, Studio Desktop UI tabs 01–08 <code>30/30</code> + <code>src-tauri</code> <code>2/2</code> + Electron <code>80/80</code> + <code>desktop/rust</code> headless <code>12/12</code>) implemented and passing all fixture/headless suites (<code>T3-20</code>, <code>T4-09</code>).</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><strong>Task 5.3b (<code>benchmarks/</code>, <code>N9/M9</code>)</strong>: Run and publish independently verified real-hardware throughput/quality comparisons across external local Ollama/llama.cpp checkpoints on target devices. <em>(Remains open pending dedicated target-hardware LLM daemon runs under <code>N9/M9</code>.)</em></li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md"><code>docs/specs/02_NEXUS_Roadmap_and_Task_Backlog.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/specs/00-nexus-master-context-and-handoff-guide.html"><span>Previous</span>NEXUS Engine: Master Context &amp; AI Handoff Guide</a><a class="pager-next" href="../../reference/specs/unx-composite-container-v2-1.html"><span>Next</span>UNX Composite .nxm v2.1 Container Specification</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#nexus-engine-master-roadmap--actionable-task-backlog">NEXUS Engine: Master Roadmap &amp; Actionable Task Backlog</a></li><li class="toc-l2"><a href="#how-to-use-this-document">How to Use This Document</a></li><li class="toc-l3"><a href="#architecture-tracks-overview">Architecture Tracks Overview</a></li><li class="toc-l2"><a href="#technical-stack--target-baseline">Technical Stack &amp; Target Baseline</a></li><li class="toc-l2"><a href="#phase-0-workspace-setup--baseline-benchmark-harness">Phase 0: Workspace Setup &amp; Baseline Benchmark Harness</a></li><li class="toc-l2"><a href="#phase-1-track-1-core--ollama-proxy-sqlite-state--data-airlock-v01-mvp">Phase 1: Track 1 Core — Ollama Proxy, SQLite State &amp; Data Airlock (v0.1 MVP)</a></li><li class="toc-l2"><a href="#phase-2-track-1-mcp-gateway--tool-engrams-hybrid-router--caching-v02">Phase 2: Track 1 MCP Gateway — Tool Engrams, Hybrid Router &amp; Caching (v0.2)</a></li><li class="toc-l2"><a href="#phase-3-track-1-task-state-graph--working-memory-scrubber-v03">Phase 3: Track 1 Task State Graph &amp; Working Memory Scrubber (v0.3)</a></li><li class="toc-l2"><a href="#phase-4-track-2-foundation--universal-ir-inspector--ternary-micro-models-rd-stage-1">Phase 4: Track 2 Foundation — Universal IR Inspector &amp; Ternary Micro-Models (R&amp;D Stage 1)</a></li><li class="toc-l2"><a href="#phase-5-track-2-scale-up--3d-sparse-concept-graph-fourth-mode--comparative-benchmarks-rd-stage-2">Phase 5: Track 2 Scale-Up — 3D Sparse Concept Graph, Fourth Mode &amp; Comparative Benchmarks (R&amp;D Stage 2)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

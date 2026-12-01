@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>advisory-scan-log · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="advisory-scan-log">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<details class="side-group" open><summary>Real-run evidence <span class="count">5</span></summary><ul><li><a href="../../reference/qa/index.html">Real-run evidence: overview</a></li><li><a href="../../reference/qa/advisory-scan-log.html" aria-current="page">advisory-scan-log</a></li><li><a href="../../reference/qa/unx-sec03-escape-review.html">Converter sandbox escape review</a></li><li><a href="../../reference/qa/unx-det03-table-confirmations.html">Table confirmations for the four remaining fingerprint families</a></li><li><a href="../../reference/qa/unx-tagger-accuracy.html">Tagger accuracy on the pinned corpus (page 04 section 12, UNX-Q…</a></li></ul></details>
+<details class="side-group" open><summary>Real-run evidence / real run <span class="count">10</span></summary><ul><li><a href="../../reference/qa/real-run/w8-600b.html">Real run W8</a></li><li><a href="../../reference/qa/real-run/readme.html">Real-run verification</a></li><li><a href="../../reference/qa/real-run/w1-runtime.html">W1 results: runtime with real models</a></li><li><a href="../../reference/qa/real-run/w2-formats.html">W2 results: formats, detection and conversion (real runs)</a></li><li><a href="../../reference/qa/real-run/w3-merge.html">W3 real-run results: merge, fuse, quantize, train</a></li><li><a href="../../reference/qa/real-run/w4-middleware.html">W4 real-run results: proxy, MCP gateway, CLI, end-to-end</a></li><li><a href="../../reference/qa/real-run/w5-production.html">W5 real-run results</a></li><li><a href="../../reference/qa/real-run/w6-desktop-chat.html">W6 — Desktop chat with a real model (2026-11-28)</a></li><li><a href="../../reference/qa/real-run/w6-desktop.html">W6 — Desktop real-desktop and safeguard-friction results (2026-…</a></li><li><a href="../../reference/qa/real-run/w7-windows.html">W7: Windows and hardware results (2026-11-28)</a></li></ul></details>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/qa/index.html">Real-run evidence</a><span class="sep">/</span><span>advisory-scan-log</span></p>
+<article class="content prose">
+<h1>advisory-scan-log</h1>
+<h2 id="2026-11-26t150547z--unx-sec-11-scan-mode-live-gh-api--cache">2026-11-26T15:05:47Z — UNX-SEC-11 scan (mode: live (gh api + cache))</h2>
+<ul>
+<li>Targets (9 lockfiles): Cargo.lock (276 packages); claude-rust/Cargo.lock (565 packages); claude-rust/package-lock.json (2 packages); claude-rust/scripts/requirements-fido-signing.txt (0 packages); claude-ui/package-lock.json (32 packages); deprecated/desktop-rust/Cargo.lock (425 packages); deprecated/nexus-desktop/src-tauri/Cargo.lock (425 packages); package-lock.json (101 packages); research/weight-compiler/requirements.txt (0 packages)</li>
+<li>Packages scanned: 796 unique; queried live: 796; cache-only or failed: 0</li>
+<li>Advisory verdict: 2 package(s) with advisories; cargo|glib|0.18.5 (1: GHSA-wrw7-89jp-8q8g); npm|picomatch|4.0.7 (1: GHSA-fc5q-39xc-vjpf)</li>
+<li>KEV verdict: skipped (no KEV snapshot; run --refresh-kev online)</li>
+<li>Secret verdict: 0 finding(s)</li>
+<li>Query errors: none</li>
+</ul>
+<h2 id="2026-11-26t150635z--unx-sec-11-scan-mode-live-gh-api--cache">2026-11-26T15:06:35Z — UNX-SEC-11 scan (mode: live (gh api + cache))</h2>
+<ul>
+<li>Targets (9 lockfiles): Cargo.lock (276 packages); claude-rust/Cargo.lock (565 packages); claude-rust/package-lock.json (2 packages); claude-rust/scripts/requirements-fido-signing.txt (0 packages); claude-ui/package-lock.json (32 packages); deprecated/desktop-rust/Cargo.lock (425 packages); deprecated/nexus-desktop/src-tauri/Cargo.lock (425 packages); package-lock.json (101 packages); research/weight-compiler/requirements.txt (0 packages)</li>
+<li>Packages scanned: 796 unique; queried live: 796; cache-only or failed: 0</li>
+<li>Advisory verdict: 2 package(s) with advisories; cargo|glib|0.18.5 (1: GHSA-wrw7-89jp-8q8g); npm|picomatch|4.0.7 (1: GHSA-fc5q-39xc-vjpf)</li>
+<li>KEV verdict: skipped (no KEV snapshot; run --refresh-kev online)</li>
+<li>Secret verdict: 0 finding(s)</li>
+<li>Query errors: none</li>
+</ul>
+<h2 id="2026-11-26t150644z--unx-sec-11-scan-mode-live-gh-api--cache">2026-11-26T15:06:44Z — UNX-SEC-11 scan (mode: live (gh api + cache))</h2>
+<ul>
+<li>Targets (9 lockfiles): Cargo.lock (276 packages); claude-rust/Cargo.lock (565 packages); claude-rust/package-lock.json (2 packages); claude-rust/scripts/requirements-fido-signing.txt (0 packages); claude-ui/package-lock.json (32 packages); deprecated/desktop-rust/Cargo.lock (425 packages); deprecated/nexus-desktop/src-tauri/Cargo.lock (425 packages); package-lock.json (101 packages); research/weight-compiler/requirements.txt (0 packages)</li>
+<li>Packages scanned: 796 unique; queried live: 796; cache-only or failed: 0</li>
+<li>Advisory verdict: 2 package(s) with advisories; cargo|glib|0.18.5 (1: GHSA-wrw7-89jp-8q8g); npm|picomatch|4.0.7 (1: GHSA-fc5q-39xc-vjpf WITHDRAWN)</li>
+<li>KEV verdict: skipped (no KEV snapshot; run --refresh-kev online)</li>
+<li>Secret verdict: 0 finding(s)</li>
+<li>Query errors: none</li>
+</ul>
+<h2 id="2026-11-26t150754z--unx-sec-11-scan-mode-live-gh-api--cache">2026-11-26T15:07:54Z — UNX-SEC-11 scan (mode: live (gh api + cache))</h2>
+<ul>
+<li>Targets (9 lockfiles): Cargo.lock (276 packages); claude-rust/Cargo.lock (565 packages); claude-rust/package-lock.json (2 packages); claude-rust/scripts/requirements-fido-signing.txt (0 packages); claude-ui/package-lock.json (32 packages); deprecated/desktop-rust/Cargo.lock (425 packages); deprecated/nexus-desktop/src-tauri/Cargo.lock (425 packages); package-lock.json (100 packages); research/weight-compiler/requirements.txt (0 packages)</li>
+<li>Packages scanned: 795 unique; queried live: 795; cache-only or failed: 0</li>
+<li>Advisory verdict: 2 package(s) with advisories; cargo|glib|0.18.5 (1: GHSA-wrw7-89jp-8q8g); npm|picomatch|4.0.7 (1: GHSA-fc5q-39xc-vjpf WITHDRAWN)</li>
+<li>KEV verdict: skipped (no KEV snapshot; run --refresh-kev online)</li>
+<li>Secret verdict: 0 finding(s)</li>
+<li>Query errors: none</li>
+</ul>
+<h2 id="2026-11-26t215755z--unx-sec-11-scan-mode-live-gh-api--cache">2026-11-26T21:57:55Z — UNX-SEC-11 scan (mode: live (gh api + cache))</h2>
+<ul>
+<li>Targets (9 lockfiles): Cargo.lock (276 packages); claude-rust/Cargo.lock (565 packages); claude-rust/package-lock.json (2 packages); claude-rust/scripts/requirements-fido-signing.txt (0 packages); claude-ui/package-lock.json (32 packages); deprecated/desktop-rust/Cargo.lock (425 packages); deprecated/nexus-desktop/src-tauri/Cargo.lock (425 packages); package-lock.json (100 packages); research/weight-compiler/requirements.txt (0 packages)</li>
+<li>Packages scanned: 795 unique; queried live: 795; cache-only or failed: 0</li>
+<li>Advisory verdict: 2 package(s) with advisories; cargo|glib|0.18.5 (1: GHSA-wrw7-89jp-8q8g); npm|picomatch|4.0.7 (1: GHSA-fc5q-39xc-vjpf WITHDRAWN)</li>
+<li>KEV verdict: skipped (no KEV snapshot; run --refresh-kev online)</li>
+<li>Secret verdict: 0 finding(s)</li>
+<li>Query errors: none</li>
+</ul>
+<h2 id="2026-11-26--unx-sec-04-signature-library-advisory-check-mode-live">2026-11-26 — UNX-SEC-04 signature-library advisory check (mode: live)</h2>
+<ul>
+<li>Scope: the <code>.nxm</code> v2.1 signature module <code>crates/nexus-ollama/src/crypto_p256_jcs.rs</code>
+(<code>UNX-SEC-04</code>) and its dependency set.</li>
+<li>Library choice: <strong>zero external crypto crates</strong>. ECDSA P-256 (FIPS 186-5, SHA-256,
+RFC 6979 deterministic nonces), SEC1 curve-membership validation and the RFC 6962
+Merkle tree are implemented in-tree; the only dependencies the module pulls are the
+workspace-pinned <code>serde</code>, <code>serde_json</code>, <code>sha2</code> and <code>hex</code>.</li>
+<li>Pinned versions (root <code>Cargo.lock</code>): serde 1.0.229, serde_json 1.0.154, sha2 0.10.9,
+hex 0.4.3.</li>
+<li>Advisory verdict (live GHSA query of the same day, recorded by the UNX-SEC-11 scan
+entries above): <strong>none of these four crates carries an advisory</strong>; the only
+advisories in the whole workspace are <code>cargo|glib|0.18.5</code> (GHSA-wrw7-89jp-8q8g) and
+<code>npm|picomatch|4.0.7</code> (GHSA-fc5q-39xc-vjpf, withdrawn), neither in the signature
+module's dependency set.</li>
+<li>Design review pointers: page 05 §6.6 (signature structure, algorithm allow-list,
+<code>UNX-D4</code> P-256/SHA-256 owner decision of 2026-11-24, generation anti-rollback) and the
+independent review of 2026-11-24 (<code>review/2026-11-24-independent-review.md</code>), whose
+items on root semantics (self-consistency is not authenticity) and on uncovered slack
+(the mask byte and legacy offsets are outside the signed root — page 05 §6.5 records
+what the locator covers) shaped the current three-state integrity display and the
+signature-message binding <code>file_uuid + generation + identity_root_sha256</code> under
+<code>nxm-composite-signature-v1\x00</code>.</li>
+<li>Key storage, rotation and revocation: page 08 (private keys never in files, repos or
+logs; the component store records the highest generation, root and signer per file, so
+downgrade is caught outside the file; a &quot;require signature&quot; policy refuses unsigned
+files). The user's trust list is the runtime's <code>trusted_pubkeys_hex</code> set; the signer is
+shown through the integrity states &quot;signed by &lt;key name&gt;&quot; with the envelope's
+<code>signer_id</code>.</li>
+</ul>
+<h2 id="2026-11-26--unx-sec-06-backend-review-nexus-native-nxm-the-only-bundled-backend">2026-11-26 — UNX-SEC-06 backend review: <code>nexus-native-nxm</code> (the only bundled backend)</h2>
+<p>Recorded review per <code>UNX-SEC-06</code> (&quot;one recorded review per backend before it is
+bundled&quot;) and <code>UNX-D6</code> (only permissively licensed native engines are bundled;
+everything else is a user-installed connection, reviewed before <em>it</em> is ever
+offered).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Finding</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Backend</td>
+<td><code>nexus-native-nxm</code> — the in-workspace native runtime (<code>crates/nexus-runtime</code>, engine in <code>crates/nexus-runtime/src/engine.rs</code>), <code>connection_mode: &quot;bundled-permissive-native&quot;</code> in <code>builtin_backend_catalog()</code></td>
+</tr>
+<tr>
+<td>Licence</td>
+<td>Workspace licence <code>MIT OR Apache-2.0</code> (root <code>Cargo.toml</code>); permissive, satisfies <code>UNX-D6</code>; the bundled code is first-party, so no third-party runtime is bundled at all</td>
+</tr>
+<tr>
+<td>Advisories</td>
+<td>Live UNX-SEC-11 scans of 2026-11-26 (entries above): 795-796 unique packages across the nine lockfiles; exactly two advisories workspace-wide — <code>cargo/glib 0.18.5</code> (GHSA-wrw7-89jp-8q8g, RUSTSEC-2024-0429, the documented Tauri-pin accepted risk, desktop tier) and <code>npm/picomatch 4.0.7</code> (GHSA-fc5q-39xc-vjpf, withdrawn). Neither is in the runtime backend's dependency graph (glib sits in the desktop-tier Tauri pin, picomatch in a npm lockfile)</td>
+</tr>
+<tr>
+<td>Build</td>
+<td>Cargo workspace with committed lockfiles; the backend builds from the same pinned graph the scans cover; no <code>cargo add</code> of unpinned versions (workspace deps pinned in the root <code>Cargo.toml</code>)</td>
+</tr>
+<tr>
+<td>Bill of materials</td>
+<td>Root <code>Cargo.lock</code> (276 packages) is the BOM for the bundled backend; the UNX-SEC-11 scan hashes and runs against it every time</td>
+</tr>
+<tr>
+<td>Pin</td>
+<td>The backend is versioned with the workspace (<code>CARGO_PKG_VERSION</code> is what the backend manifest reports); there is no external binary pin to rotate</td>
+</tr>
+<tr>
+<td>Attack surface notes</td>
+<td>The backend never parses S2 formats in process (the <code>UNX-SEC-06</code>-adjacent S2 gate refuses pickle/pytorch-bin/torchscript/keras-h5 unless <code>user-installed-isolated</code>, <code>UNX-D5</code>); isolated backends (<code>llama-cpp-isolated</code>, <code>sd-cpp-isolated</code>, <code>whisper-piper-isolated</code>) are <strong>declared, not bundled</strong> — each needs this same review before it is ever offered for install</td>
+</tr>
+<tr>
+<td>Verdict</td>
+<td><strong>Approved to remain bundled.</strong> Re-review is owed when the dependency graph changes materially or an advisory touches the runtime's graph</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2026-11-27t085918z--unx-sec-11-scan-mode-live-gh-api--cache">2026-11-27T08:59:18Z — UNX-SEC-11 scan (mode: live (gh api + cache))</h2>
+<ul>
+<li>Targets (9 lockfiles): Cargo.lock (276 packages); claude-rust\Cargo.lock (565 packages); claude-rust\package-lock.json (2 packages); claude-rust\scripts\requirements-fido-signing.txt (0 packages); claude-ui\package-lock.json (32 packages); deprecated\desktop-rust\Cargo.lock (425 packages); deprecated\nexus-desktop\src-tauri\Cargo.lock (425 packages); package-lock.json (100 packages); research\weight-compiler\requirements.txt (0 packages)</li>
+<li>Packages scanned: 795 unique; queried live: 795; cache-only or failed: 0</li>
+<li>Advisory verdict: 2 package(s) with advisories; cargo|glib|0.18.5 (1: GHSA-wrw7-89jp-8q8g); npm|picomatch|4.0.7 (1: GHSA-fc5q-39xc-vjpf WITHDRAWN)</li>
+<li>KEV verdict: skipped (no KEV snapshot; run --refresh-kev online)</li>
+<li>Secret verdict: 0 finding(s)</li>
+<li>Query errors: none</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/qa/advisory-scan-log.md"><code>docs/qa/advisory-scan-log.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/qa/index.html"><span>Previous</span>Real-run evidence: overview</a><a class="pager-next" href="../../reference/qa/unx-sec03-escape-review.html"><span>Next</span>Converter sandbox escape review</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#2026-11-26t150547z--unx-sec-11-scan-mode-live-gh-api--cache">2026-11-26T15:05:47Z — UNX-SEC-11 scan (mode: live (gh api + cache))</a></li><li class="toc-l2"><a href="#2026-11-26t150635z--unx-sec-11-scan-mode-live-gh-api--cache">2026-11-26T15:06:35Z — UNX-SEC-11 scan (mode: live (gh api + cache))</a></li><li class="toc-l2"><a href="#2026-11-26t150644z--unx-sec-11-scan-mode-live-gh-api--cache">2026-11-26T15:06:44Z — UNX-SEC-11 scan (mode: live (gh api + cache))</a></li><li class="toc-l2"><a href="#2026-11-26t150754z--unx-sec-11-scan-mode-live-gh-api--cache">2026-11-26T15:07:54Z — UNX-SEC-11 scan (mode: live (gh api + cache))</a></li><li class="toc-l2"><a href="#2026-11-26t215755z--unx-sec-11-scan-mode-live-gh-api--cache">2026-11-26T21:57:55Z — UNX-SEC-11 scan (mode: live (gh api + cache))</a></li><li class="toc-l2"><a href="#2026-11-26--unx-sec-04-signature-library-advisory-check-mode-live">2026-11-26 — UNX-SEC-04 signature-library advisory check (mode: live)</a></li><li class="toc-l2"><a href="#2026-11-26--unx-sec-06-backend-review-nexus-native-nxm-the-only-bundled-backend">2026-11-26 — UNX-SEC-06 backend review: nexus-native-nxm (the only bundled backend)</a></li><li class="toc-l2"><a href="#2026-11-27t085918z--unx-sec-11-scan-mode-live-gh-api--cache">2026-11-27T08:59:18Z — UNX-SEC-11 scan (mode: live (gh api + cache))</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

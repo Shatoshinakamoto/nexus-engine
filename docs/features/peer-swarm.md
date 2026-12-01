@@ -92,7 +92,7 @@ sequenceDiagram
   S-->>N: Binding success (XOR-MAPPED-ADDRESS = address S saw)
   Note over N: accept only from S, same txid, public address
   N->>S: second server on another IP
-  Note over N: same mapping = punchable; different = needs relay
+  Note over N: same mapping = punchable, different = needs relay
 ```
 
 The client sends from the same socket that will later carry hole punching and QUIC (`SWM-6`), so the mapping it learns
@@ -126,7 +126,7 @@ sequenceDiagram
   NA->>NB: dropped by NAT B (B has not sent yet)
   B->>NB: QUIC Initial to A's candidates (opens NAT B for A)
   NB->>NA: passes NAT A (A sent first)
-  A-->>B: A retransmits; now passes NAT B
+  A-->>B: A retransmits, now passes NAT B
   Note over A,B: TLS 1.3, raw Ed25519 keys both ways, ALPN nexus-swarm/1
   A->>B: request = frame(DEFLATE if smaller) inside AEAD
   B-->>A: answer frame
@@ -137,7 +137,7 @@ sequenceDiagram
 ```mermaid
 flowchart LR
   F[model files] --> P[big_model::plan_slices] --> M[manifest::build: tensor slices + meta gaps, SHA-256 each]
-  M --> D[digest] --> S[swarm id = H(domain, model id, digest)]
+  M --> D[digest] --> S["swarm id = H(domain, model id, digest)"]
   R[slice bytes from a peer] --> V[verify_slice: length + SHA-256] -->|ok| W[write into the file ranges]
 ```
 

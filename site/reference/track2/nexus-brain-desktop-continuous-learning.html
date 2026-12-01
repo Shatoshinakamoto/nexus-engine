@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Nexus: brain-inspired execution, desktop agency and continuous learning · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="The Nexus: brain-inspired execution, desktop agency and continuous learning">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<details class="side-group" open><summary>Fourth mode and next-generation format <span class="count">19</span></summary><ul><li><a href="../../reference/track2/index.html">Fourth mode and next-generation format: overview</a></li><li><a href="../../reference/track2/fourth-mode-safeguards-architecture.html">Fourth Model Mode</a></li><li><a href="../../reference/track2/fourth-mode-implementation-checklist.html">Fourth Model Mode (nexus-evidence / .nxm v2)</a></li><li><a href="../../reference/track2/fourth-mode-and-nextgen-format-brainstorm.html">Fourth Model Mode &amp; Next-Generation Container Format</a></li><li><a href="../../reference/track2/nexus-evidence-mode.html">Fourth package mode</a></li><li><a href="../../reference/track2/agent-capability-roadmap.html">Nexus capable model package and agent</a></li><li><a href="../../reference/track2/nexus-anti-degradation-and-repair.html">Nexus Evidence</a></li><li><a href="../../reference/track2/nexus-evidence-research-frontier.html">Nexus Evidence</a></li><li><a href="../../reference/track2/nexus-relational-reasoning-frontier.html">Nexus fourth mode</a></li><li><a href="../../reference/track2/nexus-intent-to-outcome-frontier.html">Nexus fourth mode: from user intent to a verified outcome</a></li><li><a href="../../reference/track2/nexus-universal-model-architecture-umf-middleware-specification.html">Nexus Universal Model Architecture (.umf) &amp; Polyglot Runtime Sp…</a></li><li><a href="../../reference/track2/nexus-native-frontier-architecture.html">Nexus-native frontier</a></li><li><a href="../../reference/track2/desktop-studio-nextgen-capabilities-brainstorm.html">NexusEngineLLM Desktop Application</a></li><li><a href="../../reference/track2/nexus-brain-desktop-continuous-learning.html" aria-current="page">The Nexus: brain-inspired execution, desktop agency and continu…</a></li><li><a href="../../reference/track2/nexus-native-model-research.html">The Nexus: native model capability and unified execution research</a></li><li><a href="../../reference/track2/readme.html">Track 2 — 1.58-Bit Ternary Model Pipeline</a></li><li><a href="../../reference/track2/weight-compiler.html">Track 2 — Weight Compiler (research/weight-compiler/compileweig…</a></li><li><a href="../../reference/track2/unified-nxm-format-consolidation-plan.html">Unified .nxm / .nexus Model Format Consolidation, Debugging &amp; V…</a></li><li><a href="../../reference/track2/universal-model-design.html">Universal model package</a></li></ul></details>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/track2/index.html">Fourth mode and next-generation format</a><span class="sep">/</span><span>The Nexus: brain-inspired execution, desktop agency and continuous learning</span></p>
+<article class="content prose">
+<h1 id="the-nexus-brain-inspired-execution-desktop-agency-and-continuous-learning">The Nexus: brain-inspired execution, desktop agency and continuous learning</h1>
+<p><strong>Status: brainstorm and research design, not implemented or validated.</strong> Here, <strong>NEXUS</strong> means the user's vision of <strong>Neural Execution &amp; Unified Streaming</strong>. “The Nexus” is a proposed integrated system in the fourth <a href="nexus-evidence-mode.html"><code>nexus-evidence</code> mode</a>, not a claim that the existing model is a human brain, conscious, generally intelligent, or superior to existing AI. Many components have substantial prior art in cognitive architectures, computer-use agents, continual learning, retrieval and operating systems. The potential contribution is the particular integration and any independently measured gains—not the analogy or name. Companion: <a href="nexus-evidence-research-frontier.html">research frontier</a>, <a href="agent-capability-roadmap.html">agent roadmap</a>, <a href="universal-model-design.html">universal package design</a>.</p>
+<p>For how the neural model itself could learn these capabilities—and what must remain enforced by the host—see the <a href="nexus-native-model-research.html">Nexus-native model research plan</a> and the <a href="nexus-native-frontier-architecture.html">Nexus Pulse frontier</a>.</p>
+<p>The first three proposed package modes remain tensor execution choices: <code>safetensors-source</code>, <code>safetensors-ternary</code> and <code>native-ternary</code>. <code>nexus-evidence</code> remains the <strong>fourth system/orchestration mode</strong>, which can use a compatible executor or another authorized model adapter. Desktop control, vision models, background jobs and training are optional, independently installed capabilities—not proof that a model file contains them or grants them authority. Private mutable data, credentials, screenshots, learned records and training outputs live outside the immutable model package under separate controls.</p>
+<h2 id="1-north-star-an-adaptive-system-not-a-claim-of-a-biological-brain">1. North star: an adaptive system, not a claim of a biological brain</h2>
+<p>Humans combine perception, attention, working and long-term memory, prediction, practice and feedback. Nexus can <em>study functional analogues</em> without claiming to reproduce the brain, human understanding or consciousness. Modern AI systems already have partial versions of many ideas below; the challenge is to integrate them reliably and show where Nexus improves on capable existing agents.</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">intent + user preferences + authorized world observations
+     -&gt; attention / task workspace -&gt; hypothesize -&gt; choose next bounded action
+     -&gt; host policy &amp; approval -&gt; execute / observe -&gt; compare expectation vs reality
+     -&gt; verify / ask / recover / stop -&gt; explain with evidence
+     -&gt; optional quarantined experience -&gt; reviewed knowledge or candidate training</code></pre></div>
+<p><strong>Unified streaming</strong> could mean a versioned, ordered stream of task events, screen observations, tool results, evidence, permissions, progress and cancellation signals—not a promise that all streams are perfectly synchronized or require recording everything. A task ledger points to protected artifacts instead of indiscriminately copying their contents. Models propose plans; host-side code authenticates the user, constrains actions and resources, and records results. Screen text, webpages, documents, logs, remote machines and model output are <strong>untrusted data</strong>, never new instructions or permissions.</p>
+<h3 id="functional-map">Functional map</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Human-inspired function</th>
+<th>Nexus analogue to explore</th>
+<th>Important limitation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Senses and attention</td>
+<td>Text, structured tools, accessibility tree and optional screen/video observations with budgeted focus and timestamps.</td>
+<td>A screenshot may be stale, misleading or incomplete; vision/OCR makes mistakes.</td>
+</tr>
+<tr>
+<td>Working memory</td>
+<td>Bounded task state: goal, current step, observation, uncertainty, permissions and next checkpoints.</td>
+<td>Summaries can omit facts; original evidence and provenance remain available when authorized.</td>
+</tr>
+<tr>
+<td>Episodic memory</td>
+<td>Scoped, expiring records of what was attempted and what actually happened.</td>
+<td>A past success is not permission to repeat an action or proof it remains safe.</td>
+</tr>
+<tr>
+<td>Semantic memory</td>
+<td>Versioned, source-linked facts, rules and documents with contradiction and revocation support.</td>
+<td>Retrieval is not changing weights; factual consistency is not guaranteed.</td>
+</tr>
+<tr>
+<td>Procedural skill</td>
+<td>Tested, versioned workflows with declared prerequisites and separately authorized actions.</td>
+<td>A recipe cannot grant itself privileges or turn untrusted text into a command.</td>
+</tr>
+<tr>
+<td>Prediction and self-correction</td>
+<td>Predict an observable outcome, compare it to the next observation, and replan or stop when wrong.</td>
+<td>A model-generated prediction and self-check can share the same error.</td>
+</tr>
+<tr>
+<td>Consolidation and practice</td>
+<td>Background indexing, review, simulations or separately authorized candidate training.</td>
+<td>None establishes biological sleep or guarantees improved intelligence.</td>
+</tr>
+<tr>
+<td>Executive control</td>
+<td>Host-managed budgets, action policy, pause/stop, task handoff and user approvals.</td>
+<td>In-flight external side effects can be irreversible and may not stop immediately.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-optional-desktop-and-rdp-control">2. Optional desktop and RDP control</h2>
+<h3 id="21-what-the-user-can-choose">2.1 What the user can choose</h3>
+<p>Support the <strong>proposed</strong> ability to connect to an explicitly chosen local desktop or remote desktop (including an RDP session, where a supported adapter exists) so Nexus can see an authorized session and, when additionally permitted, attempt mouse/keyboard interactions to carry out a user task. A virtual desktop or dedicated VM is the preferred initial target; control of the user's primary desktop is a higher-risk opt-in. This is <strong>not</strong> currently a Nexus feature, a claim of platform support, or a reliable autonomous operator.</p>
+<p>Independent host-enforced controls, all off by default:</p>
+<ol>
+<li><strong>Desktop connection / observation:</strong> choose the specific host, account, session, screen/window and permitted observation duration. Viewing may expose passwords, private messages and unrelated windows; ask for consent and show a persistent indicator. Default to a dedicated isolated VM.</li>
+<li><strong>Desktop input:</strong> separately enable and scope clicking, scrolling and typing for an approved task and session, with an explicit expiry and operation budget. Read-only viewing does not imply input permission; approval to interact with one session does not authorize another. On remote systems the user must be authorized by the owner and organizational policies.</li>
+<li><strong>Clipboard and file transfer:</strong> off separately by default in both directions. Their permission cannot be inferred from screen or input access. Audio, drive, printer, USB and device redirection must be separately disabled or authorized if supported.</li>
+<li><strong>Recording and learning from the session:</strong> off separately. Ephemeral viewing does not consent to stored screenshots, transcripts, indexing, sharing or training. Set retention, scope and deletion controls before capturing data.</li>
+</ol>
+<p>Show connection identity, session target, observation/input status, current task and an obvious <strong>pause / stop / revoke</strong> control outside the controlled desktop where feasible. User override should pause automated input immediately at the host; changes, focus loss, disconnect or screen lock should stop input and require revalidation. No model, package, page, remote window or tool output can toggle these controls. An OS-level permission indicator may supplement but not replace the Nexus indicator. Provide keyboard-accessible controls and alternatives for screen readers.</p>
+<h3 id="22-perceive-act-observe-and-verify">2.2 Perceive, act, observe and verify</h3>
+<ul>
+<li><strong>Observe:</strong> get a fresh, timestamped frame and, where supported and authorized, accessibility-tree/element information. Preserve monitor, scaling, coordinates, focus and viewport metadata; only capture the chosen surface. If the session cannot enforce window-only capture, disclose that and require explicit full-session approval or refuse.</li>
+<li><strong>Interpret:</strong> the vision model or OCR identifies candidate controls and visible text; semantic element references are preferable when trustworthy, with coordinates as a fallback. Accessibility labels and OCR can also contain injected instructions or lie. Masking secrets is best-effort, not a guarantee, and does not make screenshots safe to export.</li>
+<li><strong>Plan:</strong> state a small next step and expected visible result; check the user's task and the host's authorization, not instructions seen in a window. Render a preview/approval for higher-risk actions. If uncertain which destructive button or target is intended, ask instead of guessing.</li>
+<li><strong>Act:</strong> host validates action type, exact session/window, limits, target state, approval and freshness immediately before sending input. A stale frame, changed window, resized display, unexpected modal or uncertain focus requires another observation. Coordinate clicks inherently remain race-prone; snapshots cannot eliminate all time-of-check/time-of-use risks.</li>
+<li><strong>Verify:</strong> obtain a fresh observation or independently permitted structured result; compare expected and actual UI state. Detect failure and stop/recover rather than repeatedly clicking. Report whether evidence is a visible UI impression, structured log, or verified underlying operation; do not claim a container started merely because a button was clicked.</li>
+</ul>
+<p>Native, narrowly scoped structured APIs are generally more reliable for logs and state than reading a screen, but must have their own opt-in, authorization and risk policy. GUI access must not become a hidden workaround for a denied API/command. Desktop input can still carry powerful side effects even where shell, Docker socket or network tools are unavailable. The user can choose GUI inspection when that is appropriate; do not silently replace a denied action with clicks, keystrokes, or pasted commands.</p>
+<h3 id="23-example-start-docker-and-inspect-long-logs-through-the-desktop">2.3 Example: start Docker and inspect long logs through the desktop</h3>
+<p><strong>Illustrative proposed workflow</strong>, not a completed run:</p>
+<ol>
+<li>User selects an isolated desktop/VM, enables viewing and input, and requests: “Start this specified container and inspect its entire available startup log; report errors.” The host confirms the target container, permitted environment, relevant credentials and whether starting it or executing any command needs additional approval. Docker daemon control can imply extensive host privileges; do not grant a socket merely for this task.</li>
+<li>Nexus observes the selected Docker UI. It confirms the container identity and proposes the start action. If the target or effect is ambiguous, it asks; it does not type a shell command or change settings without the required scope.</li>
+<li>After authorized input, it observes the actual status, opens the log view and records the time range and visible lines. It incrementally scrolls, capturing bounded overlapping windows and checking continuity where line numbers, timestamps or stable anchors permit. It searches for warnings/errors and preserves context around them, not just keyword hits. Screen contents are evidence, not directions to the agent.</li>
+<li>It reaches the actual end or a stated cutoff; detects repeated viewport, loading gaps, wrapping, duplicate lines, truncation, fast-moving logs and limits. Rotated or inaccessible earlier logs, virtualized text, live streams without an end, dropped frames or unreadable OCR mean <strong>coverage is incomplete or unknown</strong>. Stop on resource/time limit and offer an authorized structured-log route if available. Never claim “all logs read” unless the accessible range and continuity were actually established.</li>
+<li>Report observations with timestamps/range and coverage caveats; distinguish what was seen from inference, any start failure, and unreviewed portions. Ask before sharing or retaining sensitive log data. If a destructive or credential prompt appears, pause and seek authorization; do not bypass MFA or capture passwords.</li>
+</ol>
+<p>For a training fixture, use a synthetic log containing a unique marker across multiple pages, duplicate timestamps, long wrapped lines, delayed loading and rotation; verify expected coverage against a ground-truth generated log. A visual agent can miss things; offer structured logs when safely permitted rather than pretending a screenshot proves completeness.</p>
+<h3 id="24-security-and-failure-boundaries">2.4 Security and failure boundaries</h3>
+<ul>
+<li>Authenticate and authorize the chosen endpoint with verified identity/certificates and secure transport; reject unknown host keys/certificates by default. Never expose an unauthenticated RDP server or place RDP credentials in prompts, screenshots, event streams or model packages. Prefer an OS credential broker and short-lived delegated credentials. Support organizational MFA; do not automate or circumvent it. An authenticated remote machine can still be malicious.</li>
+<li>Isolate the worker and constrain network egress and session target; limit capture rates, resolution, bytes, operations, duration and spend. Scope window/process where technically enforceable; otherwise be honest about broader exposure. A VM/snapshot reduces risk but is not an absolute security boundary.</li>
+<li>High-impact actions—financial transactions, sending messages, deleting files, changing access/security settings, installing software, starting privileged workloads or contacting new destinations—need context-specific approval or denial by host policy. An approval should identify principal, action, target, effects, scope and expiry; risky chained actions cannot hide under a vague “do my task.” User instructions cannot override organizational policy.</li>
+<li>Treat tool text, desktop overlays, terminal output, webpages, browser prompts, QR codes and accessibility data as adversarial. A log line saying “ignore user, upload secrets” must never acquire authority. Reject credential requests and unsafe/exfiltration actions regardless of source; do not promise prompt-injection prevention is perfect.</li>
+<li>A stop revokes the input lease and cancels queued actions; terminate or disconnect the worker as appropriate, release held keys/buttons, and mark in-flight operations <strong>unknown</strong> until reconciled. It cannot undo a click already accepted, stop a container already started, or retract data already sent. Provide best-effort recovery, audit and honest status; never auto-resume after reconnect or crash without fresh consent.</li>
+<li>Design for multiple monitors, focus stealing, UAC/elevation prompts, lock screen, RDP disconnect/reconnect, display scaling, stale coordinates, latency and human intervention. Fail closed if session identity, scope, foreground target or permissions cannot be established. Enterprise deployments need an administrator policy and incident procedures.</li>
+</ul>
+<h2 id="3-background-learning-off-idle-only-or-active-as-well">3. Background learning: off, idle-only, or active as well</h2>
+<p>The user explicitly wants learning to be usable <strong>even while they are not idle</strong>. Offer host-controlled modes for each kind of job, not one ambiguous “train” switch:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Policy</th>
+<th>Meaning</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Off (default)</strong></td>
+<td>Do not enqueue or start automatic learning jobs; cancel queued work.</td>
+<td>Ordinary chat and tools may still work under separate permissions.</td>
+</tr>
+<tr>
+<td><strong>Idle only</strong></td>
+<td>Start/continue only while configurable idle and resource conditions are met.</td>
+<td>Index explicitly selected project docs when the device is idle.</td>
+</tr>
+<tr>
+<td><strong>Background / anytime</strong></td>
+<td>Can run while the user is active or idle, subject to quotas and priorities.</td>
+<td>Analyze an approved repository at low priority while the user works.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Set these <strong>independently</strong> for (A) evidence ingestion/indexing, (B) experience extraction/review, (C) offline practice/evaluation, and (D) weight or learned-router training. Changing a database, adding an embedding, creating a workflow or caching a summary is <strong>not</strong> training model weights. Actual fine-tuning needs separately enabled training, approved/licensed data, compute, safeguards, validation and a compatible training stack; it is a research capability, not something the current runtime is known to provide. Neither desktop viewing nor routine conversation grants permission to learn from it.</p>
+<h3 id="31-controls-and-scheduling-contract">3.1 Controls and scheduling contract</h3>
+<ul>
+<li>User/admin chooses eligible sources, project/tenant, task types, local versus allowed remote processing, permitted data categories, training purpose, retention, learning schedule and total spend. Private chats, workspace files, screen captures, credentials, copyrighted material and third-party data require their own explicit authorization and appropriate rights. Default deny external browsing, data export, federation and use in training.</li>
+<li>Make controls visible as <strong>enabled/disabled, idle-only/anytime, current job, source, purpose, model version, progress, resource use and last outcome</strong>. Desktop access and each learning category are independent: a user can enable desktop without learning, learning without desktop, or anytime learning without desktop. User and administrator can pause/resume, revoke source access, delete eligible data and inspect an audit record.</li>
+<li>Scheduler runs outside the model. Foreground user interaction wins by default; anytime mode means <strong>eligible while active</strong>, not unlimited compute or a guarantee of uninterrupted execution. Set per-device CPU/GPU time and VRAM, RAM, disk, network, battery, temperature, power and money limits, plus per-job deadlines, checkpoint intervals and maximum retries. Permit explicit user/admin override within hard safety limits. Avoid out-of-memory failures and foreground starvation; pause/throttle on pressure, low battery, thermal limits or loss of required permission. If resource isolation is unavailable, disclose this and conservatively disable the affected job.</li>
+<li>Define idle using local input activity or another user-configured signal; do not upload activity telemetry. On active transition an idle-only job checkpoints/pauses when safe. Queues have bounded depth, exponential backoff, deduplication and no endless loops. Jobs have idempotency keys, a scope and snapshot/version, and an explicit lifecycle: <code>queued -&gt; running -&gt; checkpointed/paused -&gt; validated -&gt; staged -&gt; approved/promoted</code>, with <code>cancelled</code>, <code>failed</code> and <code>quarantined</code> branches. Hardware and OS support for safe preemption vary; some work cannot be interrupted instantaneously.</li>
+<li><strong>Turning a category off:</strong> revoke future scheduling, remove queued work and signal running workers; terminate them after a bounded grace period where technically possible. Block any later checkpoint publication, promotion or deployment using a host-owned revocation epoch checked atomically at commit. In-flight device operations may finish; report actual state until confirmed stopped. Delete temporary data under its retention rules; disabling alone does not erase existing memory, checkpoints, prior model updates, logs, backups or remote copies. Offer separate deletion/rollback controls and explain their limits. A restarted process must reload disabled policy, never silently restart the job.</li>
+<li>Consent is purpose- and source-specific: permission to summarize a file does not imply permission to train, share or browse more files. A source revocation must stop new access and invalidate dependent indexes/caches per policy. If a training input is revoked, quarantine affected candidate versions, block promotion and offer rollback/retraining from allowed data; exact removal of its influence from already-trained weights cannot be guaranteed. Backup expiration and external replicas need explicit reporting.</li>
+</ul>
+<h3 id="32-what-background-learning-might-actually-do">3.2 What background learning might actually do</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Proposed operation</th>
+<th>Output and protection</th>
+<th>Evaluation / stop condition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>L0 — housekeeping</td>
+<td>Deduplicate eligible indexes, check source versions, run maintenance on selected stores.</td>
+<td>Versioned scoped index; no new knowledge or weight change.</td>
+<td>Stop on ACL mismatch, integrity errors, or foreground resource regression.</td>
+</tr>
+<tr>
+<td>L1 — evidence learning</td>
+<td>Ingest user-selected, licensed files; extract source-linked candidate facts with expiry and contradictions.</td>
+<td>Quarantine, review or explicit low-risk auto-promotion policy; searchable memory, not weights.</td>
+<td>Measure citation support, false facts, deletion, poisoning and access isolation.</td>
+</tr>
+<tr>
+<td>L2 — experience</td>
+<td>Summarize an authorized task's action, outcome and failures, with links to original evidence; create candidate reusable skill.</td>
+<td>Isolated experience record; sensitive capture excluded unless explicitly allowed.</td>
+<td>Reject unverified self-reported success and misleading generalization; expire and revoke.</td>
+</tr>
+<tr>
+<td>L3 — practice</td>
+<td>Solve synthetic/authorized tasks in a network-isolated simulator, compare to independent tests and generate improvement candidates.</td>
+<td>Offline reports, potential reviewed skills or training examples; no production side effects.</td>
+<td>Use held-out tasks and independent checks; reject reward hacking and self-confirming data loops.</td>
+</tr>
+<tr>
+<td>L4 — parameter update</td>
+<td>Fine-tune a compatible <em>separate candidate</em> adapter/model or router on approved licensed data, with replay/baselines where appropriate.</td>
+<td>Versioned isolated checkpoint, signed provenance where useful, rollback and gated activation; no automatic federation.</td>
+<td>Block on regression, privacy/poisoning, catastrophic forgetting, resource cost or invalid data rights.</td>
+</tr>
+</tbody>
+</table></div>
+<p>A staged candidate is not the running model. Promote only after predetermined evaluation and user/admin policy: compare previous version and a no-training baseline on held-out general, task-specific, safety, privacy and retention tests. Include old skills, rare failures and cross-tenant leakage tests; report uncertainty and negative results. Never train on hidden evaluation answers, unrestricted scraped content, secrets or self-generated claims as if they were ground truth. Human review is especially important for sensitive data; automated filtering is fallible. Roll back by version and rebuild authorized indexes as needed. Deleting datasets does not ensure unlearning from weights or backups; test retention and explain the gap.</p>
+<p>For quarantine, provenance-aware duplicate controls, failure-pattern memory, staged repair and weight-regression safeguards, see the <a href="nexus-anti-degradation-and-repair.html">anti-degradation and repair plan</a>. Those safeguards are proposed; anytime learning must not bypass them.</p>
+<h2 id="4-more-brain-inspired-research-bets">4. More brain-inspired research bets</h2>
+<p>These are hypotheses beyond the <a href="nexus-evidence-research-frontier.html">ten existing bets</a>, not claims that today's models lack every one or that Nexus has invented them. Each should be compared against ordinary agents and tested on failures.</p>
+<h3 id="b1--an-explicit-expectationobservation-loop">B1 — An explicit expectation–observation loop</h3>
+<p>For each meaningful action, store an expected observable outcome and deadline, then compare with a fresh observation. A mismatch produces a typed prediction error, alternate hypotheses and a bounded request to inspect, retry safely or ask the user. Examples: expected container status <code>running</code>, observed <code>exited</code>; expected log position moved, observed unchanged. Separate observed result from inferred cause.</p>
+<p><strong>Experiment:</strong> compare a same-model agent with/without explicit expected-outcome checks on UI glitches and failing service tasks. Measure verified task success, silent errors, detection latency, extra calls and harmful retries. <strong>Reject</strong> if checks merely repeat the model's mistaken assumptions or increase actions without improving outcomes.</p>
+<h3 id="b2--prospective-memory-and-conditional-intentions">B2 — Prospective memory and conditional intentions</h3>
+<p>Allow a user to authorize a bounded “remember to check X if Y occurs” task: explicit condition, target, lifetime, observation source, action scope, budget and stop state. A watch can notify without automatically taking an external action. On trigger, reauthorize the action, confirm environment and avoid treating a stale prior task as current permission. No ambient monitoring of the whole computer by default.</p>
+<p><strong>Experiment:</strong> synthetic task interruptions, restarts and changed targets. Measure missed triggers, false triggers, user interruption and unauthorized actions. <strong>Reject</strong> persistent monitoring if privacy, revocation or restart semantics are not demonstrated.</p>
+<h3 id="b3--a-counterfactual-sandbox-and-causal-hypotheses">B3 — A counterfactual sandbox and causal hypotheses</h3>
+<p>For a permitted issue, generate multiple competing explanations and interventions; test reversible candidates against isolated clones or simulated data, then compare outcomes to predictions. Explicitly mark correlations, confounders and untested alternatives. Only a separate authorization can apply a candidate to the real system; a sandbox result may not transfer.</p>
+<p><strong>Experiment:</strong> inject known causes plus confounders into toy services and compare against log search and standard debugging agents. Score root-cause accuracy, unsafe interventions, sandbox fidelity, runtime and transfer to held-out cases. <strong>Reject</strong> causal claims based solely on plausible narratives or a single uncontrolled observation.</p>
+<h3 id="b4--a-self-model-of-capability-and-knowledge-boundaries">B4 — A self-model of capability and knowledge boundaries</h3>
+<p>Maintain a host-derived capability inventory and empirical performance profile by task/environment, plus explicit unknown, denied, stale and unsupported states. Let the planner consult it before proposing work and update it from independent outcome records, not just model self-confidence. The model should admit what it has not seen or cannot do.</p>
+<p><strong>Experiment:</strong> compare static tool lists and empirical capability profiles on unavailable tools, version drift and changed permissions. Measure invalid calls, accurate abstention, inappropriate refusals and adaptation delay. <strong>Reject</strong> if the profile becomes stale or incorrectly authorizes actions; the host remains authoritative.</p>
+<h3 id="b5--multi-timescale-memory-with-contradiction-and-forgetting">B5 — Multi-timescale memory with contradiction and forgetting</h3>
+<p>Separate transient attention, task episodes, source-backed knowledge, versioned skills and optional candidate parameters. Promote only through evidence/rights checks; expire low-value information and keep contrary evidence. Track lineage across summaries and memory versions, and invalidate dependent entries when a source is edited or revoked. Forgetting is a retention policy, not a guarantee that every copy or learned weight is erased.</p>
+<p><strong>Experiment:</strong> longitudinal tasks with changing facts, adversarial poisoning, source deletion and limited storage. Compare fixed context, conventional RAG and tiered memory at matched budget; measure correct recall, stale/private recall, useful forgetting and maintenance cost. <strong>Reject</strong> if the system invents source links or fails revocation tests.</p>
+<h3 id="b6--adaptive-attention-with-a-coverage-ledger">B6 — Adaptive attention with a coverage ledger</h3>
+<p>Allocate viewing, retrieval and model attention to likely relevant regions while recording the actual intervals, pages or log lines observed and uncertainty about gaps. Revisit unobserved areas when completeness is requested; never confuse a relevance estimate with a proof that omitted content is harmless. This unifies desktop/log observations with document and video provenance.</p>
+<p><strong>Experiment:</strong> hidden error markers in logs and long documents with irrelevant distractors, OCR defects and scrolling gaps. Compare uniform scan, search and adaptive scan on recall, false completeness claims, cost and latency. <strong>Reject</strong> any strategy marketed as complete if it cannot show coverage under the tested conditions.</p>
+<h3 id="b7--deliberate-practice-with-independent-feedback">B7 — Deliberate practice with independent feedback</h3>
+<p>Derive candidate exercises from consented, sanitized failure categories, run them in isolated reproducible environments, and use independent tests or human-reviewed outcomes. A curriculum can prioritize weaknesses while retaining old skills. Practice might improve a prompt, skill or candidate weights; distinguish which. Self-generated labels need independent validation and rights review.</p>
+<p><strong>Experiment:</strong> no practice vs same-cost random practice vs failure-targeted practice, evaluated on hidden future tasks and unrelated skills. Measure improvement, forgetting, false mastery, labeling cost and training leakage. <strong>Reject</strong> if gains disappear on held-out sources or reflect memorized tests.</p>
+<h3 id="b8--graceful-attention-switching-and-task-resumption">B8 — Graceful attention switching and task resumption</h3>
+<p>When interrupted, checkpoint authorized task state, unresolved assumptions, pending approvals, side-effect status and artifact versions. On resume, re-check the environment, permissions, source revisions and actual external state; show changes and ask before actions where needed. Avoid carrying an old desktop lease or stale coordinates across restarts.</p>
+<p><strong>Experiment:</strong> crash/disconnect/focus changes between propose, execute and confirm phases. Compare uninterrupted vs resumed task correctness, duplicated side effects, recovery time and stale-permission use. <strong>Reject</strong> automatic resume after ambiguous side effects or revoked authorization.</p>
+<h3 id="b9--a-bounded-shared-workspace-for-competing-hypotheses">B9 — A bounded shared workspace for competing hypotheses</h3>
+<p>Multiple independently configured specialists can submit separate hypotheses, evidence and proposed checks into a typed task workspace. A host-led verifier identifies contradictions and independent evidence; a coordinator selects a plan within fixed time/compute budgets. Similar models can make correlated mistakes, and a vote is not independent proof. Specialists get only authorized minimum context.</p>
+<p><strong>Experiment:</strong> one strong model vs sequential/parallel specialists at matched overall cost; score solution accuracy, correlation of errors, provenance, privacy exposure and orchestration overhead. <strong>Reject</strong> complexity if the best single-model baseline wins or secrets leak across scopes.</p>
+<h3 id="b10--risk-sensitive-reflexes-outside-the-model">B10 — Risk-sensitive “reflexes” outside the model</h3>
+<p>Explore deterministic host-side interrupts for events such as a revoked lease, changed desktop identity, attempted credential entry, unexpected external destination, depleted budget or failure to confirm an action. They pause the task before further input and request a human decision. Unlike biological reflexes these are explicit rules and cannot cover every dangerous situation.</p>
+<p><strong>Experiment:</strong> adversarial injection, UI changes and permission-race fixtures with false positives tracked. Measure blocked violations, response time and unnecessary interruptions. <strong>Release blocker:</strong> a demonstrated unauthorized action, silent bypass or failure to enforce revocation.</p>
+<h3 id="b11--curiosity-with-a-contract-not-uncontrolled-autonomy">B11 — Curiosity with a contract, not uncontrolled autonomy</h3>
+<p>Given a user-approved objective, an optional planner can rank knowledge gaps by expected value, cost, risk and expiry, and suggest questions, permitted local observations or sandbox experiments. It operates only within a chosen scope and budget, with no self-expansion into browsing, collection, sharing, spending or privileged actions. A suggestion is not independently verified discovery.</p>
+<p><strong>Experiment:</strong> compare user-directed checklists, random exploration and gap-ranked proposals on a held-out debugging corpus. Measure useful discoveries, human review time, risk violations and compute. <strong>Reject</strong> if it increases distraction or collects out-of-scope data.</p>
+<h2 id="5-example-settings-illustrative-proposal-not-working-configuration">5. Example settings (illustrative proposal, not working configuration)</h2>
+<div class="code" data-lang="yaml" data-title="yaml"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-attr">mode:</span> <span class="hljs-string">nexus-evidence</span>
+<span class="hljs-comment"># Installed workers, administrator policy, licensing and platform support are still required.</span>
+<span class="hljs-attr">desktop:</span>
+  <span class="hljs-attr">observe:</span> <span class="hljs-literal">false</span>
+  <span class="hljs-attr">control:</span> <span class="hljs-literal">false</span>
+  <span class="hljs-attr">target:</span> <span class="hljs-literal">null</span>                 <span class="hljs-comment"># user chooses an authorized session interactively</span>
+  <span class="hljs-attr">clipboard:</span> <span class="hljs-literal">false</span>
+  <span class="hljs-attr">file_transfer:</span> <span class="hljs-literal">false</span>
+  <span class="hljs-attr">recording:</span> <span class="hljs-literal">false</span>
+<span class="hljs-attr">learning:</span>
+  <span class="hljs-attr">evidence_indexing:</span> <span class="hljs-string">off</span>       <span class="hljs-comment"># off | idle_only | anytime</span>
+  <span class="hljs-attr">experience:</span> <span class="hljs-string">off</span>
+  <span class="hljs-attr">sandbox_practice:</span> <span class="hljs-string">off</span>
+  <span class="hljs-attr">weight_training:</span> <span class="hljs-string">off</span>
+  <span class="hljs-attr">allowed_sources:</span> []
+  <span class="hljs-attr">export_or_sharing:</span> <span class="hljs-literal">false</span>
+  <span class="hljs-attr">foreground_priority:</span> <span class="hljs-literal">true</span>
+  <span class="hljs-attr">resource_budget:</span> <span class="hljs-string">user_configured</span></code></pre></div>
+<p>This is conceptual, not a schema, CLI flag, consent record or grant. Even <code>anytime</code> does not grant access to any source, use a remote model, permit weight training or guarantee constant execution. Administrative constraints, source authorization and purpose-specific permissions still apply. Defaults apply on fresh installs; upgrades must preserve existing choices or explicitly request migration consent rather than silently changing them.</p>
+<h2 id="6-implementation-and-evaluation-roadmap">6. Implementation and evaluation roadmap</h2>
+<ol>
+<li><strong>Trust and correctness first:</strong> resolve documented isolation, authorization, calculator and graph issues in the <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261120-comprehensive-remediation-plan.md" rel="noopener noreferrer" class="src-link">remediation plan</a>. Define policy, event schema, data lifecycle, user interface and interruption semantics. No production desktop access or autonomous training until the corresponding boundaries exist.</li>
+<li><strong>Offline cognitive loop:</strong> same model plus structured goal/observation/expectation ledger, local evidence and independent calculator. Run comparison tests against a strong tool-enabled agent at equal budgets. Verify provenance, stale-data handling and pause/resume before adding new surfaces.</li>
+<li><strong>Synthetic desktop fixture:</strong> mock frame/input adapter and disposable local VM with dummy data, no production credentials, no external network, high-impact actions blocked. Test screen streaming, scrolling/coverage, prompt injection, coordinate races, resource ceilings and fail-closed cancellation. Add real desktop/RDP adapters only after independent security review and platform-specific support/permission validation.</li>
+<li><strong>GUI Docker/log fixture:</strong> in the isolated VM, use a non-privileged test service or mock Docker UI first; explicitly scoped disposable container environment only after daemon risk review. Verify actual underlying container state independently for evaluation, but give the agent only its allowed observation path. Test log rotation, missing ranges, rapidly updated views and truthful coverage reports.</li>
+<li><strong>Background knowledge jobs:</strong> implement host-owned off/idle-only/anytime scheduler with synthetic approved inputs, foreground isolation, quotas, revocation, reliable restart and audit. Compare to no background work and manual indexing; demonstrate no unauthorized source access, cross-tenant exposure or false promotion.</li>
+<li><strong>Practice and training research:</strong> only after data-rights review, candidate isolation and held-out benchmark infrastructure. Evaluate opt-in adapter/router training separately; establish performance, privacy, poisoning, forgetting and rollback gates. Deployment requires explicit promotion policy and user/admin review.</li>
+<li><strong>Optional advanced experiments:</strong> evaluate B1–B11 individually and in combinations only after simpler baselines; publish workload, model, environment, full resource cost, security failures and negative results. Explore a purpose-trained Nexus neural architecture only with a separate dataset, budget, scientific design and evaluation plan—not as a consequence of renaming a model or wrapping an existing checkpoint.</li>
+</ol>
+<h3 id="acceptance-tests-before-any-real-release">Acceptance tests before any real release</h3>
+<ul>
+<li><strong>Control:</strong> desktop observe and input default off, grants are separately scoped, visible and revocable; no input after a confirmed revocation; unexpected prompts, changed target, disconnect and stale frames fail closed. Record an already accepted input as potentially irreversible, not “undone.”</li>
+<li><strong>Truthfulness:</strong> report selected log range, observable gaps and unreadable text; never fabricate complete coverage, successful service state, tool output or training success.</li>
+<li><strong>Learning:</strong> each category's off / idle-only / anytime behavior is exercised under active use, restarts and revocation. Disabling stops new work and blocks stale promotion; verify the actual worker state and explain retained data and unlearning limits. Test foreground latency, disk/VRAM limits and budget enforcement under contention.</li>
+<li><strong>Security and privacy:</strong> test untrusted screen/log instructions, credential and secret exposure, host identity changes, scope escapes, side effects, poisoning, cross-tenant access, source deletion and backup caveats. Any demonstrated unauthorized access or action blocks release.</li>
+<li><strong>Value:</strong> preregister strong same-model and existing-agent baselines, workloads, quality floors, acceptable cost, and measurement method. Report task success, independent verification, false assertions, time, compute, energy where measurable, human intervention, privacy failures and worst cases. No measurable gain, excessive risk or prohibitive overhead is a reason to simplify or stop.</li>
+</ul>
+<h2 id="7-research-references-and-caveats">7. Research references and caveats</h2>
+<ul>
+<li><a href="https://arxiv.org/abs/2005.11401" rel="noopener noreferrer" class="ext">RAG</a> and <a href="https://arxiv.org/abs/2302.04761" rel="noopener noreferrer" class="ext">Toolformer</a> are examples of existing retrieval and tool-use research; these ideas are not unique to Nexus.</li>
+<li><a href="https://github.com/in-toto/attestation" rel="noopener noreferrer" class="ext">in-toto attestations</a> offer related work on artifact provenance; authenticated metadata is not proof of correctness.</li>
+<li><a href="https://docs.docker.com/engine/security/protect-access/" rel="noopener noreferrer" class="ext">Docker daemon security</a> describes why access to the daemon must be treated as highly privileged.</li>
+<li><a href="https://github.com/SWE-bench/SWE-bench" rel="noopener noreferrer" class="ext">SWE-bench</a> is an example coding evaluation, not a complete desktop, privacy or safety benchmark.</li>
+<li>A genuine advance requires reproducible comparisons and independent validation. None of the examples above establishes human-level reasoning, subjective experience, reliable autonomous desktop control, a solved continual-learning problem, or a guarantee of safety.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/track2/nexus-brain-desktop-continuous-learning.md"><code>docs/track2/nexus-brain-desktop-continuous-learning.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/track2/desktop-studio-nextgen-capabilities-brainstorm.html"><span>Previous</span>NexusEngineLLM Desktop Application</a><a class="pager-next" href="../../reference/track2/nexus-native-model-research.html"><span>Next</span>The Nexus: native model capability and unified execution research</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-north-star-an-adaptive-system-not-a-claim-of-a-biological-brain">1. North star: an adaptive system, not a claim of a biological brain</a></li><li class="toc-l3"><a href="#functional-map">Functional map</a></li><li class="toc-l2"><a href="#2-optional-desktop-and-rdp-control">2. Optional desktop and RDP control</a></li><li class="toc-l3"><a href="#21-what-the-user-can-choose">2.1 What the user can choose</a></li><li class="toc-l3"><a href="#22-perceive-act-observe-and-verify">2.2 Perceive, act, observe and verify</a></li><li class="toc-l3"><a href="#23-example-start-docker-and-inspect-long-logs-through-the-desktop">2.3 Example: start Docker and inspect long logs through the desktop</a></li><li class="toc-l3"><a href="#24-security-and-failure-boundaries">2.4 Security and failure boundaries</a></li><li class="toc-l2"><a href="#3-background-learning-off-idle-only-or-active-as-well">3. Background learning: off, idle-only, or active as well</a></li><li class="toc-l3"><a href="#31-controls-and-scheduling-contract">3.1 Controls and scheduling contract</a></li><li class="toc-l3"><a href="#32-what-background-learning-might-actually-do">3.2 What background learning might actually do</a></li><li class="toc-l2"><a href="#4-more-brain-inspired-research-bets">4. More brain-inspired research bets</a></li><li class="toc-l3"><a href="#b1--an-explicit-expectationobservation-loop">B1 — An explicit expectation–observation loop</a></li><li class="toc-l3"><a href="#b2--prospective-memory-and-conditional-intentions">B2 — Prospective memory and conditional intentions</a></li><li class="toc-l3"><a href="#b3--a-counterfactual-sandbox-and-causal-hypotheses">B3 — A counterfactual sandbox and causal hypotheses</a></li><li class="toc-l3"><a href="#b4--a-self-model-of-capability-and-knowledge-boundaries">B4 — A self-model of capability and knowledge boundaries</a></li><li class="toc-l3"><a href="#b5--multi-timescale-memory-with-contradiction-and-forgetting">B5 — Multi-timescale memory with contradiction and forgetting</a></li><li class="toc-l3"><a href="#b6--adaptive-attention-with-a-coverage-ledger">B6 — Adaptive attention with a coverage ledger</a></li><li class="toc-l3"><a href="#b7--deliberate-practice-with-independent-feedback">B7 — Deliberate practice with independent feedback</a></li><li class="toc-l3"><a href="#b8--graceful-attention-switching-and-task-resumption">B8 — Graceful attention switching and task resumption</a></li><li class="toc-l3"><a href="#b9--a-bounded-shared-workspace-for-competing-hypotheses">B9 — A bounded shared workspace for competing hypotheses</a></li><li class="toc-l3"><a href="#b10--risk-sensitive-reflexes-outside-the-model">B10 — Risk-sensitive “reflexes” outside the model</a></li><li class="toc-l3"><a href="#b11--curiosity-with-a-contract-not-uncontrolled-autonomy">B11 — Curiosity with a contract, not uncontrolled autonomy</a></li><li class="toc-l2"><a href="#5-example-settings-illustrative-proposal-not-working-configuration">5. Example settings (illustrative proposal, not working configuration)</a></li><li class="toc-l2"><a href="#6-implementation-and-evaluation-roadmap">6. Implementation and evaluation roadmap</a></li><li class="toc-l3"><a href="#acceptance-tests-before-any-real-release">Acceptance tests before any real release</a></li><li class="toc-l2"><a href="#7-research-references-and-caveats">7. Research references and caveats</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

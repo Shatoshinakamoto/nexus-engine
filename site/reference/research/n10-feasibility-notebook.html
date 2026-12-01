@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>N10 / M10 Living Feasibility Notebook: Large-Model Interactive Inference on Modest Hardware · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="N10 / M10 Living Feasibility Notebook: Large-Model Interactive Inference on Modest Hardware">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<details class="side-group" open><summary>Research <span class="count">10</span></summary><ul><li><a href="../../reference/research/index.html">Research: overview</a></li><li><a href="../../reference/research/go-no-go-by-component-kind.html">Go or no-go, per component kind</a></li><li><a href="../../reference/research/n10-feasibility-notebook.html" aria-current="page">N10 / M10 Living Feasibility Notebook</a></li><li><a href="../../reference/research/selective-retrieval-plan.html">Research plan</a></li><li><a href="../../reference/research/lowbit-ffn-tiling-study.html">Study: cell tiling and sliced execution on feed-forward blocks …</a></li><li><a href="../../reference/research/lowbit-outside-engine-comparison.html">Study: comparison with an outside low-bit engine on the same model</a></li><li><a href="../../reference/research/lowbit-asr-study.html">Study: low-bit quantisation of a speech recogniser</a></li><li><a href="../../reference/research/lowbit-dit-study.html">Study: low-bit quantisation of diffusion transformer blocks</a></li><li><a href="../../reference/research/qat-ternary-study.html">Study: quantisation-aware training and distillation into the Ne…</a></li><li><a href="../../reference/research/ggml-ternary-bridge-study.html">Study: the lossless bridge between the GGML ternary types and t…</a></li></ul></details>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/research/index.html">Research</a><span class="sep">/</span><span>N10 / M10 Living Feasibility Notebook: Large-Model Interactive Inference on Modest Hardware</span></p>
+<article class="content prose">
+<h1 id="n10--m10-living-feasibility-notebook-large-model-interactive-inference-on-modest-hardware">N10 / M10 Living Feasibility Notebook: Large-Model Interactive Inference on Modest Hardware</h1>
+<ul>
+<li><strong>Milestone / Roadmap IDs</strong>: <code>N10</code> / <code>M10</code> (<a href="../roadmap/nxllm-roadmap.html"><code>NXLLM-ROADMAP.md</code></a> §6, <a href="../project/project-definition.html"><code>PROJECT.md</code></a> <code>M10</code>, <a href="../project/roadmap-status.html"><code>ROADMAP_STATUS.md</code></a> §Next Priorities #4)</li>
+<li><strong>Current Cycle Date</strong>: <code>2026-11-25</code> (Baseline Cycle 1)</li>
+<li><strong>Next Scheduled Review</strong>: Next major runtime / <code>.nxm</code> v2.1 milestone or earlier upon any trigger listed in §7</li>
+</ul>
+<hr>
+<h2 id="1-purpose--epistemic-rules">1. Purpose &amp; Epistemic Rules</h2>
+<p>This living notebook operationalizes the <strong>N10 / M10 north-star research loop</strong>: revisiting how high-quality, large-parameter models can approach interactive usability on consumer and workstation hardware without ever conflating theoretical roofline bounds with measured product benchmarks, and without mistaking <em>&quot;not feasible on this profile with today's methods&quot;</em> for <em>&quot;never possible.&quot;</em></p>
+<p>Every entry in this notebook obeys four rules:</p>
+<ol>
+<li><strong>Separate analytic bounds from measured runs</strong>: Analytic numbers from <code>evaluate_device_tune</code> (<code>analytic_optimistic_tps_bound</code>) are labeled <strong>Analytic Bound</strong>, never <strong>Measured Throughput</strong>.</li>
+<li><strong>State exact metric definitions</strong>: Never cite <code>&quot;tok/s&quot;</code> without specifying single-stream decode vs. batched aggregate throughput, context length, active parameter count, quantization format, and quality delta budget.</li>
+<li><strong>Preserve negative results</strong>: Failed shortcuts and disproved hypotheses stay dated in §6 so future cycles do not re-spend engineering effort on already-falsified ideas.</li>
+<li><strong>Attach falsification criteria</strong>: Every candidate research avenue in §7 specifies an explicit pass/fail measurement gate.</li>
+</ol>
+<hr>
+<h2 id="2-precision-taxonomy-what-usable-interactive-inference-means">2. Precision Taxonomy: What &quot;Usable Interactive Inference&quot; Means</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Dimension</th>
+<th>Metric</th>
+<th>Why Ambiguity Misleads</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Single-User Decode Speed</strong></td>
+<td>Output <code>tok/s</code> at <code>batch = 1</code> after prefill</td>
+<td>Aggregate <code>batch = 64</code> throughput cannot make a single interactive coding/chat stream faster.</td>
+</tr>
+<tr>
+<td><strong>Time to First Token (<code>TTFT</code>)</strong></td>
+<td>Milliseconds from request receipt to first token at stated prompt length (<code>4K</code>, <code>32K</code>, <code>128K</code>)</td>
+<td>Prefix reuse (<code>ContextPacker</code> <code>prefix_hash</code>) and Airlock (<code>&gt; 85%</code> tool dump reduction) cut <code>TTFT</code> dramatically without changing raw per-token weight bandwidth.</td>
+</tr>
+<tr>
+<td><strong>Total vs. Active Parameters</strong></td>
+<td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mtext>total</mtext></msub></mrow><annotation encoding="application/x-tex">P_{\text{total}}</annotation></semantics></math></span> vs. <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mtext>active</mtext></msub></mrow><annotation encoding="application/x-tex">P_{\text{active}}</annotation></semantics></math></span> per token (for example <code>30B-A3B</code> or <code>600B-A37B</code>)</td>
+<td>Single-token memory-bandwidth demand scales with <strong>bytes read per token</strong> (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≈</mo><msub><mi>P</mi><mtext>active</mtext></msub><mo>⋅</mo><msub><mi>b</mi><mtext>eff</mtext></msub><mi mathvariant="normal">/</mi><mn>8</mn></mrow><annotation encoding="application/x-tex">\approx P_{\text{active}} \cdot b_{\text{eff}} / 8</annotation></semantics></math></span> when non-active experts are not touched), whereas total residency scales with <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mtext>total</mtext></msub></mrow><annotation encoding="application/x-tex">P_{\text{total}}</annotation></semantics></math></span> unless cold experts stream from fast storage.</td>
+</tr>
+<tr>
+<td><strong>Quality Preservation Budget</strong></td>
+<td>Perplexity delta (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mtext>PPL</mtext></mrow><annotation encoding="application/x-tex">\Delta \text{PPL}</annotation></semantics></math></span>), layer cosine similarity, and task pass-rate delta vs. source checkpoint</td>
+<td>Compressing a checkpoint to 1.58-bit or pruning layers without measuring quality against the actual source checkpoint hides silent capability collapse.</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="3-dated-roofline-baseline-2026-11-25">3. Dated Roofline Baseline (<code>2026-11-25</code>)</h2>
+<p>For <code>batch = 1</code> autoregressive decoding where every active weight byte is read once per generated token and cache reuse across consecutive tokens is negligible, the optimistic memory-bandwidth roofline bound is:</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mtext>TPS</mtext><mtext>roofline</mtext></msub><mo>≤</mo><mfrac><msub><mi>B</mi><mtext>mem</mtext></msub><mrow><msub><mi>W</mi><mtext>active_bytes</mtext></msub><mo>+</mo><msub><mtext>KV</mtext><mtext>bytes_per_step</mtext></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">\text{TPS}_{\text{roofline}} \le \frac{B_{\text{mem}}}{W_{\text{active\_bytes}} + \text{KV}_{\text{bytes\_per\_step}}}</annotation></semantics></math></span></div>
+<h3 id="31-representative-hardware-bandwidth-profiles">3.1 Representative Hardware Bandwidth Profiles</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Profile Tier</th>
+<th>Representative Memory / Storage Hierarchy</th>
+<th>Effective Sequential Read Bandwidth (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>B</mi><mtext>mem</mtext></msub></mrow><annotation encoding="application/x-tex">B_{\text{mem}}</annotation></semantics></math></span>)</th>
+<th>Hard Residency Ceiling</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Modest Consumer Laptop (DDR4/DDR5 CPU)</strong></td>
+<td><code>16–32 GB</code> dual-channel DDR4/DDR5 + PCIe Gen4 NVMe</td>
+<td><code>35–75 GB/s</code> RAM · <code>3.5–6.5 GB/s</code> NVMe</td>
+<td><code>~12–24 GB</code> usable RAM</td>
+</tr>
+<tr>
+<td><strong>Prosumer Desktop + Single 24 GB GPU</strong></td>
+<td><code>64 GB</code> DDR5 (<code>~80 GB/s</code>) + PCIe 4.0 x16 (<code>~24 GB/s</code> sustained) + <code>24 GB</code> GDDR6X (<code>~936 GB/s</code>)</td>
+<td><code>~936 GB/s</code> in-VRAM · <code>~24 GB/s</code> PCIe spill · <code>~80 GB/s</code> host CPU</td>
+<td><code>~20–22 GB</code> usable VRAM</td>
+</tr>
+<tr>
+<td><strong>High-Bandwidth Unified Memory Workstation</strong></td>
+<td><code>128–192 GB</code> unified LPDDR5X / M-series Ultra</td>
+<td><code>400–800 GB/s</code> unified memory</td>
+<td><code>~96–160 GB</code> usable unified RAM</td>
+</tr>
+<tr>
+<td><strong>Multi-Node LAN / Thunderbolt P2P Swarm</strong></td>
+<td><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span> consumer nodes (<code>1–10 GbE</code> LAN <code>0.11–1.1 GB/s</code>, or TB4/USB4 <code>~2.5–3.5 GB/s</code>)</td>
+<td>Local VRAM/RAM per shard, bounded by per-layer activation RTT (<code>0.2–2 ms</code>/hop)</td>
+<td>Sum of per-node disjoint shard budgets</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="32-analytic-upper-bounds-vs-100-toks-target-batch--1-4k-context">3.2 Analytic Upper Bounds vs. <code>100 tok/s</code> Target (<code>batch = 1</code>, <code>4K</code> context)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Model Class</th>
+<th>Active Weight Bytes / Token</th>
+<th>Consumer DDR5 (<code>75 GB/s</code>) Analytic Bound</th>
+<th>Single <code>24 GB</code> GPU (<code>936 GB/s</code>) Analytic Bound</th>
+<th>Unified <code>192 GB</code> (<code>800 GB/s</code>) Analytic Bound</th>
+<th><code>2026-11-25</code> Feasibility Verdict (<code>100 tok/s</code> target)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Dense <code>3B</code> (<code>Q4_0</code> / <code>1.58-bit</code>)</strong></td>
+<td><code>~1.7 GB</code> (<code>Q4_0</code>) · <code>~0.65 GB</code> (<code>1.58-bit</code>)</td>
+<td><code>44–115 tok/s</code></td>
+<td><code>&gt; 400 tok/s</code> (fits VRAM)</td>
+<td><code>&gt; 400 tok/s</code></td>
+<td><strong>Feasible now</strong> on GPU/Unified; achievable on fast CPU only with SIMD/speculative decoding and low-bit weights.</td>
+</tr>
+<tr>
+<td><strong>Dense <code>8B</code> (<code>Q4_0</code> / <code>1.58-bit</code>)</strong></td>
+<td><code>~4.5 GB</code> (<code>Q4_0</code>) · <code>~1.7 GB</code> (<code>1.58-bit</code>)</td>
+<td><code>16–44 tok/s</code></td>
+<td><code>~200 tok/s</code> (fits <code>24 GB</code> VRAM)</td>
+<td><code>~175–450 tok/s</code></td>
+<td><strong>Feasible now</strong> on <code>24 GB</code> GPU or high-BW unified memory; <strong>bandwidth-limited (<code>&lt; 50 tok/s</code>)</strong> on dual-channel DDR5 CPU alone without multi-token speculation.</td>
+</tr>
+<tr>
+<td><strong>Sparse MoE <code>30B-A3B</code> (<code>Q4_0</code>)</strong></td>
+<td><code>~17 GB</code> total · <code>~1.8 GB</code> active/step</td>
+<td><code>~41 tok/s</code> (fits <code>32 GB</code> RAM)</td>
+<td>Fits <code>24 GB</code> VRAM tightly (<code>~350+ tok/s</code> if all experts resident)</td>
+<td><code>&gt; 350 tok/s</code></td>
+<td><strong>Feasible now</strong> on <code>24 GB</code> VRAM / Unified; <code>30–50 tok/s</code> CPU ceiling unless paired with <code>2–3x</code> speculative acceptance.</td>
+</tr>
+<tr>
+<td><strong>Sparse MoE <code>600B-A37B</code> (<code>Q4_0</code> / <code>1.58-bit</code>)</strong></td>
+<td><code>~330 GB</code> (<code>Q4_0</code>) / <code>~125 GB</code> (<code>1.58-bit</code>) total · <code>~21 GB</code> (<code>Q4_0</code>) / <code>~8 GB</code> (<code>1.58-bit</code>) active/step</td>
+<td><strong>Does not fit RAM</strong>; NVMe spill (<code>6 GB/s</code>) caps at <strong><code>0.3–0.75 tok/s</code></strong></td>
+<td><strong>Does not fit <code>24 GB</code> VRAM</strong></td>
+<td><code>1.58-bit</code> fits <code>192 GB</code> unified (<code>~80–95 tok/s</code> analytic ceiling before kernel overhead)</td>
+<td><strong>Not feasible on modest single consumer RAM/GPU (<code>NOT_FEASIBLE_ON_THIS_PROFILE</code>)</strong>. Requires either ultra-high-BW <code>&gt;= 192 GB</code> unified memory + distilled <code>1.58-bit</code> weights + speculative decoding, or multi-node high-VRAM pipeline/expert parallelism.</td>
+</tr>
+<tr>
+<td><strong>Dense <code>600B</code> (<code>Q4_0</code> / <code>1.58-bit</code>)</strong></td>
+<td><code>~330 GB</code> (<code>Q4_0</code>) · <code>~119 GB</code> (<code>1.58-bit</code>) active <strong>every</strong> step</td>
+<td><code>&lt; 0.05 tok/s</code> (NVMe-bound)</td>
+<td>Impossible on single <code>24 GB</code> GPU (<code>11.9 TB/s</code> needed at <code>1.58-bit</code> for <code>100 tok/s</code>)</td>
+<td><code>~6.7 tok/s</code> even at <code>800 GB/s</code> <code>1.58-bit</code></td>
+<td><strong>Hard physical bandwidth wall on single workstation</strong>: <code>100 tok/s</code> dense <code>600B</code> demands <code>&gt;= 12 TB/s</code> aggregate HBM/VRAM bandwidth (multi-accelerator server cluster).</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="4-what-is-feasible-and-verified-in-nexus-engine-today-2026-11-25">4. What Is Feasible and Verified in <code>nexus-engine</code> Today (<code>2026-11-25</code>)</h2>
+<ol>
+<li><strong>Middleware Prompt &amp; Context Compression (<code>Track 1</code>, Shipped &amp; Verified)</strong>:
+<ul>
+<li><code>nexus-store</code> Hybrid Tool Router (<code>&gt;= 90%</code> schema reduction), <code>nexus-airlock</code> (<code>&gt; 85%</code> raw tool payload reduction + <code>NX-P5</code> verbatim compiler/test diagnostic extraction), <code>nexus-packer</code> (<code>prefix_hash</code> KV-cache prefix stabilization + <code>NX-P4</code> stage-filtered P2P-AI ToolCards <code>&lt;= 1.2x</code> single-copy budget).</li>
+<li><strong>Impact on perceived speed</strong>: Reduces prefill token count by <code>5x–20x</code> on tool-heavy agentic turns without altering model weights.</li>
+</ul>
+</li>
+<li><strong>Zero-Copy <code>.nexus</code> v1 &amp; Streaming <code>.nxm</code> v2 Container Loading (<code>Track 2</code>, Fixture-Verified)</strong>:
+<ul>
+<li><code>UniversalContainer::open</code> (<code>UNX-FMT-02</code> / <code>UNX-CON-13</code>) memory-maps <code>.nexus</code> v1 and <code>.nxm</code> v2 files with a <code>16 MiB</code> metadata ceiling (<code>UNX-GAP-04</code>) and <code>256 KiB</code> constant streaming compilation memory.</li>
+<li>Genuine forward-pass execution verified on synthetic fixtures across all four architectures: Dense GQA+RoPE+SwiGLU, Sparse Top-<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> MoE (skipping inactive experts), Mamba/SSM (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(1)</annotation></semantics></math></span> recurrent state across sequence lengths), and Hybrid Attention+SSM.</li>
+</ul>
+</li>
+<li><strong>Honest Analytic Device Preflight (<code>evaluate_device_tune</code>, Shipped)</strong>:
+<ul>
+<li><code>/v1/nexus/tune-for-device</code> computes <code>analytic_optimistic_tps_bound</code>, separates theoretical bounds from measured runs, and returns <code>NOT_FEASIBLE_ON_THIS_PROFILE</code> with explicit RAM/VRAM/storage bottleneck explanations for impossible targets such as <code>600B @ 100 tok/s</code> on consumer hosts.</li>
+</ul>
+</li>
+</ol>
+<hr>
+<h2 id="5-what-remains-a-hard-limit-today-2026-11-25">5. What Remains a Hard Limit Today (<code>2026-11-25</code>)</h2>
+<ol>
+<li><strong>Memory-Bandwidth Lower Bound on Active Weights</strong>: No runtime schedule, mmap trick, or container layout can read <code>8–330 GB</code> of unique active parameters per token across a <code>6 GB/s</code> NVMe drive or <code>75 GB/s</code> DDR5 bus at <code>100 tok/s</code>. Either <strong>bytes read per output token</strong> must drop (via true conditional sparsity <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mtext>active</mtext></msub><mo>≪</mo><msub><mi>P</mi><mtext>total</mtext></msub></mrow><annotation encoding="application/x-tex">P_{\text{active}} \ll P_{\text{total}}</annotation></semantics></math></span>, ultra-low-bit quantization, or multi-token speculative acceptance <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>&gt;</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\alpha &gt; 1</annotation></semantics></math></span>) or <strong>aggregate memory bandwidth</strong> must scale across multiple high-bandwidth devices.</li>
+<li><strong>Structural Sparsity &amp; SSM Conversion Require Distillation/Training</strong>: Rewriting a dense Transformer checkpoint into an MoE or Mamba/SSM file without distillation destroys model quality (<code>NXLLM-ROADMAP.md</code> §6 <code>N5</code>).</li>
+<li><strong>PCIe / Network Interconnect Latency</strong>: Summing VRAM across mixed consumer GPUs over PCIe or across <code>1 GbE</code> LAN peers does not create unified HBM; per-layer synchronization latency (<code>0.2–2 ms</code> on LAN) caps pipeline-parallel single-stream <code>tok/s</code> unless activation transfers are amortized across speculative draft trees or coarse layer blocks.</li>
+</ol>
+<hr>
+<h2 id="6-dated-log-of-negative-results--rejected-shortcuts">6. Dated Log of Negative Results &amp; Rejected Shortcuts</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Hypothesis / Shortcut Tested</th>
+<th>Outcome &amp; Why It Failed</th>
+<th>Retained Lesson</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>2026-11-20</code></td>
+<td><strong>Host-to-GPU per-call WGPU buffer allocation for Q8/ternary matvec</strong></td>
+<td><strong>Falsified / Bottlenecked</strong>: Allocating and copying weight staging buffers per matvec made single-tensor GPU dispatch slower than AVX2 CPU SIMD and hit <code>maxStorageBufferBindingSize</code> on large tensors (<code>20261120-gpu-timing-source-addendum.md</code>).</td>
+<td>GPU execution requires persistent pre-uploaded device buffers (<code>PreparedGpuQ8</code>), fused dequant-matvec kernels, and full-layer residency rather than isolated host-roundtrip matvecs.</td>
+</tr>
+<tr>
+<td><code>2026-11-20</code></td>
+<td><strong>Post-training Absmean <code>1.58-bit</code> ternary quantization applied blindly to already-<code>Q4_K_M</code> GGUF weights without calibration</strong></td>
+<td><strong>Degraded quality on small checkpoints</strong>: Compounding <code>Q4_K</code> quantization noise with uncalibrated ternary rounding degraded coherence on sensitive projections (<code>embed_tokens</code>, <code>lm_head</code>, norms).</td>
+<td>Keep embeddings/norms/head in <code>F16</code>/<code>Q8_0</code> (<code>HybridTiered</code>) and require quantization-aware training (QAT) or activation-calibrated distillation before claiming ternary parity on real checkpoints.</td>
+</tr>
+<tr>
+<td><code>2026-11-24</code></td>
+<td><strong>Treating <code>GpuCompute</code> tier-plan labels as proof of GPU forward execution</strong></td>
+<td><strong>Rejected as misleading</strong>: Planning assignments without end-to-end device kernels overstated readiness (<code>nexus-runtime.md</code> §1).</td>
+<td>Runtime responses and benchmarks must report the <strong>actual</strong> executed backend (<code>cpu_simd</code> vs. <code>hybrid_q8_gpu</code> matvec counts), never planned tier labels.</td>
+</tr>
+<tr>
+<td><code>2026-11-25</code></td>
+<td><strong>Trusting model prose <code>&quot;All tests passed&quot;</code> claims in multi-OS P2P-AI flows</strong></td>
+<td><strong>Rejected (<code>CWE-345</code>)</strong>: Models frequently summarize intent as outcome when one OS copy (<code>windows</code>) was skipped or failed.</td>
+<td>Enforced <code>evaluate_task_contract</code> (<code>NX-P7</code>): any <code>&quot;done&quot;</code> claim without latest SHA-256 gateway receipts for every <code>targets.required</code> copy is reported <code>&quot;unproven&quot;</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="7-falsifiable-experiments--review-triggers-for-cycle-2">7. Falsifiable Experiments &amp; Review Triggers for Cycle 2</h2>
+<h3 id="71-concrete-falsifiable-experiments">7.1 Concrete Falsifiable Experiments</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Experiment</th>
+<th>Hypothesis</th>
+<th>Falsification / Pass Gate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>EXP-N10-01</code></td>
+<td><strong>Self-Speculative / Draft-Model Tree Verification on Sparse MoE (<code>30B-A3B</code>)</strong></td>
+<td>Verifying <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi><mo>=</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">K = 5</annotation></semantics></math></span> draft tokens in one batched MoE target pass amortizes active expert weight reads by <code>2.2x–3.0x</code> on DDR5 CPU / <code>24 GB</code> GPU at temperature <code>0</code>.</td>
+<td><strong>Pass</strong>: Exact greedy token parity (<code>0</code> token divergence) against non-speculative decoding AND measured median <code>tok/s</code> speedup <code>&gt;= 1.8x</code> across 50 prompts (<code>p50</code>/<code>p95</code> recorded via <code>benchmark-native.py</code>). <strong>Falsified</strong> if acceptance rate <code>&lt; 0.45</code> or verification memory bandwidth negates wall-clock gain.</td>
+</tr>
+<tr>
+<td><code>EXP-N10-02</code></td>
+<td><strong>Hot-Expert RAM Pinning + Cold-Expert NVMe Prefetch on MoE Checkpoints</strong></td>
+<td>Power-law expert activation skew allows pinning the top <code>25–35%</code> most-visited experts in RAM/VRAM while prefetching lookahead-routed experts (<code>nexus-ir</code> Lookahead Router) asynchronously.</td>
+<td><strong>Pass</strong>: <code>&gt;= 80%</code> cache hit rate on real coding prompts with <code>&lt; 15%</code> p95 token-latency tail vs. full-RAM residency. <strong>Falsified</strong> if expert routing entropy causes frequent synchronous NVMe stalls (<code>p95</code> token latency <code>&gt; 3x</code> <code>p50</code>).</td>
+</tr>
+<tr>
+<td><code>EXP-N10-03</code></td>
+<td><strong>Calibrated Mixed-Precision <code>.nxm</code> v2 (<code>Q8_0</code> Attention/Head + <code>Q4_0</code>/Ternary FFN) Fidelity Gate</strong></td>
+<td>Preserving <code>Q8_0</code>/<code>F16</code> on <code>attn_qkv</code>, <code>attn_out</code>, norms, and <code>lm_head</code> while compressing FFN <code>gate/up/down</code> bounds perplexity delta on a real <code>3B–8B</code> checkpoint.</td>
+<td><strong>Pass</strong>: <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mtext>PPL</mtext><mo>≤</mo><mo>+</mo><mn>0.35</mn></mrow><annotation encoding="application/x-tex">\Delta \text{PPL} \le +0.35</annotation></semantics></math></span> vs. source GGUF on held-out WikiText/code corpus with committed <code>HistoryTest/</code> bundle. <strong>Falsified</strong> if <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mtext>PPL</mtext><mo>&gt;</mo><mo>+</mo><mn>0.35</mn></mrow><annotation encoding="application/x-tex">\Delta \text{PPL} &gt; +0.35</annotation></semantics></math></span> without QAT/distillation.</td>
+</tr>
+<tr>
+<td><code>EXP-N10-04</code></td>
+<td><strong>Full-Layer Resident WGPU <code>Q4_0</code> / <code>Q8_0</code> Decode Pipeline vs. CPU AVX2</strong></td>
+<td>Eliminating per-op host readbacks by keeping hidden-state activations on GPU across all transformer layers beats AVX2 CPU decode by <code>&gt;= 3x</code> on a real discrete GPU.</td>
+<td><strong>Pass</strong>: Max logit absolute error <code>&lt; 1e-2</code> vs. CPU reference AND <code>&gt;= 3.0x</code> median decode <code>tok/s</code> on hardware. <strong>Falsified</strong> if shader dispatch/synchronization overhead keeps speedup <code>&lt; 1.2x</code>.</td>
+</tr>
+<tr>
+<td><code>EXP-N10-05</code></td>
+<td><strong>Coarse Stage-Sharded LAN Pipeline with Speculative Multi-Token Amortization (<code>P2PG</code> / Swarm)</strong></td>
+<td>Sending <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi></mrow><annotation encoding="application/x-tex">K</annotation></semantics></math></span>-token speculative draft batches across 2–4 LAN nodes once per contiguous layer block (<code>[0..L/2)</code>, <code>[L/2..L)</code>) hides <code>0.5 ms</code> LAN RTT.</td>
+<td><strong>Pass</strong>: <code>2</code>-node LAN split runs a model exceeding single-node VRAM at <code>&gt;= 60%</code> of ideal per-device bandwidth limit. <strong>Falsified</strong> if per-step network RTT dominates (<code>&lt; 20%</code> of per-device roofline).</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="72-mandatory-early-review-triggers">7.2 Mandatory Early-Review Triggers</h3>
+<p>Re-open and update this notebook ahead of schedule whenever any of the following occurs:</p>
+<ol>
+<li>A real-checkpoint native GPU forward pass lands in <code>crates/nexus-runtime</code> (<code>N3</code> / <code>N9</code>).</li>
+<li>A new native <code>1.58-bit</code> / <code>2-bit</code> pretrained open-weight model family (<code>&gt;= 7B</code> or MoE) releases public weights where ternary is native rather than post-training quantized.</li>
+<li>Consumer CXL / LPDDR6 / CAMM2 / next-gen unified-memory workstations cross <code>&gt;= 250 GB/s</code> mainstream desktop RAM bandwidth or <code>&gt;= 64 GB</code> consumer discrete GPU VRAM.</li>
+<li><code>HistoryTest/</code> records the first multi-round <code>benchmark-native.py</code> / <code>benchmark-http.py</code> hardware comparison bundle on the project owner's workstation.</li>
+</ol>
+<hr>
+<h2 id="8-cycle-2-implementation-progress-2026-11-26">8. Cycle 2 Implementation Progress (<code>2026-11-26</code>)</h2>
+<ol>
+<li><strong><code>EXP-N10-01</code> Speculative Draft-Verify Token Verifier (<code>crates/nexus-runtime/src/speculative.rs</code>)</strong>:
+<ul>
+<li>Implemented exact greedy (<code>temperature == 0.0</code> argmax token parity) and stochastic rejection sampling (<code>min(1, p_target(t) / p_draft(t))</code> with normalized residual recovery <code>(p_target - p_draft)_+</code>, Leviathan et al. 2023 / Chen et al. 2023) plus <code>estimate_speculative_speedup(draft_k, mean_acceptance_rate, draft_to_target_cost_ratio)</code>.</li>
+<li><strong>Honest verification boundary</strong>: Mathematical distribution soundness, zero greedy token divergence, and NaN/Inf fail-closed checks are implemented in source (<code>speculative.rs</code>), while wall-clock <code>tok/s</code> speedup on real <code>30B-A3B</code> MoE checkpoints remains pending multi-round hardware runs via <code>scripts/benchmark-native.py</code>.</li>
+</ul>
+</li>
+<li><strong><code>EXP-N10-03</code> Native Dual-Payload <code>.nxm</code> v2 Fidelity Reports (<code>crates/nexus-ollama/src/compile_nxm_v2.rs</code>, <code>UNX-CON-13</code>)</strong>:
+<ul>
+<li>Compiled <code>.nxm</code> v2 containers now record per-tensor cosine similarity and MSE in <code>SEG 0</code> (<code>nxm_compile_fidelity</code>) alongside packed <code>U8</code> native quantized slots (<code>Ternary2Bit</code>, <code>Q8_0</code>, <code>Q4_0</code>) and F16 companions, enabling reproducible fidelity comparison before and after calibration on real checkpoints.</li>
+</ul>
+</li>
+</ol>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/research/n10-feasibility-notebook.md"><code>docs/research/n10-feasibility-notebook.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/research/go-no-go-by-component-kind.html"><span>Previous</span>Go or no-go, per component kind</a><a class="pager-next" href="../../reference/research/selective-retrieval-plan.html"><span>Next</span>Research plan</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-purpose--epistemic-rules">1. Purpose &amp; Epistemic Rules</a></li><li class="toc-l2"><a href="#2-precision-taxonomy-what-usable-interactive-inference-means">2. Precision Taxonomy: What "Usable Interactive Inference" Means</a></li><li class="toc-l2"><a href="#3-dated-roofline-baseline-2026-11-25">3. Dated Roofline Baseline (2026-11-25)</a></li><li class="toc-l3"><a href="#31-representative-hardware-bandwidth-profiles">3.1 Representative Hardware Bandwidth Profiles</a></li><li class="toc-l3"><a href="#32-analytic-upper-bounds-vs-100-toks-target-batch--1-4k-context">3.2 Analytic Upper Bounds vs. 100 tok/s Target (batch = 1, 4K context)</a></li><li class="toc-l2"><a href="#4-what-is-feasible-and-verified-in-nexus-engine-today-2026-11-25">4. What Is Feasible and Verified in nexus-engine Today (2026-11-25)</a></li><li class="toc-l2"><a href="#5-what-remains-a-hard-limit-today-2026-11-25">5. What Remains a Hard Limit Today (2026-11-25)</a></li><li class="toc-l2"><a href="#6-dated-log-of-negative-results--rejected-shortcuts">6. Dated Log of Negative Results &amp; Rejected Shortcuts</a></li><li class="toc-l2"><a href="#7-falsifiable-experiments--review-triggers-for-cycle-2">7. Falsifiable Experiments &amp; Review Triggers for Cycle 2</a></li><li class="toc-l3"><a href="#71-concrete-falsifiable-experiments">7.1 Concrete Falsifiable Experiments</a></li><li class="toc-l3"><a href="#72-mandatory-early-review-triggers">7.2 Mandatory Early-Review Triggers</a></li><li class="toc-l2"><a href="#8-cycle-2-implementation-progress-2026-11-26">8. Cycle 2 Implementation Progress (2026-11-26)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXUS Engine · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="NEXUS Engine">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<details class="side-group" open><summary>Project <span class="count">17</span></summary><ul><li><a href="../../reference/project/index.html">Project: overview</a></li><li><a href="../../reference/project/changelog.html">Changelog</a></li><li><a href="../../reference/project/code-of-conduct.html">Code of conduct</a></li><li><a href="../../reference/project/contributing.html">Contributing</a></li><li><a href="../../reference/project/coverage.html">Coverage matrix</a></li><li><a href="../../reference/project/credits.html">Credits</a></li><li><a href="../../reference/project/documentation-index.html">Documentation index</a></li><li><a href="../../reference/project/test-infrastructure.html">End-to-end test infrastructure</a></li><li><a href="../../reference/project/mcp-gateway.html">MCP gateway</a></li><li><a href="../../reference/project/project-definition.html">Project definition and contracts</a></li><li><a href="../../reference/project/release-checklist.html">Release checklist</a></li><li><a href="../../reference/project/release-validation.html">Release validation</a></li><li><a href="../../reference/project/readme.html" aria-current="page">Repository readme</a></li><li><a href="../../reference/project/roadmap-status.html">Roadmap status</a></li><li><a href="../../reference/project/security-policy.html">Security policy</a></li><li><a href="../../reference/project/test-history-archive.html">Test history archive rules</a></li><li><a href="../../reference/project/third-party.html">Third-party code</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/project/index.html">Project</a><span class="sep">/</span><span>NEXUS Engine</span></p>
+<article class="content prose">
+<h1 id="nexus-engine">NEXUS Engine</h1>
+<p><strong>Efficient local AI agents — less context bloat, smarter tool use, and a path to
+ternary-sparse model execution.</strong></p>
+<p>NEXUS Engine is a dual-track system for tool-using LLMs:</p>
+<ul>
+<li><strong>Track 1 — NEXUS-CT Middleware.</strong> A Rust proxy that sits in front of Ollama.
+It compiles MCP tool schemas into compact &quot;ToolCards&quot;, intercepts oversized
+tool output with a Data Airlock, keeps working memory under ~500 words, and
+maintains an evidence-backed task graph. Measured: <strong>90–99% fewer prompt
+tokens</strong> from tool schemas and data dumps with full capability retained.</li>
+<li><strong>Track 2 — Weight Compiler &amp; Ternary Runtime.</strong> A research toolchain that
+distils GGUF/SafeTensors checkpoints into a 2-bit-packed, 1.58-bit ternary
+intermediate representation (<code>.nexus-ir</code>) and executes it with zero-skipping
+CPU SIMD or WGPU kernels.</li>
+</ul>
+<p>Local-first by design: no telemetry, loopback-only defaults, SQLite state.</p>
+<p><strong>Status:</strong> <code>v0.1.0</code> pre-release candidate (<code>v2.9.0</code> Desktop &amp; Runtime milestone) — <strong>M1–M7 DONE</strong> (<code>231</code> Cargo workspace tests + <code>4</code> WGPU hardware ignored, <code>234/234</code> E2E across Tiers 1–4, <code>97/97</code> Tier 5 adversarial checks, <code>11/11</code> live Rust↔Gateway integration, <code>145</code> Node workspace tests, <code>84</code> Electron tests, <code>16,860/16,860</code> Fourth Mode capabilities); <strong>M8 core UI (<code>Simple</code>/<code>Advanced</code> modes + Drag-and-Drop layout customizer, Unified <code>.nxm</code>/<code>.nexus</code> Collection &amp; Format Verifier, Autonomous 1B-Token Resource Governor w/ Policy Pools, Multi-User P2P Audit Sweep Connector), Multi-Runtime MCP Registry (<code>20</code> toolkits) &amp; Custom Quorums (<code>8</code> presets) + headless tests DONE</strong> (native Tauri WebKitGTK packaging, Docker daemon smoke, <code>cargo-audit</code>, community quorum signing/reputation, and <code>N9/M9</code> hardware benchmarks remain environment-gated/future steps).</p>
+<hr>
+<h2 id="quick-start">Quick start</h2>
+<h3 id="option-a--container-fastest">Option A — container (fastest)</h3>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">git <span class="hljs-built_in">clone</span> https://github.com/Shatoshinakamoto/nexus-engine.git
+<span class="hljs-built_in">cd</span> nexus-engine
+
+./scripts/gen-container-token.sh   <span class="hljs-comment"># once: creates secrets/nexus_p2p_token (required by p2p-ai container guard)</span>
+docker compose up --build          <span class="hljs-comment"># mock upstream, no model needed</span>
+curl -s localhost:11435/health</code></pre></div>
+<p>With a real local model:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">./scripts/gen-container-token.sh
+NEXUS_MOCK_OLLAMA=0 docker compose --profile ollama up --build -d
+docker compose <span class="hljs-built_in">exec</span> ollama ollama pull llama3.2</code></pre></div>
+<h3 id="option-b--native">Option B — native</h3>
+<p>Prerequisites: <strong>Rust 1.89+</strong>, <strong>Node.js 22.5+</strong> (native <code>node:sqlite</code>),
+<strong>Python 3.10+</strong> (tests and Track 2).</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">git <span class="hljs-built_in">clone</span> https://github.com/Shatoshinakamoto/nexus-engine.git
+<span class="hljs-built_in">cd</span> nexus-engine
+
+bash scripts/setup-dev.sh          <span class="hljs-comment"># npm workspaces, TS build, .venv, validation</span>
+cargo build --release --workspace
+
+<span class="hljs-comment"># Mock mode — no Ollama, no GPU</span>
+make mock-proxy
+
+<span class="hljs-comment"># Real Ollama at 127.0.0.1:11434</span>
+make proxy
+
+<span class="hljs-comment"># Fourth Mode native runtime (:11436)</span>
+./target/release/nexus-runtime serve --models-dir ./models --host 127.0.0.1 --port 11436
+
+<span class="hljs-comment"># NEXUS Desktop, the default desktop app (claude-ui interface + claude-rust Tauri 2 app)</span>
+npm --prefix claude-ui ci --ignore-scripts
+make desktop                       <span class="hljs-comment"># builds claude-ui, then runs the app from claude-rust</span>
+make desktop-test                  <span class="hljs-comment"># claude-ui and claude-rust script tests (same as npm run desktop:test)</span></code></pre></div>
+<p>The proxy listens on <code>http://127.0.0.1:11435</code> (25 routes) and the native <code>.nexus</code>/<code>.nxm</code>
+runtime on <code>http://127.0.0.1:11436</code> (Fourth Mode + Configurable Domain Safeguards).
+NEXUS Desktop runs as a desktop window, as the current user, and binds its services to <code>127.0.0.1</code> only.
+Build, test and start options are in <a href="../commands/claude-rust.html">docs/commands/claude-rust.md</a>, and the
+design and security model are in <a href="../features/claude-desktop.html">docs/features/claude-desktop.md</a>.</p>
+<p>The old NexusEngineLLM Studio web server (<code>:11438</code>) is deprecated. It now lives in <code>deprecated/nexus-desktop/</code>
+and still starts with
+<code>node deprecated/nexus-desktop/dist/index.js --host 127.0.0.1 --port 11438 --models-dir ./models</code>
+after <code>npm run build</code>. See <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/deprecated/README.md" rel="noopener noreferrer" class="src-link">deprecated/README.md</a>.</p>
+<p>Proxy routes include:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Path</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/chat</code></td>
+<td>Ollama chat (streaming NDJSON + Vision/Audio/PDF Airlock)</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/v1/chat/completions</code></td>
+<td>OpenAI-compatible chat (SSE + genuine upstream forwarding)</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/api/embed</code></td>
+<td>Embeddings</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/api/tags</code></td>
+<td>Model list passthrough</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/health</code></td>
+<td>Liveness + configuration</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/nexus/airlock/ingest</code></td>
+<td>Archive a tool payload</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/nexus/tools/execute</code></td>
+<td>Run a registered MCP tool through the configured Gateway, or virtual tools</td>
+</tr>
+<tr>
+<td><code>POST</code></td>
+<td><code>/nexus/workflows/execute</code></td>
+<td>Run sequential virtual or Gateway-backed MCP steps (verified end-to-end)</td>
+</tr>
+<tr>
+<td><code>GET</code></td>
+<td><code>/nexus/state/summary</code></td>
+<td>Row counts for the state database</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="current-integration-boundary--desktop--fourth-mode-surfaces">Current integration boundary &amp; Desktop / Fourth Mode surfaces</h3>
+<ul>
+<li><strong>MCP Gateway &amp; Rust bridge (<code>docs/MCP-GATEWAY.md</code>)</strong>: Loopback Node Gateway service (<code>packages/mcp-gateway</code>) with startup ToolCard sync, operator-owned risk policy (<code>NEXUS_MCP_TOOL_POLICIES</code>), fail-closed <code>NEXUS_ALLOW_WRITE_TOOLS</code> / <code>NEXUS_ALLOW_DESTRUCTIVE_TOOLS</code>, and local <code>#/</code> JSON Schema validation compiled and verified end-to-end (<code>11/11</code> <code>run_gateway_proxy_integration.mjs</code>, <code>96/96</code> Tier 5 Gateway tests).</li>
+<li><strong>Fourth Mode, Autonomous Governor &amp; P2P Audit Sweep (<code>nexus-runtime :11436</code>)</strong>: Native <code>.nexus</code> v1 / <code>.nxm</code> v2 runtime featuring elastic <code>M x #B</code> execution, live model growth past <code>600B</code>, distributed <code>5.00T</code> swarm execution, scale-agnostic dataset/weight cycling, Proof-of-Coverage Certificates, <strong>Autonomous 1B-Token Resource Governor &amp; Policy Pool</strong> (<code>/v1/nexus/governor/*</code>), <strong>Multi-User P2P Full Audit Sweep Connector</strong> (<code>/v1/nexus/distributed/sweep/*</code>, <code>/v1/nexus/format/verify</code>), and <strong>Configurable Domain Safeguards</strong> (<code>/v1/nexus/safeguards*</code> with 12 toggleable contexts, plain-English summaries, <code>Authorized Pentest Lab</code> / <code>Strict Airgap</code> presets, <code>nxguard_&lt;sha256&gt;</code> receipts, and an immutable sandbox core).</li>
+<li><strong>NEXUS Desktop (default desktop app)</strong>: <code>claude-ui/</code> holds the React interface and <code>claude-rust/</code> holds the
+Tauri 2 app, its Rust core, the installers and the signing. The installers are built by
+<code>.github/workflows/claude-desktop.yml</code>, and the <code>desktop</code> job in <code>.github/workflows/ci.yml</code> tests the app on every
+push and pull request. On 2026-11-24 the <code>claude-ui</code> tests passed 131/131, the <code>claude-rust</code> script tests passed
+27/27, and the <code>claude-rust-core</code> cargo tests passed (155 + 12). See
+<a href="../features/claude-desktop.html">docs/features/claude-desktop.md</a> and
+<a href="../commands/claude-rust.html">docs/commands/claude-rust.md</a>.</li>
+<li><strong>Deprecated desktop surfaces (<a href="../features/desktop-app.html#screenshots">live screenshots</a>)</strong>: these moved to
+<code>deprecated/</code> on 2026-11-24. They still build and their tests still run in CI, but they get no new features and
+are not shipped. See <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/deprecated/README.md" rel="noopener noreferrer" class="src-link">deprecated/README.md</a> for the old path to new path table.
+<ul>
+<li><code>deprecated/nexus-desktop</code> (was <code>packages/nexus-desktop</code>) — Loopback <strong>NexusEngineLLM Studio</strong> (<code>:11438</code>, <code>8</code> interactive views incl. Tab 02 <strong>Unified Model Collection &amp; Format Verifier</strong>, Tab 03 Multi-Runtime Public MCP Registry w/ <code>.nxmcp.json</code> import + <code>Publish Public MCP Package</code> &amp; Custom Builder w/ stdio JSON-RPC probe, Tab 05 <strong>05 · Sliced Execution &amp; P2P Swarm</strong> w/ Autonomous 1B-Token Governor + Policy Pool, Multi-User P2P Audit Sweep Connector, <strong>Community Quorums Hub &amp; Graphical Designer</strong> w/ <code>.nxquorum.json</code> import + per-seat simulation sliders + <strong>Publish to Community Quorums</strong> [4-point Readiness Checklist, SHA-256 bundle, GitHub Issue/PR Composer], Fourth Mode <code>5.00T</code> + Safeguards Console, Dual-Mode Wiki &amp; Tutorials [<code>17</code> topics, <code>13</code> tutorials], Developer API Docs <code>v2.9.0</code>, and Daemon/SQLite Settings; <code>34/34</code> tests + <code>src-tauri</code> <code>2/2</code>).</li>
+<li><code>deprecated/desktop-electron</code> (was <code>desktop/electron</code>) — Sandboxed <strong>Command Center</strong> (<code>7</code> tabs incl. <code>Unified Models</code>, <code>Sliced Execution, Toolkits &amp; P2P</code> w/ 1B-Token Governor + P2P Audit Sweep + Community Quorums Hub, <code>.nxmcp.json</code>/<code>.nxquorum.json</code> import &amp; Publish PR/Issue Composer, offline Dual-Mode <code>Wiki &amp; API Docs</code>, <code>$M \times \#B$</code> Fit Calculator, and Swarm Topology Editor; <code>84/84</code> tests, run with <code>npm run desktop:deprecated:test</code>) plus <code>deprecated/desktop-rust</code> (was <code>desktop/rust</code>) pure-Rust Tauri backend (<code>12/12</code> headless tests). The public <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/registry/README.md" rel="noopener noreferrer" class="src-link"><code>registry/README.md</code></a> (<code>20</code> MCP toolkits + <code>8</code> quorums) is not part of the move and stays where it is.</li>
+</ul>
+</li>
+</ul>
+<p>Point any Ollama or OpenAI-compatible client at <code>http://127.0.0.1:11435</code>. See
+<a href="../user-guide/using-with-clients.html">docs/user-guide/using-with-clients.md</a> and
+<a href="../features/claude-desktop.html">docs/features/claude-desktop.md</a>.</p>
+<h3 id="first-request">First request</h3>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -s http://127.0.0.1:11435/api/chat \
+  -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;llama3.2&quot;,&quot;messages&quot;:[{&quot;role&quot;:&quot;user&quot;,&quot;content&quot;:&quot;hello&quot;}],&quot;stream&quot;:false}&#x27;</span></code></pre></div>
+<hr>
+<h2 id="what-it-actually-does">What it actually does</h2>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">Client / Agent  →  nexus-proxy (:11435)  →  Ollama (:11434)
+                       │
+                       ├── nexus-airlock   intercept large tool output (&gt;250 tokens)
+                       ├── nexus-packer    token budget, KV-prefix stability, virtual tools
+                       ├── nexus-store     SQLite + FTS5 + float32 vector search
+                       ├── mcp-gateway     MCP host pool + ToolCard compiler + security
+                       └── nexus-runtime   (:11436) Fourth Mode (.nexus/.nxm, 5T Swarm, Safeguards)</code></pre></div>
+<p>Per turn the proxy:</p>
+<ol>
+<li><strong>Routes</strong> only the top-k relevant tools from a compiled ToolCard index
+(hybrid BM25 + cosine) instead of injecting every MCP schema.</li>
+<li><strong>Airlocks</strong> any tool result over the token threshold into SQLite, returning a
+~30-token structural concept map plus a queryable artifact id.</li>
+<li><strong>Packs</strong> a deterministic six-section prompt prefix so upstream KV caches stay
+warm across turns.</li>
+<li><strong>Verifies</strong> task-graph mutations against provenance and confidence rules.</li>
+<li><strong>Caches</strong> read-only tool calls and remembers failures to stop retry loops.</li>
+</ol>
+<p>Baseline-runner mock measurements (20 MCP tools, reproducible via <code>node benchmarks/baseline-runner/dist/index.js --mode mock</code>):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Observed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Total prompt token reduction (multi-step)</td>
+<td>97.61% (<code>64,590 → 1,546</code>)</td>
+</tr>
+<tr>
+<td>Tool schema token reduction</td>
+<td>95.62% (<code>2,670 → 117</code>)</td>
+</tr>
+<tr>
+<td>Data-dump token reduction (Airlock)</td>
+<td>99.84% (<code>22,600 → 37</code>)</td>
+</tr>
+<tr>
+<td>Read-only cache hit rate (repeat)</td>
+<td>100% (<code>50%</code> overall across cold + repeat)</td>
+</tr>
+<tr>
+<td>Redundant tool-call loops</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Track 2 active params (mock checkpoint)</td>
+<td>6.8%</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="track-2-in-one-screen">Track 2 in one screen</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">bash scripts/setup-dev.sh
+.venv/bin/python research/weight-compiler/compile_weights.py \
+    --input model.safetensors --output compiled/ --calibrate
+
+nexus-ir inspect model.safetensors --output model.nexus-ir.json
+<span class="hljs-comment"># Illustrative routing plan only; it does not execute or stream model weights.</span>
+nexus-ir route model.nexus-ir.json --domain coding
+
+nexus-ternary quantize --rows 64 --cols 128 --input w.json --output w.ternary.json
+nexus-ternary matmul   --rows 64 --cols 128 --weights w.ternary.json --input x.json</code></pre></div>
+<p>Read <a href="../track2/readme.html">docs/track2/README.md</a> for the full pipeline and
+<a href="../track2/weight-compiler.html">docs/track2/weight-compiler.md</a> for the manifest
+schema and calibration metrics.</p>
+<hr>
+<h2 id="testing">Testing</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">make validate        <span class="hljs-comment"># coverage + Track 2 Python tests + E2E contract validation (no Rust binaries; .venv required)</span>
+make <span class="hljs-built_in">test</span>            <span class="hljs-comment"># cargo test --workspace + npm test</span>
+make e2e-report      <span class="hljs-comment"># all 234 E2E tests + e2e-reports/all.json</span></code></pre></div>
+<p>The suite is opaque-box: it drives compiled binaries, HTTP endpoints, the SQLite
+file, and CLI entrypoints only. See <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/tests/e2e/README.md" rel="noopener noreferrer" class="src-link">tests/e2e/README.md</a> and
+<a href="release-validation.html">docs/RELEASE-VALIDATION.md</a>.</p>
+<p>CI (<code>.github/workflows/ci.yml</code>) runs Rust build/tests, TypeScript build/tests,
+suite validation, live Rust↔Gateway integration, Docker smoke, and each E2E tier in
+its own job. Tagging <code>v*</code> builds Linux/macOS/Windows binaries via
+<code>.github/workflows/release.yml</code>.</p>
+<hr>
+<h2 id="documentation">Documentation</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Start here</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../user-guide/getting-started.html">docs/user-guide/getting-started.md</a></td>
+<td>Install and first run</td>
+</tr>
+<tr>
+<td><a href="../user-guide/using-with-clients.html">docs/user-guide/using-with-clients.md</a></td>
+<td>Continue.dev, Open WebUI, curl, Python</td>
+</tr>
+<tr>
+<td><a href="../user-guide/deployment-and-security.html">docs/user-guide/deployment-and-security.md</a></td>
+<td>Safe local Docker setup, real Ollama mode, data persistence, backups, and network security</td>
+</tr>
+<tr>
+<td><a href="../track2/readme.html">docs/track2/README.md</a></td>
+<td>Track 2 pipeline overview</td>
+</tr>
+<tr>
+<td><a href="../track2/fourth-mode-safeguards-architecture.html">docs/track2/fourth-mode-safeguards-architecture.md</a></td>
+<td>Configurable Domain Safeguards &amp; Fourth Mode control plane</td>
+</tr>
+<tr>
+<td><a href="../track2/unified-nxm-format-consolidation-plan.html">docs/track2/unified-nxm-format-consolidation-plan.md</a></td>
+<td>Unified <code>.nxm</code> / <code>.nexus</code> consolidation &amp; format verifier plan</td>
+</tr>
+<tr>
+<td><a href="../architecture/p2p-ai-porting-and-orchestration-plan.html">docs/architecture/p2p-ai-porting-and-orchestration-plan.md</a></td>
+<td><code>P2P-AI</code> porting &amp; multi-user Full Audit Sweep orchestration architecture</td>
+</tr>
+<tr>
+<td><a href="../features/claude-desktop.html">docs/features/claude-desktop.md</a></td>
+<td>NEXUS Desktop, the default desktop app (<code>claude-ui</code> + <code>claude-rust</code>)</td>
+</tr>
+<tr>
+<td><a href="../commands/claude-rust.html">docs/commands/claude-rust.md</a></td>
+<td>Build, test and start NEXUS Desktop</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/deprecated/README.md" rel="noopener noreferrer" class="src-link">deprecated/README.md</a></td>
+<td>The deprecated desktop apps, their new paths and what still uses them</td>
+</tr>
+<tr>
+<td><a href="../features/desktop-app.html">docs/features/desktop-app.md</a></td>
+<td>Deprecated: Desktop Studio (<code>deprecated/nexus-desktop</code>) and the Electron/Rust Command Center (<code>deprecated/desktop-electron</code>, <code>deprecated/desktop-rust</code>)</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/registry/README.md" rel="noopener noreferrer" class="src-link">registry/README.md</a></td>
+<td>Public Multi-Runtime MCP Toolkit &amp; Community Quorum Registry (PR-ready directory)</td>
+</tr>
+<tr>
+<td><a href="documentation-index.html">docs/README.md</a></td>
+<td>Complete documentation index</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/docs/features" rel="noopener noreferrer" class="src-link">docs/features/</a></td>
+<td>Per-component deep dives</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/docs/commands" rel="noopener noreferrer" class="src-link">docs/commands/</a></td>
+<td>Binary and CLI reference</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/docs/configuration" rel="noopener noreferrer" class="src-link">docs/configuration/</a></td>
+<td>Environment variables, MCP config</td>
+</tr>
+<tr>
+<td><a href="release-validation.html">docs/RELEASE-VALIDATION.md</a></td>
+<td>M5–M8 execution runbook</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="project-status">Project status</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Milestone</th>
+<th>Scope</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M1</td>
+<td>Monorepo + Store + Airlock + Packer</td>
+<td>✅ DONE</td>
+</tr>
+<tr>
+<td>M2</td>
+<td>Proxy + Caching + Verifier + Workflows</td>
+<td>✅ DONE</td>
+</tr>
+<tr>
+<td>M3</td>
+<td>IR Inspector + Ternary Kernels + Weight Compiler</td>
+<td>✅ DONE</td>
+</tr>
+<tr>
+<td>M4</td>
+<td>MCP Gateway + CLI + Benchmark Runner + Docs</td>
+<td>✅ DONE</td>
+</tr>
+<tr>
+<td>M5</td>
+<td>234-test E2E suite (<code>234/234</code>) + Tier 5 adversarial (<code>97/97</code>) + validation</td>
+<td>✅ DONE (Docker/cargo-audit open at release tag)</td>
+</tr>
+<tr>
+<td>M6</td>
+<td>Native compiler (<code>nexus-ollama</code>), <code>.nexus</code>/<code>.nxm</code>, <code>nexus-runtime</code>, Fourth Mode, Safeguards &amp; Custom Quorums (capability catalogue 0 / 16,860 independently verified, corrected 2026-11-29)</td>
+<td>✅ DONE (Code &amp; Fixture Verified)</td>
+</tr>
+<tr>
+<td>M7</td>
+<td>Live middleware parity, vision Airlock, SQLite efficiency &amp; MCP bridge (<code>11/11</code>)</td>
+<td>✅ DONE</td>
+</tr>
+<tr>
+<td>M8</td>
+<td>Desktop Studio (<code>34/34</code> + <code>2/2</code> Tauri), Electron (<code>84/84</code>), Rust backend (<code>12/12</code>) (these three moved to <code>deprecated/</code> on 2026-11-24), public <code>registry/</code> (<code>20</code> toolkits, <code>8</code> quorums), benchmarks &amp; docs</td>
+<td>🔄 IN PROGRESS (Core UI w/ <code>Simple</code>/<code>Advanced</code> modes, Drag-and-Drop layout, Unified <code>.nxm</code>/<code>.nexus</code> Format Verifier, Autonomous 1B-Token Governor, P2P Audit Sweep &amp; headless tests DONE; native WebKitGTK/Vite packaging open)</td>
+</tr>
+<tr>
+<td>M9</td>
+<td>Adaptive device benchmarking and target-rate tuning</td>
+<td>⏳ PLANNED (N9)</td>
+</tr>
+<tr>
+<td>M10</td>
+<td>Persistent large-model feasibility research loop</td>
+<td>⏳ PLANNED (N10)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Feature inventory, interface contracts, and milestone definitions live in
+<a href="project-definition.html">PROJECT.md</a>. Current agent notes live in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HANDOFF.md" rel="noopener noreferrer" class="src-link">HANDOFF.md</a>.</p>
+<hr>
+<h2 id="contributing--security">Contributing &amp; security</h2>
+<ul>
+<li><a href="contributing.html">CONTRIBUTING.md</a> — toolchain, standards, PR checklist</li>
+<li><a href="security-policy.html">SECURITY.md</a> — private vulnerability reporting, built-in controls</li>
+<li><a href="code-of-conduct.html">CODE_OF_CONDUCT.md</a></li>
+</ul>
+<p>The project follows the secure-development standard defined in
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/CLAUDE.md" rel="noopener noreferrer" class="src-link">CLAUDE.md</a> (NIST SSDF, SP 800-53, DISA STIG, OWASP ASVS L2,
+CWE Top 25). Every source file carries <code>@security</code> / <code>@cwe</code> annotations.</p>
+<hr>
+<h2 id="code-signing-policy">Code signing policy</h2>
+<p>NEXUS Desktop's Windows installers are not yet signed by a trusted certificate authority. Builds you make yourself
+are unsigned or signed with your own certificate, which Windows shows as an unknown publisher. The project has
+prepared a free signing setup with SignPath Foundation for public releases
+(<a href="../features/signpath-signing.html">docs/features/signpath-signing.md</a>); until SignPath Foundation accepts the
+project, no release is signed by it.</p>
+<p>Once accepted, signed releases will carry this notice: Free code signing provided by
+<a href="https://about.signpath.io" rel="noopener noreferrer" class="ext">SignPath.io</a>, certificate by <a href="https://signpath.org" rel="noopener noreferrer" class="ext">SignPath Foundation</a>.</p>
+<ul>
+<li>Committers and reviewers: <a href="https://github.com/Shatoshinakamoto" rel="noopener noreferrer" class="ext">Shatoshinakamoto</a> (repository owner). Every change
+from anyone else is reviewed before it is merged.</li>
+<li>Approvers (each signing request): <a href="https://github.com/Shatoshinakamoto" rel="noopener noreferrer" class="ext">Shatoshinakamoto</a>.</li>
+<li>Only programs built from this repository's source by its GitHub Actions workflow
+(<code>.github/workflows/claude-desktop.yml</code>) are signed. Third-party programs inside the installer, such as the
+Node.js runtime in the bundled MCP gateway, are not signed with this project's certificate.</li>
+<li>Privacy: this program will not transfer any information to other networked systems unless specifically requested
+by the user or the person installing or operating it. Services you connect it to yourself (for example a model
+provider or a P2P-AI gateway) have their own privacy policies.</li>
+</ul>
+<hr>
+<h2 id="license">License</h2>
+<p>Dual-licensed under <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/LICENSE-MIT" rel="noopener noreferrer" class="src-link">MIT</a> OR <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/LICENSE-APACHE" rel="noopener noreferrer" class="src-link">Apache-2.0</a>, at your
+option. See <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/NOTICE" rel="noopener noreferrer" class="src-link">NOTICE</a> for third-party components.</p>
+<h2 id="credits-and-citation">Credits and citation</h2>
+<p>NEXUS Engine builds on other people's work: Anthropic Claude, Google
+Antigravity and Arena as development tools; the Cogentic paper from Google
+Research; the sandbox designs of OpenAI Codex and OpenCode; ggml/llama.cpp,
+Ollama, safetensors, Candle and many more. The full list with licences is in
+<a href="credits.html">CREDITS.md</a>. To cite NEXUS Engine, use <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/CITATION.cff" rel="noopener noreferrer" class="src-link">CITATION.cff</a>
+or <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/references/references.bib" rel="noopener noreferrer" class="src-link">docs/references/references.bib</a>.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/README.md"><code>README.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/project/release-validation.html"><span>Previous</span>Release validation</a><a class="pager-next" href="../../reference/project/roadmap-status.html"><span>Next</span>Roadmap status</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#quick-start">Quick start</a></li><li class="toc-l3"><a href="#option-a--container-fastest">Option A — container (fastest)</a></li><li class="toc-l3"><a href="#option-b--native">Option B — native</a></li><li class="toc-l3"><a href="#current-integration-boundary--desktop--fourth-mode-surfaces">Current integration boundary &amp; Desktop / Fourth Mode surfaces</a></li><li class="toc-l3"><a href="#first-request">First request</a></li><li class="toc-l2"><a href="#what-it-actually-does">What it actually does</a></li><li class="toc-l2"><a href="#track-2-in-one-screen">Track 2 in one screen</a></li><li class="toc-l2"><a href="#testing">Testing</a></li><li class="toc-l2"><a href="#documentation">Documentation</a></li><li class="toc-l2"><a href="#project-status">Project status</a></li><li class="toc-l2"><a href="#contributing--security">Contributing &amp; security</a></li><li class="toc-l2"><a href="#code-signing-policy">Code signing policy</a></li><li class="toc-l2"><a href="#license">License</a></li><li class="toc-l2"><a href="#credits-and-citation">Credits and citation</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

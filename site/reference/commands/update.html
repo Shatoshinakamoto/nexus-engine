@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nexus-runtime update: sign, verify, inspect, combine and compress .nxu model updates · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="nexus-runtime update: sign, verify, inspect, combine and compress .nxu model updates">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<details class="side-group" open><summary>Commands <span class="count">48</span></summary><ul><li><a href="../../reference/commands/index.html">Commands: overview</a></li><li><a href="../../reference/commands/advisory-scan.html">advisory-scan.py — lockfile advisory, KEV and secret scan</a></li><li><a href="../../reference/commands/build-gateway-bundle.html">build-gateway-bundle - bundle the MCP gateway for the desktop apps</a></li><li><a href="../../reference/commands/claude-rust.html">claude-rust - build, test and start NEXUS Desktop (Rust and Tau…</a></li><li><a href="../../reference/commands/fido-signing-key.html">claude-rust/scripts/fido-signing-key.py</a></li><li><a href="../../reference/commands/claude-rust-package.html">claude-rust/scripts/package.mjs - make the Tauri variant's inst…</a></li><li><a href="../../reference/commands/claude-ui.html">claude-ui - build and test the shared NEXUS Desktop interface</a></li><li><a href="../../reference/commands/p2p-runtime-parity-gate.html">Command Reference</a></li><li><a href="../../reference/commands/benchmark-http.html">Command reference: local HTTP inference measurements</a></li><li><a href="../../reference/commands/benchmark-native.html">Command reference: native CPU measurements</a></li><li><a href="../../reference/commands/baseline-runner.html">Command Reference: nexus-benchmark (baseline-runner)</a></li><li><a href="../../reference/commands/nexus-cli.html">Command Reference: nexus-cli</a></li><li><a href="../../reference/commands/nexus-ir.html">Command Reference: nexus-ir</a></li><li><a href="../../reference/commands/nexus-proxy.html">Command Reference: nexus-proxy</a></li><li><a href="../../reference/commands/nexus-ternary.html">Command Reference: nexus-ternary</a></li><li><a href="../../reference/commands/conformance-suite.html">conformance-suite.py</a></li><li><a href="../../reference/commands/external-signing.html">external-signing.mjs - check installers signed by SignPath</a></li><li><a href="../../reference/commands/nexus-ollama-big-model.html">nexus-ollama slice-plan, slice-run, slice-fuse and --root</a></li><li><a href="../../reference/commands/grow.html">nexus-runtime grow and nexus-runtime grow-scan</a></li><li><a href="../../reference/commands/growth-limits.html">nexus-runtime growth-limits</a></li><li><a href="../../reference/commands/nxn.html">nexus-runtime nxn</a></li><li><a href="../../reference/commands/passive.html">nexus-runtime passive: passive (background) training</a></li><li><a href="../../reference/commands/retrieval-defaults.html">nexus-runtime retrieval-defaults</a></li><li><a href="../../reference/commands/retrieval-settings.html">nexus-runtime retrieval-settings</a></li><li><a href="../../reference/commands/swarm.html">nexus-runtime swarm</a></li><li><a href="../../reference/commands/sweep.html">nexus-runtime sweep</a></li><li><a href="../../reference/commands/train-lora.html">nexus-runtime train-lora and run --adapter</a></li><li><a href="../../reference/commands/update.html" aria-current="page">nexus-runtime update</a></li><li><a href="../../reference/commands/desktop-scripts.html">Root desktop commands - npm run desktop:test, make desktop and …</a></li><li><a href="../../reference/commands/build-all.html">scripts/build-all.py - build every binary and the desktop insta…</a></li><li><a href="../../reference/commands/desktop-sbom.html">scripts/desktop-sbom.mjs - SBOM for a NEXUS Desktop installer</a></li><li><a href="../../reference/commands/docs-tests.html">scripts/docs-tests.py - run the documentation tests directly</a></li><li><a href="../../reference/commands/gen-container-token.html">scripts/gen-container-token.sh</a></li><li><a href="../../reference/commands/history-test.html">scripts/historytest.py - record and check test runs in HistoryT…</a></li><li><a href="../../reference/commands/fetch-models.html">scripts/real/fetchmodels.py</a></li><li><a href="../../reference/commands/fetch-wikitext-eval.html">scripts/real/fetchwikitexteval.py</a></li><li><a href="../../reference/commands/script-sweep.html">scripts/script-sweep.py - run every offline-safe script and che…</a></li><li><a href="../../reference/commands/unx-fetch-headers.html">scripts/unx-fetch-headers.py - header-only fixtures for the str…</a></li><li><a href="../../reference/commands/unx-plan-check.html">scripts/unx-plan-check.py - consistency check for the unified .…</a></li><li><a href="../../reference/commands/unx-qa02-evaluate.html">scripts/unx-qa02-evaluate.py - tagger accuracy report over the …</a></li><li><a href="../../reference/commands/verify-registry-attestations.html">scripts/verify-registry-attestations.py - cryptographic attesta…</a></li><li><a href="../../reference/commands/win-real-run.html">scripts/win/: Windows real-run test commands</a></li><li><a href="../../reference/commands/real-run-production-tests.html">tests/real/production/.py - real-run checks for production, med…</a></li><li><a href="../../reference/commands/verify-api15-decision.html">verify-api15-decision.py</a></li><li><a href="../../reference/commands/verify-con08-matrix.html">verify-con08-matrix.py</a></li><li><a href="../../reference/commands/verify-dsk08-requirements.html">verify-dsk08-requirements</a></li><li><a href="../../reference/commands/verify-qa01-corpus.html">verify-qa01-corpus.py</a></li><li><a href="../../reference/commands/voice-clone-worker.html">Voice-cloning worker scripts (scripts/workers/voiceclone/)</a></li></ul></details>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/commands/index.html">Commands</a><span class="sep">/</span><span>nexus-runtime update: sign, verify, inspect, combine and compress .nxu model updates</span></p>
+<article class="content prose">
+<h1 id="nexus-runtime-update-sign-verify-inspect-combine-and-compress-nxu-model-updates"><code>nexus-runtime update</code>: sign, verify, inspect, combine and compress <code>.nxu</code> model updates</h1>
+<p>Feature page: <a href="../features/nxu-updates.html"><code>features/nxu-updates.md</code></a>. Format: <a href="../files/nxu-format.html"><code>files/nxu-format.md</code></a>.</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-runtime update sign    --adapter A.safetensors --base B.safetensors --out X.nxu --arch FAMILY --alpha N [options]
+nexus-runtime update verify  X.nxu --base B.safetensors [--arch FAMILY] [--max-rel-norm R] [--max-mib N]
+nexus-runtime update inspect X.nxu [--max-mib N]
+nexus-runtime update aggregate --inbox DIR --base B.safetensors --arch FAMILY --out Y.nxu [options]
+nexus-runtime update pack   X.nxu --out X.nxz [--stride 1|2|4] [--against PREV.nxu] [--max-mib N]
+nexus-runtime update unpack X.nxz --out Y.nxu [--against PREV.nxu] [--max-mib N]</code></pre></div>
+<p><strong>Privileges:</strong> a normal user. Never run as root or administrator: the key file is created owner-only in the user's
+profile. Offline only; no network access.</p>
+<p><strong>Output:</strong> JSON on stdout. On success <code>{&quot;ok&quot;: true, ...}</code>, exit code 0. On refusal <code>{&quot;ok&quot;: false, &quot;refusal&quot;: &quot;&lt;code&gt;&quot;}</code>,
+exit code 1, and a one-line error on stderr. Reason codes are listed in <a href="../files/nxu-format.html"><code>files/nxu-format.md</code></a>.</p>
+<p><strong>Environment:</strong> <code>NEXUS_UPDATE_KEY</code> (signing key file). When unset, the key is <code>update-signing/ed25519.pk8</code> in the folder of
+the growth-limits policy file: <code>%APPDATA%\nexus\</code> on Windows, <code>$XDG_CONFIG_HOME/nexus/</code> (or <code>~/.config/nexus/</code>)
+elsewhere, or the folder of <code>NEXUS_GROWTH_LIMITS</code> when that is set.</p>
+<h2 id="update-sign"><code>update sign</code></h2>
+<p>Signs a LoRA adapter for a base model into a new <code>.nxu</code>. PEFT names (<code>base_model.model.</code> prefix) are accepted. The
+signer verifies its own output against the base before writing and never overwrites an existing file.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>What it does / security note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--adapter</code></td>
+<td>path</td>
+<td>required</td>
+<td><code>.safetensors</code> with <code>&lt;target&gt;.lora_A.weight</code> / <code>.lora_B.weight</code></td>
+<td>Untrusted input, read through the bounds-checked reader.</td>
+</tr>
+<tr>
+<td><code>--base</code></td>
+<td>path</td>
+<td>required</td>
+<td>single-file <code>.safetensors</code></td>
+<td>Hashed (SHA-256) and shape-checked.</td>
+</tr>
+<tr>
+<td><code>--out</code></td>
+<td>path</td>
+<td>required</td>
+<td>must not exist</td>
+<td>Written via <code>.part</code> + hard link (CWE-59).</td>
+</tr>
+<tr>
+<td><code>--arch</code></td>
+<td>string</td>
+<td>required</td>
+<td><code>[a-z0-9._-]</code>, 1-32</td>
+<td>Base family id in the manifest.</td>
+</tr>
+<tr>
+<td><code>--alpha</code></td>
+<td>number</td>
+<td>required</td>
+<td>above 0, at most 1000</td>
+<td>LoRA alpha; scaling is alpha / rank.</td>
+</tr>
+<tr>
+<td><code>--rows</code></td>
+<td>integer</td>
+<td>0</td>
+<td>0 to 1e12</td>
+<td>Claim only.</td>
+</tr>
+<tr>
+<td><code>--steps</code></td>
+<td>integer</td>
+<td>0</td>
+<td>0 to 1e12</td>
+<td>Claim only.</td>
+</tr>
+<tr>
+<td><code>--dp-epsilon</code></td>
+<td>number</td>
+<td>none</td>
+<td>0 to 1e6</td>
+<td>Claim only; the network mode will rely on its own accountant.</td>
+</tr>
+<tr>
+<td><code>--clip-norm</code></td>
+<td>number</td>
+<td>0</td>
+<td>0 to 1e6</td>
+<td>Claim only.</td>
+</tr>
+<tr>
+<td><code>--parent</code></td>
+<td>hex</td>
+<td>none</td>
+<td>64 lowercase hex</td>
+<td>Provenance chain.</td>
+</tr>
+<tr>
+<td><code>--lifetime-days</code></td>
+<td>integer</td>
+<td>30</td>
+<td>1 to 30</td>
+<td>Validity window (replay limit, CWE-294).</td>
+</tr>
+<tr>
+<td><code>--key</code></td>
+<td>path</td>
+<td>see Environment</td>
+<td>file path</td>
+<td>Created on first use (0600 in a 0700 folder). <strong>Keep it private</strong>: anyone with it can sign as you.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="update-verify"><code>update verify</code></h2>
+<p>Runs every verifier check. Use this before using an update from anyone.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FILE</code></td>
+<td>path</td>
+<td>required</td>
+<td>regular file, no symlink</td>
+<td>The untrusted update.</td>
+</tr>
+<tr>
+<td><code>--base</code></td>
+<td>path</td>
+<td>required</td>
+<td>single-file <code>.safetensors</code></td>
+<td>The base you trust.</td>
+</tr>
+<tr>
+<td><code>--arch</code></td>
+<td>string</td>
+<td>none</td>
+<td>family id</td>
+<td>Also require this family.</td>
+</tr>
+<tr>
+<td><code>--max-rel-norm</code></td>
+<td>number</td>
+<td>0.05</td>
+<td>above 0, at most 1</td>
+<td>Cap of the relative change per target. Raising it weakens the poisoning bound.</td>
+</tr>
+<tr>
+<td><code>--max-mib</code></td>
+<td>integer</td>
+<td>256</td>
+<td>1 to 4096</td>
+<td>Largest file read (checked before reading).</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="update-inspect"><code>update inspect</code></h2>
+<p>Checks structure, canonical form, manifest, signature, validity and body hash, then prints the manifest and tensor
+table. It does <strong>not</strong> check the update against a base: use <code>verify</code> for that.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FILE</code></td>
+<td>path</td>
+<td>required</td>
+<td>regular file</td>
+<td>The untrusted update.</td>
+</tr>
+<tr>
+<td><code>--max-mib</code></td>
+<td>integer</td>
+<td>256</td>
+<td>1 to 4096</td>
+<td>Largest file read.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="update-aggregate"><code>update aggregate</code></h2>
+<p>Combines the verified updates in a folder into one new signed <code>.nxu</code> (roadmap NT-04; feature page
+<a href="../features/robust-aggregation.html"><code>features/robust-aggregation.md</code></a>). Every input goes through the full verifier first;
+refused files are listed in <code>refused_files</code> with their reason code. The output is re-verified before it is written.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>What it does</th>
+<th>Security note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--inbox</code></td>
+<td>path</td>
+<td>required</td>
+<td>folder</td>
+<td>Only <code>*.nxu</code> regular files directly in it are read, sorted by name.</td>
+<td>Links and other files refused (CWE-59).</td>
+</tr>
+<tr>
+<td><code>--base</code></td>
+<td>path</td>
+<td>required</td>
+<td>single-file <code>.safetensors</code></td>
+<td>The base every update must be for.</td>
+<td>Checked by hash and shapes.</td>
+</tr>
+<tr>
+<td><code>--arch</code></td>
+<td>string</td>
+<td>required</td>
+<td>family id</td>
+<td>Required of inputs, written to the output.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>--out</code></td>
+<td>path</td>
+<td>required</td>
+<td>must not exist</td>
+<td>Output <code>.nxu</code>.</td>
+<td>Never overwrites.</td>
+</tr>
+<tr>
+<td><code>--method</code></td>
+<td>string</td>
+<td><code>trimmed-mean</code></td>
+<td><code>trimmed-mean</code>, <code>median</code>, <code>multi-krum</code></td>
+<td>Robust combination.</td>
+<td>Any other value refused.</td>
+</tr>
+<tr>
+<td><code>--trim</code></td>
+<td>number</td>
+<td>0.2</td>
+<td>0 to below 0.5</td>
+<td>Fraction trimmed from each end per coordinate (<code>trimmed-mean</code>).</td>
+<td>0 is a plain mean of the clipped deltas: weak against bad updates.</td>
+</tr>
+<tr>
+<td><code>--krum-f</code></td>
+<td>integer</td>
+<td>1</td>
+<td>needs <code>2f + 3</code> updates</td>
+<td>Bad updates Multi-Krum assumes.</td>
+<td>Set at least the number of bad updates you expect.</td>
+</tr>
+<tr>
+<td><code>--rank</code></td>
+<td>integer</td>
+<td>8</td>
+<td>1 to 64</td>
+<td>Output rank (lowered to the smallest target side).</td>
+<td></td>
+</tr>
+<tr>
+<td><code>--min-updates</code></td>
+<td>integer</td>
+<td>3</td>
+<td>at least 3</td>
+<td>Fewest updates that must count.</td>
+<td></td>
+</tr>
+<tr>
+<td><code>--reference</code></td>
+<td>path</td>
+<td>none</td>
+<td><code>.nxu</code> for the same base</td>
+<td>Your own trusted update: weights by cosine similarity, away = 0.</td>
+<td>Verified with a 100 % norm cap (your own file).</td>
+</tr>
+<tr>
+<td><code>--max-rel-norm</code></td>
+<td>number</td>
+<td>0.05</td>
+<td>above 0, at most 1</td>
+<td>Verifier cap for inputs and output.</td>
+<td>Raising it weakens the poisoning bound.</td>
+</tr>
+<tr>
+<td><code>--max-files</code></td>
+<td>integer</td>
+<td>256</td>
+<td>1 to 4096</td>
+<td>Most <code>.nxu</code> files in the inbox (more = refused).</td>
+<td>CWE-400</td>
+</tr>
+<tr>
+<td><code>--max-mib</code></td>
+<td>integer</td>
+<td>256</td>
+<td>1 to 4096</td>
+<td>Largest input file.</td>
+<td>CWE-400</td>
+</tr>
+<tr>
+<td><code>--key</code></td>
+<td>path</td>
+<td><code>NEXUS_UPDATE_KEY</code> or per-user</td>
+<td></td>
+<td>Signing key for the output.</td>
+<td>Created owner-only on first use.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="update-pack"><code>update pack</code></h2>
+<p>Losslessly compresses a signed <code>.nxu</code> into a <code>.nxz</code> (roadmap NT-13; feature page
+<a href="../features/compressed-updates.html"><code>features/compressed-updates.md</code></a>, format <a href="../files/nxz-format.html"><code>files/nxz-format.md</code></a>).
+The input's structure and signature are checked first, so junk is never packed. One DEFLATE pass; a second pass gains
+nothing (measured). Prints <code>update_id</code>, <code>codec</code>, <code>stride</code>, <code>nxu_bytes</code>, <code>nxz_bytes</code> and <code>ratio</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>What it does</th>
+<th>Security note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FILE</code></td>
+<td>path</td>
+<td>required</td>
+<td>regular file</td>
+<td>The signed <code>.nxu</code>.</td>
+<td>Size-capped read, links refused (CWE-59).</td>
+</tr>
+<tr>
+<td><code>--out</code></td>
+<td>path</td>
+<td>required</td>
+<td>must not exist</td>
+<td>Output <code>.nxz</code>.</td>
+<td>Never overwrites.</td>
+</tr>
+<tr>
+<td><code>--stride</code></td>
+<td>integer</td>
+<td>2</td>
+<td>1, 2, 4</td>
+<td>Byte-shuffle group: 2 for BF16/F16 tensors, 4 for F32, 1 for none.</td>
+<td>Only affects ratio.</td>
+</tr>
+<tr>
+<td><code>--against</code></td>
+<td>path</td>
+<td>none</td>
+<td>an earlier <code>.nxu</code></td>
+<td>Send only the XOR difference from this file (round delta); the receiver must hold the same file.</td>
+<td>Its SHA-256 goes in the header.</td>
+</tr>
+<tr>
+<td><code>--max-mib</code></td>
+<td>integer</td>
+<td>256</td>
+<td>1 to 4096</td>
+<td>Largest input file.</td>
+<td>CWE-400</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="update-unpack"><code>update unpack</code></h2>
+<p>Turns a received <code>.nxz</code> back into the exact <code>.nxu</code> bytes. The declared size is checked against <code>--max-mib</code> before any
+decoding, the stream must decode to exactly that size, the SHA-256 must match, and the result must pass the <code>.nxu</code>
+structure and signature checks before it is written. On refusal it prints <code>{&quot;ok&quot;: false, &quot;error&quot;: &quot;...wire_&lt;code&gt;&quot;}</code>
+or the <code>.nxu</code> reason and writes nothing. Run <code>update verify</code> on the output to check it against your base.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>What it does</th>
+<th>Security note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>FILE</code></td>
+<td>path</td>
+<td>required</td>
+<td>regular file</td>
+<td>The untrusted <code>.nxz</code>.</td>
+<td>Size-capped read, links refused.</td>
+</tr>
+<tr>
+<td><code>--out</code></td>
+<td>path</td>
+<td>required</td>
+<td>must not exist</td>
+<td>Output <code>.nxu</code>.</td>
+<td>Never overwrites.</td>
+</tr>
+<tr>
+<td><code>--against</code></td>
+<td>path</td>
+<td>none</td>
+<td>the previous <code>.nxu</code></td>
+<td>Needed for a round delta; its SHA-256 must equal the one in the header.</td>
+<td>Wrong file = <code>wire_missing_previous</code>.</td>
+</tr>
+<tr>
+<td><code>--max-mib</code></td>
+<td>integer</td>
+<td>256</td>
+<td>1 to 4096</td>
+<td>Largest <code>.nxz</code> and largest decoded <code>.nxu</code>.</td>
+<td>Decompression-bomb cap (CWE-409).</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="examples">Examples</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Basic</span>
+nexus-runtime update inspect shared.nxu
+
+<span class="hljs-comment"># Compress for the network, then a round delta, then receive both</span>
+nexus-runtime update pack round1.nxu --out round1.nxz
+nexus-runtime update pack round2.nxu --out round2.nxz --against round1.nxu
+nexus-runtime update unpack round2.nxz --out got2.nxu --against round1.nxu
+
+<span class="hljs-comment"># Common: sign, then verify before passing it on</span>
+nexus-runtime update sign --adapter run1/adapter.safetensors --base models/base.safetensors \
+  --out run1.nxu --<span class="hljs-built_in">arch</span> qwen2 --alpha 16 --rows 5000 --steps 400
+nexus-runtime update verify run1.nxu --base models/base.safetensors --<span class="hljs-built_in">arch</span> qwen2
+
+<span class="hljs-comment"># Advanced: stricter cap, separate project key, DP claim, provenance chain</span>
+NEXUS_UPDATE_KEY=<span class="hljs-variable">$HOME</span>/.config/nexus/update-signing/lab.pk8 \
+nexus-runtime update sign --adapter gen2.safetensors --base base.safetensors --out gen2.nxu \
+  --<span class="hljs-built_in">arch</span> llama --alpha 8 --dp-epsilon 8 --clip-norm 1 --parent <span class="hljs-string">&quot;<span class="hljs-subst">$(sha256sum gen1.nxu | cut -d&#x27; &#x27; -f1)</span>&quot;</span> --lifetime-days 7
+nexus-runtime update verify gen2.nxu --base base.safetensors --max-rel-norm 0.02
+
+<span class="hljs-comment"># Aggregate received updates with Multi-Krum, then verify the result</span>
+nexus-runtime update aggregate --inbox inbox/ --base base.safetensors --<span class="hljs-built_in">arch</span> llama --out round.nxu \
+  --method multi-krum --krum-f 2 --rank 4
+nexus-runtime update verify round.nxu --base base.safetensors --<span class="hljs-built_in">arch</span> llama</code></pre></div>
+<h2 id="in-the-desktop-app-and-over-http-2026-11-30">In the desktop app and over HTTP (2026-11-30)</h2>
+<p>For <code>.nexus</code> models, NEXUS Desktop offers <code>verify</code>, <code>inspect</code> and <code>aggregate</code> in <strong>Models › Model Workshop › Updates
+(.nxu)</strong> (feature page <a href="../features/desktop-native-runtime.html"><code>features/desktop-native-runtime.md</code></a>). The runtime
+routes behind it are management routes (token and local origin):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Same as</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST /v1/nexus/updates/verify</code></td>
+<td><code>update verify FILE --base M</code></td>
+<td>The base is a <code>.nexus</code> model (name in the models folder or absolute path), not a <code>.safetensors</code>. <code>max_rel_norm</code> above 0 to 1. Read-only.</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/updates/inspect</code></td>
+<td><code>update inspect FILE</code></td>
+<td>Also accepts a finished job's id.</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/jobs/aggregate</code></td>
+<td><code>update aggregate --inbox DIR --base M --arch &lt;model's family&gt;</code></td>
+<td>Runs as a job (cancel, caps, production record). Takes listed files and/or an inbox; inbox links, folders and oversized files are left out and named in <code>skipped</code>. The family is the model's own. The key is the runtime's (<code>NEXUS_UPDATE_KEY</code> or the per-user key). Needs <code>confirmed: true</code>; the desktop asks first.</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>update aggregate</code> and the job share one implementation (<code>crates/nexus-runtime/src/aggregate_job.rs</code>), so both verify,
+combine and sign the same way. <code>sign</code>, <code>pack</code> and <code>unpack</code> are command-line only.</p>
+<p>The test-only example <code>cargo run -p nexus-runtime --release --example peer_updates -- MODEL.nexus SOURCE.nxu OUT_DIR N</code>
+writes N copies of a verified update, each with a tiny change and signed by its own throwaway key. The desktop
+click-through uses it to get updates from &quot;different peers&quot;. It is not part of the product and never touches your key.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/commands/update.md"><code>docs/commands/update.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/commands/train-lora.html"><span>Previous</span>nexus-runtime train-lora and run --adapter</a><a class="pager-next" href="../../reference/commands/desktop-scripts.html"><span>Next</span>Root desktop commands - npm run desktop:test, make desktop and …</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#update-sign">update sign</a></li><li class="toc-l2"><a href="#update-verify">update verify</a></li><li class="toc-l2"><a href="#update-inspect">update inspect</a></li><li class="toc-l2"><a href="#update-aggregate">update aggregate</a></li><li class="toc-l2"><a href="#update-pack">update pack</a></li><li class="toc-l2"><a href="#update-unpack">update unpack</a></li><li class="toc-l2"><a href="#examples">Examples</a></li><li class="toc-l2"><a href="#in-the-desktop-app-and-over-http-2026-11-30">In the desktop app and over HTTP (2026-11-30)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

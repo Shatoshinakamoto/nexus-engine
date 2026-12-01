@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fuzz Targets and the Hostile-File Corpus (UNX-SEC-02) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Fuzz Targets and the Hostile-File Corpus (UNX-SEC-02)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<details class="side-group" open><summary>Security <span class="count">2</span></summary><ul><li><a href="../../reference/security/index.html">Security: overview</a></li><li><a href="../../reference/security/fuzzing.html" aria-current="page">Fuzz Targets and the Hostile-File Corpus</a></li></ul></details>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/security/index.html">Security</a><span class="sep">/</span><span>Fuzz Targets and the Hostile-File Corpus (UNX-SEC-02)</span></p>
+<article class="content prose">
+<h1 id="fuzz-targets-and-the-hostile-file-corpus-unx-sec-02">Fuzz Targets and the Hostile-File Corpus (<code>UNX-SEC-02</code>)</h1>
+<p>Status: <strong>Source done on 2026-11-26</strong> (<code>UNX-SEC-02</code>, P1; rule <a href="../roadmap/universal-nxm/08-security-and-supply-chain.html"><code>UNX-SR-18</code></a>: <em>no parser or route without hostile tests</em>, rule <a href="../roadmap/universal-nxm/08-security-and-supply-chain.html"><code>UNX-SR-03</code></a>: <em>bounded parsing</em>).</p>
+<p>Every parser in <code>nexus-detect</code> has a libFuzzer target and a committed corpus of
+malformed files under <code>fuzz/corpus/</code>. Continuous integration builds every
+target with AddressSanitizer, replays the whole corpus and then smoke-fuzzes
+each target on every push and pull request — the <code>fuzz</code> job in
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/.github/workflows/ci.yml" rel="noopener noreferrer" class="src-link"><code>.github/workflows/ci.yml</code></a>. A crash, a hang
+or a sanitizer failure fails the job and uploads the crashing input as an
+artifact.</p>
+<h2 id="layout">Layout</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Path</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fuzz/Cargo.toml</code></td>
+<td>Standalone fuzz crate (own <code>[workspace]</code>; never built by <code>cargo build --workspace</code>).</td>
+</tr>
+<tr>
+<td><code>fuzz/fuzz_targets/*.rs</code></td>
+<td>One binary per parser entry point (12 targets: 9 for <code>nexus-detect</code>, 2 for <code>.nxu</code> updates, 1 for <code>.nxz</code> compressed updates).</td>
+</tr>
+<tr>
+<td><code>fuzz/corpus/&lt;target&gt;/</code></td>
+<td>Committed hostile seeds, generated by <code>fuzz/gen_corpus.py</code> (107 files, ~2 MB; 87 for <code>nexus-detect</code>, 20 for <code>.nxu</code>).</td>
+</tr>
+<tr>
+<td><code>fuzz/gen_corpus.py</code></td>
+<td>Regenerates the corpus deterministically: <code>python3 fuzz/gen_corpus.py</code> from the repo root.</td>
+</tr>
+<tr>
+<td><code>fuzz/artifacts/</code></td>
+<td>Crash inputs (git-ignored; uploaded by CI on failure).</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="targets">Targets</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Target</th>
+<th>Parser entry point</th>
+<th>Hostile seeds exercise</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fuzz_gguf_header</code></td>
+<td><code>gguf::read_gguf_header</code></td>
+<td>Truncations, version lies, <code>u64</code>-max KV/tensor counts, key-length lies, nested-array bombs, declared counts in the billions.</td>
+</tr>
+<tr>
+<td><code>fuzz_gguf_tensors</code></td>
+<td><code>gguf::read_gguf_header</code> + <code>gguf::read_gguf_tensors</code></td>
+<td>Dimension-count lies (<code>u32</code>-max), gigantic dims, name-length lies, offset lies, truncated dimension lists.</td>
+</tr>
+<tr>
+<td><code>fuzz_safetensors_header</code></td>
+<td><code>safetensors::read_safetensors_header</code></td>
+<td>The classic 8-byte length-prefix attack surface: <code>u64</code>-max/zero/lying lengths, reversed and beyond-file <code>data_offsets</code>, duplicate keys, wrong types.</td>
+</tr>
+<tr>
+<td><code>fuzz_onnx</code></td>
+<td><code>onnx::read_onnx_reader</code> + <code>onnx::sniff_onnx_prefix</code></td>
+<td>Protobuf wire chaos: 10-byte overflow varints, reserved wire types, huge length-delimited fields, unbalanced/deep groups, field numbers past the wire limit.</td>
+</tr>
+<tr>
+<td><code>fuzz_piper_json</code></td>
+<td><code>onnx::parse_piper_onnx_json</code></td>
+<td>Deep arrays, half-megabyte strings, duplicate keys, <code>1e999</code> numbers, invalid UTF-8.</td>
+</tr>
+<tr>
+<td><code>fuzz_sniff</code></td>
+<td><code>sniff::sniff_reader</code> (dispatcher)</td>
+<td>Magic checks plus the ZIP/tar listing readers: EOCD count lies, ZIP64 markers, huge octal tar sizes, truncated members, filename-length lies.</td>
+</tr>
+<tr>
+<td><code>fuzz_registry_json</code></td>
+<td><code>registry::FormatRegistry::from_json</code>, <code>rules::RulePack::from_json</code> as <code>PackOrigin::User</code></td>
+<td>Wrong top-level types, duplicate ids, <code>1e999</code> numbers, confidence out of range, deep nesting, duplicate keys.</td>
+</tr>
+<tr>
+<td><code>fuzz_ecosystem_json</code></td>
+<td><code>image_ecosystem::ImageEcosystem::from_json</code>, <code>image_stores::ImageStoreRegistry::from_json</code>, <code>task_roles::TaskRoles::from_json</code></td>
+<td>Unknown role ids (<code>CWE-20</code>), duplicate tools, traversal-shaped (<code>../</code>) and absolute folder rows, backslash separators, 10 kB names, wrong types.</td>
+</tr>
+<tr>
+<td><code>fuzz_folders</code></td>
+<td><code>folders::read_config_json</code>, <code>folders::read_tokenizer</code>, <code>folders::read_front_matter</code> over <code>ConfinedFile</code></td>
+<td>Huge key lists, 30k-entry tokenizer vocab, 200 kB front-matter values, template-injection strings, NUL bytes, BOM/UTF-16 prologs, 30k-deep JSON.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="nxu-model-updates-roadmap-nt-02-added-2026-11-30"><code>.nxu</code> model updates (roadmap NT-02, added 2026-11-30)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Target</th>
+<th>Entry points</th>
+<th>Seeds / what is exercised</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fuzz_nxu_file</code></td>
+<td><code>nxu::parse_and_authenticate</code>, <code>check_against_base</code>, <code>verify</code>, <code>verified_deltas</code> (small in-memory base, fixed clock)</td>
+<td>Every byte of a peer's file: bad signature, truncated body, <code>u64</code>-max header length, float and duplicate keys in the manifest, unknown field, huge rank, overlapping offsets, shape overflow, 64-deep manifest, embedding target, non-canonical whitespace, traversal-shaped tensor names, empty file (14 seeds).</td>
+</tr>
+<tr>
+<td><code>fuzz_nxu_signed</code></td>
+<td><code>nxu::build_update</code> with a throwaway key, then <code>verify</code>, <code>verified_deltas</code> and <code>aggregate::aggregate</code> (trimmed mean, median, Multi-Krum, with and without a reference)</td>
+<td>Random bytes almost never carry a valid Ed25519 signature, so this target signs fuzzer-chosen ranks, shapes, dtypes, alpha and values (NaN, infinities, huge numbers) to reach the checks after the signature: base shape mismatch, value bounds, the norm cap, dense expansion and the aggregator (6 seeds).</td>
+</tr>
+<tr>
+<td><code>fuzz_nxz</code></td>
+<td><code>nxu_wire::read_header</code>, <code>unpack</code> (1 MiB cap, a fixed previous update for round deltas), then <code>pack</code> + <code>unpack</code> of the input with both codecs</td>
+<td>Every byte of a peer's <code>.nxz</code>: bad magic, unknown codec, bad stride, reserved bits, <code>u64</code>-max and too-small lengths, wrong hash, truncated stream, trailing bytes, a 1 MiB bomb declared as 64 bytes, unknown previous update, header only, empty (14 seeds). The round trip must give the input back exactly.</td>
+</tr>
+<tr>
+<td><code>fuzz_stun</code></td>
+<td><code>nexus_swarm::stun::parse</code>, then <code>responder::Responder::handle</code> from a public source</td>
+<td>Every byte of a UDP datagram: bare and NEXUS Binding requests, a success and an error response, an unknown comprehension-required attribute, an indication, a lying header length, a truncated attribute, an attribute after FINGERPRINT, HTTP text, empty (11 seeds). An answer must never be more than 24 bytes larger than the request, must parse, and must carry the request's transaction id and the source address.</td>
+</tr>
+<tr>
+<td><code>fuzz_swarm_advert</code></td>
+<td><code>nexus_swarm::envelope::open</code>, <code>advert::verify</code>, <code>AdvertBook::accept</code>, <code>envelope::canonical</code> on any parsed JSON</td>
+<td>Every byte of an advert from the LAN, a rendezvous or a peer: a valid signed advert, a tampered counter, a wrong type, an extra key, a float, truncated, empty (7 seeds, written by <code>cargo run -p nexus-swarm --example advert_seeds -- fuzz/corpus/fuzz_swarm_advert</code>). An answer or a fixed refusal, never a panic.</td>
+</tr>
+<tr>
+<td><code>fuzz_swarm_manifest</code></td>
+<td><code>nexus_swarm::manifest::decode</code>, then <code>HaveMap::from_bytes</code> on the tail</td>
+<td>Every byte of a peer's manifest or have-map: a valid two-file manifest, truncated, a gap, an overlap, a huge declared count, prefix only, empty (7 seeds, <code>cargo run -p nexus-swarm --example manifest_seeds -- fuzz/corpus/fuzz_swarm_manifest</code>). A decoded manifest must re-encode to the input and tile every file; a have-map must round-trip.</td>
+</tr>
+<tr>
+<td><code>fuzz_swarm_frame</code></td>
+<td><code>nexus_swarm::frame::decode</code> with a 64 KiB cap</td>
+<td>One message from a peer's session stream after decryption: stored and compressed frames, a run of zeros, a 1 MiB bomb over the cap, a lying length, an unknown kind, a short header (8 seeds, <code>cargo run -p nexus-swarm --example frame_seeds -- fuzz/corpus/fuzz_swarm_frame</code>). Output never exceeds the cap; an accepted message re-encodes and decodes to itself.</td>
+</tr>
+<tr>
+<td><code>fuzz_swarm_directory</code></td>
+<td><code>discovery::parse_lookup</code>, <code>discovery::parse_lan_packet</code>, <code>exchange::Request::decode</code>, <code>exchange::decode_answer</code></td>
+<td>A rendezvous or peer's lookup answer, a LAN packet, a peer's exchange request or answer: a real lookup with a signed advert, empty, truncated, each request type, a LAN packet, an error answer (8 seeds, <code>cargo run -p nexus-swarm --example directory_seeds -- fuzz/corpus/fuzz_swarm_directory</code>). No panic; lookup answers within the cap; decoded requests re-encode exactly.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The three update targets link <code>nexus-runtime</code>, so the first build of the fuzz crate takes about 10 minutes.</p>
+<p>All three registry readers in <code>fuzz_ecosystem_json</code> validate every role id
+against the built-in vocabulary, exactly like production (<code>CWE-20</code>), so a
+fuzz-discovered bypass of table validation is impossible by construction.</p>
+<h2 id="running-locally">Running locally</h2>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cargo install cargo-fuzz --locked
+<span class="hljs-built_in">cd</span> fuzz
+cargo fuzz build -O --debug-assertions -s address
+cargo fuzz run fuzz_gguf_header corpus/fuzz_gguf_header -- -max_total_time=60</code></pre></div>
+<p>A clean run proves each parser answers every malformed input with <code>Err</code> —
+never a panic, a hang, or an allocation driven by an unvalidated length.</p>
+<h2 id="what-the-corpus-seeds-assert">What the corpus seeds assert</h2>
+<p>Each seed is deliberately malformed along one axis: truncation, length lies,
+overflow varints, huge declared counts, deep nesting, duplicate keys or
+traversal shapes. Seeds stay tiny (largest ~536 kB) so CI replays all of them
+in seconds before libFuzzer mutation starts. To extend the corpus, add the
+seed to <code>fuzz/gen_corpus.py</code> (never hand-edit the generated tree) and re-run
+it; the CI job picks the new seeds up automatically because it replays
+whatever is committed under <code>corpus/&lt;target&gt;/</code>.</p>
+<h2 id="security-notes">Security notes</h2>
+<ul>
+<li>The fuzz crate is not part of the release workspace; it links <code>nexus-detect</code>
+and feeds it hostile data only.</li>
+<li>Targets are separate binaries so one slow parser cannot starve another; CI
+gives each 20 seconds (<code>-max_total_time=20 -timeout=10 -rss_limit_mb=2560</code>).</li>
+<li>ASan catches out-of-bounds reads/writes (<code>CWE-125</code>, <code>CWE-787</code>); the
+<code>-debug-assertions</code> build surfaces checked-arithmetic panics (<code>CWE-190</code>) as
+crashes so they cannot hide as &quot;handled&quot; errors; <code>-rss_limit_mb</code> and the
+parsers' own caps keep allocation attacks (<code>CWE-400</code>) bounded.</li>
+<li>A crash artifact must be treated as a finding: minimise it
+(<code>cargo fuzz tmin</code>), file it, fix the parser, and commit a regression seed
+from it to the corpus.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/security/fuzzing.md"><code>docs/security/fuzzing.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/security/index.html"><span>Previous</span>Security: overview</a><span></span></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#layout">Layout</a></li><li class="toc-l2"><a href="#targets">Targets</a></li><li class="toc-l3"><a href="#nxu-model-updates-roadmap-nt-02-added-2026-11-30">.nxu model updates (roadmap NT-02, added 2026-11-30)</a></li><li class="toc-l2"><a href="#running-locally">Running locally</a></li><li class="toc-l2"><a href="#what-the-corpus-seeds-assert">What the corpus seeds assert</a></li><li class="toc-l2"><a href="#security-notes">Security notes</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,1450 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXUS Engine — Scope Coverage Matrix · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="NEXUS Engine — Scope Coverage Matrix">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<details class="side-group" open><summary>Project <span class="count">17</span></summary><ul><li><a href="../../reference/project/index.html">Project: overview</a></li><li><a href="../../reference/project/changelog.html">Changelog</a></li><li><a href="../../reference/project/code-of-conduct.html">Code of conduct</a></li><li><a href="../../reference/project/contributing.html">Contributing</a></li><li><a href="../../reference/project/coverage.html" aria-current="page">Coverage matrix</a></li><li><a href="../../reference/project/credits.html">Credits</a></li><li><a href="../../reference/project/documentation-index.html">Documentation index</a></li><li><a href="../../reference/project/test-infrastructure.html">End-to-end test infrastructure</a></li><li><a href="../../reference/project/mcp-gateway.html">MCP gateway</a></li><li><a href="../../reference/project/project-definition.html">Project definition and contracts</a></li><li><a href="../../reference/project/release-checklist.html">Release checklist</a></li><li><a href="../../reference/project/release-validation.html">Release validation</a></li><li><a href="../../reference/project/readme.html">Repository readme</a></li><li><a href="../../reference/project/roadmap-status.html">Roadmap status</a></li><li><a href="../../reference/project/security-policy.html">Security policy</a></li><li><a href="../../reference/project/test-history-archive.html">Test history archive rules</a></li><li><a href="../../reference/project/third-party.html">Third-party code</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/project/index.html">Project</a><span class="sep">/</span><span>NEXUS Engine — Scope Coverage Matrix</span></p>
+<article class="content prose">
+<h1 id="nexus-engine--scope-coverage-matrix">NEXUS Engine — Scope Coverage Matrix</h1>
+<p>Generated by <code>python3 scripts/coverage-audit.py</code>. Do not edit by hand;
+re-run the script instead. <code>make coverage</code> also runs it in <code>--check</code> mode
+inside CI. Implemented/in-progress features need docs and test references;
+explicitly PLANNED scopes need docs and are labeled as not yet tested.</p>
+<h2 id="feature-inventory-projectmd">Feature inventory (<code>PROJECT.md</code>)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Scope</th>
+<th>Milestone</th>
+<th>Primary doc</th>
+<th>Automated tests</th>
+<th>Refs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F-01</td>
+<td>Cross-Platform Monorepo Layout (<code>nexus-engine</code>) &amp; <code>.gitignore</code></td>
+<td>M1</td>
+<td><code>docs/RELEASE-VALIDATION.md</code></td>
+<td><code>tests/e2e/run_e2e.py</code></td>
+<td>8</td>
+</tr>
+<tr>
+<td>F-02</td>
+<td>Comparative Baseline &amp; NEXUS Benchmark Runner (<code>benchmarks/baseline-runner</code>)</td>
+<td>M4 / M9 (Analytic preflight implemented; live multi-host hardware sweeps open)</td>
+<td><code>docs/features/baseline-runner.md</code></td>
+<td><code>tests/e2e/tier1_f01_f10.py</code></td>
+<td>12</td>
+</tr>
+<tr>
+<td>F-03</td>
+<td>Unified Transactional SQLite State DB (<code>crates/nexus-store</code>)</td>
+<td>M1</td>
+<td><code>docs/features/nexus-store.md</code></td>
+<td><code>tests/e2e/tier1_f01_f10.py</code></td>
+<td>14</td>
+</tr>
+<tr>
+<td>F-04</td>
+<td>Ollama HTTP &amp; SSE Reverse Proxy (<code>crates/nexus-proxy</code>)</td>
+<td>M2</td>
+<td><code>docs/features/nexus-proxy.md</code></td>
+<td><code>tests/e2e/tier1_f01_f10.py</code></td>
+<td>15</td>
+</tr>
+<tr>
+<td>F-05</td>
+<td>Data Airlock Tool Output Interceptor (<code>crates/nexus-airlock</code>)</td>
+<td>M1</td>
+<td><code>docs/features/nexus-airlock.md</code></td>
+<td><code>tests/e2e/run_e2e.py</code></td>
+<td>13</td>
+</tr>
+<tr>
+<td>F-06</td>
+<td>Token-Budgeted Context Packer &amp; KV-Prefix Stabilizer (<code>crates/nexus-packer</code>)</td>
+<td>M1</td>
+<td><code>docs/features/nexus-packer.md</code></td>
+<td><code>tests/e2e/tier1_f01_f10.py</code></td>
+<td>11</td>
+</tr>
+<tr>
+<td>F-07</td>
+<td>Built-In Virtual Tool: <code>capability.find</code> (<code>crates/nexus-packer</code> &amp; <code>crates/nexus-proxy</code>)</td>
+<td>M1</td>
+<td><code>docs/features/nexus-packer.md</code></td>
+<td><code>tests/e2e/tier1_f01_f10.py</code></td>
+<td>10</td>
+</tr>
+<tr>
+<td>F-08</td>
+<td>Built-In Virtual Tool: <code>artifact.query</code> (<code>crates/nexus-airlock</code> &amp; <code>crates/nexus-packer</code>)</td>
+<td>M1</td>
+<td><code>docs/features/nexus-airlock.md</code></td>
+<td><code>tests/e2e/tier1_f01_f10.py</code></td>
+<td>14</td>
+</tr>
+<tr>
+<td>F-09</td>
+<td>Built-In Virtual Tool: <code>memory.recall</code> (<code>crates/nexus-store</code> &amp; <code>crates/nexus-packer</code>)</td>
+<td>M1</td>
+<td><code>docs/features/nexus-packer.md</code></td>
+<td><code>tests/e2e/tier1_f01_f10.py</code></td>
+<td>12</td>
+</tr>
+<tr>
+<td>F-10</td>
+<td>Built-In Virtual Tool: <code>task.update</code> &amp; Working Memory Scrubber (<code>crates/nexus-packer</code>)</td>
+<td>M1</td>
+<td><code>docs/features/nexus-packer.md</code></td>
+<td><code>tests/e2e/tier1_f01_f10.py</code></td>
+<td>12</td>
+</tr>
+<tr>
+<td>F-11</td>
+<td>TypeScript MCP Host Pool &amp; Tool Card Compiler (<code>packages/mcp-gateway</code>)</td>
+<td>M4</td>
+<td><code>docs/features/mcp-gateway.md</code></td>
+<td><code>tests/e2e/tier1_f11_f20.py</code></td>
+<td>18</td>
+</tr>
+<tr>
+<td>F-12</td>
+<td>Hybrid Tool Router (<code>crates/nexus-store</code> &amp; <code>crates/nexus-proxy</code>)</td>
+<td>M1</td>
+<td><code>docs/features/nexus-store.md</code></td>
+<td><code>tests/e2e/tier1_f11_f20.py</code></td>
+<td>13</td>
+</tr>
+<tr>
+<td>F-13</td>
+<td>Tool Call Cache, Deduplication &amp; Failure Memory (<code>crates/nexus-proxy</code>)</td>
+<td>M2</td>
+<td><code>docs/features/nexus-proxy.md</code></td>
+<td><code>tests/e2e/tier1_f11_f20.py</code></td>
+<td>10</td>
+</tr>
+<tr>
+<td>F-14</td>
+<td>Task State Graph Edges, Verifier &amp; Provenance Enforcement (<code>crates/nexus-proxy</code> &amp; <code>crates/nexus-packer</code>)</td>
+<td>M2</td>
+<td><code>docs/features/nexus-proxy.md</code></td>
+<td><code>tests/e2e/tier1_f11_f20.py</code></td>
+<td>13</td>
+</tr>
+<tr>
+<td>F-15</td>
+<td>Declarative Multi-Step Workflow Executor (<code>crates/nexus-proxy</code>)</td>
+<td>M2</td>
+<td><code>docs/features/nexus-proxy.md</code></td>
+<td><code>tests/e2e/tier1_f11_f20.py</code></td>
+<td>9</td>
+</tr>
+<tr>
+<td>F-16</td>
+<td>Developer CLI (<code>packages/nexus-cli</code>)</td>
+<td>M4</td>
+<td><code>docs/features/nexus-cli.md</code></td>
+<td><code>tests/e2e/tier1_f11_f20.py</code></td>
+<td>20</td>
+</tr>
+<tr>
+<td>F-17</td>
+<td>Track 2 Zero-Copy Universal IR Inspector &amp; Paged Block Streamer (<code>crates/nexus-ir</code>)</td>
+<td>M3</td>
+<td><code>docs/features/nexus-ir.md</code></td>
+<td><code>tests/e2e/harness.py</code></td>
+<td>8</td>
+</tr>
+<tr>
+<td>F-18</td>
+<td>Track 2 SVD Analysis &amp; 1.58-Bit Ternary Post-Training Quantisation Pipeline (<code>research/weight-compiler</code>)</td>
+<td>M3</td>
+<td><code>docs/track2/weight-compiler.md</code></td>
+<td><code>tests/e2e/harness.py</code></td>
+<td>8</td>
+</tr>
+<tr>
+<td>F-19</td>
+<td>Track 2 Portable CPU SIMD &amp; WGPU Ternary Kernels (<code>crates/nexus-ternary-kernels</code>)</td>
+<td>M3</td>
+<td><code>docs/features/nexus-ternary-kernels.md</code></td>
+<td><code>tests/e2e/tier1_f11_f20.py</code></td>
+<td>6</td>
+</tr>
+<tr>
+<td>F-20</td>
+<td>Mandatory Security Controls &amp; Living <code>docs/</code> Suite (<code>CLAUDE.md</code> &amp; <code>docs/</code>)</td>
+<td>M1</td>
+<td><code>docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md</code></td>
+<td><code>tests/e2e/run_e2e.py</code></td>
+<td>12</td>
+</tr>
+<tr>
+<td>F-21</td>
+<td>Ollama Store Ingestion, Full GGUF (21 Quants), HuggingFace <code>.safetensors</code> &amp; Architecture Classifier (<code>crates/nexus-ollama</code>, <code>crates/nexus-ir</code>)</td>
+<td>M6</td>
+<td><code>docs/features/nexus-ollama.md</code></td>
+<td><code>crates/nexus-ollama/tests/compiler_integration.rs</code></td>
+<td>7</td>
+</tr>
+<tr>
+<td>F-22</td>
+<td>Unified <code>.nexus</code> v1 Binary Container Format, Grouped Ternary/SSM Kernels &amp; Streaming Compiler (<code>crates/nexus-ollama</code>, <code>crates/nexus-ternary-kernels</code>, <code>docs/specs/nexus-format.md</code>)</td>
+<td>M6</td>
+<td><code>docs/features/nexus-ollama.md</code></td>
+<td><code>crates/nexus-ollama/tests/compiler_integration.rs</code></td>
+<td>6</td>
+</tr>
+<tr>
+<td>F-23</td>
+<td>Native <code>.nexus</code> Inference Runtime &amp; OpenAI/Ollama HTTP/SSE Server (<code>crates/nexus-runtime</code>)</td>
+<td>M6</td>
+<td><code>docs/features/nexus-runtime.md</code></td>
+<td><code>crates/nexus-runtime/tests/runtime_integration.rs</code></td>
+<td>8</td>
+</tr>
+<tr>
+<td>F-24</td>
+<td>Live Ollama Middleware Parity &amp; Vision/Multimodal Efficiency (<code>crates/nexus-proxy</code>, <code>crates/nexus-airlock</code>, <code>crates/nexus-packer</code>)</td>
+<td>M7 (DONE — Fixture/E2E Verified)</td>
+<td><code>docs/features/nexus-proxy.md</code></td>
+<td><code>tests/e2e/tier4_scenarios.py</code></td>
+<td>4</td>
+</tr>
+<tr>
+<td>F-25</td>
+<td>SQLite Read/Write Efficiency &amp; MCP Gateway Bridge (<code>crates/nexus-store</code>, <code>crates/nexus-airlock</code>, <code>crates/nexus-proxy</code>, <code>packages/mcp-gateway</code>)</td>
+<td>M7 (DONE)</td>
+<td><code>docs/features/mcp-gateway.md</code></td>
+<td><code>packages/mcp-gateway/tests/mcp-gateway.test.ts</code></td>
+<td>5</td>
+</tr>
+<tr>
+<td>F-26</td>
+<td>Reproducible, Viewable Comparative Benchmarks (<code>benchmarks/baseline-runner</code>, <code>packages/nexus-cli</code>, <code>package.json</code>, <code>scripts/benchmark-http.py</code>)</td>
+<td>M8 (Fixture-Verified; N9 hardware runs pending)</td>
+<td><code>docs/features/baseline-runner.md</code></td>
+<td><code>benchmarks/baseline-runner/tests/baseline-runner.test.ts</code></td>
+<td>4</td>
+</tr>
+<tr>
+<td>F-27</td>
+<td>NexusEngineLLM Desktop Application Foundation (<code>deprecated/nexus-desktop</code>, formerly <code>packages/nexus-desktop</code>; deprecated 2026-11-24)</td>
+<td>M8 (Core UI &amp; Tests DONE; Tauri native GUI packaging pending)</td>
+<td><code>docs/features/desktop-app.md</code></td>
+<td><code>deprecated/nexus-desktop/tests/nexus-desktop.test.ts</code></td>
+<td>14</td>
+</tr>
+<tr>
+<td>F-28</td>
+<td>In-Depth Roadmap Status, Local PC Runbook &amp; Living Docs Sync (<code>docs/ROADMAP_STATUS.md</code>, <code>docs/</code>)</td>
+<td>M8 (DONE)</td>
+<td><code>docs/README.md</code></td>
+<td><code>tests/e2e/tier2_f11_f20.py</code></td>
+<td>2</td>
+</tr>
+<tr>
+<td>F-29</td>
+<td>Electron Desktop Command Center (<code>deprecated/desktop-electron</code>, formerly <code>desktop/electron</code>; deprecated 2026-11-24)</td>
+<td>M8 (Electron &amp; pure-Rust core complete; packaged installers &amp; WebKitGTK launch pending)</td>
+<td><code>docs/features/desktop-app.md</code></td>
+<td><code>deprecated/desktop-electron/test/ipc-guard.test.js</code></td>
+<td>14</td>
+</tr>
+<tr>
+<td>F-30</td>
+<td>Local Model Discovery &amp; Source Catalog (<code>deprecated/desktop-electron/src/lib/model-registry.js</code>, <code>catalog.js</code>)</td>
+<td>M8</td>
+<td><code>docs/features/desktop-app.md</code></td>
+<td><code>deprecated/desktop-electron/test/catalog.test.js</code></td>
+<td>10</td>
+</tr>
+<tr>
+<td>F-31</td>
+<td>Swarm Topology Editor (<code>deprecated/desktop-electron/src/lib/graph.js</code>, <code>graph-session.js</code>)</td>
+<td>M8</td>
+<td><code>docs/features/desktop-app.md</code></td>
+<td><code>deprecated/desktop-electron/test/graph-session.test.js</code></td>
+<td>13</td>
+</tr>
+<tr>
+<td>F-32</td>
+<td>Unified <code>.nxm</code> Format Readers &amp; Format Registry (<code>crates/nexus-ollama</code>, <code>crates/nexus-ir</code>, <code>registry/</code>)</td>
+<td>UNX-P0..P9 (code merged; real-run verification PLANNED)</td>
+<td><code>docs/qa/real-run/README.md</code></td>
+<td><code>planned; no test yet</code></td>
+<td>3</td>
+</tr>
+<tr>
+<td>F-33</td>
+<td>Automatic Model Detection &amp; Capability Tagging (<code>crates/nexus-detect</code>, <code>/v1/nexus/tags</code> routes)</td>
+<td>UNX-P0..P9 (code merged; real-run verification PLANNED)</td>
+<td><code>docs/qa/real-run/README.md</code></td>
+<td><code>planned; no test yet</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td>F-34</td>
+<td>Composite <code>.nxm</code> v2.1 Container &amp; Unified Loader (<code>crates/nexus-runtime</code>, <code>crates/nexus-store</code>)</td>
+<td>UNX-P0..P9 (code merged; real-run verification PLANNED)</td>
+<td><code>docs/qa/real-run/README.md</code></td>
+<td><code>planned; no test yet</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td>F-35</td>
+<td>Isolated Helper Backends, Sandboxed Conversion &amp; Hub Lookup (<code>crates/nexus-runtime</code>)</td>
+<td>UNX-P0..P9 (code merged; real-run verification PLANNED)</td>
+<td><code>docs/qa/real-run/README.md</code></td>
+<td><code>planned; no test yet</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td>F-36</td>
+<td>Model Production, Dataset Ledger &amp; Consent Records (<code>crates/nexus-runtime</code>)</td>
+<td>UNX-P0..P9 (code merged; real-run verification PLANNED)</td>
+<td><code>docs/qa/real-run/README.md</code></td>
+<td><code>planned; no test yet</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td>F-37</td>
+<td>Merge, Fuse &amp; Quantize Conversion Tooling (<code>crates/nexus-runtime</code>, <code>research/</code>)</td>
+<td>UNX-P0..P9 (code merged; real-run verification PLANNED)</td>
+<td><code>docs/qa/real-run/README.md</code></td>
+<td><code>planned; no test yet</code></td>
+<td>1</td>
+</tr>
+<tr>
+<td>F-38</td>
+<td>UNX Desktop Hand-over Surfaces (<code>claude-ui</code>, <code>claude-rust</code>)</td>
+<td>UNX-P0..P9 (code merged; real-run verification PLANNED)</td>
+<td><code>docs/qa/real-run/README.md</code></td>
+<td><code>planned; no test yet</code></td>
+<td>3</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Features tracked:</strong> 38 · <strong>HTTP routes:</strong> 230 (<code>34</code> proxy + <code>196</code> runtime) · <strong>CLI commands:</strong> 13</p>
+<h2 id="http-surface-cratesnexus-proxysrcserverrs">HTTP surface (<code>crates/nexus-proxy/src/server.rs</code>)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Documented in proxy doc</th>
+<th>Present on site</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /health</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /nexus/state/summary</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /nexus/state/details</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /nexus/state/prune</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /nexus/memories</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /nexus/memories/delete</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /nexus/failures</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /nexus/failures/clear</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /nexus/graph</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /nexus/packer/preview</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /nexus/config</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /nexus/config/reset</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /nexus/offline</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /nexus/events</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /nexus/metrics/tokens</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /nexus/sessions/fs-root</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /nexus/airlock/ingest</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /nexus/airlock/query</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /nexus/artifacts</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /nexus/tools</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /nexus/tools/route</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /nexus/tools/execute</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /nexus/workflows/execute</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /api/chat</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /api/generate</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/chat/completions</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/models</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /api/embed</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /api/tags</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /api/show</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /api/ps</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /nexus/p2p/profile</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /api/version</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /api/pull</code></td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="http-surface-cratesnexus-runtimesrcserverrs">HTTP surface (<code>crates/nexus-runtime/src/server.rs</code>)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Documented in runtime doc</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /health</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /nexus/p2p/profile</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /api/version</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /api/pull</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/models</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/chat/completions</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/completions</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/embeddings</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/rerank</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /api/tags</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /api/embed</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /api/ps</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /api/show</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /api/chat</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /api/generate</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /nexus/models/list</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /nexus/models/inspect</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /nexus/models/convert</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /nexus/models/explain</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /nexus/models/fit</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /nexus/models/label</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /nexus/models/stores</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /nexus/generation/schema</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/adapters/validate</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/handoff/plan</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/helpers</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/backends/catalog</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/backends/install-plan</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/backends/installed</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/backends/conformance</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/backends/load-plan</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/documents/ingest</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/documents/search</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/documents/vector-search</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/documents/attach</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/documents/remember</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/documents/stats</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/dialects</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/dialects</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/messages</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/responses</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /sdapi/v1/txt2img</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/audio/transcriptions</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/audio/translations</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/audio/speech</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/voice/cascade</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/voice/cascade</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/vision/contract</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/vision/zero-shot</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/speech/contract</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/speech/score</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/speech/protocol</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/speech/reports</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/speech/reports</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/av/contract</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/av/plan</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/media/safeguards</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/media/safeguards/toggle</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/media/safeguards/preset</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/media/consent</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/media/consent</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/media/consent/revoke</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/media/job-check</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/production/consent-check</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/production/consent/quarantine</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/tools/review</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/tools/review/licence/:tool_id</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/metadata/sanitize</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/production/modification-record</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/production/eval-report</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/production/eval-report/:output_digest</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/media/generation-record</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/media/generation-record</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/media/generation-record/verify</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/memory/state</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/memory/policy</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/memory/plan</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/memory/reserve</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/memory/release</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/taxonomy</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/offline</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/hub/lookup</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/router/components</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/router/policy</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/router/plan</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/router/surface</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/router/state</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/graphs/import</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/graphs/run</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/datasets/import</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/converter/sandboxed</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/records/remote</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/jobs</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/image/contract</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/image/generate</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/video/contract</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/audio/contract</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/video/generate</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/audio/generate</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/audio/generate/stream</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/speech/generate/stream</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/realtime/contract</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/realtime/channel</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/jobs/events</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/jobs/scan</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/jobs/convert</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/jobs/production</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/jobs/text-adapter</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/jobs/media-adapter</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/jobs/voice-finetune</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/jobs/merge</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/jobs/quant-convert</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/jobs/:job_id/limits/check</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/jobs/connector</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/composites/operate</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/jobs/download</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/jobs/preview</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/jobs/image</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/jobs/video</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/jobs/audio</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/jobs/array</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/jobs/queue/policy</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/jobs/:job_id</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/jobs/:job_id/cancel</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/jobs/:job_id/resume</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/backends</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/composites/prompt-help/plan</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/composites/create</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/composites/verify</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/composites/add-component</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/composites/remove-component</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/composites/relink</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/composites/compact</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/composites/rollback</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/production/datasets/import</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/production/records</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/production/eu-ai-act-export</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/production/components</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/production/components/decision</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/adapters/bind</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/adapters/merge</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/adapters/bindings/remove</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/p2p/flows/validate</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/p2p/flows/traces</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /nexus/hardware/profile</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/slices/configure</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/sweeps/start</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/sweeps/step</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/sweeps/certificates</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/state/fork</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/state/revert</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/state/diff</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/state/merge</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/state/commits</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/state/persist</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/datasets/append</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/datasets/ledger</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/datasets/ledger-export</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/datasets/ledger-export/withdraw</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/datasets/ledger-export/output</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/datasets/unlearn</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/growth/unlearn</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/grow/determined-size</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/ports/evaluate</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/tuner/sla</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/distributed/cluster/configure</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/distributed/clusters</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/distributed/nodes/register</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/distributed/schedule</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/distributed/prompt/execute</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/distributed/grow</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/safeguards</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/safeguards/toggle</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/safeguards/profile</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/safeguards/evaluate</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/capabilities/execute</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/capabilities/checklist</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/dispatch</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/speculative/preview</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/cogentic</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/runtime/config</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/runtime/config/reset</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/auto-configure</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/tune-for-device</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/quorums</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>DELETE /v1/nexus/quorums/:quorum_id</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/quorums/evaluate</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/governor/config</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/governor/evaluate</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/distributed/sweep/peers</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>DELETE /v1/nexus/distributed/sweep/peers/:peer_id</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/distributed/sweep/plan</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/format/verify</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/conversions/lineage</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/media/upload</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/media/fetch</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/api/surface</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/isolation</code></td>
+<td>yes</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="cli-surface-packagesnexus-clisrcindexts">CLI surface (<code>packages/nexus-cli/src/index.ts</code>)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Documented</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>nexus-cli airlock</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>nexus-cli airlock query</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>nexus-cli benchmark</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>nexus-cli graph</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>nexus-cli graph inspect</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>nexus-cli registry</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>nexus-cli registry generate</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>nexus-cli status</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>nexus-cli tools</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>nexus-cli tools add</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>nexus-cli tools catalog</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>nexus-cli tools register</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>nexus-cli tools route</code></td>
+<td>yes</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="result">Result</h2>
+<p><strong>Every scope documented</strong> — 38 features; implemented scopes have test references, planned scopes are labeled, 230 routes and 13 CLI commands documented.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/COVERAGE.md"><code>docs/COVERAGE.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/project/contributing.html"><span>Previous</span>Contributing</a><a class="pager-next" href="../../reference/project/credits.html"><span>Next</span>Credits</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#feature-inventory-projectmd">Feature inventory (PROJECT.md)</a></li><li class="toc-l2"><a href="#http-surface-cratesnexus-proxysrcserverrs">HTTP surface (crates/nexus-proxy/src/server.rs)</a></li><li class="toc-l2"><a href="#http-surface-cratesnexus-runtimesrcserverrs">HTTP surface (crates/nexus-runtime/src/server.rs)</a></li><li class="toc-l2"><a href="#cli-surface-packagesnexus-clisrcindexts">CLI surface (packages/nexus-cli/src/index.ts)</a></li><li class="toc-l2"><a href="#result">Result</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study: cell tiling and sliced execution on feed-forward blocks outside language models (UNX-RSH-04) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Study: cell tiling and sliced execution on feed-forward blocks outside language models (UNX-RSH-04)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<details class="side-group" open><summary>Research <span class="count">10</span></summary><ul><li><a href="../../reference/research/index.html">Research: overview</a></li><li><a href="../../reference/research/go-no-go-by-component-kind.html">Go or no-go, per component kind</a></li><li><a href="../../reference/research/n10-feasibility-notebook.html">N10 / M10 Living Feasibility Notebook</a></li><li><a href="../../reference/research/selective-retrieval-plan.html">Research plan</a></li><li><a href="../../reference/research/lowbit-ffn-tiling-study.html" aria-current="page">Study: cell tiling and sliced execution on feed-forward blocks …</a></li><li><a href="../../reference/research/lowbit-outside-engine-comparison.html">Study: comparison with an outside low-bit engine on the same model</a></li><li><a href="../../reference/research/lowbit-asr-study.html">Study: low-bit quantisation of a speech recogniser</a></li><li><a href="../../reference/research/lowbit-dit-study.html">Study: low-bit quantisation of diffusion transformer blocks</a></li><li><a href="../../reference/research/qat-ternary-study.html">Study: quantisation-aware training and distillation into the Ne…</a></li><li><a href="../../reference/research/ggml-ternary-bridge-study.html">Study: the lossless bridge between the GGML ternary types and t…</a></li></ul></details>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/research/index.html">Research</a><span class="sep">/</span><span>Study: cell tiling and sliced execution on feed-forward blocks outside language models (UNX-RSH-04)</span></p>
+<article class="content prose">
+<h1 id="study-cell-tiling-and-sliced-execution-on-feed-forward-blocks-outside-language-models-unx-rsh-04">Study: cell tiling and sliced execution on feed-forward blocks outside language models (<code>UNX-RSH-04</code>)</h1>
+<p>Recorded: 2026-11-26. Task: page 09 <code>UNX-RSH-04</code> (&quot;Cell tiling and sliced execution on feed-forward
+blocks outside language models&quot;, P7, after <code>UNX-RSH-01</code>, done when: <strong>report with a verdict</strong>). This
+document is that report; the measured artifact is
+<code>research/weight-compiler/lowbit_ffn_tiling_study.py</code> (dependency-free Python in the
+<code>research/weight-compiler/</code> line).</p>
+<h2 id="what-was-studied">What was studied</h2>
+<p>A two-layer <strong>feed-forward block outside language models</strong> — the GELU-MLP-with-residual shape that
+vision, speech and diffusion encoders use (after <code>UNX-RSH-02</code>/<code>UNX-RSH-03</code> measured attention
+blocks; this row is the FFN half) — executed over a fixed 64-row batch at four <strong>cell sizes</strong>
+(tile 1 / 4 / 16 / 32, plus the full 64-row execution as the reference). The executor cuts the batch
+into cells, executes each cell, and releases its intermediates before the next cell begins.</p>
+<p>Three measures per configuration, <strong>all taken, none asserted</strong>:</p>
+<ol>
+<li><strong>Exactness</strong> — max abs deviation of the tiled output against the full output. The block is
+row-independent (each output row depends only on its input row), so the <em>expectation</em> is
+bit-exactness; the study <strong>verifies</strong> it rather than assuming it. Any deviation above 0.0 fails
+the configuration outright.</li>
+<li><strong>Peak live rows</strong> — the largest number of rows alive in any single intermediate at once,
+tracked by the executor. This is the memory claim: it must scale with the tile (gate:
+peak share ≤ tile fraction + 0.01).</li>
+<li><strong>Wall time</strong> — the median of 5 timed runs per configuration, as a ratio against the full
+execution. The host language's per-call overhead is honestly measured, not excused
+(gates: ≤ 1.25 meets the budget; ≤ 2.0 adopt with limits; worse fails).</li>
+</ol>
+<h2 id="measured-result-and-verdict">Measured result and verdict</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Configuration</th>
+<th>Peak live rows (share of batch)</th>
+<th>Max abs deviation vs full</th>
+<th>Time ratio</th>
+<th><strong>Verdict</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>full (64 rows)</td>
+<td>64 (1.000)</td>
+<td>— (reference)</td>
+<td>1.000</td>
+<td>(reference)</td>
+</tr>
+<tr>
+<td><strong>tile 1</strong></td>
+<td><strong>1 (0.016)</strong></td>
+<td><strong>0.0</strong></td>
+<td>0.966</td>
+<td><strong>meets the budget</strong></td>
+</tr>
+<tr>
+<td><strong>tile 4</strong></td>
+<td><strong>4 (0.062)</strong></td>
+<td><strong>0.0</strong></td>
+<td>1.061</td>
+<td><strong>meets the budget</strong></td>
+</tr>
+<tr>
+<td><strong>tile 16</strong></td>
+<td><strong>16 (0.250)</strong></td>
+<td><strong>0.0</strong></td>
+<td>0.951</td>
+<td><strong>meets the budget</strong></td>
+</tr>
+<tr>
+<td><strong>tile 32</strong></td>
+<td><strong>32 (0.500)</strong></td>
+<td><strong>0.0</strong></td>
+<td>0.962</td>
+<td><strong>meets the budget</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Verdict: cell tiling and sliced execution on feed-forward blocks are free — adopt.</strong> All four
+cell sizes pass every gate: the output is <strong>bit-exact</strong> with the full execution at every tile size
+(the measured deviation is exactly 0.0, as the row-independence argument predicts — and now
+verified rather than assumed), the <strong>peak live intermediates scale exactly with the cell</strong> (a
+tile-1 execution keeps 1/64th of the batch's intermediates alive; the remainder cell never exceeds
+its largest cell — test-pinned), and the <strong>time overhead is within measurement noise</strong> of the full
+execution at these shapes (ratios 0.95–1.06; the per-cell interpreter overhead is amortised by the
+matvec work that dominates at realistic widths).</p>
+<h2 id="why-this-matters-for-the-roadmap">Why this matters for the roadmap</h2>
+<ul>
+<li><strong>The memory gate is the arbiter, not the time gate.</strong> The <code>UNX-RUN-25</code> memory arbiter refuses or
+evicts by policy when a reservation does not fit a device ceiling. This study gives that
+refusal a measured answer for FFN blocks: a component whose FFN is executed in cells of <em>k</em> rows
+needs only <em>k/N</em> of the activation memory, <strong>with no numeric cost and no wall-time cost at the
+measured shapes</strong> — so the arbiter's fit check can be satisfied by re-executing the block sliced,
+and the answer is exact, not approximate.</li>
+<li><strong>Bit-exactness is the load-bearing property.</strong> Because row-tiled execution is verified
+bit-exact (not merely close), a <em>deterministic replay</em> or a <em>verification</em> run can use a
+different cell size than the original run and still match digests — the property the composite
+and verification machinery depends on.</li>
+<li>For the <code>UNX-RSH-07</code> go/no-go table, the component-kind answer for <strong>encoder FFN blocks</strong> is
+&quot;adopt&quot;: tiling is a pure memory/time knob with verified-identical numerics.</li>
+</ul>
+<h2 id="honest-caveats">Honest caveats</h2>
+<ul>
+<li><strong>Row independence is the enabling property, and it was verified for this block shape only.</strong>
+Blocks whose rows interact (attention over a sequence) are <em>not</em> covered — <code>UNX-RSH-02</code> measured
+those separately, and slicing a sequence changes the softmax denominator, so the bit-exactness
+claim must not be extrapolated to them.</li>
+<li><strong>The wall-time ratios are host-language measurements</strong> (CPython, interpreter overhead inside the
+ratio): they support &quot;no material overhead at these shapes&quot;, not a portable performance
+guarantee. On a compiled runtime the same question is a <code>UNX-QA-07</code> machine measurement.</li>
+<li>The batch (64 rows), the widths (16×48) and the 5-rep median are declared constants; the <em>scaling</em>
+claims (peak ∝ tile, deviation = 0) are exact, but the <em>time</em> margins are shape-dependent.</li>
+<li>Quantised variants were used only to confirm the quantisers' bounds in tests; the tiling verdict
+itself is quantisation-independent by construction (tiling changes the execution order of
+independent rows, not the arithmetic).</li>
+</ul>
+<h2 id="reproduce">Reproduce</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 research/weight-compiler/lowbit_ffn_tiling_study.py --study        <span class="hljs-comment"># the JSON table above</span>
+python3 research/weight-compiler/lowbit_ffn_tiling_study.py --self-check   <span class="hljs-comment"># exit 0 = golden values reproduced</span>
+python3 research/weight-compiler/test_lowbit_ffn_tiling_study.py           <span class="hljs-comment"># 12 tests (~30 s)</span></code></pre></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/research/lowbit-ffn-tiling-study.md"><code>docs/research/lowbit-ffn-tiling-study.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/research/selective-retrieval-plan.html"><span>Previous</span>Research plan</a><a class="pager-next" href="../../reference/research/lowbit-outside-engine-comparison.html"><span>Next</span>Study: comparison with an outside low-bit engine on the same model</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-was-studied">What was studied</a></li><li class="toc-l2"><a href="#measured-result-and-verdict">Measured result and verdict</a></li><li class="toc-l2"><a href="#why-this-matters-for-the-roadmap">Why this matters for the roadmap</a></li><li class="toc-l2"><a href="#honest-caveats">Honest caveats</a></li><li class="toc-l2"><a href="#reproduce">Reproduce</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

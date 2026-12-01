@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Track 2 — Weight Compiler (research/weight-compiler/compileweights.py) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Track 2 — Weight Compiler (research/weight-compiler/compileweights.py)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<details class="side-group" open><summary>Fourth mode and next-generation format <span class="count">19</span></summary><ul><li><a href="../../reference/track2/index.html">Fourth mode and next-generation format: overview</a></li><li><a href="../../reference/track2/fourth-mode-safeguards-architecture.html">Fourth Model Mode</a></li><li><a href="../../reference/track2/fourth-mode-implementation-checklist.html">Fourth Model Mode (nexus-evidence / .nxm v2)</a></li><li><a href="../../reference/track2/fourth-mode-and-nextgen-format-brainstorm.html">Fourth Model Mode &amp; Next-Generation Container Format</a></li><li><a href="../../reference/track2/nexus-evidence-mode.html">Fourth package mode</a></li><li><a href="../../reference/track2/agent-capability-roadmap.html">Nexus capable model package and agent</a></li><li><a href="../../reference/track2/nexus-anti-degradation-and-repair.html">Nexus Evidence</a></li><li><a href="../../reference/track2/nexus-evidence-research-frontier.html">Nexus Evidence</a></li><li><a href="../../reference/track2/nexus-relational-reasoning-frontier.html">Nexus fourth mode</a></li><li><a href="../../reference/track2/nexus-intent-to-outcome-frontier.html">Nexus fourth mode: from user intent to a verified outcome</a></li><li><a href="../../reference/track2/nexus-universal-model-architecture-umf-middleware-specification.html">Nexus Universal Model Architecture (.umf) &amp; Polyglot Runtime Sp…</a></li><li><a href="../../reference/track2/nexus-native-frontier-architecture.html">Nexus-native frontier</a></li><li><a href="../../reference/track2/desktop-studio-nextgen-capabilities-brainstorm.html">NexusEngineLLM Desktop Application</a></li><li><a href="../../reference/track2/nexus-brain-desktop-continuous-learning.html">The Nexus: brain-inspired execution, desktop agency and continu…</a></li><li><a href="../../reference/track2/nexus-native-model-research.html">The Nexus: native model capability and unified execution research</a></li><li><a href="../../reference/track2/readme.html">Track 2 — 1.58-Bit Ternary Model Pipeline</a></li><li><a href="../../reference/track2/weight-compiler.html" aria-current="page">Track 2 — Weight Compiler (research/weight-compiler/compileweig…</a></li><li><a href="../../reference/track2/unified-nxm-format-consolidation-plan.html">Unified .nxm / .nexus Model Format Consolidation, Debugging &amp; V…</a></li><li><a href="../../reference/track2/universal-model-design.html">Universal model package</a></li></ul></details>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/track2/index.html">Fourth mode and next-generation format</a><span class="sep">/</span><span>Track 2 — Weight Compiler (research/weight-compiler/compileweights.py)</span></p>
+<article class="content prose">
+<h1 id="track-2--weight-compiler-researchweight-compilercompile_weightspy">Track 2 — Weight Compiler (<code>research/weight-compiler/compile_weights.py</code>)</h1>
+<ul>
+<li><strong>Feature ID</strong>: <code>F-18</code></li>
+<li><strong>Language</strong>: Python 3.10+ (<code>numpy</code>, <code>scipy</code>, <code>safetensors</code>)</li>
+<li><strong>Outputs</strong>: ternary manifest, compilation report, optional calibration and
+sparsity artefacts</li>
+</ul>
+<hr>
+<h2 id="1-installation">1. Installation</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 -m venv .venv
+.venv/bin/pip install -r research/weight-compiler/requirements.txt</code></pre></div>
+<p>The E2E harness automatically prefers <code>.venv/bin/python3</code> when it exists.</p>
+<h2 id="2-usage">2. Usage</h2>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">compile_weights.py --input &lt;checkpoint&gt; --output &lt;dir&gt;
+                   [--calibrate] [--profile-sparsity]</code></pre></div>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--input</code></td>
+<td><code>.safetensors</code>, <code>.json</code>, or a JSON array. Required.</td>
+</tr>
+<tr>
+<td><code>--output</code></td>
+<td>Directory for <code>manifest.json</code> and <code>compilation_report.json</code>. Created if absent. Required.</td>
+</tr>
+<tr>
+<td><code>--calibrate</code></td>
+<td>Per-tensor SVD analysis (singular values, effective rank, top-4 energy ratio).</td>
+</tr>
+<tr>
+<td><code>--profile-sparsity</code></td>
+<td>Adds the 3-D concept graph domain clusters and per-domain activation ratios.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Examples:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Minimal compile</span>
+.venv/bin/python research/weight-compiler/compile_weights.py \
+  --input model.safetensors --output compiled/
+
+<span class="hljs-comment"># Full analysis</span>
+.venv/bin/python research/weight-compiler/compile_weights.py \
+  --input model.safetensors --output compiled/ \
+  --calibrate --profile-sparsity</code></pre></div>
+<h2 id="3-accepted-inputs">3. Accepted inputs</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Input</th>
+<th>Shape handling</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.safetensors</code></td>
+<td>Every tensor is loaded and flattened for quantization; original <code>shape</code> is preserved in the manifest.</td>
+</tr>
+<tr>
+<td><code>.json</code> object</td>
+<td>Keys are tensor names; <code>__metadata__</code> is ignored. A <code>{&quot;tensors&quot;: {...}}</code> wrapper is also accepted.</td>
+</tr>
+<tr>
+<td><code>.json</code> array</td>
+<td>Treated as a single tensor named <code>linear.weight</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Validation performed before any quantization:</p>
+<ol>
+<li>File exists and is readable.</li>
+<li>JSON parses; safetensors header is well formed.</li>
+<li>At least one tensor present.</li>
+<li>No <code>NaN</code> or <code>Inf</code> values anywhere (fails closed, exit code 1).</li>
+<li>Empty tensors are permitted but produce <code>alpha = 0</code> and an empty payload.</li>
+</ol>
+<h2 id="4-algorithm">4. Algorithm</h2>
+<p>For each tensor of <code>N</code> elements:</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">α        = (1 / N) · Σ |W_ij|                  # Absmean scale
+W̃_ij     = clip(round(W_ij / α), -1, +1)       # ternary weights
+W_approx = α · W̃</code></pre></div>
+<p>Two-bit packing, four values per byte, least-significant slot first:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Value</th>
+<th>Kernel action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0b00</code></td>
+<td><code>0</code></td>
+<td>skip</td>
+</tr>
+<tr>
+<td><code>0b01</code></td>
+<td><code>+1</code></td>
+<td>add <code>x_j</code></td>
+</tr>
+<tr>
+<td><code>0b10</code></td>
+<td><code>-1</code></td>
+<td>subtract <code>x_j</code></td>
+</tr>
+<tr>
+<td><code>0b11</code></td>
+<td>reserved</td>
+<td>treated as <code>0</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Padding: <code>ceil(N / 4)</code> bytes; the tail slots of the final byte are zero-filled.</p>
+<p>Edge cases:</p>
+<ul>
+<li><code>α = 0</code> (all-zero tensor) → ternary matrix is all zeros, <code>cosine_similarity = 1.0</code>, <code>mse = 0.0</code>, no division by zero.</li>
+<li><code>N</code> not divisible by 4 → padded, <code>packed_byte_count = ceil(N / 4)</code>.</li>
+<li>1-D and &gt;2-D tensors are flattened for quantization while retaining the original shape metadata.</li>
+</ul>
+<h2 id="5-output-schema">5. Output schema</h2>
+<p><code>manifest.json</code> and <code>compilation_report.json</code> currently contain the same
+document (the report is a stable alias for tooling that expects a &quot;report&quot;).</p>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;source_input&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;model.safetensors&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;num_tensors&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">4</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;total_elements&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">352</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;total_packed_bytes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">88</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;calibration_enabled&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;sparsity_profiling_enabled&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;tensors&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">&quot;layers.0.attn.q_proj.weight&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;layers.0.attn.q_proj.weight&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;shape&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-number">8</span><span class="hljs-punctuation">,</span> <span class="hljs-number">8</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;num_elements&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">64</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;alpha&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.296875</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;scale&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.296875</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;cosine_similarity&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.9480762165740668</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;mse&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.017009735107421875</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;packed_byte_count&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">16</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;packed_bytes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-number">74</span><span class="hljs-punctuation">,</span> <span class="hljs-number">41</span><span class="hljs-punctuation">,</span> <span class="hljs-number">165</span><span class="hljs-punctuation">,</span> <span class="hljs-number">148</span><span class="hljs-punctuation">,</span> <span class="hljs-number">82</span><span class="hljs-punctuation">,</span> <span class="hljs-number">74</span><span class="hljs-punctuation">,</span> <span class="hljs-number">41</span><span class="hljs-punctuation">,</span> <span class="hljs-number">165</span><span class="hljs-punctuation">,</span> <span class="hljs-number">148</span><span class="hljs-punctuation">,</span> <span class="hljs-number">82</span><span class="hljs-punctuation">,</span> <span class="hljs-number">74</span><span class="hljs-punctuation">,</span> <span class="hljs-number">41</span><span class="hljs-punctuation">,</span> <span class="hljs-number">165</span><span class="hljs-punctuation">,</span> <span class="hljs-number">148</span><span class="hljs-punctuation">,</span> <span class="hljs-number">82</span><span class="hljs-punctuation">,</span> <span class="hljs-number">74</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;svd_analysis&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+        <span class="hljs-attr">&quot;singular_values&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-number">0.9941</span><span class="hljs-punctuation">,</span> <span class="hljs-number">0.5732</span><span class="hljs-punctuation">,</span> <span class="hljs-number">0.3150</span><span class="hljs-punctuation">,</span> <span class="hljs-number">0.1287</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;singular_values_top10&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-number">0.9941</span><span class="hljs-punctuation">,</span> <span class="hljs-number">0.5732</span><span class="hljs-punctuation">,</span> <span class="hljs-number">0.3150</span><span class="hljs-punctuation">,</span> <span class="hljs-number">0.1287</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;effective_rank&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">4</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;energy_ratio_top4&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1.0</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;svd_status&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;converged&quot;</span>
+      <span class="hljs-punctuation">}</span>
+    <span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">}</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<p>With <code>--profile-sparsity</code>, two additional keys appear:</p>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;3d_concept_graph&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">&quot;coding&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">&quot;domain&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;coding&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;mean_activation_ratio&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.05</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;clusters&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+        <span class="hljs-punctuation">{</span>
+          <span class="hljs-attr">&quot;tensor_name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;layers.0.attn.q_proj.weight&quot;</span><span class="hljs-punctuation">,</span>
+          <span class="hljs-attr">&quot;domain&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;coding&quot;</span><span class="hljs-punctuation">,</span>
+          <span class="hljs-attr">&quot;active_ratio&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.05</span><span class="hljs-punctuation">,</span>
+          <span class="hljs-attr">&quot;active_dimensions&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-number">0</span><span class="hljs-punctuation">,</span> <span class="hljs-number">7</span><span class="hljs-punctuation">,</span> <span class="hljs-number">14</span><span class="hljs-punctuation">,</span> <span class="hljs-number">21</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+          <span class="hljs-attr">&quot;cluster_centroid_norm&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.0213</span>
+        <span class="hljs-punctuation">}</span>
+      <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;routing_priority&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span>
+    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;math&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;...&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;...&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;tool_routing&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;...&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;...&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;summarization&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;...&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;...&quot;</span> <span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;domains&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">&quot;coding&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.05</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;math&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.07</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;tool_routing&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.09</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;summarization&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.11</span>
+  <span class="hljs-punctuation">}</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<h2 id="6-calibration-metrics">6. Calibration metrics</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Meaning</th>
+<th>How to read it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cosine_similarity</code></td>
+<td>Direction agreement between <code>W</code> and <code>α·W̃</code></td>
+<td><code>&gt; 0.90</code> is typical for well-conditioned layers; below <code>0.75</code> suggests the tensor is a poor ternary candidate</td>
+</tr>
+<tr>
+<td><code>mse</code></td>
+<td>Mean squared reconstruction error</td>
+<td>Compare against <code>var(W)</code>; useful for per-layer budgets</td>
+</tr>
+<tr>
+<td><code>effective_rank</code></td>
+<td>Singular values above <code>1e-3 · σ_max</code></td>
+<td>Low rank implies the layer is a strong candidate for low-rank + ternary composition</td>
+</tr>
+<tr>
+<td><code>energy_ratio_top4</code></td>
+<td>Share of spectral energy in the top 4 singular values</td>
+<td>Near <code>1.0</code> means almost all information is in a few directions</td>
+</tr>
+</tbody>
+</table></div>
+<p>These metrics are <strong>diagnostics</strong>, not pass/fail gates; the compiler always
+emits a manifest. E2E tests assert the mathematical properties
+(<code>|cos_sim| ≤ 1</code>, non-negative <code>mse</code>, correct packed sizes) rather than fixed
+similarity values.</p>
+<h2 id="7-exit-codes-and-errors">7. Exit codes and errors</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Condition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0</code></td>
+<td>Manifest written successfully</td>
+</tr>
+<tr>
+<td><code>1</code></td>
+<td>Missing file, unreadable/corrupt input, unsupported JSON root, no tensors, <code>NaN</code>/<code>Inf</code> detected</td>
+</tr>
+</tbody>
+</table></div>
+<p>Errors are written to <code>stderr</code> with a <code>Error:</code> prefix and never include a
+traceback or file contents.</p>
+<h2 id="8-performance-notes">8. Performance notes</h2>
+<ul>
+<li>Tensors are processed independently and flattened once; memory use is
+proportional to the largest tensor rather than the whole checkpoint.</li>
+<li>Packing is a pure-Python loop over elements. For multi-billion-parameter
+checkpoints, expect this to be the bottleneck; the IR inspector and kernels
+are the intended runtime path, not the compiler.</li>
+<li><code>--calibrate</code> performs an SVD per tensor; on very large matrices prefer
+running it on a representative subset of layers.</li>
+</ul>
+<h2 id="9-measurement-harness-unx-rsh-01--unx-fmt-13--unx-p7">9. Measurement harness (<code>UNX-RSH-01</code> / <code>UNX-FMT-13</code> / <code>UNX-P7</code>)</h2>
+<p><code>research/weight-compiler/fidelity_and_bridge_harness.py</code> (standard library only, no numpy
+needed) is the honest-measurement companion of this compiler:</p>
+<ul>
+<li><strong>Bridge study</strong>: GGML <code>TQ1_0</code>/<code>TQ2_0</code> → NEXUS <code>Ternary2BitGrouped</code> → GGML transcoding is
+bit-exact at group sizes 128 and 256 (<code>0.0</code> dequantised deviation; the C-verified golden
+blocks decode, re-encode and re-quantise identically).</li>
+<li><strong>Per-modality fidelity</strong> (<code>UNX-RSH-01</code>): image (PSNR/SSIM), video (frame PSNR) and speech
+(spectral convergence / log-spectral distance) measures with published gates. Recorded
+result: every 8-bit candidate passes; every ternary transform <strong>fails</strong> honestly, which is
+what keeps non-text components passthrough until <code>UNX-P7</code> measures them.</li>
+<li><strong>Recurrent-state study (2026-11-26, <code>UNX-P7</code> component kind &quot;recurrent state&quot;)</strong>: a
+deterministic linear-tanh cell (8×4 inputs, 48 steps) rolled with reference, 8-bit-affine
+and absmean-ternary weights. Measured: 8-bit keeps the final state within 0.6% relative
+error (cosine ≥ 0.99998, verdict PASS); ternary drifts the trajectory (≈41% final-state
+relative error, cosine ≈ 0.918, verdict FAIL) — weight-space metrics hide this compounding
+drift, which is why the study measures state space. Small recurrent encodings are therefore
+<strong>&quot;does not meet the budget&quot;</strong> until a measured scheme says otherwise.</li>
+<li><code>--self-check</code> reproduces the recorded golden values exactly and exits non-zero on drift;
+<code>test_fidelity_and_bridge_harness.py</code> pins the behaviour (20 tests).</li>
+</ul>
+<p>The <code>UNX-RSH-01</code> row is marked <strong>Met on page 09</strong> on the strength of that done-when proof: the
+harness reproduces its recorded reference result (<code>--self-check</code> exit 0, every golden value
+recomputed exactly; 20/20 tests), with the measures per modality listed above.</p>
+<h3 id="91-low-bit-diffusion-transformer-study-unx-rsh-02">9.1 Low-bit diffusion transformer study (<code>UNX-RSH-02</code>)</h3>
+<p><code>lowbit_dit_study.py</code> (same directory, same dependency-free discipline, sharing the harness's LCG,
+quantisers and metrics) measures a faithful small adaLN-zero DiT block at f32, 8-bit, 4-bit and
+ternary Absmean - weights-only quantisation, biases and LayerNorm in reference precision - on two
+tasks: single-call epsilon-update fidelity over a fixed batch, and the block iterated as the update
+rule of a 16-step synthetic denoising loop (the compounding measure). <strong>Verdict (measured, declared
+gates applied): 8-bit meets the budget (cosine 0.9999, trajectory 0.75%); 4-bit affine and ternary
+Absmean do not</strong> (cosine 0.981 / 0.393) - the adaLN modulation multiplies weight error into every
+token, the residual gates land it in the stream the trajectory compounds, and softmax
+renormalisation turns it into skewed attention. Report with the mechanisms and honest caveats:
+<a href="../research/lowbit-dit-study.html"><code>docs/research/lowbit-dit-study.md</code></a>; <code>--self-check</code> exit 0,
+14/14 tests.</p>
+<h3 id="92-low-bit-speech-recogniser-study-unx-rsh-03">9.2 Low-bit speech recogniser study (<code>UNX-RSH-03</code>)</h3>
+<p><code>lowbit_asr_study.py</code> measures a constructed Whisper-style <strong>CTC recogniser</strong> (orthonormal letter
+embeddings, a sharp CTC head with the blank biased, the blank-frame interleaving that lets repeated
+letters survive the collapse, a residual-dominant 2-layer attention+MLP encoder) at the task level:
+greedy CTC decode of three synthetic utterances, then <strong>WER/CER</strong> by bounded Levenshtein - the
+<code>UNX-RUN-06</code> metric family, never weight cosine alone. The f32 reference must decode exactly (WER
+0, CER 0) - a broken construction is a broken study. <strong>Verdict (measured): 8-bit and 4-bit meet the
+budget (0/0); ternary Absmean does not (WER 1.0, CER 0.667).</strong> The cross-study finding for
+<code>UNX-RSH-07</code>: low-bit tolerance is <strong>architecture-dependent</strong> - the recogniser's wide-margin argmax
+survives 4-bit where the DiT block's adaLN modulation did not; ternary RTN has failed every
+component kind measured so far. Report: <a href="../research/lowbit-asr-study.html"><code>docs/research/lowbit-asr-study.md</code></a>;
+<code>--self-check</code> exit 0, 12/12 tests.</p>
+<h3 id="93-feed-forward-cell-tiling-study-unx-rsh-04">9.3 Feed-forward cell-tiling study (<code>UNX-RSH-04</code>)</h3>
+<p><code>lowbit_ffn_tiling_study.py</code> executes the encoder-FFN shape (GELU MLP with a residual - the
+vision/speech/diffusion half, after the attention blocks of 9.1/9.2) over a fixed 64-row batch at
+cell sizes 1/4/16/32 plus the full execution. Three measures, all taken: <strong>exactness</strong> (verified
+bit-exact, deviation exactly 0.0 at every cell size - the row-independence expectation verified,
+not assumed), <strong>peak live rows</strong> (tracked by the executor; scales exactly with the cell, the
+remainder cell never exceeds its largest cell) and <strong>wall time</strong> (median of 5 reps vs full; ratios
+0.95-1.06, within noise). <strong>Verdict: adopt</strong> - cell tiling is a free memory knob with verified
+identical numerics: the <code>UNX-RUN-25</code> arbiter can answer a fit refusal with sliced execution at
+<em>k/N</em> activation memory, and deterministic replay matches digests across cell sizes. Honest
+caveats: row independence is the enabling property, verified for this block shape only (attention
+is 9.1's; slicing a sequence changes the softmax denominator); the time ratios are CPython
+measurements, the portable question is <code>UNX-QA-07</code>. Report:
+<a href="../research/lowbit-ffn-tiling-study.html"><code>docs/research/lowbit-ffn-tiling-study.md</code></a>;
+<code>--self-check</code> exit 0, 12/12 tests.</p>
+<h3 id="94-outside-engine-comparison-unx-rsh-05">9.4 Outside-engine comparison (<code>UNX-RSH-05</code>)</h3>
+<p><code>lowbit_outside_engine_study.py</code> compares <strong>both engines on the same model, same task, both
+numbers</strong>: <code>ggml-org/llama.cpp</code> at pinned commit <code>6d8a8886</code> (its reference Q8_0/Q4_0 quantisers and
+dequantisers plus the ggml f16 bit tricks transcribed verbatim into <code>golden_capture_rsh05.c</code>,
+<strong>compiled with gcc</strong>, captured over deterministic vectors incl. the clamp, the negative dominant
+sign and the all-zero block - the Python replication matches every captured byte and every
+dequantised bit) and the engine's own TQ1_0 via the C-verified harness codec. Both engines'
+quantisers run over the SAME RSH-02/RSH-03 modules (imported, not copies), weights-only, rows
+zero-padded to block multiples (exact). Numbers: on the DiT block Q8_0 0.999953 cosine (8.5 bpw) vs
+our 8-bit 0.999924 (8.0 bpw), both <strong>meets</strong>; Q4_0 0.9847 vs our 4-bit 0.9813, both <strong>do not
+meet</strong>; both ternaries collapse (0.345/0.393). On the recogniser both engines' Q8_0 and Q4_0 decode
+exactly; both ternaries WER 1.0. Findings: scale granularity is the next lever (measured), the
+ternary verdict is engine-independent, and the architecture-dependence of 4-bit tolerance
+replicates with a second engine. Report:
+<a href="../research/lowbit-outside-engine-comparison.html"><code>docs/research/lowbit-outside-engine-comparison.md</code></a>;
+<code>--self-check</code> exit 0, 14/14 tests.</p>
+<h3 id="95-qatdistillation-into-the-ternary-layout-unx-rsh-09">9.5 QAT/distillation into the ternary layout (<code>UNX-RSH-09</code>)</h3>
+<p><code>qat_ternary_study.py</code> (numpy + the scikit-learn dataset loader) trains a 64→32→10 MLP <strong>in this
+session</strong> on the public UCI optical digits corpus (bundled <code>load_digits</code>, 1,797 samples, seeded
+split; f32 reference 95.56% held-out) and compares, at <strong>held-out accuracy</strong> (never weight cosine
+alone), identical-budget <strong>RTN</strong> (the trained f32 weights quantised by the NEXUS ternary Absmean
+layout - test-pinned exactly equal to the C-verified harness) against <strong>QAT</strong> (straight-through
+estimator) and <strong>QAT + distillation</strong> (temperature-2 KL toward the frozen f32 teacher). Measured:
+<strong>QAT beats RTN in every configuration</strong> (+13.9/+15.8 points; distillation +23.1 at g256 - the
+largest recovery in the P7 studies) but <strong>ternary still does not meet the budget</strong> (best 88.61%,
+1.95 points short of the adopt-with-limits gate). Recorded probes: more epochs and lower lr are
+<em>worse</em> (instability, not under-training); distillation dominates the coarse group but hurts at
+g32 in this budget. Verdict for <code>UNX-RSH-07</code>: ternary is does-not-meet on every component kind
+measured, QAT notwithstanding. Report:
+<a href="../research/qat-ternary-study.html"><code>docs/research/qat-ternary-study.md</code></a>;
+<code>--self-check</code> exit 0, 12/12 tests.</p>
+<h3 id="96-the-gono-go-table-unx-rsh-07">9.6 The go/no-go table (<code>UNX-RSH-07</code>)</h3>
+<p><a href="../research/go-no-go-by-component-kind.html"><code>docs/research/go-no-go-by-component-kind.md</code></a>
+synthesises every study in this section (9, 9.1-9.5, plus the AG line's recurrent-state study and
+the new <code>retrieval_fidelity_measure.py</code> for the embedding/mmproj kinds) into one verdict table per
+engine component kind, every row ending in one of the three phrases, re-pinned against the studies'
+recorded goldens by <code>scripts/verify-rsh07-verdicts.py</code>. Headlines: <strong>8-bit weights are adopt for
+every kind measured; ternary Absmean does not meet the budget for any kind, QAT notwithstanding;
+4-bit is architecture- and task-dependent</strong> (adopt-with-limits for the audio-encoder kind,
+does-not-meet for diffusion and retrieval), replicated by two independent engines; cell tiling is
+adopted for the encoder-FFN execution.</p>
+<h2 id="10-related-documentation">10. Related documentation</h2>
+<ul>
+<li><a href="../features/nexus-ir.html"><code>docs/features/nexus-ir.md</code></a> — manifest/IR inspector</li>
+<li><a href="../features/nexus-ternary-kernels.html"><code>docs/features/nexus-ternary-kernels.md</code></a> — execution kernels</li>
+<li><a href="../commands/nexus-ternary.html"><code>docs/commands/nexus-ternary.md</code></a> — CLI reference</li>
+<li><a href="../files/nexus-ir-manifest.html"><code>docs/files/nexus-ir-manifest.md</code></a> — IR manifest schema</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/track2/weight-compiler.md"><code>docs/track2/weight-compiler.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/track2/readme.html"><span>Previous</span>Track 2 — 1.58-Bit Ternary Model Pipeline</a><a class="pager-next" href="../../reference/track2/unified-nxm-format-consolidation-plan.html"><span>Next</span>Unified .nxm / .nexus Model Format Consolidation, Debugging &amp; V…</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-installation">1. Installation</a></li><li class="toc-l2"><a href="#2-usage">2. Usage</a></li><li class="toc-l2"><a href="#3-accepted-inputs">3. Accepted inputs</a></li><li class="toc-l2"><a href="#4-algorithm">4. Algorithm</a></li><li class="toc-l2"><a href="#5-output-schema">5. Output schema</a></li><li class="toc-l2"><a href="#6-calibration-metrics">6. Calibration metrics</a></li><li class="toc-l2"><a href="#7-exit-codes-and-errors">7. Exit codes and errors</a></li><li class="toc-l2"><a href="#8-performance-notes">8. Performance notes</a></li><li class="toc-l2"><a href="#9-measurement-harness-unx-rsh-01--unx-fmt-13--unx-p7">9. Measurement harness (UNX-RSH-01 / UNX-FMT-13 / UNX-P7)</a></li><li class="toc-l3"><a href="#91-low-bit-diffusion-transformer-study-unx-rsh-02">9.1 Low-bit diffusion transformer study (UNX-RSH-02)</a></li><li class="toc-l3"><a href="#92-low-bit-speech-recogniser-study-unx-rsh-03">9.2 Low-bit speech recogniser study (UNX-RSH-03)</a></li><li class="toc-l3"><a href="#93-feed-forward-cell-tiling-study-unx-rsh-04">9.3 Feed-forward cell-tiling study (UNX-RSH-04)</a></li><li class="toc-l3"><a href="#94-outside-engine-comparison-unx-rsh-05">9.4 Outside-engine comparison (UNX-RSH-05)</a></li><li class="toc-l3"><a href="#95-qatdistillation-into-the-ternary-layout-unx-rsh-09">9.5 QAT/distillation into the ternary layout (UNX-RSH-09)</a></li><li class="toc-l3"><a href="#96-the-gono-go-table-unx-rsh-07">9.6 The go/no-go table (UNX-RSH-07)</a></li><li class="toc-l2"><a href="#10-related-documentation">10. Related documentation</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

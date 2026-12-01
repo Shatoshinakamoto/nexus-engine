@@ -1,0 +1,750 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desktop Command Center (deprecated/) — F-29 · F-30 · F-31 · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Desktop Command Center (deprecated/) — F-29 · F-30 · F-31">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">48</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html" aria-current="page">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Desktop Command Center (deprecated/) — F-29 · F-30 · F-31</span></p>
+<article class="content prose">
+<h1 id="desktop-command-center-deprecated--f-29--f-30--f-31">Desktop Command Center (<code>deprecated/</code>) — F-29 · F-30 · F-31</h1>
+<blockquote>
+<p><strong>Deprecated on 2026-11-24.</strong> At the owner's request, the apps on this page moved into the <code>deprecated/</code>
+folder on 2026-11-24. They are replaced by <strong>NEXUS Desktop</strong> (<code>claude-ui/</code> and <code>claude-rust/</code>), which is now the
+default desktop app. See <a href="claude-desktop.html"><code>docs/features/claude-desktop.md</code></a> for the current app and
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/deprecated/README.md" rel="noopener noreferrer" class="src-link"><code>deprecated/README.md</code></a> for the old-path to new-path table. The apps on this page get
+no new features and are not shipped, but they still build and their tests still run in CI.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Old path</th>
+<th>Path now</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>desktop/electron/</code></td>
+<td><code>deprecated/desktop-electron/</code></td>
+</tr>
+<tr>
+<td><code>desktop/rust/</code></td>
+<td><code>deprecated/desktop-rust/</code></td>
+</tr>
+<tr>
+<td><code>desktop/README.md</code></td>
+<td><code>deprecated/desktop-shells-README.md</code></td>
+</tr>
+<tr>
+<td><code>packages/nexus-desktop/</code></td>
+<td><code>deprecated/nexus-desktop/</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The paths and commands on this page use the new locations. The test counts below were first measured at the old
+paths. After the move, on 2026-11-24, the tests were run again at the new paths: the Electron tests passed 84/84,
+<code>cargo test</code> for <code>deprecated/desktop-rust</code> passed 12/12, <code>deprecated/nexus-desktop/src-tauri</code> passed 2/2, and the
+<code>deprecated/nexus-desktop</code> workspace tests (34) passed as part of the root <code>npm test</code>.</p>
+</blockquote>
+<h2 id="overview">Overview</h2>
+<p>Two shells, one product, both deprecated since 2026-11-24 and not shipped. <code>deprecated/desktop-electron</code> was the
+shipping shell until then; <code>deprecated/desktop-rust</code> (Tauri 2 + React/TypeScript) was its planned port, and NEXUS
+Desktop (<code>claude-rust/</code>) replaced both. Both render the same sections,
+support Google Material 3 translucent utility bars with selectable <strong>Simple</strong>
+(consumer-friendly default) vs. <strong>Advanced</strong> (full developer/telemetry controls)
+display modes plus <strong>Drag-and-Drop customizable layouts</strong>, and speak the same
+<code>nexus-proxy</code> contract.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Electron shell (deprecated, formerly the shipping shell)</td>
+<td><code>deprecated/desktop-electron</code> — Electron 33, vanilla ES2022 renderer (<code>7</code> tabs, <code>6</code> in Simple Mode: <code>Home</code>, <code>AI Models</code>, <code>Ask AI</code>, <code>Preferences</code>, <code>Learn</code>, <code>Apps, Councils &amp; P2P</code>; opaque sticky Google Material 3 utility bar w/ <code>[ Simple | Advanced ]</code> toggle, <code>4</code> layout presets + <code>Reset Layout</code>, draggable tab &amp; card customizer w/ <code>↑</code>/<code>↓</code>, <code>Full/Half Width</code>, <code>Hide</code>/<code>+ Show</code> tray; <code>Unified Models</code> container classification, <code>Sliced Execution, Toolkits &amp; P2P</code> w/ Autonomous 1B-Token Resource Governor &amp; Policy Pool, Multi-User P2P Audit Sweep Planner, Multi-Runtime MCP Registry + <code>.nxmcp.json</code>/<code>.nxquorum.json</code> Importer + Community Quorums Hub + <strong>Verify &amp; Publish PR Composer</strong>, Chat Quick Auto-Run Bar &amp; Universal <code>4-Mode × Low–Ultra</code> Auto-Configurator + live <code>/nexus/config</code> tuning &amp; <code>configReset</code>, <code>5</code> themes, Fourth Mode <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>×</mo><mi mathvariant="normal">#</mi><mi>B</mi></mrow><annotation encoding="application/x-tex">M \times \#B</annotation></semantics></math></span> Fit Calculator, Safe Diagnostic Summary Copy, <code>Ctrl+K</code> tab cycler)</td>
+</tr>
+<tr>
+<td>Parallel Studio UI</td>
+<td><code>deprecated/nexus-desktop</code> — Loopback Studio (<code>127.0.0.1:11438</code>, sticky translucent topbar w/ <code>[ Simple | Advanced ]</code> Display Mode switch persisted across reloads &amp; <code>/api/desktop/settings</code> <code>uiMode</code> + <code>layoutConfig</code>, <strong>Drag-and-Drop Layout Customizer</strong> w/ draggable <code>⋮⋮</code> card handles &amp; sidebar nav tabs, <code>↑</code>/<code>↓</code> keyboard reordering, <code>Full/Half Width</code> toggle, <code>Hide</code>/<code>+ Show</code> restore tray, and <code>4</code> curated layout presets; <code>8</code> views [<code>6</code> consumer views in Simple Mode, <code>8</code> full engineering views in Advanced], Persistent Sidebar Mode Ribbon, 5-Stage Pipeline Flow SVG, <strong>Unified Model Collection &amp; <code>.nxm</code>/<code>.nexus</code> Format Verifier</strong>, Multi-Runtime Public MCP Registry w/ repo/branch sync + <code>.nxmcp.json</code> import + <code>Publish Public MCP Package</code> + Custom Builder w/ opt-in stdio JSON-RPC probe + SQLite registration, <strong><code>05 · Sliced Execution &amp; P2P Swarm</code></strong> w/ <strong>Autonomous 1B-Token Resource Governor &amp; Allowed Execution Policy Pool</strong> + <strong>Multi-User P2P Full Audit Sweep Connector</strong> + <strong>Community Quorums Hub &amp; Graphical Designer</strong>, Universal <code>Low–Ultra</code> Auto-Run Bars, N9/M9 Analytic Roofline Device Tuner &amp; Context Scaling SVG, <code>4×4</code> Hardware Auto-Configurator Matrix, <code>6</code> themes + <code>5</code> accents + UI scale, full Developer Control Plane live-synced with <code>/nexus/config</code> &amp; <code>/v1/nexus/runtime/config</code> + <code>reset</code> + Live Config Diff, Configurable Domain Safeguards, Dual-Mode Wiki/Tutorials [<code>17</code> topics / <code>13</code> tutorials] &amp; API Playground <code>v2.9.0</code> [<code>13</code> families]) · <code>34/34</code> tests (<code>src-tauri</code> headless <code>2/2</code>)</td>
+</tr>
+<tr>
+<td>Port target</td>
+<td><code>deprecated/desktop-rust</code> — Tauri 2, pure-Rust backend (<code>12/12</code> headless tests, incl. <code>configGet</code>, <code>configPost</code>, <code>configReset</code>) + React 18 / TS frontend (<code>Simple | Advanced</code> Display Mode toggle, React HTML5 Drag-and-Drop card &amp; tab customizer w/ <code>↑</code>/<code>↓</code>, <code>Full/Half Width</code>, <code>Hide</code>/<code>+ Show</code> tray, and Layout Presets, <code>Unified Models</code> capabilities, <code>5</code> themes, persistent Quick Auto-Run Strip, live proxy tuning + <code>/nexus/config</code> reset, and <code>Sliced Execution, Toolkits &amp; P2P</code> tab w/ 1B-Token Governor &amp; P2P Audit Sweep)</td>
+</tr>
+<tr>
+<td>Electron tests</td>
+<td><code>npm --prefix deprecated/desktop-electron test</code> → <strong>84</strong> <code>node:test</code> cases, no display</td>
+</tr>
+<tr>
+<td>Browser preview</td>
+<td><code>python3 -m http.server 8090 --directory deprecated/desktop-electron/src/renderer</code> → <code>/preview.html</code></td>
+</tr>
+<tr>
+<td>Public registry</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/registry/README.md" rel="noopener noreferrer" class="src-link"><code>registry/README.md</code></a> (<code>20</code> curated multi-runtime MCP toolkits + <code>8</code> built-in/community quorums generated via <code>node scripts/generate-registry.mjs</code>)</td>
+</tr>
+<tr>
+<td>Milestones</td>
+<td>Electron shell (<code>84/84</code>) + Studio 8-tab Control Plane (<code>34/34</code>, <code>src-tauri</code> <code>2/2</code>) + <code>deprecated/desktop-rust</code> headless modules (<code>12/12</code>) implemented and tested; Vite frontend bundle install, <code>--features native-webview</code> Tauri GUI build, packaged installers, &amp; real-display GTK/macOS launch remain environment-dependent</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="screenshots">Screenshots</h2>
+<p>Captured from live headless Chromium (<code>1440×900</code>, zero console errors; <code>28</code> views total) connected to compiled <code>nexus-proxy --mock-ollama</code>, <code>nexus-runtime serve</code>, <code>deprecated/nexus-desktop</code>, and <code>deprecated/desktop-electron</code> <code>preview.html</code>:</p>
+<h3 id="nexusenginellm-desktop-studio-deprecatednexus-desktop">NexusEngineLLM Desktop Studio (<code>deprecated/nexus-desktop</code>)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>View</th>
+<th>Capture</th>
+<th>Highlights Observed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Consumer Simple Mode (Default Boot)</td>
+<td><img src="../../screenshots/studio_00_simple_mode.png" alt="Studio Simple Mode" loading="lazy" decoding="async"></td>
+<td>Sleek Google Material 3 topbar (<code>Simple | Advanced</code>, <code>Layout: Balanced</code>, <code>Customize Layout</code>), clean <code>Chat</code>..<code>Preferences</code> nav without skipped numbers, and distraction-free <code>Ask AI</code> + <code>Quality / Speed</code> quick selector</td>
+</tr>
+<tr>
+<td>Drag-and-Drop Workspace Customizer</td>
+<td><img src="../../screenshots/studio_00b_layout_customizer.png" alt="Studio Layout Customizer" loading="lazy" decoding="async"></td>
+<td>Draggable sidebar tabs &amp; card <code>⋮⋮ Drag</code> toolbars, keyboard <code>↑</code>/<code>↓</code>, <code>Half/Full Width</code>, <code>Hide</code>, <code>Reset Layout</code>, and live <code>+ Show ...</code> hidden widget restore tray</td>
+</tr>
+<tr>
+<td>Chat Studio, Mode Ribbon, Pipeline Flow &amp; X-Ray</td>
+<td><img src="../../screenshots/studio_01_chat_xray.png" alt="Chat Studio and X-Ray" loading="lazy" decoding="async"></td>
+<td>Persistent Sidebar Mode Ribbon, Universal 4-Mode × <code>Low–Ultra</code> Bar (<code>HIGH</code>), live SSE turn, 5-Stage Pipeline Flow SVG &amp; 6-section X-Ray</td>
+</tr>
+<tr>
+<td>Unified Models &amp; <code>.nxm</code> / <code>.nexus</code> Verifier</td>
+<td><img src="../../screenshots/studio_02_models_converter.png" alt="Models and Converter" loading="lazy" decoding="async"></td>
+<td>Consolidated Unified Model Collection (<code>safetensors-nx</code>, <code>1.58-bit-ternary</code>, <code>mamba-ssm</code>, <code>sliced-execution</code> badges), Universal Auto-Run strip (<code>ternary-hybrid · Group 64</code>), live <code>Runtime: ON</code>, Track 2 <code>.nexus</code>/<code>.nxm</code> converter &amp; live format verifier (<code>/v1/nexus/format/verify</code>)</td>
+</tr>
+<tr>
+<td>MCP Toolkit &amp; Data Airlock</td>
+<td><img src="../../screenshots/studio_03_mcp_airlock.png" alt="MCP Toolkit and Airlock" loading="lazy" decoding="async"></td>
+<td>Airlock concept-map ingestion (<code>studio:sample_log</code>), tool sandbox &amp; task graph</td>
+</tr>
+<tr>
+<td>Public MCP Registry (<code>npx</code>/<code>uvx</code>/<code>docker</code>/<code>binary</code>), Importer &amp; Publisher</td>
+<td><img src="../../screenshots/studio_03b_mcp_public_toolkits.png" alt="Public Multi-Runtime MCP Registry" loading="lazy" decoding="async"></td>
+<td>Repo/branch GitHub sync, <code>.nxmcp.json</code> import, live <code>PATH</code> badges, 1-click <code>+ Add Toolkit</code>, <code>Publish Public MCP Package</code> &amp; custom builder w/ stdio probe</td>
+</tr>
+<tr>
+<td>Hardware, Storage/GPU &amp; 4×4 Matrix</td>
+<td><img src="../../screenshots/studio_04_benchmarks.png" alt="Hardware and Benchmarks" loading="lazy" decoding="async"></td>
+<td>CPU/SIMD/RAM/Storage/GPU Grid + 16-cell <code>4-Mode × Low–Ultra</code> Auto-Configurator Matrix</td>
+</tr>
+<tr>
+<td>N9 / M9 &quot;Tune for My Device&quot; Preflight</td>
+<td><img src="../../screenshots/studio_04b_device_tuner_scaling.png" alt="Device Tuner and Scaling" loading="lazy" decoding="async"></td>
+<td>Honest <code>NOT_FEASIBLE_ON_THIS_PROFILE</code> verdict for <code>600B @ 100 tok/s</code>, estimated swarm node count &amp; SVG analytic roofline chart</td>
+</tr>
+<tr>
+<td>Sliced Execution <code>5.00T</code> Swarm &amp; Heatmap</td>
+<td><img src="../../screenshots/studio_05a_fourth_mode_swarm.png" alt="Fourth Mode 5.00T Swarm" loading="lazy" decoding="async"></td>
+<td>Grown <code>5.00T</code> scale, Shared-Trunk vs Naive RAM SVG Gauge (<code>734.6 MiB</code>), 20% Cortical Heatmap &amp; <code>nxcert_</code> receipt</td>
+</tr>
+<tr>
+<td>Autonomous 1B-Token Governor &amp; Policy Pool</td>
+<td><img src="../../screenshots/studio_05f_governor_1b_p2p.png" alt="Studio Autonomous 1B-Token Governor" loading="lazy" decoding="async"></td>
+<td>Target CPU <code>75%</code> / GPU <code>80%</code> / RAM <code>800 MiB</code>, <code>1,000,000,000</code> (<code>1B</code>) tokens (<code>Mamba Spatial Graph O(1)</code>), <code>Overload Auto-Re-Slice</code>, <code>Anti-Hallucination Diversity Guard</code>, and <code>5</code>-policy Allowed Execution Policy Pool auto-picking <code>random_weighted_hotspot</code> under <code>+94%</code> burst load</td>
+</tr>
+<tr>
+<td>Multi-User P2P Full Audit Sweep Connector</td>
+<td><img src="../../screenshots/studio_05g_p2p_audit_sweep.png" alt="Studio Multi-User P2P Audit Sweep" loading="lazy" decoding="async"></td>
+<td>SSRF-guarded (<code>CWE-918</code>) LAN/Tailscale/Loopback peer registration (<code>peer-workstation-1</code>, <code>peer-alice-lan</code>) scheduling disjoint parallel audit waves (<code>600B</code>, <code>1B</code> tokens -&gt; <code>150</code> solo steps accelerated <code>2x</code> to <code>75</code> network waves)</td>
+</tr>
+<tr>
+<td>Configurable Safeguards (Profiles)</td>
+<td><img src="../../screenshots/studio_05b_safeguards.png" alt="Configurable Safeguards" loading="lazy" decoding="async"></td>
+<td><code>authorized_pentest_lab</code> preset, plain-English descriptions, ON/OFF examples &amp; scopes</td>
+</tr>
+<tr>
+<td>Safeguards Core &amp; Audit Receipt</td>
+<td><img src="../../screenshots/studio_05c_safeguards_eval.png" alt="Safeguards Dry-Run Evaluation" loading="lazy" decoding="async"></td>
+<td>Locked Immutable Core (<code>configurable: false</code>) + live <code>nxguard_</code> policy receipt</td>
+</tr>
+<tr>
+<td>Community Quorums Hub &amp; Topology Designer</td>
+<td><img src="../../screenshots/studio_05d_quorum_designer.png" alt="Community Quorums Hub and Topology SVG" loading="lazy" decoding="async"></td>
+<td>Browseable Community Quorums Hub w/ category &amp; <code>#tag</code> filters, <code>@author</code>, host RAM fit badges, <code>.nxquorum.json</code> importer, live SVG slice topology &amp; per-seat sliders</td>
+</tr>
+<tr>
+<td>Publish to Community Quorums Workflow</td>
+<td><img src="../../screenshots/studio_05e_community_publish.png" alt="Publish to Community Quorums" loading="lazy" decoding="async"></td>
+<td>4-Point Publish Readiness Checklist, <code>gh</code> CLI detection, SHA-256 verified <code>.nxquorum.json</code> bundle, local <code>registry/</code> merge staging, &amp; GitHub Issue/PR links</td>
+</tr>
+<tr>
+<td>Dual-Mode Wiki &amp; Tutorials</td>
+<td><img src="../../screenshots/studio_06_wiki_tutorials.png" alt="Dual-Mode Wiki and Tutorials" loading="lazy" decoding="async"></td>
+<td>Offline Plain-English / In-Depth toggleable concepts (<code>17</code> topics incl. Autonomous 1B-Token Governing &amp; P2P Audit Sweep) + <code>13</code> tutorials</td>
+</tr>
+<tr>
+<td>Developer API Docs Playground</td>
+<td><img src="../../screenshots/studio_07_api_docs.png" alt="Developer API Docs" loading="lazy" decoding="async"></td>
+<td>Filterable <code>v2.9.0</code> contract catalog (<code>13</code> families) executing <code>HTTP 200</code> against loopback runtime</td>
+</tr>
+<tr>
+<td>Settings, Themes &amp; Auto-Configurator</td>
+<td><img src="../../screenshots/studio_08_settings_control.png" alt="Settings and Control" loading="lazy" decoding="async"></td>
+<td><code>6</code> Themes, <code>5</code> Accents, UI Scale, Display Mode selector, Universal <code>4-Mode × Low–Ultra</code> Auto-Tuner &amp; Preflight Advisor</td>
+</tr>
+<tr>
+<td>Dev Control Plane (<code>Midnight Slate</code>) &amp; Config Diff</td>
+<td><img src="../../screenshots/studio_08b_dev_control_midnight.png" alt="Developer Control Plane Midnight Theme" loading="lazy" decoding="async"></td>
+<td>Live <code>proxy: live synced</code> / <code>runtime: live synced</code> dials, <code>Reset Backend Defaults</code>, and Live vs. Auto-Preset Config Diff</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="nexus-command-center-deprecateddesktop-electron">NEXUS Command Center (<code>deprecated/desktop-electron</code>)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>View</th>
+<th>Capture</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Consumer Simple Mode (<code>Home</code> &amp; Quick Start)</td>
+<td><img src="../../screenshots/electron_00_simple_mode.png" alt="Electron Simple Mode" loading="lazy" decoding="async"></td>
+</tr>
+<tr>
+<td>Drag-and-Drop Layout Customizer (<code>⋮⋮ Drag</code>, Restore Tray)</td>
+<td><img src="../../screenshots/electron_00b_custom_layout.png" alt="Electron Custom Layout" loading="lazy" decoding="async"></td>
+</tr>
+<tr>
+<td>Overview (<code>/health</code>, state summary, proxy logs)</td>
+<td><img src="../../screenshots/electron_01_overview.png" alt="Electron Overview" loading="lazy" decoding="async"></td>
+</tr>
+<tr>
+<td>Swarm Graph Topology Editor (<code>16 GB</code>, <code>kv q8</code>)</td>
+<td><img src="../../screenshots/electron_02_graph.png" alt="Electron Swarm Graph" loading="lazy" decoding="async"></td>
+</tr>
+<tr>
+<td>Chat — Persistent Quick <code>4-Mode × Low–Ultra</code> Auto-Run Bar</td>
+<td><img src="../../screenshots/electron_02b_chat_quick_auto.png" alt="Electron Chat Quick Auto-Run" loading="lazy" decoding="async"></td>
+</tr>
+<tr>
+<td>Offline Dual-Mode Wiki &amp; API Reference</td>
+<td><img src="../../screenshots/electron_03_docs.png" alt="Electron Wiki and API Docs" loading="lazy" decoding="async"></td>
+</tr>
+<tr>
+<td>Settings — <code>Emerald Matrix</code>, Auto-Tuner &amp; <code>/nexus/config</code> Reset</td>
+<td><img src="../../screenshots/electron_04_settings_auto.png" alt="Electron Settings and Auto-Configurator" loading="lazy" decoding="async"></td>
+</tr>
+<tr>
+<td>Sliced Execution, Toolkits &amp; P2P — Multi-Runtime MCP &amp; Custom Quorums</td>
+<td><img src="../../screenshots/electron_05_toolkits_quorums.png" alt="Electron Toolkits and Quorums" loading="lazy" decoding="async"></td>
+</tr>
+<tr>
+<td>Autonomous 1B-Token Governor &amp; P2P Audit Sweep Planner</td>
+<td><img src="../../screenshots/electron_05b_governor_p2p.png" alt="Electron Governor and P2P Sweep" loading="lazy" decoding="async"></td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="1-process-model">1. Process model</h2>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">┌─────────────────────────── Electron main (Node) ───────────────────────────┐
+│ supervisor.js ──spawn(shell:false)──▶ nexus-proxy (127.0.0.1:11435)        │
+│ proxy-client.js ──fetch──▶ /health /nexus/state/summary /api/chat …        │
+│ model-registry.js ──read-only fs──▶ ~/.ollama/models, ~/models, HF cache   │
+│ catalog.js ──allow-listed https──▶ huggingface.co/api/models               │
+│ toolkits.js ──no shell──▶ registry/{mcp-toolkits,community-quorums}.json   │
+│ graph-session.js ──authoritative editor state──▶ swarm-graph.json          │
+│ ipc-guard.js  (channel + action + payload allow-lists)                     │
+├──────────────────────────── preload (contextBridge) ───────────────────────┤
+│ window.nexus.{call,start,stop,status,logs,models,sources,search,plan,      │
+│               graphGet,graphApply,toolkitsCatalog,quorumsManage,           │
+│               openExternal,on}                                             │
+├────────────────────────── renderer (sandboxed, no Node) ───────────────────┤
+│ Overview · Models · Swarm graph · Chat · Settings · Wiki · Toolkits/Quorum│
+└────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
+<p>The renderer never opens a socket and never mutates the graph directly: it sends
+operations and renders snapshots.</p>
+<h2 id="2-supervisor--client-contract">2. Supervisor &amp; client contract</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Behaviour</th>
+<th>Detail (<code>src/lib/supervisor.js</code>, <code>proxy-client.js</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Spawn</td>
+<td><code>spawn(binary, args, { shell:false, stdio:['ignore','pipe','pipe'] })</code></td>
+</tr>
+<tr>
+<td>Readiness</td>
+<td>polls <code>GET /health</code> (default 250 ms interval, 10 s timeout)</td>
+</tr>
+<tr>
+<td>Restarts</td>
+<td>exponential backoff <code>500ms · 2^(n-1)</code> capped at 15 s, max 3, then <code>failed</code></td>
+</tr>
+<tr>
+<td>Logs</td>
+<td>ring buffer, default 400 entries, <code>{ at, stream, line }</code></td>
+</tr>
+<tr>
+<td>Shutdown</td>
+<td><code>SIGTERM</code>, then <code>SIGKILL</code> after 3 s</td>
+</tr>
+<tr>
+<td>Endpoints</td>
+<td>all 9 proxy routes; loopback-only unless <code>allowRemote</code> is explicit</td>
+</tr>
+<tr>
+<td>Errors</td>
+<td><code>ProxyError { message, status, body }</code>; non-JSON bodies preserved as <code>{raw}</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-f-30--model-discovery-catalog-and-conversion-planning">3. F-30 — Model discovery, catalog and conversion planning</h2>
+<p><strong><code>src/lib/model-registry.js</code></strong> (the Rust twin is <code>deprecated/desktop-rust/src/models.rs</code>)</p>
+<ul>
+<li>Read-only walk of <code>~/.ollama/models</code>, <code>~/models</code>, <code>~/.cache/huggingface/hub</code>,
+<code>~/.lmstudio/models</code>, <code>~/.cache/nexus/models</code>; <code>NEXUS_MODEL_DIRS</code> overrides.</li>
+<li>Never follows symlinks; depth ≤ 6; ≤ 5000 entries per root; errors are
+collected, never thrown.</li>
+<li>Classifies <code>gguf</code>, <code>safetensors</code>, <code>nexus-ternary</code>, <code>onnx</code>, <code>pytorch</code>, <code>numpy</code>,
+<code>raw</code>; marks which formats the converter can consume
+(<code>nexus-ternary</code> is already converted) and returns an advisory architecture
+hint (llama / qwen / moe / mamba / …) for display only.</li>
+<li>Returns an inventory summary: count, total bytes, convertible count, per-format
+histogram.</li>
+</ul>
+<p><strong><code>src/lib/catalog.js</code></strong> — sources are described honestly:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Status</th>
+<th>Transport</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ollama</td>
+<td>live</td>
+<td>local daemon <code>/api/pull</code>; browsing opens ollama.com</td>
+</tr>
+<tr>
+<td>Hugging Face</td>
+<td>live</td>
+<td><code>huggingface.co/api/models</code> (allow-listed, 8 s abort, limit ≤ 50)</td>
+</tr>
+<tr>
+<td>Mamba / SSM</td>
+<td>experimental</td>
+<td>Hugging Face filtered to <code>mamba</code>; <strong>no state-space IR yet</strong></td>
+</tr>
+<tr>
+<td>NEXUS ternary registry</td>
+<td>planned</td>
+<td>local <code>.nexus</code> files only; no public registry deployed</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>pullPlan()</code> returns the ordered path a model takes — pull → inspect → convert →
+register → serve — as data (transport + host per step) so the UI can show it and
+the runtime can later execute it. <code>assertHostAllowed()</code> runs before any socket,
+and <code>shell:openExternal</code> accepts only <code>https:</code> on <code>ollama.com</code> /
+<code>huggingface.co</code>.</p>
+<h2 id="4-f-31--swarm-topology-editor-moe-cluster-routing">4. F-31 — Swarm topology editor (MoE, cluster, routing)</h2>
+<p><code>src/lib/graph.js</code> + <code>graph-session.js</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Node</th>
+<th>Controls</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>source</code></td>
+<td>model reference, format</td>
+</tr>
+<tr>
+<td><code>router</code> (MoE)</td>
+<td>experts (2–64), top-k (1–16), routing temperature (0–2), capacity factor (0.5–4), load-balancing loss toggle</td>
+</tr>
+<tr>
+<td><code>cluster</code></td>
+<td>node count (1–64), partition strategy (tensor/pipeline/data), VRAM per node (1–128 GB), RAM-offload toggle</td>
+</tr>
+<tr>
+<td><code>convert</code></td>
+<td>target format, calibration (none/svd/absmean/absmean+svd — label only: no code reads this field or passes it to a compiler call; the converter is Absmean round-to-nearest post-training quantisation with no calibration-data path. Tracked for the desktop redesign beside <code>UNX-DSK-08</code>; see <code>UNX-GAP-21</code> / <code>UNX-DOC-12</code>), keep-original toggle</td>
+</tr>
+<tr>
+<td><code>runtime</code></td>
+<td>backend (auto/cpu/simd/wgpu), context tokens (512–131072), KV cache (f16/q8/q4), speculative decoding toggle</td>
+</tr>
+<tr>
+<td><code>sink</code></td>
+<td>port, SSE toggle</td>
+</tr>
+</tbody>
+</table></div>
+<p>Guarantees enforced in code and covered by tests:</p>
+<ul>
+<li>Operations return <strong>new</strong> graphs (immutability → trivial undo/redo later).</li>
+<li>Params are clamped to the field range, coerced, and unknown keys dropped.</li>
+<li>Edges: no self-links, no duplicates, no cycles (Kahn's algorithm), and a node
+must have the port being targeted.</li>
+<li>Validation returns <code>error</code> vs <code>warn</code> (missing source/sink/runtime, unconnected
+ports, empty model reference, top-k &gt; experts, privileged port, duplicate
+ports) plus a topological order and per-type stats.</li>
+<li>JSON round-trip rebuilds ids (<code>n7</code> → <code>nextId 8</code>), restores defaults, drops
+dangling edges, and rejects unknown node types.</li>
+<li>The session persists to <code>swarm-graph.json</code> in Electron's <code>userData</code> after every
+successful operation; a corrupt file falls back to the in-memory graph.</li>
+</ul>
+<h2 id="5-security-posture">5. Security posture</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Control</th>
+<th>Implementation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Renderer isolation</td>
+<td><code>contextIsolation</code>, <code>sandbox</code>, no <code>nodeIntegration</code></td>
+</tr>
+<tr>
+<td>No remote content</td>
+<td>only the bundled renderer loads; navigation blocked; <code>window.open</code> denied</td>
+</tr>
+<tr>
+<td>CSP</td>
+<td><code>default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'none'</code></td>
+</tr>
+<tr>
+<td>IPC allow-list</td>
+<td><code>ALLOWED_CHANNELS</code> + <code>PROXY_ACTIONS</code>; raw <code>request()</code> is not exposed</td>
+</tr>
+<tr>
+<td>Payload ceiling</td>
+<td>1 MiB serialised JSON per proxy call</td>
+</tr>
+<tr>
+<td>Filesystem</td>
+<td>read-only, symlinks skipped, bounded walks</td>
+</tr>
+<tr>
+<td>Egress</td>
+<td>main process only, allow-listed hosts, <code>redirect: 'error'</code>, 8 s abort</td>
+</tr>
+<tr>
+<td>Shell</td>
+<td><code>shell:false</code>, argument arrays only</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="6-tests-84-total-cases-verified-via-npm---prefix-deprecateddesktop-electron-test-deprecateddesktop-electrontest">6. Tests (84 total cases verified via <code>npm --prefix deprecated/desktop-electron test</code>, <code>deprecated/desktop-electron/test/</code>)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>Cases</th>
+<th>Covers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>proxy-client.test.js</code></td>
+<td>8</td>
+<td>defaults, loopback refusal, endpoints &amp; <code>invokeWithHeaders</code> isolation, error mapping, timeout</td>
+</tr>
+<tr>
+<td><code>supervisor.test.js</code></td>
+<td>8</td>
+<td>backoff, spawn args, loopback <code>healthUrl</code>, readiness timeouts, ring buffer, secret scrubbing, restart-then-fail</td>
+</tr>
+<tr>
+<td><code>ipc-guard.test.js</code></td>
+<td>4</td>
+<td>channel/action allow-lists (incl. <code>configGet</code>, <code>configPost</code>, <code>configReset</code>, <code>toolkits:catalog</code>, <code>quorums:manage</code>), payload type and size limits</td>
+</tr>
+<tr>
+<td><code>main-wiring.test.js</code></td>
+<td>2</td>
+<td>window/CSP/IPC wiring against a stubbed <code>electron</code>, preload surface incl. toolkit/quorum IPC checks</td>
+</tr>
+<tr>
+<td><code>model-registry.test.js</code></td>
+<td>8</td>
+<td>classification, <code>-A3B</code>/<code>-A2.7B</code> MoE tagging, symlink skipping, missing roots, totals</td>
+</tr>
+<tr>
+<td><code>catalog.test.js</code></td>
+<td>8</td>
+<td>source statuses, URL building, host allow-list, <code>.nxm</code>/<code>nexus-gguf</code> classification, plans</td>
+</tr>
+<tr>
+<td><code>graph.test.js</code></td>
+<td>14</td>
+<td>defaults, clamping, edge rules, cycles, <code>unlinkNode</code>, validation, round-trip</td>
+</tr>
+<tr>
+<td><code>graph-session.test.js</code></td>
+<td>5</td>
+<td>op dispatch, error non-destructiveness, persistence, corrupt file</td>
+</tr>
+<tr>
+<td><code>toolkits.test.js</code></td>
+<td>2</td>
+<td>multi-runtime MCP validation (<code>npx</code>/<code>uvx</code>/<code>uv</code>/<code>npm</code>/<code>python</code>/<code>node</code>/<code>docker</code>/<code>go</code>/<code>rust</code>/<code>binary</code>), <code>CWE-78</code> shell-meta blocking, secret scrubbing, <code>raw.githubusercontent.com</code> SSRF guard, custom quorum CRUD/veto evaluation &amp; Tab 07 DOM checks</td>
+</tr>
+<tr>
+<td><code>renderer.test.js</code> (+ Auto-Tuner/Themes/Docs)</td>
+<td>25 (84 total suite)</td>
+<td>id/HTML/preview parity, Simple/Advanced Display Mode toggle &amp; Graph fallback redirect, Drag-and-Drop Layout Customizer &amp; preset persistence, tabs, scan, filter, search, plan, board, ops, multi-turn Chat + <code>#generateBtn</code> + <code>#quickAutoBar</code>, Overview <code>memories</code>/<code>failures</code>/<code>ps</code>/<code>v1/models</code>, offline Wiki/Tutorials/API Docs (incl. Configurable Safeguards &amp; Auto-Tuner), Universal <code>4-Mode × Low–Ultra</code> Auto-Configurator + <code>configPost</code> + <code>configReset</code>, <code>5</code> themes, Fit Calculator, Safe Diagnostics Copy, <code>Ctrl+K</code> tab cycler</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="7-f-27--parallel-studiotauri-desktop-surface">7. F-27 — Parallel Studio/Tauri desktop surface</h2>
+<p><code>deprecated/nexus-desktop</code> is the parallel loopback Studio implementation in the
+integrated tree (<code>8</code> interactive views). It provides a persistent Sidebar Active
+Mode Ribbon, Chat/Vision + Context Packer X-Ray (with Per-Turn Sparkline,
+Hardware Envelope, 5-Stage NEXUS Pipeline Flow SVG, and 6-Section Budget SVG
+visualizations), Model Library/Converter (incl. <code>.nxm</code> v2 discovery), Graphical
+MCP Toolkit/Airlock/Task Graph plus <strong>Tab 03 Multi-Runtime Public MCP Registry &amp; Custom Builder</strong>
+(browsing curated &amp; community <code>npx</code>, <code>uvx</code>, <code>uv</code>, <code>npm</code>, <code>python</code>, <code>node</code>, <code>docker</code>, <code>go</code>, <code>rust</code>,
+and native <code>binary</code> MCP servers from <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/registry/mcp-toolkits.json" rel="noopener noreferrer" class="src-link"><code>registry/mcp-toolkits.json</code></a>,
+reporting local <code>PATH</code> binary availability, syncing from <code>https://raw.githubusercontent.com</code> (<code>CWE-918</code>),
+generating secret-scrubbed PR manifests &amp; Gateway JSON, registering ToolCards to SQLite, and running
+opt-in live stdio JSON-RPC <code>initialize</code> + <code>tools/list</code> probes), Hardware/Benchmarks (with Storage/Media, GPU/WGPU,
+and CPU SIMD telemetry, Context Memory Scaling SVG comparison, a 16-cell
+<code>4-Mode × Low–Ultra</code> Hardware Auto-Configurator Matrix, and N9/M9 Analytic
+Roofline &quot;Tune for My Device&quot; preflight), live Fourth Mode &amp; 5.00T Swarm sweeps
+(<code>/v1/nexus/sweeps/step</code>, Shared-Trunk vs Naive RAM SVG gauge) plus <strong>Tab 05 Community Quorums Hub &amp; Graphical Designer</strong> (browse/sync/filter Community Quorums by category/<code>#tag</code>/host-RAM-fit, <code>.nxquorum.json</code> import, live SVG Slice Topology diagram with dashed amber VETO gates, interactive Role Seat/Weight/Arbiter-Veto/Sim-Score sliders, Clean vs. Adversarial VETO presets, offline &amp; <code>/v1/nexus/quorums/evaluate</code> deliberation simulator emitting <code>nxquorum_</code> receipts, and <strong>Publish to Community Quorums</strong> with 4-point Readiness Checklist, local <code>registry/</code> merge staging, &amp; GitHub Issue/PR links paired with <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/registry/community-quorums.json" rel="noopener noreferrer" class="src-link"><code>registry/community-quorums.json</code></a>), Configurable Domain Safeguards
+Console (<code>/v1/nexus/safeguards*</code> with <code>summary</code>/<code>description</code>/ON-OFF examples, presets incl.
+Authorized Pentest Lab Mode, scope allow-lists &amp; locked sandbox core), Dual-Mode Wiki &amp; Tutorials
+(<code>15</code> topics, <code>11</code> tutorials), Developer API Docs (<code>12</code> families, <code>v2.7.0</code>), and Day-One
+<code>Settings &amp; Control</code> (Universal <code>Low–Ultra</code> Auto-Configurator across all 4 model modes,
+<code>6</code> themes + <code>5</code> accent swatches + UI Scale <code>90%/100%/110%</code>, full live Developer Control Plane
+syncing <code>GET/POST/reset</code> across <code>/nexus/config*</code>, <code>/v1/nexus/runtime/config*</code>,
+<code>/v1/nexus/auto-configure</code>, and Live Config Diff table, hardware presets, Preflight Advisor,
+Daemon Supervisor, SQLite WAL Pruner &amp; SVG storage chart,
+Secret-Scrubbed Diagnostics Export, <code>Ctrl+K</code> Command Palette) through a local web server (<code>33/33</code> unit/HTTP tests).
+Its <code>src-tauri/</code> crate uses an optional <code>native-webview</code> Cargo feature (<code>--features native-webview</code>)
+so headless builds pass <code>cargo test --manifest-path deprecated/nexus-desktop/src-tauri/Cargo.toml</code> (<code>2/2</code>)
+without WebKitGTK while real GUI packaging targets can enable the native webview feature.
+Its HTTP/SSE test suite is in <code>deprecated/nexus-desktop/tests/</code>. This is separate
+from the Electron shell documented above, not a port already completed or a
+shared implementation contract proven across both clients. Local packaging and
+real model workflow verification remain outstanding.</p>
+<p>The Studio Hardware/Benchmarks view can invoke opt-in live streaming HTTP
+measurements for the configured local Ollama, proxy and/or native runtime
+services. Enter model identifiers, a prompt and trial limits, then explicitly
+run; results can be downloaded as JSON. Python 3 (<code>python3</code> on Unix, <code>python</code>
+on Windows) and the repository benchmark script must be present. Calls are
+sequential, capped to one live run per Studio server, and bounded by a 30-minute
+process timeout. Optional controls request a 0.1–3600 second per-request worker
+deadline, a before/after consistency check of server-reported catalog fields,
+and exact matching of reported response model names. All are off by default.
+Neither model-name nor catalog matching verifies model identity; the deadline
+is not a whole-run limit and cannot ensure the backend stops. The UI labels
+failed or incomplete checks and retains failed-run measurements only for diagnosis.
+<code>POST /api/desktop/benchmark</code> accepts <code>requestDeadlineSeconds</code> (number),
+<code>requireStableCatalog</code> and <code>requireResponseModel</code> (booleans) in live mode. Stop terminates the client benchmark process; on Unix normal
+SIGTERM cleanup also stops an active deadline worker, but abrupt or platform
+termination may not. The backend may continue the active inference request, and
+canceled partial reports are not retained in the UI. Failed runs may return partial reports. Prompt text is sent
+through stdin rather than the subprocess argument list and is omitted from the
+report by default, but it is still sent to the selected services. The route uses
+same-origin checks for browser requests and configured loopback targets only;
+loopback access is not local-user authentication. Do not expose Studio to
+untrusted users or networks.</p>
+<p>The benchmark measures client-observed HTTP timings and uses server-reported
+token counts. It does not verify inference, model/weight equivalence, output
+quality or GPU use, and proxy prompt packing changes the workload. Its fixture
+integration tests do not demonstrate actual model performance. Details and CLI:
+<a href="../commands/benchmark-http.html">HTTP benchmark</a>. The Studio's optional synthetic
+demonstration remains separate and is not a performance measurement. This live
+view is not the adaptive tuner below and is not yet in the separate Electron
+shell.</p>
+<h2 id="8-tune-for-my-device-workflow-n9--m9--analytic-preflight-implemented-empirical-multi-round-calibration-remaining">8. “Tune for my device” workflow (N9 / M9 — Analytic Preflight Implemented; Empirical Multi-Round Calibration Remaining)</h2>
+<p>The desktop Studio now includes the <strong>N9 / M9 Analytic Roofline Feasibility Preflight</strong>
+(<code>POST /v1/nexus/tune-for-device</code> via <code>crates/nexus-runtime/src/hardware.rs</code> and
+<code>POST /api/desktop/tune-for-device</code> in Studio). Given target parameters (<code>modelSizeB</code>,
+<code>targetTps</code>, <code>minContextTokens</code>, optional <code>preferredMode</code> and <code>maxRamBudgetMb</code>),
+it evaluates all <code>4 Model Modes × 4 Low–Ultra Tiers</code>, computes theoretical optimistic
+memory/storage bandwidth bounds, flags bottlenecks (<code>storage_streaming_bandwidth</code>,
+<code>ram_budget_exceeded</code>, etc.), explicitly returns <code>NOT_FEASIBLE_ON_THIS_PROFILE</code> with
+estimated swarm node count when single-host limits cannot meet a request (such as
+<code>600B @ 100 tok/s</code>), and requires explicit user action to apply any winning candidate.</p>
+<p><strong>Honest distinction</strong>: this preflight reports <strong>analytic upper bounds</strong> (<code>analytic_optimistic_tps_bound</code>)
+clearly labeled as estimates; automated multi-round empirical live model trials
+measuring real tok/s variance and quality under user-approved workloads remain
+separate from this analytic pass (use the opt-in live benchmark runner above for
+HTTP streaming measurements). Detailed phases and exit criteria: <a href="../roadmap/nxllm-roadmap.html"><code>NXLLM-ROADMAP.md</code></a> §6, N9.</p>
+<h2 id="9-verification-status-honest">9. Verification status (honest)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Verify Check</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Electron logic + renderer tests</td>
+<td>✅ 84/84 pass locally (<code>npm --prefix deprecated/desktop-electron test</code>, incl. <code>Simple</code>/<code>Advanced</code> Display Mode toggle + Graph redirect safety, Drag-and-Drop Layout Customizer &amp; preset persistence, <code>Toolkits &amp; Quorums</code> tab + Multi-Runtime MCP Registry &amp; Custom Quorum CRUD/veto logic, offline <code>Wiki &amp; API Docs</code>, <code>#quickAutoBar</code> + Universal <code>4-Mode × Low–Ultra</code> Auto-Tuner + <code>configPost</code> + <code>configReset</code>, <code>5</code> themes, Overview <code>memories</code>/<code>failures</code>/<code>ps</code>/<code>v1/models</code>, Chat <code>#generateBtn</code> &amp; <code>chatHistory</code>, <code>unlinkNode</code>, <code>invokeWithHeaders</code>, Fit Calculator <code>coreB</code>, Safe Diagnostics Copy, <code>Ctrl+K</code>)</td>
+</tr>
+<tr>
+<td>Studio Web UI + HTTP integration tests</td>
+<td>✅ 33/33 pass locally (<code>npm --prefix deprecated/nexus-desktop test</code>, incl. <code>uiMode</code> [<code>simple</code>/<code>advanced</code>] &amp; bounded <code>layoutConfig</code> persistence + HTML/JS assertions, Community Quorums Hub <code>/api/desktop/quorums/{sync,import,publish}</code> + <code>.nxquorum.json</code>/<code>.nxmcp.json</code> bundles + <code>CWE-798</code> secret-leak blocking + <code>generate-registry.mjs --merge &amp;&amp; --check</code> staging, Multi-Runtime MCP Public Catalog, <code>CWE-78</code> shell-meta blocking, secret-scrubbed public <code>mcp-toolkits.json</code> generator, live stdio JSON-RPC <code>initialize</code>+<code>tools/list</code> probe, <code>raw.githubusercontent.com</code> SSRF guard, Custom &amp; Community Quorum CRUD + VETO evaluation + built-in protection, Storage/GPU/CPU hardware detection, N9/M9 <code>/api/desktop/tune-for-device</code>, 16-cell <code>4-Mode × Low–Ultra</code> Matrix, <code>/api/desktop/auto-configure</code> + <code>/api/desktop/backend-config{,/reset}</code> live proxy/runtime sync, <code>6</code> themes / <code>5</code> accents / UI scale, CSRF guards, <code>//</code> SSRF collapse, sandbox env flags, daemon <code>/logs/clear</code>, <code>modelsDir</code> reset, Tab <code>08</code>, WAL Prune, X-Ray, <code>Ctrl+K</code>, API Catalog <code>v2.7.0</code>)</td>
+</tr>
+<tr>
+<td>Browser preview of the identical markup</td>
+<td>✅ served from <code>src/renderer/preview.html</code> with synced mock bridge</td>
+</tr>
+<tr>
+<td><code>src-tauri</code> &amp; <code>deprecated/desktop-rust</code> headless crates</td>
+<td>✅ <code>12/12</code> <code>deprecated/desktop-rust</code> unit tests (<code>models</code>, <code>catalog</code>, <code>graph</code>, <code>proxy_client</code> incl. <code>configPost</code>/<code>configReset</code>, <code>lib</code>) + <code>2/2</code> <code>src-tauri</code> headless tests pass locally without GTK (<code>deprecated/desktop-rust/frontend</code> TS/React UI written w/ <code>5</code> themes, persistent Quick Auto-Run Strip, <code>/nexus/config</code> reset, and <code>Toolkits &amp; Quorums</code> tab; esbuild bundle verified; <code>--features native-webview</code> requires <code>webkit2gtk-4.1</code>)</td>
+</tr>
+<tr>
+<td>Third-party MCP runtimes &amp; community quorum PRs</td>
+<td>⚠️ Running third-party toolkits live requires their CLI runtimes (<code>npx</code>, <code>uvx</code>, <code>docker</code>, or native binaries) on <code>PATH</code>; missing executables render sample tool schemas safely instead of probing/spawning. Future cryptographic signing &amp; reputation checks for community-contributed quorums remain planned roadmap items.</td>
+</tr>
+<tr>
+<td>Real Electron window</td>
+<td>⚠️ not executed here — no display, no Xvfb, no GTK/NSS/GBM</td>
+</tr>
+<tr>
+<td>Packaged installers</td>
+<td>⚠️ not built here; <code>electron-builder</code> targets configured</td>
+</tr>
+<tr>
+<td>Live catalogue search</td>
+<td>⚠️ unit-tested with fixtures; the sandbox cannot reach huggingface.co or raw.githubusercontent.com</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="how-it-works">How it works</h2>
+<p>The Electron main process supervises the proxy and brokers allow-listed IPC;
+the isolated renderer displays its responses. Model discovery is read-only and
+graph changes go through the authoritative graph session described above.</p>
+<h2 id="how-it-is-secure">How it is secure</h2>
+<p>The controls in §5 address, among others, CWE-94 (code injection), CWE-22
+(path traversal), and CWE-918 (server-side request forgery); they are aligned
+with the input-validation and boundary principles of OWASP ASVS. They are not
+an independent security certification.</p>
+<h2 id="how-to-use-it">How to use it</h2>
+<p>These apps are deprecated. For everyday use, run NEXUS Desktop instead (<code>make desktop</code>, see
+<a href="claude-desktop.html"><code>docs/features/claude-desktop.md</code></a>). To work on the old apps, use the commands below from the
+repository root.</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Electron shell: install, start and run the headless logic tests (84 cases, no display needed)</span>
+npm --prefix deprecated/desktop-electron install
+npm --prefix deprecated/desktop-electron start
+npm --prefix deprecated/desktop-electron <span class="hljs-built_in">test</span>
+
+<span class="hljs-comment"># The same Electron tests through the root scripts</span>
+npm run desktop:deprecated:<span class="hljs-built_in">test</span>
+make desktop-deprecated-test
+
+<span class="hljs-comment"># Browser preview of the Electron UI with demo data (dev only, loopback)</span>
+python3 -m http.server 8090 --<span class="hljs-built_in">bind</span> 127.0.0.1 --directory deprecated/desktop-electron/src/renderer
+
+<span class="hljs-comment"># Tauri port and Studio scaffold: headless Rust tests (no WebKitGTK needed)</span>
+cargo <span class="hljs-built_in">test</span> --manifest-path deprecated/desktop-rust/Cargo.toml
+cargo <span class="hljs-built_in">test</span> --manifest-path deprecated/nexus-desktop/src-tauri/Cargo.toml
+
+<span class="hljs-comment"># Studio web server on 127.0.0.1:11438 (npm workspace)</span>
+npm run build --workspace @nexus-engine/nexus-desktop
+npm run start --workspace @nexus-engine/nexus-desktop</code></pre></div>
+<p>See <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/deprecated/desktop-electron/README.md" rel="noopener noreferrer" class="src-link"><code>deprecated/desktop-electron/README.md</code></a> and
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/deprecated/desktop-shells-README.md" rel="noopener noreferrer" class="src-link"><code>deprecated/desktop-shells-README.md</code></a> for more detail. Note that
+<code>npm run desktop:test</code> and <code>make desktop-test</code> now test NEXUS Desktop, not these apps.</p>
+<h2 id="dependencies">Dependencies</h2>
+<p>The Electron shell uses Node.js, Electron and a local <code>nexus-proxy</code> binary; the
+optional catalog requires network access to its allow-listed service. Executing
+custom or public registry MCP toolkits live requires the matching runtime CLI on <code>PATH</code> (<code>npx</code>, <code>uvx</code>, <code>uv</code>, <code>npm</code>, <code>python3</code>, <code>node</code>, <code>docker</code>, <code>go</code>, <code>cargo</code>, or native executable).</p>
+<h2 id="limitations">Limitations</h2>
+<p>These apps are deprecated since 2026-11-24. They get no new features and are not shipped; known gaps below
+will not be closed here. Use NEXUS Desktop (<a href="claude-desktop.html"><code>claude-desktop.md</code></a>) for new work.</p>
+<p>Packaging, GTK/macOS real-window verification, full Vite bundle install for
+<code>deprecated/desktop-rust/frontend</code>, automated multi-round empirical live-model calibration
+for N9/M9, and decentralized cryptographic signing/reputation scoring for community-contributed
+quorum/toolkit PRs remain separate from headless verification and analytic roofline preflight.</p>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<p>If the UI cannot connect, inspect supervisor logs and verify the proxy binary
+path and local port. A missing model directory is reported as an empty or
+partial inventory rather than proof that models were converted successfully.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/desktop-app.md"><code>docs/features/desktop-app.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/nexus-airlock.html"><span>Previous</span>Data Airlock Interceptor &amp; Query Engine</a><a class="pager-next" href="../../reference/features/nexus-cli.html"><span>Next</span>Developer CLI</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#overview">Overview</a></li><li class="toc-l2"><a href="#screenshots">Screenshots</a></li><li class="toc-l3"><a href="#nexusenginellm-desktop-studio-deprecatednexus-desktop">NexusEngineLLM Desktop Studio (deprecated/nexus-desktop)</a></li><li class="toc-l3"><a href="#nexus-command-center-deprecateddesktop-electron">NEXUS Command Center (deprecated/desktop-electron)</a></li><li class="toc-l2"><a href="#1-process-model">1. Process model</a></li><li class="toc-l2"><a href="#2-supervisor--client-contract">2. Supervisor &amp; client contract</a></li><li class="toc-l2"><a href="#3-f-30--model-discovery-catalog-and-conversion-planning">3. F-30 — Model discovery, catalog and conversion planning</a></li><li class="toc-l2"><a href="#4-f-31--swarm-topology-editor-moe-cluster-routing">4. F-31 — Swarm topology editor (MoE, cluster, routing)</a></li><li class="toc-l2"><a href="#5-security-posture">5. Security posture</a></li><li class="toc-l2"><a href="#6-tests-84-total-cases-verified-via-npm---prefix-deprecateddesktop-electron-test-deprecateddesktop-electrontest">6. Tests (84 total cases verified via npm --prefix deprecated/desktop-electron test, deprecated/desktop-electron/test/)</a></li><li class="toc-l2"><a href="#7-f-27--parallel-studiotauri-desktop-surface">7. F-27 — Parallel Studio/Tauri desktop surface</a></li><li class="toc-l2"><a href="#8-tune-for-my-device-workflow-n9--m9--analytic-preflight-implemented-empirical-multi-round-calibration-remaining">8. “Tune for my device” workflow (N9 / M9 — Analytic Preflight Implemented; Empirical Multi-Round Calibration Remaining)</a></li><li class="toc-l2"><a href="#9-verification-status-honest">9. Verification status (honest)</a></li><li class="toc-l2"><a href="#how-it-works">How it works</a></li><li class="toc-l2"><a href="#how-it-is-secure">How it is secure</a></li><li class="toc-l2"><a href="#how-to-use-it">How to use it</a></li><li class="toc-l2"><a href="#dependencies">Dependencies</a></li><li class="toc-l2"><a href="#limitations">Limitations</a></li><li class="toc-l2"><a href="#troubleshooting">Troubleshooting</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

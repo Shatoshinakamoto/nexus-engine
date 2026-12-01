@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXUS Desktop (redesign): the data folder · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="NEXUS Desktop (redesign): the data folder">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<details class="side-group" open><summary>Files and formats <span class="count">21</span></summary><ul><li><a href="../../reference/files/index.html">Files and formats: overview</a></li><li><a href="../../reference/files/nxn-format.html">.nxn file format (v1)</a></li><li><a href="../../reference/files/nxu-format.html">.nxu file format (v1)</a></li><li><a href="../../reference/files/nxz-format.html">.nxz compressed update format (v1, magic NXZ1)</a></li><li><a href="../../reference/files/claude-rust-capabilities.html">claude-rust window capability (capabilities/main.json)</a></li><li><a href="../../reference/files/credits-and-citations.html">Credits, notices and citations (CREDITS.md, NOTICE, thirdparty/…</a></li><li><a href="../../reference/files/gitattributes.html">Line-ending rules (.gitattributes)</a></li><li><a href="../../reference/files/claude-desktop-entitlements.html">macOS entitlements of NEXUS Desktop</a></li><li><a href="../../reference/files/claude-desktop-allowlists.html">NEXUS Desktop (redesign): allow-lists and deny-lists</a></li><li><a href="../../reference/files/claude-desktop-data-folder.html" aria-current="page">NEXUS Desktop (redesign): the data folder</a></li><li><a href="../../reference/files/nexus-stun-servers.html">NEXUS STUN server list</a></li><li><a href="../../reference/files/registry-manifest.html">Public Registry Attestation Manifest (registry/REGISTRYMANIFEST…</a></li><li><a href="../../reference/files/unx-registries-and-corpora.html">registry/unx-.json</a></li><li><a href="../../reference/files/unx-taxonomy-and-format-registries.html">registry/unx-.json &amp; registry/schemas/.schema.json</a></li><li><a href="../../reference/files/gitleaks-ignore.html">Secret-scan ignore list (.gitleaksignore)</a></li><li><a href="../../reference/files/signpath-artifact-configuration.html">SignPath artifact configuration (claude-rust/signpath/artifact-…</a></li><li><a href="../../reference/files/sqlite-schema.html">Supporting File Specification</a></li><li><a href="../../reference/files/nexus-ir-manifest.html">Supporting File Specification: .nexus-ir Manifest Schema</a></li><li><a href="../../reference/files/tool-card-schema.html">Supporting File Specification: ToolCard Schema</a></li><li><a href="../../reference/files/unx-header-fixtures.html">tests/fixtures/unx-headers/ - real-file header fixtures</a></li><li><a href="../../reference/files/unx-license-flag-table.html">The licence flag table and the licence summary</a></li></ul></details>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/files/index.html">Files and formats</a><span class="sep">/</span><span>NEXUS Desktop (redesign): the data folder</span></p>
+<article class="content prose">
+<h1 id="nexus-desktop-redesign-the-data-folder">NEXUS Desktop (redesign): the data folder</h1>
+<blockquote>
+<p><strong>2026-11-24:</strong> the Electron shell (<code>claude-electron/</code>) was removed in plan section 11.2 step N5. Its rows below
+are kept because its data folder may still exist on test machines and NEXUS Desktop imports its settings file;
+the app in use is the Tauri one.</p>
+</blockquote>
+<p><strong>What this is.</strong> The one folder where the redesigned NEXUS Desktop keeps everything it stores: settings, the activity
+log, encrypted keys and app data, service databases and logs, support bundles and the web view's own profile. Written
+by the Electron main process (<code>claude-electron/src/main/paths.ts</code> and the stores next to it), by the Tauri variant's
+core crate (<code>claude-rust/core/src/paths.rs</code> and the stores next to it; differences in
+<a href="#the-tauri-variant-claude-rust">The Tauri variant</a>) and by the services they start; the page in the window never
+names a path. Plan: §4.2 and §4.7 of
+<a href="../architecture/claude-desktop-redesign-plan.html"><code>docs/architecture/claude-desktop-redesign-plan.md</code></a>.
+Feature page: <a href="../features/claude-desktop.html"><code>docs/features/claude-desktop.md</code></a>.</p>
+<h2 id="where-it-is">Where it is</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>System</th>
+<th>Folder</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Linux</td>
+<td><code>~/.config/dev.nexusengine.claude-electron/</code> (or <code>$XDG_CONFIG_HOME/...</code>)</td>
+</tr>
+<tr>
+<td>macOS</td>
+<td><code>~/Library/Application Support/dev.nexusengine.claude-electron/</code></td>
+</tr>
+<tr>
+<td>Windows</td>
+<td><code>%APPDATA%\dev.nexusengine.claude-electron\</code></td>
+</tr>
+<tr>
+<td>Any, with <code>--nexus-data-dir=&lt;absolute path&gt;</code></td>
+<td>that folder (portable use, tests)</td>
+</tr>
+</tbody>
+</table></div>
+<p>The folder is named after the app's bundle id. The old desktop app uses <code>nexus-desktop</code>, and the universal NEXUS
+Desktop (the Tauri app) uses <code>dev.nexusengine.nexus-desktop</code> (before 2026-11-24 its preview used
+<code>dev.nexusengine.claude-rust</code>), so two apps never write the same files or append to one hash-chained activity log.</p>
+<h2 id="permissions">Permissions</h2>
+<ul>
+<li>The folder and every sub-folder are created with mode <code>0700</code>; an existing folder with wider rights is tightened to
+<code>0700</code>, and a symbolic link in its place is refused (<code>ensurePrivateDir</code> in <code>fsutil.ts</code>).</li>
+<li>Files the app writes get mode <code>0600</code>. On Linux and macOS the app also sets <code>umask 077</code> before anything starts, so
+files the services and Chromium create are owner-only too (the proxy's <code>nexus_state.db</code> was <code>0644</code> before this was
+added; see the security log, 2026-11-23).</li>
+<li>On Windows the folder sits in the person's own profile, whose access list already limits it to that account.</li>
+<li>Every store writes through a temporary file <code>.&lt;16 hex characters&gt;.tmp</code> in the same folder (created with <code>O_EXCL</code>,
+flushed, then renamed over the target), so a crash never leaves a half-written file. A leftover <code>.tmp</code> file after a
+crash is safe to delete while the app is closed.</li>
+</ul>
+<p>The headless smoke test checks these modes on every run (<code>HistoryTest/runs/2026-11-23_151346Z_claude-electron_e5cadeb</code>).</p>
+<h2 id="what-is-inside">What is inside</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Format</th>
+<th>Written by</th>
+<th>Contents and rules</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>claude-desktop.json</code></td>
+<td>JSON, at most 64 KiB</td>
+<td>the app</td>
+<td>Settings. Validated on every load and save; unknown keys dropped; no secrets. Every key: <a href="../configuration/claude-desktop-json.html"><code>docs/configuration/claude-desktop-json.md</code></a>.</td>
+</tr>
+<tr>
+<td><code>claude-desktop.invalid-&lt;ms&gt;.json</code></td>
+<td>as found</td>
+<td>the app</td>
+<td>A damaged settings file, moved aside (not deleted) when it could not be read; the app starts with defaults.</td>
+</tr>
+<tr>
+<td><code>config-history/&lt;time&gt;.json</code></td>
+<td>JSON</td>
+<td>the app</td>
+<td>The settings file as it was before each save; the newest 10 are kept (plan idea 35).</td>
+</tr>
+<tr>
+<td><code>audit.jsonl</code></td>
+<td>one JSON object per line</td>
+<td>the app</td>
+<td>The activity log: who asked for what, the decision (<code>allowed</code>, <code>declined</code>, <code>expired</code>, <code>auto</code>, <code>failed</code>) and when. Each line holds the SHA-256 of the line before it, so a change or a removed line is detected by Activity › Check the log. Opened append-only without following symbolic links.</td>
+</tr>
+<tr>
+<td><code>audit.1.jsonl</code> ... <code>audit.5.jsonl</code></td>
+<td>same</td>
+<td>the app</td>
+<td>Older parts of the log, rotated at 5 MiB; 5 are kept. The first line of a new file links to the last line of the old one.</td>
+</tr>
+<tr>
+<td><code>secrets.json</code></td>
+<td>JSON <code>{v: 1, items: {name: {setAt, ct}}}</code></td>
+<td>the app</td>
+<td>Keys added in Settings › Keys, each encrypted by the operating system's key store (macOS Keychain, Windows DPAPI, Linux Secret Service or KWallet through Electron <code>safeStorage</code>). At most 256 names, 16 KiB per value. No bridge method returns a value.</td>
+</tr>
+<tr>
+<td><code>vault-key.bin</code></td>
+<td>bytes</td>
+<td>the app</td>
+<td>The vault's 256-bit AES key from the CSPRNG, stored only wrapped by the operating system's key store. Without the same keyring it cannot be unwrapped.</td>
+</tr>
+<tr>
+<td><code>vault/&lt;slot&gt;.enc</code></td>
+<td>JSON <code>{v: 1, alg: &quot;A256GCM&quot;, iv, ct}</code></td>
+<td>the app</td>
+<td>Encrypted app data: <code>conversations</code>, <code>ledger</code>, <code>workflows</code>, <code>prompts</code>. AES-256-GCM with a fresh 96-bit IV per write; the slot name is bound as additional authenticated data, so a file copied into another slot does not open. At most 8 MiB each. Chat history is written only while Settings › Chat › Keep chat history is on.</td>
+</tr>
+<tr>
+<td><code>services/nexus_state.db</code></td>
+<td>SQLite</td>
+<td><code>nexus-proxy</code> (<code>--db-path</code>)</td>
+<td>The proxy's memory, failure records and state. Schema: <a href="sqlite-schema.html"><code>docs/files/sqlite-schema.md</code></a>.</td>
+</tr>
+<tr>
+<td><code>services/gateway_state.db</code></td>
+<td>SQLite (WAL journal, so <code>-wal</code> and <code>-shm</code> files sit beside it while the gateway runs)</td>
+<td>the MCP gateway (<code>NEXUS_DB_PATH</code>)</td>
+<td>The gateway's own state, when the gateway runs. Owner-only like every file here (the gateway inherits the app's umask 077); the smoke tests of both shells check its mode.</td>
+</tr>
+<tr>
+<td><code>services/pids.json</code></td>
+<td>JSON <code>{v: 1, services: {...}}</code></td>
+<td>the app</td>
+<td>Process id, program path and start time of each service the app started, so the next launch can tell its own leftover processes from someone else's (plan §4.8). Emptied on a clean quit.</td>
+</tr>
+<tr>
+<td><code>models/</code></td>
+<td>model files</td>
+<td><code>nexus-runtime</code> (<code>--models-dir</code>)</td>
+<td>Used only when no folder is listed in Settings › Models › Model folders (the first listed folder is the runtime's models folder otherwise).</td>
+</tr>
+<tr>
+<td><code>logs/&lt;service&gt;.log</code></td>
+<td>text, one line per entry</td>
+<td>the app</td>
+<td>Service output, cleaned of control characters and redacted (tokens, keys, passwords, emails, home folder names, private addresses) before it is written. Rotated at 5 MiB to <code>&lt;service&gt;.1.log</code> ... <code>&lt;service&gt;.3.log</code>; files older than 7 days are removed at start.</td>
+</tr>
+<tr>
+<td><code>diagnostics/nexus-diagnostics-&lt;time&gt;.json</code></td>
+<td>JSON, at most 2 MiB</td>
+<td>the app (Help › About › Save diagnostics)</td>
+<td>Versions, service states, the last 500 log lines per service, settings with MCP environment values replaced by their names, the activity log check. No prompts, chats, memories, keys or tool output. Redacted.</td>
+</tr>
+<tr>
+<td><code>Partitions/nexus-ui/</code> and other Chromium files (<code>Local State</code>, <code>Preferences</code>, caches, <code>Singleton*</code> on Linux)</td>
+<td>Chromium's own formats</td>
+<td>Electron</td>
+<td>The window's browser profile. The page keeps only one convenience in web storage (whether the sidebar is collapsed); app data goes to the vault. <code>Partitions/</code> and the caches can be deleted while the app is closed. Keep <code>Local State</code>: on Windows it holds the DPAPI-protected key that <code>safeStorage</code> uses for <code>secrets.json</code> and <code>vault-key.bin</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="the-tauri-variant-claude-rust">The Tauri variant (<code>claude-rust</code>)</h2>
+<p>The same layout and rules, with these differences:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th></th>
+<th>Tauri app (universal NEXUS Desktop)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Linux</td>
+<td><code>~/.local/share/dev.nexusengine.nexus-desktop/</code> (or <code>$XDG_DATA_HOME/...</code>)</td>
+</tr>
+<tr>
+<td>macOS</td>
+<td><code>~/Library/Application Support/dev.nexusengine.nexus-desktop/</code></td>
+</tr>
+<tr>
+<td>Windows</td>
+<td><code>%APPDATA%\dev.nexusengine.nexus-desktop\</code></td>
+</tr>
+<tr>
+<td>Earlier preview</td>
+<td><code>dev.nexusengine.claude-rust</code> in the same places. The new app never writes there; its first-run wizard offers to import that folder's <code>claude-desktop.json</code> (else the Electron version's). Keys and vault data are not carried over (see below).</td>
+</tr>
+<tr>
+<td>Any</td>
+<td><code>--nexus-data-dir=&lt;absolute path&gt;</code>, as for Electron</td>
+</tr>
+<tr>
+<td><code>secrets.json</code></td>
+<td>JSON <code>{v: 1, items: {name: {setAt, iv, ct}}}</code>: each value sealed by the app with AES-256-GCM under a key kept in the operating system's key store, with <code>nexus-secret/v1/&lt;name&gt;</code> as additional authenticated data, so a value moved to another name does not open.</td>
+</tr>
+<tr>
+<td><code>vault-key.bin</code></td>
+<td>Not used. Both data keys, one for <code>secrets.json</code> and one for the vault, live only in the operating system's key store (macOS Keychain, Windows Credential Manager, Linux Secret Service) under the service name <code>dev.nexusengine.nexus-desktop</code> and the accounts <code>secrets-key/v1</code> and <code>vault-key/v1</code>. With no key store, keys and vault data are refused, never written in plain text.</td>
+</tr>
+<tr>
+<td><code>vault/&lt;slot&gt;.enc</code></td>
+<td>The same format <code>{v: 1, alg: &quot;A256GCM&quot;, iv, ct}</code>, with <code>nexus-vault/v1/&lt;slot&gt;</code> as additional authenticated data.</td>
+</tr>
+<tr>
+<td><code>webview/</code></td>
+<td>Instead of Chromium's files: the web storage and cache of WebKitGTK (Linux) or WebView2 (Windows). WKWebView on macOS cannot be given a folder, so there WebKit keeps the app's store in the account's Library folder. The page keeps only the sidebar state in web storage. Safe to delete while the app is closed.</td>
+</tr>
+<tr>
+<td>Permissions</td>
+<td><code>umask 077</code> before anything starts (Linux, macOS), so WebKit's files and the services' files are owner-only too; the end-to-end test checks the modes of every file on each run.</td>
+</tr>
+</tbody>
+</table></div>
+<p>To start fresh, quit the app, delete the folder and remove the two key-store entries named
+<code>dev.nexusengine.nexus-desktop</code> (and, for the earlier preview, <code>dev.nexusengine.claude-rust</code>) with the system's key manager (Keychain Access, Credential Manager, Seahorse or
+KWalletManager). Without those entries, a copied <code>secrets.json</code> or vault cannot be opened.</p>
+<p>Moving from the preview (<code>dev.nexusengine.claude-rust</code>, 2026-11-24): only the settings file is imported. Stored keys and
+vault slots stay sealed under the preview's key-store entries, which the new app does not read (each app's keys are its
+own; NIST SP 800-57 key separation), so enter those keys again. Nothing of the preview was released, so no user is
+affected; delete the old folder and its two key-store entries once the new app works.</p>
+<h2 id="backing-up-moving-and-removing">Backing up, moving and removing</h2>
+<ul>
+<li><strong>Back up</strong>: copy the whole folder while the app is closed. <code>secrets.json</code> and <code>vault-key.bin</code> only open with the
+same operating system account and keyring; on another computer, keys must be added again and the vault starts
+empty.</li>
+<li><strong>Move to another computer</strong>: Settings › Backup › Export settings, then import the file there. Keys are never
+exported.</li>
+<li><strong>Start fresh</strong>: quit the app and delete the folder. Outside the folder, only the encryption key Electron keeps
+for <code>safeStorage</code> remains: a macOS Keychain or Linux keyring item named after the app, which you can remove with
+the system's key manager. On Windows that key is inside the folder (<code>Local State</code>).</li>
+<li><strong>Never</strong> edit <code>audit.jsonl</code> by hand: the chain check will report the change, by design.</li>
+</ul>
+<h2 id="risks-of-misconfiguring-it">Risks of misconfiguring it</h2>
+<ul>
+<li>A data folder on a shared or network drive, or one other accounts can write, lets someone else change the
+settings the app starts services with. Keep it on a local disk under your own account.</li>
+<li>Copying the folder into a place with wider permissions (for example an unencrypted backup readable by others)
+exposes the activity log, service databases and logs; keys and vault data stay encrypted.</li>
+<li>Chromium's <code>--password-store=basic</code> (Linux) makes keys unprotected; the app then refuses to store keys and vault
+data instead of writing them that way.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/files/claude-desktop-data-folder.md"><code>docs/files/claude-desktop-data-folder.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/files/claude-desktop-allowlists.html"><span>Previous</span>NEXUS Desktop (redesign): allow-lists and deny-lists</a><a class="pager-next" href="../../reference/files/nexus-stun-servers.html"><span>Next</span>NEXUS STUN server list</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#where-it-is">Where it is</a></li><li class="toc-l2"><a href="#permissions">Permissions</a></li><li class="toc-l2"><a href="#what-is-inside">What is inside</a></li><li class="toc-l2"><a href="#the-tauri-variant-claude-rust">The Tauri variant (claude-rust)</a></li><li class="toc-l2"><a href="#backing-up-moving-and-removing">Backing up, moving and removing</a></li><li class="toc-l2"><a href="#risks-of-misconfiguring-it">Risks of misconfiguring it</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

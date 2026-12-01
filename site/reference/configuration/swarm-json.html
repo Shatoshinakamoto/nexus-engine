@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Configuration: swarm.json · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Configuration: swarm.json">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<details class="side-group" open><summary>Configuration <span class="count">12</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/ci-workflow.html">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/claude-desktop-json.html">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/swarm-json.html" aria-current="page">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/configuration/index.html">Configuration</a><span class="sep">/</span><span>Configuration: swarm.json</span></p>
+<article class="content prose">
+<h1 id="configuration-swarmjson">Configuration: <code>swarm.json</code></h1>
+<p>The peer swarm settings (feature page: <a href="../features/peer-swarm.html"><code>features/peer-swarm.md</code></a>; command:
+<a href="../commands/swarm.html"><code>commands/swarm.md</code></a>). Read by <code>crates/nexus-swarm/src/settings.rs</code>; served by
+<code>crates/nexus-runtime/src/swarm_api.rs</code>. Plan row <code>SWM-5</code>.</p>
+<h2 id="location-and-load-order">Location and load order</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Location</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Built-in default</td>
+<td>everything off</td>
+<td>used when the file is missing</td>
+</tr>
+<tr>
+<td>Settings file</td>
+<td><code>NEXUS_SWARM_SETTINGS</code> if set; else <code>swarm.json</code> in the growth-limits folder (<code>%APPDATA%\nexus\</code> on Windows, <code>$XDG_CONFIG_HOME/nexus/</code> or <code>~/.config/nexus/</code> elsewhere)</td>
+<td><code>--settings</code> on the command overrides</td>
+</tr>
+<tr>
+<td>Node key</td>
+<td><code>swarm/identity.pk8</code> next to the settings file</td>
+<td>created by <code>swarm identity</code>; private</td>
+</tr>
+</tbody>
+</table></div>
+<p>The file is read at every command and request, so changes apply without a restart. A file that is not a regular
+file, is over 64 KiB, has an unknown key or breaks a rule below is an error, and the swarm is treated as <strong>off</strong>
+(fail closed). Writes are atomic (temp file, then rename). Format: JSON (no comments), so the keys are documented
+here. No key holds a secret.</p>
+<h2 id="keys">Keys</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>Required</th>
+<th>Description</th>
+<th>Security impact</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>version</code></td>
+<td>integer</td>
+<td><code>1</code></td>
+<td><code>1</code></td>
+<td>no</td>
+<td>File format version</td>
+<td>Other values are refused</td>
+</tr>
+<tr>
+<td><code>enabled</code></td>
+<td>bool</td>
+<td><code>false</code></td>
+<td></td>
+<td>no</td>
+<td>Master switch</td>
+<td>Needs <code>consent_version</code> = current; off means nothing is sent (CISA Secure by Design, NIST CM-7)</td>
+</tr>
+<tr>
+<td><code>consent_version</code></td>
+<td>integer</td>
+<td><code>0</code></td>
+<td><code>0</code>, <code>1</code></td>
+<td>no</td>
+<td>Consent version the user accepted</td>
+<td>Bumped when the consent text changes, which turns the swarm off until accepted again</td>
+</tr>
+<tr>
+<td><code>lan_listen</code></td>
+<td>bool</td>
+<td><code>true</code></td>
+<td></td>
+<td>no</td>
+<td>Listen for NEXUS adverts on the local network (UDP multicast <code>239.255.78.83:37478</code>)</td>
+<td>Receive only, works before consent (<code>SWM-D3</code>); announcing needs <code>enabled</code>. Off = this node hears no LAN peers</td>
+</tr>
+<tr>
+<td><code>seed</code></td>
+<td>bool</td>
+<td><code>true</code></td>
+<td></td>
+<td>no</td>
+<td>Upload verified slices of allowed models</td>
+<td>Bounded by <code>max_upload_kbps</code> and <code>max_disk_mb</code>; only when <code>enabled</code></td>
+</tr>
+<tr>
+<td><code>share_nxn</code></td>
+<td>bool</td>
+<td><code>false</code></td>
+<td></td>
+<td>no</td>
+<td>Share <code>.nxn</code> containers</td>
+<td>Off by default</td>
+</tr>
+<tr>
+<td><code>share_nxu</code></td>
+<td>bool</td>
+<td><code>false</code></td>
+<td></td>
+<td>no</td>
+<td>Share signed <code>.nxu</code> updates</td>
+<td>Off by default</td>
+</tr>
+<tr>
+<td><code>inference.enabled</code></td>
+<td>bool</td>
+<td><code>false</code></td>
+<td></td>
+<td>no</td>
+<td>Shared inference stages</td>
+<td><strong>Peers see prompts</strong></td>
+</tr>
+<tr>
+<td><code>inference.peers</code></td>
+<td>string</td>
+<td><code>&quot;trusted&quot;</code></td>
+<td><code>&quot;trusted&quot;</code>, <code>&quot;all&quot;</code></td>
+<td>no</td>
+<td>Who may share inference</td>
+<td><code>&quot;all&quot;</code> trusts any authenticated peer: warning + audit event (<code>SWM-D7</code>)</td>
+</tr>
+<tr>
+<td><code>training.enabled</code></td>
+<td>bool</td>
+<td><code>false</code></td>
+<td></td>
+<td>no</td>
+<td>Swarm training</td>
+<td><strong>Peers see training data</strong></td>
+</tr>
+<tr>
+<td><code>training.peers</code></td>
+<td>string</td>
+<td><code>&quot;trusted&quot;</code></td>
+<td><code>&quot;trusted&quot;</code>, <code>&quot;all&quot;</code></td>
+<td>no</td>
+<td>Who may share training</td>
+<td>As above</td>
+</tr>
+<tr>
+<td><code>stun_servers</code></td>
+<td>list of <code>host:port</code></td>
+<td>the list in <a href="../files/nexus-stun-servers.html"><code>nexus-stun-servers.md</code></a></td>
+<td>at most 16</td>
+<td>no</td>
+<td>NEXUS STUN servers (separate from P2P-AI)</td>
+<td>They see your public IP when the swarm is on</td>
+</tr>
+<tr>
+<td><code>rendezvous</code></td>
+<td>list of <code>&lt;node id&gt;@host:port</code></td>
+<td><code>[]</code></td>
+<td>at most 16; node id = 64 lowercase hex</td>
+<td>no</td>
+<td>Rendezvous servers the manager registers with and asks for peers (<code>SWM-9</code>)</td>
+<td>The node id pins the rendezvous's key (CWE-295): an entry without it is refused. Empty means LAN only. A rendezvous learns which swarms you are in</td>
+</tr>
+<tr>
+<td><code>trusted_peers</code></td>
+<td>list of node ids</td>
+<td><code>[]</code></td>
+<td>64 lowercase hex, at most 256</td>
+<td>no</td>
+<td>Peers trusted for shared compute</td>
+<td>Add only ids you got from the person directly</td>
+</tr>
+<tr>
+<td><code>port</code></td>
+<td>integer</td>
+<td><code>0</code></td>
+<td>0 to 65535</td>
+<td>no</td>
+<td>Swarm UDP port (<code>0</code> = pick one)</td>
+<td>Used from <code>SWM-6</code></td>
+</tr>
+<tr>
+<td><code>max_disk_mb</code></td>
+<td>integer</td>
+<td><code>51200</code></td>
+<td>0 to 104857600</td>
+<td>no</td>
+<td>Disk the swarm may fill with downloaded models, counted across every download of a run</td>
+<td>Bounds storage use (CWE-400); a model larger than the room left is refused before anything is written</td>
+</tr>
+<tr>
+<td><code>max_upload_kbps</code></td>
+<td>integer</td>
+<td><code>20000</code></td>
+<td>1 or more</td>
+<td>no</td>
+<td>Upload cap</td>
+<td>Bounds bandwidth use (CWE-400)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Even with <code>enabled: true</code>, OGEC stages are only advertised when the OGEC gate reports ready, and every capability is
+also checked against the peer scope at request time (<code>SWM-SR-7</code>, <code>SWM-SR-9</code>). Consent and switch changes are security events (<code>SWM-SR-10</code>).</p>
+<h2 id="reloading">Reloading</h2>
+<p>The runtime server reads the file again every minute and right after every <code>POST /v1/nexus/swarm/settings</code>; turning
+the swarm on starts the manager, turning it off or the kill switch stops it at once. Changes to the lists, port and
+caps apply when the manager next starts (turn the swarm off and on).</p>
+<h2 id="kill-switch">Kill switch</h2>
+<p><code>nexus-runtime swarm kill</code> or <code>POST /v1/nexus/swarm/kill</code> stops swarm activity in the running process at once and
+saves <code>enabled: false</code>. Turning the swarm on again with consent releases it.</p>
+<h2 id="complete-example">Complete example</h2>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;version&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;enabled&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;consent_version&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;lan_listen&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;seed&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;share_nxn&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;share_nxu&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;inference&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;enabled&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;peers&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;trusted&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;training&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;enabled&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;peers&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;trusted&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;stun_servers&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;stun.cloudflare.com:3478&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;stun.l.google.com:19302&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;stun1.l.google.com:19302&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;rendezvous&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;trusted_peers&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;0000000000000000000000000000000000000000000000000000000000000000&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;port&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;max_disk_mb&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">51200</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;max_upload_kbps&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">20000</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<p>(The trusted peer above is a placeholder, not a real node.)</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/configuration/swarm-json.md"><code>docs/configuration/swarm-json.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/configuration/retrieval-settings.html"><span>Previous</span>retrieval-settings.json</a><a class="pager-next" href="../../reference/configuration/claude-rust-tauri-conf.html"><span>Next</span>tauri.conf.json: claude-rust window and security settings</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#location-and-load-order">Location and load order</a></li><li class="toc-l2"><a href="#keys">Keys</a></li><li class="toc-l2"><a href="#reloading">Reloading</a></li><li class="toc-l2"><a href="#kill-switch">Kill switch</a></li><li class="toc-l2"><a href="#complete-example">Complete example</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

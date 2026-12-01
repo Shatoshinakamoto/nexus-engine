@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04: The Nexus Neuro-Synaptic Runtime (NNSR) &amp; .nxn Model Format Specification · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="04: The Nexus Neuro-Synaptic Runtime (NNSR) &amp; .nxn Model Format Specification">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script src="../../../assets/theme.js"></script>
+</head>
+<body data-root="../../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../../learn/index.html">Learn</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Examples</a><a href="../../../lab/index.html">Visual Lab</a><a href="../../../api/index.html">API</a><a href="../../../reference/index.html" aria-current="true">Reference</a><a href="../../../roadmap/index.html">Roadmap</a><a href="../../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../../reference/files/index.html">Files and formats (20)</a>
+<details class="side-group" open><summary>Architecture <span class="count">6</span></summary><ul><li><a href="../../../reference/architecture/index.html">Architecture: overview</a></li><li><a href="../../../reference/architecture/chat-template-and-tool-call-rendering.html">Decision record</a></li><li><a href="../../../reference/architecture/claude-desktop-redesign-plan.html">NEXUS Desktop redesign plan</a></li><li><a href="../../../reference/architecture/p2p-ai-universal-sandbox-and-flows.html">NEXUS Engine and the P2P-AI universal sandbox, per-OS copies an…</a></li><li><a href="../../../reference/architecture/p2p-ai-porting-and-orchestration-plan.html">P2P-AI Porting, Bundling &amp; Unified Desktop Orchestration Plan</a></li><li><a href="../../../reference/architecture/network-training-design.html">Passive training and opt-in public network training</a></li></ul></details>
+<details class="side-group" open><summary>Architecture / rubiks cube runtime <span class="count">8</span></summary><ul><li><a href="../../../reference/architecture/rubiks-cube-runtime/01-rubiks-cube-execution-architecture.html">01: Rubik's Cube Dynamic Tensor Slicing &amp; Cyclic Execution Arch…</a></li><li><a href="../../../reference/architecture/rubiks-cube-runtime/02-nexus-engine-integration-blueprint.html">02: nexus-engine Integration Blueprint &amp; Runtime Specification</a></li><li><a href="../../../reference/architecture/rubiks-cube-runtime/03-evolutionary-roadmap-and-topologies.html">03: Evolutionary Roadmap &amp; Advanced Cube Topologies</a></li><li><a href="../../../reference/architecture/rubiks-cube-runtime/nexus-neuro-synaptic-omnimodal-runtime-nxn-format-specification.html" aria-current="page">04: The Nexus Neuro-Synaptic Runtime (NNSR) &amp; .nxn Model Format…</a></li><li><a href="../../../reference/architecture/rubiks-cube-runtime/omnimodal-generative-efferent-cortex-continuous-synthesis-specification.html">05: Omnimodal Generative Efferent Cortex (OGEC) &amp; Unified Media…</a></li><li><a href="../../../reference/architecture/rubiks-cube-runtime/rubik-s-cube-execution-architecture-tensor-slicing-theory.html">Architecture Specification</a></li><li><a href="../../../reference/architecture/rubiks-cube-runtime/nexus-engine-integration-blueprint-core-algorithms.html">Engineering Blueprint</a></li><li><a href="../../../reference/architecture/rubiks-cube-runtime/evolutionary-roadmap-advanced-cube-topologies.html">Evolutionary Roadmap</a></li></ul></details>
+<a class="side-link" href="../../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../../reference/architecture/index.html">Architecture</a><span class="sep">/</span><span>04: The Nexus Neuro-Synaptic Runtime (NNSR) &amp; .nxn Model Format Specification</span></p>
+<article class="content prose">
+<h1 id="04-the-nexus-neuro-synaptic-runtime-nnsr--nxn-model-format-specification">04: The Nexus Neuro-Synaptic Runtime (NNSR) &amp; <code>.nxn</code> Model Format Specification</h1>
+<p><strong>Target Repository:</strong> <code>Shatoshinakamoto/nexus-engine</code><br>
+<strong>Recommended Location:</strong> <code>docs/architecture/04_NEXUS_NEURO_SYNAPTIC_RUNTIME_AND_NXN_FORMAT.md</code><br>
+<strong>Ecosystem Formats Supported:</strong> <code>.nexus</code>, <code>.nxm</code>, <code>.nxu</code>, and <strong><code>.nxn</code> (Nexus Neuro-Synaptic Container)</strong><br>
+<strong>Core Thesis:</strong> Replacing dense, clock-locked, uniform matrix sweeps with <strong>Bio-Inspired Event-Driven Spiking Graphs, Thalamocortical Routing, Predictive Coding, and Zero-Waste Sparse Execution</strong> across all modalities (Text, Vision, Audio, Video, Action/Tools) in a single unified runtime.</p>
+<hr>
+<h2 id="1-why-nexus-unifying-bio-computational-neuroscience--systems-engineering">1. Why &quot;Nexus&quot;: Unifying Bio-Computational Neuroscience &amp; Systems Engineering</h2>
+<h3 id="11-the-flaw-in-modern-transformer--multimodal-runtimes">1.1 The Flaw in Modern Transformer &amp; Multimodal Runtimes</h3>
+<p>Today's AI architectures rely on <strong>brutally dense, synchronous, homogeneous execution</strong>:</p>
+<ol>
+<li><strong>100% Activation Tax:</strong> Whether predicting a trivial punctuation token (<code>&quot;,&quot;</code>) or solving an integral, every single parameter across all layers fires on every forward pass. The human brain (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext> </mtext><mn>20</mn><mtext>W</mtext></mrow><annotation encoding="application/x-tex">~20\text{W}</annotation></semantics></math></span> power budget, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>86</mn><mtext>B</mtext></mrow><annotation encoding="application/x-tex">86\text{B}</annotation></semantics></math></span> neurons) activates only <strong><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi mathvariant="normal">%</mi><mtext>–</mtext><mn>4</mn><mi mathvariant="normal">%</mi></mrow><annotation encoding="application/x-tex">1\%–4\%</annotation></semantics></math></span> of its neurons</strong> at any instant via <strong>sparse action potentials (spikes)</strong> and <strong>lateral inhibition</strong>.</li>
+<li><strong>Siloed Modality Runtimes:</strong> Text LLMs, Vision Encoders (ViT), Diffusion Image/Video Generators, Audio Codecs (Whisper/TTS), and Tool Executors run as disconnected engines with redundant tokenizers, bloated cross-attention bridges, and duplicated memory copies.</li>
+<li><strong>Slow Backpropagation-Only Learning:</strong> Traditional models require massive global gradient sweeps across frozen graphs to learn. Biological nervous systems learn continuously and rapidly via <strong>Local Hebbian Plasticity</strong>, <strong>Spike-Timing-Dependent Plasticity (STDP)</strong>, and <strong>Predictive Coding Error Propagation</strong>—updating only the exact synapses that failed to predict an incoming sensory signal.</li>
+<li><strong>Polling &amp; Busy-Wait Resource Waste:</strong> Standard runtimes burn CPU/GPU cycles executing zero-padded tensors, redundant memory allocations, and idle spin-locks instead of operating as an <strong>interrupt-driven nervous system</strong>.</li>
+</ol>
+<h3 id="12-the-nexus-vision">1.2 The Nexus Vision</h3>
+<p><strong>Nexus</strong> means <em>a central connection point linking distinct systems</em>. The <strong>Nexus Neuro-Synaptic Runtime (NNSR)</strong> scaffolds directly on top of the <strong>Rubik's Cube Dynamic Tensor Slicing</strong> engine (<code>01</code>–<code>03</code>) to transform <code>nexus-engine</code> into a <strong>living, event-driven, omnimodal nervous system</strong>:</p>
+<ul>
+<li><strong>Zero-Waste Sparse Execution:</strong> Compute only happens when an activation crosses a dynamic membrane threshold (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>θ</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\theta_i</annotation></semantics></math></span>) or generates a <strong>Prediction Error (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ϵ</mi></mrow><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math></span>)</strong>. Silence = <strong>0 FLOPs, 0 Memory Bus Reads</strong>.</li>
+<li><strong>Unified Omnimodal Cortex:</strong> Text, Vision, Audio, Video, and Tool/Motor signals are normalized at the sensory boundary into a single <strong>Universal Spatio-Temporal Spike/Latent Bus</strong>, routed dynamically through specialized cortical columns inside one resident weight lattice.</li>
+<li><strong>Fast Online Synaptic Learning:</strong> Combines classical gradient-compatible tensor compatibility (<code>.nexus</code> / <code>.nxm</code> / <code>.nxu</code> weights) with fast <strong>Three-Factor Neuromodulated Hebbian Updates</strong> stored in lightweight <code>.nxn</code> plasticity overlays.</li>
+</ul>
+<hr>
+<h2 id="2-core-bio-computational-principles-mapped-to-nexus-engine">2. Core Bio-Computational Principles Mapped to <code>nexus-engine</code></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th class="ta-left">Biological Nervous System Mechanism</th>
+<th class="ta-left">Neuroscience &amp; fMRI / Connectome Basis</th>
+<th class="ta-left"><code>nexus-engine</code> Runtime Implementation</th>
+<th class="ta-left">Resource &amp; Speed Optimization</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="ta-left"><strong>Action Potentials &amp; Threshold Firing</strong></td>
+<td class="ta-left">Neurons integrate inputs into membrane potential <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>m</mi></msub><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">V_m(t)</annotation></semantics></math></span> and fire <em>only</em> when <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>m</mi></msub><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo>≥</mo><msub><mi>V</mi><mtext>th</mtext></msub></mrow><annotation encoding="application/x-tex">V_m(t) \ge V_{\text{th}}</annotation></semantics></math></span>.</td>
+<td class="ta-left"><strong>Threshold-Gated Sparse Kernels:</strong> Skip matrix rows/columns where incoming activation energy <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">∣</mi><msub><mi>x</mi><mi>i</mi></msub><msub><mi mathvariant="normal">∣</mi><mn>2</mn></msub><mo>&lt;</mo><msub><mi>τ</mi><mtext>fire</mtext></msub></mrow><annotation encoding="application/x-tex">|x_i|_2 &lt; \tau_{\text{fire}}</annotation></semantics></math></span>.</td>
+<td class="ta-left">Eliminates <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>70</mn><mi mathvariant="normal">%</mi><mtext>–</mtext><mn>92</mn><mi mathvariant="normal">%</mi></mrow><annotation encoding="application/x-tex">70\%–92\%</annotation></semantics></math></span> of redundant MAC/FMA operations per cycle.</td>
+</tr>
+<tr>
+<td class="ta-left"><strong>Predictive Coding (Friston / Rao-Ballard)</strong></td>
+<td class="ta-left">Higher cortical areas send <em>predictions</em> down; lower areas send <em>only prediction errors</em> (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ϵ</mi><mo>=</mo><mi>x</mi><mo>−</mo><mover accent="true"><mi>x</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\epsilon = x - \hat{x}</annotation></semantics></math></span>) up.</td>
+<td class="ta-left"><strong>Delta-Only Residual Propagation:</strong> If a video frame, audio chunk, or context prefix matches prediction within <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi></mrow><annotation encoding="application/x-tex">\delta</annotation></semantics></math></span>, skip deep-layer recomputation.</td>
+<td class="ta-left">Massive speedup on streaming video, audio, and multi-turn chat.</td>
+</tr>
+<tr>
+<td class="ta-left"><strong>Thalamocortical Sensory Gating</strong></td>
+<td class="ta-left">The Thalamus routes raw sensory streams (visual, auditory, somatosensory) to specialized cortical columns and suppresses noise.</td>
+<td class="ta-left"><strong>Thalamic Router (<code>ThalamusMux</code>):</strong> Sub-millisecond lightweight dispatcher routing modality packets to active Rubik's Cube slices.</td>
+<td class="ta-left">Eliminates bloated monolithic multimodal encoders; unifies all modalities.</td>
+</tr>
+<tr>
+<td class="ta-left"><strong>Lateral Inhibition (Winner-Take-All)</strong></td>
+<td class="ta-left">Firing neurons inhibit neighbors via GABAergic interneurons to sharpen signal-to-noise ratio.</td>
+<td class="ta-left"><strong>Top-<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi></mrow><annotation encoding="application/x-tex">K</annotation></semantics></math></span> Dynamic Column Competition:</strong> Competing expert slices suppress low-confidence branches mid-layer before FFN expansion.</td>
+<td class="ta-left">Prevents combinatorial compute explosion; sharpens tool/action selection.</td>
+</tr>
+<tr>
+<td class="ta-left"><strong>Myelination &amp; Reflex Arcs</strong></td>
+<td class="ta-left">Frequently used neural pathways become myelinated (up to <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>100</mn><mo>×</mo></mrow><annotation encoding="application/x-tex">100\times</annotation></semantics></math></span> faster conduction) and bypass conscious cortex via spinal reflex arcs.</td>
+<td class="ta-left"><strong>Myelinated Fast-Path Cache:</strong> Frequently traversed slice routes &amp; tool patterns compile into fused zero-hop SIMD/GPU micro-kernels.</td>
+<td class="ta-left">Sub-millisecond responses for routine intents, tools, and common tokens.</td>
+</tr>
+<tr>
+<td class="ta-left"><strong>STDP &amp; Neuromodulated Plasticity</strong></td>
+<td class="ta-left">Synapses strengthen when pre-synaptic spikes precede post-synaptic spikes (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>t</mi><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\Delta t &gt; 0</annotation></semantics></math></span>), gated by dopamine/acetylcholine salience signals.</td>
+<td class="ta-left"><strong>Fast Online Plasticity Delta (<code>.nxn</code>):</strong> Instant session/task adaptation via local rank-1 Hebbian trace updates without full backprop.</td>
+<td class="ta-left">Real-time learning from user corrections in milliseconds on CPU/GPU.</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="3-unified-omnimodal-cortex-architecture-one-runtime-for-everything">3. Unified Omnimodal Cortex Architecture (One Runtime for Everything)</h2>
+<p>Instead of separate text, vision, audio, video, and tool pipelines, <code>nexus-engine</code> treats every modality as <strong>spatio-temporal spike/latent packets</strong> entering a single <strong>Thalamocortical Hub</strong> that dynamically dispatches work across the <strong>Rubik's Cube Stationary Weight Lattice</strong>:</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">====================================================================================================
+                  NEXUS NEURO-SYNAPTIC OMNIMODAL RUNTIME (NNSR) ARCHITECTURE
+====================================================================================================
+
+  [ SENSORY RECEPTORS (Zero-Copy Ring Ingestion — Event-Driven, Zero Polling) ]
+   ├── Text / Code Stream   ──► [ Tokenizer / Byte-Spike Transducer ] ──┐
+   ├── Vision / Video Feed  ──► [ Predictive Patch Delta Encoder    ] ──┼──► (Sensory Spike Packets)
+   ├── Audio / Voice Stream ──► [ Cochlear Filterbank / Codec Spike ] ──┤
+   └── Tool / Environment   ──► [ Structured Schema / Motor Feedback] ──┘
+                                                                        │
+                                                                        ▼
+┌──────────────────────────────────────────────────────────────────────────────────────────────────┐
+│  1. THALAMIC ROUTER &amp; PREDICTIVE CODING GATE (O(1) Salience &amp; Surprise Filter)                   │
+│                                                                                                  │
+│   * Computes Surprise Signal:  ε = || Incoming_Sensory_Packet - TopDown_Prediction ||            │
+│   * If ε &lt; Threshold (Redundant frame/silence/boilerplate): SUPPRESS -&gt; 0 Compute Cycles!        │
+│   * If ε &gt;= Threshold: Route only Delta-Error ε to relevant Cortical Columns in Rubik's Cube     │
+└───────────────────────────────────────────────┬──────────────────────────────────────────────────┘
+                                                │ Sparse Event Dispatches (Only Active Channels)
+                                                ▼
+┌──────────────────────────────────────────────────────────────────────────────────────────────────┐
+│  2. CORTICAL COLUMN LATTICE (Built atop Rubik's Cube 3D Stationary Tensor Slices)                │
+│                                                                                                  │
+│   ┌───────────────────────┐ ┌───────────────────────┐ ┌───────────────────────┐                  │
+│   │  Linguistic / Logic   │ │  Visuo-Spatial &amp;      │ │  Acoustic / Temporal  │                  │
+│   │  Columns (Text/Code)  │ │  Diffusion Columns    │ │  Wave Columns (Voice) │                  │
+│   └───────────┬───────────┘ └───────────┬───────────┘ └───────────┬───────────┘                  │
+│               └─────────────────────────┼─────────────────────────┘                              │
+│                                         ▼                                                        │
+│                    [ ASSOCIATION CORTEX (Cross-Modal Binding Workspace) ]                        │
+│       * Lateral Inhibition (Top-K Winner-Take-All suppresses weak pathways mid-sweep)            │
+│       * Myelinated Reflex Arcs (Fused fast-paths bypass deep layers for known patterns)          │
+└───────────────────────────────────────────────┬──────────────────────────────────────────────────┘
+                                                │ Action Potentials / Decoded Latent Commands
+                                                ▼
+┌──────────────────────────────────────────────────────────────────────────────────────────────────┐
+│  3. MOTOR &amp; EFFERENT CORTEX (Unified Generative &amp; Action Output)                                 │
+│   ├── Text / Reasoning Tokens  ──► Streaming Token Out                                           │
+│   ├── Image / Video Latents    ──► Sparse Denoising Slice Execution (Only changed regions!)      │
+│   ├── Voice / Audio Waveforms  ──► Streaming Neural Vocoder Spike Synthesis                      │
+│   └── Tool / API Motor Calls   ──► Direct Execution + Proprioceptive Feedback Loop to Thalamus   │
+└──────────────────────────────────────────────────────────────────────────────────────────────────┘</code></pre></div>
+<h3 id="how-one-runtime-handles-every-modality-without-bloating-ramvram">How One Runtime Handles Every Modality Without Bloating RAM/VRAM:</h3>
+<ol>
+<li><strong>Shared Association Core + Specialized Sensory/Motor Projections:</strong> <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>80</mn><mi mathvariant="normal">%</mi><mo>+</mo></mrow><annotation encoding="application/x-tex">80\%+</annotation></semantics></math></span> of cortical reasoning parameters (logic, causality, spatial relationships, temporal ordering) reside in the <strong>shared stationary weight lattice</strong>. Modality-specific sensory receptors (vision patches, cochlear audio frames) and motor effectors (image/video patch decoders, audio synthesis heads) occupy modular <code>.nxn</code> cortical columns that stay <strong>unmapped/cold</strong> until a sensory spike of that modality arrives.</li>
+<li><strong>Predictive Video &amp; Image Generation:</strong> When generating or processing video, traditional models re-render all pixels every frame. Using <strong>Predictive Coding</strong>, <code>nexus-engine</code> only fires cortical slices for spatial patches where motion or semantic change (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ϵ</mi><mo>&gt;</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\epsilon &gt; \tau</annotation></semantics></math></span>) occurs—cutting video processing and generation compute by <strong><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>5</mn><mo>×</mo><mtext>–</mtext><mn>15</mn><mo>×</mo></mrow><annotation encoding="application/x-tex">5\times–15\times</annotation></semantics></math></span></strong>.</li>
+<li><strong>Full-Duplex Voice &amp; Tool Execution:</strong> Because execution is asynchronous and interrupt-driven (Safe Mutation Windows), the <strong>Acoustic Column</strong> can listen and detect user interruption <em>while</em> the <strong>Linguistic Column</strong> is speaking and a <strong>Motor Column</strong> is executing a tool call—just like human conversation.</li>
+</ol>
+<hr>
+<h2 id="4-mathematical-formulation-bio-spiking--predictive-tensor-execution">4. Mathematical Formulation: Bio-Spiking &amp; Predictive Tensor Execution</h2>
+<h3 id="41-leaky-integrate-and-fire-lif-tensor-gating">4.1 Leaky Integrate-and-Fire (LIF) Tensor Gating</h3>
+<p>For any neuron group / channel slice <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>j</mi></mrow><annotation encoding="application/x-tex">j</annotation></semantics></math></span> at runtime tick <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi></mrow><annotation encoding="application/x-tex">t</annotation></semantics></math></span>, membrane potential <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mi>j</mi></msub><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">U_j(t)</annotation></semantics></math></span> integrates incoming synaptic current <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>j</mi></msub><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi>W</mi><mi>j</mi></msub><mi>x</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">I_j(t) = W_j x(t)</annotation></semantics></math></span> with decay factor <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi><mo>∈</mo><mo stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\beta \in (0, 1)</annotation></semantics></math></span>:</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>U</mi><mi>j</mi></msub><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><mi>β</mi><msub><mi>U</mi><mi>j</mi></msub><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo>+</mo><msub><mi>I</mi><mi>j</mi></msub><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo>−</mo><msub><mi>S</mi><mi>j</mi></msub><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><msub><mi>V</mi><mtext>th</mtext></msub></mrow><annotation encoding="application/x-tex">U_j(t) = \beta U_j(t-1) + I_j(t) - S_j(t-1) V_{\text{th}}</annotation></semantics></math></span></div>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>S</mi><mi>j</mi></msub><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><mi mathvariant="normal">Θ</mi><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><msub><mi>U</mi><mi>j</mi></msub><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo>−</mo><msub><mi>V</mi><mtext>th</mtext></msub><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo><mo>=</mo><mrow><mo fence="true">{</mo><mtable rowspacing="0.36em" columnalign="left left" columnspacing="1em"><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mn>1</mn><mo separator="true">,</mo></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mtext>if </mtext><msub><mi>U</mi><mi>j</mi></msub><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo>≥</mo><msub><mi>V</mi><mtext>th</mtext></msub><mspace width="1em"/><mtext>(Fire Sparse Kernel)</mtext></mrow></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mn>0</mn><mo separator="true">,</mo></mrow></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mtext>otherwise</mtext><mspace width="1em"/><mtext>(Zero-Compute Skip)</mtext></mrow></mstyle></mtd></mtr></mtable></mrow></mrow><annotation encoding="application/x-tex">S_j(t) = \Theta\big(U_j(t) - V_{\text{th}}\big) = \begin{cases} 1, &amp; \text{if } U_j(t) \ge V_{\text{th}} \quad \text{(Fire Sparse Kernel)} \\ 0, &amp; \text{otherwise} \quad \text{(Zero-Compute Skip)} \end{cases}</annotation></semantics></math></span></div>
+<h3 id="42-predictive-coding-error-propagation">4.2 Predictive Coding Error Propagation</h3>
+<p>Instead of passing full activation tensor <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>X</mi><mrow><mo stretchy="false">(</mo><mi mathvariant="normal">ℓ</mi><mo stretchy="false">)</mo></mrow></msup></mrow><annotation encoding="application/x-tex">X^{(\ell)}</annotation></semantics></math></span> from layer slice <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">ℓ</mi></mrow><annotation encoding="application/x-tex">\ell</annotation></semantics></math></span> to <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">ℓ</mi><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\ell+1</annotation></semantics></math></span>, each slice maintains a lightweight top-down prediction <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mover accent="true"><mi>X</mi><mo>^</mo></mover><mrow><mo stretchy="false">(</mo><mi mathvariant="normal">ℓ</mi><mo stretchy="false">)</mo></mrow></msup><mo>=</mo><msup><mi>P</mi><mrow><mo stretchy="false">(</mo><mi mathvariant="normal">ℓ</mi><mo stretchy="false">)</mo></mrow></msup><msup><mi>X</mi><mrow><mo stretchy="false">(</mo><mi mathvariant="normal">ℓ</mi><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></msup></mrow><annotation encoding="application/x-tex">\hat{X}^{(\ell)} = P^{(\ell)} X^{(\ell+1)}</annotation></semantics></math></span> and transmits only the <strong>Surprise Residual</strong>:</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msup><mi>ϵ</mi><mrow><mo stretchy="false">(</mo><mi mathvariant="normal">ℓ</mi><mo stretchy="false">)</mo></mrow></msup><mo>=</mo><msup><mi>X</mi><mrow><mo stretchy="false">(</mo><mi mathvariant="normal">ℓ</mi><mo stretchy="false">)</mo></mrow></msup><mo>−</mo><msup><mover accent="true"><mi>X</mi><mo>^</mo></mover><mrow><mo stretchy="false">(</mo><mi mathvariant="normal">ℓ</mi><mo stretchy="false">)</mo></mrow></msup></mrow><annotation encoding="application/x-tex">\epsilon^{(\ell)} = X^{(\ell)} - \hat{X}^{(\ell)}</annotation></semantics></math></span></div>
+<p>If <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">∥</mi><msup><mi>ϵ</mi><mrow><mo stretchy="false">(</mo><mi mathvariant="normal">ℓ</mi><mo stretchy="false">)</mo></mrow></msup><msub><mi mathvariant="normal">∥</mi><mi mathvariant="normal">∞</mi></msub><mo>&lt;</mo><msub><mi>δ</mi><mtext>tol</mtext></msub></mrow><annotation encoding="application/x-tex">\|\epsilon^{(\ell)}\|_{\infty} &lt; \delta_{\text{tol}}</annotation></semantics></math></span>, downstream layer slice <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">ℓ</mi><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\ell+1</annotation></semantics></math></span> reuses its cached state—turning static video frames, silent audio intervals, and repetitive boilerplate tokens into <strong>near-zero CPU/GPU work</strong>.</p>
+<h3 id="43-fast-three-factor-online-synaptic-learning-stdp--neuromodulation">4.3 Fast Three-Factor Online Synaptic Learning (STDP + Neuromodulation)</h3>
+<p>To learn rapidly during runtime without expensive global backpropagation:</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi mathvariant="normal">Δ</mi><msubsup><mi>W</mi><mrow><mi>i</mi><mi>j</mi></mrow><mtext>plastic</mtext></msubsup><mo>=</mo><mi>η</mi><mo>⋅</mo><munder><munder><mrow><mi>M</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow><mo stretchy="true">⏟</mo></munder><mtext>Neuromodulator (Reward/Error)</mtext></munder><mo>⋅</mo><munder><munder><mrow><msub><mi>e</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow><mo stretchy="true">⏟</mo></munder><mtext>STDP Eligibility Trace</mtext></munder></mrow><annotation encoding="application/x-tex">\Delta W_{ij}^{\text{plastic}} = \eta \cdot \underbrace{M(t)}_{\text{Neuromodulator (Reward/Error)}} \cdot \underbrace{e_{ij}(t)}_{\text{STDP Eligibility Trace}}</annotation></semantics></math></span></div>
+<ul>
+<li><strong><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>e</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">e_{ij}(t)</annotation></semantics></math></span>:</strong> Tracks local pre-synaptic and post-synaptic spike coincidence (<code>pre_spike * post_spike</code>).</li>
+<li><strong><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">M(t)</annotation></semantics></math></span>:</strong> Global scalar surprise/reward signal (e.g., user correction, tool execution success/failure, or prediction mismatch).</li>
+<li>Updates are written directly into a compact, isolated <strong>Session Plasticity Buffer</strong> inside the <code>.nxn</code> runtime without corrupting the frozen base weights.</li>
+</ul>
+<hr>
+<h2 id="5-anti-bloat--zero-waste-runtime-design-principles">5. Anti-Bloat &amp; Zero-Waste Runtime Design Principles</h2>
+<p>To ensure <code>nexus-engine</code> achieves maximum speed on modest hardware without falling into the resource traps of modern AI frameworks, all code in the repository must adhere to these <strong>Six Iron Laws of Resource Efficiency</strong>:</p>
+<ol>
+<li><strong>Zero-Polling / Pure Interrupt-Driven Execution:</strong>
+<ul>
+<li>Never spin-wait on idle threads, empty token queues, or inactive modalities. Inactive cortical columns consume <strong>0% CPU</strong> and remain unpaged via OS <code>mmap</code> hints (<code>MADV_DONTNEED</code> / <code>MADV_WILLNEED</code> prefetching ahead of the Rubik's Cube slice cursor).</li>
+</ul>
+</li>
+<li><strong>Compute-on-Surprise Only (No Dense Zero-Multiplies):</strong>
+<ul>
+<li>Any tensor block whose activation energy or prediction error falls below <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mtext>fire</mtext></msub></mrow><annotation encoding="application/x-tex">\tau_{\text{fire}}</annotation></semantics></math></span> is skipped at the block-descriptor level before touching SIMD/Tensor-Core pipelines.</li>
+</ul>
+</li>
+<li><strong>Zero-Copy Arena &amp; Ring-Buffer Lifecycle:</strong>
+<ul>
+<li>All sensory inputs (audio PCM, video frames, token IDs) and intermediate slice residuals live in pre-allocated, cache-line-aligned (<code>64-byte</code>) lock-free ring buffers. Zero <code>malloc</code>/<code>free</code> calls inside the hot execution loop.</li>
+</ul>
+</li>
+<li><strong>Myelinated Path Compilation (JIT / Graph Fusion):</strong>
+<ul>
+<li>When the runtime observes a repeated multi-slice firing sequence (a &quot;habitual circuit&quot;), it fuses those sparse kernels into a single contiguous micro-routine, bypassing scheduler dispatch overhead entirely.</li>
+</ul>
+</li>
+<li><strong>Graceful Degradation &amp; Elastic Precision:</strong>
+<ul>
+<li>Under thermal, RAM, or latency pressure, the Thalamus automatically raises firing thresholds <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mtext>th</mtext></msub></mrow><annotation encoding="application/x-tex">V_{\text{th}}</annotation></semantics></math></span> and drops low-salience slices from <code>FP16</code>/<code>INT8</code> down to <code>INT4</code>/<code>Ternary ({-1, 0, +1})</code>—trading minor precision for guaranteed real-time responsiveness.</li>
+</ul>
+</li>
+<li><strong>Backward Compatibility by Construction:</strong>
+<ul>
+<li>Existing transformer models (<code>.gguf</code>, <code>.safetensors</code>, <code>.nexus</code>, <code>.nxm</code>, <code>.nxu</code>) run seamlessly inside <code>nexus-engine</code> by wrapping their dense layers in <strong>Dynamic Threshold &amp; Predictive Coding Gates</strong>—gaining immediate sparsity and Rubik's Cube concurrency without requiring retraining from scratch.</li>
+</ul>
+</li>
+</ol>
+<hr>
+<h2 id="6-the-nxn-nexus-neuro-synaptic-model-file-format">6. The <code>.nxn</code> (Nexus Neuro-Synaptic) Model File Format</h2>
+<p>To natively represent spiking thresholds, predictive coding predictors, cortical modality columns, myelinated reflex paths, and online plasticity states alongside existing <code>.nexus</code>, <code>.nxm</code>, and <code>.nxu</code> artifacts, <code>nexus-engine</code> introduces <strong><code>.nxn</code></strong>.</p>
+<h3 id="61-relationship-across-the-nexus-format-family">6.1 Relationship Across the Nexus Format Family</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th class="ta-left">Extension</th>
+<th class="ta-left">Full Name</th>
+<th class="ta-left">Primary Role in <code>nexus-engine</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="ta-left"><strong><code>.nexus</code></strong></td>
+<td class="ta-left">Nexus Base Architecture / Graph</td>
+<td class="ta-left">Core model graph topology, layer definitions, and unified runtime configuration.</td>
+</tr>
+<tr>
+<td class="ta-left"><strong><code>.nxm</code></strong></td>
+<td class="ta-left">Nexus Model Weights</td>
+<td class="ta-left">Quantized/aligned stationary weight tensors optimized for zero-copy <code>mmap</code> and Rubik's Cube slicing.</td>
+</tr>
+<tr>
+<td class="ta-left"><strong><code>.nxu</code></strong></td>
+<td class="ta-left">Nexus Update / Delta Patch</td>
+<td class="ta-left">Incremental weight updates, fine-tune deltas, and adapter overlays.</td>
+</tr>
+<tr>
+<td class="ta-left"><strong><code>.nxn</code></strong></td>
+<td class="ta-left"><strong>Nexus Neuro-Synaptic Container</strong></td>
+<td class="ta-left"><strong>Full bio-inspired omnimodal bundle:</strong> combines stationary <code>.nxm</code> weight slices, cortical modality maps, neuron firing thresholds (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mtext>th</mtext></msub></mrow><annotation encoding="application/x-tex">V_{\text{th}}</annotation></semantics></math></span>), predictive coding weights, myelinated reflex tables, and persistent <code>.nxu</code>-compatible STDP plasticity memory.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="62-binary-layout-of-nxn-64-byte-cache-aligned-zero-copy-header">6.2 Binary Layout of <code>.nxn</code> (<code>64-Byte</code> Cache-Aligned Zero-Copy Header)</h3>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">+-----------------------------------------------------------------------------------+
+| OFFSET   | SIZE    | FIELD NAME            | DESCRIPTION                          |
++-----------------------------------------------------------------------------------+
+| 0x0000   | 8 B     | magic                 | ASCII "NXN\x01\x00\x00\x00\x00"       |
+| 0x0008   | 8 B     | flags                 | Bitmask: Spiking | Predictive | STDP |
+| 0x0010   | 16 B    | model_uuid            | Unique lineage ID (links .nxm/.nxu)  |
+| 0x0020   | 8 B     | cortex_table_offset   | Ptr to Cortical Modality Map         |
+| 0x0028   | 8 B     | threshold_offset      | Ptr to Per-Slice V_th &amp; Decay β      |
+| 0x0030   | 8 B     | predictor_offset      | Ptr to Predictive Coding Weights     |
+| 0x0038   | 8 B     | myelin_table_offset   | Ptr to Compiled Reflex Arc Routes    |
+| 0x0040   | 8 B     | plasticity_offset     | Ptr to Writable STDP Delta Arena     |
+| 0x0048   | 8 B     | tensor_arena_offset   | 64-byte aligned Stationary Weights   |
+| 0x0050   | 48 B    | reserved_padding      | Reserved for future hardware targets |
++-----------------------------------------------------------------------------------+
+| SECTION 1: CORTICAL MODALITY MAP (Text, Vision, Audio, Video, Tool Column Slices) |
+| SECTION 2: NEURO-DYNAMIC PARAMETERS (Membrane Thresholds V_th, Decay β, Top-K)    |
+| SECTION 3: PREDICTIVE CODING MATRICES (Lightweight Top-Down P^(l) Predictors)     |
+| SECTION 4: MYELINATED REFLEX CACHE (Pre-fused Fast-Path Slice Jump Tables)        |
+| SECTION 5: ONLINE PLASTICITY ARENA (Memory-Mapped Read/Write Hebbian/STDP Deltas) |
+| SECTION 6: STATIONARY WEIGHT ARENA (Zero-Copy Rubik's Cube Z × X Tensor Blocks)   |
++-----------------------------------------------------------------------------------+</code></pre></div>
+<h3 id="63-example-nxn-cortical-column-descriptor-rust--c-abi">6.3 Example <code>.nxn</code> Cortical Column Descriptor (Rust / C++ ABI)</h3>
+<div class="code" data-lang="rust" data-title="rust"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-meta">#[repr(C, align(64))]</span>
+<span class="hljs-keyword">pub</span> <span class="hljs-keyword">struct</span> <span class="hljs-title class_">NxnCorticalColumn</span> {
+    <span class="hljs-keyword">pub</span> column_id: <span class="hljs-type">u32</span>,
+    <span class="hljs-keyword">pub</span> modality_mask: <span class="hljs-type">u32</span>,        <span class="hljs-comment">// Bitflags: TEXT=1, VISION=2, AUDIO=4, VIDEO=8, TOOL=16</span>
+    <span class="hljs-keyword">pub</span> z_slice_range: [<span class="hljs-type">u16</span>; <span class="hljs-number">2</span>],   <span class="hljs-comment">// Layer block range in Rubik&#x27;s Cube lattice</span>
+    <span class="hljs-keyword">pub</span> x_slice_range: [<span class="hljs-type">u16</span>; <span class="hljs-number">2</span>],   <span class="hljs-comment">// Channel/Head subspace range</span>
+    <span class="hljs-keyword">pub</span> firing_threshold: <span class="hljs-type">f32</span>,     <span class="hljs-comment">// Dynamic V_th (adapted by Thalamus under load)</span>
+    <span class="hljs-keyword">pub</span> membrane_decay: <span class="hljs-type">f32</span>,       <span class="hljs-comment">// LIF decay constant β</span>
+    <span class="hljs-keyword">pub</span> lateral_inhibit_k: <span class="hljs-type">u16</span>,    <span class="hljs-comment">// Top-K winner-take-all sparsity cap</span>
+    <span class="hljs-keyword">pub</span> plasticity_enabled: <span class="hljs-type">u8</span>,    <span class="hljs-comment">// 1 = allows fast online STDP updates in Section 5</span>
+    <span class="hljs-keyword">pub</span> myelinated_route_id: <span class="hljs-type">u32</span>,  <span class="hljs-comment">// Optional fast-path kernel ID (0 = standard routing)</span>
+}</code></pre></div>
+<hr>
+<h2 id="7-phased-implementation-roadmap-for-nexus-engine">7. Phased Implementation Roadmap for <code>nexus-engine</code></h2>
+<p>To build this cleanly on top of the Rubik's Cube runtime without over-engineering or breaking existing <code>.nexus</code>/<code>.nxm</code>/<code>.nxu</code> support:</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><strong>Milestone 1: Threshold-Gated Sparse Execution (Retroactive Spiking on Existing Models)</strong>
+<ul>
+<li>Add dynamic activation energy gating (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">∥</mi><mi>x</mi><msub><mi mathvariant="normal">∥</mi><mn>2</mn></msub><mo>&lt;</mo><msub><mi>τ</mi><mtext>fire</mtext></msub></mrow><annotation encoding="application/x-tex">\|x\|_2 &lt; \tau_{\text{fire}}</annotation></semantics></math></span>) and Top-<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi></mrow><annotation encoding="application/x-tex">K</annotation></semantics></math></span> lateral inhibition inside <code>nexus-engine</code>'s existing matrix/slice kernels so <code>.nxm</code> and <code>.nexus</code> models immediately skip low-salience computations.</li>
+</ul>
+</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><strong>Milestone 2: Predictive Coding Delta Bus</strong>
+<ul>
+<li>Implement residual surprise tracking (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ϵ</mi><mo>=</mo><mi>X</mi><mo>−</mo><mover accent="true"><mi>X</mi><mo>^</mo></mover></mrow><annotation encoding="application/x-tex">\epsilon = X - \hat{X}</annotation></semantics></math></span>) between Rubik's Cube slice sweeps so unchanged context prefixes, static video frames, and silent audio chunks bypass deep layer execution.</li>
+</ul>
+</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><strong>Milestone 3: Thalamic Omnimodal Router (<code>ThalamusMux</code>)</strong>
+<ul>
+<li>Build the unified event-driven sensory ingestion ring supporting Text, Vision patches, Audio frames, and Tool schemas, routing packets dynamically to active cortical slices.</li>
+</ul>
+</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><strong>Milestone 4: <code>.nxn</code> Container Loader &amp; Exporter</strong>
+<ul>
+<li>Implement the zero-copy <code>mmap</code> parser/serializer for <code>.nxn</code> files, including a converter CLI (<code>nexus-convert --to-nxn</code>) that upgrades existing <code>.nxm</code> / <code>.safetensors</code> / <code>.gguf</code> weights by profiling activation thresholds and generating initial predictive coding weights.</li>
+</ul>
+</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><strong>Milestone 5: Myelinated Reflex Compiler &amp; Online STDP Plasticity</strong>
+<ul>
+<li>Add runtime path profiling to fuse hot slice sequences into zero-hop reflex kernels, and enable memory-mapped read/write STDP plasticity buffers for instant session-level learning.</li>
+</ul>
+</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/architecture/rubiks-cube-runtime/nexus_neuro_synaptic_omnimodal_runtime_nxn_format_specification.md"><code>docs/architecture/rubiks-cube-runtime/nexus_neuro_synaptic_omnimodal_runtime_nxn_format_specification.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../../reference/architecture/rubiks-cube-runtime/03-evolutionary-roadmap-and-topologies.html"><span>Previous</span>03: Evolutionary Roadmap &amp; Advanced Cube Topologies</a><a class="pager-next" href="../../../reference/architecture/rubiks-cube-runtime/omnimodal-generative-efferent-cortex-continuous-synthesis-specification.html"><span>Next</span>05: Omnimodal Generative Efferent Cortex (OGEC) &amp; Unified Media…</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-why-nexus-unifying-bio-computational-neuroscience--systems-engineering">1. Why "Nexus": Unifying Bio-Computational Neuroscience &amp; Systems Engineering</a></li><li class="toc-l3"><a href="#11-the-flaw-in-modern-transformer--multimodal-runtimes">1.1 The Flaw in Modern Transformer &amp; Multimodal Runtimes</a></li><li class="toc-l3"><a href="#12-the-nexus-vision">1.2 The Nexus Vision</a></li><li class="toc-l2"><a href="#2-core-bio-computational-principles-mapped-to-nexus-engine">2. Core Bio-Computational Principles Mapped to nexus-engine</a></li><li class="toc-l2"><a href="#3-unified-omnimodal-cortex-architecture-one-runtime-for-everything">3. Unified Omnimodal Cortex Architecture (One Runtime for Everything)</a></li><li class="toc-l3"><a href="#how-one-runtime-handles-every-modality-without-bloating-ramvram">How One Runtime Handles Every Modality Without Bloating RAM/VRAM:</a></li><li class="toc-l2"><a href="#4-mathematical-formulation-bio-spiking--predictive-tensor-execution">4. Mathematical Formulation: Bio-Spiking &amp; Predictive Tensor Execution</a></li><li class="toc-l3"><a href="#41-leaky-integrate-and-fire-lif-tensor-gating">4.1 Leaky Integrate-and-Fire (LIF) Tensor Gating</a></li><li class="toc-l3"><a href="#42-predictive-coding-error-propagation">4.2 Predictive Coding Error Propagation</a></li><li class="toc-l3"><a href="#43-fast-three-factor-online-synaptic-learning-stdp--neuromodulation">4.3 Fast Three-Factor Online Synaptic Learning (STDP + Neuromodulation)</a></li><li class="toc-l2"><a href="#5-anti-bloat--zero-waste-runtime-design-principles">5. Anti-Bloat &amp; Zero-Waste Runtime Design Principles</a></li><li class="toc-l2"><a href="#6-the-nxn-nexus-neuro-synaptic-model-file-format">6. The .nxn (Nexus Neuro-Synaptic) Model File Format</a></li><li class="toc-l3"><a href="#61-relationship-across-the-nexus-format-family">6.1 Relationship Across the Nexus Format Family</a></li><li class="toc-l3"><a href="#62-binary-layout-of-nxn-64-byte-cache-aligned-zero-copy-header">6.2 Binary Layout of .nxn (64-Byte Cache-Aligned Zero-Copy Header)</a></li><li class="toc-l3"><a href="#63-example-nxn-cortical-column-descriptor-rust--c-abi">6.3 Example .nxn Cortical Column Descriptor (Rust / C++ ABI)</a></li><li class="toc-l2"><a href="#7-phased-implementation-roadmap-for-nexus-engine">7. Phased Implementation Roadmap for nexus-engine</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../../learn/index.html">Guides</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Example apps</a><a href="../../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../../api/index.html">HTTP API</a><a href="../../../reference/index.html">Documentation</a><a href="../../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../../roadmap/index.html">Roadmap and status</a><a href="../../../reference/project/changelog.html">Changelog</a><a href="../../../gallery/index.html">Screenshots</a><a href="../../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../../assets/site.js"></script>
+</body>
+</html>

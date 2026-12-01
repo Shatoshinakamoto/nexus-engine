@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sweep modes and configurable retrieval · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Sweep modes and configurable retrieval">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">48</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sweep-modes.html" aria-current="page">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Sweep modes and configurable retrieval</span></p>
+<article class="content prose">
+<h1 id="sweep-modes-and-configurable-retrieval">Sweep modes and configurable retrieval</h1>
+<p><em>Added 2026-11-30 on the owner's request: &quot;different running methods on the sliced dynamic runtime like sweep till
+answered ... sweep this many cycles ... incremental sweeps ... more optimal and even more efficient sweep setup
+designs&quot;, and &quot;configurable retrieval modes within the desktop application for models, and for the nxm model and
+for the runtime&quot;. Code: <code>crates/nexus-runtime/src/sweep_exec.rs</code>, <code>crates/nexus-runtime/src/retrieval_settings.rs</code>,
+<code>rewrite_manifest</code> in <code>crates/nexus-ollama/src/nexus_format.rs</code>, desktop <code>claude-ui/src/views/RuntimeRetrieval.tsx</code>.
+Task list: <a href="../roadmap/sweep-modes-roadmap.html"><code>roadmap/SWEEP-MODES-ROADMAP.md</code></a>. Research basis:
+<a href="../research/selective-retrieval-plan.html"><code>research/selective-retrieval-plan.md</code></a>. Commands:
+<a href="../commands/sweep.html"><code>sweep</code></a>, <a href="../commands/retrieval-defaults.html"><code>retrieval-defaults</code></a>,
+<a href="../commands/retrieval-settings.html"><code>retrieval-settings</code></a>. Settings file:
+<a href="../configuration/retrieval-settings.html"><code>configuration/retrieval-settings.md</code></a>.</em></p>
+<h2 id="1-overview">1. Overview</h2>
+<p>A <strong>sweep</strong> answers a question over a body of text that is too big, or too slow, to put in one prompt: a long
+document, a codebase dump, a dataset export. The text is cut into <strong>slices</strong>; each <strong>cycle</strong> shows the model the
+question and a window of slices, and the runtime decides from the reply whether to stop.</p>
+<p>What existed before this feature (checked 2026-11-30):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Existing piece</th>
+<th>What it really does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fourth Mode <code>CyclePolicy::{IncrementalTurns, ExhaustiveSweep}</code>, <code>POST /v1/nexus/sweeps/start</code> and <code>/step</code></td>
+<td>Moves a cursor over slice <em>numbers</em> derived from a parameter count. Opens no file and runs no model. Until this change the exhaustive sweep also wrote made-up &quot;Verified invariant&quot; findings (MA-36, now fixed: it records none).</td>
+</tr>
+<tr>
+<td>Slice governor <code>SliceExecutionPolicy</code> (7 policies incl. &quot;Full Audit Sweep&quot; and &quot;Incremental Round-Robin&quot;), desktop Runtime → Governor</td>
+<td>Chooses which slice numbers a policy <em>would</em> mount under a given load. Its &quot;What if?&quot; card says it does not run a model.</td>
+</tr>
+<tr>
+<td><code>nexus-ollama slice-run</code> (big-model slicing)</td>
+<td>Really loads and verifies weight slices of 600B-class models under a RAM budget; no forward pass.</td>
+</tr>
+<tr>
+<td>Chat (<code>/v1/chat/completions</code>)</td>
+<td>One forward pass over the whole prompt: the &quot;full audit&quot;, one-shot way every model runs today.</td>
+</tr>
+</tbody>
+</table></div>
+<p>So the &quot;incremental&quot; and &quot;full audit&quot; choices in the desktop were planning views. This feature adds sweeps that
+actually run a native model, with these modes:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Owner's words</th>
+<th>Stops early?</th>
+<th>Use it when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>full</code></td>
+<td>full audit sweep</td>
+<td>no; visits every slice, then picks the majority grounded answer</td>
+<td>you need every slice read (audits, &quot;find all&quot;)</td>
+</tr>
+<tr>
+<td><code>cycles</code> (N)</td>
+<td>sweep this many cycles</td>
+<td>no; exactly N cycles</td>
+<td>a fixed time/compute budget</td>
+</tr>
+<tr>
+<td><code>until_answered</code></td>
+<td>sweep till answered</td>
+<td>yes, at the first accepted answer; at most <code>max_cycles</code></td>
+<td>single-answer questions (the efficient default)</td>
+</tr>
+<tr>
+<td><code>incremental</code></td>
+<td>incremental sweeps</td>
+<td>yes; one cycle per call, resumed from a saved state</td>
+<td>turn-by-turn chat, pausing, spreading work over time</td>
+</tr>
+</tbody>
+</table></div>
+<p>and these efficiency options, each usable with every mode:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Values</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>order</code></td>
+<td><code>ranked</code> (default), <code>sequential</code>, <code>stratified</code></td>
+<td><code>ranked</code> visits slices by BM25 score against the question, so <code>until_answered</code> usually stops in cycle 1; <code>stratified</code> makes every cycle span the whole document</td>
+</tr>
+<tr>
+<td><code>schedule</code></td>
+<td><code>fixed</code> (default), <code>doubling</code></td>
+<td><code>doubling</code> shows 1, 2, 4 … slices (up to <code>slices_per_cycle</code>): cheap first look, wider later</td>
+</tr>
+<tr>
+<td><code>confirm</code></td>
+<td>off (default) / on</td>
+<td>before accepting, re-ask with only the quoted slice and require the same answer</td>
+</tr>
+<tr>
+<td><code>carry_notes</code></td>
+<td>on (default) / off</td>
+<td>carry <code>NOTE:</code> lines between cycles so facts from different cycles can be combined</td>
+</tr>
+</tbody>
+</table></div>
+<p>Retrieval options are <strong>configurable at three levels</strong> (owner 2026-11-30), merged field by field:</p>
+<ol>
+<li>the request (<code>/v1/nexus/sweep/run</code> <code>options</code>, CLI flags, the desktop &quot;Try a sweep&quot; options) — highest;</li>
+<li>the runtime settings (<code>retrieval-settings.json</code>, <code>POST /v1/nexus/retrieval/settings</code>, desktop Runtime → Retrieval);</li>
+<li>the model's own defaults — a <code>retrieval</code> block in the <code>.nexus</code> manifest, which a compiled <code>.nxm</code> carries in its
+embedded manifest (<code>nexus-runtime retrieval-defaults --set</code>);</li>
+</ol>
+<p>then built-in defaults. The runtime can be told to ignore model defaults (<code>allow_model_defaults: false</code>).</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/3e6d7b7af39eec42-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/3e6d7b7af39eec42-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/3e6d7b7af39eec42-light.svg" title="Open the diagram at full size"><img src="../../diagrams/3e6d7b7af39eec42-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<p><strong>Stopping rule.</strong> An answer stops a sweep only if (1) the reply has <code>ANSWER:</code> and <code>EVIDENCE:</code> lines, (2) the
+evidence, lower-cased with punctuation and spacing normalised, is at least 12 characters and appears verbatim in one
+slice shown in that cycle (parts split by <code>...</code> must appear in order in the same slice), and (3) with <code>confirm</code>, the
+second pass repeats the answer. Check (2) is done by the runtime against the slice text, never by the model, so a
+quote the model invents cannot stop the sweep. An accepted answer is therefore <strong>grounded</strong>, not proven correct; the
+report says which checks passed, and an ungrounded suggestion is returned separately as <code>unverified_candidate</code>.
+Before check (2), the evidence value is reduced to its quoted span when it has one, or loses one short trailing
+citation such as <code>(s03)</code> or <code>[excerpt 2]</code>; models often add these, and the first real run was rejected for it. This
+only removes text, so check (2) is as strict as before.</p>
+<p><strong>Incremental state.</strong> Every report carries a <code>state</code> object: visiting order, next position, cycles done, carried
+notes, status, accepted answer, and the SHA-256 of the question and of the slice set. Sending it back continues the
+sweep; a state for a different question or different slices, a tampered order, or out-of-range numbers is refused.</p>
+<p><strong>Token budget.</strong> The prompt for a cycle must fit <code>min(model context, max_prompt_tokens) - max_new_tokens</code>; the
+window shrinks one slice at a time until it fits, and a single slice that cannot fit is an error naming the slice.</p>
+<p><strong>Key components</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sweep_exec::run_sweep</code></td>
+<td>the controller (modes, order, schedule, stop rule, notes, confirm, state)</td>
+</tr>
+<tr>
+<td><code>sweep_exec::EngineCycleModel</code></td>
+<td>the native engine behind the <code>CycleModel</code> trait (chat template, greedy decoding)</td>
+</tr>
+<tr>
+<td><code>sweep_exec::bm25_scores</code>, <code>chunk_text</code></td>
+<td>ranking and slicing</td>
+</tr>
+<tr>
+<td><code>retrieval_settings::resolve</code></td>
+<td>request &gt; runtime &gt; model &gt; built-in merge, with the source of each field</td>
+</tr>
+<tr>
+<td><code>nexus_format::rewrite_manifest</code></td>
+<td>writes a model copy with a new <code>retrieval</code> block; payload copied and re-verified</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/sweep/run</code>, <code>GET/POST /v1/nexus/retrieval/settings</code>, <code>POST /v1/nexus/retrieval/resolve</code></td>
+<td>server routes</td>
+</tr>
+<tr>
+<td>Runtime → Retrieval (desktop)</td>
+<td>settings card and &quot;Try a sweep&quot; card (cycles table, evidence, option sources)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<p>Threat model: question, slices and saved states come from a client or a file; model defaults come from a downloaded
+model file; model replies are untrusted output; slices can carry prompt-injection text.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Control</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Every size and count bounded: 4,096 slices, 32 KiB per slice, 8 MiB total, 256 cycles, 64 slices per cycle, 1,024 reply tokens, notes 2 KiB, raw reply 2,000 characters, settings file 64 KiB, model block 16 KiB</td>
+<td>CWE-400, CWE-770, NIST SC-6</td>
+</tr>
+<tr>
+<td>Strict parsing (<code>deny_unknown_fields</code>) and allow-list enums at all three levels; the merged options are validated once more, so no level can ask for more work than a direct request</td>
+<td>CWE-20, NIST SI-10, ASVS V5.1</td>
+</tr>
+<tr>
+<td>Saved states bound to SHA-256 of the question and of the length-prefixed slice set; order must be a permutation</td>
+<td>CWE-345, NIST SI-7</td>
+</tr>
+<tr>
+<td>The stop decision is checked against slice text, not taken from the model; slices are marked as data in the system prompt</td>
+<td>OWASP LLM01 (prompt injection), CWE-345</td>
+</tr>
+<tr>
+<td>Question, slices, answer, candidate and every raw reply pass the runtime content gate (prompt and output stages)</td>
+<td>W5-F6, D10</td>
+</tr>
+<tr>
+<td>Control characters removed from stored replies and notes; ids with control characters refused</td>
+<td>CWE-117</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/retrieval/settings</code> is a management route (token + local origin) and a desktop SENSITIVE action (native confirmation + audit); changes are recorded as security events</td>
+<td>CWE-306, NIST AC-3, AU-2</td>
+</tr>
+<tr>
+<td>Settings file: links refused, atomic <code>create_new</code> + rename; a broken file blocks sweeps instead of silently using defaults (fail closed)</td>
+<td>CWE-59, CWE-367, CWE-636</td>
+</tr>
+<tr>
+<td><code>rewrite_manifest</code>: may not change tensors, layers, architecture or the payload digest; payload re-hashed while copying; new header digest; output must be new</td>
+<td>CWE-345, CWE-73, FIPS 180-4</td>
+</tr>
+<tr>
+<td>The planning cycler no longer fabricates findings (MA-36)</td>
+<td>CWE-345, NIST SA-11</td>
+</tr>
+<tr>
+<td>No new dependencies</td>
+<td>NIST SSDF PW.4</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<p><strong>CLI</strong> (prints a JSON report):</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Sweep till answered over a text file (ranked order, defaults for the rest)</span>
+nexus-runtime sweep --model models/phi4mini.nexus --question <span class="hljs-string">&quot;What is the archive password?&quot;</span> --file notes.txt
+
+<span class="hljs-comment"># Sweep exactly 2 cycles of 3 slices, in order</span>
+nexus-runtime sweep --model m.nexus --question <span class="hljs-string">&quot;...&quot;</span> --file notes.txt --mode cycles --cycles 2 --order sequential --slices-per-cycle 3
+
+<span class="hljs-comment"># Incremental: one cycle per call, continue from the saved state</span>
+nexus-runtime sweep --model m.nexus --question <span class="hljs-string">&quot;...&quot;</span> --file notes.txt --mode incremental --state-out s1.json
+nexus-runtime sweep --model m.nexus --question <span class="hljs-string">&quot;...&quot;</span> --file notes.txt --mode incremental --state s1.json --state-out s2.json</code></pre></div>
+<p><strong>Runtime settings</strong> (machine-wide): <code>nexus-runtime retrieval-settings --set my-settings.json</code>, or desktop
+Runtime → Retrieval → Save (asks you to confirm), or <code>POST /v1/nexus/retrieval/settings</code> with the management token.</p>
+<p><strong>Model defaults</strong>: write a profile and store it in a copy of the model:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">echo</span> <span class="hljs-string">&#x27;{&quot;mode&quot;:&quot;until_answered&quot;,&quot;order&quot;:&quot;ranked&quot;,&quot;slices_per_cycle&quot;:3,&quot;confirm&quot;:true}&#x27;</span> &gt; profile.json
+nexus-runtime retrieval-defaults --model phi4mini.nexus --<span class="hljs-built_in">set</span> profile.json --out phi4mini-sweep.nexus
+nexus-runtime retrieval-defaults --model phi4mini-sweep.nexus      <span class="hljs-comment"># show</span></code></pre></div>
+<p><strong>HTTP</strong>:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -s localhost:11436/v1/nexus/sweep/run -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> -d <span class="hljs-string">&#x27;{
+  &quot;model&quot;: &quot;phi4mini&quot;, &quot;question&quot;: &quot;What is the archive password?&quot;,
+  &quot;text&quot;: &quot;....long text....&quot;, &quot;slice_chars&quot;: 1500,
+  &quot;options&quot;: {&quot;mode&quot;: &quot;until_answered&quot;, &quot;order&quot;: &quot;ranked&quot;}
+}&#x27;</span>
+<span class="hljs-comment"># Continue an incremental sweep: send the same question and text with &quot;state&quot;: &lt;report.state&gt;.</span>
+curl -s localhost:11436/v1/nexus/retrieval/resolve -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;phi4mini&quot;}&#x27;</span></code></pre></div>
+<p><strong>Desktop</strong>: Runtime → Retrieval. The left card holds the machine-wide settings; the right card runs a sweep over
+pasted text, shows each cycle, the answer with the quote that was found, and which level set each option. For an
+incremental sweep, press <strong>Next cycle</strong>.</p>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<p>No new crates or npm packages. Uses <code>sha2 0.10</code>, <code>hex 0.4</code>, <code>serde 1</code>, <code>serde_json 1</code> and <code>clap 4.5</code> (Rust) and
+React (desktop), all already pinned in the workspace lockfiles and covered by the existing <code>cargo audit</code> /
+<code>npm audit</code> runs listed in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/SECURITY-LOG.md" rel="noopener noreferrer" class="src-link"><code>SECURITY-LOG.md</code></a>. The <code>claude-ui</code> <code>npm ci</code> on 2026-11-30 reported
+0 vulnerabilities.</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li><strong>Data slices only.</strong> These modes change which <em>text</em> the model reads, not which <em>weights</em> run. Weight-slice
+sweeps (early exit, MoE expert prefetch) are planned in the research plan (<code>SWP-W1</code>..<code>W5</code>) and need the native
+runtime work; skipping layers of a model that was not trained for it changes its answers.</li>
+<li><strong>Grounded is not correct.</strong> A real quote can be misread; use <code>confirm</code> for important answers. Multi-hop
+questions whose facts sit in different slices rely on carried notes and may not stop early.</li>
+<li><strong>Small models follow the reply format poorly.</strong> In the cloud run, Qwen2.5-0.5B answered <code>NOT FOUND</code> even when
+shown the right slice, and Granite 4 H 1B wrote <code>EVIDENCE</code> without <code>ANSWER</code>; both then never stop early (the safe
+failure). Phi-4-mini followed the format. Use a 3B+ instruct model.</li>
+<li><strong>Speed.</strong> Every cycle re-reads the rules and question. Set <code>NEXUS_PREFIX_CACHE=4</code> to reuse that prefix on
+attention models; SSM/hybrid models cannot share KV pages. On the 4-core cloud container a 3.8B Q4 model reads
+about 1-2 prompt tokens per second, so benchmarks belong on a faster machine.</li>
+<li><strong>No streaming</strong> of sweep progress yet: the route answers when the call finishes (<code>SWP-14</code>).</li>
+<li><strong><code>.nxm</code> v2.1 composites</strong> do not carry retrieval defaults yet (only the <code>.nexus</code> manifest and <code>.nxm</code> files with an
+embedded <code>.nexus</code>); <code>SWP-C3</code>.</li>
+<li><strong>Prompt injection.</strong> Slices are marked as data and the stop rule checks quotes, but a slice can still steer the
+wording of an answer; the content gate and the evidence display are the mitigations.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mode </code>cycles<code>needs</code>cycles``</td>
+<td>Give a cycle count (<code>--cycles N</code> / <code>&quot;cycles&quot;: N</code>)</td>
+</tr>
+<tr>
+<td><code>slice '...' needs N prompt tokens ... above the ...-token cycle budget</code></td>
+<td>Use smaller slices (<code>--slice-chars</code>), fewer reply tokens, or a larger <code>max_prompt_tokens</code></td>
+</tr>
+<tr>
+<td><code>sweep state belongs to a different question</code> / <code>slice set</code></td>
+<td>Send the same question and text as the call that produced the state</td>
+</tr>
+<tr>
+<td><code>retrieval settings are blocked: ...</code></td>
+<td>The settings file is broken; fix it or save valid settings (<code>retrieval-settings --reset</code>)</td>
+</tr>
+<tr>
+<td><code>model retrieval defaults are not valid</code> (in <code>model_defaults_note</code>)</td>
+<td>The model's block was skipped; rewrite it with <code>retrieval-defaults --set</code></td>
+</tr>
+<tr>
+<td>Status <code>exhausted</code> with an <code>unverified_candidate</code></td>
+<td>The model answered but its quote was not in the slices; try <code>order: ranked</code>, a larger model, or read the cited slice yourself</td>
+</tr>
+<tr>
+<td><code>a manifest rewrite may not change tensors ...</code></td>
+<td>Only the <code>retrieval</code> block can be changed with <code>retrieval-defaults</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-benchmark-plan-and-results">8. Benchmark plan and results</h2>
+<p>Plan (owner: &quot;test runs and benchmarks of ... the incremental sweep use case and testing prompts with it&quot;):
+<code>tests/real/runtime/sweep_bench.py</code> runs seven configurations on a seeded 12-slice corpus with facts planted at known
+slices: the one-shot full audit (every slice in one prompt, how models run today), full sweep in cycles of 3,
+2 cycles, until-answered sequential, until-answered ranked, until-answered ranked with doubling, and incremental
+(one call per cycle, resumed from the saved state). It records accuracy, wrong stops, cycles, prompt tokens and model
+time. Each run is archived under <code>HistoryTest/</code>; the PC run uses the owner's machine (A: drive) for the second
+verification. Results are in the security log entry and the run folders linked from
+<a href="../project/changelog.html"><code>CHANGELOG.md</code></a> for 2026-11-30.</p>
+<h3 id="results-owners-pc-llama-31-8b-q4_0-4-questions--7-configurations-2026-11-30">Results: owner's PC, Llama 3.1 8B q4_0, 4 questions × 7 configurations (2026-11-30)</h3>
+<p>Run <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_092102Z_runtime_9cc115a/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-11-30_092102Z_runtime_9cc115a</code></a>,
+commit <code>9cc115a</code>, release build, CPU backend (Ryzen 9 5900X).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>config</th>
+<th>correct</th>
+<th>stopped wrong</th>
+<th>mean cycles</th>
+<th>mean prompt tokens</th>
+<th>mean model s</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>oneshot_full (today's one-shot full audit)</td>
+<td>4/4</td>
+<td>0</td>
+<td>1.0</td>
+<td>634</td>
+<td>129</td>
+</tr>
+<tr>
+<td>full_k3</td>
+<td>4/4</td>
+<td>0</td>
+<td>4.0</td>
+<td>1333</td>
+<td>208</td>
+</tr>
+<tr>
+<td>cycles2_k3</td>
+<td>2/4</td>
+<td>0</td>
+<td>2.0</td>
+<td>583</td>
+<td>104</td>
+</tr>
+<tr>
+<td>until_seq_k3</td>
+<td>4/4</td>
+<td>0</td>
+<td>2.5</td>
+<td>777</td>
+<td>130</td>
+</tr>
+<tr>
+<td>until_ranked_k3</td>
+<td>4/4</td>
+<td>0</td>
+<td>1.0</td>
+<td>295</td>
+<td>66</td>
+</tr>
+<tr>
+<td>until_ranked_doubling</td>
+<td>4/4</td>
+<td>0</td>
+<td>1.0</td>
+<td>205</td>
+<td>52</td>
+</tr>
+<tr>
+<td>incremental_ranked_k3</td>
+<td>4/4</td>
+<td>0</td>
+<td>1.0</td>
+<td>295</td>
+<td>64</td>
+</tr>
+</tbody>
+</table></div>
+<p>What it shows:</p>
+<ul>
+<li><strong>No wrong stops.</strong> No configuration stopped on a wrong answer and no reply was rejected as ungrounded, so the
+grounded stop rule cost no accuracy on this corpus (EXP-SWP-01).</li>
+<li><strong>Ranked &quot;till answered&quot; and incremental beat the one-shot audit on cost at equal accuracy:</strong> every answer was found
+in the first cycle with 32–47% of the one-shot prompt tokens and about half the model time; doubling was cheapest
+(205 tokens, 52 s). This supports EXP-SWP-02 for single-fact questions.</li>
+<li><strong>Order matters for early stopping.</strong> Sequential &quot;till answered&quot; costs more than the one-shot run when the fact is
+late (Q3 needed all 4 cycles); &quot;N cycles&quot; with sequential order misses facts beyond its cap (the two <code>cycles2_k3</code>
+misses are <code>cycle_limit</code>, not wrong answers).</li>
+<li><strong>Caveats:</strong> a small synthetic corpus (12 slices) whose facts share words with the questions, which favours BM25.
+Paraphrased and two-hop questions (EXP-SWP-03/04, SWP-B4) are the next test. Timings are one run each.</li>
+</ul>
+<h3 id="results-cloud-phi-4-mini-q4-1-question--4-configurations-2026-11-30">Results: cloud, Phi-4-mini Q4, 1 question × 4 configurations (2026-11-30)</h3>
+<p>Run <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_093455Z_runtime_9cc115a/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-11-30_093455Z_runtime_9cc115a</code></a>,
+same commit, 4-core cloud CPU (slow, so reduced after a container restart stopped the longer run).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>config</th>
+<th>correct</th>
+<th>prompt tokens</th>
+<th>model s</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>oneshot_full</td>
+<td>1/1</td>
+<td>649</td>
+<td>613</td>
+</tr>
+<tr>
+<td>until_ranked_doubling</td>
+<td>1/1</td>
+<td>197</td>
+<td>152</td>
+</tr>
+<tr>
+<td>until_ranked_k3</td>
+<td>1/1</td>
+<td>286</td>
+<td>215</td>
+</tr>
+<tr>
+<td>incremental_ranked_k3</td>
+<td>1/1</td>
+<td>286</td>
+<td>222</td>
+</tr>
+</tbody>
+</table></div>
+<p>Every answer was grounded in the first cycle. It agrees with the PC run: the same accuracy for 30–44% of the
+one-shot prompt tokens and a quarter to a third of the model time.</p>
+<p>The first cloud row (Phi-4-mini) found a parser bug: a correct, exactly quoted sentence followed by <code>(s03)</code> was
+rejected. It was fixed before this run (PR #339); see §2, stopping rule.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/sweep-modes.md"><code>docs/features/sweep-modes.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/signpath-signing.html"><span>Previous</span>SignPath signing of the Windows installer</a><a class="pager-next" href="../../reference/features/unx-tag-routes.html"><span>Next</span>Tag routes of the runtime</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-benchmark-plan-and-results">8. Benchmark plan and results</a></li><li class="toc-l3"><a href="#results-owners-pc-llama-31-8b-q4_0-4-questions--7-configurations-2026-11-30">Results: owner's PC, Llama 3.1 8B q4_0, 4 questions × 7 configurations (2026-11-30)</a></li><li class="toc-l3"><a href="#results-cloud-phi-4-mini-q4-1-question--4-configurations-2026-11-30">Results: cloud, Phi-4-mini Q4, 1 question × 4 configurations (2026-11-30)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

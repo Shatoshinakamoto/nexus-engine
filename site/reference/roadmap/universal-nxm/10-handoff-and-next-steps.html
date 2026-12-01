@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10. Handoff: where the plan stands and what to do next · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="10. Handoff: where the plan stands and what to do next">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script src="../../../assets/theme.js"></script>
+</head>
+<body data-root="../../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../../learn/index.html">Learn</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Examples</a><a href="../../../lab/index.html">Visual Lab</a><a href="../../../api/index.html">API</a><a href="../../../reference/index.html" aria-current="true">Reference</a><a href="../../../roadmap/index.html">Roadmap</a><a href="../../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../../reference/specs/index.html">Specifications (8)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">14</span></summary><ul><li><a href="../../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">12</span></summary><ul><li><a href="../../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html" aria-current="page">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>10. Handoff: where the plan stands and what to do next</span></p>
+<article class="content prose">
+<h1 id="10-handoff-where-the-plan-stands-and-what-to-do-next">10. Handoff: where the plan stands and what to do next</h1>
+<p><strong>For:</strong> the next person or agent who picks up the unified multi-modal <code>.nxm</code> work. <strong>Written:</strong> 2026-11-24, after PRs #18, #20, #22 and #23 were merged into <code>main</code>. <strong>Status:</strong> a plan only. No code for it exists yet, and nothing on these pages claims a measured result.</p>
+<p>Everything planned in the review thread of 2026-11-23 and 2026-11-24 is in this repository: the pages in this folder, the review record and its raw research data, and two check scripts. Nothing needed to continue lives only in that conversation. Start with section 1, read the pages in the order of section 2, and take work from section 5.</p>
+<hr>
+<h2 id="1-state-on-2026-11-24">1. State on 2026-11-24</h2>
+<ul>
+<li><strong>Scope.</strong> One combined <code>.nxm</code> that holds text, image, voice and video models, tags itself as it grows, and works with the formats and tools people already use. Since the owner's answer on 2026-11-24 (<code>UNX-RSH-08</code>), producing models is also in scope: fine-tuning, adapters, merging, quantising and converting (phase <code>UNX-P9</code>). Pre-training a joint multi-modal model from scratch is not.</li>
+<li><strong>Size of the plan.</strong> 11 goals (<code>UNX-G1</code>–<code>UNX-G11</code>), 10 phases (<code>UNX-P0</code>–<code>UNX-P9</code>) and 191 tasks in 12 workstreams. It also has 75 parity rows (<code>PAR-A1</code>–<code>PAR-L9</code>), 54 backend requirements (<code>BR-01</code>–<code>BR-54</code>), 47 desktop requirements (<code>DR-01</code>–<code>DR-47</code>), 25 security rules (<code>UNX-SR-01</code>–<code>UNX-SR-25</code>), 22 gaps (<code>UNX-GAP-01</code>–<code>UNX-GAP-22</code>), 10 invariants (<code>UNX-INV-01</code>–<code>UNX-INV-10</code>) and 18 decisions.</li>
+<li><strong>Decisions.</strong> All eighteen are answered. The owner accepted every recommendation on 2026-11-24 (page 09, section 4; hub README, section 6). The one open item is the locked set of content rules for generated media under <code>UNX-D10</code>, which must be chosen before <code>UNX-P4</code>.</li>
+<li><strong>Review.</strong> Four reviewers and a completeness critic reviewed the plan. Every confirmed finding is applied except A-31 to A-36 and C-29 (they needed no change) and E-20 (already covered). The critic's whole list is applied, including the 30 high-priority and 106 medium and low-priority tools added to page 06. See <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/universal-nxm/review/2026-11-24-independent-review.md" rel="noopener noreferrer" class="src-link"><code>review/2026-11-24-independent-review.md</code></a>.</li>
+<li><strong>Progress (updated 2026-11-24, after PRs #25 to #27).</strong> Stretch 1 of section 5 is done except the Windows half of the isolation spike (<code>UNX-RUN-21</code>): PRs #26 and #27 added the verified format facts, the pinned task list, the test and golden corpora, and the six <code>UNX-P0</code> specifications with their schemas and registries. Page 09 marks each task done with its PR. The <strong>P0 exit gate</strong> still needs the owner's review of the specifications (they are merged, not yet reviewed by the owner) and the Windows spike run on the owner's PC. Stretch 2 starts with <code>UNX-FMT-02</code>, the single loader.</li>
+</ul>
+<h3 id="the-decisions-one-line-each">The decisions, one line each</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>UNX-D1</code></td>
+<td>Grow the container additively as <code>.nxm</code> v2.1, with a store for linked components (option A with C's store, page 05).</td>
+</tr>
+<tr>
+<td><code>UNX-D2</code></td>
+<td>Third-party models are linked by default, not packed.</td>
+</tr>
+<tr>
+<td><code>UNX-D3</code></td>
+<td>New modalities run first in isolated helper backends; native kernels come only after measurement.</td>
+</tr>
+<tr>
+<td><code>UNX-D4</code></td>
+<td>Signatures use ECDSA P-256 with SHA-256, with an algorithm field. Ed25519 is not used without a later explicit yes.</td>
+</tr>
+<tr>
+<td><code>UNX-D5</code></td>
+<td>Pickle-based files are refused, with conversion in a sandbox offered. They are never loaded with a scanner.</td>
+</tr>
+<tr>
+<td><code>UNX-D6</code></td>
+<td>Only permissively licensed native engines are bundled. Everything else is a user-installed connection.</td>
+</tr>
+<tr>
+<td><code>UNX-D7</code></td>
+<td>Hub lookups happen only on an explicit user action.</td>
+</tr>
+<tr>
+<td><code>UNX-D8</code></td>
+<td>Speech comes before image generation if only one can be worked on.</td>
+</tr>
+<tr>
+<td><code>UNX-D9</code></td>
+<td>Rows go into <code>PROJECT.md</code> at the start of <code>UNX-P1</code>, not before.</td>
+</tr>
+<tr>
+<td><code>UNX-D10</code></td>
+<td>Safe content defaults are on, and voice cloning needs consent. The locked set is chosen before <code>UNX-P4</code>.</td>
+</tr>
+<tr>
+<td><code>UNX-D11</code></td>
+<td>Models are produced by wrapping existing tools as isolated, user-installed backends. There is no NEXUS trainer for now.</td>
+</tr>
+<tr>
+<td><code>UNX-D12</code></td>
+<td>Production order: text, then image and video, then speech.</td>
+</tr>
+<tr>
+<td><code>UNX-D13</code></td>
+<td>Copyleft production tools are offered only as separate user-installed connections, never bundled.</td>
+</tr>
+<tr>
+<td><code>UNX-D14</code></td>
+<td>Voice-conversion training (RVC, Applio) is not in <code>UNX-P9</code>.</td>
+</tr>
+<tr>
+<td><code>UNX-D15</code></td>
+<td>Conversion fidelity is a task-level measure per component kind. Weight cosine is a diagnostic only.</td>
+</tr>
+<tr>
+<td><code>UNX-D16</code></td>
+<td>A modification record is written on every export of a produced model.</td>
+</tr>
+<tr>
+<td><code>UNX-D17</code></td>
+<td>Ledger rows become training data only when the user picks them, row by row (<code>UNX-FMT-19</code>).</td>
+</tr>
+<tr>
+<td><code>UNX-D18</code></td>
+<td>No job resumes from a pickle checkpoint, its own included.</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="2-what-is-where">2. What is where</h2>
+<h3 id="the-plan">The plan</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Path</th>
+<th>What it is</th>
+<th>Read it when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="readme.html"><code>README.md</code></a></td>
+<td>Hub: the plan on one page, evidence labels, goals, decisions</td>
+<td>First</td>
+</tr>
+<tr>
+<td><a href="09-roadmap-goals-and-tasks.html"><code>09-roadmap-goals-and-tasks.md</code></a></td>
+<td>Goals with measures, non-goals, phases with exit gates, all 191 tasks, decisions in detail, risks, visible changes, the first stretch</td>
+<td>Before choosing work</td>
+</tr>
+<tr>
+<td><a href="01-current-state-and-gaps.html"><code>01-current-state-and-gaps.md</code></a></td>
+<td>What the code does today, read from source with file and line; gaps; behaviour that must not break</td>
+<td>Before touching code</td>
+</tr>
+<tr>
+<td><a href="08-security-and-supply-chain.html"><code>08-security-and-supply-chain.md</code></a></td>
+<td>Threats, advisories looked up live, the 25 rules every task must meet, the pickle policy, cryptography, people and licences</td>
+<td>Before any design or code</td>
+</tr>
+<tr>
+<td><a href="05-composite-nxm-container.html"><code>05-composite-nxm-container.md</code></a></td>
+<td>The composite container: options, layout, integrity, signatures, growth, the production record, the applicability matrix</td>
+<td>Container and store work</td>
+</tr>
+<tr>
+<td><a href="02-model-format-landscape.html"><code>02-model-format-landscape.md</code></a></td>
+<td>Every model file format, with safety class and support tier</td>
+<td>Format and reader work</td>
+</tr>
+<tr>
+<td><a href="03-capability-and-tag-taxonomy.html"><code>03-capability-and-tag-taxonomy.md</code></a></td>
+<td>Tags, the Hugging Face task ids, roles, relations, trust per tag</td>
+<td>Tagging work</td>
+</tr>
+<tr>
+<td><a href="04-automatic-detection-and-tagging.html"><code>04-automatic-detection-and-tagging.md</code></a></td>
+<td>How files are recognised and tagged, the Tag Record, accuracy targets</td>
+<td>Detection work</td>
+</tr>
+<tr>
+<td><a href="06-ecosystem-software-catalog.html"><code>06-ecosystem-software-catalog.md</code></a></td>
+<td>Fact sheets for the reference apps and for every tool on the critic's list (30 high-priority, about twenty production tools in section 6.4, 106 medium and low-priority), read from their own sources, and a coverage table per cluster (section 9)</td>
+<td>Backend choice, parity, metadata formats</td>
+</tr>
+<tr>
+<td><a href="07-nexus-parity-map.html"><code>07-nexus-parity-map.md</code></a></td>
+<td>What other tools do against what NEXUS does, and the backend and desktop requirements that follow</td>
+<td>Requirement and desktop work</td>
+</tr>
+<tr>
+<td>This page</td>
+<td>State, artifacts, rules, the ordered to-do, the merge workflow</td>
+<td>Now</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="records-and-tools">Records and tools</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Path</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/universal-nxm/review/2026-11-24-independent-review.md" rel="noopener noreferrer" class="src-link"><code>review/2026-11-24-independent-review.md</code></a></td>
+<td>Every review finding with evidence and proposed text, the skeptic verdicts, the critic's list, and what is applied</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/universal-nxm/review/2026-11-24-doc08-sources.md" rel="noopener noreferrer" class="src-link"><code>review/2026-11-24-doc08-sources.md</code></a></td>
+<td>The URLs read for the 106 tools of the second software pass</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/universal-nxm/review/data/README.md" rel="noopener noreferrer" class="src-link"><code>review/data/</code></a></td>
+<td>Raw research records: the model-production pass and the second software pass</td>
+</tr>
+<tr>
+<td><a href="../../commands/unx-plan-check.html"><code>../../commands/unx-plan-check.md</code></a></td>
+<td><code>scripts/unx-plan-check.py</code>: traceability, table shape and hidden characters across the plan</td>
+</tr>
+<tr>
+<td><a href="../../commands/docs-tests.html"><code>../../commands/docs-tests.md</code></a></td>
+<td><code>scripts/docs-tests.py</code>: the five documentation tests, run directly</td>
+</tr>
+<tr>
+<td><a href="../nxllm-roadmap.html"><code>../NXLLM-ROADMAP.md</code></a></td>
+<td>The wider conversion roadmap; this plan's phases sit beside its N1 to N10</td>
+</tr>
+<tr>
+<td><a href="../../track2/unified-nxm-format-consolidation-plan.html"><code>../../track2/unified-nxm-format-consolidation-plan.md</code></a></td>
+<td>Stage 2 of this plan is a prerequisite (<code>UNX-FMT-02</code>, <code>UNX-CON-13</code>)</td>
+</tr>
+<tr>
+<td><code>docs/SECURITY-LOG.md</code>, <code>docs/CHANGELOG.md</code></td>
+<td>Dated entries for every rule and decision added on 2026-11-23 and 2026-11-24</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="related-plans-owned-elsewhere">Related plans owned elsewhere</h3>
+<ul>
+<li><strong>Desktop app:</strong> <a href="../../architecture/claude-desktop-redesign-plan.html"><code>../../architecture/claude-desktop-redesign-plan.md</code></a> and the folders <code>claude-rust/</code> and <code>claude-ui/</code> belong to the desktop redesign work. This plan only states requirements for it (page 07, section 5, and tasks <code>UNX-DSK-01</code>–<code>UNX-DSK-09</code>). Since PR #23 (2026-11-24) the new app is the default, and the old apps moved: <code>desktop/electron</code> is now <code>deprecated/desktop-electron</code>, <code>desktop/rust</code> is <code>deprecated/desktop-rust</code>, and <code>packages/nexus-desktop</code> is <code>deprecated/nexus-desktop</code> (map in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/deprecated/README.md" rel="noopener noreferrer" class="src-link"><code>../../../deprecated/README.md</code></a>). <strong>[R]</strong> citations on pages 01, 02, 04 and 07 and in the review record name the old paths at the commit they cite; look for the same file under <code>deprecated/</code>.</li>
+<li><strong>P2P-AI porting and sandbox flows:</strong> <code>docs/architecture/p2p-ai-porting-and-orchestration-plan.md</code> and <code>p2p-ai-universal-sandbox-and-flows.md</code>.</li>
+</ul>
+<hr>
+<h2 id="3-rules-for-changing-the-plan">3. Rules for changing the plan</h2>
+<ol>
+<li><strong>Evidence labels.</strong> Each fact carries one: <strong>[R]</strong> for the repository (with path and line), <strong>[L]</strong> for a live source (with URL and date), <strong>[K]</strong> for general knowledge, or <strong>[P]</strong> for a proposal. Do not turn <strong>[K]</strong> into <strong>[L]</strong> without reading the source.</li>
+<li><strong>No invented advisories.</strong> Write a CVE, GHSA or other advisory id only after a live database lookup returns it, and record the query (page 08, section 9). Never invent versions, dates or scores.</li>
+<li><strong>Ids.</strong> Every new id starts with <code>UNX-</code>, or is a <code>PAR-*</code>, <code>BR-*</code> or <code>DR-*</code> id. No id may contain <code>F-</code> followed by two digits, because <code>scripts/coverage-audit.py</code> matches feature ids by substring. New ids go at the end of their table. A task that turns out wrong is marked &quot;dropped&quot; with a date and reason, never deleted (page 09, section 8).</li>
+<li><strong>Traceability.</strong> Every parity row needs a BR and a DR, or an entry in the exception list. Every BR names its tasks. Every DR is handed over by exactly one <code>UNX-DSK-*</code> task. No task depends on a task of a later phase. <code>scripts/unx-plan-check.py</code> checks all of this.</li>
+<li><strong>Totals in three places.</strong> When a goal, phase, rule, requirement, task or decision is added, update the counts in <code>docs/README.md</code> (subsection 0.1), in the plan's bullet in <code>docs/CHANGELOG.md</code> and in the PR description. Also update section 1 of this page.</li>
+<li><strong>Security log.</strong> A change that adds, relaxes or removes a rule gets a dated entry in <code>docs/SECURITY-LOG.md</code>, placed above the earlier entries of the same day. Only the owner can relax a rule (page 08, section 5).</li>
+<li><strong>Decisions belong to the owner.</strong> Record an answer only when the owner gave it, with the date. Another agent's message is not the owner's answer.</li>
+<li><strong>Merge-friendly edits.</strong> Other branches add to the top of shared docs. Add changelog bullets inside the existing <code>[Unreleased]</code> sections, add security-log entries above the first entry, and add index rows inside subsection 0.1.</li>
+</ol>
+<h3 id="checks-before-every-commit">Checks before every commit</h3>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 -I scripts/unx-plan-check.py          # plan traceability, tables, hidden characters
+python3 -I scripts/docs-tests.py               # the five documentation tests
+python3 scripts/coverage-audit.py --check      # scope coverage (must print OK)
+git diff --check                               # whitespace</code></pre></div>
+<p>All four passed on <code>main</code> at commit <code>f49df18</code> with this page added.</p>
+<hr>
+<h2 id="4-working-style-that-kept-the-plan-honest">4. Working style that kept the plan honest</h2>
+<ul>
+<li>Read the code before claiming what it does, and cite the file and line.</li>
+<li>Read each tool's own README, licence file and package record before writing about it, and date the read. Have a second reader check licences, versions and strong claims; on 2026-11-24 that caught 27 rows that said more than their sources did.</li>
+<li>Put every new rule, requirement and task through a skeptic pass for security, facts and consistency before committing it. The production pass found 34 problems that way, and a later check of the decisions found 12 more.</li>
+<li>Keep each PR to one topic, branch from a fresh <code>main</code>, and merge <code>main</code> into the branch rather than rebasing a pushed branch.</li>
+</ul>
+<hr>
+<h2 id="5-what-to-do-next-in-order">5. What to do next, in order</h2>
+<p>The order takes the tasks of page 09, section 7 (the first stretch), groups them by phase gate and adds the other <code>UNX-P0</code> tasks from the backlog. <code>UNX-DOC-01</code>, step 1 of section 7, needs no further work except the <code>UNX-D10</code> content rules, because all eighteen decisions were answered on 2026-11-24. <code>UNX-CON-01</code>, step 8 of section 7, is placed in stretch 1 because it is a <code>UNX-P0</code> task. Each task's &quot;Done when&quot; cell on page 09 defines when it is finished. Mark a task done only with a link to its evidence.</p>
+<h3 id="stretch-1-specifications-and-facts-unx-p0">Stretch 1: specifications and facts (<code>UNX-P0</code>)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Order</th>
+<th>Tasks</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>UNX-FMT-01</code>, <code>UNX-TAX-01</code>, <code>UNX-TAX-02</code></td>
+<td>Every <strong>[K]</strong> signature and fact on page 02 is verified or removed. The Hugging Face task list becomes a pinned data file, compared with the newest package.</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>UNX-QA-01</code>, <code>UNX-CON-15</code></td>
+<td>A test corpus of public models (digests only, no weights in git), and a golden corpus of today's <code>.nxm</code> and <code>.nexus</code> files with byte-level expectations.</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>UNX-DOC-02</code>, <code>UNX-DOC-03</code>, <code>UNX-DOC-09</code>, <code>UNX-TAX-03</code>, <code>UNX-TAX-07</code></td>
+<td>The Tag Record specification with a JSON Schema under <code>docs/specs/</code> (<code>UNX-DOC-02</code>), the registry files documented under <code>docs/files/</code> (<code>UNX-DOC-03</code>), the format registry as a data file with a schema (<code>UNX-DOC-09</code>), the feature and role registries with a contract per role (<code>UNX-TAX-03</code>), and the versioning and deprecation process written into the specification (<code>UNX-TAX-07</code>). Add every new page under <code>docs/specs/</code> or <code>docs/files/</code> to the index in <code>docs/README.md</code>.</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>UNX-CON-01</code>, <code>UNX-CON-16</code></td>
+<td>The container specification for option A with the linked-component store (<code>UNX-D1</code>), including the identity versus location split and the run-defaults record.</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>UNX-RUN-01</code>, <code>UNX-RUN-21</code></td>
+<td>The backend protocol specification (final in P3), and an isolation feasibility spike on Windows and Linux.</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>UNX-DOC-11</code>, <code>UNX-CON-17</code></td>
+<td>The production specification and the production records in the container. They can wait until stretch 2 is under way, because P9 starts after P3.</td>
+</tr>
+<tr>
+<td>Each spec</td>
+<td><code>UNX-SEC-01</code></td>
+<td>A threat-model review recorded with each specification before code.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>P0 exit gate:</strong> the specifications are reviewed and merged, and every <strong>[K]</strong> fact a parser will rely on is verified or removed.</p>
+<h3 id="stretch-2-inspect-and-tag-read-only-unx-p1">Stretch 2: inspect and tag, read-only (<code>UNX-P1</code>)</h3>
+<p>Order from page 09, section 7: <code>UNX-DET-01</code>, <code>UNX-DET-02</code>, <code>UNX-FMT-03</code>, <code>UNX-FMT-04</code> (safe acquisition, sniffing, the two most common headers), then <code>UNX-DET-03</code> to <code>UNX-DET-07</code> (fingerprints, rules, records), then <code>UNX-API-01</code>, <code>UNX-TAX-06</code> and <code>UNX-DSK-01</code> (real tags in the API, desktop requirements handed over). Do the prerequisite <code>UNX-FMT-02</code> (one loader for both containers, Stage 2 of the consolidation plan) first, because page 09, section 2 says the single loader is needed before <code>UNX-P1</code>. <strong>Gate:</strong> the accuracy targets on page 04 are met on the corpus, fuzzing is clean, no model content is executed, and existing tests are unchanged and green.</p>
+<h3 id="stretch-3-the-composite-where-models-are-merged-into-one-nxm-unx-p2">Stretch 3: the composite, where models are merged into one <code>.nxm</code> (<code>UNX-P2</code>)</h3>
+<p>This is the first phase in which many models are combined into one file. It covers the reader and writer for option A, the component store, the compose operations, the ledger and rollback, verified digests and signatures, sandboxed conversion of unsafe formats, verified downloads, and a lineage entry and fidelity report for every conversion. Most tasks are in page 09, sections 3.5 and 3.6 (<code>UNX-CON-*</code>, <code>UNX-CMP-*</code>). The signature and sandbox tasks are in section 3.10 (<code>UNX-SEC-03</code> to <code>UNX-SEC-05</code>, <code>UNX-SEC-16</code>), and the other P2 tasks are <code>UNX-FMT-12</code>, <code>UNX-DET-08</code>, <code>UNX-DET-10</code>, <code>UNX-DET-16</code>, <code>UNX-API-03</code>, <code>UNX-API-06</code>, <code>UNX-DSK-02</code>, <code>UNX-QA-09</code> and <code>UNX-QA-12</code>; filter the phase column of page 09 for P2. <code>UNX-CON-13</code> (compile a real text model into <code>.nxm</code>) is a prerequisite. <strong>Gate:</strong> a composite of three component kinds is created, grown, rolled back, verified and unpacked; today's reader opens it as page 05 says; crash-injection and negative integrity tests pass.</p>
+<h3 id="after-that">After that</h3>
+<p><code>UNX-P3</code> (isolated backends, embeddings, vision input), then <code>UNX-P4</code> speech and <code>UNX-P5</code> image generation (speech first under <code>UNX-D8</code>), <code>UNX-P6</code> video and realtime voice, <code>UNX-P7</code> native-encoding research, <code>UNX-P8</code> workflows and distribution, and <code>UNX-P9</code> model production (text after the P3 gate; image and video, then speech, under <code>UNX-D12</code>). The dependency diagram is on page 09, section 2.</p>
+<h3 id="owner-items-still-open">Owner items still open</h3>
+<ul>
+<li>The locked set of content rules for generated media (<code>UNX-D10</code>), before <code>UNX-P4</code>.</li>
+<li>How much of the existing roadmap's open validation work must close first (page 09, section 5, the risk from review F-G09). Passthrough work in P1 to P5 may proceed while it is open; only <code>UNX-P7</code> waits.</li>
+</ul>
+<hr>
+<h2 id="6-how-to-get-work-merged">6. How to get work merged</h2>
+<ol>
+<li>Branch from a fresh <code>main</code>, one task or a small group of related tasks per branch.</li>
+<li>Follow the code standards in <code>CLAUDE.md</code>: a threat model, comments with <code>SECURITY:</code> tags, docs updated in the same change, and dependencies checked live.</li>
+<li>Run the four checks in section 3, plus the code tests the change touches (<code>cargo test --workspace</code>, <code>npm run build &amp;&amp; npm test</code>, the affected E2E tiers).</li>
+<li>Open a PR with <code>.github/PULL_REQUEST_TEMPLATE.md</code>. List the tasks it completes and link the evidence.</li>
+<li>If <code>main</code> moves, merge it into the branch and run the checks again. Never force-push a shared branch.</li>
+<li>The owner merges. Then mark the tasks done on page 09 with the PR link, and update the totals (section 3, rule 5).</li>
+</ol>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/universal-nxm/10-handoff-and-next-steps.md"><code>docs/roadmap/universal-nxm/10-handoff-and-next-steps.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html"><span>Previous</span>09. Roadmap: goals, phases, tasks and decisions</a><a class="pager-next" href="../../../reference/roadmap/universal-nxm/readme.html"><span>Next</span>Unified multi-modal .nxm</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-state-on-2026-11-24">1. State on 2026-11-24</a></li><li class="toc-l3"><a href="#the-decisions-one-line-each">The decisions, one line each</a></li><li class="toc-l2"><a href="#2-what-is-where">2. What is where</a></li><li class="toc-l3"><a href="#the-plan">The plan</a></li><li class="toc-l3"><a href="#records-and-tools">Records and tools</a></li><li class="toc-l3"><a href="#related-plans-owned-elsewhere">Related plans owned elsewhere</a></li><li class="toc-l2"><a href="#3-rules-for-changing-the-plan">3. Rules for changing the plan</a></li><li class="toc-l3"><a href="#checks-before-every-commit">Checks before every commit</a></li><li class="toc-l2"><a href="#4-working-style-that-kept-the-plan-honest">4. Working style that kept the plan honest</a></li><li class="toc-l2"><a href="#5-what-to-do-next-in-order">5. What to do next, in order</a></li><li class="toc-l3"><a href="#stretch-1-specifications-and-facts-unx-p0">Stretch 1: specifications and facts (UNX-P0)</a></li><li class="toc-l3"><a href="#stretch-2-inspect-and-tag-read-only-unx-p1">Stretch 2: inspect and tag, read-only (UNX-P1)</a></li><li class="toc-l3"><a href="#stretch-3-the-composite-where-models-are-merged-into-one-nxm-unx-p2">Stretch 3: the composite, where models are merged into one .nxm (UNX-P2)</a></li><li class="toc-l3"><a href="#after-that">After that</a></li><li class="toc-l3"><a href="#owner-items-still-open">Owner items still open</a></li><li class="toc-l2"><a href="#6-how-to-get-work-merged">6. How to get work merged</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../../learn/index.html">Guides</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Example apps</a><a href="../../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../../api/index.html">HTTP API</a><a href="../../../reference/index.html">Documentation</a><a href="../../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../../roadmap/index.html">Roadmap and status</a><a href="../../../reference/project/changelog.html">Changelog</a><a href="../../../gallery/index.html">Screenshots</a><a href="../../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../../assets/site.js"></script>
+</body>
+</html>

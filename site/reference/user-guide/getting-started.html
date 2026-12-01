@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Getting Started with NEXUS Engine · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Getting Started with NEXUS Engine">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<details class="side-group" open><summary>User guide <span class="count">4</span></summary><ul><li><a href="../../reference/user-guide/index.html">User guide: overview</a></li><li><a href="../../reference/user-guide/deployment-and-security.html">Deployment and Security Guide</a></li><li><a href="../../reference/user-guide/getting-started.html" aria-current="page">Getting Started with NEXUS Engine</a></li><li><a href="../../reference/user-guide/using-with-clients.html">Using NEXUS Engine with Popular Clients</a></li></ul></details>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/user-guide/index.html">User guide</a><span class="sep">/</span><span>Getting Started with NEXUS Engine</span></p>
+<article class="content prose">
+<h1 id="getting-started-with-nexus-engine">Getting Started with NEXUS Engine</h1>
+<p>This guide walks a new user (or developer) from zero to a working NEXUS proxy in front of Ollama.</p>
+<hr>
+<h2 id="1-what-you-need">1. What You Need</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Rust</strong> 1.75+</td>
+<td>Install via <a href="https://rustup.rs" rel="noopener noreferrer" class="ext">rustup.rs</a></td>
+</tr>
+<tr>
+<td><strong>Node.js</strong> 22.5+</td>
+<td>Required for the TypeScript MCP Gateway and CLI (native <code>node:sqlite</code>)</td>
+</tr>
+<tr>
+<td><strong>Ollama</strong> (optional)</td>
+<td>Real models. You can also use mock mode for testing</td>
+</tr>
+<tr>
+<td><strong>Git</strong></td>
+<td>To clone the repository</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="2-install--build">2. Install &amp; Build</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Clone</span>
+git <span class="hljs-built_in">clone</span> https://github.com/Shatoshinakamoto/nexus-engine.git
+<span class="hljs-built_in">cd</span> nexus-engine
+
+<span class="hljs-comment"># Rust side</span>
+cargo build --release
+
+<span class="hljs-comment"># TypeScript side (npm workspaces; lockfile is package-lock.json)</span>
+npm ci
+npm run build</code></pre></div>
+<p>The release binaries will be in <code>target/release/</code>:</p>
+<ul>
+<li><code>nexus-proxy</code></li>
+<li><code>nexus-ir</code></li>
+<li><code>nexus-ternary</code> (from the ternary-kernels crate)</li>
+</ul>
+<hr>
+<h2 id="3-run-the-proxy-in-mock-mode-no-gpu-needed">3. Run the Proxy in Mock Mode (no GPU needed)</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">NEXUS_MOCK_OLLAMA=1 ./target/release/nexus-proxy</code></pre></div>
+<p>You should see the server start on <code>127.0.0.1:11435</code>.</p>
+<p>Test it:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11435/health</code></pre></div>
+<p>Expected response:</p>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;status&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;ok&quot;</span><span class="hljs-punctuation">,</span><span class="hljs-attr">&quot;service&quot;</span><span class="hljs-punctuation">:</span><span class="hljs-string">&quot;nexus-proxy&quot;</span><span class="hljs-punctuation">}</span></code></pre></div>
+<hr>
+<h2 id="4-point-an-openai-compatible-client-at-nexus">4. Point an OpenAI-compatible client at NEXUS</h2>
+<p>The proxy's OpenAI-shaped chat route (<code>/v1/chat/completions</code>) returns a labeled synthetic fixture in mock mode (as started above). In live mode it forwards the request to Ollama's OpenAI-compatible endpoint (<code>&lt;ollama-url&gt;/v1/chat/completions</code>) and fails closed with HTTP 502 when Ollama cannot be reached or answers with an error. Unit tests in <code>crates/nexus-proxy/src/routes/chat.rs</code> cover both paths against a stub server; <code>/api/chat</code> remains the most tested path with live Ollama, so verify each client's required features before relying on them. (Corrected 2026-11-23: this guide used to say that live mode returns HTTP 501. Live forwarding was added on 2026-11-22.) See the <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261120-deep-source-followup.md" rel="noopener noreferrer" class="src-link">source audit</a>.</p>
+<p><strong>Example with curl (synthetic chat):</strong></p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl http://127.0.0.1:11435/v1/chat/completions \
+  -H <span class="hljs-string">&quot;Content-Type: application/json&quot;</span> \
+  -d <span class="hljs-string">&#x27;{
+    &quot;model&quot;: &quot;llama3.2&quot;,
+    &quot;messages&quot;: [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;Hello from NEXUS&quot;}],
+    &quot;stream&quot;: false
+  }&#x27;</span></code></pre></div>
+<p>In mock mode the proxy returns deterministic responses so you can develop and test without a real model.</p>
+<hr>
+<h2 id="5-using-real-ollama">5. Using Real Ollama</h2>
+<ol>
+<li>Start Ollama normally (<code>ollama serve</code>).</li>
+<li>Start NEXUS without the mock flag:</li>
+</ol>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">./target/release/nexus-proxy --ollama-url http://127.0.0.1:11434</code></pre></div>
+<ol start="3">
+<li>Point your chat UI / agent framework at <code>http://127.0.0.1:11435</code> instead of the Ollama port.</li>
+</ol>
+<p>When ToolCards have been registered in the shared SQLite store, NEXUS will:</p>
+<ul>
+<li>Compress registered MCP tool schemas into compact ToolCards</li>
+<li>Intercept large tool outputs (&gt;250 tokens by default) into the Airlock</li>
+<li>Keep a clean working-memory window</li>
+<li>Maintain a task graph and episodic memory in SQLite</li>
+</ul>
+<p><strong>MCP integration status:</strong> a separate authenticated Node Gateway and Rust bridge support single-tool calls and sequential workflows; configure them using the <a href="../project/mcp-gateway.html">MCP Gateway deployment guide</a>. A later Windows bundle reports a six-case Rust↔Gateway smoke including a workflow on a heavily modified checkout; it is not clean-revision verification of this branch or production readiness. Deterministic adapters require <code>NEXUS_MOCK_TOOLS=1</code> and are not live MCP execution. Read the <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261120-comprehensive-remediation-plan.md" rel="noopener noreferrer" class="src-link">remediation plan</a> and <a href="../project/release-checklist.html">release checklist</a>.</p>
+<hr>
+<h2 id="6-inspect-state-with-the-cli">6. Inspect State with the CLI</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># After building the TypeScript packages</span>
+node packages/nexus-cli/dist/index.js status
+
+<span class="hljs-comment"># Or after linking</span>
+nexus-cli status</code></pre></div>
+<p>Useful commands:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>status</code></td>
+<td>Row counts + proxy health</td>
+</tr>
+<tr>
+<td><code>tools route &quot;query&quot;</code></td>
+<td>Test hybrid tool routing</td>
+</tr>
+<tr>
+<td><code>graph inspect</code></td>
+<td>View current task graph</td>
+</tr>
+<tr>
+<td><code>airlock query &lt;id&gt; lines:1-20</code></td>
+<td>Slice an airlocked artifact</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="7-next-steps">7. Next Steps</h2>
+<ul>
+<li>Review <a href="deployment-and-security.html">Deployment and Security</a> before enabling real models or changing network bindings.</li>
+<li>Read the feature deep-dives in <a href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/docs/features" rel="noopener noreferrer" class="src-link"><code>docs/features/</code></a></li>
+<li>Configure MCP servers: <a href="../configuration/mcp-servers.html"><code>docs/configuration/mcp-servers.md</code></a></li>
+<li>Explore environment variables: <a href="../configuration/environment-variables.html"><code>docs/configuration/environment-variables.md</code></a></li>
+<li>Run the comparative benchmark: <code>docs/commands/baseline-runner.md</code></li>
+</ul>
+<hr>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>Likely Cause</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cargo build</code> fails</td>
+<td>Missing system libraries</td>
+<td>Install build-essential / Visual Studio Build Tools</td>
+</tr>
+<tr>
+<td>Proxy won’t start</td>
+<td>Port 11435 already in use</td>
+<td>Change with <code>--port</code> or kill the other process</td>
+</tr>
+<tr>
+<td>Client gets connection refused</td>
+<td>Proxy not running or wrong host</td>
+<td>Confirm <code>curl http://127.0.0.1:11435/health</code></td>
+</tr>
+<tr>
+<td>Real model responses empty</td>
+<td>Ollama not running or wrong URL</td>
+<td>Check <code>--ollama-url</code> and <code>ollama list</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>If you run into something not covered here, open an issue or check the living docs under <code>docs/</code>.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/user-guide/getting-started.md"><code>docs/user-guide/getting-started.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/user-guide/deployment-and-security.html"><span>Previous</span>Deployment and Security Guide</a><a class="pager-next" href="../../reference/user-guide/using-with-clients.html"><span>Next</span>Using NEXUS Engine with Popular Clients</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-what-you-need">1. What You Need</a></li><li class="toc-l2"><a href="#2-install--build">2. Install &amp; Build</a></li><li class="toc-l2"><a href="#3-run-the-proxy-in-mock-mode-no-gpu-needed">3. Run the Proxy in Mock Mode (no GPU needed)</a></li><li class="toc-l2"><a href="#4-point-an-openai-compatible-client-at-nexus">4. Point an OpenAI-compatible client at NEXUS</a></li><li class="toc-l2"><a href="#5-using-real-ollama">5. Using Real Ollama</a></li><li class="toc-l2"><a href="#6-inspect-state-with-the-cli">6. Inspect State with the CLI</a></li><li class="toc-l2"><a href="#7-next-steps">7. Next Steps</a></li><li class="toc-l2"><a href="#troubleshooting">Troubleshooting</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

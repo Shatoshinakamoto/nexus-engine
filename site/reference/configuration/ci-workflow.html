@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>.github/workflows/ci.yml - continuous integration for the engine, NEXUS Desktop and the deprecated desktop apps · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content=".github/workflows/ci.yml - continuous integration for the engine, NEXUS Desktop and the deprecated desktop apps">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<details class="side-group" open><summary>Configuration <span class="count">12</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/ci-workflow.html" aria-current="page">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/claude-desktop-json.html">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/swarm-json.html">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/configuration/index.html">Configuration</a><span class="sep">/</span><span>.github/workflows/ci.yml - continuous integration for the engine, NEXUS Desktop and the deprecated desktop apps</span></p>
+<article class="content prose">
+<h1 id="githubworkflowsciyml---continuous-integration-for-the-engine-nexus-desktop-and-the-deprecated-desktop-apps"><code>.github/workflows/ci.yml</code> - continuous integration for the engine, NEXUS Desktop and the deprecated desktop apps</h1>
+<p><strong>Location and format.</strong> GitHub Actions workflow (YAML) at <code>.github/workflows/ci.yml</code>, shown in GitHub as &quot;CI&quot;.
+GitHub reads the file from the commit that triggered the run, so a change takes effect on the next push or pull
+request that contains it. There is nothing to reload. The installers of NEXUS Desktop are built by a separate
+workflow, <a href="claude-desktop-workflow.html"><code>claude-desktop.yml</code></a>; this page covers only <code>ci.yml</code>.</p>
+<p><strong>What it does.</strong> On every push and pull request, it builds and tests the Rust workspace, the TypeScript workspaces,
+the Python suites and the container image, runs the four end-to-end tiers, and tests NEXUS Desktop and the
+deprecated desktop apps. A last job, <code>release-gate</code>, sums up the required jobs in one check for branch protection.</p>
+<p><strong>Change of 2026-11-24.</strong> The old desktop apps moved to <code>deprecated/</code> at the owner's request, and NEXUS Desktop
+(<code>claude-ui/</code> and <code>claude-rust/</code>) became the default desktop app (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/deprecated/README.md" rel="noopener noreferrer" class="src-link"><code>deprecated/README.md</code></a>).
+On that day the new <code>desktop</code> job was added, and the deprecated test steps in the <code>rust</code>, <code>js</code> and <code>windows-build</code>
+jobs were pointed at the new paths.</p>
+<h2 id="workflow-settings">Workflow settings</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Value</th>
+<th>Security effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td><code>CI</code></td>
+<td>The name shown in GitHub and used in the <code>concurrency</code> group.</td>
+</tr>
+<tr>
+<td><code>permissions</code></td>
+<td><code>contents: read</code> for the whole workflow</td>
+<td>Least privilege for <code>GITHUB_TOKEN</code> (NIST SP 800-53 AC-6): no job can push, write releases, change issues or pull requests, or read packages. No job asks for more. Keep it this way; a job that needs more must ask for it in that job only.</td>
+</tr>
+<tr>
+<td><code>on.push.branches</code></td>
+<td><code>[&quot;**&quot;]</code> (every branch)</td>
+<td>Every pushed commit is tested. Runs from branches of this repository get the read-only token above.</td>
+</tr>
+<tr>
+<td><code>on.pull_request.branches</code></td>
+<td><code>[main]</code></td>
+<td>Pull requests into <code>main</code> are tested. For a pull request from a fork, GitHub gives a read-only token and no secrets, so forked code cannot reach either. The workflow uses <code>pull_request</code>, never <code>pull_request_target</code>, which would run forked code with this repository's rights.</td>
+</tr>
+<tr>
+<td><code>on.workflow_dispatch</code></td>
+<td>on, no inputs</td>
+<td>A maintainer can start a run by hand from the Actions tab. No inputs means nothing typed there reaches a shell.</td>
+</tr>
+<tr>
+<td><code>concurrency.group</code></td>
+<td><code>ci-${{ github.workflow }}-${{ github.ref }}</code></td>
+<td>One run per branch or pull request at a time.</td>
+</tr>
+<tr>
+<td><code>concurrency.cancel-in-progress</code></td>
+<td><code>true</code></td>
+<td>A newer push cancels the older run of the same ref, so runners are not held by stale runs. A cancelled run counts as not succeeded.</td>
+</tr>
+<tr>
+<td><code>env.CARGO_TERM_COLOR</code></td>
+<td><code>always</code></td>
+<td>Coloured Cargo output in the logs. No security effect.</td>
+</tr>
+<tr>
+<td><code>env.RUST_BACKTRACE</code></td>
+<td><code>&quot;1&quot;</code></td>
+<td>Rust panics print a backtrace in the CI log, which helps find failures. The logs show code paths only, no secrets, because the workflow uses no secrets.</td>
+</tr>
+<tr>
+<td><code>env.NEXUS_E2E_SCRATCH</code></td>
+<td><code>${{ github.workspace }}/scratch/e2e_runs</code></td>
+<td>Folder for the end-to-end runs, inside the job's own workspace, so the tests write nowhere else on the runner.</td>
+</tr>
+<tr>
+<td>secrets</td>
+<td>none</td>
+<td>No job reads a secret, so a compromised step or dependency has none to steal.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="jobs">Jobs</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Job id</th>
+<th>Name in GitHub</th>
+<th>Runner</th>
+<th>Timeout</th>
+<th>Needs</th>
+<th>What it runs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rust</code></td>
+<td>Rust build &amp; unit tests</td>
+<td><code>ubuntu-latest</code></td>
+<td>60 min</td>
+<td></td>
+<td><code>cargo fmt --check</code> and <code>cargo clippy -D warnings</code> (both informational, <code>continue-on-error: true</code>), <code>cargo build --release --workspace</code>, <code>cargo test --workspace</code>, the deprecated desktop crate tests (see below), then stages <code>nexus-proxy</code>, <code>nexus-runtime</code>, <code>nexus-ollama</code>, <code>nexus-ir</code> and <code>nexus-ternary</code> and uploads them as the <code>nexus-binaries</code> artifact (7 days).</td>
+</tr>
+<tr>
+<td><code>js</code></td>
+<td>TypeScript build &amp; tests</td>
+<td><code>ubuntu-latest</code></td>
+<td>20 min</td>
+<td></td>
+<td><code>npm ci --no-audit --no-fund</code>, <code>npm run build</code>, <code>npm test</code> (all root workspaces, including <code>deprecated/nexus-desktop</code>), the deprecated Electron tests, <code>scripts/coverage-audit.py --check</code>, <code>scripts/verify-fourth-mode-checklist.py</code>, and <code>--help</code> of the CLI and the benchmark runner.</td>
+</tr>
+<tr>
+<td><code>desktop</code></td>
+<td>NEXUS Desktop tests (claude-ui, claude-rust)</td>
+<td><code>ubuntu-24.04</code></td>
+<td>30 min</td>
+<td></td>
+<td>The tests of the default desktop app. Every step is in the next section.</td>
+</tr>
+<tr>
+<td><code>windows-build</code></td>
+<td>Windows TypeScript build &amp; validation tests</td>
+<td><code>windows-latest</code></td>
+<td>20 min</td>
+<td></td>
+<td><code>npm ci</code>, <code>npm run build</code>, <code>npm test</code>, the deprecated Electron tests in PowerShell, and the Python tests <code>tests.test_live_model_validation</code> and <code>tests.test_e2e_regressions</code>.</td>
+</tr>
+<tr>
+<td><code>bridge-integration</code></td>
+<td>Rust-Gateway live integration</td>
+<td><code>ubuntu-latest</code></td>
+<td>20 min</td>
+<td><code>rust</code>, <code>js</code></td>
+<td>Builds the MCP gateway, downloads the <code>nexus-proxy</code> binary from <code>rust</code>, runs <code>tests/security/run_gateway_proxy_integration.mjs</code> and uploads its report (14 days, also on failure).</td>
+</tr>
+<tr>
+<td><code>e2e-validate</code></td>
+<td>E2E suite validation</td>
+<td><code>ubuntu-latest</code></td>
+<td>10 min</td>
+<td></td>
+<td>Byte-compiles the Python trees, validates the end-to-end suite structure, and runs the Track 2 converter, weight compiler and Python unit tests in a virtual environment.</td>
+</tr>
+<tr>
+<td><code>e2e</code></td>
+<td>E2E tier 1 to 4 (matrix <code>tier: [1, 2, 3, 4]</code>, <code>fail-fast: false</code>)</td>
+<td><code>ubuntu-latest</code></td>
+<td>45 min each</td>
+<td><code>rust</code>, <code>js</code>, <code>e2e-validate</code></td>
+<td>Installs Node.js, Python, Rust and the Track 2 Python packages, downloads the runtime binaries, builds the JavaScript workspaces and runs <code>tests/e2e/run_e2e.py --tier &lt;n&gt;</code>. Uploads the tier report and log (14 days, also on failure).</td>
+</tr>
+<tr>
+<td><code>container-smoke</code></td>
+<td>Container build &amp; health smoke test</td>
+<td><code>ubuntu-latest</code></td>
+<td>45 min</td>
+<td></td>
+<td><code>docker build --pull</code>, generates a temporary token with <code>scripts/gen-container-token.sh</code> and mounts it read-only at <code>/run/secrets/nexus_p2p_token</code>, starts the image in mock mode bound to <code>127.0.0.1:11435</code> only, checks <code>/health</code>, verifies <code>/api/tags</code> returns <code>401</code> without a token and <code>200</code> with the bearer token, checks <code>--help</code> of all four binaries and Python imports, then stops the container.</td>
+</tr>
+<tr>
+<td><code>release-gate</code></td>
+<td>Release gate</td>
+<td><code>ubuntu-latest</code></td>
+<td>none set (GitHub's default of 360 min)</td>
+<td><code>rust</code>, <code>js</code>, <code>desktop</code>, <code>bridge-integration</code>, <code>e2e-validate</code>, <code>e2e</code>, <code>container-smoke</code></td>
+<td>Runs always (<code>if: always()</code>) and fails unless every listed job succeeded. The job results reach the shell as environment variables, not as <code>${{ }}</code> text inside the script, so no job output is pasted into shell code (CWE-78).</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="the-desktop-job-step-by-step">The <code>desktop</code> job, step by step</h2>
+<p>The job was added on 2026-11-24. It runs the fast checks of NEXUS Desktop on every push and pull request. The Tauri
+app crate itself, which needs the WebKitGTK packages, is built and tested in <code>claude-desktop.yml</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Setting or command</th>
+<th>Security effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Job runner</td>
+<td><code>runs-on: ubuntu-24.04</code></td>
+<td>A fixed image version instead of <code>ubuntu-latest</code>, so the job does not change when GitHub moves the <code>latest</code> label.</td>
+</tr>
+<tr>
+<td>Job timeout</td>
+<td><code>timeout-minutes: 30</code></td>
+<td>A hung test does not hold a runner for hours.</td>
+</tr>
+<tr>
+<td>Checkout</td>
+<td><code>actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1</code></td>
+<td>Pinned to a full commit SHA, the same pin as in <code>claude-desktop.yml</code>. A moved or replaced tag cannot change the code that runs (SLSA, NIST SP 800-161 SR-3, CWE-829).</td>
+</tr>
+<tr>
+<td>Checkout option</td>
+<td><code>persist-credentials: false</code></td>
+<td>The token is not kept in <code>.git/config</code> after the checkout, so later steps and the packages they run cannot push with it or read it from disk (NIST AC-6).</td>
+</tr>
+<tr>
+<td>Setup Node</td>
+<td><code>actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0</code>, <code>node-version: &quot;22&quot;</code></td>
+<td>SHA-pinned like the checkout. Node.js 22 meets both <code>engines</code> fields (22.5 for the root, 22.13 for <code>claude-rust/</code>). No npm cache is used, so no cache written by another run can feed the install.</td>
+</tr>
+<tr>
+<td>Install npm dependencies from the lock files</td>
+<td><code>set -euo pipefail</code>; <code>npm --prefix claude-ui ci --ignore-scripts --no-audit --no-fund</code>; the same for <code>claude-rust</code></td>
+<td><code>npm ci</code> installs only what each lock file lists and checks every integrity hash; it fails when <code>package.json</code> and the lock file disagree. <code>--ignore-scripts</code> runs no install script from any package (CWE-829, CWE-494, SLSA build integrity). <code>set -euo pipefail</code> stops the step at the first failed command. <code>--no-audit --no-fund</code> only skip npm's network reports; the dependency audit is a separate task (see Limitations).</td>
+</tr>
+<tr>
+<td>Interface type check and tests (claude-ui)</td>
+<td><code>npm --prefix claude-ui run typecheck</code>, then <code>npm --prefix claude-ui test</code>, under <code>set -euo pipefail</code></td>
+<td>Type errors and failing interface tests, including the tests of the shared security rules in <code>claude-ui/src/shared/</code>, fail the job.</td>
+</tr>
+<tr>
+<td>Packaging and signing script tests (claude-rust)</td>
+<td><code>npm --prefix claude-rust test</code></td>
+<td>Tests the packaging, update signing and external signing scripts with Node.js's test runner. These scripts decide what a signed installer must contain, so a failure here is a security failure too.</td>
+</tr>
+<tr>
+<td>Core crate tests and parity (claude-rust-core)</td>
+<td><code>working-directory: claude-rust</code>, <code>cargo test --locked -p claude-rust-core</code></td>
+<td><code>--locked</code> makes Cargo refuse to change <code>claude-rust/Cargo.lock</code>, so only the locked, checksum-checked crates are built (CWE-494). The parity test checks that the Rust core gives the same answers as the TypeScript rules. The core crate has no web view dependency, so it builds without WebKitGTK. Rust comes from the runner image's <code>rustup</code>, which follows the repository's <code>rust-toolchain.toml</code> (<code>channel = &quot;stable&quot;</code>).</td>
+</tr>
+</tbody>
+</table></div>
+<p>Results of these checks measured on 2026-11-24 in the cloud, after the move (not a CI run): <code>claude-ui</code> 131 of 131
+tests pass, the <code>claude-ui</code> type check is clean, the <code>claude-rust</code> script tests pass 27 of 27, and the
+<code>claude-rust-core</code> Cargo tests pass (155 and 12). TODO: link the <code>HistoryTest/runs/...</code> folder of these runs here
+once they are archived.</p>
+<h2 id="steps-that-test-the-deprecated-desktop-apps">Steps that test the deprecated desktop apps</h2>
+<p>These steps test code that gets no new features but is still in the repository. They stay until the folders under
+<code>deprecated/</code> are removed; then each step is taken out in the same pull request (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/deprecated/README.md" rel="noopener noreferrer" class="src-link"><code>deprecated/README.md</code></a>).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Job</th>
+<th>Step</th>
+<th>Command</th>
+<th>Security effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rust</code></td>
+<td>cargo test deprecated desktop crates (headless)</td>
+<td><code>cargo test --manifest-path deprecated/desktop-rust/Cargo.toml</code> and <code>cargo test --manifest-path deprecated/nexus-desktop/src-tauri/Cargo.toml</code></td>
+<td>Each folder is its own Cargo workspace with its own <code>Cargo.lock</code>, outside the root workspace. The step has no <code>--locked</code>, so Cargo could update a lock file inside the runner if it were out of date; the change is not pushed (the token is read-only), but the test would then run on versions nobody reviewed. TODO(security): add <code>--locked</code>.</td>
+</tr>
+<tr>
+<td><code>js</code></td>
+<td>Deprecated Electron shell logic tests</td>
+<td><code>node --test deprecated/desktop-electron/test/*.test.js</code></td>
+<td>Keeps the Electron shell's IPC guard and other logic tested, so a regression there is noticed (NIST SP 800-218 RV.1). The tests use only Node.js built-in modules.</td>
+</tr>
+<tr>
+<td><code>js</code></td>
+<td>Unit tests</td>
+<td><code>npm test</code></td>
+<td>Includes the workspace <code>deprecated/nexus-desktop</code> (the old Studio server), which is still built and tested as a root workspace.</td>
+</tr>
+<tr>
+<td><code>windows-build</code></td>
+<td>Test deprecated Electron shell logic and portable builds</td>
+<td>PowerShell: lists <code>deprecated/desktop-electron/test/*.test.js</code> with <code>Get-ChildItem</code>, passes the full paths to <code>node --test</code> and exits with <code>node</code>'s exit code</td>
+<td>The same tests on Windows paths. Passing the list as an array, not as one string, keeps file names from being read as shell code. The explicit <code>exit $LASTEXITCODE</code> makes a failed test fail the step.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Results measured on 2026-11-24 in the cloud after the move (not a CI run): deprecated Electron tests 84 of 84,
+<code>deprecated/desktop-rust</code> 12 of 12, <code>deprecated/nexus-desktop/src-tauri</code> 2 of 2, and <code>npm test</code> after
+<code>npm run build</code> passed (gateway 106, nexus-cli 9, baseline-runner 6, <code>deprecated/nexus-desktop</code> 34).
+<code>coverage-audit.py --check</code> passed (31 features, 33 routes, 13 CLI commands). Older counts in the changelog and in
+<code>HistoryTest/</code> were measured at the old paths (<code>desktop/electron/</code>, <code>desktop/rust/</code>, <code>packages/nexus-desktop/</code>)
+and stay as they were recorded.</p>
+<h2 id="types-defaults-and-an-annotated-example">Types, defaults and an annotated example</h2>
+<p>Every key in this file is a GitHub Actions workflow key. Its type, default and allowed values are the ones in
+<a href="https://docs.github.com/actions/writing-workflows/workflow-syntax-for-github-actions" rel="noopener noreferrer" class="ext">GitHub's workflow syntax</a>.
+The tables above give the value this file sets. The keys this file relies on are:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>GitHub's default</th>
+<th>Allowed values</th>
+<th>Required</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>permissions</code></td>
+<td>map of scope to <code>read</code>, <code>write</code> or <code>none</code></td>
+<td>the repository's default token permissions</td>
+<td>any GitHub token scope</td>
+<td>no (this file sets <code>contents: read</code>)</td>
+</tr>
+<tr>
+<td><code>jobs.&lt;id&gt;.runs-on</code></td>
+<td>string or list</td>
+<td>none</td>
+<td>a GitHub-hosted label such as <code>ubuntu-24.04</code>, or a self-hosted label</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>jobs.&lt;id&gt;.timeout-minutes</code></td>
+<td>number</td>
+<td>360</td>
+<td>1 to 360 on GitHub-hosted runners</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>jobs.&lt;id&gt;.needs</code></td>
+<td>string or list of job ids</td>
+<td>none</td>
+<td>job ids in this file</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>jobs.&lt;id&gt;.if</code></td>
+<td>expression</td>
+<td>always run when needs succeeded</td>
+<td>a GitHub expression</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>steps[*].uses</code></td>
+<td><code>owner/repo@ref</code></td>
+<td>none</td>
+<td>a tag, branch or full commit SHA (this file's <code>desktop</code> job uses SHAs)</td>
+<td>one of <code>uses</code> or <code>run</code></td>
+</tr>
+<tr>
+<td><code>steps[*].with.persist-credentials</code> (checkout)</td>
+<td>boolean</td>
+<td><code>true</code></td>
+<td><code>true</code>, <code>false</code></td>
+<td>no (secure value: <code>false</code>)</td>
+</tr>
+<tr>
+<td><code>steps[*].working-directory</code></td>
+<td>path</td>
+<td>the workspace root</td>
+<td>a folder in the checkout</td>
+<td>no</td>
+</tr>
+</tbody>
+</table></div>
+<p>Annotated example of the <code>desktop</code> job. The SHAs are placeholders; the real ones are in <code>ci.yml</code>:</p>
+<div class="code" data-lang="yaml" data-title="yaml"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-attr">desktop:</span>
+  <span class="hljs-attr">name:</span> <span class="hljs-string">NEXUS</span> <span class="hljs-string">Desktop</span> <span class="hljs-string">tests</span> <span class="hljs-string">(claude-ui,</span> <span class="hljs-string">claude-rust)</span>
+  <span class="hljs-attr">runs-on:</span> <span class="hljs-string">ubuntu-24.04</span>          <span class="hljs-comment"># a fixed image version, not ubuntu-latest, so the job does not change by itself</span>
+  <span class="hljs-attr">timeout-minutes:</span> <span class="hljs-number">30</span>            <span class="hljs-comment"># stops a hung test instead of holding a runner for 6 hours</span>
+  <span class="hljs-comment"># No permissions key: the job inherits the workflow&#x27;s read-only `contents: read` (NIST SP 800-53 AC-6).</span>
+  <span class="hljs-attr">steps:</span>
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">uses:</span> <span class="hljs-string">actions/checkout@&lt;40-character</span> <span class="hljs-string">commit</span> <span class="hljs-string">SHA&gt;</span> <span class="hljs-comment"># vX.Y.Z  (a SHA cannot be moved like a tag can)</span>
+      <span class="hljs-attr">with:</span>
+        <span class="hljs-attr">persist-credentials:</span> <span class="hljs-literal">false</span>   <span class="hljs-comment"># the read-only token is not left on disk for later steps</span>
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">uses:</span> <span class="hljs-string">actions/setup-node@&lt;40-character</span> <span class="hljs-string">commit</span> <span class="hljs-string">SHA&gt;</span> <span class="hljs-comment"># vX.Y.Z</span>
+      <span class="hljs-attr">with:</span>
+        <span class="hljs-attr">node-version:</span> <span class="hljs-string">&quot;22&quot;</span>
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">run:</span> <span class="hljs-string">|
+        set -euo pipefail
+        npm --prefix claude-ui ci --ignore-scripts --no-audit --no-fund    # lock file only, no install scripts
+        npm --prefix claude-rust ci --ignore-scripts --no-audit --no-fund
+</span>    <span class="hljs-bullet">-</span> <span class="hljs-attr">run:</span> <span class="hljs-string">npm</span> <span class="hljs-string">--prefix</span> <span class="hljs-string">claude-ui</span> <span class="hljs-string">run</span> <span class="hljs-string">typecheck</span> <span class="hljs-string">&amp;&amp;</span> <span class="hljs-string">npm</span> <span class="hljs-string">--prefix</span> <span class="hljs-string">claude-ui</span> <span class="hljs-string">test</span>
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">run:</span> <span class="hljs-string">npm</span> <span class="hljs-string">--prefix</span> <span class="hljs-string">claude-rust</span> <span class="hljs-string">test</span>
+    <span class="hljs-bullet">-</span> <span class="hljs-attr">working-directory:</span> <span class="hljs-string">claude-rust</span>
+      <span class="hljs-attr">run:</span> <span class="hljs-string">cargo</span> <span class="hljs-string">test</span> <span class="hljs-string">--locked</span> <span class="hljs-string">-p</span> <span class="hljs-string">claude-rust-core</span>   <span class="hljs-comment"># --locked: Cargo.lock is not changed</span></code></pre></div>
+<h2 id="known-risks-and-limitations">Known risks and limitations</h2>
+<ul>
+<li><strong>Tag-pinned actions in the other jobs.</strong> Only the <code>desktop</code> job pins its actions to full commit SHAs. The <code>rust</code>,
+<code>js</code>, <code>windows-build</code>, <code>bridge-integration</code>, <code>e2e-validate</code>, <code>e2e</code> and <code>container-smoke</code> jobs use tags:
+<code>actions/checkout@v4</code>, <code>actions/setup-node@v4</code>, <code>actions/setup-python@v5</code>, <code>actions/cache@v4</code>,
+<code>actions/upload-artifact@v4</code>, <code>actions/download-artifact@v4</code> and <code>dtolnay/rust-toolchain@stable</code>. A tag can be
+moved to other code by whoever controls that repository, and that code would then run in these jobs (CWE-829,
+SLSA, NIST SP 800-161 SR-3). <code>dtolnay/rust-toolchain</code> is a third-party action and <code>@stable</code> is a branch, not a
+release. The read-only token and the absence of secrets limit what such code could do, but it could still change
+test results and the <code>nexus-binaries</code> artifact that later jobs download.
+TODO(security): pin every action to a full commit SHA with its tag in a comment, as the <code>desktop</code> job and
+<code>claude-desktop.yml</code> do, and keep the pins current with Dependabot or Renovate.</li>
+<li><strong>These jobs also keep the checkout token.</strong> The other jobs do not set <code>persist-credentials: false</code>. The token is
+read-only, so it cannot push, but it stays readable on disk for the rest of the job.
+TODO(security): add <code>persist-credentials: false</code> to every checkout.</li>
+<li><strong><code>release-gate</code> does not include <code>windows-build</code>.</strong> Its <code>needs</code> list is <code>rust</code>, <code>js</code>, <code>desktop</code> (added
+2026-11-24), <code>bridge-integration</code>, <code>e2e-validate</code>, <code>e2e</code> and <code>container-smoke</code>. A failure in <code>windows-build</code> shows as
+a red check but does not fail the release gate. TODO: add it to <code>needs</code> and to the checked results, or require its
+check in branch protection.</li>
+<li><strong>Floating runner labels.</strong> Most jobs use <code>ubuntu-latest</code> and <code>windows-latest</code>, which GitHub moves to newer images
+over time. A job can then change behaviour without a change to this file.</li>
+<li><strong>Installs that run package scripts.</strong> The root installs (<code>npm ci --no-audit --no-fund</code> in <code>js</code>, <code>windows-build</code>,
+<code>bridge-integration</code> and <code>e2e</code>) do not pass <code>--ignore-scripts</code>, so install scripts of locked packages run. The
+Python installs use <code>pip install -r</code> without <code>--require-hashes</code>.</li>
+<li><strong>No dependency audit in this workflow.</strong> <code>--no-audit</code> turns off npm's report, and no job runs <code>npm audit</code>,
+<code>cargo audit</code>, <code>pip-audit</code> or <code>osv-scanner</code>. Those scans are run and archived separately (<code>HistoryTest/runs/*_security-scan_*</code>).</li>
+<li><strong>Informational lint.</strong> <code>cargo fmt</code> and <code>cargo clippy</code> in the <code>rust</code> job use <code>continue-on-error: true</code>, so
+formatting and lint problems in the root workspace do not fail CI.</li>
+<li><strong>No Tauri app build here.</strong> The <code>desktop</code> job tests the core crate only. The Tauri app crate and its end-to-end
+test run only in <code>claude-desktop.yml</code>, which runs on a manual start or a <code>desktop-v*</code> tag, not on every push.</li>
+</ul>
+<h2 id="changing-it-safely">Changing it safely</h2>
+<ol>
+<li>Pin every new or changed action to a full commit SHA, with the release tag in a comment (<code>uses: owner/action@&lt;40 hex&gt; # vX.Y.Z</code>). Read the SHA from the action's repository (<code>git ls-remote https://github.com/&lt;owner&gt;/&lt;action&gt; refs/tags/&lt;tag&gt;</code>) and note the date you read it.</li>
+<li>Keep <code>permissions: contents: read</code> at the top. If a job needs more, add a <code>permissions</code> block to that job only and
+explain why in a comment.</li>
+<li>Never add <code>pull_request_target</code> or <code>workflow_run</code> triggers that check out pull request code, and never pass
+<code>${{ github.event.* }}</code> text such as titles or branch names straight into a <code>run:</code> script; pass it through <code>env:</code>.</li>
+<li>Install with <code>npm ci --ignore-scripts</code> and build with <code>cargo --locked</code> wherever the step allows it.</li>
+<li>Set <code>persist-credentials: false</code> on every checkout.</li>
+<li>When you add a required job, add it to <code>release-gate</code>'s <code>needs</code> and to its result check.</li>
+<li>When a folder under <code>deprecated/</code> is removed, remove its steps here in the same pull request.</li>
+<li>Have the owner review every change to this file, and run the workflow on a branch before merging.</li>
+</ol>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>desktop</code> job: <code>npm ci</code> fails with <code>package.json and package-lock.json ... are not in sync</code></td>
+<td>The lock file of <code>claude-ui/</code> or <code>claude-rust/</code> was not updated with <code>package.json</code>. Update it locally with <code>npm --prefix &lt;folder&gt; install --ignore-scripts</code> and commit it in a reviewed change.</td>
+</tr>
+<tr>
+<td><code>desktop</code> job: <code>the lock file ... needs to be updated but --locked was passed</code></td>
+<td><code>claude-rust/Cargo.lock</code> does not match the manifests. Update it inside <code>claude-rust/</code> and commit it; do not remove <code>--locked</code>.</td>
+</tr>
+<tr>
+<td><code>js</code> or <code>windows-build</code>: <code>Could not find ... desktop/electron/test</code></td>
+<td>A branch from before 2026-11-24 still uses the old path. Merge <code>main</code>; the tests are now under <code>deprecated/desktop-electron/test/</code>.</td>
+</tr>
+<tr>
+<td><code>rust</code> job: <code>failed to read ... deprecated/desktop-rust/Cargo.toml</code></td>
+<td>The folder was removed or renamed without removing this step. Remove the step with the folder, or fix the path.</td>
+</tr>
+<tr>
+<td><code>js</code> job: <code>coverage-audit.py --check</code> fails after moving files</td>
+<td><code>scripts/coverage-audit.py</code> or <code>docs/COVERAGE.md</code> still uses an old path. Fix the path in the script and run <code>python3 scripts/coverage-audit.py</code> again to regenerate the page; never edit <code>docs/COVERAGE.md</code> by hand.</td>
+</tr>
+<tr>
+<td>A run shows as cancelled</td>
+<td>A newer push to the same ref started a new run (<code>cancel-in-progress: true</code>). Look at the newer run.</td>
+</tr>
+<tr>
+<td><code>release-gate</code> is green but the <code>windows-build</code> job is red</td>
+<td>See Known risks: <code>release-gate</code> does not wait for <code>windows-build</code>. Fix the failing job before merging.</td>
+</tr>
+</tbody>
+</table></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/configuration/ci-workflow.md"><code>docs/configuration/ci-workflow.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/configuration/index.html"><span>Previous</span>Configuration: overview</a><a class="pager-next" href="../../reference/configuration/claude-desktop-workflow.html"><span>Next</span>.github/workflows/claude-desktop.yml - installer builds of the …</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#workflow-settings">Workflow settings</a></li><li class="toc-l2"><a href="#jobs">Jobs</a></li><li class="toc-l2"><a href="#the-desktop-job-step-by-step">The desktop job, step by step</a></li><li class="toc-l2"><a href="#steps-that-test-the-deprecated-desktop-apps">Steps that test the deprecated desktop apps</a></li><li class="toc-l2"><a href="#types-defaults-and-an-annotated-example">Types, defaults and an annotated example</a></li><li class="toc-l2"><a href="#known-risks-and-limitations">Known risks and limitations</a></li><li class="toc-l2"><a href="#changing-it-safely">Changing it safely</a></li><li class="toc-l2"><a href="#troubleshooting">Troubleshooting</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

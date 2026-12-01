@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Passive (background) training · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Passive (background) training">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">48</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html" aria-current="page">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Passive (background) training</span></p>
+<article class="content prose">
+<h1 id="passive-background-training">Passive (background) training</h1>
+<p>Roadmap row <strong>NT-03</strong> of <a href="../roadmap/network-training-roadmap.html"><code>NETWORK-TRAINING-ROADMAP.md</code></a>; design section 4 of
+<a href="../architecture/network-training-design.html"><code>network-training-design.md</code></a>. Code:
+<code>crates/nexus-runtime/src/passive_train.rs</code>. Command: <a href="../commands/passive.html"><code>commands/passive.md</code></a>. Config:
+<a href="../configuration/passive-training.html"><code>configuration/passive-training.md</code></a>.</p>
+<h2 id="1-overview">1. Overview</h2>
+<p>Passive training lets a model you choose keep learning from data you approve, in the background, without ever
+overwriting the model. Each run trains a candidate adapter; it is kept only when it measurably helps on held-out data,
+and a kept adapter becomes a signed <code>.nxu</code> generation next to the base.</p>
+<p><strong>Built now:</strong> the policy file (off by default), the scheduling gate (idle, mains power, daily budget, generation
+limit), one-run training under the growth limits, the keep-or-drop rule, signed and verified generations,
+<code>nexus-runtime passive status / enable / disable / run-once</code> (NT-03a), and the background loop inside
+<code>nexus-runtime serve</code> with its routes <code>GET/POST /v1/nexus/training/passive</code> and <code>GET /v1/nexus/training/runs</code>, where a
+real request stops a running job (NT-03b).</p>
+<p><strong>Not yet:</strong> the desktop Training card
+(NT-09), LLM training (NT-07: today only the native small-MLP LoRA job exists, <code>kind: mlp_lora</code>), serving with a kept
+generation applied, and differential privacy (NT-06).</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/bb28d9a09186077d-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/bb28d9a09186077d-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/bb28d9a09186077d-light.svg" title="Open the diagram at full size"><img src="../../diagrams/bb28d9a09186077d-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<ol>
+<li>The run checks the model is listed and enabled, validates both files, the daily budget and the generation limit.</li>
+<li>It sizes the job from the base shapes and checks the growth limits (storage cap, free-space floor, parameter cap)
+before any work.</li>
+<li>It fine-tunes a LoRA adapter on the training split (4 of every 5 rows) with a stop callback for the free-space floor
+and the remaining daily minutes.</li>
+<li><strong>Keep rule:</strong> held-out accuracy must not drop below the base or the best kept generation, and held-out loss must
+improve by at least 1 % over both. NaN never passes.</li>
+<li>A kept adapter is signed into a <code>.nxu</code> (parent = best generation's id) and must pass the full verifier, including a
+relative-norm cap of 25 % (configurable), before it is written. The run counter and minutes are saved even when the
+run fails, so a failing job cannot loop past its budget.</li>
+</ol>
+<h3 id="server-loop-nt-03b">Server loop (NT-03b)</h3>
+<p>Code: <code>crates/nexus-runtime/src/passive_scheduler.rs</code>, wired in <code>server.rs</code>.</p>
+<ul>
+<li>A middleware counts requests in flight and the time of the last one. <code>/health</code> and <code>/v1/nexus/training/*</code> are not
+counted, so a dashboard polling the training view does not keep training off.</li>
+<li>Every tick (60 s by default, <code>NEXUS_PASSIVE_TICK_SECONDS</code>) the loop re-reads the policy and the growth limits on a
+blocking thread and runs the first model whose gate says run. Only one run happens at a time.</li>
+<li>During a run the trainer polls the request counter with the disk floor and the daily minutes: when a real request
+arrives the run stops, nothing is kept, and the minutes are still charged (outcome <code>preempted</code>).</li>
+<li>Each outcome (<code>skipped</code> with a reason code, <code>kept</code>, <code>dropped</code>, <code>preempted</code>, <code>refused</code>) goes into a ring of the last 32
+runs; <code>refused</code> is also written to the runtime security events.</li>
+<li>The signing key is the one <code>passive run-once</code> uses (<code>NEXUS_UPDATE_KEY</code>, or the default next to the growth limits).</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Auth</th>
+<th>Returns / does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /v1/nexus/training/passive</code></td>
+<td>none (loopback server)</td>
+<td>Scheduler state (loop on/off, tick, running, idle seconds, requests in flight, mains power), the policy limits and, per listed model, <code>id</code>, <code>enabled</code>, <code>kind</code>, runs, generations and minutes used today. <strong>No base or dataset paths.</strong></td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/training/passive</code></td>
+<td>management token</td>
+<td>Body <code>{&quot;id&quot;: &quot;...&quot;, &quot;enabled&quot;: true/false}</code> only (unknown keys refused). Turns a <strong>listed</strong> model on or off; an unlisted id is 404, so paths can only be set from the CLI.</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/training/runs</code></td>
+<td>none (loopback server)</td>
+<td>The last 32 outcomes, newest last. Refusal texts are fixed and hold no paths.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Training a model the user did not choose</td>
+<td>Empty policy by default; listed AND enabled required; broken policy = nothing trains</td>
+<td>NIST AC-3, CISA Secure by Design</td>
+</tr>
+<tr>
+<td>Filling the disk or growing past the user's caps</td>
+<td>Growth limits checked before work; floor polled during training; daily minutes; generation limit; trainer compute cap</td>
+<td>CWE-400, CWE-770, NIST SC-5</td>
+</tr>
+<tr>
+<td>A harmful or useless change</td>
+<td>Held-out gate on rows never trained on; relative-norm cap; signed and verified before storing; base never modified</td>
+<td>NIST SI-7</td>
+</tr>
+<tr>
+<td>Path tricks in the policy</td>
+<td>Absolute paths, no <code>..</code>, regular files, no symlinks, extension and size caps; ids allow-listed so state stays under its root</td>
+<td>CWE-22, CWE-59</td>
+</tr>
+<tr>
+<td>Unsafe file formats</td>
+<td>Only <code>.safetensors</code>, <code>.jsonl</code>, <code>.nxu</code></td>
+<td>CWE-502</td>
+</tr>
+<tr>
+<td>Draining a laptop</td>
+<td>Mains power required by default; unknown power counts as not on mains</td>
+<td>fail closed</td>
+</tr>
+<tr>
+<td>Leaking data</td>
+<td>Datasets are local and never copied into outputs; outputs hold only adapter numbers and measured metrics; the HTTP views carry ids, never file paths</td>
+<td>CWE-200</td>
+</tr>
+<tr>
+<td>A web page or local program turning training on or pointing it at other files</td>
+<td><code>POST</code> needs the management token; it can only flip <code>enabled</code> on a model already listed; unknown keys refused</td>
+<td>NIST AC-3, CWE-306, CWE-22</td>
+</tr>
+<tr>
+<td>Training slowing the user down</td>
+<td>Runs only after the idle time with no request in flight; a request stops a running job; one run at a time</td>
+<td>CWE-400, NIST SC-5</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<p>To let the runtime choose and refine the learning rate, rank and alpha for each model, add <code>--auto-tune</code> to
+<code>passive enable</code> (see <a href="auto-tuning.html"><code>auto-tuning.md</code></a>).</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-runtime passive <span class="hljs-built_in">enable</span> classifier --base /models/classifier.safetensors --dataset /data/approved.jsonl \
+  --alpha 4 --epochs 4 --lr 0.005
+nexus-runtime passive run-once classifier       <span class="hljs-comment"># trains one candidate now</span>
+nexus-runtime passive status                    <span class="hljs-comment"># generations, budget, power</span>
+nexus-runtime passive <span class="hljs-built_in">disable</span> classifier</code></pre></div>
+<p>With the runtime server running, the loop trains enabled models on its own when the machine is idle:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -s http://127.0.0.1:11436/v1/nexus/training/passive          <span class="hljs-comment"># scheduler + models (no paths)</span>
+curl -s http://127.0.0.1:11436/v1/nexus/training/runs             <span class="hljs-comment"># last 32 outcomes</span>
+curl -s -X POST http://127.0.0.1:11436/v1/nexus/training/passive \
+  -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$NEXUS_MANAGEMENT_TOKEN</span>&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;id&quot;:&quot;classifier&quot;,&quot;enabled&quot;:false}&#x27;</span>
+NEXUS_PASSIVE_SCHEDULER=0 nexus-runtime serve                    <span class="hljs-comment"># loop off for this server</span></code></pre></div>
+<p>Use the port your server listens on (<code>--port</code>).</p>
+<p>Dataset lines are <code>{&quot;x&quot;:[f32,...],&quot;y&quot;:int}</code> (see <code>train_native.rs</code>). Generations are in
+<code>passive-training/&lt;id&gt;/gen-NNNN.nxu</code> next to the policy file and can be checked with <code>nexus-runtime update verify</code>.</p>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<p>No new crate: <code>serde</code>, <code>serde_json</code> (pinned in the workspace) and the crate's own <code>train_native</code>, <code>nxu</code>,
+<code>growth_limits</code>, <code>media_signing</code>, <code>native_io</code>. CVE status: nothing new to check (2026-11-30).</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li>Only the native small-MLP LoRA job exists. LLM passive training waits for NT-07 (native LLM training).</li>
+<li>Measured on the test model (2026-11-30): a useful adapter changed the weights by 7 % to 140 % of their norm depending
+on learning rate (lr 0.001 × 2 epochs: 7.7 %, loss -17 %; lr 0.02 × 15 epochs: 110-140 %, loss -97 %). The
+network default cap of 5 % would refuse all of these, so the network cap must be re-measured on real models before
+NT-08; local generations use 25 %.</li>
+<li>Idle means &quot;no request to this runtime server&quot;, not &quot;the user is away from the computer&quot;: other heavy programs do
+not stop a run (the daily minutes and the trainer's compute cap still bound it).</li>
+<li>Preemption is checked every 16 training batches, so a request can wait for those batches to finish (well under a
+second on the small MLP job).</li>
+<li>Mains power is only read on Linux; elsewhere it is unknown, so scheduled runs need <code>require_ac_power: false</code> there.
+<code>TODO(security)</code>: Windows <code>GetSystemPowerStatus</code>, macOS IOKit.</li>
+<li>Kept generations are stored, not yet applied when serving.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>this model is not listed in the passive training policy</code></td>
+<td><code>passive enable ID ...</code> first.</td>
+</tr>
+<tr>
+<td><code>passive training is turned off for this model</code></td>
+<td><code>passive enable</code> again.</td>
+</tr>
+<tr>
+<td><code>training refused: ... growth storage cap</code> / free space</td>
+<td>Raise the cap or free space (<code>nexus-runtime growth-limits</code>).</td>
+</tr>
+<tr>
+<td><code>today's passive training budget for this model is spent</code></td>
+<td>Wait until the next UTC day or raise <code>max_minutes_per_day</code>.</td>
+</tr>
+<tr>
+<td><code>the generation limit is reached</code></td>
+<td>Delete old <code>gen-*.nxu</code> and their entries, or raise <code>max_generations</code>.</td>
+</tr>
+<tr>
+<td><code>kept: false</code>, <code>delta_too_large</code></td>
+<td>Lower <code>--lr</code>, <code>--epochs</code> or <code>--alpha</code>.</td>
+</tr>
+<tr>
+<td><code>kept: false</code>, <code>no_heldout_gain</code></td>
+<td>More or better data, or more epochs.</td>
+</tr>
+<tr>
+<td><code>the base is not a native MLP checkpoint</code></td>
+<td>Only <code>fc1</code> / <code>fc2</code> MLP bases are supported for now.</td>
+</tr>
+<tr>
+<td>Runs view shows nothing for a long time</td>
+<td>Check <code>loop_enabled</code>, <code>idle_seconds</code> against <code>idle_minutes</code>, <code>requests_in_flight</code> and <code>on_ac_power</code> in <code>GET /v1/nexus/training/passive</code>.</td>
+</tr>
+<tr>
+<td><code>skipped</code>, <code>growth_limits_invalid</code></td>
+<td>Fix <code>growth-limits.json</code> (<code>nexus-runtime growth-limits</code>); the loop restarts on the next tick.</td>
+</tr>
+<tr>
+<td><code>skipped</code>, <code>key_unavailable</code> / <code>no_key_location</code></td>
+<td>Set <code>NEXUS_UPDATE_KEY</code> to a writable path.</td>
+</tr>
+<tr>
+<td><code>preempted</code></td>
+<td>Normal: a request arrived. It runs again after the next idle period.</td>
+</tr>
+<tr>
+<td><code>POST</code> returns 401 / 404</td>
+<td>Send the management token; enable a new model with <code>passive enable</code> first.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_074756Z_passive-training_9dee4dc/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_074756Z_passive-training_9dee4dc</code></a>:
+5 unit tests (default trains nothing, broken policy refused, gate fails closed on unknown power, keep rule, a real
+training run kept as a verified <code>.nxu</code> with the base unchanged, caps refuse before work) and <code>tests/passive_cli.rs</code>
+(enable, run-once, <code>update verify</code>, broken limits file stops a run, disable). 7 passed with <code>nxu_cli</code>.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_074823Z_runtime_9dee4dc/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_074823Z_runtime_9dee4dc</code></a>: full
+<code>nexus-runtime</code> lib + bin suite, 672 passed, 0 failed.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_080916Z_passive-scheduler_a8432d5/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_080916Z_passive-scheduler_a8432d5</code></a> (NT-03b): 9 <code>passive_train</code> + <code>passive_scheduler</code>
+unit tests (incl. a stop hook preempting a run), <code>tests/passive_server.rs</code> (starts <code>serve</code>, checks the GET view has
+no paths, <code>POST</code> refused without the token, with unknown keys and for an unlisted model, then waits for the loop to
+keep <code>gen-0001.nxu</code> after one idle minute, and the disabled model never trains) and <code>passive_cli</code>. All passed.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_081129Z_runtime_a8432d5/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_081129Z_runtime_a8432d5</code></a>: full <code>nexus-runtime</code> lib + bin suite, 680 passed,
+0 failed.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/passive-training.md"><code>docs/features/passive-training.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/p2p-ai-profile.html"><span>Previous</span>P2P-AI profile of nexus-proxy and nexus-runtime</a><a class="pager-next" href="../../reference/features/auto-tuning.html"><span>Next</span>Per-model automatic training settings</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l3"><a href="#server-loop-nt-03b">Server loop (NT-03b)</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

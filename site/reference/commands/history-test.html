@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>scripts/historytest.py - record and check test runs in HistoryTest/ · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="scripts/historytest.py - record and check test runs in HistoryTest/">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<details class="side-group" open><summary>Commands <span class="count">48</span></summary><ul><li><a href="../../reference/commands/index.html">Commands: overview</a></li><li><a href="../../reference/commands/advisory-scan.html">advisory-scan.py — lockfile advisory, KEV and secret scan</a></li><li><a href="../../reference/commands/build-gateway-bundle.html">build-gateway-bundle - bundle the MCP gateway for the desktop apps</a></li><li><a href="../../reference/commands/claude-rust.html">claude-rust - build, test and start NEXUS Desktop (Rust and Tau…</a></li><li><a href="../../reference/commands/fido-signing-key.html">claude-rust/scripts/fido-signing-key.py</a></li><li><a href="../../reference/commands/claude-rust-package.html">claude-rust/scripts/package.mjs - make the Tauri variant's inst…</a></li><li><a href="../../reference/commands/claude-ui.html">claude-ui - build and test the shared NEXUS Desktop interface</a></li><li><a href="../../reference/commands/p2p-runtime-parity-gate.html">Command Reference</a></li><li><a href="../../reference/commands/benchmark-http.html">Command reference: local HTTP inference measurements</a></li><li><a href="../../reference/commands/benchmark-native.html">Command reference: native CPU measurements</a></li><li><a href="../../reference/commands/baseline-runner.html">Command Reference: nexus-benchmark (baseline-runner)</a></li><li><a href="../../reference/commands/nexus-cli.html">Command Reference: nexus-cli</a></li><li><a href="../../reference/commands/nexus-ir.html">Command Reference: nexus-ir</a></li><li><a href="../../reference/commands/nexus-proxy.html">Command Reference: nexus-proxy</a></li><li><a href="../../reference/commands/nexus-ternary.html">Command Reference: nexus-ternary</a></li><li><a href="../../reference/commands/conformance-suite.html">conformance-suite.py</a></li><li><a href="../../reference/commands/external-signing.html">external-signing.mjs - check installers signed by SignPath</a></li><li><a href="../../reference/commands/nexus-ollama-big-model.html">nexus-ollama slice-plan, slice-run, slice-fuse and --root</a></li><li><a href="../../reference/commands/grow.html">nexus-runtime grow and nexus-runtime grow-scan</a></li><li><a href="../../reference/commands/growth-limits.html">nexus-runtime growth-limits</a></li><li><a href="../../reference/commands/nxn.html">nexus-runtime nxn</a></li><li><a href="../../reference/commands/passive.html">nexus-runtime passive: passive (background) training</a></li><li><a href="../../reference/commands/retrieval-defaults.html">nexus-runtime retrieval-defaults</a></li><li><a href="../../reference/commands/retrieval-settings.html">nexus-runtime retrieval-settings</a></li><li><a href="../../reference/commands/swarm.html">nexus-runtime swarm</a></li><li><a href="../../reference/commands/sweep.html">nexus-runtime sweep</a></li><li><a href="../../reference/commands/train-lora.html">nexus-runtime train-lora and run --adapter</a></li><li><a href="../../reference/commands/update.html">nexus-runtime update</a></li><li><a href="../../reference/commands/desktop-scripts.html">Root desktop commands - npm run desktop:test, make desktop and …</a></li><li><a href="../../reference/commands/build-all.html">scripts/build-all.py - build every binary and the desktop insta…</a></li><li><a href="../../reference/commands/desktop-sbom.html">scripts/desktop-sbom.mjs - SBOM for a NEXUS Desktop installer</a></li><li><a href="../../reference/commands/docs-tests.html">scripts/docs-tests.py - run the documentation tests directly</a></li><li><a href="../../reference/commands/gen-container-token.html">scripts/gen-container-token.sh</a></li><li><a href="../../reference/commands/history-test.html" aria-current="page">scripts/historytest.py - record and check test runs in HistoryT…</a></li><li><a href="../../reference/commands/fetch-models.html">scripts/real/fetchmodels.py</a></li><li><a href="../../reference/commands/fetch-wikitext-eval.html">scripts/real/fetchwikitexteval.py</a></li><li><a href="../../reference/commands/script-sweep.html">scripts/script-sweep.py - run every offline-safe script and che…</a></li><li><a href="../../reference/commands/unx-fetch-headers.html">scripts/unx-fetch-headers.py - header-only fixtures for the str…</a></li><li><a href="../../reference/commands/unx-plan-check.html">scripts/unx-plan-check.py - consistency check for the unified .…</a></li><li><a href="../../reference/commands/unx-qa02-evaluate.html">scripts/unx-qa02-evaluate.py - tagger accuracy report over the …</a></li><li><a href="../../reference/commands/verify-registry-attestations.html">scripts/verify-registry-attestations.py - cryptographic attesta…</a></li><li><a href="../../reference/commands/win-real-run.html">scripts/win/: Windows real-run test commands</a></li><li><a href="../../reference/commands/real-run-production-tests.html">tests/real/production/.py - real-run checks for production, med…</a></li><li><a href="../../reference/commands/verify-api15-decision.html">verify-api15-decision.py</a></li><li><a href="../../reference/commands/verify-con08-matrix.html">verify-con08-matrix.py</a></li><li><a href="../../reference/commands/verify-dsk08-requirements.html">verify-dsk08-requirements</a></li><li><a href="../../reference/commands/verify-qa01-corpus.html">verify-qa01-corpus.py</a></li><li><a href="../../reference/commands/voice-clone-worker.html">Voice-cloning worker scripts (scripts/workers/voiceclone/)</a></li></ul></details>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/commands/index.html">Commands</a><span class="sep">/</span><span>scripts/historytest.py - record and check test runs in HistoryTest/</span></p>
+<article class="content prose">
+<h1 id="scriptshistory_testpy---record-and-check-test-runs-in-historytest"><code>scripts/history_test.py</code> - record and check test runs in <code>HistoryTest/</code></h1>
+<p><strong>Purpose.</strong> Keeps the test history of the repository. Every test run gets one folder under <code>HistoryTest/runs/</code> with a description (<code>RUN.md</code>), the commands, the environment, results, full logs, the test project before and after, and a checksum list. The script packs such a folder, keeps <code>HistoryTest/INDEX.csv</code> and the table in <code>HistoryTest/README.md</code>, and checks the folders. Rules and folder layout: <a href="../project/test-history-archive.html">HistoryTest/README.md</a>. Ported on 2026-11-23 from the P2P-AI repository (same author), where it has kept that project's history since 2026-11-10.</p>
+<p>This is repository tooling for the development record. It is not a product feature: no crate, package or desktop app reads <code>HistoryTest/</code>, and the folder is excluded from image builds (root <code>.dockerignore</code>).</p>
+<p><strong>Synopsis.</strong></p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 scripts/history_test.py [--dir DIR] run        OPTIONS -- COMMAND [ARG...]
+python3 scripts/history_test.py [--dir DIR] add        OPTIONS --verdict V
+python3 scripts/history_test.py [--dir DIR] note       RUN_ID --text TEXT
+python3 scripts/history_test.py [--dir DIR] invalidate RUN_ID --reason TEXT
+python3 scripts/history_test.py [--dir DIR] index
+python3 scripts/history_test.py [--dir DIR] verify     [RUN_ID...] [--base REF] [--no-gitleaks] [--quiet]</code></pre></div>
+<p><strong>Privileges.</strong> An ordinary user. No root, no network. <code>run</code> starts the command you give it with your own rights; <code>verify --base</code> and the commit lookup call <code>git</code> read-only; <code>verify</code> calls <code>gitleaks</code> when it is installed. Python 3.9 or newer, standard library only.</p>
+<h2 id="commands">Commands</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>run</code></td>
+<td>Runs COMMAND (an argument list, no shell), saves its whole output to <code>logs/output.log</code>, records exit code, duration and, when the log is Python <code>unittest</code>, Node test runner (<code>node --test</code>, <code>tsx --test</code>), <code>cargo test</code> or <code>go test</code> output, the pass/fail/skip counts (for <code>cargo test</code>, the <code>test result:</code> lines of every test binary are summed and ignored tests count as skipped). Verdict <code>pass</code> when the exit code is 0, else <code>fail</code>. Record type <strong>captured</strong>.</td>
+</tr>
+<tr>
+<td><code>add</code></td>
+<td>Records a run made elsewhere. With <code>--log</code> the record type is <strong>imported</strong>; without logs it is <strong>reported</strong> and needs <code>--results-text</code> or <code>--results</code>.</td>
+</tr>
+<tr>
+<td><code>note</code></td>
+<td>Appends a dated note or correction to the run's <code>NOTES.md</code>.</td>
+</tr>
+<tr>
+<td><code>invalidate</code></td>
+<td>Appends a dated reason to the run's <code>INVALID.md</code> and shows the run as <code>invalid</code> in the index. No recorded file is touched.</td>
+</tr>
+<tr>
+<td><code>index</code></td>
+<td>Rebuilds <code>INDEX.csv</code> and the README table from the run folders. Use it after a merge conflict in either file.</td>
+</tr>
+<tr>
+<td><code>verify</code></td>
+<td>Checks every run (or the given ids): checksums, missing and added files, symlinks, secret patterns in stored files, the link to the run before, and, for a full check, that <code>INDEX.csv</code> and the README table match.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="options">Options</h2>
+<p>Global: <code>--dir DIR</code> (path; default <code>HistoryTest/</code> of this repository): the archive to work on.</p>
+<p>Options of <code>run</code> and <code>add</code>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type, default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--area</code></td>
+<td>name, required; lower case letters, digits, <code>.</code>, <code>-</code>, <code>_</code>, max 40</td>
+<td>Short tag of what was tested (<code>claude-ui</code>, <code>claude-electron</code>, <code>claude-rust</code>, <code>proxy</code>, <code>runtime</code>, <code>gateway</code>, <code>release</code>, <code>security-scan</code>, ...). Part of the folder name.</td>
+</tr>
+<tr>
+<td><code>--title</code></td>
+<td>text, default the area</td>
+<td>One line saying what the run was. Shown in the index.</td>
+</tr>
+<tr>
+<td><code>--kind</code></td>
+<td><code>unit</code>, <code>integration</code>, <code>e2e</code>, <code>eval</code>, <code>scan</code>, <code>build</code>, <code>manual</code>, <code>other</code> (default)</td>
+<td>Kind of test.</td>
+</tr>
+<tr>
+<td><code>--machine</code></td>
+<td><code>cloud</code> (default), <code>pc</code>, <code>ci</code>, <code>other</code></td>
+<td>Where it ran: cloud container, user PC (Windows), CI runner.</td>
+</tr>
+<tr>
+<td><code>--commit</code></td>
+<td>hex commit id, default <code>HEAD</code> of this checkout</td>
+<td>Commit under test. Without it the record also notes uncommitted changes.</td>
+</tr>
+<tr>
+<td><code>--harness-commit</code></td>
+<td>hex commit id</td>
+<td>Commit of the test scripts when it differs from the commit under test.</td>
+</tr>
+<tr>
+<td><code>--branch-or-pr</code></td>
+<td>text</td>
+<td>Branch name or pull request number.</td>
+</tr>
+<tr>
+<td><code>--by</code></td>
+<td>text</td>
+<td>Task or thread that asked for the run. Do not put a person's name here.</td>
+</tr>
+<tr>
+<td><code>--what</code>, <code>--how</code>, <code>--results-text</code>, <code>--failures</code>, <code>--reason</code>, <code>--reproduce</code></td>
+<td>text</td>
+<td>The sections of <code>RUN.md</code>: what was tested and why; steps, configuration, models, data; results in words; failures and analysis (product fault or test-setup fault); the reason for the verdict; how to reproduce.</td>
+</tr>
+<tr>
+<td><code>--note</code></td>
+<td>text</td>
+<td>First entry of <code>NOTES.md</code> (follow-ups, links to related runs).</td>
+</tr>
+<tr>
+<td><code>--passed</code>, <code>--failed</code>, <code>--skipped</code></td>
+<td>integer</td>
+<td>Counts for the index. They override what <code>run</code> reads from the log.</td>
+</tr>
+<tr>
+<td><code>--env</code></td>
+<td><code>name=value</code>, repeatable</td>
+<td>A line of <code>environment.md</code>: tool versions, hardware, model names and digests, image digests, settings.</td>
+</tr>
+<tr>
+<td><code>--env-name</code></td>
+<td>text, repeatable</td>
+<td>Name of an environment variable that was set. The value is never stored.</td>
+</tr>
+<tr>
+<td><code>--log</code></td>
+<td>file or folder, repeatable</td>
+<td>Copied into <code>logs/</code>.</td>
+</tr>
+<tr>
+<td><code>--results</code></td>
+<td>file or folder, repeatable</td>
+<td>Machine-readable results (JUnit XML, JSON, SARIF, scorecards) for <code>results/</code>.</td>
+</tr>
+<tr>
+<td><code>--input</code></td>
+<td>folder, repeatable</td>
+<td>The test project as given to the test, for <code>projects/input/</code>.</td>
+</tr>
+<tr>
+<td><code>--output</code></td>
+<td>folder, repeatable</td>
+<td>The finished project, for <code>projects/output/</code>. With both, <code>projects/diff.patch</code> is written.</td>
+</tr>
+<tr>
+<td><code>--artifact</code></td>
+<td>file or folder, repeatable</td>
+<td>Other evidence for <code>artifacts/</code>.</td>
+</tr>
+<tr>
+<td><code>--redact</code></td>
+<td>text, repeatable</td>
+<td>Extra word to blank everywhere, for example the machine name. Replaced by <code>[REDACTED:hostname]</code>.</td>
+</tr>
+<tr>
+<td><code>--max-file-mb</code></td>
+<td>number, default 50</td>
+<td>Largest stored file. A longer log keeps its first and last part and the checksum of the original; other files are left out and listed.</td>
+</tr>
+<tr>
+<td><code>--max-run-mb</code></td>
+<td>number, default 200</td>
+<td>Largest stored run. Further files are left out and listed.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Only <code>run</code>: <code>--cwd DIR</code> (folder to run in, default the current one), <code>--timeout SECONDS</code> (default 3600; the command is stopped and the exit code recorded as 124), <code>--strict</code> (exit 1 when the recorded command failed, for use in scripts), <code>--verdict</code> (override; default from the exit code).</p>
+<p>Only <code>add</code>: <code>--verdict pass|fail|partial|invalid</code> (required; <code>invalid</code> needs <code>--reason</code>), <code>--when 2026-11-11T08:45:00Z</code> (start of the run in UTC, default now), <code>--duration SECONDS</code>, <code>--command-text TEXT</code> (the commands that were run), <code>--source-path TEXT</code> (where the logs were collected from).</p>
+<p><code>verify</code>: <code>--base REF</code> (Git ref, for example <code>origin/main</code>: fail when a file of a run that exists there was changed or deleted; <code>NOTES.md</code> and <code>INVALID.md</code> may be added or extended), <code>--no-gitleaks</code> (skip gitleaks even when installed), <code>--quiet</code> (print problems only).</p>
+<p><strong>Security of the options.</strong> <code>run</code> executes the command you pass: only wrap commands you would run anyway. <code>--redact</code>, the text options and the copied files are scrubbed, but redaction is best effort (see below). <code>--max-file-mb</code> and <code>--max-run-mb</code> above the defaults put large files into Git history for good. <code>--no-gitleaks</code> removes a check; the built-in scan still runs. There is no option that turns redaction or the copy rules off.</p>
+<h2 id="environment-exit-codes-output">Environment, exit codes, output</h2>
+<ul>
+<li>Environment variables read: none. <code>PATH</code> is used to find <code>git</code> and <code>gitleaks</code>.</li>
+<li>Exit codes: <code>0</code> done (for <code>run</code>: the run was recorded, whatever its result); <code>1</code> <code>verify</code> found a problem, or <code>run --strict</code> and the command failed; <code>2</code> bad usage, or the command could not be started.</li>
+<li>Output: <code>run</code> and <code>add</code> print the new folder. <code>verify</code> prints <code>ok</code> or <code>FAIL</code> per run with the reasons, a line about gitleaks, and a summary.</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Basic: run the shared desktop UI&#x27;s unit tests and record them.</span>
+python3 scripts/history_test.py run --area claude-ui --kind unit --title <span class="hljs-string">&quot;Shared UI unit tests&quot;</span> \
+    --what <span class="hljs-string">&quot;Every pure module of claude-ui after the change to X&quot;</span> --by <span class="hljs-string">&quot;Desktop redesign thread&quot;</span> \
+    --cwd claude-ui --<span class="hljs-built_in">env</span> <span class="hljs-string">&quot;node=<span class="hljs-subst">$(node --version)</span>&quot;</span> -- npm <span class="hljs-built_in">test</span>
+
+<span class="hljs-comment"># Rust crates: record a cargo test run of one crate.</span>
+python3 scripts/history_test.py run --area proxy --kind unit --title <span class="hljs-string">&quot;nexus-proxy unit tests&quot;</span> \
+    --<span class="hljs-built_in">env</span> <span class="hljs-string">&quot;rustc=<span class="hljs-subst">$(rustc --version)</span>&quot;</span> -- cargo <span class="hljs-built_in">test</span> -p nexus-proxy
+
+<span class="hljs-comment"># Common: record a PC batch run from its logs.</span>
+python3 scripts/history_test.py add --area runtime --kind e2e --machine pc --verdict pass \
+    --commit fdca8cb --when 2026-11-23T21:14:00Z --duration 1840 --title <span class="hljs-string">&quot;Runtime with a real model&quot;</span> \
+    --<span class="hljs-built_in">log</span> ./runtime-logs --source-path <span class="hljs-string">&quot;test PC, logs folder&quot;</span> \
+    --<span class="hljs-built_in">env</span> model=llama3.2:1b --redact MYPCNAME --passed 23 --failed 0 --skipped 0
+
+<span class="hljs-comment"># A result known only from a written report (no raw logs): recorded as &quot;reported&quot;.</span>
+python3 scripts/history_test.py add --area runtime --machine pc --verdict partial --commit 95183f5 \
+    --title <span class="hljs-string">&quot;Runtime validation&quot;</span> --results-text <span class="hljs-string">&quot;79 of 156 checks passed&quot;</span> \
+    --reason <span class="hljs-string">&quot;the runtime is experimental; see the validation report&quot;</span>
+
+<span class="hljs-comment"># Later: the run turned out to have used a stale image.</span>
+python3 scripts/history_test.py invalidate 2026-11-23_211400Z_runtime_fdca8cb --reason <span class="hljs-string">&quot;ran against a stale build&quot;</span>
+
+<span class="hljs-comment"># Before committing: check everything, and that no earlier run was changed.</span>
+python3 scripts/history_test.py verify --base origin/main
+gitleaks detect --no-git --<span class="hljs-built_in">source</span> HistoryTest/runs/&lt;run <span class="hljs-built_in">id</span>&gt;
+
+<span class="hljs-comment"># After a merge conflict in INDEX.csv or the README table: take either side, then</span>
+python3 scripts/history_test.py index</code></pre></div>
+<h2 id="security">Security</h2>
+<ul>
+<li><strong>Threats considered.</strong> A secret or personal detail in a log reaching the repository (CWE-532, CWE-200); a crafted project folder making the packer read or write outside the run folder (CWE-22, CWE-59); a huge file filling the repository (CWE-400); a later edit of a recorded result going unnoticed (CWE-345); a run title that acts as a spreadsheet formula when <code>INDEX.csv</code> is opened (CWE-1236); command injection through the wrapped command (CWE-78).</li>
+<li><strong>Controls.</strong> The wrapped command is an argument list, never a shell string. Copied material is data: never executed or imported. Only regular files are copied, symlinks are never followed, every path segment is checked against an allow-list, run ids are checked before they are used as folder names. Files named like secrets (<code>.env</code>, <code>*.key</code>, <code>*.pem</code>, key stores, <code>credentials</code>, <code>.npmrc</code>, <code>.netrc</code>), model weights and disk images, and <code>.git</code>, <code>node_modules</code>, virtual environments and caches are never copied; each left-out file is listed with size and SHA-256. Text is redacted before it is stored: private key blocks, bearer and basic tokens, cookies, well-known token prefixes, <code>NAME=value</code> secrets, passwords in URLs, e-mail addresses, user names in home folder paths, private IPv4 addresses. No host name, user name or address of the recording machine is written. A run is packed in a private temporary folder and moved into place when complete. <code>manifest.json</code> holds SHA-256 (FIPS 180-4) of every file and the manifest checksum of the run before (NIST SP 800-53 AU-9, AU-10). <code>verify</code> scans stored files again and fails on a secret pattern. <code>INDEX.csv</code> cells that start with <code>=</code>, <code>+</code>, <code>-</code> or <code>@</code> get a leading apostrophe.</li>
+<li><strong>Limits.</strong> Redaction works on patterns and cannot recognise every secret, for example a bare random string with no name next to it, or a host name it was not told about. Read what you commit and run gitleaks. The records are not signed: checksums and links detect accidental and partial changes, and the Git history shows who changed what; someone who can rewrite the repository can rewrite the archive. Over-redaction happens: a test named like a secret setting followed by a colon can lose the text after it.</li>
+<li><strong>Dependencies.</strong> Python standard library only; nothing to check for CVEs. Optional: <code>gitleaks</code> (install a pinned release and check its published SHA-256 before use).</li>
+</ul>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>INDEX.csv or the README table does not match the run folders</code></td>
+<td>A merge mixed two versions, or a file was edited by hand. Run <code>python3 scripts/history_test.py index</code>.</td>
+</tr>
+<tr>
+<td><code>chain: the run before this one is missing</code></td>
+<td>A run folder was deleted or the branch was cut before the earlier run was merged. Restore the folder from Git; runs are never deleted.</td>
+</tr>
+<tr>
+<td><code>changed: &lt;file&gt;</code></td>
+<td>A recorded file differs from its checksum. Restore it with <code>git checkout &lt;commit&gt; -- &lt;path&gt;</code>; put corrections in a note. On Windows make sure Git does not convert line ends in <code>HistoryTest/</code> (the folder has a <code>.gitattributes</code> with <code>-text</code>).</td>
+</tr>
+<tr>
+<td><code>looks like a secret (...)</code></td>
+<td>A stored file matches a secret pattern. Rotate the secret if it was real, then record the run again with <code>--redact</code> or without that file, and mark the old run invalid.</td>
+</tr>
+<tr>
+<td><code>name not allowed</code> in <code>manifest.json</code></td>
+<td>The file name has characters outside the allow-list or the path is longer than 170 characters. Rename the file before recording if it matters.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="tests">Tests</h2>
+<p><code>python3 -I scripts/test_history_test.py</code> (20 tests): test counts read from unittest, Node test runner, <code>cargo test</code> and <code>go test</code> logs, redaction and what must stay readable, copy rules (symlinks, names, secret-looking files, weights, limits), checksum and chain checks, index generation and formula guard, notes and the invalid mark, the wrapped command. Evidence: see the <code>history-test</code> runs in <a href="../project/test-history-archive.html">HistoryTest/README.md</a>.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/commands/history-test.md"><code>docs/commands/history-test.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/commands/gen-container-token.html"><span>Previous</span>scripts/gen-container-token.sh</a><a class="pager-next" href="../../reference/commands/fetch-models.html"><span>Next</span>scripts/real/fetchmodels.py</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#commands">Commands</a></li><li class="toc-l2"><a href="#options">Options</a></li><li class="toc-l2"><a href="#environment-exit-codes-output">Environment, exit codes, output</a></li><li class="toc-l2"><a href="#examples">Examples</a></li><li class="toc-l2"><a href="#security">Security</a></li><li class="toc-l2"><a href="#troubleshooting">Troubleshooting</a></li><li class="toc-l2"><a href="#tests">Tests</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

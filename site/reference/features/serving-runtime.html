@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Serving runtime: sharded matvec, paged KV, batching, speculative decoding, supervisor · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Serving runtime: sharded matvec, paged KV, batching, speculative decoding, supervisor">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">48</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/serving-runtime.html" aria-current="page">Serving runtime</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Serving runtime: sharded matvec, paged KV, batching, speculative decoding, supervisor</span></p>
+<article class="content prose">
+<h1 id="serving-runtime-sharded-matvec-paged-kv-batching-speculative-decoding-supervisor">Serving runtime: sharded matvec, paged KV, batching, speculative decoding, supervisor</h1>
+<p>Status of the work that moves modules that used to exist only as simulations onto the real served inference path of
+<code>crates/nexus-runtime</code> (follow-up of real-run finding <code>RRW1-09</code>, bug ledger <code>RRB-054</code>). One section per capability;
+each says what is wired, what is proven and what is <strong>not</strong> claimed. Standards touched: NIST SC-5, SI-10, SI-13;
+OWASP ASVS V5, V12; CWE-20, 362, 400, 754.</p>
+<h2 id="1-row-sharded-parallel-matvec-sharding---implemented-tested-with-real-models">1. Row-sharded parallel matvec (<code>sharding</code>) - implemented, tested with real models</h2>
+<h3 id="overview">Overview</h3>
+<p>Before this change every projection ran on one thread. <code>matvec_tensor</code> now splits a large weight matrix into
+contiguous row shards (<code>sharding::plan_row_shards</code>, the same planner used by the experimental routed-shard tools) and
+computes each shard on its own scoped thread, over its own byte range of the memory-mapped tensor and its own
+disjoint range of the output vector.</p>
+<h3 id="how-it-works">How it works</h3>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/7bb28f30af966e94-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/7bb28f30af966e94-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/7bb28f30af966e94-light.svg" title="Open the diagram at full size"><img src="../../diagrams/7bb28f30af966e94-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<p>Every output row is produced by the same per-row kernel as the serial path, so the result is <strong>bit-identical</strong>, not
+merely close. All five tensor dtypes are supported (F32, F16, Q8_0, Q4_0, ternary with its scale block). A layout the
+planner refuses, or a misaligned F32 mapping, falls back to the serial path.</p>
+<h3 id="how-it-is-secure">How it is secure</h3>
+<ul>
+<li>Plan lengths are checked against the real tensor byte length before any slicing (<code>CWE-125</code>, <code>CWE-190</code>; ASVS V5).</li>
+<li>Thread count is bounded: <code>NEXUS_MATVEC_THREADS</code> 1..=16, default CPU count capped at 8 (<code>CWE-400</code>, NIST SC-5).
+An invalid value falls back to the default.</li>
+<li>Shards write disjoint <code>&amp;mut [f32]</code> chunks obtained with <code>split_at_mut</code>; no shared mutable state (<code>CWE-362</code>).</li>
+<li>A panicking shard thread is turned into an error, never into a partial answer.</li>
+</ul>
+<h3 id="how-to-use-it">How to use it</h3>
+<p>Nothing to do: it is on for matrices of at least 512 K elements. <code>NEXUS_MATVEC_THREADS=1</code> turns it off.
+<code>sharded_matvec_count()</code> reports how many matvecs really ran sharded.</p>
+<h3 id="dependencies">Dependencies</h3>
+<p>None new (std threads; <code>bytemuck</code> and <code>nexus-ternary-kernels</code> already used).</p>
+<h3 id="limitations">Limitations</h3>
+<p>Threads start per matvec (scoped, no pool); matrices under 512 K elements stay serial because start-up would cost
+more than it saves. Several concurrent requests each use up to <code>NEXUS_MATVEC_THREADS</code> threads, so on a small machine
+set the variable lower when serving many clients. No GPU or multi-device sharding: this is CPU row sharding.</p>
+<h3 id="troubleshooting">Troubleshooting</h3>
+<p>Slower than before on a 1-2 core machine: set <code>NEXUS_MATVEC_THREADS=1</code>.</p>
+<h3 id="test-evidence">Test evidence</h3>
+<p>Unit: <code>threaded_row_sharded_matvec_is_bit_identical_to_serial</code> (4 dtypes x 2/3/4 threads, bit-for-bit, and asserts
+the sharded path really ran). Real models: greedy parity with the Hugging Face reference on SmolLM2-135M and
+Qwen2.5-0.5B (<code>tests/real/runtime/test_greedy_real.py</code>), and the Qwen2.5-0.5B Q8_0 greedy token ids are identical at
+1 and 4 threads. Measured on the 4-core cloud container, Qwen2.5-0.5B Q8_0, 32 tokens: 4.4 tok/s with 1 thread, 11.7
+tok/s with 4 threads (2.7x). Run folders are listed in the changelog entry.</p>
+<p>Runs: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_152655Z_runtime-sharded-matvec_7787623/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_152655Z_runtime-sharded-matvec_7787623</code></a> (cargo suite, 570 passed, 0 failed, 4 skipped), <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_152853Z_runtime-sharded-greedy_7787623/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_152853Z_runtime-sharded-greedy_7787623</code></a> (real-model greedy parity).</p>
+<h2 id="2-paged-kv-cache-paged_kv-layout-pagedattention---implemented-tested-with-real-models">2. Paged KV cache (<code>paged_kv</code> layout, PagedAttention) - implemented, tested with real models</h2>
+<h3 id="overview-1">Overview</h3>
+<p><code>KvLayerCache</code> now stores keys and values in fixed pages of 16 tokens (<code>KV_PAGE_TOKENS</code>) instead of one growing
+buffer. Attention gathers through the page list with <code>gqa_attention_step_paged</code> (nexus-ternary-kernels), which uses the
+same arithmetic in the same order as the contiguous kernel, so results are bit-identical. Pages are claimed one at a time,
+a rejected speculative draft is rolled back with <code>truncate</code> (pages released, nothing recomputed), and a scheduler can
+account memory per page.</p>
+<h3 id="how-it-is-secure-1">How it is secure</h3>
+<p>Every page access is bounds-checked against <code>seq_len</code> and the page list before slicing (CWE-125); sizes use checked
+arithmetic; a stride mismatch on append is refused (CWE-20). Memory is claimed page by page, which lets the batching
+scheduler enforce a hard KV budget (CWE-400, NIST SC-5).</p>
+<h3 id="limitations-1">Limitations</h3>
+<p>Prefix sharing between requests (copy-on-write fork of a common prompt) is <strong>not</strong> wired: each request owns its pages.
+SSM (Mamba) layers have no KV and cannot be rolled back, so speculation is disabled for models that contain them.</p>
+<h3 id="test-evidence-1">Test evidence</h3>
+<p>Kernel: <code>paged_gqa_is_bit_identical_to_contiguous</code>. Engine: <code>kv_pages_are_claimed_per_page_and_released_on_truncate</code>.
+Real models: HF greedy parity unchanged with paging on (SmolLM2-135M, Qwen2.5-0.5B).</p>
+<h2 id="3-stepwise-generation-session-and-greedy-speculative-decoding---implemented-tested-with-real-models">3. Stepwise generation session and greedy speculative decoding - implemented, tested with real models</h2>
+<h3 id="overview-2">Overview</h3>
+<p><code>NexusEngine::begin_session</code> returns a <code>GenSession</code> that is advanced by <code>prefill(chunk)</code> and <code>step()</code>. The serial
+<code>generate*</code> calls are now a loop over the same session, so the scheduler (section 4) and the single-request path cannot
+drift apart. On top of it, <strong>prompt-lookup speculative decoding</strong> (<code>speculative::PromptLookupDrafter</code> +
+<code>verify_greedy_speculative_step</code>) is available: after each token the drafter proposes the continuation of the most
+recent matching n-gram, the model scores the chain, accepted draft tokens are emitted and the rejected suffix is rolled
+back from the paged KV cache.</p>
+<h3 id="how-it-works-1">How it works</h3>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/e34f63f530ccd223-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/e34f63f530ccd223-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/e34f63f530ccd223-light.svg" title="Open the diagram at full size"><img src="../../diagrams/e34f63f530ccd223-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<p>Every emitted token goes through the same <code>emit</code> path as plain decoding (stop tokens, stop sequences, cancellation,
+streaming), so the output text and finish reason are the same.</p>
+<h3 id="how-to-use-it-1">How to use it</h3>
+<p><code>NEXUS_SPECULATIVE=prompt-lookup</code> (off by default), optional <code>NEXUS_SPEC_NGRAM</code> (1..=16 key length) and
+<code>NEXUS_SPEC_DRAFT</code> (1..=64 draft length); invalid values keep the defaults. Responses and <code>run --json</code> carry a
+<code>speculative</code> object: <code>rounds</code>, <code>proposed</code>, <code>accepted</code>, <code>rolled_back</code>.</p>
+<h3 id="how-it-is-secure-2">How it is secure</h3>
+<p>Speculation only runs for greedy decoding (temperature 0, repetition penalty 1) on attention-only models; otherwise
+the request silently decodes plainly, so it can never change a sampled or penalised answer (correctness, CWE-754).
+Draft length is bounded (CWE-400) and clipped to the remaining token budget and context length (CWE-125).</p>
+<h3 id="limitations---read-this">Limitations - read this</h3>
+<p>The verification chain now runs as ONE batched weight pass over <code>tok</code> plus the drafts (section 6), so accepted drafts
+are nearly free; it stays opt-in because a rejected draft still costs its share of the pass. Model-based drafting (a second small
+model) and stochastic (sampled) speculation are not wired; the stochastic verifier exists in <code>speculative.rs</code> only.</p>
+<h3 id="test-evidence-2">Test evidence</h3>
+<p><code>speculative_greedy_output_equals_plain_and_rolls_back_kv</code>, <code>speculation_is_disabled_for_sampling_and_penalties</code>,
+<code>interleaved_chunked_sessions_match_serial_runs</code>; real models: <code>tests/real/runtime/test_serving_real.py</code> (SmolLM2-135M
+and Qwen2.5-0.5B, Q8_0: speculative equals plain; on a repetitive prompt SmolLM2 accepted 30 of 30 proposed tokens).</p>
+<p>Runs: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_153818Z_runtime-paged-spec_92cf28b/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_153818Z_runtime-paged-spec_92cf28b</code></a> (cargo, 628 passed, 0 failed, 5 skipped), <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_154008Z_runtime-paged-greedy_92cf28b/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_154008Z_runtime-paged-greedy_92cf28b</code></a> (HF greedy parity, paged KV), <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_154206Z_runtime-spec-real_92cf28b/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_154206Z_runtime-spec-real_92cf28b</code></a> (speculative equals plain, real models).</p>
+<h2 id="4-continuous-batching-in-the-served-path-servingrs-batchbatchscheduler---implemented-tested-with-real-models">4. Continuous batching in the served path (<code>serving.rs</code>, <code>batch::BatchScheduler</code>) - implemented, tested with real models</h2>
+<h3 id="overview-3">Overview</h3>
+<p>With <code>NEXUS_BATCHING=1</code> every <code>generate</code> / <code>generate_chat</code> call of a loaded engine (all OpenAI and Ollama chat and
+completion routes, streaming and not) is served by one scheduler thread instead of one free-running thread per request.
+The scheduler owns a <code>BatchScheduler</code> over a <code>PagedKvCache</code> page budget and one <code>GenSession</code> per running request.
+Each tick it (1) takes new requests, (2) preempts and admits under the KV budget, (3) advances every running request
+by one prefill chunk or one token. Callers keep the same blocking, streaming API: tokens come back over a channel and
+<code>on_token</code> returning <code>false</code> cancels the request.</p>
+<h3 id="how-it-works-2">How it works</h3>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/b075a23f7abf2fca-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/b075a23f7abf2fca-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/b075a23f7abf2fca-light.svg" title="Open the diagram at full size"><img src="../../diagrams/b075a23f7abf2fca-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<p>Preemption is by recompute (vLLM style): the victim's session is dropped, its pages are freed, and it is re-run later
+from the start with the same seed; tokens already streamed are not sent twice, so the caller sees one uninterrupted,
+identical stream. A request preempted four times is failed instead of looping (its prompt plus output cannot fit the
+budget).</p>
+<h3 id="how-to-use-it-2">How to use it</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEXUS_BATCHING</code></td>
+<td>off</td>
+<td><code>1</code> or <code>true</code> turns the scheduler on for every loaded model</td>
+</tr>
+<tr>
+<td><code>NEXUS_BATCH_MAX_RUNNING</code></td>
+<td>8</td>
+<td>requests advanced per tick (1..=128)</td>
+</tr>
+<tr>
+<td><code>NEXUS_BATCH_MAX_QUEUED</code></td>
+<td>128</td>
+<td>waiting requests before new ones are refused (1..=1024)</td>
+</tr>
+<tr>
+<td><code>NEXUS_BATCH_KV_TOKENS</code></td>
+<td>65536</td>
+<td>total KV budget in tokens, rounded to 16-token pages (64..=4194304)</td>
+</tr>
+<tr>
+<td><code>NEXUS_BATCH_PREFILL_CHUNK</code></td>
+<td>32</td>
+<td>prompt tokens prefilled per request per tick (1..=4096)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Invalid values keep the defaults. <code>GET /api/ps</code> shows per model <code>nexus_serving</code>: <code>batching</code> counters (<code>admitted</code>,
+<code>preempted</code>, <code>finished</code>, <code>refused</code>, <code>peak_running</code>; <code>null</code> when off), <code>sharded_matvecs</code>, <code>matvec_threads</code>.</p>
+<h3 id="how-it-is-secure-3">How it is secure</h3>
+<p>Hard KV page budget, bounded running set and queue (CWE-400, NIST SC-5); a prompt that can never fit is refused at
+submit time with a clear error instead of waiting forever; request ids are generated, not taken from request text
+(CWE-20); all accounting happens on one thread (CWE-362); an error in one request is reported to that request only
+(CWE-754); the thread holds the engine only while busy, so unloading the engine stops it (CWE-404). While two requests
+race to load the same model, only one engine (one budget, one scheduler) is kept.</p>
+<h3 id="limitations---read-this-1">Limitations - read this</h3>
+<p>This is <strong>iteration-level</strong> continuous batching; since section 6 every decoding request of a tick shares one weight
+pass. Prefill chunks of different requests still run one request at a time. Speculation is off inside the scheduler.
+Prefix sharing is section 8 (opt-in). Recompute preemption wastes the work done so far. The budget
+is counted in tokens, not bytes; set it from the model's KV bytes per token and the memory you can spare.</p>
+<h3 id="troubleshooting-1">Troubleshooting</h3>
+<p><code>400</code> &quot;does not fit the batching KV budget&quot;: raise <code>NEXUS_BATCH_KV_TOKENS</code> or shorten the prompt. Many <code>preempted</code>
+with low <code>peak_running</code>: the budget is too small for the load.</p>
+<h3 id="test-evidence-3">Test evidence</h3>
+<p><code>serving_batching</code> (synthetic model; 6 concurrent requests equal serial, a tight budget forces preemption and output is
+still identical, oversized prompt refused, cancel works). Real model: <code>tests/real/runtime/test_batching_real.py</code> (8
+concurrent chat requests against a 192-token budget, replies equal the plain server's replies, preemption observed).</p>
+<p>Runs: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_155610Z_runtime-batching_7c2f9b9/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_155610Z_runtime-batching_7c2f9b9</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_155801Z_runtime-batching-real_7c2f9b9/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_155801Z_runtime-batching-real_7c2f9b9</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_155945Z_runtime-server-batching_7c2f9b9/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_155945Z_runtime-server-batching_7c2f9b9</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_160022Z_runtime-greedy-after-batching_7c2f9b9/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_160022Z_runtime-greedy-after-batching_7c2f9b9</code></a> (cargo 631 passed; real batching 4 passed; W1 real-server suite with batching on 11 passed; HF greedy and speculative 11 passed).</p>
+<h2 id="5-process-supervisor-in-the-running-server-supervised_servicers-supervisorrs---implemented-tested-with-a-real-server">5. Process supervisor in the running server (<code>supervised_service.rs</code>, <code>supervisor.rs</code>) - implemented, tested with a real server</h2>
+<h3 id="overview-4">Overview</h3>
+<p><code>supervisor.rs</code> (<code>UNX-RUN-02</code>) was a module nothing called. A <code>ServiceSupervisor</code> now lives in the server state. Three
+management routes start, list and stop helper processes, and one monitor task per helper notices a crash, waits the
+policy backoff (doubling up to a ceiling) and respawns it until the restart budget is spent; a helper that exhausts the
+budget stays down with a named reason. A helper that stays up for a full restart window gets its crash history cleared.</p>
+<h3 id="how-to-use-it-3">How to use it</h3>
+<p>Set <code>NEXUS_SUPERVISOR_DIR</code> to an absolute directory that holds the allowed helper executables (and
+<code>NEXUS_MANAGEMENT_TOKEN</code> for the token). Without the directory the feature is off and the routes answer 403.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Body</th>
+<th>Answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST /v1/nexus/supervisor/start</code></td>
+<td><code>name</code> (a-z 0-9 - _, max 32), <code>program</code> (bare file name in the directory), optional <code>args</code> (max 16 x 256 chars), <code>max_restarts</code> (0..=10, default 3), <code>window_secs</code> (1..=3600, default 60), <code>backoff_initial_ms</code> (10..=60000, default 250), <code>backoff_max_ms</code> (default 8000), <code>memory_limit_mb</code></td>
+<td>201 with pid and state</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/supervisor/stop</code></td>
+<td><code>name</code></td>
+<td>kills and reaps the helper</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/supervisor</code></td>
+<td>none</td>
+<td><code>enabled</code> and per helper <code>pid</code>, <code>state</code> (<code>running</code>, <code>restarted</code>, <code>down</code>, <code>refused</code>), <code>reason</code>, <code>restarts</code>, <code>total_crashes</code>, <code>last_exit_code</code>, <code>uptime_ms</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="how-it-is-secure-4">How it is secure</h3>
+<p>The program is never a caller path: a bare file name resolved inside the operator's directory, canonicalised so a
+symlink or <code>..</code> cannot leave it, a regular executable file that group and others cannot write (CWE-78, CWE-426,
+CWE-59, CWE-732). Argv vector only, no shell; unknown request fields refused; at most 8 helpers; bounded policy values
+(CWE-20, CWE-400). Children get the sanitized environment (no inherited secrets, UNX-SEC-06..13) with captured stdio.
+All routes are management routes (management token when set, foreign Origin refused, UNX-API-06). Dropping the state
+kills the helpers; stop kills and reaps (CWE-404).</p>
+<h3 id="limitations-2">Limitations</h3>
+<p>Not wired: the orphan
+sweep is not called at server start (a recycled pid could be killed; needs a process-identity check first), the
+isolation profile (<code>isolation.rs</code>) is not selectable through the route, and the helper list is not restored after a
+server restart. A helper is a plain process; sandboxing beyond the sanitized environment is the operator's choice.</p>
+<h3 id="troubleshooting-2">Troubleshooting</h3>
+<p>403 &quot;supervisor is disabled&quot;: set <code>NEXUS_SUPERVISOR_DIR</code>. 400 &quot;must not be writable by group or others&quot;: <code>chmod 755</code>.
+State <code>down</code> with &quot;restart budget spent&quot;: the helper crashed more than <code>max_restarts</code> times in <code>window_secs</code>.</p>
+<h3 id="test-evidence-4">Test evidence</h3>
+<p><code>serving_supervisor</code> (restart with a new pid, budget gives up, every unsafe program refused) and
+<code>tests/real/runtime/test_supervisor_real.py</code> (real server, SIGKILL twice, real SmolLM2 chat still answers).</p>
+<p>Runs: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_161504Z_runtime-supervisor_0d47df9/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_161504Z_runtime-supervisor_0d47df9</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_161713Z_runtime-supervisor-real_0d47df9/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_161713Z_runtime-supervisor-real_0d47df9</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_161719Z_runtime-server-after-supervisor_0d47df9/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_161719Z_runtime-server-after-supervisor_0d47df9</code></a> (cargo 674 passed, 0 failed, 5 skipped; real supervisor 4 passed; real server and fault suites 10 passed, 1 skipped).</p>
+<h2 id="6-batched-multi-sequence-weight-pass-nexusengineforward_batch---implemented-tested-with-real-models">6. Batched multi-sequence weight pass (<code>NexusEngine::forward_batch</code>) - implemented, tested with real models</h2>
+<h3 id="overview-5">Overview</h3>
+<p>Decoding a token reads every weight matrix once; with one token per pass that is the whole cost on CPU (memory
+bound). <code>forward_batch</code> runs several tokens through the model layer by layer so each matrix is read <strong>once per layer
+for all of them</strong>. It serves three callers: chunked prefill (a chunk of up to 64 prompt tokens, logits only for the
+last), speculative verification (<code>tok</code> plus drafts in one pass) and the batching scheduler (one pass per tick for all
+decoding requests).</p>
+<h3 id="how-it-works-3">How it works</h3>
+<p><code>matvec_tensor_batch</code> walks the weight matrix in row chunks of about 256 KiB; each chunk is applied to every input of
+the batch while it is hot in cache, using the same per-row kernels as the single-vector path, so every output is
+bit-identical to <code>forward_token</code>. Threads split disjoint row ranges as in section 1. Items of the same sequence appear
+in position order and share its KV cache: the Q/K/V of all items are computed first, then each item appends its key and
+attends over the prefix (<code>attn_post_qkv</code>, the same code the single-token path uses). Models that are not dense attention
+(MoE, SSM) or use the GPU path fall back to one <code>forward_token</code> per item. <code>GenSession::step</code> is split into
+<code>begin_step</code> / <code>complete_step</code> so the scheduler can run many sessions' steps in one <code>forward_batch</code>.</p>
+<h3 id="how-it-is-secure-5">How it is secure</h3>
+<p>Batch size is capped (<code>MAX_BATCH_ITEMS</code> = 128, CWE-400); token ids, positions and state indices are validated before any
+work (CWE-20, CWE-125, ASVS V5.1); results equal the serial path bit for bit, so batching cannot change an answer or
+leak one request's data into another (each item only touches its own state; tested). <code>NEXUS_BATCHED_FORWARD=0</code> switches
+it off.</p>
+<h3 id="how-to-use-it-4">How to use it</h3>
+<p>On by default. <code>NEXUS_BATCHED_FORWARD=0</code> restores one token per weight pass (for A/B measurements and bisecting).</p>
+<h3 id="measured-gain-real-models-4-vcpu-cloud-container-q8_0-greedy">Measured gain (real models, 4 vCPU cloud container, Q8_0, greedy)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>model</th>
+<th>prefill 360 words</th>
+<th>8 concurrent requests</th>
+<th>prompt-lookup speculation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SmolLM2-135M</td>
+<td>17.3 s -&gt; 5.2 s (x3.3)</td>
+<td>6.6 s -&gt; 3.5 s (x1.9)</td>
+<td>6.6 s -&gt; 2.2 s (x3.0)</td>
+</tr>
+<tr>
+<td>Qwen2.5-0.5B</td>
+<td>32.1 s -&gt; 9.7 s (x3.3)</td>
+<td>17.9 s -&gt; 12.4 s (x1.4)</td>
+<td>11.9 s -&gt; 4.1 s (x2.9)</td>
+</tr>
+<tr>
+<td>Output text was identical in every case. The gain on other machines depends on memory bandwidth and core count.</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="limitations-3">Limitations</h3>
+<p>Per-token attention, norms and RoPE are not batched (they are small next to the weights). The concurrent gain is
+smaller than the prefill gain because decode batches hold at most one token per request. Prefill chunks of different
+requests still run separately. GPU and non-dense models do not use it.</p>
+<h3 id="test-evidence-5">Test evidence</h3>
+<p><code>serving_session::forward_batch_is_bit_identical_to_forward_token</code>, the existing session/batching tests (now on the
+batched path) and <code>tests/real/runtime/test_batched_forward_real.py</code>.</p>
+<p>Runs: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_163144Z_w1-batched-forward_7b864ac/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_163144Z_w1-batched-forward_7b864ac</code></a> (real models, identical output, gains x3.1/x1.7/x2.7 SmolLM2 and x3.3/x1.5/x2.9 Qwen), <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_163428Z_runtime-batched-forward_7b864ac/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_163428Z_runtime-batched-forward_7b864ac</code></a> (cargo 646 passed, 0 failed, 4 skipped), <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_163642Z_runtime-serving-real-after-bf_7b864ac/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_163642Z_runtime-serving-real-after-bf_7b864ac</code></a> (real serving, batching, supervisor and server suites, 25 passed).</p>
+<h2 id="7-supervisor-health-probe-backendping---implemented-tested-with-a-real-server">7. Supervisor health probe (<code>backend.ping</code>) - implemented, tested with a real server</h2>
+<h3 id="overview-6">Overview</h3>
+<p>A helper can be alive but stuck. With <code>&quot;health_probe&quot;: true</code> in <code>POST /v1/nexus/supervisor/start</code> the monitor sends the
+<code>backend.ping</code> frame (4-byte length + JSON-RPC) to the helper every <code>health_interval_secs</code> (1..=300, default 10) and waits
+<code>health_timeout_ms</code> (50..=30000, default 2000) for <code>{&quot;result&quot;:{&quot;pong&quot;:true}}</code>. After <code>health_failures</code> (1..=10, default
+3) failed probes in a row the helper is killed; the normal exit path then restarts it under the restart budget, so a
+helper that keeps hanging ends as <code>down</code> like one that keeps crashing. It is opt-in because plain helpers need not speak
+the protocol. <code>GET /v1/nexus/supervisor</code> shows <code>health: {probe, probes, consecutive_failures, last_ok, killed_unhealthy}</code>.</p>
+<h3 id="how-it-is-secure-6">How it is secure</h3>
+<p>The pipes are taken out of the supervisor lock and read on a blocking thread under a timeout, so a silent helper cannot
+block <code>stop</code> or other helpers (CWE-400, NIST SC-5); frames are bounded by the protocol ceiling and the answer body is
+never echoed (CWE-209); settings are range-checked and refused without the opt-in (CWE-20); the kill reuses the
+reaping and restart-budget path (CWE-404, SI-13). The orphan sweep stays <strong>off</strong> (a recycled pid could be killed).</p>
+<h3 id="limitations-4">Limitations</h3>
+<p>Probe results are not used to hold back traffic (helpers are not yet routed to). A helper that answers pings from a
+separate thread while its work is stuck looks healthy. Stdout of a probed helper is reserved for protocol frames.</p>
+<h3 id="test-evidence-6">Test evidence</h3>
+<p><code>serving_supervisor::health_probe_keeps_a_healthy_helper_and_restarts_a_silent_one</code> and
+<code>tests/real/runtime/test_supervisor_real.py</code> (a real Python helper speaking the framing stays up; a silent one is
+killed and replaced; the server keeps answering).</p>
+<p>Runs: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_164451Z_runtime-health-probe_d74bd20/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_164451Z_runtime-health-probe_d74bd20</code></a> and <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_164702Z_runtime-health-probe-real_d74bd20/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_164702Z_runtime-health-probe-real_d74bd20</code></a> (first pass, before the batched pass was merged into the branch); final: see the two <code>runtime-health-probe*-final</code> runs in <code>HistoryTest/runs/</code> (cargo 679 passed, 0 failed, 5 skipped; real supervisor, batching and serving suites 15 passed).</p>
+<h2 id="8-prefix-sharing-nexus_prefix_cache---implemented-tested-with-a-real-model">8. Prefix sharing (<code>NEXUS_PREFIX_CACHE</code>) - implemented, tested with a real model</h2>
+<h3 id="overview-7">Overview</h3>
+<p>Chat requests often start with the same long system prompt. Recomputing its KV for every request wastes the most
+expensive part of a short answer. With <code>NEXUS_PREFIX_CACHE=&lt;entries&gt;</code> (1..=64; default off) the engine keeps the KV
+pages of recent prompts and a new session whose prompt starts the same way <strong>shares</strong> those pages and prefills only the
+rest. <code>NEXUS_PREFIX_CACHE_TOKENS</code> (default 16384) caps the total cached prompt tokens.</p>
+<h3 id="how-it-works-4">How it works</h3>
+<p><code>KvLayerCache</code> pages are <code>Arc</code>-shared. At the end of prefill a session offers its whole-page prompt prefix to the
+cache (an <code>Arc</code> clone per page, no copy). <code>begin_session</code> finds the entry with the longest common whole-page prefix
+(never the last prompt token, so the session always has logits to start from), clones its page list and starts
+prefilling after it. Appending to a shared page copies it first (copy-on-write), so no session can change another's
+cache. Only attention-only models take part (an SSM state cannot be shared page-wise). Works in the serial path, in
+the batching scheduler and after a preemption restart. Counters: <code>/api/ps</code> -&gt; <code>nexus_serving.prefix_cache</code>
+(<code>entries</code>, <code>cached_tokens</code>, <code>hits</code>, <code>misses</code>, <code>reused_tokens</code>).</p>
+<h3 id="how-it-is-secure-7">How it is secure</h3>
+<p>Bounded by entry count and total tokens with LRU eviction (CWE-400). Reuse is exact: causal attention makes a token's
+KV depend only on the tokens before it, and the batched pass is bit-identical to the serial one, so output equals a cold
+run (tested). Copy-on-write prevents cross-request writes (CWE-362). <strong>Accepted risk:</strong> a request that reuses another
+user's prefix is faster, a timing signal that can reveal that a prompt prefix was seen before (CWE-208). It is off by
+default and meant for a single-user or single-tenant server; do not enable it where mutually distrusting users share
+one model without accepting that.</p>
+<h3 id="limitations-5">Limitations</h3>
+<p>Whole 16-token pages only. The batching scheduler still counts a shared prefix in its own KV budget (conservative).
+Entries live as long as the engine; there is no TTL. Not used for SSM or hybrid models.</p>
+<h3 id="measured-real-smollm2-135m-q8_0-chat-with-a-450-token-system-prompt-4-vcpu">Measured (real SmolLM2-135M, Q8_0, chat with a ~450 token system prompt, 4 vCPU)</h3>
+<p>First request 2.7 to 3.0 s, later requests with the same system prompt 0.49 s; replies identical to a server without the
+cache, serial and with batching on.</p>
+<h3 id="test-evidence-7">Test evidence</h3>
+<p><code>serving_session::prefix_sharing_reuses_pages_and_equals_cold_runs</code> (pages shared, copy-on-write keeps cached pages
+intact, bounds) and <code>tests/real/runtime/test_prefix_sharing_real.py</code>.</p>
+<p>Runs: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_170033Z_runtime-prefix-sharing_f411114/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_170033Z_runtime-prefix-sharing_f411114</code></a> (cargo 680 passed, 0 failed, 5 skipped), <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_170253Z_runtime-prefix-sharing-real_f411114/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_170253Z_runtime-prefix-sharing-real_f411114</code></a> (real prefix sharing plus serving, batching, supervisor and batched-forward suites, 18 passed).</p>
+<h2 id="9-supervisor-isolation-profiles-and-the-orphan-sweep---implemented-tested-with-real-processes">9. Supervisor isolation profiles and the orphan sweep - implemented, tested with real processes</h2>
+<p><em>Added 2026-11-29 (thread &quot;Close remaining cloud-only gaps&quot;); closes the <code>UNX-RUN-02</code> gap that the isolation profile and the orphan sweep were not reachable from the server.</em></p>
+<h3 id="overview-8">Overview</h3>
+<p>Two parts of <code>supervisor.rs</code> existed but no route reached them: the isolation profile (<code>UNX-RUN-03</code>) and the orphan sweep (<code>UNX-RUN-24</code> leg). The sweep was kept off on purpose because it killed recorded pids blindly, and a pid can belong to another program after a crash. Both are now on the server path, and the sweep only kills a process it can prove is the helper it recorded.</p>
+<h3 id="how-it-works-5">How it works</h3>
+<ul>
+<li><code>POST /v1/nexus/supervisor/start</code> takes <code>isolation</code>: <code>cpu-parser</code> or <code>gpu-helper</code>. The spawn applies the profile (no-new-privs, die-with-parent, rlimits, and for <code>gpu-helper</code> the seccomp filter that denies network syscalls). Any other value is a 400; a platform that cannot enforce the profile (anything but Linux x86_64) refuses the start before anything spawns.</li>
+<li>Every helper the supervisor starts or respawns is recorded in <code>&lt;models&gt;/.nexus-backend-supervisor.json</code> with its pid and <strong>process identity</strong>: the start tick from <code>/proc/&lt;pid&gt;/stat</code> (field 22) and the machine boot id. The record is removed on stop and when a helper is given up. The file holds names, pids, ids and ticks only, no paths, and is written owner-only through a temporary file and a rename.</li>
+<li>At server start (and on <code>POST /v1/nexus/supervisor/sweep</code>) records from an earlier run are read. A record is killed only when its process is alive and its identity is exactly the recorded one. A dead pid is pruned; a pid now held by another process, or a record without an identity, is pruned and left alone. The current run's helpers are never touched.</li>
+<li><code>GET /v1/nexus/supervisor</code> now also shows each helper's <code>isolation</code>, <code>isolation_enforced_here</code>, <code>state_recorded</code> and <code>orphan_sweep_at_start</code> (<code>killed</code>, <code>pruned_dead</code>, <code>skipped_unverified</code>).</li>
+<li>The <code>UNX-RUN-24</code> helper registry (<code>helper_lifetime.rs</code>) had the same blind kill in its start-up sweep (including <code>taskkill /F</code> on Windows). It now records the identity at registration and terminates only on an exact match too.</li>
+</ul>
+<h3 id="how-it-is-secure-8">How it is secure</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A reused pid makes the sweep kill an unrelated program</td>
+<td>identity check (start tick + machine boot), fail safe on other platforms</td>
+<td>CWE-283, CWE-367</td>
+</tr>
+<tr>
+<td>A helper runs without the requested sandbox</td>
+<td>profile applied before exec; unenforceable profile refuses the start</td>
+<td>CWE-636, NIST SC-39</td>
+</tr>
+<tr>
+<td>Unknown profile names silently ignored</td>
+<td>allow-list, 400</td>
+<td>CWE-20</td>
+</tr>
+<tr>
+<td>State file reveals paths or is half-written</td>
+<td>no paths, owner-only, temp file + rename</td>
+<td>CWE-200, CWE-732</td>
+</tr>
+<tr>
+<td>Sweep or record races between the routes and the monitors</td>
+<td>one lock serialises writers</td>
+<td>CWE-362</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="how-to-use-it-5">How to use it</h3>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">export</span> NEXUS_SUPERVISOR_DIR=/opt/nexus/helpers   <span class="hljs-comment"># absolute, operator-owned</span>
+nexus-runtime ...                                 <span class="hljs-comment"># sweeps an earlier run&#x27;s helpers at start</span>
+curl -s -X POST localhost:11434/v1/nexus/supervisor/start \
+  -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$NEXUS_MANAGEMENT_TOKEN</span>&quot;</span> -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;name&quot;:&quot;asr&quot;,&quot;program&quot;:&quot;whisper-worker&quot;,&quot;isolation&quot;:&quot;gpu-helper&quot;}&#x27;</span>
+curl -s -X POST localhost:11434/v1/nexus/supervisor/sweep -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$NEXUS_MANAGEMENT_TOKEN</span>&quot;</span></code></pre></div>
+<p><code>NEXUS_SUPERVISOR_SWEEP=0</code> turns the start-up sweep off (the manual route stays).</p>
+<h3 id="limitations-and-known-risks">Limitations and known risks</h3>
+<ul>
+<li>Isolation is enforced on Linux x86_64 only; elsewhere an isolated start is refused (fail closed), and helpers without <code>isolation</code> start as before.</li>
+<li>The sweep kills on Linux only; on Windows and macOS it prunes records without killing, so a helper left behind by a crash keeps running there until the user ends it.</li>
+<li>A helper that daemonises (forks and exits) leaves a child the supervisor never recorded.</li>
+<li>stderr of helpers is captured but not drained; a helper writing a lot to stderr can block (pre-existing, <code>TODO</code>).</li>
+</ul>
+<h3 id="troubleshooting-3">Troubleshooting</h3>
+<ul>
+<li>400 <code>isolation must be &quot;cpu-parser&quot; or &quot;gpu-helper&quot;</code>: fix the value.</li>
+<li>400 <code>isolation profile ... cannot enforce it</code>: run on Linux x86_64 or start without <code>isolation</code>.</li>
+<li><code>skipped_unverified</code> above 0 at start: a recorded pid now belongs to another process (or the record predates identities); nothing was killed.</li>
+</ul>
+<h3 id="test-evidence-8">Test evidence</h3>
+<p><code>crates/nexus-runtime/tests/runtime_integration.rs</code>, module <code>serving_supervisor</code>: <code>isolation_profile_is_applied_to_the_real_helper_process</code> (reads <code>NoNewPrivs: 1</code> and <code>Seccomp: 2</code> back from <code>/proc/&lt;pid&gt;/status</code> of the real helper), <code>orphan_sweep_kills_a_previous_runs_helper_but_never_a_reused_pid</code> (a real helper left by a leaked supervisor is killed by the next run; a live bystander process named by forged records survives), <code>supervisor_routes_start_an_isolated_helper_and_sweep</code> (the HTTP routes). Run: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-29_013402Z_runtime-supervisor_ed37304/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-29_013402Z_runtime-supervisor_ed37304</code></a> (cargo <code>nexus-runtime</code> 703 passed, 0 failed, 6 skipped).</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/serving-runtime.md"><code>docs/features/serving-runtime.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/rubiks-cube-runtime.html"><span>Previous</span>Rubik's Cube runtime: layer-slice lattice</a><a class="pager-next" href="../../reference/features/signpath-signing.html"><span>Next</span>SignPath signing of the Windows installer</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-row-sharded-parallel-matvec-sharding---implemented-tested-with-real-models">1. Row-sharded parallel matvec (sharding) - implemented, tested with real models</a></li><li class="toc-l3"><a href="#overview">Overview</a></li><li class="toc-l3"><a href="#how-it-works">How it works</a></li><li class="toc-l3"><a href="#how-it-is-secure">How it is secure</a></li><li class="toc-l3"><a href="#how-to-use-it">How to use it</a></li><li class="toc-l3"><a href="#dependencies">Dependencies</a></li><li class="toc-l3"><a href="#limitations">Limitations</a></li><li class="toc-l3"><a href="#troubleshooting">Troubleshooting</a></li><li class="toc-l3"><a href="#test-evidence">Test evidence</a></li><li class="toc-l2"><a href="#2-paged-kv-cache-paged_kv-layout-pagedattention---implemented-tested-with-real-models">2. Paged KV cache (paged_kv layout, PagedAttention) - implemented, tested with real models</a></li><li class="toc-l3"><a href="#overview-1">Overview</a></li><li class="toc-l3"><a href="#how-it-is-secure-1">How it is secure</a></li><li class="toc-l3"><a href="#limitations-1">Limitations</a></li><li class="toc-l3"><a href="#test-evidence-1">Test evidence</a></li><li class="toc-l2"><a href="#3-stepwise-generation-session-and-greedy-speculative-decoding---implemented-tested-with-real-models">3. Stepwise generation session and greedy speculative decoding - implemented, tested with real models</a></li><li class="toc-l3"><a href="#overview-2">Overview</a></li><li class="toc-l3"><a href="#how-it-works-1">How it works</a></li><li class="toc-l3"><a href="#how-to-use-it-1">How to use it</a></li><li class="toc-l3"><a href="#how-it-is-secure-2">How it is secure</a></li><li class="toc-l3"><a href="#limitations---read-this">Limitations - read this</a></li><li class="toc-l3"><a href="#test-evidence-2">Test evidence</a></li><li class="toc-l2"><a href="#4-continuous-batching-in-the-served-path-servingrs-batchbatchscheduler---implemented-tested-with-real-models">4. Continuous batching in the served path (serving.rs, batch::BatchScheduler) - implemented, tested with real models</a></li><li class="toc-l3"><a href="#overview-3">Overview</a></li><li class="toc-l3"><a href="#how-it-works-2">How it works</a></li><li class="toc-l3"><a href="#how-to-use-it-2">How to use it</a></li><li class="toc-l3"><a href="#how-it-is-secure-3">How it is secure</a></li><li class="toc-l3"><a href="#limitations---read-this-1">Limitations - read this</a></li><li class="toc-l3"><a href="#troubleshooting-1">Troubleshooting</a></li><li class="toc-l3"><a href="#test-evidence-3">Test evidence</a></li><li class="toc-l2"><a href="#5-process-supervisor-in-the-running-server-supervised_servicers-supervisorrs---implemented-tested-with-a-real-server">5. Process supervisor in the running server (supervised_service.rs, supervisor.rs) - implemented, tested with a real server</a></li><li class="toc-l3"><a href="#overview-4">Overview</a></li><li class="toc-l3"><a href="#how-to-use-it-3">How to use it</a></li><li class="toc-l3"><a href="#how-it-is-secure-4">How it is secure</a></li><li class="toc-l3"><a href="#limitations-2">Limitations</a></li><li class="toc-l3"><a href="#troubleshooting-2">Troubleshooting</a></li><li class="toc-l3"><a href="#test-evidence-4">Test evidence</a></li><li class="toc-l2"><a href="#6-batched-multi-sequence-weight-pass-nexusengineforward_batch---implemented-tested-with-real-models">6. Batched multi-sequence weight pass (NexusEngine::forward_batch) - implemented, tested with real models</a></li><li class="toc-l3"><a href="#overview-5">Overview</a></li><li class="toc-l3"><a href="#how-it-works-3">How it works</a></li><li class="toc-l3"><a href="#how-it-is-secure-5">How it is secure</a></li><li class="toc-l3"><a href="#how-to-use-it-4">How to use it</a></li><li class="toc-l3"><a href="#measured-gain-real-models-4-vcpu-cloud-container-q8_0-greedy">Measured gain (real models, 4 vCPU cloud container, Q8_0, greedy)</a></li><li class="toc-l3"><a href="#limitations-3">Limitations</a></li><li class="toc-l3"><a href="#test-evidence-5">Test evidence</a></li><li class="toc-l2"><a href="#7-supervisor-health-probe-backendping---implemented-tested-with-a-real-server">7. Supervisor health probe (backend.ping) - implemented, tested with a real server</a></li><li class="toc-l3"><a href="#overview-6">Overview</a></li><li class="toc-l3"><a href="#how-it-is-secure-6">How it is secure</a></li><li class="toc-l3"><a href="#limitations-4">Limitations</a></li><li class="toc-l3"><a href="#test-evidence-6">Test evidence</a></li><li class="toc-l2"><a href="#8-prefix-sharing-nexus_prefix_cache---implemented-tested-with-a-real-model">8. Prefix sharing (NEXUS_PREFIX_CACHE) - implemented, tested with a real model</a></li><li class="toc-l3"><a href="#overview-7">Overview</a></li><li class="toc-l3"><a href="#how-it-works-4">How it works</a></li><li class="toc-l3"><a href="#how-it-is-secure-7">How it is secure</a></li><li class="toc-l3"><a href="#limitations-5">Limitations</a></li><li class="toc-l3"><a href="#measured-real-smollm2-135m-q8_0-chat-with-a-450-token-system-prompt-4-vcpu">Measured (real SmolLM2-135M, Q8_0, chat with a ~450 token system prompt, 4 vCPU)</a></li><li class="toc-l3"><a href="#test-evidence-7">Test evidence</a></li><li class="toc-l2"><a href="#9-supervisor-isolation-profiles-and-the-orphan-sweep---implemented-tested-with-real-processes">9. Supervisor isolation profiles and the orphan sweep - implemented, tested with real processes</a></li><li class="toc-l3"><a href="#overview-8">Overview</a></li><li class="toc-l3"><a href="#how-it-works-5">How it works</a></li><li class="toc-l3"><a href="#how-it-is-secure-8">How it is secure</a></li><li class="toc-l3"><a href="#how-to-use-it-5">How to use it</a></li><li class="toc-l3"><a href="#limitations-and-known-risks">Limitations and known risks</a></li><li class="toc-l3"><a href="#troubleshooting-3">Troubleshooting</a></li><li class="toc-l3"><a href="#test-evidence-8">Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

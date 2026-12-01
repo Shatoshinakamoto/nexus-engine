@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>claude-rust window capability (capabilities/main.json) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="claude-rust window capability (capabilities/main.json)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<details class="side-group" open><summary>Files and formats <span class="count">21</span></summary><ul><li><a href="../../reference/files/index.html">Files and formats: overview</a></li><li><a href="../../reference/files/nxn-format.html">.nxn file format (v1)</a></li><li><a href="../../reference/files/nxu-format.html">.nxu file format (v1)</a></li><li><a href="../../reference/files/nxz-format.html">.nxz compressed update format (v1, magic NXZ1)</a></li><li><a href="../../reference/files/claude-rust-capabilities.html" aria-current="page">claude-rust window capability (capabilities/main.json)</a></li><li><a href="../../reference/files/credits-and-citations.html">Credits, notices and citations (CREDITS.md, NOTICE, thirdparty/…</a></li><li><a href="../../reference/files/gitattributes.html">Line-ending rules (.gitattributes)</a></li><li><a href="../../reference/files/claude-desktop-entitlements.html">macOS entitlements of NEXUS Desktop</a></li><li><a href="../../reference/files/claude-desktop-allowlists.html">NEXUS Desktop (redesign): allow-lists and deny-lists</a></li><li><a href="../../reference/files/claude-desktop-data-folder.html">NEXUS Desktop (redesign): the data folder</a></li><li><a href="../../reference/files/nexus-stun-servers.html">NEXUS STUN server list</a></li><li><a href="../../reference/files/registry-manifest.html">Public Registry Attestation Manifest (registry/REGISTRYMANIFEST…</a></li><li><a href="../../reference/files/unx-registries-and-corpora.html">registry/unx-.json</a></li><li><a href="../../reference/files/unx-taxonomy-and-format-registries.html">registry/unx-.json &amp; registry/schemas/.schema.json</a></li><li><a href="../../reference/files/gitleaks-ignore.html">Secret-scan ignore list (.gitleaksignore)</a></li><li><a href="../../reference/files/signpath-artifact-configuration.html">SignPath artifact configuration (claude-rust/signpath/artifact-…</a></li><li><a href="../../reference/files/sqlite-schema.html">Supporting File Specification</a></li><li><a href="../../reference/files/nexus-ir-manifest.html">Supporting File Specification: .nexus-ir Manifest Schema</a></li><li><a href="../../reference/files/tool-card-schema.html">Supporting File Specification: ToolCard Schema</a></li><li><a href="../../reference/files/unx-header-fixtures.html">tests/fixtures/unx-headers/ - real-file header fixtures</a></li><li><a href="../../reference/files/unx-license-flag-table.html">The licence flag table and the licence summary</a></li></ul></details>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/files/index.html">Files and formats</a><span class="sep">/</span><span>claude-rust window capability (capabilities/main.json)</span></p>
+<article class="content prose">
+<h1 id="claude-rust-window-capability-capabilitiesmainjson">claude-rust window capability (<code>capabilities/main.json</code>)</h1>
+<p><strong>What this is.</strong> The one Tauri 2 capability of <a href="../features/claude-desktop.html">claude-rust</a>: the list of
+commands the app window may call. It lives at
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/src-tauri/capabilities/main.json" rel="noopener noreferrer" class="src-link"><code>claude-rust/src-tauri/capabilities/main.json</code></a>.
+<code>tauri-build</code> reads it when the app is built (<code>src-tauri/build.rs</code>), checks every permission name, and compiles
+the result into the program; Tauri's runtime authority then checks every call from the page against it before
+any Rust code runs. The installed app never reads the file. It is active because
+<a href="../configuration/claude-rust-tauri-conf.html"><code>tauri.conf.json</code></a> lists it in <code>app.security.capabilities</code>; any
+other file put in <code>capabilities/</code> stays inactive until it is listed there too.</p>
+<p><strong>Format.</strong> JSON in Tauri's capability schema (<code>$schema</code> points at the schema tauri-build writes to
+<code>src-tauri/gen/schemas/</code>, which is generated on every build and not committed).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Value</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>identifier</code></td>
+<td><code>main</code></td>
+<td>The name <code>app.security.capabilities</code> refers to.</td>
+</tr>
+<tr>
+<td><code>description</code></td>
+<td>one sentence</td>
+<td>For reviewers; no effect.</td>
+</tr>
+<tr>
+<td><code>windows</code></td>
+<td><code>[&quot;main&quot;]</code></td>
+<td>Applies only to the window labelled <code>main</code> (the app creates no other window).</td>
+</tr>
+<tr>
+<td><code>local</code></td>
+<td><code>true</code></td>
+<td>Applies only to the app's own pages: <code>tauri://localhost</code> (Linux, macOS), <code>http://tauri.localhost</code> (Windows), and the Vite dev server in development builds. A remote page shown in the window would get no permission at all.</td>
+</tr>
+<tr>
+<td><code>permissions</code></td>
+<td>three entries, below</td>
+<td>Everything not listed is denied.</td>
+</tr>
+<tr>
+<td><code>remote</code>, <code>webviews</code>, <code>platforms</code></td>
+<td>not set</td>
+<td>No remote origin may call the app; no per-web-view or per-platform exceptions.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="entries">Entries</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Permission</th>
+<th>Added</th>
+<th>Requested by</th>
+<th>Why it is there</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>allow-bridge-call</code></td>
+<td>2026-11-23</td>
+<td>NEXUS Desktop redesign plan, section 9.4 (the bridge), and claude-ui <code>src/bridge/transport.ts</code></td>
+<td>Lets the page call the app's one command, <code>bridge_call(method, payload)</code>. tauri-build generates this permission because <code>build.rs</code> declares the command (<code>AppManifest::commands(&amp;[&quot;bridge_call&quot;])</code>); without that declaration Tauri would let every window call every app command.</td>
+</tr>
+<tr>
+<td><code>core:event:allow-listen</code></td>
+<td>2026-11-23</td>
+<td>the same transport (<code>listen(&quot;nexus://event&quot;)</code>)</td>
+<td>Lets the page receive the app's <code>nexus://event</code> events: service status, chat streams, model pulls and approvals.</td>
+</tr>
+<tr>
+<td><code>core:event:allow-unlisten</code></td>
+<td>2026-11-23</td>
+<td>the same transport</td>
+<td>Lets a view stop listening when it closes, so listeners do not pile up.</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>bridge_call</code> then checks every call again in Rust: the caller must be the <code>main</code> window showing the app's own
+origin (<code>claude_rust_core::bridge::sender_allowed</code>, CWE-346), the method name must be on the bridge's
+allow-list, and each method validates its payload and size (deny by default; CWE-749, CWE-20). The methods are
+listed in <a href="claude-desktop-allowlists.html#7-bridge-methods">the allow-lists page</a>.</p>
+<h2 id="what-is-not-granted">What is not granted</h2>
+<p>Everything else, including:</p>
+<ul>
+<li><code>core:default</code> and every other <code>core:*</code> set: no window, web view, app, path, menu, tray, image or resource
+commands from the page, so it cannot retitle, move, open or close windows or resolve folder paths.</li>
+<li><code>core:event:allow-emit</code> and <code>allow-emit-to</code>: the page cannot send events, so it cannot fake an app event to
+itself or to another listener.</li>
+<li>Every plugin permission: no file system, shell, opener, HTTP, dialog, clipboard, notification, process,
+updater or global-shortcut command. The global shortcut (Quick Ask) is registered from Rust only, and native
+dialogs are shown by Rust only. The updater plugin (registered only in a build with an update feed, 2026-11-24)
+is reached from Rust only, through the <code>updates.check</code> and <code>updates.install</code> bridge methods; the unit test
+<code>updates::tests::the_window_has_no_updater_permission</code> fails if an updater permission is added here.</li>
+</ul>
+<p>The end-to-end test calls such commands from the page (<code>plugin:event|emit</code>, <code>plugin:event|emit_to</code>,
+<code>plugin:window|set_title</code>, <code>plugin:webview|create_webview_window</code>, <code>plugin:app|version</code>,
+<code>plugin:path|resolve_directory</code>, <code>plugin:resources|close</code>, <code>plugin:global-shortcut|register</code>,
+<code>plugin:menu|new</code>) and fails if any is allowed or if a window or web view appears.</p>
+<h2 id="how-to-change-it">How to change it</h2>
+<ol>
+<li>Prefer a new bridge method, checked in Rust (<code>core/src/bridge.rs</code>), over a new Tauri or plugin permission:
+the bridge validates payloads, rate-limits and audits; a plugin permission hands the page the plugin's whole
+command.</li>
+<li>If a permission is really needed, add the narrowest one (an <code>allow-&lt;command&gt;</code> permission, never a plugin's
+<code>default</code> set), with a row in the table above: the date, who asked for it and why.</li>
+<li>Update the unit test <code>the_window_may_call_one_command_and_listen_for_events</code> in <code>src-tauri/src/main.rs</code>
+(it fails on any change, on purpose), the end-to-end test's list of refused commands, this page, the
+<a href="../project/changelog.html">changelog</a> and the <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/SECURITY-LOG.md" rel="noopener noreferrer" class="src-link">security log</a>.</li>
+<li>Run <code>cargo test -p claude-rust</code>, <code>cargo build -p claude-rust</code> (tauri-build rejects unknown permission names)
+and the end-to-end test.</li>
+<li>The project owner approves in a reviewed pull request.</li>
+</ol>
+<h2 id="risks-of-getting-it-wrong">Risks of getting it wrong</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Change</th>
+<th>Risk</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Adding <code>remote</code> URLs</td>
+<td>Any page from those origins shown in the window could call the bridge: settings, keys, services. Never add one.</td>
+</tr>
+<tr>
+<td><code>local: false</code> or dropping <code>windows</code></td>
+<td>The permissions would apply to pages and windows they were not meant for.</td>
+</tr>
+<tr>
+<td>Adding <code>core:default</code></td>
+<td>Window, web view and path commands for the page: it could open web views or learn folder paths.</td>
+</tr>
+<tr>
+<td>A plugin's <code>default</code> set (for example <code>fs:default</code>, <code>shell:default</code>)</td>
+<td>Injected script could read or write files or start programs (CWE-250, CWE-78).</td>
+</tr>
+<tr>
+<td><code>core:event:allow-emit</code></td>
+<td>The page could fake app events (a forged approval prompt or status).</td>
+</tr>
+<tr>
+<td>A second capability file listed in <code>app.security.capabilities</code></td>
+<td>Its permissions add up with this one's.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="verify">Verify</h2>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># From claude-rust/. Unit tests that pin the capability and the configuration:</span>
+cargo <span class="hljs-built_in">test</span> -p claude-rust
+<span class="hljs-comment"># End-to-end (Linux, ordinary account): includes &quot;commands outside the app&#x27;s capability are refused&quot;.</span>
+xvfb-run -a -s <span class="hljs-string">&quot;-screen 0 1440x900x24&quot;</span> dbus-run-session -- node tests/e2e/tauri-smoke.mjs --app target/debug/claude-rust</code></pre></div>
+<p>The archived runs are listed on the <a href="../features/claude-desktop.html#8-test-evidence">feature page</a>. At 6845144 the unit test passes on Linux and on Windows
+(<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_192911Z_claude-rust_6845144/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_192911Z_claude-rust_6845144</code></a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_193003Z_claude-rust_6845144-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_193003Z_claude-rust_6845144-2</code></a>), and the end-to-end check of refused commands passes for the
+debug and the release build on Linux (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_192923Z_claude-rust_6845144/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_192923Z_claude-rust_6845144</code></a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_193243Z_claude-rust_6845144/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_193243Z_claude-rust_6845144</code></a>).</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/files/claude-rust-capabilities.md"><code>docs/files/claude-rust-capabilities.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/files/nxz-format.html"><span>Previous</span>.nxz compressed update format (v1, magic NXZ1)</a><a class="pager-next" href="../../reference/files/credits-and-citations.html"><span>Next</span>Credits, notices and citations (CREDITS.md, NOTICE, thirdparty/…</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#entries">Entries</a></li><li class="toc-l2"><a href="#what-is-not-granted">What is not granted</a></li><li class="toc-l2"><a href="#how-to-change-it">How to change it</a></li><li class="toc-l2"><a href="#risks-of-getting-it-wrong">Risks of getting it wrong</a></li><li class="toc-l2"><a href="#verify">Verify</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

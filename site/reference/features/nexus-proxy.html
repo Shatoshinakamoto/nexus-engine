@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feature Specification: Ollama HTTP/SSE Reverse Proxy &amp; Verifier (crates/nexus-proxy) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Feature Specification: Ollama HTTP/SSE Reverse Proxy &amp; Verifier (crates/nexus-proxy)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">48</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/nexus-proxy.html" aria-current="page">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Feature Specification: Ollama HTTP/SSE Reverse Proxy &amp; Verifier (crates/nexus-proxy)</span></p>
+<article class="content prose">
+<h1 id="feature-specification-ollama-httpsse-reverse-proxy--verifier-cratesnexus-proxy">Feature Specification: Ollama HTTP/SSE Reverse Proxy &amp; Verifier (<code>crates/nexus-proxy</code>)</h1>
+<ul>
+<li><strong>Document Path</strong>: <code>docs/features/nexus-proxy.md</code></li>
+<li><strong>Feature ID</strong>: <code>F-04</code>, <code>F-13</code>, <code>F-14</code>, <code>F-15</code>; planned extension <code>F-24</code> (live Ollama parity, vision and telemetry)</li>
+<li><strong>Governing Standard</strong>: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/CLAUDE.md" rel="noopener noreferrer" class="src-link"><code>CLAUDE.md</code></a> §5 (Feature Specification)</li>
+</ul>
+<hr>
+<h2 id="1-overview">1. Overview</h2>
+<p><code>crates/nexus-proxy</code> is a Rust HTTP server listening by default on <code>127.0.0.1:11435</code>. In live mode both <code>/api/chat</code> and <code>/v1/chat/completions</code> forward packed prompts (including multimodal Vision Airlock deduplication) to the configured upstream (<code>ollama_url</code>, failing closed with HTTP 502 on upstream failure/malformed responses). Explicit mock mode returns labeled synthetic responses instead. <code>/api/embed</code> forwards live requests and returns HTTP 502 for upstream failures or malformed embeddings; deterministic feature-hash vectors are returned only in explicitly labeled mock mode. <code>/api/tags</code> similarly fails on upstream errors instead of inventing a live model catalog. See the <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261120-deep-source-followup.md" rel="noopener noreferrer" class="src-link">deep source audit</a> before deploying or interpreting results. The separate native runtime has its own distinct endpoints.</p>
+<p>It serves as the active execution gateway for Track 1, embedding:</p>
+<ol>
+<li><strong>Deterministic Mock Ollama Mode (<code>--mock-ollama</code>)</strong> for headless CI/CD and VM testing.</li>
+<li><strong>Lazy Schema Expansion</strong>: Mounts full MCP JSON schemas only when <code>NEED_CAPABILITY: &lt;tag&gt;</code> is detected.</li>
+<li><strong>Tool Call Cache</strong>: Caches eligible readonly domain and live Gateway calls (excluding virtual tools, explicit mock outputs, simulated failures, and <code>ttl &lt;= 0</code>) by session ID, tool, canonical arguments, and caller-provided version. Bounded to 1,024 entries and at most 60 seconds; session IDs and versions are caller-controlled, not authenticated isolation or authoritative freshness.</li>
+<li><strong>Failure Memory</strong>: Blocks repeated broken calls with identical arguments and records <code>Error</code> nodes in SQLite; inspectable and resettable via <code>/nexus/failures</code> and <code>/nexus/failures/clear</code>.</li>
+<li><strong>Verifier</strong>: The Rust verifier checks JSON Schema constraints (including local <code>#/...</code> <code>$ref</code>, <code>allOf</code>/<code>anyOf</code>/<code>oneOf</code>/<code>not</code>, <code>pattern</code>, <code>uniqueItems</code>), trusted operator side-effect policy, and session-scoped <code>task.update</code> provenance before dispatch. Live Gateway calls additionally undergo bounded RE2/input-schema validation in the Gateway; local/virtual tools do not. Neither is client authentication or tenant authorization; see the <a href="../project/mcp-gateway.html#gateway-input-schema-validation">Gateway validation profile</a>.</li>
+</ol>
+<hr>
+<h2 id="2-how-it-works">2. How It Works</h2>
+<h3 id="execution-pipeline">Execution Pipeline</h3>
+<ol>
+<li><strong>Context Packing</strong>: Intercepts chat completions, compiles Task Graph, recalls episodic memories, routes top-k ToolCards, and packs deterministic prompts.</li>
+<li><strong>Side-Effect Safety</strong>: Verifies calls against trusted server-side risk/grants and JSON Schema constraints; request approval fields are not trusted as operator grants.</li>
+<li><strong>Caching &amp; Airlock</strong>: Caches eligible readonly domain and Gateway responses up to 60 seconds (rechecking cached artifact availability and TTL). Airlock archives oversized tool and <code>role=&quot;tool&quot;</code> chat outputs above its threshold. If archival fails, tool execution returns a sanitized failure instead of raw output; the tool has already run, so an effect may have occurred and must be reconciled before retry.</li>
+</ol>
+<h3 id="http-endpoints">HTTP Endpoints</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Endpoint</th>
+<th>Method</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/health</code></td>
+<td><code>GET</code></td>
+<td>Service liveness health check (<code>{&quot;status&quot;:&quot;ok&quot;,&quot;service&quot;:&quot;nexus-proxy&quot;,&quot;version&quot;:&quot;&lt;crate version&gt;&quot;,&quot;api_version&quot;:1,&quot;build&quot;:&quot;&lt;NEXUS_BUILD_COMMIT or unknown&gt;&quot;}</code>; SIGTERM or Ctrl-C stops it gracefully (in-flight requests finish, exit 0))</td>
+</tr>
+<tr>
+<td><code>/api/chat</code></td>
+<td><code>POST</code></td>
+<td>Primary Ollama chat streaming/non-streaming endpoint with Context Packer, Vision Airlock dedup (1-hour default TTL, deferred on live streams until stream completion), and <code>x-nexus-*</code> telemetry headers</td>
+</tr>
+<tr>
+<td><code>/api/generate</code></td>
+<td><code>POST</code></td>
+<td>Ollama single-prompt compatibility endpoint wrapped with full NEXUS Context Packer sections and <code>x-nexus-*</code> telemetry headers</td>
+</tr>
+<tr>
+<td><code>/v1/chat/completions</code></td>
+<td><code>POST</code></td>
+<td>Live OpenAI-compatible forwarding (<code>{ollama_url}/v1/chat/completions</code>, fail-closed HTTP 502 on upstream failure) and labeled mock mode, with multimodal Vision Airlock dedup &amp; <code>x-nexus-*</code> headers</td>
+</tr>
+<tr>
+<td><code>/v1/models</code></td>
+<td><code>GET</code></td>
+<td>OpenAI model catalog compatibility (live <code>/v1/models</code> or <code>/api/tags</code> bridge, or labeled mock fixtures)</td>
+</tr>
+<tr>
+<td><code>/api/embed</code></td>
+<td><code>POST</code></td>
+<td>Live embedding proxy; labeled deterministic vectors in mock mode only</td>
+</tr>
+<tr>
+<td><code>/api/tags</code></td>
+<td><code>GET</code></td>
+<td>Live upstream model catalogue; labeled fixture in mock mode only</td>
+</tr>
+<tr>
+<td><code>/api/show</code></td>
+<td><code>POST</code></td>
+<td>Ollama model metadata inspection proxy (live forwarding or labeled mock fixture)</td>
+</tr>
+<tr>
+<td><code>/api/ps</code></td>
+<td><code>GET</code></td>
+<td>Ollama active loaded-model process listing proxy (live forwarding or labeled mock fixture)</td>
+</tr>
+<tr>
+<td><code>/nexus/airlock/ingest</code></td>
+<td><code>POST</code></td>
+<td>Ingests raw tool outputs into Data Airlock</td>
+</tr>
+<tr>
+<td><code>/nexus/airlock/query</code></td>
+<td><code>POST</code></td>
+<td>Executes bounded structural extraction (<code>lines:</code>, <code>jsonpath:</code>, <code>section:</code>, <code>regex:</code>) against archived Airlock artifacts</td>
+</tr>
+<tr>
+<td><code>/nexus/artifacts</code></td>
+<td><code>GET</code></td>
+<td>Lists lightweight Airlock artifact metadata rows without loading heavy BLOBs</td>
+</tr>
+<tr>
+<td><code>/nexus/tools</code></td>
+<td><code>GET</code></td>
+<td>Lists all registered <code>ToolCard</code> entries from SQLite</td>
+</tr>
+<tr>
+<td><code>/nexus/tools/route</code></td>
+<td><code>GET</code></td>
+<td>Runs hybrid BM25 + semantic <code>ToolCard</code> routing (<code>?q=...&amp;top_k=...</code>)</td>
+</tr>
+<tr>
+<td><code>/nexus/tools/execute</code></td>
+<td><code>POST</code></td>
+<td>Verifier-gated tool execution pipeline; local archival failures return <code>success: false</code>, Gateway archival failures return HTTP 500</td>
+</tr>
+<tr>
+<td><code>/nexus/workflows/execute</code></td>
+<td><code>POST</code></td>
+<td>Declarative multi-step workflow execution</td>
+</tr>
+<tr>
+<td><code>/nexus/memories</code></td>
+<td><code>GET</code> / <code>POST</code></td>
+<td>Lists session/global episodic memories (<code>GET</code>) or inserts/updates an episodic memory record (<code>POST</code>)</td>
+</tr>
+<tr>
+<td><code>/nexus/memories/delete</code></td>
+<td><code>POST</code></td>
+<td>Deletes an episodic memory record by <code>id</code> (and optional <code>session_id</code> scope)</td>
+</tr>
+<tr>
+<td><code>/nexus/failures</code></td>
+<td><code>GET</code></td>
+<td>Lists active Failure Memory loop blocks (optionally filtered by <code>session_id</code>)</td>
+</tr>
+<tr>
+<td><code>/nexus/failures/clear</code></td>
+<td><code>POST</code></td>
+<td>Clears Failure Memory loop blocks (all or scoped by <code>session_id</code>)</td>
+</tr>
+<tr>
+<td><code>/nexus/state/summary</code></td>
+<td><code>GET</code></td>
+<td>SQLite table counts summary</td>
+</tr>
+<tr>
+<td><code>/nexus/state/details</code></td>
+<td><code>GET</code></td>
+<td>SQLite table counts, page/WAL statistics, active sessions, and recent artifacts</td>
+</tr>
+<tr>
+<td><code>/nexus/shutdown</code></td>
+<td><code>POST</code></td>
+<td>Graceful stop for a supervisor: in-flight requests finish, then the process exits (202). Management token and local Origin required; loopback bind</td>
+</tr>
+<tr>
+<td><code>/nexus/state/prune</code></td>
+<td><code>POST</code></td>
+<td>Atomically prunes expired Airlock artifacts (bounded <code>now_ms &lt;= now + 60s</code>, clearing dependent foreign keys safely) and runs a passive WAL checkpoint</td>
+</tr>
+<tr>
+<td><code>/nexus/graph</code></td>
+<td><code>GET</code></td>
+<td>Returns the Task State Graph nodes and edges for a session (<code>?session_id=...</code>)</td>
+</tr>
+<tr>
+<td><code>/nexus/packer/preview</code></td>
+<td><code>POST</code></td>
+<td>Read-only Context Packer X-Ray dry-run returning all 6 prompt sections, SHA-256 <code>prefix_hash</code>, and token savings</td>
+</tr>
+<tr>
+<td><code>/nexus/config</code></td>
+<td><code>GET</code> / <code>POST</code></td>
+<td>Inspects startup settings and inspects/updates live-mutable Track 1 middleware tuning parameters (<code>token_budget</code>, <code>airlock_threshold</code>, <code>top_k_tools</code>, <code>working_memory_max_words</code>, <code>episodic_recall_budget_tokens</code>, <code>system_instructions_override</code>, caching, loop guard, verification, active mode &amp; Low–Ultra tier). Since 2026-11-24 a <code>POST</code> is all or nothing (one invalid field and nothing changes, HTTP 400) and the result is stored in the state database's <code>settings</code> table under <code>proxy.tuning</code>, so it survives a restart; the reply has <code>&quot;persisted&quot;: true</code>. At start the stored copy is checked against the same ranges; a copy that fails is ignored with a log line and the startup values are used</td>
+</tr>
+<tr>
+<td><code>/nexus/config/reset</code></td>
+<td><code>POST</code></td>
+<td>Resets live-mutable Track 1 middleware tuning parameters back to startup/default values and removes the stored copy</td>
+</tr>
+<tr>
+<td><code>/nexus/offline</code></td>
+<td><code>GET</code> / <code>POST</code></td>
+<td>The proxy's offline switch (<code>UNX-SEC-13</code>, same field names as the runtime's <code>OfflinePolicyState</code>): <code>GET</code> reports <code>{offline_mode, allow_lan_p2p, blocked_outbound_attempts}</code>; <code>POST</code> takes exactly <code>{offline_mode, allow_lan_p2p}</code>. With <code>offline_mode</code> on, every outbound connection the proxy can make - the upstream Ollama dialect routes, the OpenAI bridge, <code>/api/embed</code>, <code>/api/pull</code>, the MCP Gateway calls - is refused before the request is built unless the target is loopback (<code>localhost</code>, <code>127.0.0.0/8</code>, <code>::1</code>; lookalike domains are never loopback), each refusal answers HTTP 503 with a host-only message and increments the counter, and MCP gateway discovery is skipped at startup</td>
+</tr>
+<tr>
+<td><code>/nexus/events</code></td>
+<td><code>GET</code></td>
+<td>Live events as Server-Sent Events (<code>text/event-stream</code>, keep-alive every 15 s). Event names: <code>tool.executed</code> (<code>session_id</code>, <code>tool</code>, <code>cache_hit</code>, <code>artifact_id</code>), <code>airlock.captured</code> (<code>session_id</code>, <code>source</code> = <code>tool</code>/<code>chat</code>/<code>ingest</code>, <code>artifact_id</code>), <code>failure.recorded</code> (<code>session_id</code>, <code>tool</code>), <code>tokens.recorded</code> (<code>session_id</code>, <code>model</code>, <code>original_tokens</code>, <code>packed_tokens</code>, <code>tokens_saved</code>), <code>offline.policy_changed</code> (<code>offline_mode</code>, <code>allow_lan_p2p</code>), <code>offline.blocked</code> (<code>reason</code>, <code>blocked_outbound_attempts</code>), and <code>lagged</code> (<code>skipped</code>) when a slow viewer missed events. Each frame's data is <code>{seq, at_ms, kind, data}</code>. <code>?session_id=</code> sends only that session's events. At most 8 viewers at once (the 9th gets HTTP 503); streams end when the proxy shuts down</td>
+</tr>
+<tr>
+<td><code>/nexus/sessions/fs-root</code></td>
+<td><code>GET</code> / <code>POST</code></td>
+<td>Per-session folder of the built-in file tools (backend idea 58): <code>POST {&quot;session_id&quot;,&quot;root&quot;}</code> sets it (no restart), <code>root: null</code> removes it, <code>GET ?session_id=</code> shows it and whether the feature is on. Off unless the operator sets <code>NEXUS_FS_ALLOWED_PARENTS</code> (OS path list); the folder must be an existing directory inside one of those parents after links are resolved. The session's folder wins over <code>NEXUS_FS_ROOT</code>. At most 256 sessions; in memory only. <code>filesystem:read_file</code> now also refuses files over 1 MiB</td>
+</tr>
+<tr>
+<td><code>/nexus/p2p/profile</code>, <code>/api/version</code>, <code>/api/pull</code></td>
+<td><code>GET</code>, <code>GET</code>, <code>POST</code></td>
+<td>P2P-AI profile handshake, Ollama version and model pull; see <a href="p2p-ai-profile.html"><code>p2p-ai-profile.md</code></a>. With the profile off, <code>/nexus/p2p/profile</code> and <code>/api/pull</code> answer 404</td>
+</tr>
+<tr>
+<td><code>/nexus/metrics/tokens</code></td>
+<td><code>GET</code></td>
+<td>Token totals since the proxy started: <code>totals</code> and <code>by_model</code> (each <code>{turns, original_tokens, packed_tokens, tokens_saved, last_at_ms}</code>), <code>sessions_tracked</code>, and with <code>?session_id=</code> that session's totals (<code>null</code> when unknown). Packer previews are not counted. Session ids are never listed</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h3 id="mid-prompt-injection-mpi-11-2026-12-01">Mid-prompt injection (MPI-11, 2026-12-01)</h3>
+<p>A streamed <code>/api/chat</code> with <code>&quot;nexus_inject&quot;: true</code> stays open for added user turns:
+<code>POST /api/nexus/sessions/{id}/inject</code> (alias <code>/v1/nexus/sessions/{id}/inject</code>, body <code>{&quot;content&quot;, &quot;as&quot;}</code>). Models the
+NEXUS runtime serves get <code>native</code> injection (relayed to the runtime, whose id the proxy keeps private); every other
+upstream gets <code>restart</code> (the proxy drops the upstream stream, appends the partial answer and the user turn, and
+re-prompts into the same client response), labelled in <code>x-nexus-inject-mode</code>, the first line, <code>nexus_injected</code>
+lines and the final line. Mock mode refuses the flag. Details and security controls:
+<a href="mid-prompt-injection.html"><code>mid-prompt-injection.md</code></a>.</p>
+<h2 id="3-how-it-is-secure">3. How It Is Secure</h2>
+<ul>
+<li><strong>Loopback Binding &amp; Local CORS</strong>: Default binding is restricted strictly to <code>127.0.0.1:11435</code> (<code>CWE-668</code>), and <code>localhost_cors_middleware</code> allows only local UI origins while exposing <code>x-nexus-*</code> telemetry headers.</li>
+<li><strong>Side-Effect Gating</strong>: Trusted operator policy controls write/destructive tool grants. Side-effecting calls carrying an idempotency key are rejected before execution in both local and Gateway paths: no durable idempotency is implemented. Calls without a key can still execute and retries can repeat side effects. Readonly keys do not provide idempotency. Unsafe active-subgoal deduplication has been removed.</li>
+<li><strong>Provenance Verification</strong>: Some fact-update paths check provenance; this is not an ownership or authenticity guarantee.</li>
+<li><strong>Events and token totals carry no content</strong> (<code>CWE-200</code>, <code>CWE-532</code>): ids, names and counts only, never prompt text, tool arguments, tool output or error text; names lose control characters and are cut to 128 characters (<code>CWE-117</code>). The hub keeps 256 events per viewer and 8 viewers at most (<code>CWE-400</code>, <code>CWE-770</code>); the ledger tracks 1,024 sessions and 256 models and drops the one updated longest ago. Like every other route, they are readable by any local process that can reach the port.</li>
+<li><strong>Stored tuning is re-checked</strong> (<code>CWE-20</code>, NIST SI-10): the copy in the database is validated with the same ranges as a request, so a hand-edited database cannot bring in an out-of-range value; a bad copy is ignored (the log line leaves the content out, since it may hold system instructions) and the guards keep their safe startup values.</li>
+<li><strong>Owner approvals through the MCP gateway</strong> (backend idea 11): when the gateway holds a call for approval (HTTP 202), <code>/nexus/tools/execute</code> answers <code>success: false</code>, <code>error: &quot;approval_required&quot;</code> and a summary with the approval id, without a failure-memory entry; the caller sends the same call again with <code>&quot;approval_id&quot;</code> (32 lowercase hex characters, checked before anything is sent; such a call is never served from or written to the cache). A gateway refusal (403) is HTTP 403. An <code>approval.requested</code> event goes to <code>/nexus/events</code>.</li>
+<li><strong>Bind rule (changed 2026-11-24)</strong>: a non-loopback <code>--host</code> is refused unless the P2P-AI profile with its token is on (<code>CWE-668</code>, NIST SC-7).</li>
+<li><strong>Security status</strong>: The presence of policy and schema checks does not establish NIST or OWASP compliance. See the <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261120-tool-path-evidence-addendum.md" rel="noopener noreferrer" class="src-link">tool-path audit</a> for cache, persistence and error-handling limitations.</li>
+</ul>
+<hr>
+<h2 id="4-how-to-use-it">4. How to Use It</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Start nexus-proxy in mock mode for development/CI testing</span>
+nexus-proxy --host 127.0.0.1 --port 11435 --mock-ollama --db-path ./nexus_state.db
+
+<span class="hljs-comment"># Start proxy forwarding to live upstream Ollama</span>
+nexus-proxy --host 127.0.0.1 --port 11435 --ollama-url http://127.0.0.1:11434 --db-path ./nexus_state.db</code></pre></div>
+<hr>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<ul>
+<li><code>axum</code>: Async Web and HTTP framework.</li>
+<li><code>tokio</code>: Asynchronous runtime.</li>
+<li><code>nexus-store</code>, <code>nexus-airlock</code>, <code>nexus-packer</code>: Core Track 1 crates.</li>
+</ul>
+<hr>
+<h2 id="6-limitations--known-risks">6. Limitations &amp; Known Risks</h2>
+<ul>
+<li>Explicit mock <code>/api/chat</code>, <code>/api/generate</code>, and <code>/v1/chat/completions</code> JSON and streaming events carry <code>nexus_execution_mode: &quot;mock&quot;</code> and an <code>x-nexus-execution-mode: mock</code> header (live mode emits <code>x-nexus-execution-mode: live</code>). Older proxy versions and unrelated mock services may not label their outputs.</li>
+<li>Live <code>/v1/chat/completions</code> forwarding requires the configured <code>ollama_url</code> upstream to expose an OpenAI-compatible <code>/v1/chat/completions</code> route (supported by Ollama and <code>nexus-runtime</code>); unreachable upstreams, non-2xx upstream statuses, or malformed non-JSON / <code>choices</code>-less responses fail closed with HTTP <code>502 Bad Gateway</code>.</li>
+<li>Multimodal Vision Airlock deduplication computes SHA-256 over image payloads per session (<code>256</code> sessions x <code>64</code> hashes bounded FIFO) and replaces duplicate inline images in follow-up turns with compact token-saving markers; header metrics (<code>x-nexus-original-tokens</code>, <code>x-nexus-packed-tokens</code>, <code>x-nexus-tokens-saved</code>) use deterministic whitespace/char estimation rather than model-specific BPE counts.</li>
+<li>Live <code>/api/tags</code>, <code>/api/ps</code>, <code>/api/show</code>, and <code>/v1/models</code> return HTTP 502 for upstream errors or invalid JSON/shapes. Mock catalogues carry <code>nexus_execution_mode: &quot;mock&quot;</code>. Catalog shape checks do not verify whether upstream model metadata is accurate.</li>
+<li>Mock embedding vectors are 64-dimensional feature hashes, not model embeddings. Mock responses include <code>nexus_execution_mode: &quot;mock&quot;</code> and <code>nexus_embedding_kind: &quot;deterministic-feature-hash-64&quot;</code>; never mix them with live indexes. Live upstream errors, invalid JSON and invalid embedding shapes return HTTP 502; shape validation does not prove model identity or vector quality. An empty input array returns 400.</li>
+<li>Events and token totals live in memory and start empty with each proxy start; events sent while no viewer is connected are not kept. The <code>airlock.captured</code> events of <code>/nexus/airlock/ingest</code> have an empty <code>session_id</code>, because that route has no session.</li>
+<li>Loopback is not authentication. Session IDs are not tenant isolation; use separate trusted stores until authenticated workspace scoping exists.</li>
+<li>Prompt packing and <code>memory.recall</code> no longer fall back to other sessions when the selected session has no matching memory. This changes prior implicit cross-session behavior; use the same session for continuity. Authorized shared-memory policy is not yet implemented.</li>
+<li>Virtual recall and artifact queries bypass the cache, but artifact IDs do not enforce ownership. Local readonly outputs can be stale for up to 60 seconds (or a shorter TTL); omitted session IDs share <code>default-session</code>, and any caller can impersonate a session. Gateway side effects have no built-in idempotency. An archival failure after dispatch does not roll back an effect, create a durable unknown-outcome record, or prevent the client from retrying.</li>
+<li>The built-in mock calculator is not a reliable general calculator; malformed or unsupported expressions can produce successful incorrect results. The Rust proxy checks only a subset of JSON Schema; the live Gateway independently enforces its documented limited profile. Task-node upserts now reject session/type collisions, but session IDs are caller-controlled and are not authentication or tenant authorization; provenance and authenticated cache scoping remain incomplete. See the <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261120-comprehensive-remediation-plan.md" rel="noopener noreferrer" class="src-link">remediation plan</a>.</li>
+</ul>
+<hr>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<ul>
+<li><strong>Error: <code>Address already in use (os error 98)</code></strong>:
+<ul>
+<li>Another process is bound to port 11435. Use <code>--port &lt;free_port&gt;</code> to specify an alternative port.</li>
+</ul>
+</li>
+<li><strong>Error: <code>Upstream Ollama unreachable</code></strong>:
+<ul>
+<li>Verify that upstream Ollama is running on the target URL or run with <code>--mock-ollama</code>.</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h2 id="8-test-evidence">8. Test Evidence</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Runs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Version on <code>/health</code>, graceful shutdown on SIGTERM (proxy and runtime)</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_085734Z_proxy_1164bd8/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_085734Z_proxy_1164bd8</code></a></td>
+</tr>
+<tr>
+<td>Event stream, token totals, stored tuning across restarts, half-invalid update refused, tampered stored copy ignored, shutdown with an open viewer (60 tests in nexus-proxy and nexus-store)</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_090835Z_proxy_6711dc3/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_090835Z_proxy_6711dc3</code></a></td>
+</tr>
+<tr>
+<td>Scans of that work (hidden characters, OSV, gitleaks, ignore list, archive); the first two gitleaks runs failed on a made-up gateway test token, kept with notes</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_090853Z_security-scan_6711dc3/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_090853Z_security-scan_6711dc3</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_091031Z_security-scan_b921479/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_091031Z_security-scan_b921479</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_091155Z_security-scan_dfa975f/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_091155Z_security-scan_dfa975f</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_091204Z_security-scan_dfa975f/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_091204Z_security-scan_dfa975f</code></a></td>
+</tr>
+<tr>
+<td>Approval pass-through, per-session folders, P2P-AI profile (PR 6 step 3)</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_093008Z_proxy_822a5ce/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_093008Z_proxy_822a5ce</code></a></td>
+</tr>
+</tbody>
+</table></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/nexus-proxy.md"><code>docs/features/nexus-proxy.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/nexus-detect.html"><span>Previous</span>nexus-detect</a><a class="pager-next" href="../../reference/features/omnimodal-generative-cortex.html"><span>Next</span>Omnimodal generative cortex</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How It Works</a></li><li class="toc-l3"><a href="#execution-pipeline">Execution Pipeline</a></li><li class="toc-l3"><a href="#http-endpoints">HTTP Endpoints</a></li><li class="toc-l3"><a href="#mid-prompt-injection-mpi-11-2026-12-01">Mid-prompt injection (MPI-11, 2026-12-01)</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How It Is Secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to Use It</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations--known-risks">6. Limitations &amp; Known Risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test Evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

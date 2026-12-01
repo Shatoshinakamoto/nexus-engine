@@ -1,0 +1,955 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04. Automatic detection and tagging · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="04. Automatic detection and tagging">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script src="../../../assets/theme.js"></script>
+</head>
+<body data-root="../../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../../learn/index.html">Learn</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Examples</a><a href="../../../lab/index.html">Visual Lab</a><a href="../../../api/index.html">API</a><a href="../../../reference/index.html" aria-current="true">Reference</a><a href="../../../roadmap/index.html">Roadmap</a><a href="../../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../../reference/specs/index.html">Specifications (8)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">14</span></summary><ul><li><a href="../../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">12</span></summary><ul><li><a href="../../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html" aria-current="page">04. Automatic detection and tagging</a></li><li><a href="../../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>04. Automatic detection and tagging</span></p>
+<article class="content prose">
+<h1 id="04-automatic-detection-and-tagging">04. Automatic detection and tagging</h1>
+<p><strong>Status:</strong> plan (docs only), 2026-11-23. Nothing here is implemented.</p>
+<p>Back to the <a href="readme.html">plan overview</a>. Evidence labels <strong>[R]</strong>, <strong>[L]</strong>, <strong>[K]</strong>, <strong>[P]</strong> are explained there.</p>
+<p>This page describes how a model file gets its tags without anyone typing them and without the file being run. The vocabulary is on page 03. The security rules it must obey are on page 08.</p>
+<p>Everything on this page is <strong>[P]</strong> unless marked. The signature tables in section 5 are <strong>[K]</strong>: they describe conventions of other projects from memory and must be confirmed against real files before use (task <code>UNX-DET-03</code>).</p>
+<hr>
+<h2 id="1-principles">1. Principles</h2>
+<ol>
+<li><strong>Read, never run.</strong> Detection parses headers and metadata. It does not load weights into a framework, does not unpickle, does not render templates, does not import code, and does not start a model.</li>
+<li><strong>Bytes beat names.</strong> The signature decides the format. The extension and the file name are hints of the lowest trust.</li>
+<li><strong>Structure beats claims.</strong> What the tensor table proves outranks what the metadata says (page 03, trust levels).</li>
+<li><strong>Every tag can be explained.</strong> A tag records the rule that produced it and the evidence the rule saw.</li>
+<li><strong>Bounded.</strong> Every read has a size limit, a count limit and a time limit decided before reading.</li>
+<li><strong>Deterministic.</strong> The same bytes and the same rule pack give the same Tag Record on every machine.</li>
+<li><strong>Unknown is a valid answer.</strong> A file that matches nothing is labelled unknown and listed for review. It is never forced into the nearest category.</li>
+<li><strong>Offline by default.</strong> No network request is made unless the user asked for one (<code>UNX-D7</code>).</li>
+</ol>
+<hr>
+<h2 id="2-the-pipeline">2. The pipeline</h2>
+<figure class="diagram"><a class="only-dark" href="../../../diagrams/3b4f3861ac8d570b-dark.svg" title="Open the diagram at full size"><img src="../../../diagrams/3b4f3861ac8d570b-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../../diagrams/3b4f3861ac8d570b-light.svg" title="Open the diagram at full size"><img src="../../../diagrams/3b4f3861ac8d570b-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Input</th>
+<th>Output</th>
+<th>Trust produced</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0. Acquire safely</td>
+<td>A path chosen by the user or found in an approved folder</td>
+<td>A confined, size-checked handle</td>
+<td>none</td>
+</tr>
+<tr>
+<td>1. Sniff and group</td>
+<td>First bytes, folder listing</td>
+<td>Format, safety class, file group (shards, sidecars, repository)</td>
+<td>derived (format)</td>
+</tr>
+<tr>
+<td>2. Declared metadata</td>
+<td>Header key-values, config files, model card</td>
+<td>Declared tags</td>
+<td>declared</td>
+</tr>
+<tr>
+<td>3. Structural fingerprint</td>
+<td>Tensor names, shapes, types; graph inputs and outputs</td>
+<td>Structural facts</td>
+<td>derived</td>
+</tr>
+<tr>
+<td>4. Rule pack</td>
+<td>Facts from stages 1 to 3</td>
+<td>Tags with confidence and evidence</td>
+<td>derived or guessed</td>
+</tr>
+<tr>
+<td>5. Compatibility</td>
+<td>Tags of all parts of a group or composite</td>
+<td>Proposed bindings, capability list</td>
+<td>derived</td>
+</tr>
+<tr>
+<td>6. Probe (optional, opt-in)</td>
+<td>A complete, runnable pipeline and an installed backend</td>
+<td>Pass or fail per task</td>
+<td>verified</td>
+</tr>
+<tr>
+<td>7. Tag Record</td>
+<td>Everything above</td>
+<td>One JSON document</td>
+<td>all</td>
+</tr>
+<tr>
+<td>8. Re-derive</td>
+<td>A change event</td>
+<td>An updated record and a diff</td>
+<td>all</td>
+</tr>
+</tbody>
+</table></div>
+<p>Stages 0 to 5 and 7 need no backend and no GPU. They are the whole of phase <code>UNX-P1</code>.</p>
+<hr>
+<h2 id="3-stage-0-acquire-safely">3. Stage 0: acquire safely</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Control</th>
+<th>Proposed rule</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Roots</td>
+<td>Only folders the user approved, plus an explicit single file</td>
+<td>Least privilege</td>
+</tr>
+<tr>
+<td>Links</td>
+<td>A symbolic link or junction is followed only when its target stays inside the same approved root, and the check is made on the opened file, not on the path <strong>[P]</strong>: open relative to a handle on the root with link-escape refused by the operating system where it offers that, otherwise open, then compare the opened file's real path with the root, then read only through that handle. The opened object must be a regular file. Otherwise it is skipped and reported.</td>
+<td>The Hub download cache stores files in <code>snapshots/&lt;revision&gt;/</code> as relative links (<code>../../blobs/&lt;hash&gt;</code>) <strong>[L]</strong> (huggingface_hub cache guide, 2026-11-24), so &quot;never follow&quot; would miss them, and &quot;always follow&quot; would escape the root. Where links are unavailable (common on Windows) the snapshot holds real files and no <code>blobs</code> entry <strong>[L]</strong>; with Xet storage a <code>blobs/&lt;etag&gt;</code> entry may itself be a link to <code>&lt;cache&gt;/blobs/&lt;prefix&gt;/&lt;hash&gt;</code>, outside the <code>models--org--name</code> folder <strong>[L]</strong>. So the approved root for a Hub cache is the cache folder itself, never a single snapshot folder, and a chain of links is followed only while every hop stays inside that root <strong>[P]</strong>. The Electron and Rust desktop scanners never follow links; the web Studio scan already follows a link only when its resolved target stays inside the models folder <strong>[R]</strong>, which is the rule proposed here.</td>
+</tr>
+<tr>
+<td>External references</td>
+<td>A reference inside a model file (ONNX external data, shard lists, sidecars) must resolve inside the model's own folder</td>
+<td>Path traversal through such references has been exploited <strong>[L]</strong> (page 08)</td>
+</tr>
+<tr>
+<td>Size before read</td>
+<td>The length of every header, table and string is checked against a cap before memory is allocated</td>
+<td>Resource exhaustion</td>
+</tr>
+<tr>
+<td>Metadata cap</td>
+<td>64 MiB per file, the cap <code>.nexus</code> v1 already uses for its manifest <strong>[R]</strong></td>
+<td>Consistency</td>
+</tr>
+<tr>
+<td>Counts</td>
+<td>Caps on key count, tensor count, array length, string length, nesting depth, dimensions per tensor</td>
+<td>Resource exhaustion</td>
+</tr>
+<tr>
+<td>Arithmetic</td>
+<td>Checked multiplication and addition for every offset and size</td>
+<td>Integer overflow</td>
+</tr>
+<tr>
+<td>Layout</td>
+<td>All offsets inside the file; no overlapping tensor ranges, the rule the <code>.nexus</code> reader already enforces on open <strong>[R]</strong>. For safetensors also: tensor ranges cover the data buffer completely with no holes, the file ends exactly where the buffer ends, and a header with a duplicate JSON key is rejected <strong>[L]</strong> (safetensors README and tensor.rs, 2026-11-24). Trailing bytes after the last tensor of any format are reported <strong>[P]</strong>.</td>
+<td>Out-of-bounds reads, polyglot files, parser disagreement</td>
+</tr>
+<tr>
+<td>Archives</td>
+<td>A ZIP is recognised by its end record, found from the end of the file, as well as by <code>PK\x03\x04</code> at the start. The central directory is read with caps on entry count and name length, and for each entry the local header is read too (headers only, no payload): name, sizes, flags and compression method must agree. Any disagreement, more than one end record, data before the first local header, encrypted or multi-disk flags, or a member name with a parent-folder or absolute path makes the file <code>inconsistent-archive</code>: class S2, no tags, a finding. Nothing is extracted to disk. <strong>[P]</strong></td>
+<td>Path traversal, decompression bombs, and scanners fooled by a directory that differs from the local headers <strong>[L]</strong> (OSV CVE-2025-1944, CVE-2025-1945, 2026-11-24)</td>
+</tr>
+<tr>
+<td>Timeouts</td>
+<td>A wall-clock limit per file and per scan</td>
+<td>Hangs</td>
+</tr>
+<tr>
+<td>Payload</td>
+<td>Weight bytes are not read during tagging. Digests are computed separately, in the background, with progress.</td>
+<td>Speed</td>
+</tr>
+<tr>
+<td>Process</td>
+<td>Parsers for formats outside the Rust core run in a helper process with no network and read-only access</td>
+<td>Containment</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="4-stages-1-and-2-sniffing-grouping-and-declared-metadata">4. Stages 1 and 2: sniffing, grouping and declared metadata</h2>
+<h3 id="41-sniff-and-group">4.1 Sniff and group</h3>
+<p>Format signatures are on page 02, section 2. After sniffing, files are grouped so a &quot;model&quot; is the unit that gets tagged:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Group kind</th>
+<th>How it is recognised</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GGUF shard set</td>
+<td>The shard suffix <code>-NNNNN-of-NNNNN.gguf</code> in the file name (five digits, first shard 00001) <strong>[L]</strong>, confirmed by the keys <code>split.no</code> (uint16, zero-based), <code>split.count</code> (uint16) and <code>split.tensors.count</code> (int32) inside every shard <strong>[L]</strong> (llama.cpp sources, 2026-11-24). All shards must agree on <code>split.count</code> and <code>split.tensors.count</code>, every index must be present exactly once, and the summed tensor counts must equal <code>split.tensors.count</code> <strong>[P]</strong>.</td>
+</tr>
+<tr>
+<td>Model plus projector</td>
+<td>A file whose name or metadata marks it as a projector sidecar, next to a model of a matching family</td>
+</tr>
+<tr>
+<td>Model plus adapter</td>
+<td>Adapter metadata naming a base, next to that base</td>
+</tr>
+<tr>
+<td>Transformers repository</td>
+<td><code>config.json</code> next to weight files</td>
+</tr>
+<tr>
+<td>Diffusers pipeline</td>
+<td><code>model_index.json</code> at the root</td>
+</tr>
+<tr>
+<td>Voice pair</td>
+<td>A speech model next to its JSON description</td>
+</tr>
+<tr>
+<td>Ollama model</td>
+<td>A manifest and the blobs it lists <strong>[R]</strong></td>
+</tr>
+<tr>
+<td>Loose single file</td>
+<td>Everything else</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="42-declared-metadata-sources">4.2 Declared metadata sources</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Fields used</th>
+<th>Trust</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GGUF key-values</td>
+<td><code>general.*</code>, architecture keys, tokenizer keys (page 02, section 6) <strong>[L]</strong></td>
+<td>declared, except counts and sizes that the tensor table confirms</td>
+</tr>
+<tr>
+<td>safetensors <code>__metadata__</code></td>
+<td>String-to-string map. Known key families <strong>[L]</strong> (ModelSpec README, kohya sd-scripts source and a real file, 2026-11-24): <code>modelspec.*</code> (<code>architecture</code>, <code>implementation</code>, <code>title</code>, <code>resolution</code>, <code>prediction_type</code>, <code>license</code>, <code>merged_from</code>, <code>hash_sha256</code>; <code>thumbnail</code> is an embedded image and is never decoded during tagging) and <code>ss_*</code> from kohya trainers (<code>ss_base_model_version</code>, <code>ss_network_module</code>, <code>ss_network_dim</code>, <code>ss_network_alpha</code>, <code>ss_v2</code>). <code>ss_dataset_dirs</code>, <code>ss_datasets</code>, <code>ss_tag_frequency</code>, <code>ss_sd_model_name</code> and similar hold local paths and captions and are never shown raw (page 08). Many files carry only <code>format</code>.</td>
+<td>declared</td>
+</tr>
+<tr>
+<td><code>config.json</code>, <code>tokenizer_config.json</code>, <code>preprocessor_config.json</code>, <code>processor_config.json</code></td>
+<td><code>architectures</code>, <code>model_type</code>, sizes, label maps, quantisation config; an <code>auto_map</code> key in <strong>any</strong> of these files marks custom code <strong>[L]</strong> (transformers auto classes, 2026-11-24); any <code>.py</code> file in the repository is reported</td>
+<td>declared; <code>auto_map</code> in any of them raises the safety class of the repository to S2</td>
+</tr>
+<tr>
+<td><code>model_index.json</code></td>
+<td>Pipeline class and component classes</td>
+<td>declared, confirmed structurally per component</td>
+</tr>
+<tr>
+<td><code>modules.json</code>, pooling config</td>
+<td>Embedding model layout</td>
+<td>declared</td>
+</tr>
+<tr>
+<td><code>adapter_config.json</code></td>
+<td>Adapter type, base model, task type, rank</td>
+<td>declared</td>
+</tr>
+<tr>
+<td><code>preprocessor_config.json</code>, <code>processor_config.json</code></td>
+<td>Image size, normalisation, audio sample rate</td>
+<td>declared</td>
+</tr>
+<tr>
+<td>Tokenizer files</td>
+<td>Vocabulary size, special tokens, chat template text</td>
+<td>declared; vocabulary size is cross-checked against the embedding table</td>
+</tr>
+<tr>
+<td>ONNX model properties</td>
+<td>Producer, operator-set versions, metadata properties, typed inputs and outputs</td>
+<td>declared for properties, derived for inputs and outputs</td>
+</tr>
+<tr>
+<td>Ollama manifest</td>
+<td>Layer media types read today: model, projector, template, system, params, licence <strong>[R]</strong>. Upstream also defines adapter, embed, prompt, messages, tensor, json and draft layers, and a second manifest folder <code>manifests-v2</code> <strong>[L]</strong> (ollama sources, 2026-11-24). An unknown media type is listed as an unknown layer, never guessed. An <code>adapter</code> layer feeds the model-plus-adapter group.</td>
+<td>declared</td>
+</tr>
+<tr>
+<td>Model card front matter</td>
+<td><code>pipeline_tag</code>, <code>library_name</code>, <code>license</code>, <code>language</code>, <code>base_model</code>, <code>tags</code>, <code>datasets</code></td>
+<td>declared</td>
+</tr>
+<tr>
+<td>Folder the user placed the file in</td>
+<td>For example a <code>loras</code> or <code>vae</code> folder</td>
+<td>guessed</td>
+</tr>
+<tr>
+<td>File name</td>
+<td>Size labels, quantisation labels, family names</td>
+<td>guessed</td>
+</tr>
+</tbody>
+</table></div>
+<p>Text taken from any of these is <strong>data</strong>. It is length-limited, stripped of control and direction-changing characters before display, never rendered as a template, and never passed to a language model as an instruction (page 08).</p>
+<hr>
+<h2 id="5-stage-3-structural-fingerprints">5. Stage 3: structural fingerprints</h2>
+<p>Fingerprints look only at the tensor table: names, shapes and types. They are what makes tagging work for the many safetensors files that carry no metadata at all.</p>
+<p><strong>All tables in this section are [K].</strong> They record naming conventions of other projects as remembered, to show the method and to seed the rule pack. Each row must be confirmed on real files and given test fixtures before it is trusted.</p>
+<h3 id="51-text-models">5.1 Text models</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Evidence</th>
+<th>Suggests</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GGUF tensors named <code>token_embd.weight</code> and <code>blk.N.attn_q.weight</code> <strong>[L]</strong> (llama.cpp constants.py, 2026-11-24)</td>
+<td>A transformer text model. It is a decoder language model, role <code>llm</code>, only when an output head (<code>output.weight</code>, or a tied embedding stated by the architecture) is present and <code>general.architecture</code> is not an encoder family; encoder architectures such as <code>bert</code> use the same two names <strong>[L]</strong>. <code>enc.blk.N.*</code> together with <code>dec.blk.N.*</code> means an encoder-decoder model.</td>
+</tr>
+<tr>
+<td>Transformers-style names like <code>model.layers.N.self_attn.q_proj.weight</code> with a language-model head</td>
+<td>Decoder language model</td>
+</tr>
+<tr>
+<td>Per-layer expert gates and stacked expert matrices</td>
+<td>Mixture of experts, the detection <code>arch.rs</code> already performs <strong>[R]</strong></td>
+</tr>
+<tr>
+<td>State-space names (input projection, 1-D convolution, time-step projection, state matrices)</td>
+<td>State-space model <strong>[R]</strong></td>
+</tr>
+<tr>
+<td>Encoder names like <code>encoder.layer.N.attention.self.query</code> with word, position and type embeddings</td>
+<td>Encoder model; the head decides the task: masked-language head, classifier, token classifier, span head</td>
+</tr>
+<tr>
+<td>A classifier head with exactly one output</td>
+<td>Cross-encoder reranker, task <code>text-ranking</code></td>
+</tr>
+<tr>
+<td>Pooling configuration next to an encoder</td>
+<td>Embedding model, task <code>feature-extraction</code></td>
+</tr>
+<tr>
+<td>Encoder and decoder stacks with shared embeddings</td>
+<td>Sequence-to-sequence model, <code>text-generation/text2text-generation</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="52-vision-and-audio-inputs-for-language-models">5.2 Vision and audio inputs for language models</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Evidence</th>
+<th>Suggests</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Vision tower and text tower with a shared projection and a temperature scalar</td>
+<td>Contrastive image-text model: <code>zero-shot-image-classification</code>, roles <code>vision-encoder</code> and <code>text-encoder</code></td>
+</tr>
+<tr>
+<td>Vision tower only</td>
+<td><code>vision-encoder</code>, <code>image-feature-extraction</code></td>
+</tr>
+<tr>
+<td>A small stack of projection matrices whose output width equals a language model's embedding width</td>
+<td><code>mm-projector</code></td>
+</tr>
+<tr>
+<td>GGUF file with a projector architecture marker and vision tensors</td>
+<td>Projector sidecar</td>
+</tr>
+<tr>
+<td>Convolutional audio front end followed by encoder blocks, with no text decoder</td>
+<td><code>audio-encoder</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="53-image-generation">5.3 Image generation</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Evidence</th>
+<th>Suggests</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Denoiser input, middle and output block groups under a diffusion-model prefix</td>
+<td><code>denoiser-unet</code>, <code>arch:unet-ldm</code></td>
+</tr>
+<tr>
+<td>Width of the cross-attention key matrices in that denoiser</td>
+<td>Which text encoder it expects, hence the <code>base:</code> group</td>
+</tr>
+<tr>
+<td>Channel count of the first convolution: the usual latent channel count, or more</td>
+<td>Standard model, or <code>inpaint-native</code> and instruction-edit variants when extra channels are present</td>
+</tr>
+<tr>
+<td>Text-encoder key groups inside the same file: one encoder, an encoder of a different family, or two</td>
+<td>First, second or extra-large generation</td>
+</tr>
+<tr>
+<td><code>double_blocks.N.</code> together with <code>single_blocks.N.</code> key groups, or <code>joint_blocks.N.</code> key groups <strong>[L]</strong> (ComfyUI model_detection.py and a real file, 2026-11-24)</td>
+<td><code>denoiser-dit</code> of the newer transformer families</td>
+</tr>
+<tr>
+<td><code>guidance_in.in_layer.weight</code> present</td>
+<td>The model takes a guidance value as an input (guidance-distilled variant) <strong>[L]</strong></td>
+</tr>
+<tr>
+<td><code>guidance_in.*</code> absent in the same family</td>
+<td>Few-step variant without a guidance input (<strong>[L]</strong> for the test, <strong>[K]</strong> for the interpretation)</td>
+</tr>
+<tr>
+<td>A guidance-embedding input present or absent</td>
+<td>Guidance-distilled or few-step variant</td>
+</tr>
+<tr>
+<td><code>encoder.*</code> and <code>decoder.*</code> convolution stacks with <code>decoder.conv_in.weight</code> present (alone, or under <code>first_stage_model.</code> or <code>vae.</code>); <code>quant_conv</code> and <code>post_quant_conv</code> are present in older autoencoders and absent in newer ones, so they are supporting evidence only <strong>[L]</strong> (real file, Diffusers and ComfyUI sources, 2026-11-24)</td>
+<td><code>vae</code>; dimension 1 of <code>decoder.conv_in.weight</code> gives the latent channel count</td>
+</tr>
+<tr>
+<td>Key pairs <code>&lt;module&gt;.lora_down.weight</code> and <code>&lt;module&gt;.lora_up.weight</code> with optional <code>&lt;module&gt;.alpha</code> and <code>&lt;module&gt;.dora_scale</code>, under the prefixes <code>lora_unet_</code>, <code>lora_te_</code>, <code>lora_te1_</code>, <code>lora_te2_</code> (kohya layout); or <code>&lt;module&gt;.lora_A.weight</code> and <code>&lt;module&gt;.lora_B.weight</code>, or <code>&lt;module&gt;.lora.down.weight</code> and <code>&lt;module&gt;.lora.up.weight</code> (Diffusers and PEFT layouts) <strong>[L]</strong> (a real file and ComfyUI sources, 2026-11-24). Keys <code>hada_w1_a</code> / <code>hada_w2_a</code> mark the LoHa variant and <code>lokr_w1</code> / <code>lokr_w2</code> the LoKr variant <strong>[L]</strong></td>
+<td><code>lora</code>; the module names and widths give the <code>base:</code> group</td>
+</tr>
+<tr>
+<td>Factorised weight pairs with other suffixes</td>
+<td>Other low-rank adapter variants</td>
+</tr>
+<tr>
+<td>Original layout: <code>input_hint_block.*</code> and <code>zero_convs.*</code> (sometimes under <code>control_model.</code>). Diffusers layout: <code>controlnet_cond_embedding.*</code> and <code>controlnet_down_blocks.*</code>. Transformer control models: <code>controlnet_blocks.*</code> <strong>[L]</strong> (ComfyUI controlnet.py and a real file, 2026-11-24)</td>
+<td><code>controlnet</code>; the channel count of the first hint convolution gives the number of hint channels</td>
+</tr>
+<tr>
+<td>One or two tiny embedding tensors</td>
+<td><code>textual-inversion</code></td>
+</tr>
+<tr>
+<td>Residual-dense or attention upscaler layouts</td>
+<td><code>upscaler</code>; the scale factor follows from the upsampling layers</td>
+</tr>
+<tr>
+<td>Temporal attention key groups</td>
+<td><code>motion-module</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>For a Diffusers folder none of this guessing is needed: <code>model_index.json</code> and each component's <code>config.json</code> state the classes, and the fingerprint only confirms them.</p>
+<h3 id="54-speech">5.4 Speech</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Evidence</th>
+<th>Suggests</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Encoder starting with two 1-D convolutions over mel bins, plus a text decoder with token embeddings</td>
+<td><code>asr</code>, Whisper-style</td>
+</tr>
+<tr>
+<td>Second dimension of the first convolution (mel bins), its first dimension (encoder width) and the row count of the decoder token embedding (vocabulary size) <strong>[L]</strong> (a real file, the reference implementation and whisper.cpp, 2026-11-24)</td>
+<td>Size class from the width; multilingual when the vocabulary is 51865 or more, English-only at 51864, third large generation at 51866 <strong>[L]</strong></td>
+</tr>
+<tr>
+<td>Text encoder, flow and waveform decoder groups in one model, or an ONNX graph with phoneme-id and scale inputs</td>
+<td>Single-stage <code>tts-acoustic</code> with built-in vocoder</td>
+</tr>
+<tr>
+<td>Upsampling stacks from mel to waveform</td>
+<td><code>vocoder</code></td>
+</tr>
+<tr>
+<td>Encoder, residual vector quantiser and decoder</td>
+<td><code>audio-codec</code></td>
+</tr>
+<tr>
+<td>A voice-vector file next to a speech model. Three containers are seen for the same content <strong>[L]</strong> (Hub listings and file bytes, 2026-11-24): one PyTorch pickle archive per voice (<code>voices/&lt;name&gt;.pt</code>: S2, T4, convert before use), one headerless float <code>.bin</code> per voice (no signature: recognised only by folder and size), or one NumPy archive holding all voices keyed by name (read with pickle loading forbidden)</td>
+<td><code>voice-pack</code></td>
+</tr>
+<tr>
+<td>A language model whose vocabulary includes audio-codec tokens</td>
+<td>Speech language model, needs an <code>audio-codec</code> component</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="55-graph-formats">5.5 Graph formats</h3>
+<p>For ONNX and similar formats, the typed inputs and outputs are the fingerprint: token ids in and logits out; pixel tensors in and class scores out; audio samples in and text tokens out. The operator list adds evidence, for example the presence of recurrent, convolutional or attention operators. The graph is read as data. It is not executed and custom operator libraries are not loaded.</p>
+<hr>
+<h2 id="6-stage-4-the-rule-pack">6. Stage 4: the rule pack</h2>
+<p>Rules are <strong>data</strong>. A rule cannot run code, read files or call the network.</p>
+<ul>
+<li>A rule has an id, conditions over the facts of stages 1 to 3, the tags it emits, a confidence, and a short human explanation.</li>
+<li>Conditions are limited to: format equals, key exists, key matches a pattern, shape equals or has a given length at a position, type equals, count comparisons, and metadata equals.</li>
+<li>Patterns use a linear-time matcher without backtracking, so a hostile tensor name cannot stall the scanner.</li>
+<li>The rule pack is versioned, hashed and shipped with the application. A user-supplied pack is possible but is loaded as untrusted data and can only produce <code>guessed</code> tags.</li>
+<li>When rules disagree, the trust order of page 03 applies, then the higher confidence. All matching rules are kept in the evidence list.</li>
+<li>A file that triggers rules from two unrelated families is flagged as a possible polyglot and is not given either tag above <code>guessed</code>.</li>
+</ul>
+<p>Example rule, illustrative only:</p>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;image.denoiser.unet-ldm.cross-attention-768&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;explain&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;Denoiser blocks under the diffusion-model prefix with 768-wide cross-attention keys&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;when&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">&quot;format&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;safetensors&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;key_exists&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;model.diffusion_model.input_blocks.0.0.weight&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;shape_at&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+      <span class="hljs-punctuation">{</span>
+        <span class="hljs-attr">&quot;key&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;model.diffusion_model.input_blocks.1.1.transformer_blocks.0.attn2.to_k.weight&quot;</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;axis&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;equals&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">768</span>
+      <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-punctuation">{</span>
+        <span class="hljs-attr">&quot;key&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;model.diffusion_model.input_blocks.0.0.weight&quot;</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;axis&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
+        <span class="hljs-attr">&quot;equals&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">4</span>
+      <span class="hljs-punctuation">}</span>
+    <span class="hljs-punctuation">]</span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;emit&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+    <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;layer&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;role&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;value&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;denoiser-unet&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;layer&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;arch&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;value&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;unet-ldm&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;layer&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;base&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;value&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;first-generation&quot;</span> <span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;confidence&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.9</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<p>768-wide cross-attention alone is shared by other models (an image-to-3D model and the instruction-edit variant, both with 8 input channels) <strong>[L]</strong> (ComfyUI <code>supported_models.py</code>, 2026-11-24), so the rule also requires 4 input channels; every entry in <code>shape_at</code> must hold. Block positions differ per family, so each family needs its own key.</p>
+<p>Rules are written against one normalised view of the tensor table <strong>[P]</strong>. Before rules run, the GGUF reader must (a) reverse the stored dimension order, because GGUF writes dimensions last-to-first compared with safetensors <strong>[L]</strong> (llama.cpp <code>gguf_writer.py</code>, 2026-11-24); (b) treat a missing <code>model.diffusion_model.</code> prefix as normal, because image GGUF converters strip it <strong>[L]</strong> (ComfyUI-GGUF <code>convert.py</code>, 2026-11-24); and (c) use <code>comfy.gguf.orig_shape.&lt;tensor&gt;</code> when present, because some converters store reshaped tensors <strong>[L]</strong>. For image GGUF files <code>general.architecture</code> carries values such as <code>flux</code>, <code>sd1</code>, <code>sdxl</code> and <code>sd3</code> <strong>[L]</strong>, which is declared evidence.</p>
+<hr>
+<h2 id="7-stage-5-compatibility-between-parts">7. Stage 5: compatibility between parts</h2>
+<p>Tags of single files are not enough to say what a group can do. Stage 5 checks whether parts fit, and proposes bindings (page 05).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Widths agree</td>
+<td>Projector output equals language-model embedding width; text-encoder output equals denoiser cross-attention width</td>
+</tr>
+<tr>
+<td>Channels agree</td>
+<td>Autoencoder latent channels equal denoiser input channels, minus extra inpainting channels</td>
+</tr>
+<tr>
+<td>Same compatibility group</td>
+<td>Adapter, control model and denoiser share a <code>base:</code> tag</td>
+</tr>
+<tr>
+<td>Vocabulary agrees</td>
+<td>Tokenizer size equals embedding rows; draft model and main model share a vocabulary</td>
+</tr>
+<tr>
+<td>Rates agree</td>
+<td>Acoustic model and vocoder use the same sample rate and feature size</td>
+</tr>
+<tr>
+<td>Languages overlap</td>
+<td>Speech recogniser, language model and speech synthesiser share at least one language</td>
+</tr>
+</tbody>
+</table></div>
+<p>A failed check does not delete anything. It produces a capability with status <code>incomplete</code> and a reason a person can read: &quot;this adapter is for another base model&quot;.</p>
+<hr>
+<h2 id="8-stage-6-conformance-probes">8. Stage 6: conformance probes</h2>
+<p>A probe is the only way a tag becomes <code>verified</code>.</p>
+<ul>
+<li>Opt-in, per capability. Never run automatically on import.</li>
+<li>Only for S0 and S1 components, only through a registered backend, only inside that backend's isolation profile.</li>
+<li>Tiny and deterministic: one token, one denoising step at a very small size, one second of audio. Fixed seed.</li>
+<li>Records the backend name and version, the input digest, the output digest and the time.</li>
+<li>A probe proves &quot;this pipeline executes on this machine and returns the right kind of output&quot;. It does not prove quality. Quality needs the reports required by <code>UNX-G10</code>.</li>
+</ul>
+<hr>
+<h2 id="9-stage-7-the-tag-record">9. Stage 7: the Tag Record</h2>
+<p>One JSON document per subject. A subject is a component, a file group or a whole composite. Illustrative example for a text model with a matching vision projector:</p>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;tag_record_version&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;taxonomy&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;nx&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;draft-2026-11&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;hf_tasks&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;0.21.28&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;rule_pack&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;version&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;draft&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;sha256&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;…&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;subject&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;kind&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;group&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;sha256:…&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;display_name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;example-vision-chat&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;modality&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;in&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;text&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;image&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;out&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;text&quot;</span><span class="hljs-punctuation">]</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;tasks&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+    <span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;text-generation&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;trust&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;derived&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;confidence&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.99</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;evidence&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+        <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;rule&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;text.decoder.gguf&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;saw&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;tensor names and architecture key&quot;</span> <span class="hljs-punctuation">}</span>
+      <span class="hljs-punctuation">]</span>
+    <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-punctuation">{</span>
+      <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;image-text-to-text&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;trust&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;derived&quot;</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;confidence&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.95</span><span class="hljs-punctuation">,</span>
+      <span class="hljs-attr">&quot;evidence&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+        <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;rule&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;bind.projector-width&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;saw&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;projector output width equals embedding width&quot;</span> <span class="hljs-punctuation">}</span>
+      <span class="hljs-punctuation">]</span>
+    <span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;features&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+    <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;vision&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;trust&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;derived&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;tools&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;trust&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;declared&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;evidence&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;saw&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;tool section in chat template&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span> <span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;roles&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+    <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;component&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;sha256:…&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;role&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;llm&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;component&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;sha256:…&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;role&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;mm-projector&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;component&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;sha256:…&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;role&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;vision-encoder&quot;</span> <span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;architecture&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;arch&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;llama&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;params&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;context&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;format&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;container&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;gguf&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;encoding&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;q4_k_m&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;safety_class&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;S0&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;governance&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;license&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;unknown&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;integrity&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;digest-pending&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;provenance&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;imported&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;disagreements&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;unknowns&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;languages&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;generated_at&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;2026-11-23T00:00:00Z&quot;</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<p>Rules for the record:</p>
+<ol>
+<li>It contains intrinsic facts only. Machine-dependent status (<code>available</code>, <code>no-runtime</code>, <code>verified</code>) is kept in a local overlay keyed by the record's digest.</li>
+<li>It never contains absolute paths, user names, host names or raw trainer metadata.</li>
+<li><code>disagreements</code> lists every case where a declared tag lost to a derived one.</li>
+<li><code>unknowns</code> lists what could not be determined, so the interface can ask instead of pretending.</li>
+<li>It is small enough to embed in a composite and to show in full in the desktop app.</li>
+</ol>
+<hr>
+<h2 id="10-stage-8-when-tags-are-worked-out-again">10. Stage 8: when tags are worked out again</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Trigger</th>
+<th>What is recomputed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A component is added, removed or replaced in a composite</td>
+<td>Stage 5 for the composite; capability diff recorded</td>
+</tr>
+<tr>
+<td>A binding is changed by the user</td>
+<td>Stage 5</td>
+</tr>
+<tr>
+<td>The rule pack or taxonomy version changes</td>
+<td>Stages 4 and 5 for every record, in the background</td>
+</tr>
+<tr>
+<td>A backend is installed, updated or removed</td>
+<td>Only the local status overlay; <code>verified</code> entries for that backend expire</td>
+</tr>
+<tr>
+<td>A linked file's size or modification time changes</td>
+<td>Its digest is recomputed; on mismatch the component is marked changed and its capabilities become <code>blocked</code> until the user accepts the new file</td>
+</tr>
+<tr>
+<td>The user edits a label</td>
+<td>Only the user overlay</td>
+</tr>
+</tbody>
+</table></div>
+<p>Results are cached by content digest and rule-pack digest, so re-deriving an unchanged file costs nothing. A change to a composite's components or bindings appends an entry to its growth ledger (page 05), which gives each change a generation number in the same spirit as the cell allocation table's generations <strong>[R]</strong>. A recomputation caused only by a new rule pack or taxonomy version updates the local overlay and does not write to the file. <strong>[P]</strong></p>
+<hr>
+<h2 id="11-what-cannot-be-detected-from-bytes">11. What cannot be detected from bytes</h2>
+<p>Stating this plainly prevents false confidence.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Why not</th>
+<th>What NEXUS does instead</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Whether a model is safe, unbiased or free of planted behaviour</td>
+<td>Not visible in structure</td>
+<td>Says nothing about it. Tags are not a safety verdict.</td>
+</tr>
+<tr>
+<td>Output quality</td>
+<td>Needs evaluation</td>
+<td>Shows evaluation reports when they exist</td>
+</tr>
+<tr>
+<td>Licence</td>
+<td>A legal fact</td>
+<td>Uses the declared value and marks it declared</td>
+</tr>
+<tr>
+<td>Which languages a language model handles well</td>
+<td>Not structural</td>
+<td>Declared only</td>
+</tr>
+<tr>
+<td>Noise-prediction type of some image models</td>
+<td>Same structure either way</td>
+<td>Declared, or unknown; a wrong guess gives broken images, so no guessing</td>
+</tr>
+<tr>
+<td>What a control model was trained on (edges, depth, pose)</td>
+<td>Same structure</td>
+<td>Declared or from the file name as a guess</td>
+</tr>
+<tr>
+<td>What a style adapter depicts</td>
+<td>Not structural</td>
+<td>Declared</td>
+</tr>
+<tr>
+<td>Whether a merged checkpoint includes parts under another licence</td>
+<td>Not recorded in the file</td>
+<td>Unknown; shown as unknown</td>
+</tr>
+<tr>
+<td>Whether declared lineage is true</td>
+<td>A claim</td>
+<td>Kept as declared unless digests match a known source</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="12-measuring-the-tagger">12. Measuring the tagger</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Measure</th>
+<th>Target for phase <code>UNX-P1</code></th>
+<th>How</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Format recognition</td>
+<td>No error on the corpus</td>
+<td>Signature tests</td>
+</tr>
+<tr>
+<td>Modality</td>
+<td>At least 99 percent agreement</td>
+<td>Against a hand-checked corpus</td>
+</tr>
+<tr>
+<td>Task</td>
+<td>At least 97 percent agreement with the Hub's own <code>pipeline_tag</code> where structure allows a decision</td>
+<td>Corpus</td>
+</tr>
+<tr>
+<td>Role</td>
+<td>At least 98 percent</td>
+<td>Corpus</td>
+</tr>
+<tr>
+<td>Compatibility group</td>
+<td>At least 95 percent, and never a confident wrong answer</td>
+<td>Corpus</td>
+</tr>
+<tr>
+<td>Unknown rate</td>
+<td>Reported openly per family</td>
+<td>Corpus</td>
+</tr>
+<tr>
+<td>Malformed input</td>
+<td>No crash, no hang, no out-of-bounds access, bounded memory</td>
+<td>Fuzzing and a set of hand-made hostile files</td>
+</tr>
+</tbody>
+</table></div>
+<p>The corpus is a list of public models with their digests and expected tags, plus self-made descriptors of their headers (names, shapes, types, metadata keys). Model weights are not stored in the repository. Building it is task <code>UNX-QA-01</code>, including a check that each source's licence allows keeping the descriptor.</p>
+<p>Speed targets are set after the first measurement, not before. The design constraint is that tagging reads headers only, so a library scan should be limited by file-system listing, not by model size.</p>
+<hr>
+<h2 id="13-abuse-cases-the-tagger-must-survive">13. Abuse cases the tagger must survive</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Control</th>
+<th>Rule on page 08</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Metadata lies about the task</td>
+<td>Structure outranks claims; disagreement is shown</td>
+<td><code>UNX-SR-09</code></td>
+</tr>
+<tr>
+<td>A pickle file renamed to look like safetensors</td>
+<td>Signature decides; mismatch reported</td>
+<td><code>UNX-SR-02</code></td>
+</tr>
+<tr>
+<td>One file valid as two formats</td>
+<td>The sniffer does not stop at the first match. For every file it tests all start signatures, searches the last 65,557 bytes for a ZIP end record, tests the HDF5 signature at offsets 0, 512, 1024, 2048 and each further doubling up to the file size <strong>[L]</strong> (HDF5 format specification, 2026-11-24), and compares the length the recognised format accounts for with the file length. A second match, or more than one page of bytes the format does not account for, sets the polyglot flag: no tag above <code>guessed</code>, safety class S2 until a user decides. <strong>[P]</strong></td>
+<td><code>UNX-SR-02</code></td>
+</tr>
+<tr>
+<td>Header length of several gigabytes</td>
+<td>Cap checked before allocation</td>
+<td><code>UNX-SR-03</code></td>
+</tr>
+<tr>
+<td>ZIP with path-escaping names or huge expansion</td>
+<td>Directory-only read, name checks, nothing extracted</td>
+<td><code>UNX-SR-03</code>, <code>UNX-SR-04</code></td>
+</tr>
+<tr>
+<td>External-data path pointing outside the folder</td>
+<td>Confinement to the model folder</td>
+<td><code>UNX-SR-04</code></td>
+</tr>
+<tr>
+<td>Chat template that is really an attack on the template engine</td>
+<td>Templates are not rendered during tagging; at run time only by a sandboxed engine</td>
+<td><code>UNX-SR-05</code></td>
+</tr>
+<tr>
+<td>Tensor names crafted to stall pattern matching</td>
+<td>Linear-time matcher, name length cap</td>
+<td><code>UNX-SR-03</code></td>
+</tr>
+<tr>
+<td>Model card text written to instruct an AI agent</td>
+<td>Card text is data; it is never placed in an agent's instructions</td>
+<td><code>UNX-SR-10</code></td>
+</tr>
+<tr>
+<td>Names with direction-changing or invisible characters</td>
+<td>Stripped before display; raw value kept only in the evidence store</td>
+<td><code>UNX-SR-10</code></td>
+</tr>
+<tr>
+<td>Trainer metadata containing someone's local paths</td>
+<td>Never shown raw, never logged</td>
+<td><code>UNX-SR-11</code></td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="14-optional-hub-lookup">14. Optional Hub lookup</h2>
+<p>When the user asks for it, NEXUS can fetch a model's public card data from the Hub and add it as <code>declared</code> evidence. Constraints: only on an explicit action, only to the allow-listed host the catalog already uses <strong>[R]</strong>, only the model id is sent, results are cached, and failures change nothing. A looked-up tag never outranks structure.</p>
+<hr>
+<h2 id="15-where-the-results-appear">15. Where the results appear</h2>
+<p>Additive only (<code>UNX-INV-04</code>). Names are proposals.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Surface</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /nexus/models/inspect</code></td>
+<td>Gains a <code>tag_record</code> object. Existing fields unchanged.</td>
+</tr>
+<tr>
+<td><code>GET /nexus/models/list</code></td>
+<td>Each item gains a short <code>tags</code> summary: modality, top tasks, roles.</td>
+</tr>
+<tr>
+<td><code>unified_capabilities</code></td>
+<td>Same strings, now only when true (<code>UNX-INV-05</code>).</td>
+</tr>
+<tr>
+<td>New: taxonomy endpoint</td>
+<td>Returns the vocabulary and its versions so clients do not hard-code it.</td>
+</tr>
+<tr>
+<td>New: explain endpoint</td>
+<td>Returns the evidence for one tag: &quot;why does it say this&quot;.</td>
+</tr>
+<tr>
+<td>Command line</td>
+<td><code>inspect</code> and <code>explain</code> commands printing the same record.</td>
+</tr>
+<tr>
+<td>Desktop</td>
+<td>Badges with trust styling, an evidence drawer, an &quot;unknown, help me classify&quot; prompt (page 07).</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="16-sources">16. Sources</h2>
+<ul>
+<li>Page 02 and page 03 of this folder and their sources.</li>
+<li>Repository, commit <code>9143454</code>: <code>crates/nexus-ollama/src/{arch.rs,gguf.rs,ollama.rs,nexus_format.rs}</code>, <code>desktop/electron/src/lib/model-registry.js</code>.</li>
+<li>Advisory evidence for the abuse cases: page 08.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/universal-nxm/04-automatic-detection-and-tagging.md"><code>docs/roadmap/universal-nxm/04-automatic-detection-and-tagging.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html"><span>Previous</span>03. Capability and tag taxonomy</a><a class="pager-next" href="../../../reference/roadmap/universal-nxm/05-composite-nxm-container.html"><span>Next</span>05. The composite .nxm: many models in one container</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-principles">1. Principles</a></li><li class="toc-l2"><a href="#2-the-pipeline">2. The pipeline</a></li><li class="toc-l2"><a href="#3-stage-0-acquire-safely">3. Stage 0: acquire safely</a></li><li class="toc-l2"><a href="#4-stages-1-and-2-sniffing-grouping-and-declared-metadata">4. Stages 1 and 2: sniffing, grouping and declared metadata</a></li><li class="toc-l3"><a href="#41-sniff-and-group">4.1 Sniff and group</a></li><li class="toc-l3"><a href="#42-declared-metadata-sources">4.2 Declared metadata sources</a></li><li class="toc-l2"><a href="#5-stage-3-structural-fingerprints">5. Stage 3: structural fingerprints</a></li><li class="toc-l3"><a href="#51-text-models">5.1 Text models</a></li><li class="toc-l3"><a href="#52-vision-and-audio-inputs-for-language-models">5.2 Vision and audio inputs for language models</a></li><li class="toc-l3"><a href="#53-image-generation">5.3 Image generation</a></li><li class="toc-l3"><a href="#54-speech">5.4 Speech</a></li><li class="toc-l3"><a href="#55-graph-formats">5.5 Graph formats</a></li><li class="toc-l2"><a href="#6-stage-4-the-rule-pack">6. Stage 4: the rule pack</a></li><li class="toc-l2"><a href="#7-stage-5-compatibility-between-parts">7. Stage 5: compatibility between parts</a></li><li class="toc-l2"><a href="#8-stage-6-conformance-probes">8. Stage 6: conformance probes</a></li><li class="toc-l2"><a href="#9-stage-7-the-tag-record">9. Stage 7: the Tag Record</a></li><li class="toc-l2"><a href="#10-stage-8-when-tags-are-worked-out-again">10. Stage 8: when tags are worked out again</a></li><li class="toc-l2"><a href="#11-what-cannot-be-detected-from-bytes">11. What cannot be detected from bytes</a></li><li class="toc-l2"><a href="#12-measuring-the-tagger">12. Measuring the tagger</a></li><li class="toc-l2"><a href="#13-abuse-cases-the-tagger-must-survive">13. Abuse cases the tagger must survive</a></li><li class="toc-l2"><a href="#14-optional-hub-lookup">14. Optional Hub lookup</a></li><li class="toc-l2"><a href="#15-where-the-results-appear">15. Where the results appear</a></li><li class="toc-l2"><a href="#16-sources">16. Sources</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../../learn/index.html">Guides</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Example apps</a><a href="../../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../../api/index.html">HTTP API</a><a href="../../../reference/index.html">Documentation</a><a href="../../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../../roadmap/index.html">Roadmap and status</a><a href="../../../reference/project/changelog.html">Changelog</a><a href="../../../gallery/index.html">Screenshots</a><a href="../../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../../assets/site.js"></script>
+</body>
+</html>

@@ -1,333 +1,63 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="wide">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>NEXUS Engine — local AI infrastructure & model research — NEXUS Engine</title>
-  <meta name="description" content="Explore NEXUS Engine: local AI agent middleware, MCP tools, desktop control surfaces, model conversion and research into chunked runtime execution — with full documentation." />
-  <meta name="theme-color" content="#0b1020" />
-  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="styles.css" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXUS Engine: NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="NEXUS Engine">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/theme.js"></script>
 </head>
-<body>
-  <a class="skip" href="#main">Skip to content</a>
-  <header class="nav" id="top">
-  <div class="wrap nav-inner">
-    <a class="brand" href="index.html" aria-label="NEXUS Engine home">
-      <span class="logo" aria-hidden="true"><svg viewBox="0 0 32 32" width="26" height="26" role="presentation"><path d="M6 25V7l20 18V7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-      <span class="brand-text">NEXUS <span class="dim">Engine</span></span>
-    </a>
-    <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navLinks"><span class="sr">Menu</span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
-    <nav class="links" id="navLinks" aria-label="Primary">
-      <a href="index.html">Home</a>
-      <a href="whitepaper.html">Whitepaper</a>
-      <a href="architecture.html">Architecture</a>
-      <a href="api.html">API</a>
-      <a href="wiki.html">Wiki</a>
-      <a href="tutorials.html">Tutorials</a>
-      <a href="examples.html">Examples</a>
-      <a href="visuals.html">Visuals</a>
-      <a href="screenshots.html">Screenshots</a>
-      <a href="status.html">Status</a>
-      <a class="btn ghost small" href="https://github.com/Shatoshinakamoto/nexus-engine" rel="noopener">GitHub</a>
-    </nav>
+<body data-root="" data-section="" data-noside data-notoc>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="learn/index.html">Learn</a><a href="tutorials/index.html">Tutorials</a><a href="examples/index.html">Examples</a><a href="lab/index.html">Visual Lab</a><a href="api/index.html">API</a><a href="reference/index.html">Reference</a><a href="roadmap/index.html">Roadmap</a><a href="gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
   </div>
 </header>
-  <main id="main">
+<div class="shell">
 
-    <section class="hero">
-      <div class="wrap">
-        <p class="pill">Local-first · research &amp; development · full documentation</p>
-        <h1>More capable local AI.<br /><span class="grad">Built to explore what’s next.</span></h1>
-        <p class="lede">NEXUS Engine brings together context-efficient agent middleware, MCP tool integration,
-          desktop control surfaces and a research path toward its own model format. This site is the complete
-          documentation: a research whitepaper, an architecture guide, a full developer API reference, a wiki,
-          tutorials, a screenshot gallery and the project’s live status — all kept honest about what is
-          implemented, what is a contract awaiting a backend, and what still needs measured proof.</p>
-        <div class="cta-row">
-          <a class="btn primary" href="tutorials.html">Get started</a>
-          <a class="btn" href="whitepaper.html">Read the whitepaper</a>
-          <a class="btn ghost" href="api.html">Developer API</a>
-          <a class="btn ghost" href="screenshots.html">Screenshots</a>
-        </div>
-        <div class="evidence-note"><strong>Research, not a performance promise.</strong> Format conversion,
-          model combination, large-model streaming and distributed inference require compatibility, quality and
-          hardware validation. Screenshots and code paths are not proof of those outcomes.</div>
-      </div>
-    </section>
-
-    <section id="explore" class="section">
-      <div class="wrap">
-        <div class="section-head"><p class="eyebrow">THE DOCUMENTATION</p><h2>Explore every part of the project</h2>
-          <p>Eight sections, from the research whitepaper to the interactive example. Pick the depth you need.</p></div>
-        <div class="grid three">
-          <a class="doc-card" href="whitepaper.html"><span>01 / WHITEPAPER</span><strong>Research whitepaper</strong><small>The full scope, capabilities and research done across both tracks and the unified roadmap →</small></a>
-          <a class="doc-card" href="architecture.html"><span>02 / ARCHITECTURE</span><strong>Architecture &amp; tech stack</strong><small>Components, data flow, the runtime surfaces, swarm &amp; peering, the desktop apps and the security model →</small></a>
-          <a class="doc-card" href="api.html"><span>03 / API</span><strong>Developer API reference</strong><small>All 276 HTTP routes, the CLI, the MCP gateway, an interactive playground and the desktop bridge →</small></a>
-          <a class="doc-card" href="wiki.html"><span>04 / WIKI</span><strong>Wiki &amp; concepts</strong><small>Glossary, a 47-feature capability matrix, formats and terms, big and small →</small></a>
-          <a class="doc-card" href="tutorials.html"><span>05 / TUTORIALS</span><strong>Tutorials</strong><small>22 interactive, follow-along guides across the whole stack — middleware, streaming chat, tools, jobs, sweeps, production and swarm peering →</small></a>
-          <a class="doc-card" href="examples.html"><span>06 / EXAMPLES</span><strong>Interactive example</strong><small>A runnable web client that connects to the engine and uses its API →</small></a>
-          <a class="doc-card" href="visuals.html"><span>07 / VISUALS</span><strong>3D visualizations</strong><small>16 interactive Three.js renders of the runtime — the Rubik's Cube lattice, activation gate, slicing with its executed slice &amp; RAM object, swarm, QUIC sessions, slice exchange, swarm manager, routing, sandbox, formats, proofs and more →</small></a>
-          <a class="doc-card" href="screenshots.html"><span>08 / SCREENSHOTS</span><strong>Screenshot gallery</strong><small>The shipped NEXUS Desktop plus the deprecated Studio &amp; Electron surfaces →</small></a>
-          <a class="doc-card" href="status.html"><span>09 / STATUS</span><strong>Project status</strong><small>What exists in source, what still needs proof, and the next priorities →</small></a>
-        </div>
-      </div>
-    </section>
-
-    <section id="status-strip" class="section alt">
-      <div class="wrap">
-        <div class="section-head"><p class="eyebrow">CURRENT STATE · 2026-12-01</p><h2>Where the project stands</h2>
-          <p>Reviewed against repository snapshot <code>ef32b84</code> (current <code>main</code>). The figures below are source-level facts, not measured production claims.</p></div>
-        <div class="stat-strip">
-          <div class="stat"><strong>270</strong><span>HTTP routes across the proxy (37) and native runtime (233)</span></div>
-          <div class="stat"><strong>47</strong><span>feature specification documents spanning middleware, tools, the native model science and peering</span></div>
-          <div class="stat"><strong>158</strong><span>planned task IDs across the NNS, NRT, CG, OGEC, NT, SWM, MPI and RCR groups</span></div>
-          <div class="stat"><strong>191</strong><span>UNX unified-roadmap task rows, every one carrying an evidence marker</span></div>
-          <div class="stat"><strong>18</strong><span>owner decisions (UNX-D1..D18) all answered</span></div>
-          <div class="stat"><strong>13</strong><span>developer CLI commands</span></div>
-          <div class="stat"><strong>16</strong><span>NEXUS Desktop views in the shipped Tauri 2 + React app</span></div>
-        </div>
-        <div class="grid two">
-          <div class="card accent-teal"><h3>Implemented in source</h3>
-            <ul class="checks">
-              <li>Track 1 agent middleware: proxy, context packer, Data Airlock, SQLite state, hybrid tool router, MCP gateway and CLI</li>
-              <li>Track 2 model research: GGUF/SafeTensors inspection, ternary quantisation, <code>.nexus</code>/<code>.nxm</code> containers, native runtime</li>
-              <li>Native model science: Neuro-Synaptic activation gate, DeepSeek MLA/MoE, native embeddings, vision &amp; LoRA training, big-model slicing, model growth, the omnimodal cortex and Cogentic proof orchestration</li>
-              <li>Peering science: robust <code>.nxu</code> aggregation, bit-exact <code>.nxz</code> compression, STUN discovery and signed swarm adverts</li>
-              <li>The full Universal NXM plan: inspect-and-tag, signed composites, capability status, job records, production provenance</li>
-              <li>NEXUS Desktop — the default Tauri 2 + React app with 16 views, parity fixtures and a gated approvals inbox</li>
-            </ul>
-            <a class="link" href="status.html">Read the status ledger →</a></div>
-          <div class="card accent-violet"><h3>Still needs measured proof</h3>
-            <ul class="checks">
-              <li>Real-checkpoint quality and matching model/workload identity</li>
-              <li>Production GPU inference and independently measured tokens/second</li>
-              <li>Practical chunked execution and compatible model composition</li>
-              <li>Target-hardware, installer signing and multi-host validation</li>
-            </ul>
-            <a class="link" href="whitepaper.html#research">See the research scope →</a></div>
-        </div>
-      </div>
-    </section>
-
-    <section id="tracks" class="section">
-      <div class="wrap">
-        <div class="section-head"><p class="eyebrow">THE PROJECT</p><h2>Two tracks, one long-term vision</h2>
-          <p>Start with the middleware or explore the model tooling separately. The repository includes code, experiments and proposals at different stages of maturity.</p></div>
-        <div class="grid two">
-          <article class="card accent-teal"><div class="card-top"><span class="tag">Track 01</span><span class="tag subtle">Agent infrastructure</span></div>
-            <h3>Make context work harder</h3><p>The Rust proxy and Node MCP Gateway provide building blocks for tool-using agents: select tools, archive oversized outputs, maintain task state and forward compatible requests.</p>
-            <ul class="checks"><li>ToolCards, hybrid search and MCP discovery</li><li>Data Airlock, SQLite state and task graph</li><li>Schema validation, allow-lists and operator risk policies</li><li>CLI, local APIs and desktop interfaces</li></ul>
-            <div class="card-actions"><a class="link" href="architecture.html#track1">Architecture →</a><a class="link" href="tutorials.html#proxy">Proxy tutorial →</a></div></article>
-          <article class="card accent-violet"><div class="card-top"><span class="tag">Track 02</span><span class="tag subtle">Model research</span></div>
-            <h3>Rethink how models are stored and run</h3><p>The codebase contains model inspection, conversion, quantization, a native inference runtime and fourth-mode components, including <code>.nexus</code>, <code>.nxm</code> and SafeTensors-NX primitives.</p>
-            <ul class="checks"><li>GGUF and SafeTensors inspection &amp; compiler tooling</li><li>Ternary, Q8 and CPU/GPU kernel experiments</li><li>Fourth-mode container, slicing, state and API code</li><li>Vision: compatible model composition and selective loading</li></ul>
-            <div class="card-actions"><a class="link" href="architecture.html#track2">Architecture →</a><a class="link" href="tutorials.html#models">Model tutorial →</a></div></article>
-        </div>
-      </div>
-    </section>
-
-    <section id="offers" class="section">
-      <div class="wrap">
-        <div class="section-head"><p class="eyebrow">THE FULL STACK</p><h2>What NEXUS Engine offers — every capability, in one view</h2>
-          <p>NEXUS Engine is not a single feature. It is a stack of capabilities that work together: agent
-          middleware on one side, model research on the other, and a native runtime that ties them to a real
-          local platform. Below is the complete surface, grouped by what it does, with a plain-English summary
-          and the detail behind it. Nothing here is a promise of measured performance — every item states whether
-          it is implemented in source, a contract awaiting a backend, or a research direction.</p></div>
-          <div class="flow stack-visual" role="img" aria-label="The NEXUS stack from top to bottom: surface layer, middleware layer, platform layer, model layer, peering layer, desktop layer">
-            <div class="flow-row stack-col">
-              <div class="node done"><strong>Surface layer</strong><span>HTTP · CLI · desktop bridge · 276 routes</span></div>
-              <div class="node done"><strong>Middleware layer</strong><span>tool routing · airlock · packing · provenance · cache</span></div>
-              <div class="node proxy"><strong>Platform layer</strong><span>supervisor · jobs · SQLite state · retrieval · training · sweeps</span></div>
-              <div class="node proxy"><strong>Model layer</strong><span>inspect · convert · quantise · native runtime · slicing · growth</span></div>
-              <div class="node client"><strong>Peering layer</strong><span>STUN · adverts · capability gate · aggregation · P2P-AI</span></div>
-              <div class="node client"><strong>Desktop layer</strong><span>NEXUS Desktop · 16 views · approvals · audit</span></div>
-            </div>
-          </div>
-        <div class="grid two">
-          <div class="card"><h3>Agent middleware</h3><div class="plain">In plain terms: the front door and traffic controller for AI agents.</div>
-            <p>The Rust proxy (<code>nexus-proxy</code>, <code>:11435</code>) sits between an agent and its model
-            upstream. It forwards Ollama/OpenAI-shaped requests while layering five middleware steps: route the
-            top-k tools, archive oversized outputs, pack a stable context prefix, verify provenance, and cache
-            reads while remembering failures.</p>
-            <ul class="checks"><li>Ollama/OpenAI request forwarding with mock or real upstream</li><li>Five-step middleware pipeline</li><li>Strict request validation and honest refusal</li></ul></div>
-          <div class="card"><h3>Tool integration (MCP)</h3><div class="plain">In plain terms: a safe way to let an agent use external tools.</div>
-            <p>The <code>mcp-gateway</code> discovers, validates and pins tool schemas from external MCP servers,
-            compiling them into compact ToolCards. The middleware routes queries with hybrid search (FTS5 BM25 +
-            vector cosine over capability tags) and executes calls behind allow-lists and permission levels.</p>
-            <ul class="checks"><li>Multi-runtime registry (npx/uvx/npm/python/docker/binary)</li><li>Bounded schema validation and redaction</li><li>readonly / write / destructive gating</li></ul></div>
-          <div class="card"><h3>Context packing</h3><div class="plain">In plain terms: making the model's limited "memory" work harder.</div>
-            <p>The <code>nexus-packer</code> builds a stable, six-section context prefix inside a token budget,
-            carrying the working task graph and a <code>memory.recall</code> channel so the agent retains task
-            state across turns without bloating every prompt.</p>
-            <ul class="checks"><li>Token-budgeted six-section prefix</li><li>Task-graph and recall memory</li><li>Stable prefix for cache reuse</li></ul></div>
-          <div class="card"><h3>Data Airlock</h3><div class="plain">In plain terms: a safe store for large outputs and a map of what they contain.</div>
-            <p>Oversized outputs are archived by the <code>nexus-airlock</code> as SHA-256-addressed artifacts with
-            a compact ~30-token structural concept map, so large content is stored and retrieved without ever
-            being re-injected verbatim into a prompt.</p>
-            <ul class="checks"><li>SHA-256 artifact addressing</li><li>Structural concept map</li><li>Bounded retrieval into context</li></ul></div>
-          <div class="card"><h3>State &amp; task graph</h3><div class="plain">In plain terms: the engine's notepad and to-do list for the agent.</div>
-            <p><code>nexus-store</code> persists sessions, the task graph, failure memory and metrics in SQLite with
-            FTS5 and float32 vectors (WAL, foreign keys, parameterized queries). <code>/nexus/state/*</code> lets a
-            client read and update this state over HTTP.</p>
-            <ul class="checks"><li>SQLite + FTS5 + vectors, WAL</li><li>Session, task graph, failure memory</li><li>HTTP state routes</li></ul></div>
-          <div class="card"><h3>Model inspection &amp; conversion</h3><div class="plain">In plain terms: reading a model's parts and repacking it for NEXUS.</div>
-            <p>The Track 2 stack inspects GGUF and SafeTensors models, classifies the architecture (Dense / MoE /
-            SSM), and converts them into the <code>.nexus</code> and <code>.nxm</code> containers through
-            <code>nexus-ir</code> and the Ollama tooling.</p>
-            <ul class="checks"><li>GGUF / SafeTensors inspection</li><li>Architecture classification</li><li><code>.nexus</code>/<code>.nxm</code> conversion</li></ul></div>
-          <div class="card"><h3>Quantisation &amp; kernels</h3><div class="plain">In plain terms: compressing a model to run smaller and faster.</div>
-            <p>The research path explores ternary and Q8 quantisation with CPU/SIMD kernels and fidelity studies
-            in <code>research/weight-compiler</code>, plus the runtime's native forward pass that serves the
-            converted models.</p>
-            <ul class="checks"><li>Ternary / Q8 quantisation</li><li>CPU/SIMD kernel experiments</li><li>Fidelity research</li></ul></div>
-          <div class="card"><h3>Native runtime</h3><div class="plain">In plain terms: the engine's own model-serving engine.</div>
-            <p><code>nexus-runtime</code> (<code>:11436</code>) serves converted models via OpenAI/Ollama-shaped
-            APIs with a native forward pass, tool-calling support, and OpenAI tool-call dialect translation. It is
-            the surface every other capability builds on.</p>
-            <ul class="checks"><li>OpenAI/Ollama-shaped serving</li><li>Native forward pass</li><li>OpenAI tool calling (<code>NX-P8</code>)</li></ul></div>
-          <div class="card"><h3>Direct-load &amp; retrieval</h3><div class="plain">In plain terms: loading local model files directly and searching your data smartly.</div>
-            <p><code>/v1/nexus/direct-load</code> (NFL-1) loads local model files (GGUF, Ollama blobs,
-            <code>.safetensors</code>) without a daemon. <code>/v1/nexus/retrieval/*</code> configures and runs a
-            hybrid FTS5 + vector search over your sources.</p>
-            <ul class="checks"><li>Direct model loading</li><li>Hybrid FTS5 + vector search</li><li>Retrieval settings &amp; queries</li></ul></div>
-          <div class="card"><h3>Supervisor &amp; jobs</h3><div class="plain">In plain terms: managing the helper processes and long-running work.</div>
-            <p>The runtime supervises long-running helpers (conversion workers, backends, connectors) as separate
-            processes via <code>/v1/nexus/supervisor</code>, and exposes a job-record API (<code>/v1/nexus/jobs</code>)
-            so work can be submitted, tracked and cancelled without blocking a request.</p>
-            <ul class="checks"><li>Helper process supervision</li><li>Async job records</li><li>Backend catalog &amp; conformance</li></ul></div>
-          <div class="card"><h3>Training &amp; growth</h3><div class="plain">In plain terms: improving the model quietly in the background.</div>
-            <p><code>/v1/nexus/training/passive</code> schedules background model improvement bounded by explicit
-            limits, recording outcomes in <code>/v1/nexus/training/runs</code> and submitting tracked growth jobs
-            (<code>/v1/nexus/jobs/grow</code>).</p>
-            <ul class="checks"><li>Passive training schedule</li><li>Bounded growth policy</li><li>Training run records</li></ul></div>
-          <div class="card"><h3>Sweeps &amp; answers</h3><div class="plain">In plain terms: answering a question over a whole document set, with proof of coverage.</div>
-            <p><code>/v1/nexus/sweep/run</code> cuts a corpus into slices and answers a question, producing a
-            coverage certificate (<code>nxcert_</code>) that records exactly how much of the corpus was processed
-            before the answer was given.</p>
-            <ul class="checks"><li>Corpus slicing</li><li>Coverage certificate</li><li>Honest coverage reporting</li></ul></div>
-          <div class="card"><h3>Production &amp; provenance</h3><div class="plain">In plain terms: turning outputs into verifiable, governed records.</div>
-            <p>The <code>/v1/nexus/production/*</code> surface turns outputs into verifiable records with provenance
-            marks, integrity checks, consent tracking and EU AI Act–aligned exports.</p>
-            <ul class="checks"><li>Provenance marks &amp; integrity</li><li>Consent tracking</li><li>EU AI Act export</li></ul></div>
-          <div class="card"><h3>Safeguards</h3><div class="plain">In plain terms: guardrails that keep the engine within its rules.</div>
-            <p>Safeguard profiles enforce consent, scope and policy boundaries, with a locked immutable core and
-            policy receipts (<code>nxguard_</code>) recording the active guardrail configuration.</p>
-            <ul class="checks"><li>Consent &amp; scope enforcement</li><li>Policy receipts</li><li>Locked immutable core</li></ul></div>
-          <div class="card"><h3>Desktop app</h3><div class="plain">In plain terms: a full desktop control surface for everything above.</div>
-            <p>NEXUS Desktop (Tauri 2 + React) is the shipped 16-view app: first-run wizard, chat, models, tools and
-            approvals inbox, runtime controls, the swarm topology editor, the audit log and offline wiki/API docs.</p>
-            <ul class="checks"><li>16-view Tauri 2 + React app</li><li>Approvals inbox (DR-48–DR-52)</li><li>Swarm graph &amp; audit log</li></ul></div>
-          <div class="card"><h3>Swarm &amp; STUN peering</h3><div class="plain">In plain terms: letting NEXUS machines find each other and share model slices.</div>
-            <p>The <code>nexus-swarm</code> crate implements NEXUS's own RFC 8489 STUN stack, node identity, signed
-            adverts and a capability gate, so nodes can discover each other and share slices across a swarm on
-            NEXUS's own network stack.</p>
-            <ul class="checks"><li>Self-contained STUN stack</li><li>Signed, replay-protected adverts</li><li>Opt-in capability gate</li></ul></div>
-          <div class="card"><h3>P2P-AI backend</h3><div class="plain">In plain terms: safely serving a P2P-AI node as a model backend.</div>
-            <p>The opt-in <code>nexus-p2p-profile</code> gate makes a NEXUS service a model backend for a P2P-AI
-            node: bearer-token auth, fresh per-call session ids, deny-by-default routes and body/token caps, keeping
-            each caller's data apart.</p>
-            <ul class="checks"><li>Bearer-token auth</li><li>Fresh session ids</li><li>Deny-by-default + caps</li></ul></div>
-          <div class="card"><h3>Developer CLI &amp; API</h3><div class="plain">In plain terms: scriptable control of the whole engine.</div>
-            <p>13 <code>nexus-cli</code> commands inspect state, register tools, route queries and run benchmarks,
-            alongside the 276-route HTTP API and its interactive playground — the scriptable surface for everything
-            above.</p>
-            <ul class="checks"><li>13 CLI commands</li><li>276 HTTP routes</li><li>Interactive playground</li></ul></div>
-        </div>
-        <p class="section-note">Every capability above is documented in depth across the architecture, wiki, API reference and tutorials. Items marked as research directions are not yet measured — see the <a class="link" href="status.html">status ledger</a> for the honest, evidence-tagged breakdown.</p>
-      </div>
-    </section>
-
-    <section id="quickstart" class="section alt">
-      <div class="wrap">
-        <div class="section-head"><h2>Quickstart</h2>
-          <p>The repository is currently private; cloning requires access. Try the mock path first. Real inference requires a running compatible service and a suitable local model.</p></div>
-        <div class="tabs">
-          <div class="tablist" role="tablist" aria-label="Quickstart options">
-            <button class="tab active" type="button" role="tab" aria-selected="true" aria-controls="panel-docker" id="tab-docker">Docker</button>
-            <button class="tab" type="button" role="tab" aria-selected="false" aria-controls="panel-native" id="tab-native">Native</button>
-            <button class="tab" type="button" role="tab" aria-selected="false" aria-controls="panel-track2" id="tab-track2">Track 2</button>
-          </div>
-          <div class="panel active" role="tabpanel" id="panel-docker" aria-labelledby="tab-docker">
-            <pre><code>git clone https://github.com/Shatoshinakamoto/nexus-engine.git
-cd nexus-engine
-docker compose up --build
-
-curl -s localhost:11435/health
-# {"status":"ok","service":"nexus-proxy"}</code></pre>
-            <button class="copy" data-copy>Copy</button>
-            <p class="note">Real Ollama: <code>NEXUS_MOCK_OLLAMA=0 docker compose --profile ollama up --build</code>, then pull a model in the Ollama container.</p>
-          </div>
-          <div class="panel" role="tabpanel" id="panel-native" aria-labelledby="tab-native" hidden>
-            <pre><code># Rust 1.75+, Node 22.5+, Python 3.10+
-bash scripts/setup-dev.sh
-cargo build --release --workspace
-
-make mock-proxy        # deterministic upstream
-# or: make proxy       # real Ollama on 127.0.0.1:11434</code></pre>
-            <button class="copy" data-copy>Copy</button>
-            <p class="note">Live Ollama chat forwarding uses <code>/api/chat</code>. OpenAI-shaped chat is a synthetic fixture in mock mode and returns 501 in live mode; verify each client’s required behavior.</p>
-          </div>
-          <div class="panel" role="tabpanel" id="panel-track2" aria-labelledby="tab-track2" hidden>
-            <pre><code>bash scripts/setup-dev.sh
-
-python research/weight-compiler/compile_weights.py \
-  --input model.safetensors --output compiled/ --calibrate
-
-./target/release/nexus-ir inspect model.safetensors --output model.nexus-ir.json
-./target/release/nexus-ir route model.nexus-ir.json --domain coding</code></pre>
-            <button class="copy" data-copy>Copy</button>
-            <p class="note">A routing plan is illustrative; it does not establish real model-weight streaming or generation quality.</p>
-          </div>
-        </div>
-        <p class="section-note">For a full walkthrough of each surface, see the <a class="link" href="tutorials.html">tutorials</a>.</p>
-      </div>
-    </section>
-
-    <section id="desktop" class="section">
-      <div class="wrap"><div class="section-head"><p class="eyebrow">DESKTOP</p><h2>Your local command center</h2>
-        <p>NEXUS Desktop is the default desktop app: the React interface in <code>claude-ui/</code> and the Tauri&nbsp;2 app in <code>claude-rust/</code>. The older Studio and Electron shells moved to <code>deprecated/</code> and get no new features.</p></div>
-        <div class="grid two"><div class="card accent-teal"><h3>NEXUS Desktop <span class="tag subtle">shipped</span></h3>
-          <ul class="checks"><li>Tauri 2 app with a Rust core and a React interface, 16 views</li><li>Starts and watches <code>nexus-proxy</code>, <code>nexus-runtime</code> and the MCP gateway, each loopback-only</li><li>First-run setup, chat, models, tools, runtime, swarm, activity and an approvals inbox</li><li>Installers for Linux (deb, rpm) and Windows (NSIS, MSI), each with an SBOM and SHA256SUMS</li></ul>
-          <a class="link" href="screenshots.html#nexus-desktop">View the screenshots →</a></div>
-          <div class="card accent-violet"><h3>Deprecated surfaces <span class="tag subtle">not shipped</span></h3>
-          <p>The Studio Control Plane (<code>:11438</code>) lives in <code>deprecated/nexus-desktop</code>; the Electron Command Center in <code>deprecated/desktop-electron</code>; the older Tauri port in <code>deprecated/desktop-rust</code>. They still build and run their tests in CI, receive no new features, and are not packaged. Their captures remain in the gallery for reference.</p>
-          <a class="link" href="screenshots.html#deprecated">See the deprecated captures →</a></div></div>
-      </div>
-    </section>
-
-    <section id="guides" class="section alt">
-      <div class="wrap"><div class="section-head"><p class="eyebrow">DOCUMENTATION</p><h2>Go deeper</h2><p>The full documentation is split across this site. Linked source documentation is in a private GitHub repository and requires authorized access.</p></div>
-        <div class="grid three docs-grid">
-          <a class="doc-card" href="whitepaper.html"><span>01 / WHITEPAPER</span><strong>Research whitepaper</strong><small>Scope, capabilities and the research done →</small></a>
-          <a class="doc-card" href="architecture.html"><span>02 / ARCHITECTURE</span><strong>Architecture &amp; tech stack</strong><small>Components, data flow, security →</small></a>
-          <a class="doc-card" href="api.html"><span>03 / API</span><strong>Developer API reference</strong><small>Every route, CLI and bridge →</small></a>
-          <a class="doc-card" href="wiki.html"><span>04 / WIKI</span><strong>Wiki &amp; concepts</strong><small>Glossary, capability matrix, config reference and terms →</small></a>
-          <a class="doc-card" href="tutorials.html"><span>05 / TUTORIALS</span><strong>Tutorials</strong><small>Step-by-step guides →</small></a>
-          <a class="doc-card" href="examples.html"><span>06 / EXAMPLES</span><strong>Interactive example</strong><small>Runnable web client + source →</small></a>
-          <a class="doc-card" href="status.html"><span>07 / STATUS</span><strong>Project status</strong><small>Evidence and next priorities →</small></a>
-          <a class="doc-card" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/PROJECT.md" rel="noopener"><span>07 / REPO</span><strong>Feature ledger</strong><small>F-01..F-38 in the repository →</small></a>
-          <a class="doc-card" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/MASTER-UNIFIED-ROADMAP.md" rel="noopener"><span>08 / MAP</span><strong>Master unified roadmap</strong><small>Every planning document, indexed →</small></a>
-          <a class="doc-card" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/ROADMAP_STATUS.md" rel="noopener"><span>09 / LEDGER</span><strong>Roadmap status</strong><small>Verified builds and open items →</small></a>
-        </div>
-      </div>
-    </section>
+<main id="main" class="main">
 
 
-  </main>
-  <footer class="footer">
-  <div class="wrap footer-inner">
-    <div class="footer-brand"><span class="brand-text">NEXUS <span class="dim">Engine</span></span><p>Local-first AI infrastructure &amp; model research.</p></div>
-    <div class="footer-links">
-      <a href="https://github.com/Shatoshinakamoto/nexus-engine" rel="noopener">GitHub</a>
-      <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/README.md" rel="noopener">README</a>
-      <a href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/docs" rel="noopener">Docs</a>
-      <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/LICENSE-MIT" rel="noopener">License</a>
-    </div>
-    <p class="copyright">© 2026 NEXUS Engine Contributors · MIT OR Apache-2.0</p>
+<article class="content prose">
+<h1 id="nexus-engine">NEXUS Engine</h1>
+<p>stub 295</p>
+
+</article>
+
+
+</main>
+
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="learn/index.html">Guides</a><a href="tutorials/index.html">Tutorials</a><a href="examples/index.html">Example apps</a><a href="lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="api/index.html">HTTP API</a><a href="reference/index.html">Documentation</a><a href="reference/configuration/environment-variables.html">Environment variables</a><a href="learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="roadmap/index.html">Roadmap and status</a><a href="reference/project/changelog.html">Changelog</a><a href="gallery/index.html">Screenshots</a><a href="reference/project/credits.html">Credits</a></div>
   </div>
 </footer>
-  <script src="main.js" defer></script>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="assets/site.js"></script>
 </body>
 </html>

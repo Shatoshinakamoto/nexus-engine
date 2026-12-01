@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tagger accuracy on the pinned corpus (page 04 section 12, UNX-QA-02) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Tagger accuracy on the pinned corpus (page 04 section 12, UNX-QA-02)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference" data-notoc>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<details class="side-group" open><summary>Real-run evidence <span class="count">5</span></summary><ul><li><a href="../../reference/qa/index.html">Real-run evidence: overview</a></li><li><a href="../../reference/qa/advisory-scan-log.html">advisory-scan-log</a></li><li><a href="../../reference/qa/unx-sec03-escape-review.html">Converter sandbox escape review</a></li><li><a href="../../reference/qa/unx-det03-table-confirmations.html">Table confirmations for the four remaining fingerprint families</a></li><li><a href="../../reference/qa/unx-tagger-accuracy.html" aria-current="page">Tagger accuracy on the pinned corpus (page 04 section 12, UNX-Q…</a></li></ul></details>
+<details class="side-group" open><summary>Real-run evidence / real run <span class="count">10</span></summary><ul><li><a href="../../reference/qa/real-run/w8-600b.html">Real run W8</a></li><li><a href="../../reference/qa/real-run/readme.html">Real-run verification</a></li><li><a href="../../reference/qa/real-run/w1-runtime.html">W1 results: runtime with real models</a></li><li><a href="../../reference/qa/real-run/w2-formats.html">W2 results: formats, detection and conversion (real runs)</a></li><li><a href="../../reference/qa/real-run/w3-merge.html">W3 real-run results: merge, fuse, quantize, train</a></li><li><a href="../../reference/qa/real-run/w4-middleware.html">W4 real-run results: proxy, MCP gateway, CLI, end-to-end</a></li><li><a href="../../reference/qa/real-run/w5-production.html">W5 real-run results</a></li><li><a href="../../reference/qa/real-run/w6-desktop-chat.html">W6 — Desktop chat with a real model (2026-11-28)</a></li><li><a href="../../reference/qa/real-run/w6-desktop.html">W6 — Desktop real-desktop and safeguard-friction results (2026-…</a></li><li><a href="../../reference/qa/real-run/w7-windows.html">W7: Windows and hardware results (2026-11-28)</a></li></ul></details>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/qa/index.html">Real-run evidence</a><span class="sep">/</span><span>Tagger accuracy on the pinned corpus (page 04 section 12, UNX-QA-02)</span></p>
+<article class="content prose">
+<h1 id="tagger-accuracy-on-the-pinned-corpus-page-04-section-12-unx-qa-02">Tagger accuracy on the pinned corpus (page 04 section 12, <code>UNX-QA-02</code>)</h1>
+<p>Report date 2026-11-26. This is the static cross-check of <code>crates/nexus-detect/tests/rule_pack_v1.rs</code>, the authoritative in-engine measurement that CI runs. The script mirrors the engine's decision path (fingerprints, rule pack <code>registry/unx-rules-v1.json</code>, combine, per-task modalities) and compares against the same hand-checked expectations, so its numbers predict CI's. See the script header for the evidence-level statement.</p>
+<ul>
+<li>Corpus: <strong>30</strong> real header fixtures (<code>tests/fixtures/unx-headers/</code>, pinned by <code>UNX-QA-01</code>)</li>
+<li>Task agreement with the Hub <code>pipeline_tag</code>: <strong>16/16 = 100.0 %</strong> (target 97 %) — MEETS</li>
+<li>Role (exact set per fixture): <strong>30/30 = 100.0 %</strong> (target 98 %) — MEETS</li>
+<li>Modality (exact set per fixture): <strong>30/30 = 100.0 %</strong> (target 99 %) — MEETS</li>
+<li>Compatibility group: <strong>6/6 = 100.0 %</strong> (target 95 %), confident wrong answers: <strong>0</strong> (must be 0) — MEETS</li>
+<li>Unknown task rate, family <code>adapter</code>: 5/5</li>
+<li>Unknown task rate, family <code>image</code>: 5/10</li>
+<li>Unknown task rate, family <code>speech</code>: 0/1</li>
+<li>Unknown task rate, family <code>text</code>: 0/8</li>
+<li>Unknown task rate, family <code>video</code>: 0/1</li>
+<li>Unknown task rate, family <code>vision</code>: 1/5</li>
+</ul>
+<h2 id="tag-layers-emitted-per-fixture">Tag layers emitted per fixture</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Fixture</th>
+<th>Family</th>
+<th>Hits</th>
+<th>Layers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tinyllama-1.1b-chat</code></td>
+<td>text</td>
+<td>1</td>
+<td>modality-in: text; modality-out: text; role: llm; task: text-generation</td>
+</tr>
+<tr>
+<td><code>qwen2.5-0.5b-instruct-q2_k</code></td>
+<td>text</td>
+<td>2</td>
+<td>arch: arch:qwen2, qwen2; modality-in: text; modality-out: text; role: llm; task: text-generation</td>
+</tr>
+<tr>
+<td><code>all-minilm-l6-v2</code></td>
+<td>text</td>
+<td>1</td>
+<td>feature: embedding; modality-in: text; modality-out: score, vector; role: embedder; task: feature-extraction, sentence-similarity</td>
+</tr>
+<tr>
+<td><code>bge-reranker-base</code></td>
+<td>text</td>
+<td>1</td>
+<td>feature: rerank; modality-in: text; modality-out: labels, score; role: reranker; task: text-classification, text-ranking</td>
+</tr>
+<tr>
+<td><code>whisper-tiny</code></td>
+<td>speech</td>
+<td>1</td>
+<td>arch: arch:whisper; feature: multilingual; modality-in: audio; modality-out: text; role: asr; task: automatic-speech-recognition</td>
+</tr>
+<tr>
+<td><code>clip-vit-large-patch14</code></td>
+<td>vision</td>
+<td>2</td>
+<td>arch: arch:clip; modality-in: image, text; modality-out: labels, vector; role: text-encoder, vision-encoder; task: image-feature-extraction, zero-shot-image-classification</td>
+</tr>
+<tr>
+<td><code>sd15-unet</code></td>
+<td>image</td>
+<td>1</td>
+<td>arch: arch:unet-ldm; base: base:sd1.5; modality-in: text; modality-out: image; role: denoiser-unet; task: text-to-image</td>
+</tr>
+<tr>
+<td><code>sd15-vae</code></td>
+<td>image</td>
+<td>1</td>
+<td>role: vae</td>
+</tr>
+<tr>
+<td><code>sd15-text-encoder</code></td>
+<td>image</td>
+<td>1</td>
+<td>arch: arch:clip; role: text-encoder</td>
+</tr>
+<tr>
+<td><code>sd15-single-file</code></td>
+<td>image</td>
+<td>4</td>
+<td>arch: arch:clip, arch:unet-ldm; base: base:sd1.5; modality-in: text; modality-out: image; role: checkpoint-bundle, denoiser-unet, text-encoder, vae; task: text-to-image</td>
+</tr>
+<tr>
+<td><code>sdxl-lightning-4step-unet</code></td>
+<td>image</td>
+<td>1</td>
+<td>arch: arch:unet-ldm; base: base:sdxl; modality-in: text; modality-out: image; role: denoiser-unet; task: text-to-image</td>
+</tr>
+<tr>
+<td><code>sdxl-lightning-4step-lora</code></td>
+<td>adapter</td>
+<td>2</td>
+<td>base: sdxl; role: lora</td>
+</tr>
+<tr>
+<td><code>peft-tiny-bert-lora</code></td>
+<td>adapter</td>
+<td>1</td>
+<td>role: lora</td>
+</tr>
+<tr>
+<td><code>controlnet-sd15-canny</code></td>
+<td>image</td>
+<td>1</td>
+<td>base: base:sd1.5; role: controlnet</td>
+</tr>
+<tr>
+<td><code>mamba-130m</code></td>
+<td>text</td>
+<td>1</td>
+<td>arch: arch:mamba; modality-in: text; modality-out: text; role: llm; task: text-generation</td>
+</tr>
+<tr>
+<td><code>bert-base-uncased</code></td>
+<td>text</td>
+<td>1</td>
+<td>modality-in: text; modality-out: text; task: fill-mask</td>
+</tr>
+<tr>
+<td><code>sam-vit-base</code></td>
+<td>vision</td>
+<td>1</td>
+<td>modality-in: image; modality-out: mask; role: segmenter; task: mask-generation</td>
+</tr>
+<tr>
+<td><code>llava-interleave-qwen-0.5b</code></td>
+<td>vision</td>
+<td>1</td>
+<td>feature: vision; modality-in: image, text; modality-out: text; role: llm, mm-projector, vision-encoder; task: image-text-to-text</td>
+</tr>
+<tr>
+<td><code>qwen1.5-moe-a2.7b-shard1</code></td>
+<td>text</td>
+<td>1</td>
+<td>modality-in: text; modality-out: text; role: llm; task: text-generation</td>
+</tr>
+<tr>
+<td><code>mixtral-tiny</code></td>
+<td>text</td>
+<td>2</td>
+<td>arch: mixtral; modality-in: text; modality-out: text; role: llm; task: text-generation</td>
+</tr>
+<tr>
+<td><code>wan2.1-t2v-1.3b</code></td>
+<td>video</td>
+<td>1</td>
+<td>arch: wan; feature: prediction:flow_matching; modality-in: text; modality-out: video; role: denoiser-dit; task: text-to-video</td>
+</tr>
+<tr>
+<td><code>ip-adapter-sd15</code></td>
+<td>adapter</td>
+<td>2</td>
+<td>base: sd1.5; modality-in: image; role: ip-adapter</td>
+</tr>
+<tr>
+<td><code>animatediff-motion-v1-5-2</code></td>
+<td>adapter</td>
+<td>1</td>
+<td>modality-out: video; role: motion-module</td>
+</tr>
+<tr>
+<td><code>depth-anything-v2-small-hf</code></td>
+<td>vision</td>
+<td>1</td>
+<td>feature: control:depth; modality-in: image; modality-out: depth; role: depth-estimator; task: depth-estimation</td>
+</tr>
+<tr>
+<td><code>flux1-schnell-q2_k-gguf</code></td>
+<td>image</td>
+<td>2</td>
+<td>arch: flux; feature: prediction:flow_matching; modality-in: text; modality-out: image; role: denoiser-dit; task: text-to-image</td>
+</tr>
+<tr>
+<td><code>smolvlm-256m-mmproj-gguf</code></td>
+<td>vision</td>
+<td>2</td>
+<td>arch: clip; modality-in: image; role: mm-projector, vision-encoder</td>
+</tr>
+<tr>
+<td><code>t5-v1_1-xxl-encoder-gguf</code></td>
+<td>image</td>
+<td>2</td>
+<td>arch: t5; modality-in: text; role: text-encoder</td>
+</tr>
+<tr>
+<td><code>sd3.5-medium-bundle</code></td>
+<td>image</td>
+<td>5</td>
+<td>arch: arch:clip, sd3, t5; feature: prediction:flow_matching; modality-in: text; modality-out: image; role: checkpoint-bundle, denoiser-dit, text-encoder, vae; task: text-to-image</td>
+</tr>
+<tr>
+<td><code>textual-inversion-embedding</code></td>
+<td>adapter</td>
+<td>2</td>
+<td>role: textual-inversion</td>
+</tr>
+<tr>
+<td><code>upscaler-esrgan-legacy</code></td>
+<td>image</td>
+<td>1</td>
+<td>role: upscaler</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="what-this-report-is-and-is-not">What this report is, and is not</h2>
+<ul>
+<li>It measures the shipped decision logic over the pinned corpus: structural fingerprints plus the reviewed rule pack, the same inputs the engine uses at scan time.</li>
+<li>It is a tuning-corpus measurement: the pack was reviewed against these fixtures, so the numbers are not a blind benchmark. The corpus stays pinned by digest (<code>SOURCES.json</code>), and new fixtures enter it through review, not by being fitted to the rules.</li>
+<li>The verdicts are the test's own: <code>rule_pack_v1.rs</code> asserts these targets in CI; this script lets the same measurement run without a Rust toolchain.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/qa/unx-tagger-accuracy.md"><code>docs/qa/unx-tagger-accuracy.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/qa/unx-det03-table-confirmations.html"><span>Previous</span>Table confirmations for the four remaining fingerprint families</a><a class="pager-next" href="../../reference/qa/real-run/w8-600b.html"><span>Next</span>Real run W8</a></nav>
+</main>
+
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

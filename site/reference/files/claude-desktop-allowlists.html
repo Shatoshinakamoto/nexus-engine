@@ -1,0 +1,917 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXUS Desktop (redesign): allow-lists and deny-lists · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="NEXUS Desktop (redesign): allow-lists and deny-lists">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<details class="side-group" open><summary>Files and formats <span class="count">21</span></summary><ul><li><a href="../../reference/files/index.html">Files and formats: overview</a></li><li><a href="../../reference/files/nxn-format.html">.nxn file format (v1)</a></li><li><a href="../../reference/files/nxu-format.html">.nxu file format (v1)</a></li><li><a href="../../reference/files/nxz-format.html">.nxz compressed update format (v1, magic NXZ1)</a></li><li><a href="../../reference/files/claude-rust-capabilities.html">claude-rust window capability (capabilities/main.json)</a></li><li><a href="../../reference/files/credits-and-citations.html">Credits, notices and citations (CREDITS.md, NOTICE, thirdparty/…</a></li><li><a href="../../reference/files/gitattributes.html">Line-ending rules (.gitattributes)</a></li><li><a href="../../reference/files/claude-desktop-entitlements.html">macOS entitlements of NEXUS Desktop</a></li><li><a href="../../reference/files/claude-desktop-allowlists.html" aria-current="page">NEXUS Desktop (redesign): allow-lists and deny-lists</a></li><li><a href="../../reference/files/claude-desktop-data-folder.html">NEXUS Desktop (redesign): the data folder</a></li><li><a href="../../reference/files/nexus-stun-servers.html">NEXUS STUN server list</a></li><li><a href="../../reference/files/registry-manifest.html">Public Registry Attestation Manifest (registry/REGISTRYMANIFEST…</a></li><li><a href="../../reference/files/unx-registries-and-corpora.html">registry/unx-.json</a></li><li><a href="../../reference/files/unx-taxonomy-and-format-registries.html">registry/unx-.json &amp; registry/schemas/.schema.json</a></li><li><a href="../../reference/files/gitleaks-ignore.html">Secret-scan ignore list (.gitleaksignore)</a></li><li><a href="../../reference/files/signpath-artifact-configuration.html">SignPath artifact configuration (claude-rust/signpath/artifact-…</a></li><li><a href="../../reference/files/sqlite-schema.html">Supporting File Specification</a></li><li><a href="../../reference/files/nexus-ir-manifest.html">Supporting File Specification: .nexus-ir Manifest Schema</a></li><li><a href="../../reference/files/tool-card-schema.html">Supporting File Specification: ToolCard Schema</a></li><li><a href="../../reference/files/unx-header-fixtures.html">tests/fixtures/unx-headers/ - real-file header fixtures</a></li><li><a href="../../reference/files/unx-license-flag-table.html">The licence flag table and the licence summary</a></li></ul></details>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/files/index.html">Files and formats</a><span class="sep">/</span><span>NEXUS Desktop (redesign): allow-lists and deny-lists</span></p>
+<article class="content prose">
+<h1 id="nexus-desktop-redesign-allow-lists-and-deny-lists">NEXUS Desktop (redesign): allow-lists and deny-lists</h1>
+<blockquote>
+<p><strong>2026-11-24:</strong> the Electron shell (<code>claude-electron/</code>) was removed in plan section 11.2 step N5. Its rows below
+are kept because its data folder may still exist on test machines and NEXUS Desktop imports its settings file;
+the app in use is the Tauri one.</p>
+</blockquote>
+<p><strong>What this is.</strong> Every fixed list the redesigned desktop app uses to decide what is allowed: web hosts, request
+schemes, the Content-Security-Policy, window permissions, bridge methods, actions that need the person's
+confirmation, service flags and environment variables. The lists live in code (TypeScript constants), not in files
+a person edits, so changing one is a code change that goes through review. Both shells enforce them: the Electron
+variant from the TypeScript constants, the Tauri variant from Rust copies in <code>claude-rust/core/src/</code>, where
+<code>claude-rust/core/tests/parity.rs</code> fails when an answer differs from the TypeScript code. Lists that exist only in
+one shell are marked (Electron) or (Tauri).</p>
+<p>Feature page: <a href="../features/claude-desktop.html"><code>docs/features/claude-desktop.md</code></a>.</p>
+<p><strong>Who approves changes.</strong> The project owner, in a reviewed pull request. Every entry below was added on
+2026-11-23 for the desktop redesign (plan: <a href="../architecture/claude-desktop-redesign-plan.html"><code>docs/architecture/claude-desktop-redesign-plan.md</code></a>,
+sections given per list). When you add an entry, add a row here with the date, the reason and the plan section or
+issue that asked for it, keep the list as short as possible, and add a test.</p>
+<p><strong>General risks.</strong> Each list is deny by default: anything not listed is refused. The usual mistake is an entry that
+is too broad: a wildcard host, a whole scheme, a new bridge method that takes a path or a URL, or a sensitive action
+moved to the &quot;no confirmation&quot; side. Each of those gives a compromised page, a hostile model reply or an imported
+settings file more power than the person intended.</p>
+<h2 id="1-web-hosts-the-app-opens-in-the-browser">1. Web hosts the app opens in the browser</h2>
+<p><code>EXTERNAL_HOSTS</code> in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-ui/src/shared/links.ts" rel="noopener noreferrer" class="src-link"><code>claude-ui/src/shared/links.ts</code></a> (Rust copy:
+<code>claude-rust/core/src/links.rs</code>). Read by the shell for <code>app.openExternal</code> and for links a page tries to open in a
+new window; the interface uses it only to decide whether to show a link.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Host</th>
+<th>Why</th>
+<th>Asked for by</th>
+<th>Added</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>github.com</code></td>
+<td>Project source, releases, the runtime validation report, issue reporting.</td>
+<td>Plan §5.7 (Help center)</td>
+<td>2026-11-23</td>
+</tr>
+<tr>
+<td><code>ollama.com</code></td>
+<td>Ollama download page and model library.</td>
+<td>Home and Models views (plan §5.4)</td>
+<td>2026-11-23</td>
+</tr>
+<tr>
+<td><code>huggingface.co</code></td>
+<td>Model pages from catalog search results.</td>
+<td>Models view (plan §5.4)</td>
+<td>2026-11-23</td>
+</tr>
+<tr>
+<td><code>nodejs.org</code></td>
+<td>Node.js download, needed by the Rust variant to run the MCP gateway.</td>
+<td>Plan §4.9</td>
+<td>2026-11-23</td>
+</tr>
+</tbody>
+</table></div>
+<p>Rules for a URL (<code>isAllowedExternal</code>): text of at most 2,048 characters with no spaces or control characters,
+<code>https:</code> only, exact host match (no subdomains), no user name or password, no explicit port. The bridge also allows
+at most 5 links per minute (<code>OPEN_EXTERNAL_PER_MINUTE</code> in <code>claude-electron/src/main/limits.ts</code>) and records each one
+in the activity log without its query string. Format: a TypeScript array of lower-case host names.</p>
+<p>Risk: a host that serves user content (for example a paste site or a URL shortener) would let a model reply send the
+person anywhere (CWE-601).</p>
+<h2 id="2-catalog-search-hosts">2. Catalog search hosts</h2>
+<p><code>CATALOG_HOSTS</code> in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-ui/src/shared/catalog.ts" rel="noopener noreferrer" class="src-link"><code>claude-ui/src/shared/catalog.ts</code></a>. Read by
+<code>catalog.search</code> in the shell and by the shell's own request filter (section 5). A catalog request is made only when the
+person types a search in Models › Get models, and only while Settings › Privacy › Search model catalogs
+(<code>privacy.allowCatalogSearch</code>, on by default) is on; with the switch off the shell refuses every catalog request.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Host</th>
+<th>Why</th>
+<th>Added</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>huggingface</code></td>
+<td><code>huggingface.co</code></td>
+<td>Search the Hugging Face Hub (<code>/api/models</code>), 30 results, sorted by downloads.</td>
+<td>2026-11-23, Models view (plan §5.4)</td>
+</tr>
+<tr>
+<td><code>ollama</code></td>
+<td><code>ollama.com</code></td>
+<td>Reserved for the Ollama library. Ollama publishes no JSON search API (checked 2026-11-23: <code>/api/search</code> answers 404), so no request is made; the view offers &quot;Open ollama.com/search&quot; in the browser and pull by name through the local Ollama.</td>
+<td>2026-11-23</td>
+</tr>
+</tbody>
+</table></div>
+<p>Rules: <code>https:</code> only, exact host, no credentials or port, redirects refused, the query trimmed to 100 characters and
+URL-encoded, answers capped in size and time and normalised to at most 50 rows with links rebuilt from the model id
+(CWE-918, CWE-601).</p>
+<h2 id="3-content-security-policy-of-the-app-window">3. Content-Security-Policy of the app window</h2>
+<p><code>STRICT_CSP</code> in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-ui/src/shared/csp.ts" rel="noopener noreferrer" class="src-link"><code>claude-ui/src/shared/csp.ts</code></a>. Written into the built
+<code>index.html</code> by <code>claude-ui/vite.config.ts</code>, sent as a response header by the Electron <code>app://</code> handler
+(<code>claude-electron/src/main/ui-files.ts</code>, which adds <code>frame-ancestors 'none'</code>), and sent as a header by the Tauri
+shell from <code>tauri.conf.json</code> (<code>claude-rust/core/src/csp.rs</code> holds the Rust copy; every key of that file:
+<a href="../configuration/claude-rust-tauri-conf.html"><code>docs/configuration/claude-rust-tauri-conf.md</code></a>).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Directive</th>
+<th>Value</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>default-src</code></td>
+<td><code>'self'</code></td>
+<td>Anything not listed below comes only from the app itself.</td>
+</tr>
+<tr>
+<td><code>script-src</code></td>
+<td><code>'self'</code></td>
+<td>Only the bundled scripts; no inline script, no <code>eval</code> (CWE-79, CWE-95).</td>
+</tr>
+<tr>
+<td><code>style-src</code></td>
+<td><code>'self'</code></td>
+<td>Only the bundled style sheet; React sets <code>style</code> props through the CSSOM, so no <code>'unsafe-inline'</code>.</td>
+</tr>
+<tr>
+<td><code>img-src</code></td>
+<td><code>'self' data:</code></td>
+<td>Bundled images and small inline icons.</td>
+</tr>
+<tr>
+<td><code>font-src</code></td>
+<td><code>'self'</code></td>
+<td>Bundled fonts only; no font CDN.</td>
+</tr>
+<tr>
+<td><code>connect-src</code></td>
+<td><code>'self' ipc: http://ipc.localhost</code></td>
+<td>The two Tauri 2 IPC origins. Electron talks to its shell over contextBridge, and its request filter (section 4) cancels <code>ipc:</code> and <code>http:</code> anyway. The Tauri shell sends <code>'self' ipc:</code> on Linux and macOS and adds <code>http://ipc.localhost</code> only on Windows, where WebView2 serves Tauri's IPC at that address; elsewhere it would only let the page send requests to port 80 on the loopback address (CWE-918; changed 2026-11-23, found by the end-to-end test).</td>
+</tr>
+<tr>
+<td><code>object-src</code></td>
+<td><code>'none'</code></td>
+<td>No plugins.</td>
+</tr>
+<tr>
+<td><code>base-uri</code></td>
+<td><code>'none'</code></td>
+<td>A page cannot change where relative links point.</td>
+</tr>
+<tr>
+<td><code>form-action</code></td>
+<td><code>'none'</code></td>
+<td>No form posts anywhere.</td>
+</tr>
+<tr>
+<td><code>frame-src</code></td>
+<td><code>'none'</code></td>
+<td>No frames inside the app.</td>
+</tr>
+<tr>
+<td><code>worker-src</code></td>
+<td><code>'none'</code></td>
+<td>No workers or service workers.</td>
+</tr>
+<tr>
+<td><code>frame-ancestors</code> (header only)</td>
+<td><code>'none'</code></td>
+<td>The app cannot be framed (CWE-1021). Browsers ignore this directive in a meta tag.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The <code>npm run dev</code> server alone uses a relaxed policy with <code>'unsafe-inline'</code> for hot reload; it is marked
+INSECURE — DEV ONLY in <code>vite.config.ts</code> and never written into <code>dist/</code>.</p>
+<h2 id="4-requests-the-app-window-may-make-electron">4. Requests the app window may make (Electron)</h2>
+<p><code>rendererRequestAllowed</code> in <code>claude-electron/src/main/ui-files.ts</code>,
+installed as the window session's <code>onBeforeRequest</code> filter, a second line behind the CSP (CWE-918, NIST SC-7). This section describes the Electron shell, which was removed on 2026-11-24; the file is in git history at commit <code>4f9662b</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Allowed</th>
+<th>Why</th>
+<th>Added</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>app://nexus/...</code></td>
+<td>The app's own files.</td>
+<td>2026-11-23, plan §9.3</td>
+</tr>
+<tr>
+<td><code>blob:app://nexus/...</code></td>
+<td>Files the page itself created, for the settings export download.</td>
+<td>2026-11-23</td>
+</tr>
+<tr>
+<td><code>data:image/...</code></td>
+<td>Small inline icons.</td>
+<td>2026-11-23</td>
+</tr>
+<tr>
+<td><code>devtools://...</code></td>
+<td>Chromium's DevTools, only in an unpackaged build with <code>NEXUS_DESKTOP_DEV=1</code>.</td>
+<td>2026-11-23</td>
+</tr>
+</tbody>
+</table></div>
+<p>Everything else is cancelled: <code>http:</code>, <code>https:</code>, <code>ws:</code>, <code>file:</code>, other schemes, and the local services on 127.0.0.1.
+The page reaches services only through the bridge.</p>
+<p>The <code>app://</code> handler serves <code>GET</code> and <code>HEAD</code> only, for files inside the bundled <code>ui/</code> folder, with these content
+types (anything else is refused): <code>.html</code>, <code>.js</code>, <code>.mjs</code>, <code>.css</code>, <code>.json</code>, <code>.svg</code>, <code>.png</code>, <code>.ico</code>, <code>.woff2</code>, <code>.txt</code>.
+Every response carries the CSP header, <code>X-Content-Type-Options: nosniff</code>, <code>Referrer-Policy: no-referrer</code>,
+<code>Cross-Origin-Opener-Policy: same-origin</code>, <code>Cross-Origin-Resource-Policy: same-origin</code>, a <code>Permissions-Policy</code> that
+turns off camera, microphone, location, USB, serial, HID, Bluetooth and payment, and <code>Cache-Control: no-store</code>.</p>
+<h2 id="5-requests-the-shells-own-session-may-make-electron">5. Requests the shell's own session may make (Electron)</h2>
+<p><code>shellRequestAllowed</code> in the same file, installed on Electron's default session, which the app uses only for catalog
+search. Allowed: <code>https:</code> to a catalog host from section 2 on the default port, with no credentials. Everything else
+is cancelled, including Chromium's own background downloads. The spell-check dictionary download does not pass this
+filter, so it is pointed at a <code>file:</code> URL the network loader refuses (<code>quietSpellChecker</code> in <code>main.ts</code>; found with a
+network log on 2026-11-23, see the security log).</p>
+<h2 id="6-window-permissions">6. Window permissions</h2>
+<p><code>hardenSession</code> in <code>claude-electron/src/main/main.ts</code>. This section describes the Electron shell, which was removed on 2026-11-24; the file is in git history at commit <code>4f9662b</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Permission</th>
+<th>Decision</th>
+<th>Why</th>
+<th>Added</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>clipboard-sanitized-write</code> from an <code>app://nexus/</code> page</td>
+<td>allowed</td>
+<td>Copy buttons: code blocks and client snippets, a conversation as Markdown, activity log lines, workflow evidence records.</td>
+<td>2026-11-23, plan §5.4 and §5.7</td>
+</tr>
+<tr>
+<td>Everything else: camera, microphone, location, notifications, clipboard read, MIDI, HID, serial, USB, and others</td>
+<td>refused</td>
+<td>Not needed (CWE-250, NIST AC-6).</td>
+<td>2026-11-23, plan §9.3</td>
+</tr>
+<tr>
+<td>Device permissions (<code>setDevicePermissionHandler</code>)</td>
+<td>refused</td>
+<td>Not needed.</td>
+<td>2026-11-23</td>
+</tr>
+</tbody>
+</table></div>
+<p>Navigation away from the app, redirects, new windows, <code>&lt;webview&gt;</code> and frames are refused for every web contents
+(<code>hardenContents</code>). Downloads are allowed only for <code>blob:app://nexus/</code> URLs and always go through the save dialog.</p>
+<h3 id="6a-window-rules-of-the-tauri-shell-tauri">6a. Window rules of the Tauri shell (Tauri)</h3>
+<p><code>claude-rust/core/src/window_rules.rs</code>, applied by <code>claude-rust/src-tauri/src/window.rs</code>; the page's Tauri commands
+are limited by the capability (<a href="claude-rust-capabilities.html"><code>docs/files/claude-rust-capabilities.md</code></a>).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>Allowed</th>
+<th>Why</th>
+<th>Added</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>App origins (navigation and bridge callers)</td>
+<td><code>tauri://localhost</code> (Linux, macOS), <code>http://tauri.localhost</code> and <code>https://tauri.localhost</code> (Windows); in development builds only, <code>http://127.0.0.1:5173</code></td>
+<td>Tauri serves the bundled interface from these origins. The origin must match exactly: look-alikes such as <code>tauri.localhost.example</code>, other ports and addresses with a user name or password are refused (CWE-346).</td>
+<td>2026-11-23, plan §9.4</td>
+</tr>
+<tr>
+<td>Navigation</td>
+<td>the app origins and <code>blob:</code> URLs of an app origin</td>
+<td>Everything else, including <code>file://</code> from a dropped file and any remote page, is refused (CWE-601).</td>
+<td>2026-11-23</td>
+</tr>
+<tr>
+<td>New windows</td>
+<td>none</td>
+<td>An allow-listed https link (section 1) opens in the system browser through <code>app.openExternal</code>; any other link is dropped.</td>
+<td>2026-11-23</td>
+</tr>
+<tr>
+<td>Bridge callers</td>
+<td>the window labelled <code>main</code> showing an app origin</td>
+<td>Checked inside <code>bridge_call</code>, after Tauri's own capability check (CWE-346).</td>
+<td>2026-11-23</td>
+</tr>
+<tr>
+<td>Downloads</td>
+<td><code>blob:</code> URLs of an app origin (the settings export)</td>
+<td>Saved in the Downloads folder under a cleaned name (no path parts, reserved Windows device names or control characters) that never replaces an existing file (CWE-22, CWE-73).</td>
+<td>2026-11-23</td>
+</tr>
+<tr>
+<td>Web permissions</td>
+<td>none</td>
+<td>Camera, microphone, location, notifications, clipboard reads, screen capture, MIDI, sensors and the rest are all denied (CWE-250, NIST AC-6).</td>
+<td>2026-11-23</td>
+</tr>
+<tr>
+<td>Drag and drop</td>
+<td>no file paths</td>
+<td>Tauri's drop events are turned off, so file paths are never sent to the page.</td>
+<td>2026-11-23</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="7-bridge-methods">7. Bridge methods</h2>
+<p><code>BRIDGE_METHODS</code> in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-ui/src/bridge/methods.ts" rel="noopener noreferrer" class="src-link"><code>claude-ui/src/bridge/methods.ts</code></a>: the only names the
+page can call through the preload script (<code>window.nexusTransport</code>) and the main process (<code>nexus:call</code>). Any other
+name is refused before the payload is read (CWE-749). The first 27 were added on 2026-11-23 for the redesign
+(plan §4.6); the four <code>setup.*</code> methods were added the same day for the first-run wizard (plan §5.5, PR 4b), then
+<code>services.keep</code>, <code>approvals.pending</code> and <code>approvals.decline</code> (PR 4c) and the two <code>updates.*</code> methods (2026-11-24, plan
+§10.4), then the eight <code>workspace.*</code> methods of the chat Workspace (2026-11-24, desktop phase 7, plan P22/P51) and the five <code>connections.*</code> methods (2026-11-24, desktop phase 8,
+plan P26), then <code>models.pick</code> (2026-11-30, Model Workshop intake), so there are 50. The Tauri shell checks the same list (<code>claude-rust/core/src/methods.rs</code>, parity-tested).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Purpose</th>
+<th>Payload cap</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>app.info</code></td>
+<td>Name, versions, data folder.</td>
+<td>4 KiB</td>
+</tr>
+<tr>
+<td><code>app.openExternal</code></td>
+<td>Open an allow-listed https link (section 1).</td>
+<td>4 KiB</td>
+</tr>
+<tr>
+<td><code>app.diagnostics</code></td>
+<td>Write the redacted support bundle.</td>
+<td>4 KiB</td>
+</tr>
+<tr>
+<td><code>services.list</code>, <code>services.start</code>, <code>services.stop</code>, <code>services.restart</code>, <code>services.logs</code></td>
+<td>Service supervisor.</td>
+<td>4 KiB</td>
+</tr>
+<tr>
+<td><code>services.keep</code></td>
+<td>Keep a service that was left running from the last session (Home's &quot;Left running from last session&quot; offer); written to Activity, starts and stops nothing. Added 2026-11-24, PR 4c.</td>
+<td>4 KiB</td>
+</tr>
+<tr>
+<td><code>proxy.call</code>, <code>runtime.call</code></td>
+<td>One named action of the proxy or runtime; the shared endpoint table turns it into a fixed method and path.</td>
+<td>257 KiB</td>
+</tr>
+<tr>
+<td><code>chat.start</code>, <code>chat.cancel</code></td>
+<td>Streamed chat through the proxy. Since 2026-11-30 a user message may carry <code>images</code>: at most 8 base64 PNG pictures, 6 MiB in all, checked in <code>core/src/chat.rs</code> (strict base64, PNG signature).</td>
+<td>8 MiB + 64 KiB (was 2 MiB + 16 KiB), 4 KiB</td>
+</tr>
+<tr>
+<td><code>models.scan</code></td>
+<td>List model files in folders the person picked.</td>
+<td>193 KiB</td>
+</tr>
+<tr>
+<td><code>models.pull</code></td>
+<td>Download a model through the local Ollama (asks first).</td>
+<td>4 KiB</td>
+</tr>
+<tr>
+<td><code>models.pick</code></td>
+<td><code>{ mode: &quot;files&quot; | &quot;folder&quot; }</code>: open the operating system's Browse files (several) or Browse folder dialog and return only the allow-listed models in what was chosen (section 11c). The page never names a path. Drops on the window go through the same intake and arrive as a <code>drop</code> event. Added 2026-11-30 (Model Workshop intake).</td>
+<td>4 KiB</td>
+</tr>
+<tr>
+<td><code>catalog.search</code></td>
+<td>Search the Hugging Face Hub when the privacy switch allows it.</td>
+<td>4 KiB</td>
+</tr>
+<tr>
+<td><code>config.get</code>, <code>config.set</code>, <code>config.reset</code>, <code>config.exportJson</code>, <code>config.importJson</code></td>
+<td>Settings.</td>
+<td>4 KiB, 65 KiB, 4 KiB, 4 KiB, 129 KiB</td>
+</tr>
+<tr>
+<td><code>secrets.list</code>, <code>secrets.set</code>, <code>secrets.remove</code></td>
+<td>Keys: names and dates only, values are write-only.</td>
+<td>4 KiB, 33 KiB, 4 KiB</td>
+</tr>
+<tr>
+<td><code>approvals.pending</code>, <code>approvals.decline</code></td>
+<td>Activity's &quot;Waiting for your answer&quot; inbox: list the confirmations waiting (action, target, title, since; never the change itself), and decline one by its id. Only ids the shell made (random UUIDs) are accepted; there is no way to allow from the page. Added 2026-11-24, PR 4c.</td>
+<td>4 KiB</td>
+</tr>
+<tr>
+<td><code>audit.list</code>, <code>audit.verify</code></td>
+<td>Activity log and its hash-chain check.</td>
+<td>4 KiB</td>
+</tr>
+<tr>
+<td><code>vault.read</code>, <code>vault.write</code></td>
+<td>Encrypted app data slots (section 11).</td>
+<td>4 KiB, 8 MiB + 64 KiB</td>
+</tr>
+<tr>
+<td><code>setup.find</code></td>
+<td>First-run wizard: look for <code>nexus-proxy</code> and <code>nexus-runtime</code> (bundled copy, <code>target/release</code> of a named checkout, absolute <code>PATH</code> entries) and for settings to import. Reads names and file types only; runs nothing.</td>
+<td>4 KiB</td>
+</tr>
+<tr>
+<td><code>setup.checkProgram</code></td>
+<td>Run <code>&lt;path&gt; --version</code> for one found program, after a native confirmation that names the exact path (a copy bundled inside a packaged release build is checked without asking). The path must be absolute, end in the program's own name (<code>nexus-proxy</code> or <code>nexus-runtime</code>, <code>.exe</code> on Windows), not lie on a network share and be a runnable file; the version answer must name that program before it is shown (CWE-73, CWE-345, CWE-427).</td>
+<td>4 KiB</td>
+</tr>
+<tr>
+<td><code>setup.importPreview</code></td>
+<td>Read NEXUS Studio's or the other variant's settings once, from a fixed path the shell builds (never one from the page), and return the settings they would give plus what is left out. Nothing is saved.</td>
+<td>4 KiB</td>
+</tr>
+<tr>
+<td><code>setup.ollama</code></td>
+<td>Ask the person's Ollama on the saved loopback port for its version and models; the page cannot choose the port.</td>
+<td>4 KiB</td>
+</tr>
+<tr>
+<td><code>updates.check</code></td>
+<td>Ask the app's update feed once whether a newer version exists. Refused while Settings › Privacy › Check for updates (<code>privacy.allowUpdateChecks</code>, off by default) is off, and in a build without an update feed; the feed's version must be strict semantic-version text and its notes are cleaned and capped at 1,000 characters (CWE-20, CWE-451). Added 2026-11-24, plan §10.4.</td>
+<td>4 KiB</td>
+</tr>
+<tr>
+<td><code>updates.install</code></td>
+<td>Download, verify and install the version the last check in this session offered, and only after a native confirmation that names both versions. The updater checks the package's minisign signature (and the signed version) against the key built into the app before anything is installed; the page cannot name another version or package (CWE-494, CWE-807). Added 2026-11-24, plan §10.4.</td>
+<td>4 KiB</td>
+</tr>
+<tr>
+<td><code>workspace.list</code></td>
+<td>The folders attached to the chat Workspace in this run of the app (id, name, path). Folders are kept in memory only and are gone when the app closes. Added 2026-11-24, desktop phase 7.</td>
+<td>4 KiB</td>
+</tr>
+<tr>
+<td><code>workspace.attach</code></td>
+<td>Attach a folder the person typed, after a native confirmation that names the canonical folder. Refused before any dialog: a relative path, a missing folder, a whole drive, the home folder itself, a folder whose path contains a secret-store name (<code>.ssh</code>, <code>.git</code>, ...), or a ninth folder (CWE-22, NIST AC-6, CWE-770). Added 2026-11-24, desktop phase 7.</td>
+<td>4 KiB</td>
+</tr>
+<tr>
+<td><code>workspace.detach</code></td>
+<td>Remove an attached folder by its id (<code>ws_</code> and 16 hex characters, made by the shell).</td>
+<td>4 KiB</td>
+</tr>
+<tr>
+<td><code>workspace.files</code>, <code>workspace.read</code>, <code>workspace.search</code></td>
+<td>List (at most 5,000 files, 12 folders deep, links not followed), read (UTF-8 text without NUL, at most 1 MiB) and search (plain text, case-insensitive, at most 200 hits and 64 MiB read) inside an attached folder. Paths are relative, without <code>..</code>, <code>.</code>, empty parts or a drive, and the canonical file must stay inside the folder; names that usually hold keys are never opened (section 11a) (CWE-22, CWE-59, CWE-200, CWE-400, CWE-1333). Added 2026-11-24, desktop phase 7.</td>
+<td>4 KiB</td>
+</tr>
+<tr>
+<td><code>workspace.diff</code></td>
+<td>The line change between a file in an attached folder and new text, with the file's current SHA-256. Reads only.</td>
+<td>2 MiB + 8 KiB</td>
+</tr>
+<tr>
+<td><code>connections.list</code></td>
+<td>The switch and the saved connections (id, name, kind, address, key name; never a key). Added 2026-11-24, desktop phase 8.</td>
+<td>4 KiB</td>
+</tr>
+<tr>
+<td><code>connections.save</code></td>
+<td>Add or edit one connection. Checked by the shell (section 11b); a new connection, a new address or a different key asks in a native dialog that names the host and the key (CWE-522, CWE-862); at most 16. Added 2026-11-24, desktop phase 8.</td>
+<td>4 KiB</td>
+</tr>
+<tr>
+<td><code>connections.remove</code></td>
+<td>Remove one connection by id; recorded in Activity. Added 2026-11-24, desktop phase 8.</td>
+<td>4 KiB</td>
+</tr>
+<tr>
+<td><code>connections.setEnabled</code></td>
+<td>The Connections switch (off by default). Switching on asks in a native dialog listing the saved hosts; switching off does not ask and is recorded. Added 2026-11-24, desktop phase 8.</td>
+<td>4 KiB</td>
+</tr>
+<tr>
+<td><code>connections.test</code></td>
+<td>Ask one connection's <code>/v1/models</code> with its key: refused with E_PRIVACY_LOCK while the switch is off; https only, no redirects, certificate checks on, 10 s, 1 MiB; only allow-listed model ids come back; recorded with the host (CWE-918, CWE-295, CWE-400, NIST AU-2). Added 2026-11-24, desktop phase 8.</td>
+<td>4 KiB</td>
+</tr>
+<tr>
+<td><code>workspace.apply</code></td>
+<td>Save new text to a file in an attached folder after a native confirmation that names the file and shows the change; the decision is bound to the new text's SHA-256. The save is refused when the file no longer has the SHA-256 the person reviewed (before and again right before writing), a link at the target is never written through, and the file is written to a temporary file in the same folder and renamed over the target (CWE-347, CWE-367, CWE-59). Added 2026-11-24, desktop phase 7.</td>
+<td>2 MiB + 8 KiB</td>
+</tr>
+</tbody>
+</table></div>
+<p>Caps are in <code>method_payload_bytes</code> and <code>DEFAULT_PAYLOAD_BYTES</code> in <code>claude-rust/core/src/limits.rs</code> (the removed
+Electron shell kept them in <code>src/main/limits.ts</code>; the caps of methods added after it was removed are listed in
+<code>POST_FREEZE_METHODS_WITH_OWN_CAP</code>). A new method
+exposes a new privileged capability to the page: it needs its own validation, cap, test and a row here.</p>
+<h2 id="8-actions-that-ask-the-person-first">8. Actions that ask the person first</h2>
+<p>A native dialog (Cancel is the default and the answer when it times out after 120 s) shows what will happen; the
+decision is bound to the SHA-256 of the exact request and written to the activity log, so a compromised page cannot
+skip consent or swap the request after approval (CWE-862, NIST AC-3, AU-2).</p>
+<p><code>SENSITIVE_PROXY_ACTIONS</code> and <code>SENSITIVE_RUNTIME_ACTIONS</code> in
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-ui/src/bridge/types.ts" rel="noopener noreferrer" class="src-link"><code>claude-ui/src/bridge/types.ts</code></a>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Why it asks</th>
+<th>Added</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>proxy.statePrune</code></td>
+<td>Deletes stored engine state.</td>
+<td>2026-11-23</td>
+</tr>
+<tr>
+<td><code>proxy.memoriesDelete</code></td>
+<td>Deletes a memory; cannot be undone.</td>
+<td>2026-11-23</td>
+</tr>
+<tr>
+<td><code>proxy.failuresClear</code></td>
+<td>The engine forgets failed tool calls and may retry them.</td>
+<td>2026-11-23</td>
+</tr>
+<tr>
+<td><code>proxy.toolsExecute</code></td>
+<td>Runs an MCP tool.</td>
+<td>2026-11-23</td>
+</tr>
+<tr>
+<td><code>proxy.workflowsExecute</code></td>
+<td>Runs a chain of tools.</td>
+<td>2026-11-23</td>
+</tr>
+<tr>
+<td><code>proxy.configSet</code>, <code>proxy.configReset</code></td>
+<td>Live tuning can replace the engine's system instructions or turn off its guards.</td>
+<td>2026-11-23 (fourth plan pass)</td>
+</tr>
+<tr>
+<td><code>runtime.safeguardsToggle</code>, <code>runtime.safeguardsProfile</code></td>
+<td>Turns runtime safeguards on or off.</td>
+<td>2026-11-23</td>
+</tr>
+<tr>
+<td><code>runtime.governorSet</code></td>
+<td>Changes the resource governor's limits.</td>
+<td>2026-11-23</td>
+</tr>
+<tr>
+<td><code>runtime.sweepPeersAdd</code>, <code>runtime.sweepPeersRemove</code></td>
+<td>Changes which peers the runtime talks to.</td>
+<td>2026-11-23</td>
+</tr>
+<tr>
+<td><code>runtime.tuneForDeviceApply</code></td>
+<td>Applies a device tuning profile.</td>
+<td>2026-11-23</td>
+</tr>
+<tr>
+<td><code>proxy.sessionRootSet</code></td>
+<td>Gives one chat session's built-in file tools a folder on disk (or removes it); the dialog shows the exact folder.</td>
+<td>2026-11-24 (desktop phase 7)</td>
+</tr>
+<tr>
+<td><code>runtime.modelLabelSet</code></td>
+<td>Saves an owner-local <code>&quot;You said&quot;</code> label/note on a model file (<code>UNX-SR-09</code>).</td>
+<td>2026-11-26 (desktop phase 11)</td>
+</tr>
+<tr>
+<td><code>runtime.offlineSet</code></td>
+<td>Changes the runtime's Offline Mode egress policy (<code>DR-28</code>).</td>
+<td>2026-11-26 (desktop phase 11)</td>
+</tr>
+<tr>
+<td><code>runtime.compositeCreate</code></td>
+<td>Writes a signed <code>.nxm</code> v2.1 composite container file (<code>UNX-P2</code>).</td>
+<td>2026-11-26 (desktop phase 11)</td>
+</tr>
+<tr>
+<td><code>runtime.productionRecordCreate</code></td>
+<td>Records a <code>ProductionRecordV1</code> lineage &amp; speaker-consent manifest (<code>UNX-P9</code>).</td>
+<td>2026-11-26 (desktop phase 11)</td>
+</tr>
+<tr>
+<td><code>runtime.loraTrain</code></td>
+<td>Starts native LoRA training of a <code>.nexus</code> model (long CPU and memory use; writes a signed <code>.nxu</code>). Owner request, thread &quot;Bring all new features into the desktop app&quot;.</td>
+<td>2026-11-30</td>
+</tr>
+<tr>
+<td><code>runtime.adapterSet</code></td>
+<td>Installs or removes a model's chat adapter: every answer of that model changes. Same request.</td>
+<td>2026-11-30</td>
+</tr>
+<tr>
+<td><code>runtime.growStart</code></td>
+<td>Starts a model grow job (depth, widen or MoE): reads local GGUF models and writes a large new model into the models folder. Same request.</td>
+<td>2026-11-30</td>
+</tr>
+<tr>
+<td><code>runtime.passiveSet</code></td>
+<td>Turns background (passive) training of a listed model on or off: the machine trains while idle. Same request.</td>
+<td>2026-11-30</td>
+</tr>
+<tr>
+<td><code>runtime.aggregateStart</code></td>
+<td>Combines received <code>.nxu</code> updates for a model into one new update signed with this computer's key (aggregate job). Same request.</td>
+<td>2026-11-30</td>
+</tr>
+</tbody>
+</table></div>
+<p>Also confirmed by the bridge (<code>claude-electron/src/main/bridge.ts</code>): <code>models.pull</code>; <code>config.reset</code>;
+<code>config.importJson</code>; <code>secrets.remove</code>; <code>setup.checkProgram</code> (added 2026-11-23, PR 4b: running a program found on
+the computer, except the copy bundled inside a packaged release build); <code>updates.install</code> (added 2026-11-24, plan
+§10.4: installing an update); <code>workspace.attach</code> and <code>workspace.apply</code> (added 2026-11-24, desktop phase 7: letting
+the chat read a folder, and saving an edit there); <code>connections.save</code> for a new connection, address or key and
+<code>connections.setEnabled</code> when switching on (added 2026-11-24, desktop phase 8: a key may go to that host); and <code>config.set</code> when the change is sensitive by <code>configChanges</code> in
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-ui/src/shared/config-diff.ts" rel="noopener noreferrer" class="src-link"><code>claude-ui/src/shared/config-diff.ts</code></a>: a service's <code>binary</code> or <code>args</code>,
+an added or edited MCP server, a newly allowed tool, a lower risk level for an allowed tool, new engine system
+instructions, a new engine state file (<code>engineStatePath</code>, added 2026-11-23, PR 4b), or turning off one of the guards
+<code>failure_loop_guard</code>, <code>strict_schema_validation</code>, <code>require_fact_provenance</code>. Removals and stricter settings do not ask.</p>
+<p>Risk: moving an action out of these lists lets the page do it silently.</p>
+<h2 id="9-governor-what-if-fields">9. Governor &quot;what if&quot; fields</h2>
+<p><code>GOVERNOR_SAMPLE_KEYS</code> in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-ui/src/shared/endpoints.ts" rel="noopener noreferrer" class="src-link"><code>claude-ui/src/shared/endpoints.ts</code></a>: the only
+fields <code>runtime.governorEvaluate</code> forwards: <code>observed_cpu_pct</code>, <code>observed_gpu_pct</code>, <code>observed_ram_mb</code>, <code>prompt</code>,
+<code>turn_nonce</code>, <code>connected_peer_count</code>. The runtime's evaluate route also accepts <code>config</code>, <code>model_growth_delta_b</code> and
+<code>active_context_tokens</code>, which change stored settings; forwarding them would let a call that does not ask bypass the
+<code>governorSet</code> confirmation (CWE-915, mass assignment). Added 2026-11-23 (fourth plan pass, Runtime view).</p>
+<h2 id="10-service-flags-the-app-sets-itself">10. Service flags the app sets itself</h2>
+<p><code>RESERVED_FLAGS</code> in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-ui/src/shared/config.ts" rel="noopener noreferrer" class="src-link"><code>claude-ui/src/shared/config.ts</code></a>. Extra <code>args</code> in the
+settings file may not repeat them (as <code>--flag</code> or <code>--flag=value</code>), so a settings change or an imported file cannot
+expose a service on the network or point it at another database (NIST SC-7, CWE-15).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Service</th>
+<th>Reserved flags</th>
+<th>Added</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>proxy</code></td>
+<td><code>--host</code>, <code>--port</code>, <code>--db-path</code>, <code>--ollama-url</code>, <code>--mock-ollama</code></td>
+<td>2026-11-23</td>
+</tr>
+<tr>
+<td><code>proxy</code></td>
+<td><code>--runtime-url</code> (the app points chat at its own native runtime; an argument must not repoint it)</td>
+<td>2026-11-30</td>
+</tr>
+<tr>
+<td><code>runtime</code></td>
+<td><code>--host</code>, <code>--port</code>, <code>--models-dir</code></td>
+<td>2026-11-23</td>
+</tr>
+<tr>
+<td><code>gateway</code></td>
+<td>none (configured through environment variables the app sets)</td>
+<td>2026-11-23</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="11-other-fixed-lists">11. Other fixed lists</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>List</th>
+<th>Where</th>
+<th>Entries</th>
+<th>Why</th>
+<th>Added</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Environment removed from services</td>
+<td><code>childEnv</code> in <code>claude-electron/src/main/spawn.ts</code> (Rust: <code>child_env</code> in <code>claude-rust/core/src/netenv.rs</code>)</td>
+<td><code>NODE_OPTIONS</code>, every <code>ELECTRON_*</code>, every inherited <code>NEXUS_*</code>; on Windows in every spelling (names compared with the full Unicode upper case)</td>
+<td>Options from outside the app must not preload code or change a service's address, database or upstream (CWE-15, CWE-454, CWE-178).</td>
+<td>2026-11-23</td>
+</tr>
+<tr>
+<td>Loopback names added to <code>NO_PROXY</code> and <code>no_proxy</code></td>
+<td><code>LOOPBACK_NAMES</code> in the same file</td>
+<td><code>127.0.0.1</code>, <code>localhost</code>, <code>::1</code></td>
+<td>Traffic between the services (prompts, tool results) must never reach an HTTP proxy from the environment (CWE-668). Existing entries are kept; duplicates are dropped case-insensitively.</td>
+<td>2026-11-23</td>
+</tr>
+<tr>
+<td>Vault slots</td>
+<td><code>VAULT_NAMES</code> in <code>claude-ui/src/bridge/types.ts</code></td>
+<td><code>conversations</code>, <code>ledger</code>, <code>workflows</code>, <code>prompts</code></td>
+<td>Slot names never come from a path (CWE-22).</td>
+<td>2026-11-23, plan §4.7</td>
+</tr>
+<tr>
+<td>Shell-only vault slots</td>
+<td><code>SHELL_SLOTS</code> in <code>claude-rust/core/src/vault.rs</code></td>
+<td><code>connections</code></td>
+<td>Read and written only by the shell; <code>vault.read</code> / <code>vault.write</code> refuse them, so the window cannot point a key at another host behind the person's back (CWE-639, CWE-522).</td>
+<td>2026-11-24, desktop phase 8</td>
+</tr>
+<tr>
+<td>Refused key-store backends (Linux)</td>
+<td><code>WEAK_BACKENDS</code> in <code>claude-electron/src/main/electron-adapters.ts</code></td>
+<td><code>basic_text</code>, <code>unknown</code></td>
+<td>These only obfuscate; keys and the vault key are never stored that way (CWE-312).</td>
+<td>2026-11-23, plan §9.3</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="11a-workspace-deny-list-and-skipped-folders">11a. Workspace deny-list and skipped folders</h3>
+<p><code>is_blocked</code> and <code>SKIPPED_DIRS</code> in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/workspace.rs" rel="noopener noreferrer" class="src-link"><code>claude-rust/core/src/workspace.rs</code></a>,
+added 2026-11-24 (desktop phase 7, chat Workspace P22/P51) by the NEXUS Desktop redesign thread.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Entry</th>
+<th>Kind</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.git</code>, <code>.ssh</code>, <code>.gnupg</code>, <code>.aws</code>, <code>.azure</code>, <code>.kube</code>, <code>.docker</code></td>
+<td>folder never entered, read or written</td>
+<td>Repository internals and credential stores; a chat has no need for them and their contents could reach a model prompt (CWE-200, CWE-538).</td>
+</tr>
+<tr>
+<td><code>.env</code>, <code>.env.*</code></td>
+<td>file never opened</td>
+<td>Usually holds tokens and passwords.</td>
+</tr>
+<tr>
+<td><code>.npmrc</code>, <code>.netrc</code>, <code>.pypirc</code>, <code>.git-credentials</code>, <code>credentials</code>, <code>credentials.json</code>, <code>.htpasswd</code></td>
+<td>file never opened</td>
+<td>Package-registry, network and cloud credentials.</td>
+</tr>
+<tr>
+<td><code>id_rsa*</code>, <code>id_ecdsa*</code>, <code>id_ed25519*</code>, <code>id_dsa*</code></td>
+<td>file never opened</td>
+<td>SSH private keys.</td>
+</tr>
+<tr>
+<td><code>*.pem</code>, <code>*.key</code>, <code>*.p12</code>, <code>*.pfx</code>, <code>*.jks</code>, <code>*.keystore</code>, <code>*.kdbx</code>, <code>*.gpg</code>, <code>*.asc</code></td>
+<td>file never opened</td>
+<td>Private keys, key stores and password databases.</td>
+</tr>
+<tr>
+<td><code>node_modules</code>, <code>target</code>, <code>dist</code>, <code>build</code>, <code>.venv</code>, <code>venv</code>, <code>__pycache__</code>, <code>.next</code>, <code>.cache</code>, and every other folder starting with <code>.</code></td>
+<td>folder skipped by list and search only</td>
+<td>Large generated folders; skipping them keeps listing inside its caps. Not a security control: a file inside them can still be read by its path unless its name is on the list above.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Names are compared in lower case. The list is defence in depth next to the person's own choice of folder: a key
+saved under another name is not recognised, so attach project folders, not folders that hold keys. Changing the
+list needs review by the app's maintainers; removing an entry lets the chat read that kind of file.</p>
+<h3 id="11c-model-intake-allow-list-drag-and-drop-browse-files-browse-folder">11c. Model intake allow-list (drag and drop, Browse files, Browse folder)</h3>
+<p><code>claude-rust/core/src/model_intake.rs</code> and <code>models::format_of</code> (added 2026-11-30 at the owner's request, so the
+Workshop's Convert, Merge and Fuse pages can take dropped or browsed files and folders):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Entry</th>
+<th>Why it is there</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.gguf</code></td>
+<td>llama.cpp / Ollama / LM Studio weights; read by convert and fuse.</td>
+</tr>
+<tr>
+<td><code>.safetensors</code>, <code>.safetensors.index.json</code></td>
+<td>Hugging Face weights; the index stands for a sharded model (its shards are hidden).</td>
+</tr>
+<tr>
+<td><code>.nxm</code>, <code>.nexus</code></td>
+<td>NEXUS models (listed; Convert says they are already converted).</td>
+</tr>
+<tr>
+<td><code>.onnx</code>, <code>.npy</code>, <code>.npz</code></td>
+<td>Listed for the Models view; not convertible yet (the page says so).</td>
+</tr>
+<tr>
+<td><code>.pt</code>, <code>.pth</code>, <code>pytorch_model.bin</code>, <code>pytorch_model-NNNNN-of-NNNNN.bin</code></td>
+<td>PyTorch weights for the sandboxed converter.</td>
+</tr>
+<tr>
+<td><code>sha256-&lt;64 hex&gt;</code> with the <code>GGUF</code> magic</td>
+<td>Ollama blobs; the first 4 bytes are read to tell weights from Ollama's small text blobs. Named from Ollama's manifests (at most 4,000 files of 256 KiB).</td>
+</tr>
+</tbody>
+</table></div>
+<p>Refused always: links given directly (a dropped shortcut or symlink), linked folders inside a dropped folder, linked
+files whose real path leaves the dropped folder, anything that is not a regular file, files under 1 KiB, more than 64
+items per drop, more than 512 results. Changing the list exposes new file types to the runtime's jobs, so changes
+need review by the code owner and a row here with the date and the reason.</p>
+<h3 id="11b-connection-addresses">11b. Connection addresses</h3>
+<p><code>check_base_url</code> in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/claude-rust/core/src/connections.rs" rel="noopener noreferrer" class="src-link"><code>claude-rust/core/src/connections.rs</code></a>, added
+2026-11-24 (desktop phase 8, P26) by the NEXUS Desktop redesign thread.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Scheme <code>https</code> only</td>
+<td>A key is never sent in the clear (CWE-319, NIST SC-8).</td>
+</tr>
+<tr>
+<td>No user name or password in the address</td>
+<td>Keys belong in the key store, not in a saved address (CWE-522).</td>
+</tr>
+<tr>
+<td>No <code>?</code> or <code>#</code> part, at most 512 characters</td>
+<td>Nothing extra rides along with the test request (CWE-20).</td>
+</tr>
+<tr>
+<td>Refused hosts: <code>localhost</code>, <code>*.localhost</code>, loopback, unspecified, broadcast, IPv4-mapped IPv6, link-local (<code>169.254.0.0/16</code>, <code>fe80::/10</code>)</td>
+<td>A saved connection must not reach this computer's own services or a cloud metadata address with a key attached (CWE-918).</td>
+</tr>
+</tbody>
+</table></div>
+<p>A host name that resolves to a private or loopback address is not detected (DNS is not checked before the request),
+so only add services you trust. Loosening a rule needs review by the app's maintainers.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/files/claude-desktop-allowlists.md"><code>docs/files/claude-desktop-allowlists.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/files/claude-desktop-entitlements.html"><span>Previous</span>macOS entitlements of NEXUS Desktop</a><a class="pager-next" href="../../reference/files/claude-desktop-data-folder.html"><span>Next</span>NEXUS Desktop (redesign): the data folder</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-web-hosts-the-app-opens-in-the-browser">1. Web hosts the app opens in the browser</a></li><li class="toc-l2"><a href="#2-catalog-search-hosts">2. Catalog search hosts</a></li><li class="toc-l2"><a href="#3-content-security-policy-of-the-app-window">3. Content-Security-Policy of the app window</a></li><li class="toc-l2"><a href="#4-requests-the-app-window-may-make-electron">4. Requests the app window may make (Electron)</a></li><li class="toc-l2"><a href="#5-requests-the-shells-own-session-may-make-electron">5. Requests the shell's own session may make (Electron)</a></li><li class="toc-l2"><a href="#6-window-permissions">6. Window permissions</a></li><li class="toc-l3"><a href="#6a-window-rules-of-the-tauri-shell-tauri">6a. Window rules of the Tauri shell (Tauri)</a></li><li class="toc-l2"><a href="#7-bridge-methods">7. Bridge methods</a></li><li class="toc-l2"><a href="#8-actions-that-ask-the-person-first">8. Actions that ask the person first</a></li><li class="toc-l2"><a href="#9-governor-what-if-fields">9. Governor "what if" fields</a></li><li class="toc-l2"><a href="#10-service-flags-the-app-sets-itself">10. Service flags the app sets itself</a></li><li class="toc-l2"><a href="#11-other-fixed-lists">11. Other fixed lists</a></li><li class="toc-l3"><a href="#11a-workspace-deny-list-and-skipped-folders">11a. Workspace deny-list and skipped folders</a></li><li class="toc-l3"><a href="#11c-model-intake-allow-list-drag-and-drop-browse-files-browse-folder">11c. Model intake allow-list (drag and drop, Browse files, Browse folder)</a></li><li class="toc-l3"><a href="#11b-connection-addresses">11b. Connection addresses</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

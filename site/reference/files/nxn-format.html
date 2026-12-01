@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>.nxn file format (v1) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content=".nxn file format (v1)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<details class="side-group" open><summary>Files and formats <span class="count">21</span></summary><ul><li><a href="../../reference/files/index.html">Files and formats: overview</a></li><li><a href="../../reference/files/nxn-format.html" aria-current="page">.nxn file format (v1)</a></li><li><a href="../../reference/files/nxu-format.html">.nxu file format (v1)</a></li><li><a href="../../reference/files/nxz-format.html">.nxz compressed update format (v1, magic NXZ1)</a></li><li><a href="../../reference/files/claude-rust-capabilities.html">claude-rust window capability (capabilities/main.json)</a></li><li><a href="../../reference/files/credits-and-citations.html">Credits, notices and citations (CREDITS.md, NOTICE, thirdparty/…</a></li><li><a href="../../reference/files/gitattributes.html">Line-ending rules (.gitattributes)</a></li><li><a href="../../reference/files/claude-desktop-entitlements.html">macOS entitlements of NEXUS Desktop</a></li><li><a href="../../reference/files/claude-desktop-allowlists.html">NEXUS Desktop (redesign): allow-lists and deny-lists</a></li><li><a href="../../reference/files/claude-desktop-data-folder.html">NEXUS Desktop (redesign): the data folder</a></li><li><a href="../../reference/files/nexus-stun-servers.html">NEXUS STUN server list</a></li><li><a href="../../reference/files/registry-manifest.html">Public Registry Attestation Manifest (registry/REGISTRYMANIFEST…</a></li><li><a href="../../reference/files/unx-registries-and-corpora.html">registry/unx-.json</a></li><li><a href="../../reference/files/unx-taxonomy-and-format-registries.html">registry/unx-.json &amp; registry/schemas/.schema.json</a></li><li><a href="../../reference/files/gitleaks-ignore.html">Secret-scan ignore list (.gitleaksignore)</a></li><li><a href="../../reference/files/signpath-artifact-configuration.html">SignPath artifact configuration (claude-rust/signpath/artifact-…</a></li><li><a href="../../reference/files/sqlite-schema.html">Supporting File Specification</a></li><li><a href="../../reference/files/nexus-ir-manifest.html">Supporting File Specification: .nexus-ir Manifest Schema</a></li><li><a href="../../reference/files/tool-card-schema.html">Supporting File Specification: ToolCard Schema</a></li><li><a href="../../reference/files/unx-header-fixtures.html">tests/fixtures/unx-headers/ - real-file header fixtures</a></li><li><a href="../../reference/files/unx-license-flag-table.html">The licence flag table and the licence summary</a></li></ul></details>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/files/index.html">Files and formats</a><span class="sep">/</span><span>.nxn file format (v1)</span></p>
+<article class="content prose">
+<h1 id="nxn-file-format-v1"><code>.nxn</code> file format (v1)</h1>
+<p>Read by <code>crates/nexus-runtime/src/nxn.rs</code> (<code>parse_and_verify</code>), written by <code>build</code>. Feature:
+<a href="../features/neuro-synaptic-nxn.html"><code>features/neuro-synaptic-nxn.md</code></a>. Added 2026-12-01 (plan task <code>NNS-6</code>, layout from
+<a href="../roadmap/neuro-synaptic-plan.html"><code>roadmap/NEURO-SYNAPTIC-PLAN.md</code></a> section 5), requested by the owner as the
+Neuro-Synaptic container. A change to the layout needs a new <code>version_major</code> and owner review.</p>
+<h2 id="layout">Layout</h2>
+<p>All integers and floats are little endian. Floats are IEEE 754 <code>f32</code>.</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">offset  size  field
+0x00    8     magic            "NXN\x01\0\0\0\0"
+0x08    2     version_major    1 (anything else is refused)
+0x0A    2     version_minor    0
+0x0C    4     flags            bit 0 = thresholds present (must be set); all other bits must be 0
+0x10    32    base_sha256      raw payload SHA-256 of the model the profile was measured on
+0x30    16    profile_uuid     random lineage id (OS CSPRNG)
+0x40    4     section_count    2..=16, includes the signature
+0x44    4     header_crc32     IEEE CRC-32 of these 128 bytes with this field zero (corruption check only)
+0x48    56    reserved         zero
+0x80    56*n  section table    { kind u32, reserved u32 = 0, offset u64, length u64, sha256 [32] }
+...           sections         each on a 64-byte boundary, in table order, zero padding between, nothing after</code></pre></div>
+<p>The file is at most 4 MiB. The last section is the signature.</p>
+<h2 id="section-kinds">Section kinds</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Name</th>
+<th>Status in v1</th>
+<th>Why it is there</th>
+<th>Requested by</th>
+<th>Date</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Modality map</td>
+<td>reserved, refused</td>
+<td>Spec section 1; needs the <code>ThalamusMux</code> (<code>NNS-5</code>)</td>
+<td>NNS plan</td>
+<td>2026-12-01</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Thresholds</td>
+<td>implemented, required</td>
+<td>Calibrated gate keeps and a suggested level (<code>NNS-1c</code>)</td>
+<td>NNS plan</td>
+<td>2026-12-01</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Predictors</td>
+<td>reserved, refused</td>
+<td>Deja Vu style neuron predictors (<code>NNS-5</code>)</td>
+<td>NNS plan</td>
+<td>2026-12-01</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Fast-path tables</td>
+<td>reserved, refused</td>
+<td>Speculative / fused paths (<code>NNS-10</code>)</td>
+<td>NNS plan</td>
+<td>2026-12-01</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Expert hot/cold statistics</td>
+<td>reserved, refused</td>
+<td>MoE gating and elastic precision (<code>NNS-3</code>, <code>NNS-9</code>)</td>
+<td>NNS plan</td>
+<td>2026-12-01</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Signature</td>
+<td>implemented, required, last</td>
+<td>Integrity and origin</td>
+<td>NNS plan</td>
+<td>2026-12-01</td>
+</tr>
+</tbody>
+</table></div>
+<p>Any other kind is refused as unknown. Each kind appears at most once. A small numbers-only &quot;efferent profile&quot; record
+for the generative cortex plan (<code>OGEC</code>) may be added as a new kind later, by agreement with that thread.</p>
+<h2 id="thresholds-section-kind-2">Thresholds section (kind 2)</h2>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">0   u32  version          1
+4   f32  eps              0..=1, energy fraction calibration may drop
+8   f32  percentile       0..=1
+12  u32  tokens           calibration tokens
+16  u8   suggested_mode   0 none, 1 sdown, 2 sffn, 3 profile
+17  3    reserved         zero
+20  f32  suggested_keep   0.05..=1 for sdown / sffn; exactly 0 for none / profile
+24  u32  ppl_off_milli    perplexity with the gate off x 1000 (0 = not measured)
+28  u32  ppl_sugg_milli   perplexity at the suggested level x 1000 (0 = not measured)
+32  u32  layer_count      at most 4096
+36  12*n rows             { index u32, in_keep f32, down_keep f32 }, keeps 0.05..=1, no repeated index</code></pre></div>
+<p>The section length must be exactly <code>36 + 12 * layer_count</code>.</p>
+<h2 id="signature-section-kind-6">Signature section (kind 6)</h2>
+<p>96 bytes: the Ed25519 public key (32) followed by the signature (64). The signed message is</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">"NEXUS-NXN-V1\n" || the 128-byte header || every section-table entry except the signature's own</code></pre></div>
+<p>Every entry carries its section's SHA-256, so the signature covers every byte of every section. The key id is the
+first 16 hex characters of the SHA-256 of the public key; the reader accepts only key ids the caller trusts.</p>
+<h2 id="reason-codes">Reason codes</h2>
+<p><code>nxn-too-large</code>, <code>nxn-malformed</code>, <code>nxn-bad-magic</code>, <code>nxn-version-unsupported</code>, <code>nxn-flags-invalid</code>,
+<code>nxn-reserved-not-zero</code>, <code>nxn-header-corrupt</code>, <code>nxn-section-count</code>, <code>nxn-section-bounds</code>, <code>nxn-section-digest</code>,
+<code>nxn-kind-unknown</code>, <code>nxn-kind-unsupported</code>, <code>nxn-kind-repeated</code>, <code>nxn-signature-missing</code>, <code>nxn-signature-invalid</code>,
+<code>nxn-key-not-trusted</code>, <code>nxn-base-mismatch</code>, <code>nxn-thresholds-invalid</code>, <code>nxn-suggestion-invalid</code>; and from the engine,
+<code>nxn-base-digest-not-recorded</code>.</p>
+<h2 id="changing-the-format-safely">Changing the format safely</h2>
+<ul>
+<li>Add a section kind only with a reader that validates every field, a writer that refuses what the reader refuses,
+and a unit test that flips every byte of a sample file.</li>
+<li>Never accept unknown kinds or flags by skipping them; old readers must refuse new files.</li>
+<li>Approval: the owner, via the Neuro-Synaptic plan.</li>
+</ul>
+<h2 id="risks-of-misuse">Risks of misuse</h2>
+<ul>
+<li>Trusting a key id (<code>--trust</code>) lets that key's holder suggest gate levels for your models. A suggestion can only
+lower quality within the gate's range, and never turns the gate on by itself, but trust only keys you know.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/files/nxn-format.md"><code>docs/files/nxn-format.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/files/index.html"><span>Previous</span>Files and formats: overview</a><a class="pager-next" href="../../reference/files/nxu-format.html"><span>Next</span>.nxu file format (v1)</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#layout">Layout</a></li><li class="toc-l2"><a href="#section-kinds">Section kinds</a></li><li class="toc-l2"><a href="#thresholds-section-kind-2">Thresholds section (kind 2)</a></li><li class="toc-l2"><a href="#signature-section-kind-6">Signature section (kind 6)</a></li><li class="toc-l2"><a href="#reason-codes">Reason codes</a></li><li class="toc-l2"><a href="#changing-the-format-safely">Changing the format safely</a></li><li class="toc-l2"><a href="#risks-of-misuse">Risks of misuse</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

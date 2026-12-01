@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feature Documentation: Unified State &amp; Hybrid Retrieval Store (crates/nexus-store) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Feature Documentation: Unified State &amp; Hybrid Retrieval Store (crates/nexus-store)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">48</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html" aria-current="page">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Feature Documentation: Unified State &amp; Hybrid Retrieval Store (crates/nexus-store)</span></p>
+<article class="content prose">
+<h1 id="feature-documentation-unified-state--hybrid-retrieval-store-cratesnexus-store">Feature Documentation: Unified State &amp; Hybrid Retrieval Store (<code>crates/nexus-store</code>)</h1>
+<ul>
+<li><strong>Feature IDs</strong>: <code>F-03</code> (Unified Transactional SQLite State DB), <code>F-09</code> (Built-In Virtual Tool: <code>memory.recall</code>), <code>F-12</code> (Hybrid Tool Router)</li>
+<li><strong>Milestone</strong>: M1 (<code>sub_orch_m1_r1</code>)</li>
+<li><strong>Crate Path</strong>: <code>crates/nexus-store</code></li>
+</ul>
+<hr>
+<h2 id="1-overview">1. Overview</h2>
+<p><code>crates/nexus-store</code> is the embedded, transactional SQLite state and hybrid retrieval engine powering <strong>NEXUS Engine Track 1</strong>. In standard LLM + MCP integrations, every session turn re-injects all external tool JSON schemas (<code>15,000+</code> tokens) and accumulates raw conversational/tool history in volatile prompt context, causing severe context pollution and reasoning drift (<code>00_NEXUS</code> §2).</p>
+<p><code>nexus-store</code> replaces unbounded in-context state with a single embedded SQLite database (<code>nexus_state.db</code>) that unifies:</p>
+<ol>
+<li><strong>Lossless Artifact Storage (<code>artifacts</code>)</strong> for the Data Airlock (<code>F-05</code>).</li>
+<li><strong>Episodic Memory Recall (<code>episodic_memories</code> + <code>episodic_memories_fts</code>)</strong> combining SQLite FTS5 <code>bm25()</code> keyword ranking with float32 vector cosine similarity within a strict <code>budget_tokens</code> cap (<code>F-09</code>, <code>EC-07</code>).</li>
+<li><strong>Structured Task State Graph (<code>task_nodes</code> + <code>task_edges</code>)</strong> tracking goals, constraints, subgoals, verified facts, and provenance edges (<code>F-10</code>, <code>F-14</code>).</li>
+<li><strong>Hybrid Tool Router (<code>tool_cards</code> + <code>tool_cards_fts</code>)</strong> selecting only the top-k (<code>1–5</code>) compact <code>ToolCard</code> engrams per turn for <code>&gt;= 90%</code> schema token reduction (<code>F-12</code>, <code>EC-02</code>).</li>
+</ol>
+<hr>
+<h2 id="2-how-it-works">2. How It Works</h2>
+<h3 id="architecture--data-flow">Architecture &amp; Data Flow</h3>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/254b7e6fe05750f6-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/254b7e6fe05750f6-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/254b7e6fe05750f6-light.svg" title="Open the diagram at full size"><img src="../../diagrams/254b7e6fe05750f6-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<h3 id="settings-since-2026-11-24">Settings (since 2026-11-24)</h3>
+<p><code>put_setting(key, value, now_ms)</code>, <code>get_setting(key)</code> and <code>delete_setting(key)</code> keep small settings that must
+survive a restart, such as the proxy's live tuning (<code>proxy.tuning</code>, backend idea 57). Keys are 1 to 64 characters of
+<code>a-z</code>, <code>0-9</code>, <code>.</code>, <code>_</code> and <code>-</code>; values are at most 64 KiB. A bad key or an oversized value is refused before SQL
+runs. The store does not interpret the value: the caller validates it again when reading it back, because anyone
+with write access to the database file can change it.</p>
+<h3 id="owner-held-os-failure-memory-nx-p10-since-2026-11-25">Owner-Held OS Failure Memory (<code>NX-P10</code>, since 2026-11-25)</h3>
+<p><code>os_failure_memories</code> (<code>record_os_failure_memory</code>, <code>recall_owner_os_failure_memories</code>, <code>list_os_failure_memories</code>,
+<code>delete_os_failure_memory</code>, and <code>delete_project_os_failure_memories</code>) stores project- and OS-scoped anti-degradation
+notes (<code>universal</code>, <code>linux</code>, <code>windows</code>, <code>macos</code>) strictly on the owner's machine. Every record requires
+<code>owner_local_only = true</code>, refuses cross-project ID reassignment, refuses writes under <code>is_p2p_profile == true</code>, and
+returns an empty list whenever <code>recall_owner_os_failure_memories(..., is_p2p_profile = true, ...)</code> is called so
+owner failure memory never leaves the owner's machine.</p>
+<h3 id="task-graph-consistency">Task graph consistency</h3>
+<p>Task-node IDs remain <strong>globally unique</strong> in the current schema, not unique per session. An upsert of an existing ID with a different session or node type fails instead of reassigning or reinterpreting the node. Choose distinct IDs for different sessions. New edges inserted through the Rust store require both endpoints to belong to the same session; scoped Rust and TypeScript graph reads exclude legacy cross-session edges, which remain in the database for operator review. An unscoped TypeScript graph inspection still returns all edges.</p>
+<p>Subgoal completion, linked intermediate-node pruning, fact creation and the derived edge are committed in one SQLite transaction. A conflicting fact ID or database error rolls back the graph changes, and working-memory turns are retained. Recompletion of the same derived fact remains supported. These are storage consistency checks, <strong>not</strong> client authentication, tenant isolation, or proof that provenance is trustworthy. Direct SQL writers can bypass Rust API checks, session IDs are caller-supplied, and existing cross-session records are not repaired automatically. Back up and inspect older databases before migration or cleanup.</p>
+<h3 id="memory-scoping-and-id-conflicts">Memory scoping and ID conflicts</h3>
+<p>Memory IDs are globally unique. Rust <code>insert_memory</code> rejects attempts to reuse
+an ID from a different session; updates within the original session still work.
+The packer and virtual recall request only the selected session and do not
+implicitly retry globally. This removes previous cross-session continuity: use
+the same session or implement an authorized sharing policy before sharing data.
+The lower-level <code>recall_memories(None, ...)</code> remains an explicit store-wide API,
+and direct SQL can bypass the upsert guard. Caller-supplied session IDs are not
+identity or access control, and artifact retrieval still has no ownership checks.
+The Rust changes and their integration tests require a Cargo build to validate.</p>
+<h3 id="hybrid-rank-fusion">Hybrid Rank Fusion</h3>
+<ul>
+<li><strong>Deterministic Local Embeddings (<code>compute_deterministic_embedding</code>)</strong>: Generates L2-normalized <code>f32</code> vectors (<code>DEFAULT_EMBEDDING_DIMS = 64</code>) using multi-granular signed FNV-1a feature hashing over word unigrams, 4/5-char morphological stems, word bigrams, and character 3-grams.</li>
+<li><strong><code>recall_memories</code> Rank Fusion (<code>F-09</code>, <code>EC-07</code>)</strong>:<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>score</mtext><mo>=</mo><mn>0.55</mn><mo>⋅</mo><msub><mtext>BM25</mtext><mtext>norm</mtext></msub><mo>+</mo><mn>0.35</mn><mo>⋅</mo><mi>cos</mi><mo>⁡</mo><mo stretchy="false">(</mo><mover accent="true"><mi>q</mi><mo>⃗</mo></mover><mo separator="true">,</mo><mover accent="true"><mi>m</mi><mo>⃗</mo></mover><mo stretchy="false">)</mo><mo>+</mo><mn>0.10</mn><mo>⋅</mo><mtext>confidence</mtext></mrow><annotation encoding="application/x-tex">\text{score} = 0.55 \cdot \text{BM25}_{\text{norm}} + 0.35 \cdot \cos(\vec{q}, \vec{m}) + 0.10 \cdot \text{confidence}</annotation></semantics></math></span></div>
+Candidates are sorted deterministically by <code>(score DESC, created_at DESC, id ASC)</code> and accumulated greedily until <code>budget_tokens</code> is reached.</li>
+<li><strong><code>route_tools</code> Rank Fusion (<code>F-12</code>, <code>EC-02</code>)</strong>:<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>score</mtext><mo>=</mo><mn>0.50</mn><mo>⋅</mo><msub><mtext>BM25</mtext><mtext>norm</mtext></msub><mo>+</mo><mn>0.35</mn><mo>⋅</mo><mi>cos</mi><mo>⁡</mo><mo stretchy="false">(</mo><mover accent="true"><mi>q</mi><mo>⃗</mo></mover><mo separator="true">,</mo><mover accent="true"><mi>t</mi><mo>⃗</mo></mover><mo stretchy="false">)</mo><mo>+</mo><mn>0.15</mn><mo>⋅</mo><mtext>tag_boost</mtext></mrow><annotation encoding="application/x-tex">\text{score} = 0.50 \cdot \text{BM25}_{\text{norm}} + 0.35 \cdot \cos(\vec{q}, \vec{t}) + 0.15 \cdot \text{tag\_boost}</annotation></semantics></math></span></div>
+Returns up to <code>top_k</code> <code>ScoredToolCard</code> items and sets <code>low_confidence = true</code> if <code>score &lt; 0.15</code> (<code>LOW_ROUTING_CONFIDENCE_THRESHOLD</code>).</li>
+</ul>
+<hr>
+<h2 id="3-how-it-is-secure">3. How It Is Secure</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat / Weakness</th>
+<th>Security Control Applied</th>
+<th>Governing Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>SQL &amp; FTS5 Injection</strong> via malicious tool outputs, prompts, or search queries</td>
+<td>100% of SQL statements use <code>rusqlite::params!</code> (<code>?1, ?2, ...</code>) bindings. FTS5 <code>MATCH</code> queries are sanitized through <code>sanitize_fts5_query</code>, stripping operators (<code>&quot;</code>, <code>'</code>, <code>;</code>, <code>--</code>, <code>*</code>, <code>:</code>, <code>(</code>, <code>)</code>, <code>^</code>) and quoting alphanumeric tokens.</td>
+<td><code>CWE-89</code>, <code>OWASP ASVS L2 V5.3.4</code>, <code>DISA STIG APSC-DV-002510</code></td>
+</tr>
+<tr>
+<td><strong>Improper Input Validation</strong> on node types, statuses, or confidence scores</td>
+<td>Enforces strict allow-list validation in Rust (<code>ALLOWED_ENTRY_TYPES</code>, <code>ALLOWED_NODE_TYPES</code>, <code>ALLOWED_TASK_STATUSES</code>, <code>ALLOWED_EDGE_RELATIONS</code>, <code>ALLOWED_SIDE_EFFECT_LEVELS</code>, <code>ALLOWED_FAILURE_OS_TARGETS</code>) and SQLite <code>CHECK(...)</code> constraints.</td>
+<td><code>CWE-20</code>, <code>NIST SP 800-53 SI-10</code>, <code>DISA STIG APSC-DV-002540</code></td>
+</tr>
+<tr>
+<td><strong>Leakage of Owner OS Failure Memory Across Volunteer Peers (<code>NX-P10</code>)</strong></td>
+<td><code>record_os_failure_memory_for_profile</code> refuses writes under <code>is_p2p_profile == true</code>, <code>recall_owner_os_failure_memories</code> returns empty under <code>is_p2p_profile == true</code>, and explicit single/project delete methods erase stored entries on demand.</td>
+<td><code>CWE-359</code>, <code>CWE-639</code>, <code>NIST SP 800-53 AC-4</code></td>
+</tr>
+<tr>
+<td><strong>Corrupted / Unaligned Vector BLOBs</strong> or <code>NaN</code> poisoning</td>
+<td><code>decode_embedding_blob</code> validates <code>bytes.len().is_multiple_of(4)</code> and rejects non-finite (<code>NaN</code>/<code>Inf</code>) floats; <code>cosine_similarity</code> guards against zero-norm division.</td>
+<td><code>CWE-125</code>, <code>CWE-369</code></td>
+</tr>
+<tr>
+<td><strong>Prompt Context Exhaustion</strong> from unbounded memory recall</td>
+<td><code>recall_memories</code> strictly enforces <code>budget_tokens</code> and <code>route_tools</code> enforces <code>top_k</code>.</td>
+<td><code>CWE-400</code></td>
+</tr>
+<tr>
+<td><strong>Oversized or crafted settings</strong></td>
+<td><code>put_setting</code> allow-lists the key characters and caps key (64) and value (64 KiB) sizes; the proxy re-validates the tuning it reads back.</td>
+<td><code>CWE-20</code>, <code>CWE-400</code></td>
+</tr>
+<tr>
+<td><strong>Relational Corruption / Crash State Loss</strong></td>
+<td>Enables <code>PRAGMA foreign_keys = ON;</code>, <code>PRAGMA journal_mode = WAL;</code>, and <code>PRAGMA busy_timeout = 5000;</code> on every connection.</td>
+<td><code>NIST SP 800-53 SC-28</code></td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="4-how-to-use-it">4. How to Use It</h2>
+<h3 id="build--run-unit-tests">Build &amp; Run Unit Tests</h3>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cargo <span class="hljs-built_in">test</span> -p nexus-store</code></pre></div>
+<h3 id="rust-example">Rust Example</h3>
+<div class="code" data-lang="rust" data-title="rust"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">use</span> nexus_store::{EpisodicMemory, NexusStore, ToolCard, DEFAULT_EMBEDDING_DIMS};
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">Result</span>&lt;(), <span class="hljs-type">Box</span>&lt;<span class="hljs-keyword">dyn</span> std::error::Error&gt;&gt; {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">store</span> = NexusStore::<span class="hljs-title function_ invoke__">open_in_memory</span>()?;
+
+    <span class="hljs-comment">// 1. Insert an episodic memory</span>
+    store.<span class="hljs-title function_ invoke__">insert_memory</span>(&amp;EpisodicMemory {
+        id: <span class="hljs-string">&quot;mem-01&quot;</span>.<span class="hljs-title function_ invoke__">to_string</span>(),
+        session_id: <span class="hljs-string">&quot;sess-1&quot;</span>.<span class="hljs-title function_ invoke__">to_string</span>(),
+        entry_type: <span class="hljs-string">&quot;fact&quot;</span>.<span class="hljs-title function_ invoke__">to_string</span>(),
+        content: <span class="hljs-string">&quot;PostgreSQL pool listens on 127.0.0.1:5432&quot;</span>.<span class="hljs-title function_ invoke__">to_string</span>(),
+        source_artifact_id: <span class="hljs-literal">None</span>,
+        confidence: <span class="hljs-number">0.95</span>,
+        embedding: <span class="hljs-literal">None</span>,
+        created_at: <span class="hljs-number">1_700_000_000_000</span>,
+    })?;
+
+    <span class="hljs-comment">// 2. Hybrid recall within a 128-token budget</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">recalled</span> = store.<span class="hljs-title function_ invoke__">recall_memories</span>(<span class="hljs-title function_ invoke__">Some</span>(<span class="hljs-string">&quot;sess-1&quot;</span>), <span class="hljs-string">&quot;PostgreSQL port&quot;</span>, <span class="hljs-literal">None</span>, <span class="hljs-number">128</span>)?;
+    <span class="hljs-built_in">assert_eq!</span>(recalled[<span class="hljs-number">0</span>].id, <span class="hljs-string">&quot;mem-01&quot;</span>);
+
+    <span class="hljs-comment">// 3. Register and route a ToolCard</span>
+    store.<span class="hljs-title function_ invoke__">upsert_tool_card</span>(&amp;ToolCard {
+        id: <span class="hljs-string">&quot;db:query&quot;</span>.<span class="hljs-title function_ invoke__">to_string</span>(),
+        server_name: <span class="hljs-string">&quot;db&quot;</span>.<span class="hljs-title function_ invoke__">to_string</span>(),
+        tool_name: <span class="hljs-string">&quot;query&quot;</span>.<span class="hljs-title function_ invoke__">to_string</span>(),
+        capability_tags: <span class="hljs-string">&quot;sql,postgres,database&quot;</span>.<span class="hljs-title function_ invoke__">to_string</span>(),
+        one_line_purpose: <span class="hljs-string">&quot;Run read-only SQL query&quot;</span>.<span class="hljs-title function_ invoke__">to_string</span>(),
+        compact_signature: <span class="hljs-string">&quot;query(sql: string) -&gt; rows&quot;</span>.<span class="hljs-title function_ invoke__">to_string</span>(),
+        full_schema_json: <span class="hljs-string">r#&quot;{&quot;name&quot;:&quot;query&quot;}&quot;#</span>.<span class="hljs-title function_ invoke__">to_string</span>(),
+        side_effect_level: <span class="hljs-string">&quot;readonly&quot;</span>.<span class="hljs-title function_ invoke__">to_string</span>(),
+        embedding: <span class="hljs-title function_ invoke__">Some</span>(NexusStore::<span class="hljs-title function_ invoke__">compute_deterministic_embedding</span>(<span class="hljs-string">&quot;sql postgres query&quot;</span>, DEFAULT_EMBEDDING_DIMS)),
+    })?;
+
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">tools</span> = store.<span class="hljs-title function_ invoke__">route_tools</span>(<span class="hljs-string">&quot;postgres sql query&quot;</span>, <span class="hljs-literal">None</span>, <span class="hljs-number">3</span>)?;
+    <span class="hljs-built_in">assert_eq!</span>(tools[<span class="hljs-number">0</span>].id, <span class="hljs-string">&quot;db:query&quot;</span>);
+    <span class="hljs-title function_ invoke__">Ok</span>(())
+}</code></pre></div>
+<hr>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Crate</th>
+<th>Pinned Version</th>
+<th>Purpose</th>
+<th>CVE Check Status &amp; Date</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rusqlite</code></td>
+<td><code>0.32.1</code> (<code>bundled</code>)</td>
+<td>Embedded SQLite 3.46+ C amalgamation with FTS5 and memory-safe parameterized bindings</td>
+<td>Checked 2026-11-18 via Cargo lockfile audit; 0 known CVEs</td>
+</tr>
+<tr>
+<td><code>serde</code></td>
+<td><code>1.0.229</code></td>
+<td>Structured data serialization/deserialization</td>
+<td>Checked 2026-11-18; 0 known CVEs</td>
+</tr>
+<tr>
+<td><code>serde_json</code></td>
+<td><code>1.0.154</code></td>
+<td>JSON metadata serialization</td>
+<td>Checked 2026-11-18; 0 known CVEs</td>
+</tr>
+<tr>
+<td><code>sha2</code></td>
+<td><code>0.10.9</code></td>
+<td>FIPS 180-4 / 140-3 SHA-256 hashing</td>
+<td>Checked 2026-11-18; 0 known CVEs</td>
+</tr>
+<tr>
+<td><code>hex</code></td>
+<td><code>0.4.3</code></td>
+<td>Hexadecimal digest encoding</td>
+<td>Checked 2026-11-18; 0 known CVEs</td>
+</tr>
+<tr>
+<td><code>thiserror</code></td>
+<td><code>1.0.69</code></td>
+<td>Structured <code>StoreError</code> derivation</td>
+<td>Checked 2026-11-18; 0 known CVEs</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="6-limitations--known-risks">6. Limitations &amp; Known Risks</h2>
+<ol>
+<li><strong>Single-Writer SQLite Concurrency</strong>: SQLite in WAL mode supports concurrent readers and serialized writers (<code>busy_timeout = 5000ms</code>). <code>NexusStore</code> serializes in-process access via an internal <code>std::sync::Mutex&lt;Connection&gt;</code>.</li>
+<li><strong>In-Memory Cosine Scan</strong>: Vector similarity is computed in-process over candidate rows. For up to <code>~50,000</code> session memories or <code>~1,000</code> tool cards, this executes in sub-millisecond time; larger deployments should partition by <code>session_id</code> or configure artifact TTLs.</li>
+</ol>
+<hr>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<ul>
+<li><strong><code>StoreError::Validation(&quot;invalid episodic_memories.entry_type ...&quot;)</code></strong>: Ensure <code>entry_type</code> is one of <code>'fact'</code>, <code>'observation'</code>, <code>'summary'</code>, <code>'decision'</code>, or <code>'artifact'</code>.</li>
+<li><strong><code>StoreError::Sqlite(FOREIGN KEY constraint failed)</code></strong>: Ensure referenced <code>source_artifact_id</code> exists in <code>artifacts</code> before inserting an <code>EpisodicMemory</code>, and both <code>source_id</code> and <code>target_id</code> exist in <code>task_nodes</code> before calling <code>insert_task_edge</code>.</li>
+<li><strong><code>StoreError::InvalidEmbedding</code></strong>: Ensure any manually supplied <code>embedding</code> byte buffer has length divisible by 4 and contains only finite IEEE-754 <code>f32</code> values.</li>
+</ul>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li>The store crate's unit tests (19 <code>#[test]</code> cases in <code>crates/nexus-store/src/</code>) pin the transactional SQLite state DB: the <code>artifacts</code>, <code>episodic_memories</code>, <code>task_nodes</code>, <code>task_edges</code> and <code>tool_cards</code> tables, parameterized queries (<code>CWE-89</code>), FTS5 BM25 + float32 vector cosine ranking, the hybrid tool router and the <code>memory.recall</code> virtual tool (F-03/F-09/F-12, <code>M1</code>).</li>
+<li>Run with <code>cargo test -p nexus-store</code>; the full workspace suite is the release gate.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/nexus-store.md"><code>docs/features/nexus-store.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/unified-container-loader.html"><span>Previous</span>Unified container loader (.nexus v1 and .nxm v2)</a><a class="pager-next" href="../../reference/features/nexus-ir.html"><span>Next</span>Zero-Copy Universal IR Inspector</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How It Works</a></li><li class="toc-l3"><a href="#architecture--data-flow">Architecture &amp; Data Flow</a></li><li class="toc-l3"><a href="#settings-since-2026-11-24">Settings (since 2026-11-24)</a></li><li class="toc-l3"><a href="#owner-held-os-failure-memory-nx-p10-since-2026-11-25">Owner-Held OS Failure Memory (NX-P10, since 2026-11-25)</a></li><li class="toc-l3"><a href="#task-graph-consistency">Task graph consistency</a></li><li class="toc-l3"><a href="#memory-scoping-and-id-conflicts">Memory scoping and ID conflicts</a></li><li class="toc-l3"><a href="#hybrid-rank-fusion">Hybrid Rank Fusion</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How It Is Secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to Use It</a></li><li class="toc-l3"><a href="#build--run-unit-tests">Build &amp; Run Unit Tests</a></li><li class="toc-l3"><a href="#rust-example">Rust Example</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations--known-risks">6. Limitations &amp; Known Risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

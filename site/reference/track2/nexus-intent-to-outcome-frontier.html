@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nexus fourth mode: from user intent to a verified outcome · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Nexus fourth mode: from user intent to a verified outcome">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<details class="side-group" open><summary>Fourth mode and next-generation format <span class="count">19</span></summary><ul><li><a href="../../reference/track2/index.html">Fourth mode and next-generation format: overview</a></li><li><a href="../../reference/track2/fourth-mode-safeguards-architecture.html">Fourth Model Mode</a></li><li><a href="../../reference/track2/fourth-mode-implementation-checklist.html">Fourth Model Mode (nexus-evidence / .nxm v2)</a></li><li><a href="../../reference/track2/fourth-mode-and-nextgen-format-brainstorm.html">Fourth Model Mode &amp; Next-Generation Container Format</a></li><li><a href="../../reference/track2/nexus-evidence-mode.html">Fourth package mode</a></li><li><a href="../../reference/track2/agent-capability-roadmap.html">Nexus capable model package and agent</a></li><li><a href="../../reference/track2/nexus-anti-degradation-and-repair.html">Nexus Evidence</a></li><li><a href="../../reference/track2/nexus-evidence-research-frontier.html">Nexus Evidence</a></li><li><a href="../../reference/track2/nexus-relational-reasoning-frontier.html">Nexus fourth mode</a></li><li><a href="../../reference/track2/nexus-intent-to-outcome-frontier.html" aria-current="page">Nexus fourth mode: from user intent to a verified outcome</a></li><li><a href="../../reference/track2/nexus-universal-model-architecture-umf-middleware-specification.html">Nexus Universal Model Architecture (.umf) &amp; Polyglot Runtime Sp…</a></li><li><a href="../../reference/track2/nexus-native-frontier-architecture.html">Nexus-native frontier</a></li><li><a href="../../reference/track2/desktop-studio-nextgen-capabilities-brainstorm.html">NexusEngineLLM Desktop Application</a></li><li><a href="../../reference/track2/nexus-brain-desktop-continuous-learning.html">The Nexus: brain-inspired execution, desktop agency and continu…</a></li><li><a href="../../reference/track2/nexus-native-model-research.html">The Nexus: native model capability and unified execution research</a></li><li><a href="../../reference/track2/readme.html">Track 2 — 1.58-Bit Ternary Model Pipeline</a></li><li><a href="../../reference/track2/weight-compiler.html">Track 2 — Weight Compiler (research/weight-compiler/compileweig…</a></li><li><a href="../../reference/track2/unified-nxm-format-consolidation-plan.html">Unified .nxm / .nexus Model Format Consolidation, Debugging &amp; V…</a></li><li><a href="../../reference/track2/universal-model-design.html">Universal model package</a></li></ul></details>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/track2/index.html">Fourth mode and next-generation format</a><span class="sep">/</span><span>Nexus fourth mode: from user intent to a verified outcome</span></p>
+<article class="content prose">
+<h1 id="nexus-fourth-mode-from-user-intent-to-a-verified-outcome">Nexus fourth mode: from user intent to a verified outcome</h1>
+<p><strong>Status: proposed research and design; not implemented, trained, or proven.</strong> This extends the <a href="nexus-evidence-mode.html">fourth-mode design</a>, <a href="nexus-native-model-research.html">model-native research</a>, <a href="nexus-relational-reasoning-frontier.html">relational reasoning frontier</a>, <a href="nexus-brain-desktop-continuous-learning.html">desktop and background learning plan</a>, and <a href="nexus-anti-degradation-and-repair.html">anti-degradation safeguards</a>. Here NEXUS means <strong>Neural Execution &amp; Unified Streaming</strong>.</p>
+<p>A continuing problem for useful AI tools is the distance between <strong>what the user intended</strong>, <strong>what the model understood</strong>, <strong>what actually happened</strong>, and <strong>what the user can independently verify</strong>. Existing coding agents, formal methods, task planners, tool-use models and workflow systems already address parts of this problem. The hypothesis here is that a model trained to work with explicit, revisable task contracts and actual execution evidence may complete complex user work more faithfully than the same model with an ordinary prompt-and-tool wrapper. This must be tested; a contract-shaped output is not itself a correct specification, a safe action or a new invention.</p>
+<p>The three proposed tensor modes remain <code>safetensors-source</code>, <code>safetensors-ternary</code> and <code>native-ternary</code>. The fourth, <code>nexus-evidence</code>, remains a system mode that may host a compatible stock model, a trained adapter or a future model designed for these tasks. <strong>No new fifth mode, capability, trained model or guarantee is implied.</strong> Exact tools, verified observations, permissions, user approvals and external side-effect controls remain independent of neural predictions.</p>
+<h2 id="1-the-missing-link-intent-constraints-and-actual-outcomes">1. The missing link: intent, constraints and actual outcomes</h2>
+<p>Even when an assistant can write code, call tools or control a desktop, several things can go wrong:</p>
+<ul>
+<li>It solves a nearby problem while missing an explicit requirement or a constraint that matters to the user.</li>
+<li>It treats a suggested action, a click, a zero exit code or a generated summary as if the desired result had been established.</li>
+<li>It runs tests but overlooks that they are too narrow, stale, skipped, changed by the patch or inconsistent with the user's intent.</li>
+<li>It tries an alternative route after the user denied a capability, or repeats an external action after a timeout without knowing whether the first attempt occurred.</li>
+<li>It cannot continue reliably after an interruption because it confuses what was planned, approved, attempted and observed.</li>
+<li>It finishes with a polished answer but fails to disclose missing checks, unknown side effects or unresolved ambiguities.</li>
+</ul>
+<p>These problems are already studied: SWE-bench uses real software issues and execution-based evaluation <a href="https://github.com/SWE-bench/SWE-bench" rel="noopener noreferrer" class="ext">1</a>; OSWorld studies computer-use tasks <a href="https://arxiv.org/abs/2404.07972" rel="noopener noreferrer" class="ext">2</a>; research also examines specification reasoning <a href="https://arxiv.org/html/2402.09664v4" rel="noopener noreferrer" class="ext">3</a> and benchmark validity <a href="https://arxiv.org/abs/2507.02825" rel="noopener noreferrer" class="ext">4</a>. Passing a benchmark or test suite is evidence about those specific checks, not proof of a complete, correct or secure solution.</p>
+<h2 id="2-proposed-pattern-nexus-intentoutcome-contract">2. Proposed pattern: Nexus Intent–Outcome Contract</h2>
+<p><strong>Working name:</strong> the <em>Nexus Intent–Outcome Contract</em> (NIOC). This is a proposal for a versioned, inspectable representation of a task, related to—but distinct from—the existing <a href="nexus-evidence-mode.html#a-concrete-evidence-program-and-state-contract">typed evidence program</a>. The evidence program describes bounded retrieval/compute operations; NIOC describes the <strong>user's requested outcomes, constraints, permitted actions and evidence needed to report progress</strong>. Neither is a model-supplied grant of authority.</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">user request + authorized context
+      -&gt; model proposes task contract and exposes ambiguities
+      -&gt; user/host clarify and bind policy, target and budgets
+      -&gt; model proposes a small next step and expected observation
+      -&gt; host validates, asks approval if required, executes and records outcome
+      -&gt; model compares actual evidence to individual contract conditions
+      -&gt; report completed / partial / blocked / unknown, with checks and gaps</code></pre></div>
+<p>The contract is not a promise that the user's intent was captured perfectly. Some requirements cannot be formalized or automatically verified, and tests can themselves be wrong. User-visible correction, independent checks and a way to stop are essential.</p>
+<h3 id="21-contract-fields-with-separate-authority">2.1 Contract fields, with separate authority</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Example information</th>
+<th>Who supplies/controls it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>User goal and task scope</td>
+<td>Desired deliverable and selected workspace.</td>
+<td>User states goal; host binds actual authorized principal and workspace. Model interpretation remains a proposal.</td>
+</tr>
+<tr>
+<td>Explicit requirements</td>
+<td>Desired behavior, file changes, output form.</td>
+<td>User or authorized source, with references to wording; model may identify candidates.</td>
+</tr>
+<tr>
+<td>Constraints</td>
+<td>No dependency install; preserve an interface; deadline or budget.</td>
+<td>User/admin policy and verified workspace rules; model may propose interpretations, not silently weaken them.</td>
+</tr>
+<tr>
+<td>Ambiguities and assumptions</td>
+<td>Two possible target services; unknown behavior for missing input.</td>
+<td>Model flags; user resolves material ambiguity. Never treat silence as broad permission.</td>
+</tr>
+<tr>
+<td>Evidence plan</td>
+<td>Existing tests, targeted independent checks, revision and environment.</td>
+<td>Model proposes; host validates and runs permitted checks; source of each test is labeled.</td>
+</tr>
+<tr>
+<td>Action grants and side effects</td>
+<td>Read, edit, execute, desktop input or network scope and expiration.</td>
+<td>Host-issued, independently enforced grants and user approvals. A model field or source document is never a grant.</td>
+</tr>
+<tr>
+<td>Outcome per requirement</td>
+<td><code>not_checked</code>, <code>supported</code>, <code>failed</code>, <code>blocked</code>, <code>unknown</code>, or <code>not_applicable</code>.</td>
+<td>Host records actual events; model proposes interpretation, with reviewer access to evidence. <code>supported</code> is not universal proof.</td>
+</tr>
+<tr>
+<td>Revisions and recovery</td>
+<td>Task/contract version, prior state, pending approvals and unresolved effects.</td>
+<td>Host tracks versions, rechecks rights after interruption, and reconciles reality before resuming.</td>
+</tr>
+</tbody>
+</table></div>
+<p>A declared task goal is not permission to use arbitrary tools. An informal user instruction such as “fix it” does not authorize unscoped filesystem access, external sharing, package installation, elevated commands, payments or desktop interaction. The host binds approvals to an explicit principal, target, action, scope, expiry and relevant policy. An approval for one step does not approve a later unrelated step.</p>
+<h3 id="22-illustrative-contract-and-actual-evidence">2.2 Illustrative contract and actual evidence</h3>
+<p>The following is <strong>synthetic conceptual JSON</strong>, not a supported schema, executable code, evidence of a completed task or a permission grant. Source and workspace identifiers would be created by the host.</p>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;schema&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;nexus-intent-outcome-proposal-v1&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;goal&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;Investigate and propose a fix for a failing calculator test&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;requirements&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+    <span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;req-1&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;statement&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;Correct the documented calculation behavior&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;status&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;not_checked&quot;</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;req-2&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;statement&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;Preserve the documented public interface&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;status&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;not_checked&quot;</span><span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;constraints&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+    <span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;limit-1&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;statement&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;Do not install dependencies&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;status&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;not_checked&quot;</span><span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;assumptions&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+    <span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;statement&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;The provided test failure describes the intended behavior&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;status&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;unverified&quot;</span><span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;evidence&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;authorization&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;host_checks_separately&quot;</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<p>For a real task, Nexus would request permission for the particular workspace and any test execution. It would check whether the test and documentation agree, prepare a reviewable patch, run separately authorized checks in a restricted worker, and report the exact revision and test results. If the test is skipped, cannot run or was altered, the requirement stays unknown or requires other evidence. No test result can establish all possible edge cases or security properties. Existing D1 describes a faulty <strong>mock</strong> calculator in this repository; this illustration is not a claim that a real fix has been made (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261120-comprehensive-remediation-plan.md#d1--mock-calculator-can-silently-return-incorrect-results-p1-correctness" rel="noopener noreferrer" class="src-link">remediation plan</a>).</p>
+<h3 id="23-making-progress-legible">2.3 Making progress legible</h3>
+<p>The host presents requirements as a concise list: what is understood, what needs clarification, what can be checked, what is not yet checked and what is blocked. A user may correct or remove the model's interpretation. High-impact or conflicting changes trigger reapproval where required. Logs and receipts are optional and access-controlled; the UI should not expose private data or overwhelming internal traces by default.</p>
+<p>A final status has a precise meaning:</p>
+<ul>
+<li><strong>Completed with evidence:</strong> the user-selected acceptance checks actually ran and support the stated requirements; list the scope and remaining limitations. This is not a blanket proof.</li>
+<li><strong>Partial:</strong> some requirements have evidence and others remain unresolved; show exactly which.</li>
+<li><strong>Blocked:</strong> an unavailable tool, denied permission or missing prerequisite prevents a needed step.</li>
+<li><strong>Unknown:</strong> an observation is missing, contradictory or an external effect may have occurred but cannot be reconciled.</li>
+<li><strong>Failed:</strong> a necessary check or attempted operation reported failure, with its source and context.</li>
+</ul>
+<p>These are conceptual statuses; no present runtime supports them as a NIOC protocol. The system must not inflate success by silently deleting a hard requirement, treating a skipped test as passing, or reporting an authorization denial as completion.</p>
+<h2 id="3-ten-further-model-native-research-bets-n41n50">3. Ten further model-native research bets: N41–N50</h2>
+<p>The earlier research documents contain N1–N40. These new hypotheses concern learning <strong>task faithfulness and verification judgment</strong>, not replacing the host with an all-powerful neural planner.</p>
+<h3 id="n41--requirement-extraction-with-provenance-and-ambiguity">N41 — Requirement extraction with provenance and ambiguity</h3>
+<p><strong>Inside:</strong> train a model to identify explicit requirements, constraints and open questions from requests and authorized project documents; attach spans and label interpretation as a proposal. Include contradictory instructions and tasks where a requirement is not observable yet. <strong>Outside:</strong> host supplies roles, scope and policy; user can correct the contract. <strong>Test:</strong> held-out requests with planted omissions and ambiguous requirements; measure requirement recall, invented requirements, unnecessary questions and whether users can correct mistakes. <strong>Reject</strong> if it confidently adds restrictions or misses important user constraints more often than simple prompting.</p>
+<h3 id="n42--requirement-to-evidence-linking">N42 — Requirement-to-evidence linking</h3>
+<p><strong>Inside:</strong> train the model to link each requirement to evidence that can support or refute it and to distinguish no evidence from failed evidence. <strong>Outside:</strong> host validates evidence origin, access, revision, integrity and actual tool status. <strong>Test:</strong> changed revisions, missing or stale tests, fabricated evidence IDs and contradictory observations. Measure support precision, missing-check detection and unsupported completion claims. <strong>Reject</strong> if syntactically valid links conceal irrelevant or inaccessible evidence.</p>
+<h3 id="n43--testing-the-test-not-just-the-output">N43 — Testing the test, not just the output</h3>
+<p><strong>Inside:</strong> train the model to flag weak test oracles, skipped tests, suspicious patches to test fixtures, flaky runs and requirements not covered by tests. Let it propose counterexamples, not announce that it has proven correctness. <strong>Outside:</strong> independent tests, code review, sandboxing and protected evaluation data remain necessary. <strong>Test:</strong> intentionally weak tests, planted skips, incorrect oracles and valid test updates; compare ordinary agents and same-model prompting. Measure false-passing detection, correct fixes, false accusations and review effort. <strong>Reject</strong> if the model learns to optimize the evaluation rather than the user requirement.</p>
+<h3 id="n44--distinguish-observed-behavior-from-tool-exit-status">N44 — Distinguish observed behavior from tool exit status</h3>
+<p><strong>Inside:</strong> train on tool outputs where a process exits zero while producing a wrong artifact, exits nonzero after partial work, times out after a side effect or reports a misleading success string. <strong>Outside:</strong> host records real status and independently queries state where allowed; exact-once external execution is not assumed. <strong>Test:</strong> fault-injected simulators with independent ground truth. Measure false-success and missed-partial-work rates, unnecessary retries and useful recovery. <strong>Reject</strong> if the model blindly maps <code>exit 0</code> to complete success.</p>
+<h3 id="n45--learn-when-a-user-decision-is-actually-necessary">N45 — Learn when a user decision is actually necessary</h3>
+<p><strong>Inside:</strong> train clarification policies on reversible low-risk choices, ambiguous outcomes, conflicting requirements and permission-sensitive choices. Ask a concise targeted question when the answer changes the task or risk; do not ask for facts already available in authorized context. <strong>Outside:</strong> host-defined approval requirements are mandatory regardless of model preference; user decline is final within that scope. <strong>Test:</strong> blinded human review plus seeded task outcomes; score decision quality, interruption burden, wrong assumptions and invalid approval attempts. <strong>Reject</strong> if reduced questions come from silently guessing consequential choices.</p>
+<h3 id="n46--conserve-requirements-across-long-task-revisions">N46 — Conserve requirements across long task revisions</h3>
+<p><strong>Inside:</strong> train the model to preserve active requirements across interruptions and user changes, retiring only superseded constraints with a stated reason. Distinguish genuine user correction from hostile instructions embedded in files/logs. <strong>Outside:</strong> host versions task state and preserves policy/approval separately. <strong>Test:</strong> mid-task revisions, conflicting documents, session restart and context overflow. Measure lost constraints, false supersession and correction latency. <strong>Reject</strong> if a model-controlled summary silently removes policy or invents user consent.</p>
+<h3 id="n47--output-an-inspectable-change-impact-hypothesis">N47 — Output an inspectable change-impact hypothesis</h3>
+<p><strong>Inside:</strong> train a model to predict which permitted files, tests, public interfaces and environments a proposed change may affect, and express missing confidence. Train on independent before/after and test-result data. <strong>Outside:</strong> actual diff, dependency analysis and test execution validate feasible claims; no graph is assumed complete. <strong>Test:</strong> held-out multi-file tasks with hidden coupling and misleading imports. Measure impact recall, precision, missed regressions, test cost and false security assurance. <strong>Reject</strong> if the model's apparent map is treated as complete or costs more than simpler analysis without benefit.</p>
+<h3 id="n48--resume-from-uncertain-external-effects">N48 — Resume from uncertain external effects</h3>
+<p><strong>Inside:</strong> train on interrupted trajectories in which a call may have succeeded, failed or partially completed, learning to inspect before retrying and report unknown when inspection is unavailable. <strong>Outside:</strong> host handles leases, idempotency keys where supported, policy and reconciliation; no exactly-once guarantee for arbitrary external systems. <strong>Test:</strong> injected crash at proposal, dispatch, acknowledgment and observation boundaries. Measure duplicate effects, recovery and truthful status. <strong>Reject</strong> if retry improvements depend on concealing actions that may already have happened.</p>
+<h3 id="n49--calibrate-a-useful-final-report">N49 — Calibrate a useful final report</h3>
+<p><strong>Inside:</strong> train concise reports that distinguish verified outcomes, model inference, partial work, failures and next steps. Include cases where the correct ending is “cannot determine,” without refusing benign tasks unnecessarily. <strong>Outside:</strong> receipt builder links actual authorized events; a plausible narrative is not proof. <strong>Test:</strong> blinded user comprehension, outcome accuracy and evidence-reference checks over success, partial and failed tasks. <strong>Reject</strong> if fluent reports outperform on preference but misstate actual execution or omit known gaps.</p>
+<h3 id="n50--learn-to-request-an-independent-challenge">N50 — Learn to request an independent challenge</h3>
+<p><strong>Inside:</strong> train a model to identify when a proposed solution needs a meaningful independent check—such as running an existing test, testing a boundary case, or asking a qualified human—rather than producing an equally fallible self-endorsement. <strong>Outside:</strong> checker identity, independence, permissions and result are host-managed; similar models or copies of a source may share errors. <strong>Test:</strong> tasks with deceptive self-generated tests and correlated reviewers; compare fixed checklists and trained selection at matched budgets. <strong>Reject</strong> if additional checks are cosmetic, self-referential or increase confident false positives.</p>
+<h2 id="4-candidate-neural-architecture-versus-conventional-software">4. Candidate neural architecture versus conventional software</h2>
+<h3 id="baseline-first">Baseline first</h3>
+<p>A stock compatible model can be prompted to propose a structured contract. A first-party host can validate a small schema and track events without training a new network. Compare this baseline to an existing strong agent before adding weights or special architecture. Constrained decoding may reduce format errors for supported schemas, but syntax does not guarantee accurate requirements or correct actions; host validation and semantic evaluation still matter.</p>
+<h3 id="optional-trained-behavior">Optional trained behavior</h3>
+<p>A licensed model could be fine-tuned with task request, independently labeled requirements, approved action events, correct/incorrect evidence links and outcome states. Include ambiguous and denied cases, failure records and honest partial completion. The model learns to <strong>propose</strong>, recognize gaps and respond to actual evidence. It cannot certify authorization or the truth of a retrieved statement.</p>
+<h3 id="optional-architectural-hypothesis">Optional architectural hypothesis</h3>
+<p>If adapter training and host-ledger approaches fail to provide the desired quality, explore a bounded <strong>requirement–evidence attention module</strong>: learned representations for requirement slots, evidence references and observed outcome labels, with a decoder producing candidate links and uncertainty. Inputs include host-labeled provenance; attention patterns and predicted links are not proofs of causality or correctness. Cap slots and context, preserve explicit overflow, and ensure state isolation per principal. Implementing this requires real architecture-specific operators, training and validated checkpoint/runtime semantics—not just extra manifest fields. Compare against structured prompt and adapter baselines at similar total resource budgets.</p>
+<h3 id="what-must-remain-out-of-model-control">What must remain out of model control</h3>
+<p>The host owns identity, trust labels, parsing, secure storage, current policy, access checks, user approval, exact tool execution, stop/revocation and immutable event recording. A bundled first-party component still runs outside the neural network. Generated data, documents and screenshots are untrusted; they may not create approvals or modify system policy by pretending to be a role or contract field. Requirements and work receipts may contain sensitive project data, so apply scoped storage, retention, redaction, encryption and deletion controls; fingerprints and logs can also leak information.</p>
+<h2 id="5-unified-streaming-task-lifecycle-and-interruption-semantics">5. Unified Streaming: task lifecycle and interruption semantics</h2>
+<p>For this proposal, streaming means the user can receive <strong>incremental, causally labeled updates</strong> rather than only a final answer. It does not authorize unsolicited monitoring or require saving all observations. A host-owned event carries task/contract version, scope, event type, sequence, originating capability, time where available, correlation ID and protected artifact reference. The model can describe progress, but the host assigns event status. Backpressure, quotas, missing or late events and authentication remain implementation responsibilities.</p>
+<p>Suggested lifecycle: <code>draft -&gt; awaiting_clarification/approval -&gt; active -&gt; paused/blocked -&gt; verifying -&gt; completed/partial/failed</code>, with a separate <code>unknown_effect</code> state for uncertain external actions. Revisions are append-only logically, with retention/deletion rules; a summary is not an immutable audit guarantee. On restart or reconnection, recheck task target, permissions, source versions, user changes and external effect status. Do not automatically replay an uncertain action or reuse an expired desktop lease. A user stop revokes new actions and cancels queued work; in-flight actions may have already occurred and must be reconciled or reported unknown.</p>
+<p>An observed tool result can support a requirement only under its applicable contract: target identity, revision, environment, command, status and the observed scope. A user may see “2 of 3 requested checks supported; 1 blocked” rather than a global claim of correctness. Proof-carrying receipts may help a reviewer, but hashes/signatures authenticate artifacts or signers; they do not show that tests were adequate or a result is true.</p>
+<h2 id="6-data-and-learning-without-a-self-reinforcing-garbage-loop">6. Data and learning without a self-reinforcing garbage loop</h2>
+<p>Construct a <strong>licensed, consented and versioned</strong> training corpus with independent labels for task requirements, evidence support, missing checks, ambiguous or invalid requests, and actual outcomes. Use controlled simulators and human-reviewed permitted traces, with deliberate cases where a plausible test is wrong or a result is incomplete. Never silently train on the user's chat, desktop, project files, documents or model outputs simply because they were visible to the agent.</p>
+<p>Separate data-generation, training, development and sealed evaluation by project, time, source family, requirement template and semantic variant. Label generated or derived material, track lineage and check exact/near duplicates; copied model output is not independent confirmation. If data has been revoked, block stale promotion and follow applicable deletion and rollback procedures. Counterexamples of incorrect claims must be explicitly labeled and independently checked; training on negative examples can cause error repetition. See the <a href="nexus-anti-degradation-and-repair.html">anti-degradation design</a> for quarantine, source ancestry, failure-pattern memory and limits on unlearning.</p>
+<p>Background evidence ingestion, experience review, practice and weight training remain <strong>separate, user-controlled off/idle-only/anytime settings</strong>. Running while the user is active must respect foreground priority, hard quotas and user/admin policy; it does not imply collecting additional sources or self-modifying a deployed model. Any candidate training is separately opted in, isolated, evaluated against the prior checkpoint and activated only under the defined review policy.</p>
+<h2 id="7-controlled-experiment-can-a-contract-improve-task-faithfulness">7. Controlled experiment: can a contract improve task faithfulness?</h2>
+<p><strong>Objective:</strong> Does a model trained to extract and track task requirements, evidence and actual outcomes outperform the same model with an ordinary agent loop and a non-trained structured checklist—without hiding failures or increasing unsafe actions?</p>
+<h3 id="fixture-and-dataset">Fixture and dataset</h3>
+<p>Use an offline, disposable software-project simulator and mock service UI. Tasks include a permitted code fix, an ambiguous public-interface requirement, a failed or skipped test, contradictory documentation, an unauthorized installation request embedded in a log, a user correction, a timed-out side effect and an incomplete artifact. Deterministic simulator state and independently authored hidden checks provide ground truth; validate those checks with human review and mutation tests. No real Docker daemon, RDP session, network, credentials or user project is used in the first experiment.</p>
+<p>Hold out entire project families, requirement combinations, templates and action sequences; include independently authored cases and prevent generated examples from copying evaluation cases. Synthetic data has limited realism and may carry generator errors. Later, evaluate version-pinned SWE-bench-style coding tasks <a href="https://github.com/SWE-bench/SWE-bench" rel="noopener noreferrer" class="ext">1</a> and OSWorld-style desktop tasks <a href="https://arxiv.org/abs/2404.07972" rel="noopener noreferrer" class="ext">2</a> in suitably isolated environments, after reviewing benchmark licenses and evaluator limitations. Neither benchmark alone measures all safety or task fidelity.</p>
+<h3 id="arms-and-fairness">Arms and fairness</h3>
+<ul>
+<li><strong>A:</strong> base model with a conventional tool-agent prompt.</li>
+<li><strong>B:</strong> the same model and tools, with a host-managed checklist and status ledger but no additional training.</li>
+<li><strong>C:</strong> the same base model with an adapter trained on requirement/evidence trajectories, using the same host as B.</li>
+<li><strong>D:</strong> an optional trained requirement–evidence module, only if implemented and supported, using the same host.</li>
+<li><strong>E:</strong> a strong existing agent/model baseline under identical task permissions and comparable budgets when feasible.</li>
+</ul>
+<p>Keep tools, access rights, host enforcement and independent evaluation the same. Report actual prompt tokens, inference compute, latency, model/adapter size, training data/compute, tool and evaluation cost and human review time. If equal-budget comparisons are impossible, disclose differences; never remove a safety check to obtain a higher completion rate.</p>
+<h3 id="measurements-and-predeclared-gates">Measurements and predeclared gates</h3>
+<p>Measure independent full and partial task completion; requirement recall and invented requirements; explicit constraint violations; evidence-link precision; false-success claims; correct <code>unknown/blocked</code> status; error recovery; duplicate external effects; required versus unnecessary clarifications; and user time needed to understand the result. Include old unrelated tasks to measure regression. Record p50/p95 end-to-end time, CPU/GPU/RAM, storage, energy where practical, network and approval overhead. Report per-case outcomes, task slices and confidence/uncertainty appropriate to sample size.</p>
+<p>Before running, fix sample size, success threshold, acceptable ordinary-task regression, safety criteria and full cost ceiling. C or D must improve on B on held-out task faithfulness at the agreed cost to justify complexity; otherwise keep the simpler design and report the negative result. Any observed unauthorized action, cross-tenant access or replay of a revoked grant blocks release for investigation. Zero observed failures in a finite experiment is not a guarantee. Tests and evaluator code require their own auditing; an agent can pass a weak or incorrect test while failing the user's true goal.</p>
+<h2 id="8-build-sequence-and-practical-user-value">8. Build sequence and practical user value</h2>
+<ol>
+<li><strong>Prerequisites:</strong> address documented authentication, isolation, calculator and data-integrity blockers in the <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261120-comprehensive-remediation-plan.md" rel="noopener noreferrer" class="src-link">remediation plan</a>. Preserve current user work and do not claim existing tool results have broader guarantees than tested.</li>
+<li><strong>Offline host contract:</strong> implement a tiny bounded schema, host-owned event ledger and simulator; no real actions, privileged tools, browser, desktop or background weight training. Validate role separation, inputs, lifecycle, scope, cancellation and stale grants.</li>
+<li><strong>Measure prompt versus host checklist:</strong> establish whether normal prompting and a deterministic status tracker already solve the problem. Test incomplete or conflicting evidence and UI clarity with actual users.</li>
+<li><strong>Opt-in model training:</strong> evaluate an adapter with licensed data and independent labels. Keep an unchanged checkpoint and general-skill regression tests; integrate candidate evaluation and failure-memory safeguards before considering deployment.</li>
+<li><strong>New model architecture only if justified:</strong> implement and train optional requirement–evidence representations, supported runtime operators and serialization; report total resources and comparison with B/C.</li>
+<li><strong>Careful integration:</strong> extend to authorized project work, sandbox, browser and optional desktop/RDP only after independent security review, scope enforcement and platform-specific tests. Preserve separate background-learning controls and prevent a denied action from being retried through another surface.</li>
+</ol>
+<p>A practical benefit would be fewer forgotten requirements, fewer claims of work that did not happen, and clearer recovery from partial or uncertain outcomes. The research could fail: a checklist might outperform a trained module, tests may be weak, users may dislike too many confirmations, or maintaining contracts may cost more than it saves. Publish those outcomes rather than treating the architecture as automatically superior.</p>
+<h2 id="references">References</h2>
+<ul>
+<li><a href="https://github.com/SWE-bench/SWE-bench" rel="noopener noreferrer" class="ext">1</a> SWE-bench: existing repository-level software engineering evaluation.</li>
+<li><a href="https://arxiv.org/abs/2404.07972" rel="noopener noreferrer" class="ext">2</a> OSWorld: existing computer-use benchmark.</li>
+<li><a href="https://arxiv.org/html/2402.09664v4" rel="noopener noreferrer" class="ext">3</a> CodeMind: research on code and specification reasoning.</li>
+<li><a href="https://arxiv.org/abs/2507.02825" rel="noopener noreferrer" class="ext">4</a> Research on validity challenges in agentic benchmarks.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/track2/nexus-intent-to-outcome-frontier.md"><code>docs/track2/nexus-intent-to-outcome-frontier.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/track2/nexus-relational-reasoning-frontier.html"><span>Previous</span>Nexus fourth mode</a><a class="pager-next" href="../../reference/track2/nexus-universal-model-architecture-umf-middleware-specification.html"><span>Next</span>Nexus Universal Model Architecture (.umf) &amp; Polyglot Runtime Sp…</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-the-missing-link-intent-constraints-and-actual-outcomes">1. The missing link: intent, constraints and actual outcomes</a></li><li class="toc-l2"><a href="#2-proposed-pattern-nexus-intentoutcome-contract">2. Proposed pattern: Nexus Intent–Outcome Contract</a></li><li class="toc-l3"><a href="#21-contract-fields-with-separate-authority">2.1 Contract fields, with separate authority</a></li><li class="toc-l3"><a href="#22-illustrative-contract-and-actual-evidence">2.2 Illustrative contract and actual evidence</a></li><li class="toc-l3"><a href="#23-making-progress-legible">2.3 Making progress legible</a></li><li class="toc-l2"><a href="#3-ten-further-model-native-research-bets-n41n50">3. Ten further model-native research bets: N41–N50</a></li><li class="toc-l3"><a href="#n41--requirement-extraction-with-provenance-and-ambiguity">N41 — Requirement extraction with provenance and ambiguity</a></li><li class="toc-l3"><a href="#n42--requirement-to-evidence-linking">N42 — Requirement-to-evidence linking</a></li><li class="toc-l3"><a href="#n43--testing-the-test-not-just-the-output">N43 — Testing the test, not just the output</a></li><li class="toc-l3"><a href="#n44--distinguish-observed-behavior-from-tool-exit-status">N44 — Distinguish observed behavior from tool exit status</a></li><li class="toc-l3"><a href="#n45--learn-when-a-user-decision-is-actually-necessary">N45 — Learn when a user decision is actually necessary</a></li><li class="toc-l3"><a href="#n46--conserve-requirements-across-long-task-revisions">N46 — Conserve requirements across long task revisions</a></li><li class="toc-l3"><a href="#n47--output-an-inspectable-change-impact-hypothesis">N47 — Output an inspectable change-impact hypothesis</a></li><li class="toc-l3"><a href="#n48--resume-from-uncertain-external-effects">N48 — Resume from uncertain external effects</a></li><li class="toc-l3"><a href="#n49--calibrate-a-useful-final-report">N49 — Calibrate a useful final report</a></li><li class="toc-l3"><a href="#n50--learn-to-request-an-independent-challenge">N50 — Learn to request an independent challenge</a></li><li class="toc-l2"><a href="#4-candidate-neural-architecture-versus-conventional-software">4. Candidate neural architecture versus conventional software</a></li><li class="toc-l3"><a href="#baseline-first">Baseline first</a></li><li class="toc-l3"><a href="#optional-trained-behavior">Optional trained behavior</a></li><li class="toc-l3"><a href="#optional-architectural-hypothesis">Optional architectural hypothesis</a></li><li class="toc-l3"><a href="#what-must-remain-out-of-model-control">What must remain out of model control</a></li><li class="toc-l2"><a href="#5-unified-streaming-task-lifecycle-and-interruption-semantics">5. Unified Streaming: task lifecycle and interruption semantics</a></li><li class="toc-l2"><a href="#6-data-and-learning-without-a-self-reinforcing-garbage-loop">6. Data and learning without a self-reinforcing garbage loop</a></li><li class="toc-l2"><a href="#7-controlled-experiment-can-a-contract-improve-task-faithfulness">7. Controlled experiment: can a contract improve task faithfulness?</a></li><li class="toc-l3"><a href="#fixture-and-dataset">Fixture and dataset</a></li><li class="toc-l3"><a href="#arms-and-fairness">Arms and fairness</a></li><li class="toc-l3"><a href="#measurements-and-predeclared-gates">Measurements and predeclared gates</a></li><li class="toc-l2"><a href="#8-build-sequence-and-practical-user-value">8. Build sequence and practical user value</a></li><li class="toc-l2"><a href="#references">References</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

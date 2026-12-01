@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nexus Universal Model Architecture (.umf) &amp; Polyglot Runtime Specification · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Nexus Universal Model Architecture (.umf) &amp; Polyglot Runtime Specification">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<details class="side-group" open><summary>Fourth mode and next-generation format <span class="count">19</span></summary><ul><li><a href="../../reference/track2/index.html">Fourth mode and next-generation format: overview</a></li><li><a href="../../reference/track2/fourth-mode-safeguards-architecture.html">Fourth Model Mode</a></li><li><a href="../../reference/track2/fourth-mode-implementation-checklist.html">Fourth Model Mode (nexus-evidence / .nxm v2)</a></li><li><a href="../../reference/track2/fourth-mode-and-nextgen-format-brainstorm.html">Fourth Model Mode &amp; Next-Generation Container Format</a></li><li><a href="../../reference/track2/nexus-evidence-mode.html">Fourth package mode</a></li><li><a href="../../reference/track2/agent-capability-roadmap.html">Nexus capable model package and agent</a></li><li><a href="../../reference/track2/nexus-anti-degradation-and-repair.html">Nexus Evidence</a></li><li><a href="../../reference/track2/nexus-evidence-research-frontier.html">Nexus Evidence</a></li><li><a href="../../reference/track2/nexus-relational-reasoning-frontier.html">Nexus fourth mode</a></li><li><a href="../../reference/track2/nexus-intent-to-outcome-frontier.html">Nexus fourth mode: from user intent to a verified outcome</a></li><li><a href="../../reference/track2/nexus-universal-model-architecture-umf-middleware-specification.html" aria-current="page">Nexus Universal Model Architecture (.umf) &amp; Polyglot Runtime Sp…</a></li><li><a href="../../reference/track2/nexus-native-frontier-architecture.html">Nexus-native frontier</a></li><li><a href="../../reference/track2/desktop-studio-nextgen-capabilities-brainstorm.html">NexusEngineLLM Desktop Application</a></li><li><a href="../../reference/track2/nexus-brain-desktop-continuous-learning.html">The Nexus: brain-inspired execution, desktop agency and continu…</a></li><li><a href="../../reference/track2/nexus-native-model-research.html">The Nexus: native model capability and unified execution research</a></li><li><a href="../../reference/track2/readme.html">Track 2 — 1.58-Bit Ternary Model Pipeline</a></li><li><a href="../../reference/track2/weight-compiler.html">Track 2 — Weight Compiler (research/weight-compiler/compileweig…</a></li><li><a href="../../reference/track2/unified-nxm-format-consolidation-plan.html">Unified .nxm / .nexus Model Format Consolidation, Debugging &amp; V…</a></li><li><a href="../../reference/track2/universal-model-design.html">Universal model package</a></li></ul></details>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/track2/index.html">Fourth mode and next-generation format</a><span class="sep">/</span><span>Nexus Universal Model Architecture (.umf) &amp; Polyglot Runtime Specification</span></p>
+<article class="content prose">
+<h1 id="nexus-universal-model-architecture-umf--polyglot-runtime-specification">Nexus Universal Model Architecture (<code>.umf</code>) &amp; Polyglot Runtime Specification</h1>
+<p><strong>Project:</strong> <code>nexus-engine</code> — Next-Generation Universal Model Container, Adaptive Middleware &amp; Multi-Backend Runtime<br>
+<strong>Target Google Drive Folder:</strong> <code>LLM Optimizations/</code><br>
+<strong>Document Type:</strong> Master Architectural Blueprint, Capability Applicability Matrix, Security Hardening &amp; Implementation Roadmap<br>
+<strong>Version:</strong> 2.0.0-comprehensive</p>
+<hr>
+<h2 id="1-executive-summary--architectural-evolution">1. Executive Summary &amp; Architectural Evolution</h2>
+<p>The <code>nexus-engine</code> architecture originated with a clear objective: <strong>eliminate single-model bottlenecks and out-of-memory (OOM) crashes on local hardware</strong> by dynamically slicing model layers at prompt-evaluation and execution time, enabling multiple heterogeneous models to coexist and load-balance on a single workstation.</p>
+<p>As the local and hybrid AI ecosystem has evolved—spanning <strong>autoregressive LLMs</strong> (GGUF, EXL2), <strong>1.58-bit ternary networks</strong> (BitNet), <strong>linear state-space models</strong> (Mamba/RWKV), <strong>single-pass typed Decision Models</strong> (Jev, Clef, Liquid <code>d1</code>), and <strong>multi-step latent Diffusion pipelines</strong> (Flux, Wan 2.1, HunyuanVideo via Safetensors/Diffusers)—a single monolithic inference engine is no longer sufficient.</p>
+<p>This specification defines the <strong>Nexus Universal Model Format (<code>.umf</code>)</strong> and its <strong>Four-Tier Polyglot Runtime</strong>:</p>
+<ol>
+<li><strong>Tier 1 — Adaptive Middleware &amp; Token-Saving Gateway (Inspired by <code>9router</code>):</strong> Intercepts incoming OpenAI/Anthropic/Gemini/Ollama wire formats, applies semantic message chunking, <code>RTK</code> (Request Token Knife) tool-output compression, <code>Headroom</code> context distillation, <code>PXPipe</code> multimodal image downscaling, session skill deduplication, and <code>Caveman</code>/<code>Ponytail</code> output-token compression.</li>
+<li><strong>Tier 2 — System-1 Decision &amp; Triage Plane (<code>Jev</code> / <code>Clef</code> Integration):</strong> Uses ultra-fast, single-forward-pass decision models (<code>noul</code>, <code>choice</code>, <code>score</code>, <code>box</code>) to replace slow, brittle LLM-as-a-judge JSON routing, guardrails, and dynamic slice-allocation decisions—generating <strong>zero output tokens</strong>.</li>
+<li><strong>Tier 3 — Capability-Aware Auto-Dynamic Slicer &amp; Scheduler:</strong> Preserves and extends <code>nexus-engine</code>'s core dynamic layer-slicing innovation, while <strong>strictly scoping</strong> where prompt-time layer slicing is mathematically and architecturally valid (Autoregressive Transformers &amp; SSMs) versus where alternative memory strategies (Sequential Block Offloading / Temporal VAE Chunking) must be used (Diffusion DiTs &amp; Video Models).</li>
+<li><strong>Tier 4 — Universal Model Container (<code>.umf</code>) &amp; Multi-Backend Execution Plane:</strong> A 64-byte aligned, memory-mapped (<code>mmap</code>) polyglot archive that stores multiple native model payloads alongside cross-architecture fusion adapters, dispatching each payload to its native forked open-source runtime (<code>llama.cpp</code>, <code>bitnet.cpp</code>, <code>Mamba CUDA/Triton</code>, <code>ComfyUI/sd.cpp</code>, <code>ONNX/Candle</code>).</li>
+</ol>
+<hr>
+<h2 id="2-end-to-end-system-architecture-diagram">2. End-to-End System Architecture Diagram</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/1b298a9080d61ee4-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/1b298a9080d61ee4-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/1b298a9080d61ee4-light.svg" title="Open the diagram at full size"><img src="../../diagrams/1b298a9080d61ee4-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<hr>
+<h2 id="3-middleware--token-saving-architecture-incorporating-9router-patterns">3. Middleware &amp; Token-Saving Architecture (Incorporating <code>9router</code> Patterns)</h2>
+<p>To maximize local throughput, prevent context-window overflow, and slash token consumption by <strong>30%–65%</strong>, the Nexus Middleware incorporates and hardens the core architectural innovations proven in <code>9router</code> and <code>9router-extended</code>:</p>
+<h3 id="31-five-stage-prompt--token-compression-pipeline">3.1 Five-Stage Prompt &amp; Token Compression Pipeline</h3>
+<ol>
+<li><strong>RTK (Request Token Knife) — Tool &amp; CLI Output Compression:</strong>
+<ul>
+<li><strong>Problem:</strong> Agentic coding and tool loops dump massive raw <code>git diff</code>, <code>grep</code>, <code>ls -la</code>, directory trees, and JSON logs into <code>tool_result</code> messages, burning 40%+ of context tokens on boilerplate.</li>
+<li><strong>Nexus Implementation:</strong> An AST- and regex-aware pre-tokenizer filter (<code>nexus_rtk</code>) inspects all <code>tool</code> role payloads. It strips ANSI escape codes, collapses repetitive directory headers, truncates unchanged diff context lines, and deduplicates stack traces before passing text to the backend tokenizer.</li>
+</ul>
+</li>
+<li><strong>Headroom External/Embedded Semantic Compressor:</strong>
+<ul>
+<li><strong>Problem:</strong> Long multi-turn histories exceed local VRAM KV-cache budgets, forcing <code>nexus-engine</code> to spill layers into slow system RAM.</li>
+<li><strong>Nexus Implementation:</strong> When context occupancy crosses a configurable watermark (e.g., <code>75%</code> of allocated KV-cache), the middleware routes older conversational turns through an embedded lightweight compression pass (<code>/v1/compress</code>), preserving entities, code symbols, and constraints while discarding conversational filler.</li>
+</ul>
+</li>
+<li><strong>Session Skill &amp; System Prompt Deduplication (Snapshot-Cached):</strong>
+<ul>
+<li><strong>Problem:</strong> Agent frameworks re-inject 4,000+ tokens of tool schemas and skill definitions on every single turn.</li>
+<li><strong>Nexus Implementation:</strong> Inspired by <code>9router-pro</code> and <code>9router-extended</code>, system prompts and skill blocks are hashed (<code>BLAKE3</code>) and snapshot-cached. In multi-turn sessions, duplicate skill injections are stripped from intermediate turns and anchored strictly to the immutable <strong>RadixAttention KV-Cache Prefix Tree</strong>, guaranteeing 100% KV-cache reuse across turns and sub-agents.</li>
+</ul>
+</li>
+<li><strong>PXPipe Multimodal Pre-Processor:</strong>
+<ul>
+<li><strong>Problem:</strong> High-resolution screenshots (4K) sent to local VLMs (<code>Qwen-VL</code>, <code>LLaVA</code>, <code>Pixtral</code>) explode visual patch token counts (e.g., 4,000+ image tokens per frame), starving the LLM of reasoning VRAM.</li>
+<li><strong>Nexus Implementation:</strong> <code>PXPipe</code> intercepts incoming base64/binary images, checks the target VLM's native patch resolution (e.g., <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1024</mn><mo>×</mo><mn>1024</mn></mrow><annotation encoding="application/x-tex">1024 \times 1024</annotation></semantics></math></span> or dynamic ViT tiles), and downscales/re-encodes oversized images in C++/SIMD before vision-encoder dispatch.</li>
+</ul>
+</li>
+<li><strong>Terse Output Modifiers (<code>Caveman</code> &amp; <code>Ponytail</code> Modes):</strong>
+<ul>
+<li><strong>Problem:</strong> Autoregressive generation (decode phase) is memory-bandwidth bound; verbose explanations waste GPU cycles.</li>
+<li><strong>Nexus Implementation:</strong> Configurable wire-aware system prompt modifiers (<code>LITE</code>, <code>FULL</code>, <code>ULTRA</code>) instruct the model to strip conversational pleasantries while strictly preserving code blocks, file paths, and technical accuracy—cutting output token generation by up to <strong>65%</strong>.</li>
+</ul>
+</li>
+</ol>
+<h3 id="32-two-stage-plan-and-execute-pipeline--circuit-breaker-routing">3.2 Two-Stage Plan-and-Execute Pipeline &amp; Circuit-Breaker Routing</h3>
+<ul>
+<li><strong>Two-Stage Auto-Combo:</strong> For complex coding or reasoning prompts, the middleware automatically splits execution:
+<ol>
+<li><strong>Stage 1 (Plan):</strong> Routes a compressed problem summary to a high-reasoning <code>thinking</code> payload inside the <code>.umf</code> (e.g., <code>DeepSeek-R1</code> or <code>Qwen3-Thinking</code> GGUF) with a strict reasoning token budget.</li>
+<li><strong>Stage 2 (Execute):</strong> Passes the structured plan to a high-speed code/ternary payload (<code>BitNet-1.58b</code> or <code>Qwen-Coder</code>) for rapid token emission.</li>
+</ol>
+</li>
+<li><strong>EMA Latency &amp; Health Circuit Breaker:</strong> Tracks exponential moving average (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>=</mo><mn>0.2</mn></mrow><annotation encoding="application/x-tex">\alpha = 0.2</annotation></semantics></math></span>) token-per-second (TPS) and thermal/VRAM pressure per backend worker, tripping a circuit breaker if a local slice thrashing event occurs and seamlessly failing over to a lighter quantized payload inside the <code>.umf</code>.</li>
+</ul>
+<hr>
+<h2 id="4-integrating-decision-models-jev-clef-liquid-d1-into-nexus">4. Integrating Decision Models (<code>Jev</code>, <code>Clef</code>, <code>Liquid d1</code>) into Nexus</h2>
+<p>A major blind spot in traditional local LLM routers is using generative text models for <strong>classification, routing, and guardrails</strong> (e.g., asking an 8B LLM to output <code>{&quot;route&quot;: &quot;image_gen&quot;, &quot;confidence&quot;: 0.9}</code>). Generative JSON parsing is slow (autoregressive token-by-token decoding), prone to formatting errors, and produces uncalibrated &quot;hallucinated&quot; confidence scores.</p>
+<h3 id="41-what-decision-models-bring-to-nexus-engine">4.1 What Decision Models Bring to <code>nexus-engine</code></h3>
+<p>Models such as <strong>TypeSafe's <code>Jev</code></strong>, <strong>Cloudflare's <code>Clef</code> (9B Flash &amp; 27B Multimodal)</strong>, and <strong>Liquid AI's <code>d1</code></strong> are <strong>System-1 Decision Models</strong>. Instead of generating prose one token at a time, they evaluate an input state against a set of typed questions in a <strong>single forward pass</strong> and return calibrated probability distributions directly from logits—producing <strong>zero output tokens</strong> in ~35ms–200ms.</p>
+<p>They expose four native primitives that map directly into the <code>nexus-engine</code> orchestration loop:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th class="ta-left">Primitive</th>
+<th class="ta-left">Signature</th>
+<th class="ta-left">Role in <code>nexus-engine</code> Middleware &amp; Slicer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="ta-left"><strong><code>noul()</code></strong></td>
+<td class="ta-left"><code>noul(state, question) -&gt; P(yes)</code></td>
+<td class="ta-left"><strong>Instant Guardrail &amp; Tool-Trigger Gate:</strong> Evaluates <em>&quot;Does this prompt require external tool execution or visual generation?&quot;</em> in 1 forward pass before waking heavy GPU models.</td>
+</tr>
+<tr>
+<td class="ta-left"><strong><code>choice()</code></strong></td>
+<td class="ta-left"><code>choice(state, options[]) -&gt; P(option_i)</code></td>
+<td class="ta-left"><strong>Sub-Model Payload Router:</strong> Selects which payload inside the <code>.umf</code> (<code>core_reasoner</code>, <code>fast_coder</code>, <code>flux_image</code>, <code>wan_video</code>) handles the request based on calibrated probabilities.</td>
+</tr>
+<tr>
+<td class="ta-left"><strong><code>score()</code></strong></td>
+<td class="ta-left"><code>score(state, scale=1..5) -&gt; E[score]</code></td>
+<td class="ta-left"><strong>Dynamic Slice Priority &amp; Thinking-Budget Allocator:</strong> Rates prompt complexity from <code>1</code> to <code>5</code>. A score of <code>1.2</code> allocates minimal VRAM layers and disables <code>thinking</code>; a score of <code>4.8</code> triggers the Auto-Dynamic Slicer to promote maximum layers into VRAM.</td>
+</tr>
+<tr>
+<td class="ta-left"><strong><code>box()</code></strong></td>
+<td class="ta-left"><code>box(image, target) -&gt; [x1, y1, x2, y2]</code></td>
+<td class="ta-left"><strong>Multimodal ROI Pre-Cropper (with <code>PXPipe</code>):</strong> Locates a described UI element or object in an image <em>before</em> running a heavy VLM or Inpainting Diffusion mask, cropping out irrelevant background pixels.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="42-local-vs-hybrid-execution-of-decision-models">4.2 Local vs. Hybrid Execution of Decision Models</h3>
+<ul>
+<li><strong>Embedded Local Decision Payload:</strong> Open-weight decision/classifier heads (or distilled <code>Liquid d1</code> / <code>Clef-Flash</code>-style architectures converted to <code>GGUF</code> or <code>ONNX</code>) can be bundled directly as Payload <code>0</code> inside a <code>.umf</code> file (<code>role: &quot;system1_router&quot;</code>), consuming <code>&lt; 1.5 GB</code> VRAM while governing the entire multi-model lifecycle.</li>
+<li><strong>Cloud Fallback Connector:</strong> If no local decision model is loaded, the middleware can optionally call <code>Clef</code> or <code>Jev</code> API endpoints via <code>9router</code>'s provider translator.</li>
+</ul>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/7abb0d7bc30f166c-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/7abb0d7bc30f166c-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/7abb0d7bc30f166c-light.svg" title="Open the diagram at full size"><img src="../../diagrams/7abb0d7bc30f166c-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<hr>
+<h2 id="5-architecture--capability-applicability-matrix-where-dynamic-slicing-works-vs-fails">5. Architecture &amp; Capability Applicability Matrix (Where Dynamic Slicing Works vs. Fails)</h2>
+<p>A critical architectural lesson from <code>nexus-engine</code>'s design history is avoiding <strong>one-size-fits-all runtime assumptions</strong>. Specifically, <strong>prompt-time Auto-Dynamic Layer Slicing</strong> (dynamically splitting contiguous model layers across GPU VRAM and System RAM on a per-prompt basis) behaves radically differently across neural architectures.</p>
+<h3 id="51-why-dynamic-layer-slicing-works-on-autoregressive-llms--ssms">5.1 Why Dynamic Layer Slicing Works on Autoregressive LLMs / SSMs</h3>
+<ul>
+<li><strong>Sequential Single-Pass Execution:</strong> During token generation, an autoregressive Transformer (Llama, Qwen, Mistral) or SSM (Mamba, RWKV) executes Layer <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>→</mo><mn>1</mn><mo>→</mo><mo>⋯</mo><mo>→</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">0 \rightarrow 1 \rightarrow \dots \rightarrow N</annotation></semantics></math></span> <strong>once per token</strong>.</li>
+<li><strong>Predictable Latency Trade-off:</strong> If Layers <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0..45</mn></mrow><annotation encoding="application/x-tex">0..45</annotation></semantics></math></span> reside in VRAM and Layers <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>46..63</mn></mrow><annotation encoding="application/x-tex">46..63</annotation></semantics></math></span> reside in pinned System RAM, the CPU computes the final 18 layers once per token. If a concurrent model needs VRAM, <code>nexus-engine</code> can dynamically migrate Layers <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>30..45</mn></mrow><annotation encoding="application/x-tex">30..45</annotation></semantics></math></span> to RAM between prompts without invalidating the model's weights or architecture.</li>
+</ul>
+<h3 id="52-why-naive-prompt-time-layer-slicing-fails-on-diffusion--video-models">5.2 Why Naive Prompt-Time Layer Slicing FAILS on Diffusion &amp; Video Models</h3>
+<ul>
+<li><strong>Iterative Denoising Loop (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>20</mn></mrow><annotation encoding="application/x-tex">20</annotation></semantics></math></span> to <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>50</mn></mrow><annotation encoding="application/x-tex">50</annotation></semantics></math></span> Steps):</strong> A Diffusion Transformer (Flux.1, SD3.5) or Video DiT (Wan 2.1, HunyuanVideo) does <strong>not</strong> run once per output. It runs the <strong>entire U-Net/DiT stack <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>30</mn><mo>+</mo></mrow><annotation encoding="application/x-tex">30+</annotation></semantics></math></span> times</strong> for a single image or video clip.</li>
+<li><strong>The PCIe Thrashing Catastrophe:</strong> If you slice a 24GB Flux or Wan 2.1 model half in VRAM and half in System RAM using <code>llama.cpp</code>-style static layer splitting, the engine must stream 12GB of weights across the PCIe bus <strong>30 times per generation</strong> (<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>360</mn><mtext> GB</mtext></mrow><annotation encoding="application/x-tex">360\text{ GB}</annotation></semantics></math></span> of bus traffic), degrading generation time from 15 seconds to 15+ minutes.</li>
+<li><strong>Correct Alternative for Diffusion/Video:</strong> Instead of static prompt-time layer slicing, Diffusion backends must use <strong>Sequential Group/Block Offloading</strong> (streaming one transformer block into VRAM, computing it, and overlapping the DMA fetch of the next block on a secondary CUDA stream) combined with <strong>Spatial/Temporal VAE Tiling</strong>.</li>
+</ul>
+<h3 id="53-master-applicability-matrix-by-model-type">5.3 Master Applicability Matrix by Model Type</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th class="ta-left">Model Category</th>
+<th class="ta-left">Examples</th>
+<th class="ta-left">Native Formats</th>
+<th class="ta-left">Prompt-Time Auto-Dynamic Layer Slicing?</th>
+<th class="ta-left">Optimal Memory &amp; Offload Strategy</th>
+<th class="ta-left">Supported Middleware Optimizations</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="ta-left"><strong>Standard Autoregressive LLMs</strong></td>
+<td class="ta-left">Llama 3/4, Qwen 2.5/3, Mistral, Gemma</td>
+<td class="ta-left"><code>.gguf</code>, <code>.safetensors</code></td>
+<td class="ta-left"><strong>YES (Primary Target)</strong> — Ideal for dynamic VRAM/RAM layer splitting.</td>
+<td class="ta-left">Dynamic Layer Slicing + Radix KV-Cache Sharing.</td>
+<td class="ta-left">RTK, Headroom, Skill Dedup, Caveman/Ponytail, Decision Routing.</td>
+</tr>
+<tr>
+<td class="ta-left"><strong>Thinking / Reasoning LLMs</strong></td>
+<td class="ta-left">DeepSeek-R1, QwQ, OpenThinker</td>
+<td class="ta-left"><code>.gguf</code></td>
+<td class="ta-left"><strong>YES (With KV-Reservation)</strong> — Must reserve extra VRAM for long <code>&lt;think&gt;</code> KV-caches before slicing weights.</td>
+<td class="ta-left">Dynamic Layer Slicing + Dynamic Thinking Token Budget Cap.</td>
+<td class="ta-left">RTK, Skill Dedup, <code>score()</code>-gated thinking depth.</td>
+</tr>
+<tr>
+<td class="ta-left"><strong>1.58-Bit Ternary Models</strong></td>
+<td class="ta-left">BitNet b1.58, TriLM, Llama3-1.58b</td>
+<td class="ta-left"><code>.gguf</code> (<code>I2_S</code>/<code>TL1</code>), <code>.safetensors</code></td>
+<td class="ta-left"><strong>YES (High Efficiency)</strong> — Tiny weight footprint allows keeping 100% of layers in VRAM even alongside other models.</td>
+<td class="ta-left">Pin full ternary weights in VRAM as always-resident fast worker.</td>
+<td class="ta-left">All text optimizations; ideal Stage-2 execution engine.</td>
+</tr>
+<tr>
+<td class="ta-left"><strong>State-Space &amp; Linear RNNs</strong></td>
+<td class="ta-left">Mamba, Mamba-2, RWKV-v6/v7, Jamba</td>
+<td class="ta-left"><code>.gguf</code>, <code>.safetensors</code></td>
+<td class="ta-left"><strong>YES (With State Pinning)</strong> — Constant <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(1)</annotation></semantics></math></span> recurrent state makes layer slicing extremely predictable.</td>
+<td class="ta-left">Dynamic Layer Slicing + Recurrent State Snapshots in RAM.</td>
+<td class="ta-left">Ideal for massive-context document ingestion (<code>Headroom</code> alternative).</td>
+</tr>
+<tr>
+<td class="ta-left"><strong>Decision Models</strong></td>
+<td class="ta-left">Jev, Clef (9B/27B), Liquid <code>d1</code></td>
+<td class="ta-left"><code>.gguf</code>, <code>.onnx</code>, <code>.safetensors</code></td>
+<td class="ta-left"><strong>NO (Keep Resident / Small)</strong> — Single-pass latency (&lt;50ms) would be ruined by CPU RAM slicing.</td>
+<td class="ta-left">Keep 100% resident in VRAM or dedicated fast CPU AVX-512/AMX path.</td>
+<td class="ta-left">Drives middleware <code>noul</code>/<code>choice</code>/<code>score</code>/<code>box</code> routing.</td>
+</tr>
+<tr>
+<td class="ta-left"><strong>Vision-Language Models (VLMs)</strong></td>
+<td class="ta-left">Qwen-VL, Pixtral, InternVL, LLaVA</td>
+<td class="ta-left"><code>.gguf</code> (<code>mmproj</code>), <code>.safetensors</code></td>
+<td class="ta-left"><strong>HYBRID</strong> — Slice the <strong>LLM backbone</strong>, but keep the <strong>ViT Vision Encoder</strong> intact during image encoding, then unload ViT.</td>
+<td class="ta-left">Ephemeral ViT VRAM allocation + Dynamic LLM Layer Slicing.</td>
+<td class="ta-left"><code>PXPipe</code> image downscaling + <code>box()</code> ROI pre-cropping.</td>
+</tr>
+<tr>
+<td class="ta-left"><strong>Image Generation (Diffusion)</strong></td>
+<td class="ta-left">Flux.1, SDXL, SD3.5, Lumina</td>
+<td class="ta-left"><code>.safetensors</code>, <code>.gguf</code> (DiT)</td>
+<td class="ta-left"><strong>NO (Do Not Use LLM Slicing)</strong> — Iterative denoising causes severe PCIe thrashing if split statically.</td>
+<td class="ta-left"><strong>CUDA Stream Sequential Block Offloading</strong> + FP8 quantization + Tiled VAE.</td>
+<td class="ta-left">Prompt enhancement via LLM; bypassed by RTK/Caveman text filters.</td>
+</tr>
+<tr>
+<td class="ta-left"><strong>Video Generation (Temporal DiT)</strong></td>
+<td class="ta-left">Wan 2.1, HunyuanVideo, CogVideoX, LTX</td>
+<td class="ta-left"><code>.safetensors</code>, <code>.gguf</code></td>
+<td class="ta-left"><strong>NO (Do Not Use LLM Slicing)</strong> — 3D spatiotemporal attention requires full-block VRAM residency per step.</td>
+<td class="ta-left"><strong>Per-Step Block Swapping + Temporal Frame Chunking + Tiled 3D VAE</strong>.</td>
+<td class="ta-left">Prompt expansion + automated VRAM eviction of LLMs before video run.</td>
+</tr>
+<tr>
+<td class="ta-left"><strong>Audio / Speech (ASR &amp; TTS)</strong></td>
+<td class="ta-left">Whisper, Kokoro, F5-TTS, Mimi</td>
+<td class="ta-left"><code>.gguf</code>, <code>.onnx</code>, <code>.safetensors</code></td>
+<td class="ta-left"><strong>NO (Unnecessary)</strong> — Models are compact (80MB–1.5GB) and require real-time streaming latency.</td>
+<td class="ta-left">Pin in VRAM or run on dedicated CPU/NPU thread pool.</td>
+<td class="ta-left">Voice-to-text ingress into RTK/Decision pipeline.</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="6-universal-model-format-umf-binary-specification">6. Universal Model Format (<code>.umf</code>) Binary Specification</h2>
+<p>The <code>.umf</code> format wraps existing open-source weights without forcing destructive re-serialization, using <strong>64-byte aligned offsets</strong> so the runtime can memory-map (<code>mmap</code>) each sub-model directly into its native C++/CUDA backend.</p>
+<h3 id="61-binary-layout--header-structure">6.1 Binary Layout &amp; Header Structure</h3>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">+-----------------------------------------------------------------------------+
+| [0x0000] MAGIC: "NEXUSUMF" (8B) | FORMAT_VER: uint32 (4B) | FLAGS: uint32   |
++-----------------------------------------------------------------------------+
+| [0x0010] CAPABILITY_BITMASK (uint64):                                       |
+|          Bit 0: TEXT_GEN      Bit 1: THINKING      Bit 2: TOOL_CALLING      |
+|          Bit 3: VISION_IN     Bit 4: DECISION_SYS1 Bit 5: IMAGE_GEN         |
+|          Bit 6: VIDEO_GEN     Bit 7: AUDIO_IO      Bit 8: HYBRID_FUSED      |
++-----------------------------------------------------------------------------+
+| [0x0018] MANIFEST_OFFSET (uint64) | MANIFEST_LENGTH (uint64)                |
++-----------------------------------------------------------------------------+
+| [0x0028] GRAPH_TOPOLOGY_OFFSET (uint64) | GRAPH_TOPOLOGY_LENGTH (uint64)    |
++-----------------------------------------------------------------------------+
+| [0x0038] SIGNATURE_OFFSET (uint64) | PADDING TO 64-BYTE BOUNDARY            |
++-----------------------------------------------------------------------------+
+| [0x0040] FLATBUFFERS / JSON MANIFEST &amp; SLICEABILITY METADATA                |
+|          - Sub-model IDs, native formats, SHA-256 checksums                 |
+|          - Slicing Policy: [DYNAMIC_LAYER_SLICE | BLOCK_STREAM | PINNED]    |
+|          - Exact 64-byte aligned byte offsets &amp; lengths                     |
++-----------------------------------------------------------------------------+
+| [OFFSET_0] PAYLOAD 0: Decision Router (e.g., Clef-Flash / d1 GGUF/ONNX)     |
++-----------------------------------------------------------------------------+
+| [OFFSET_1] PAYLOAD 1: Core Reasoner (e.g., Qwen3-32B-Thinking Q5_K_M GGUF)  |
++-----------------------------------------------------------------------------+
+| [OFFSET_2] PAYLOAD 2: Fast Ternary Worker (e.g., BitNet-1.58b I2_S GGUF)    |
++-----------------------------------------------------------------------------+
+| [OFFSET_3] PAYLOAD 3: Visual Generator (e.g., Flux.1 / Wan2.1 Safetensors)  |
++-----------------------------------------------------------------------------+
+| [OFFSET_4] FUSION ADAPTERS: Cross-Modal Projection Matrices &amp; RMSNorms      |
++-----------------------------------------------------------------------------+</code></pre></div>
+<h3 id="62-supported-vs-excluded-open-source-runtimes">6.2 Supported vs. Excluded Open-Source Runtimes</h3>
+<ul>
+<li><strong>Bundled Open-Source Backends (Permissive / Isolated):</strong>
+<ul>
+<li><code>nexus_llama_cpp</code> (MIT): Forked <code>llama.cpp</code> exposing granular layer-range VRAM/RAM pointers (<code>nexus_llama_set_layer_device_map()</code>) for live prompt-time re-slicing.</li>
+<li><code>nexus_bitnet_cpp</code> (MIT): Forked <code>bitnet.cpp</code> providing 1.58-bit ternary LUT kernels (<code>TL1</code>/<code>TL2</code>/<code>I2_S</code>) sharing <code>ggml</code>'s unified memory pool.</li>
+<li><code>nexus_ssm_engine</code> (MIT/Apache 2.0): Selective-scan CUDA/Triton and <code>ggml</code> kernels for Mamba/Mamba-2/RWKV with state-snapshot serialization.</li>
+<li><code>nexus_media_worker</code> (GPL-3.0 / Apache 2.0): Headless ComfyUI graph executor and <code>stable-diffusion.cpp</code> worker, <strong>strictly isolated across a POSIX shared-memory / CUDA IPC process boundary</strong> so GPL-3.0 Python dependencies never contaminate the permissive C++ core.</li>
+<li><code>nexus_onnx_candle</code> (MIT): Lightweight Rust/C++ execution for Decision Models (<code>d1</code>/<code>Clef</code> heads), Whisper ASR, and Kokoro TTS.</li>
+</ul>
+</li>
+<li><strong>Explicitly Excluded Proprietary Runtimes:</strong>
+<ul>
+<li><strong>NVIDIA TensorRT-LLM (<code>.engine</code>):</strong> Hardware/CUDA-version locked and proprietary; never bundled.</li>
+<li><strong>Apple CoreML (<code>.mlpackage</code>):</strong> Proprietary Apple format; macOS builds use <code>llama.cpp</code> Metal or <code>MLX</code> (MIT) instead.</li>
+<li><strong>Encrypted / Closed Cloud Containers:</strong> Rejected by the <code>.umf</code> manifest validator because they cannot be introspected, sliced, or checksum-verified.</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h2 id="7-model-composition-homogeneous-merging--experimental-hybrid-fusion">7. Model Composition, Homogeneous Merging &amp; Experimental Hybrid Fusion</h2>
+<p>The <code>.umf</code> toolchain (<code>nexus-cli</code>) supports three progressive tiers of model customization:</p>
+<h3 id="71-tier-1-multi-model-aggregation-nexus-pack">7.1 Tier 1: Multi-Model Aggregation (<code>nexus pack</code>)</h3>
+<p>Users combine existing heterogeneous models into a single <code>.umf</code> file without modifying weights. The manifest defines routing rules (driven by the embedded Decision Model) so a single endpoint seamlessly handles chat, coding, vision, and video generation while sharing system memory.</p>
+<h3 id="72-tier-2-block-quantized-homogeneous-merging-nexus-merge">7.2 Tier 2: Block-Quantized Homogeneous Merging (<code>nexus merge</code>)</h3>
+<p>Users blend two or more models sharing a compatible architecture (e.g., two Llama-3 GGUFs or two Flux Safetensors checkpoints) using <strong>Linear</strong>, <strong>SLERP</strong>, <strong>TIES-Merging</strong>, or <strong>DARE</strong>.</p>
+<ul>
+<li><strong>In-Place Quantized Math:</strong> To avoid requiring 120+ GB of RAM/disk to dequantize large models to FP16, <code>nexus merge</code> dequantizes one <code>ggml</code> tensor block at a time inside CPU L2/L3 cache in <code>FP32</code>, computes the SLERP/TIES interpolation, and immediately re-quantizes into the target <code>.umf</code> stream.</li>
+</ul>
+<h3 id="73-tier-3-experimental-cross-architecture-fusion-nexus-fuse">7.3 Tier 3: Experimental Cross-Architecture Fusion (<code>nexus fuse</code>)</h3>
+<p>Users can graft layers or hidden states across <strong>different model families</strong> to create experimental hybrid architectures inside a <code>.umf</code> container:</p>
+<ol>
+<li><strong>SSM-Attention Hybrid Grafting:</strong> Interleave <strong>Mamba-2</strong> layers (for <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>N</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(N)</annotation></semantics></math></span> linear-time ingestion of 256k+ token contexts) with <strong>Transformer GQA Attention</strong> layers (for high-precision in-context recall and tool calling).</li>
+<li><strong>LLM-to-Diffusion Latent Bridging:</strong> Connect the final hidden states of a reasoning LLM directly into a Diffusion Transformer's cross-attention conditioning space via a lightweight <strong>MLP Projection Adapter</strong>, bypassing external CLIP/T5 re-tokenization.</li>
+<li><strong>Dense-to-MoE Upcycling:</strong> Combine 4 specialized GGUF models (e.g., Code, Math, Creative, Tool-Use) by merging their attention blocks and stacking their Feed-Forward Networks (FFNs) into a Sparse Mixture-of-Experts (MoE) layer governed by a learned top-<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span> router gate.</li>
+</ol>
+<h4 id="preventing-activation-collapse-in-fused-models">Preventing Activation Collapse in Fused Models:</h4>
+<ul>
+<li><strong>Automated Shape/Dtype Bridge Insertion:</strong> Whenever <code>nexus fuse</code> detects a hidden-dimension mismatch (e.g., <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mtext>model</mtext></msub><mo>=</mo><mn>4096</mn><mo>→</mo><mn>3584</mn></mrow><annotation encoding="application/x-tex">d_{\text{model}} = 4096 \rightarrow 3584</annotation></semantics></math></span>) or a paradigm switch (SSM <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>→</mo></mrow><annotation encoding="application/x-tex">\rightarrow</annotation></semantics></math></span> Attention), it automatically injects a <code>RMSNorm</code> + Linear Projection Bridge tensor into the <code>.umf</code> adapter section.</li>
+<li><strong>Fast Distillation Calibration (<code>nexus calibrate</code>):</strong> Runs a 100-to-500 step lightweight LoRA/bridge alignment pass using <code>ggml</code> backward kernels on a small reference dataset to align latent representations before deployment.</li>
+</ul>
+<hr>
+<h2 id="8-security-hardening--threat-mitigation-architecture">8. Security Hardening &amp; Threat Mitigation Architecture</h2>
+<p>Because <code>nexus-engine</code> merges local model execution, multi-provider routing (<code>9router</code> patterns), and dynamic file loading, it must defend against specific attack vectors identified in modern AI gateway CVEs and local model runtimes:</p>
+<ol>
+<li><strong>Zero Hardcoded Secrets &amp; Strict Loopback Binding (Mitigating <code>CVE-2026-49352</code> Class Flaws):</strong>
+<ul>
+<li>Never ship a default fallback JWT or session signing secret. On first boot, <code>nexus-engine</code> generates a cryptographically random 256-bit secret (<code>CSPRNG</code>) stored with <code>0600</code> file permissions.</li>
+<li>Admin dashboards, model-packing endpoints, and configuration APIs bind strictly to <code>127.0.0.1</code> (<code>localhost</code>) by default, rejecting non-loopback <code>Host</code> headers unless explicitly tunneled via mutual TLS (mTLS) or authenticated reverse proxy.</li>
+</ul>
+</li>
+<li><strong>Safe Tensor &amp; <code>.umf</code> Deserialization (Zero Pickle Execution):</strong>
+<ul>
+<li>The <code>.umf</code> loader strictly forbids Python <code>pickle</code> payloads inside embedded checkpoints. All weights must be raw <code>GGUF</code>, <code>Safetensors</code>, or <code>ONNX</code> flat buffers verified via <code>SHA-256</code> manifest hashes and strict bounds-checking on 64-byte offsets prior to <code>mmap()</code>.</li>
+</ul>
+</li>
+<li><strong>RTK &amp; Prompt-Injection Sanitization:</strong>
+<ul>
+<li>When <code>RTK</code> compresses <code>tool_result</code> outputs (such as untrusted <code>git diff</code> or web scrape outputs), it strips control characters and isolates untrusted tool text inside strict XML/role delimiters so malicious repository files cannot hijack <code>Caveman</code>/<code>Ponytail</code> system prompt modifiers or Decision Model routing gates.</li>
+</ul>
+</li>
+<li><strong>Per-Key Token Quotas &amp; Rolling-Window Rate Limiting:</strong>
+<ul>
+<li>Adopts <code>9router-pro</code>'s exact 24-hour rolling token accounting per API key and per <code>.umf</code> capability (preventing runaway agent loops or video-generation floods from exhausting local GPU resources).</li>
+</ul>
+</li>
+<li><strong>IPC Sandbox for GPL / Python Media Workers:</strong>
+<ul>
+<li>Headless ComfyUI / Python Diffusers workers run under a restricted OS user/sandbox with read-only access to the <code>.umf</code> file and tightly scoped POSIX shared-memory buffers, preventing arbitrary custom-node Python scripts from reading API keys or modifying host binaries.</li>
+</ul>
+</li>
+</ol>
+<hr>
+<h2 id="9-master-implementation-roadmap--engineering-to-do-backlog">9. Master Implementation Roadmap &amp; Engineering To-Do Backlog</h2>
+<h3 id="phase-1-core-umf-container--capability-validator-weeks-13">Phase 1: Core <code>.umf</code> Container &amp; Capability Validator (Weeks 1–3)</h3>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><strong>Spec &amp; Schema:</strong> Finalize the 64-byte aligned <code>.umf</code> binary header and FlatBuffers manifest schema, including the <code>SlicingPolicy</code> enum (<code>DYNAMIC_LAYER_SLICE</code>, <code>BLOCK_STREAM</code>, <code>PINNED</code>).</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><strong>Zero-Copy Packer (<code>nexus pack</code>):</strong> Build the C++/Rust CLI tool that bundles <code>.gguf</code>, <code>.safetensors</code>, and <code>.onnx</code> files into a <code>.umf</code> archive with <code>BLAKE3</code>/<code>SHA-256</code> integrity trees.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><strong>Capability Gatekeeper:</strong> Implement startup introspection that automatically disables prompt-time layer slicing for Diffusion/Video payloads and routes them to the Sequential Block Offloader.</li>
+</ul>
+<h3 id="phase-2-forked-backends--unified-slab-memory-pool-weeks-47">Phase 2: Forked Backends &amp; Unified Slab Memory Pool (Weeks 4–7)</h3>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><strong>Unified VRAM/RAM Slab Allocator:</strong> Build a 64MB-block buddy/slab allocator in <code>NexusCore</code> to eliminate VRAM fragmentation during dynamic layer promotion/demotion.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><strong><code>llama.cpp</code> &amp; <code>bitnet.cpp</code> C-ABI Forks:</strong> Expose <code>nexus_set_layer_residency()</code> and shared <code>ggml</code> context pools so GGUF and 1.58-bit ternary models share VRAM seamlessly.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><strong>Auto-Dynamic Slicer Port:</strong> Integrate <code>nexus-engine</code>'s prompt-time telemetry estimator to dynamically balance LLM/SSM layers between GPU VRAM and pinned Host RAM when concurrent workloads arrive.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><strong>Out-of-Process Media Bridge:</strong> Build the CUDA IPC / POSIX <code>shm</code> bridge for <code>stable-diffusion.cpp</code> and headless ComfyUI workers with per-step block offloading.</li>
+</ul>
+<h3 id="phase-3-9router-inspired-middleware--decision-model-plane-weeks-810">Phase 3: <code>9router</code>-Inspired Middleware &amp; Decision Model Plane (Weeks 8–10)</h3>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><strong>Middleware Token-Saving Pipeline:</strong> Implement <code>RTK</code> tool-output filters, <code>PXPipe</code> SIMD image downscaling, <code>BLAKE3</code> session skill deduplication, and <code>Caveman</code>/<code>Ponytail</code> prompt modifiers.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><strong>RadixAttention KV-Prefix Cache:</strong> Implement shared read-only KV-cache prefix trees across concurrent sub-agents.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><strong>System-1 Decision Model Integration:</strong> Embed a lightweight local Decision Model (<code>d1</code>/<code>Clef-Flash</code> class) supporting <code>noul()</code>, <code>choice()</code>, <code>score()</code>, and <code>box()</code> to drive routing, thinking budgets, and slice priorities in <code>&lt; 50ms</code>.</li>
+</ul>
+<h3 id="phase-4-merging-hybrid-fusion-lab--security-audit-weeks-1114">Phase 4: Merging, Hybrid Fusion Lab &amp; Security Audit (Weeks 11–14)</h3>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><strong>Block-Quantized Merge Engine (<code>nexus merge</code>):</strong> Implement L2-cache <code>FP32</code> SLERP/TIES/DARE merging directly on quantized <code>ggml</code> blocks.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><strong>Cross-Architecture Fusion Engine (<code>nexus fuse</code> &amp; <code>nexus calibrate</code>):</strong> Build automated <code>RMSNorm</code> + Linear Projection bridge insertion and the 100-step distillation calibration loop for Mamba+Transformer and LLM+Diffusion hybrids.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><strong>Security Hardening Pass:</strong> Enforce CSPRNG secret generation, strict <code>127.0.0.1</code> admin binding, zero-pickle validation, and rolling 24-hour per-key token quotas.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md"><code>docs/track2/nexus_universal_model_architecture_umf_middleware_specification.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/track2/nexus-intent-to-outcome-frontier.html"><span>Previous</span>Nexus fourth mode: from user intent to a verified outcome</a><a class="pager-next" href="../../reference/track2/nexus-native-frontier-architecture.html"><span>Next</span>Nexus-native frontier</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-executive-summary--architectural-evolution">1. Executive Summary &amp; Architectural Evolution</a></li><li class="toc-l2"><a href="#2-end-to-end-system-architecture-diagram">2. End-to-End System Architecture Diagram</a></li><li class="toc-l2"><a href="#3-middleware--token-saving-architecture-incorporating-9router-patterns">3. Middleware &amp; Token-Saving Architecture (Incorporating 9router Patterns)</a></li><li class="toc-l3"><a href="#31-five-stage-prompt--token-compression-pipeline">3.1 Five-Stage Prompt &amp; Token Compression Pipeline</a></li><li class="toc-l3"><a href="#32-two-stage-plan-and-execute-pipeline--circuit-breaker-routing">3.2 Two-Stage Plan-and-Execute Pipeline &amp; Circuit-Breaker Routing</a></li><li class="toc-l2"><a href="#4-integrating-decision-models-jev-clef-liquid-d1-into-nexus">4. Integrating Decision Models (Jev, Clef, Liquid d1) into Nexus</a></li><li class="toc-l3"><a href="#41-what-decision-models-bring-to-nexus-engine">4.1 What Decision Models Bring to nexus-engine</a></li><li class="toc-l3"><a href="#42-local-vs-hybrid-execution-of-decision-models">4.2 Local vs. Hybrid Execution of Decision Models</a></li><li class="toc-l2"><a href="#5-architecture--capability-applicability-matrix-where-dynamic-slicing-works-vs-fails">5. Architecture &amp; Capability Applicability Matrix (Where Dynamic Slicing Works vs. Fails)</a></li><li class="toc-l3"><a href="#51-why-dynamic-layer-slicing-works-on-autoregressive-llms--ssms">5.1 Why Dynamic Layer Slicing Works on Autoregressive LLMs / SSMs</a></li><li class="toc-l3"><a href="#52-why-naive-prompt-time-layer-slicing-fails-on-diffusion--video-models">5.2 Why Naive Prompt-Time Layer Slicing FAILS on Diffusion &amp; Video Models</a></li><li class="toc-l3"><a href="#53-master-applicability-matrix-by-model-type">5.3 Master Applicability Matrix by Model Type</a></li><li class="toc-l2"><a href="#6-universal-model-format-umf-binary-specification">6. Universal Model Format (.umf) Binary Specification</a></li><li class="toc-l3"><a href="#61-binary-layout--header-structure">6.1 Binary Layout &amp; Header Structure</a></li><li class="toc-l3"><a href="#62-supported-vs-excluded-open-source-runtimes">6.2 Supported vs. Excluded Open-Source Runtimes</a></li><li class="toc-l2"><a href="#7-model-composition-homogeneous-merging--experimental-hybrid-fusion">7. Model Composition, Homogeneous Merging &amp; Experimental Hybrid Fusion</a></li><li class="toc-l3"><a href="#71-tier-1-multi-model-aggregation-nexus-pack">7.1 Tier 1: Multi-Model Aggregation (nexus pack)</a></li><li class="toc-l3"><a href="#72-tier-2-block-quantized-homogeneous-merging-nexus-merge">7.2 Tier 2: Block-Quantized Homogeneous Merging (nexus merge)</a></li><li class="toc-l3"><a href="#73-tier-3-experimental-cross-architecture-fusion-nexus-fuse">7.3 Tier 3: Experimental Cross-Architecture Fusion (nexus fuse)</a></li><li class="toc-l2"><a href="#8-security-hardening--threat-mitigation-architecture">8. Security Hardening &amp; Threat Mitigation Architecture</a></li><li class="toc-l2"><a href="#9-master-implementation-roadmap--engineering-to-do-backlog">9. Master Implementation Roadmap &amp; Engineering To-Do Backlog</a></li><li class="toc-l3"><a href="#phase-1-core-umf-container--capability-validator-weeks-13">Phase 1: Core .umf Container &amp; Capability Validator (Weeks 1–3)</a></li><li class="toc-l3"><a href="#phase-2-forked-backends--unified-slab-memory-pool-weeks-47">Phase 2: Forked Backends &amp; Unified Slab Memory Pool (Weeks 4–7)</a></li><li class="toc-l3"><a href="#phase-3-9router-inspired-middleware--decision-model-plane-weeks-810">Phase 3: 9router-Inspired Middleware &amp; Decision Model Plane (Weeks 8–10)</a></li><li class="toc-l3"><a href="#phase-4-merging-hybrid-fusion-lab--security-audit-weeks-1114">Phase 4: Merging, Hybrid Fusion Lab &amp; Security Audit (Weeks 11–14)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

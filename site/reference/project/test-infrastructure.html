@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXUS Engine — E2E Test Infrastructure (TESTINFRA.md) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="NEXUS Engine — E2E Test Infrastructure (TESTINFRA.md)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<details class="side-group" open><summary>Project <span class="count">17</span></summary><ul><li><a href="../../reference/project/index.html">Project: overview</a></li><li><a href="../../reference/project/changelog.html">Changelog</a></li><li><a href="../../reference/project/code-of-conduct.html">Code of conduct</a></li><li><a href="../../reference/project/contributing.html">Contributing</a></li><li><a href="../../reference/project/coverage.html">Coverage matrix</a></li><li><a href="../../reference/project/credits.html">Credits</a></li><li><a href="../../reference/project/documentation-index.html">Documentation index</a></li><li><a href="../../reference/project/test-infrastructure.html" aria-current="page">End-to-end test infrastructure</a></li><li><a href="../../reference/project/mcp-gateway.html">MCP gateway</a></li><li><a href="../../reference/project/project-definition.html">Project definition and contracts</a></li><li><a href="../../reference/project/release-checklist.html">Release checklist</a></li><li><a href="../../reference/project/release-validation.html">Release validation</a></li><li><a href="../../reference/project/readme.html">Repository readme</a></li><li><a href="../../reference/project/roadmap-status.html">Roadmap status</a></li><li><a href="../../reference/project/security-policy.html">Security policy</a></li><li><a href="../../reference/project/test-history-archive.html">Test history archive rules</a></li><li><a href="../../reference/project/third-party.html">Third-party code</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/project/index.html">Project</a><span class="sep">/</span><span>NEXUS Engine — E2E Test Infrastructure (TESTINFRA.md)</span></p>
+<article class="content prose">
+<h1 id="nexus-engine--e2e-test-infrastructure-test_inframd">NEXUS Engine — E2E Test Infrastructure (<code>TEST_INFRA.md</code>)</h1>
+<h2 id="1-overview--philosophy">1. Overview &amp; Philosophy</h2>
+<p>The NEXUS Engine E2E Test Suite (<code>tests/e2e/</code> at the repository root) is a <strong>requirement-driven, opaque-box</strong> verification suite built directly from the user requirements, architecture specifications (<code>00_NEXUS</code>, <code>01_NEXUS</code>, <code>02_NEXUS</code>, <code>CLAUDE.md</code>, <code>NEXUS_Original_Research_and_Brainstorm.pdf</code>), and <code>PROJECT.md § Interface Contracts</code>.</p>
+<ul>
+<li>
+<p><strong>Opaque-Box Isolation</strong>: The E2E suite interacts with NEXUS Engine strictly through its public external contracts:</p>
+<ol>
+<li><strong>Compiled Rust Binaries</strong>: <code>nexus-proxy</code>, <code>nexus-ir</code>, <code>nexus-ternary</code> (discovered in <code>target/release/</code> or <code>target/debug/</code>).</li>
+<li><strong>HTTP &amp; SSE Endpoints</strong>: <code>nexus-proxy</code> listening on an ephemeral localhost port (<code>GET /health</code>, <code>POST /api/chat</code>, <code>POST /v1/chat/completions</code>, <code>POST /api/embed</code>, <code>GET /api/tags</code>, <code>POST /nexus/airlock/ingest</code>, <code>POST /nexus/tools/execute</code>, <code>POST /nexus/workflows/execute</code>, <code>GET /nexus/state/summary</code>).</li>
+<li><strong>SQLite State Database (<code>nexus_state.db</code>)</strong>: Direct transactional inspection of the 5 core tables (<code>artifacts</code>, <code>episodic_memories</code>, <code>task_nodes</code>, <code>task_edges</code>, <code>tool_cards</code>), FTS5 virtual tables (<code>episodic_memories_fts</code>, <code>tool_cards_fts</code>), WAL mode, and foreign key constraints.</li>
+<li><strong>TypeScript CLI &amp; Packages</strong>: <code>packages/mcp-gateway</code>, <code>node packages/nexus-cli/dist/index.js</code>, and <code>node benchmarks/baseline-runner/dist/index.js</code>.</li>
+<li><strong>Python Research Pipeline</strong>: <code>python3 research/weight-compiler/compile_weights.py</code>.</li>
+<li><strong>Repository &amp; Security/Documentation Layout</strong>: Monorepo manifests, <code>.gitignore</code>, NIST/STIG/OWASP security headers, and <code>docs/</code> tree (<code>CLAUDE.md</code>).</li>
+</ol>
+</li>
+<li>
+<p><strong>Scratch Directory Isolation</strong>: All temporary SQLite databases, synthetic <code>.gguf</code>/<code>.safetensors</code> weight fixtures, JSON inputs/outputs, and server logs created during E2E execution are placed exclusively under <code>$NEXUS_E2E_SCRATCH/&lt;run_id&gt;/</code> (default: <code>&lt;repo&gt;/scratch/e2e_runs/</code>) and cleaned up automatically upon test completion.</p>
+</li>
+</ul>
+<hr>
+<h2 id="2-test-runner-cli--invocation">2. Test Runner CLI &amp; Invocation</h2>
+<p>The unified E2E test runner is located at <code>tests/e2e/run_e2e.py</code>:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Validate suite structure, syntax, feature coverage (F-01..F-20), and tier counts (&gt;=230 tests)</span>
+python3 tests/e2e/run_e2e.py --validate-suite
+
+<span class="hljs-comment"># Run individual tiers sequentially during Milestone 5 Phase 1</span>
+python3 tests/e2e/run_e2e.py --tier 1
+python3 tests/e2e/run_e2e.py --tier 2
+python3 tests/e2e/run_e2e.py --tier 3
+python3 tests/e2e/run_e2e.py --tier 4
+
+<span class="hljs-comment"># Run all 4 tiers (default when no flags or --all is passed)</span>
+python3 tests/e2e/run_e2e.py --all
+
+<span class="hljs-comment"># Run tests for a specific feature ID (e.g., F-05)</span>
+python3 tests/e2e/run_e2e.py --feature F-05
+
+<span class="hljs-comment"># Output machine-readable JSON report</span>
+python3 tests/e2e/run_e2e.py --all --json-report ./e2e-reports/all.json</code></pre></div>
+<h3 id="exit-codes">Exit Codes</h3>
+<ul>
+<li><code>0</code>: All selected tests (or <code>--validate-suite</code> checks) passed 100%.</li>
+<li><code>1</code>: One or more E2E test assertions or suite validation checks failed.</li>
+</ul>
+<hr>
+<h2 id="3-4-tier-testing-pyramid--quantitative-thresholds">3. 4-Tier Testing Pyramid &amp; Quantitative Thresholds</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Tier</th>
+<th>Name</th>
+<th>Scope &amp; Purpose</th>
+<th>Minimum Count</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Tier 1</strong></td>
+<td><strong>Feature Coverage</strong></td>
+<td>Isolated happy-path functional tests verifying every feature <code>F-01</code> through <code>F-20</code> (<code>&gt;= 5</code> distinct tests per feature).</td>
+<td><code>&gt;= 100</code> tests (<code>&gt;= 5</code> / feature)</td>
+</tr>
+<tr>
+<td><strong>Tier 2</strong></td>
+<td><strong>Boundary &amp; Corner Cases</strong></td>
+<td>Boundary values (e.g., exact 250 vs. 251 token airlock threshold, 0-token inputs, TTL expiry boundary, <code>confidence</code> 0.0/1.0, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\alpha = 0</annotation></semantics></math></span> zero matrix), malformed inputs, truncated <code>.gguf</code>/<code>.safetensors</code>, SQLi/path-traversal/ReDoS/secret-redaction security tests (<code>&gt;= 5</code> per feature).</td>
+<td><code>&gt;= 100</code> tests (<code>&gt;= 5</code> / feature)</td>
+</tr>
+<tr>
+<td><strong>Tier 3</strong></td>
+<td><strong>Cross-Feature Combinations</strong></td>
+<td>Pairwise and multi-feature interaction tests verifying data flow across components (<code>mcp-gateway -&gt; tool_cards -&gt; nexus-proxy -&gt; Airlock -&gt; artifact.query -&gt; task.update -&gt; Scrubber -&gt; memory.recall</code>, <code>compile_weights.py -&gt; nexus-ir -&gt; nexus-ternary</code>).</td>
+<td><code>&gt;= 20</code> tests</td>
+</tr>
+<tr>
+<td><strong>Tier 4</strong></td>
+<td><strong>Real-World Application Scenarios</strong></td>
+<td>Complete end-to-end user &amp; agent workflows simulating realistic production sessions (multi-turn coding assistant with 20 MCP tools, large log airlock investigation, failure memory loop recovery, declarative workflow pause on destructive tool, full Track 2 ternary compilation &amp; inference pipeline, full comparative benchmark run).</td>
+<td><code>&gt;= 10</code> tests</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td><strong>All Tiers (1–4)</strong></td>
+<td>Complete Requirement-Driven E2E Suite</td>
+<td><strong><code>&gt;= 230</code> tests</strong></td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="4-environment--fixture-management">4. Environment &amp; Fixture Management</h2>
+<ul>
+<li><strong>Port Allocation</strong>: Each test spawning <code>nexus-proxy</code> binds to a dynamically allocated free localhost TCP port (<code>127.0.0.1:&lt;ephemeral_port&gt;</code>) and passes <code>--mock-ollama</code> (or connects to a per-test mock upstream server / live Ollama on <code>127.0.0.1:11434</code> when available) and <code>--db-path &lt;scratch&gt;/&lt;run_id&gt;/&lt;test_id&gt;/nexus_state.db</code>.</li>
+<li><strong>Binary Resolution</strong>: <code>tests/e2e/harness.py</code> locates compiled Rust binaries in <code>target/release/&lt;bin&gt;</code> first, falling back to <code>target/debug/&lt;bin&gt;</code>, and locates compiled TypeScript entrypoints at <code>packages/nexus-cli/dist/index.js</code>, <code>packages/mcp-gateway/dist/index.js</code>, and <code>benchmarks/baseline-runner/dist/index.js</code>.</li>
+<li><strong>Python Dependencies</strong>: Track 2 tests execute <code>research/weight-compiler/compile_weights.py</code>, which requires <code>numpy</code>, <code>scipy</code>, and <code>safetensors</code>. Install them into <code>.venv</code> (<code>bash scripts/setup-dev.sh</code>, or <code>python3 -m venv .venv &amp;&amp; .venv/bin/pip install -r research/weight-compiler/requirements.txt</code>). The harness prefers <code>.venv/bin/python3</code> when present.</li>
+<li><strong>Synthetic Model Fixtures</strong>: <code>tests/e2e/harness.py</code> deterministically generates valid and malformed <code>.gguf</code> (v2/v3) and <code>.safetensors</code> binary fixtures in the scratch directory for testing <code>F-17</code> (<code>nexus-ir</code>), <code>F-18</code> (<code>compile_weights.py</code>), and <code>F-19</code> (<code>nexus-ternary</code>).</li>
+</ul>
+<hr>
+<h2 id="5-one-command-validation">5. One-command validation</h2>
+<p><code>bash scripts/release-check.sh [--skip-build] [--tiers 1,2] [--with-docker]</code>
+runs toolchain checks, suite validation, Rust/TypeScript unit tests, every
+selected E2E tier, and an optional container smoke test. It writes
+<code>e2e-reports/summary.md</code> (gate table + tier totals), <code>e2e-reports/tierN.json</code>,
+and one log per gate, then exits non-zero if anything failed. The same gates are
+described step by step in <code>docs/RELEASE-VALIDATION.md</code>.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/TEST_INFRA.md"><code>TEST_INFRA.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/project/documentation-index.html"><span>Previous</span>Documentation index</a><a class="pager-next" href="../../reference/project/mcp-gateway.html"><span>Next</span>MCP gateway</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview--philosophy">1. Overview &amp; Philosophy</a></li><li class="toc-l2"><a href="#2-test-runner-cli--invocation">2. Test Runner CLI &amp; Invocation</a></li><li class="toc-l3"><a href="#exit-codes">Exit Codes</a></li><li class="toc-l2"><a href="#3-4-tier-testing-pyramid--quantitative-thresholds">3. 4-Tier Testing Pyramid &amp; Quantitative Thresholds</a></li><li class="toc-l2"><a href="#4-environment--fixture-management">4. Environment &amp; Fixture Management</a></li><li class="toc-l2"><a href="#5-one-command-validation">5. One-command validation</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study: the lossless bridge between the GGML ternary types and the Nexus ternary layout (UNX-FMT-13) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Study: the lossless bridge between the GGML ternary types and the Nexus ternary layout (UNX-FMT-13)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<details class="side-group" open><summary>Research <span class="count">10</span></summary><ul><li><a href="../../reference/research/index.html">Research: overview</a></li><li><a href="../../reference/research/go-no-go-by-component-kind.html">Go or no-go, per component kind</a></li><li><a href="../../reference/research/n10-feasibility-notebook.html">N10 / M10 Living Feasibility Notebook</a></li><li><a href="../../reference/research/selective-retrieval-plan.html">Research plan</a></li><li><a href="../../reference/research/lowbit-ffn-tiling-study.html">Study: cell tiling and sliced execution on feed-forward blocks …</a></li><li><a href="../../reference/research/lowbit-outside-engine-comparison.html">Study: comparison with an outside low-bit engine on the same model</a></li><li><a href="../../reference/research/lowbit-asr-study.html">Study: low-bit quantisation of a speech recogniser</a></li><li><a href="../../reference/research/lowbit-dit-study.html">Study: low-bit quantisation of diffusion transformer blocks</a></li><li><a href="../../reference/research/qat-ternary-study.html">Study: quantisation-aware training and distillation into the Ne…</a></li><li><a href="../../reference/research/ggml-ternary-bridge-study.html" aria-current="page">Study: the lossless bridge between the GGML ternary types and t…</a></li></ul></details>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/research/index.html">Research</a><span class="sep">/</span><span>Study: the lossless bridge between the GGML ternary types and the Nexus ternary layout (UNX-FMT-13)</span></p>
+<article class="content prose">
+<h1 id="study-the-lossless-bridge-between-the-ggml-ternary-types-and-the-nexus-ternary-layout-unx-fmt-13">Study: the lossless bridge between the GGML ternary types and the Nexus ternary layout (<code>UNX-FMT-13</code>)</h1>
+<p>Recorded: 2026-11-26. Task: page 09 <code>UNX-FMT-13</code> (&quot;Study a lossless bridge between GGML ternary types
+and the Nexus ternary layout&quot;, P7, done when: <strong>Report</strong>). This document is that report.</p>
+<h2 id="what-was-studied">What was studied</h2>
+<p>The bridge between the two upstream ternary block types of <code>ggml-org/llama.cpp</code> (BitNet <code>b1.58</code> and
+TriLM tensors in GGUF files) and the NEXUS native grouped-ternary layout
+(<code>Ternary2BitGrouped</code> / <code>GroupedTernaryMatrix</code>):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Codec</th>
+<th>GGML type id</th>
+<th>Block size</th>
+<th>Trits per block</th>
+<th>Bits per weight</th>
+<th>Scale</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TQ1_0</code></td>
+<td>34</td>
+<td>54 B</td>
+<td>256</td>
+<td>1.6875</td>
+<td>one binary16 (<code>f16</code>) superblock scale</td>
+</tr>
+<tr>
+<td><code>TQ2_0</code></td>
+<td>35</td>
+<td>66 B</td>
+<td>256</td>
+<td>2.0625</td>
+<td>one binary16 scale + 4-bit sub-block (Q) scales</td>
+</tr>
+<tr>
+<td><code>Ternary2BitGrouped</code> (NEXUS)</td>
+<td>—</td>
+<td>2-bit codes</td>
+<td>128 or 256 per group</td>
+<td>2.25 (g128) / 2.125 (g256)</td>
+<td>one f32 scale per group</td>
+</tr>
+</tbody>
+</table></div>
+<p>Codes: NEXUS <code>00</code>=0, <code>01</code>=+1, <code>10</code>=−1 (11 reserved); GGML <code>TQ1_0</code> packs 5 trits into 8 bits
+(2-bit codes plus a 1-in-32 high bit), <code>TQ2_0</code> packs 8 trits into 16 bits with 4-bit Q scales.
+The Rust bridge is <code>crates/nexus-ollama/src/ggml_ternary_bridge.rs</code> (FMT-12 registry beside it);
+the Python study reproduces its arithmetic bit for bit, dependency-free:
+<code>research/weight-compiler/fidelity_and_bridge_harness.py</code> (task <code>UNX-FMT-13</code> in its <code>--study</code> JSON).</p>
+<h2 id="method">Method</h2>
+<ol>
+<li><strong>Golden blocks from the reference codec.</strong> The two GGML golden blocks (54 B <code>TQ1_0</code>, 66 B <code>TQ2_0</code>)
+were captured from <code>ggml-quants.c</code> compiled with gcc (f16 scale <code>0.75</code>, bits <code>0x3a00</code>) and are
+embedded as hex constants. The study decodes them with the replicated codec, asserts every decoded
+value is ternary, re-encodes, and requires <strong>bit-exact</strong> equality.</li>
+<li><strong>Matrix round trip.</strong> 1024×256 matrices are transcoded GGML → NEXUS → GGML at both group sizes
+(128 and 256) for both types, comparing (a) the re-exported bytes bit-for-bit against the source
+bytes and (b) the dequantised f32 matrices element-for-element.</li>
+<li><strong>Fixed-point requantisation.</strong> The decoded golden blocks are requantised through the fixed-point
+trit-packing path (the path real weights take) and compared bit-for-bit.</li>
+<li><strong>Density.</strong> Bits per weight are computed from the packed byte counts, not asserted.</li>
+<li><strong>Reproducibility.</strong> <code>--self-check</code> recomputes every measure and exits non-zero unless the recorded
+golden values are reproduced; <code>python3 research/weight-compiler/test_fidelity_and_bridge_harness.py</code>
+runs 20 tests (decode/encode/requant/round trip/density/self-check/fail-closed paths).</li>
+</ol>
+<h2 id="measured-result">Measured result</h2>
+<p><strong>The bridge is lossless in both directions.</strong> Every check passes; nothing below is an estimate.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th><code>TQ1_0</code></th>
+<th><code>TQ2_0</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Golden block decode → every value ternary</td>
+<td>PASS</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>Golden block decode → re-encode bit-exact</td>
+<td>PASS</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>Fixed-point requantisation bit-exact</td>
+<td>PASS</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>Matrix GGML → NEXUS → GGML bytes bit-exact (g128 and g256)</td>
+<td>PASS</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td>Dequantised f32 max abs deviation</td>
+<td><strong>0.0</strong></td>
+<td><strong>0.0</strong></td>
+</tr>
+<tr>
+<td>NEXUS group-scale max abs error</td>
+<td><strong>0.0</strong> (exactly representable)</td>
+<td><strong>0.0</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>Density (measured from packed bytes):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Type</th>
+<th>GGML bits/weight</th>
+<th>NEXUS g128</th>
+<th>NEXUS g256</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>TQ1_0</code></td>
+<td>1.6875</td>
+<td>2.25 (+33.3%)</td>
+<td>2.125 (+25.9%)</td>
+</tr>
+<tr>
+<td><code>TQ2_0</code></td>
+<td>2.0625</td>
+<td>2.25 (+9.1%)</td>
+<td>2.125 (+3.0%)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="why-it-is-lossless">Why it is lossless</h2>
+<ul>
+<li><strong>Trits survive exactly.</strong> Both layouts store the same ternary alphabet with no value fusion; the
+transcodes are repacking, not re-quantising. The bit-exact re-export checks prove it per block and
+per matrix.</li>
+<li><strong>Scales survive exactly.</strong> The measured f16 scale <code>0.75</code> is exactly representable in f32, so the
+NEXUS group scale carries it with zero error (<code>max_scale_abs_error</code> 0.0). The bridge nevertheless
+reports <code>is_exact_lossless</code> <strong>only</strong> when both the trits and the scales are exact
+(<code>UNX-INV-09</code>/<code>UNX-D15</code>): a hypothetical scale such as <code>0.1</code> (not f16-exact) would round in the
+f32 direction harmlessly, but an f32 scale not representable after the layout's own rounding would
+be reported as lossy rather than mislabelled.</li>
+<li><strong>The reserved codes fail closed.</strong> GGML's <code>TQ2_0</code> reserved 2-bit code <code>0b11</code> and non-finite binary16
+scales are refused in both the Rust bridge and the Python replication (CWE-20/SI-10), so a corrupt
+tensor cannot silently produce out-of-alphabet weights.</li>
+</ul>
+<h2 id="honest-caveats">Honest caveats</h2>
+<ul>
+<li>The <strong>golden blocks</strong> are two real codec outputs from compiled <code>ggml-quants.c</code>, and the <strong>matrices</strong>
+are deterministic synthetic ternary matrices — not a full BitNet checkpoint. The bridge arithmetic is
+proven exactly on those; a real checkpoint run is the <code>UNX-QA-07</code> machine measurement, not this study.</li>
+<li>The <strong>density overhead</strong> (up to +33% at g128) is inherent to the NEXUS layout's 2-bit codes plus f32
+scales; group size 256 is the closer packing and both are lossless, so the layout choice is a
+size/perf trade, not a fidelity one.</li>
+<li>The study covers the <strong>bridge only</strong> (FMT-13). Whether ternary weights <em>meet a task budget</em> is the
+separate low-bit research line (<code>UNX-RSH-01</code>..<code>UNX-RSH-09</code>): the same harness measures image, video,
+speech and recurrent-state fidelity for 8-bit (PASS) and ternary Absmean (honest FAIL) candidates.</li>
+</ul>
+<h2 id="reproduce">Reproduce</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 research/weight-compiler/fidelity_and_bridge_harness.py --study          <span class="hljs-comment"># the JSON report</span>
+python3 research/weight-compiler/fidelity_and_bridge_harness.py --self-check     <span class="hljs-comment"># exit 0 = golden values reproduced</span>
+python3 research/weight-compiler/test_fidelity_and_bridge_harness.py             <span class="hljs-comment"># 20 tests</span></code></pre></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/research/ggml-ternary-bridge-study.md"><code>docs/research/ggml-ternary-bridge-study.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/research/qat-ternary-study.html"><span>Previous</span>Study: quantisation-aware training and distillation into the Ne…</a><span></span></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#what-was-studied">What was studied</a></li><li class="toc-l2"><a href="#method">Method</a></li><li class="toc-l2"><a href="#measured-result">Measured result</a></li><li class="toc-l2"><a href="#why-it-is-lossless">Why it is lossless</a></li><li class="toc-l2"><a href="#honest-caveats">Honest caveats</a></li><li class="toc-l2"><a href="#reproduce">Reproduce</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

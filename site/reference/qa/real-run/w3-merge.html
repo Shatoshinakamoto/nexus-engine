@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>W3 real-run results: merge, fuse, quantize, train · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="W3 real-run results: merge, fuse, quantize, train">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script src="../../../assets/theme.js"></script>
+</head>
+<body data-root="../../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../../learn/index.html">Learn</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Examples</a><a href="../../../lab/index.html">Visual Lab</a><a href="../../../api/index.html">API</a><a href="../../../reference/index.html" aria-current="true">Reference</a><a href="../../../roadmap/index.html">Roadmap</a><a href="../../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<details class="side-group" open><summary>Real-run evidence <span class="count">5</span></summary><ul><li><a href="../../../reference/qa/index.html">Real-run evidence: overview</a></li><li><a href="../../../reference/qa/advisory-scan-log.html">advisory-scan-log</a></li><li><a href="../../../reference/qa/unx-sec03-escape-review.html">Converter sandbox escape review</a></li><li><a href="../../../reference/qa/unx-det03-table-confirmations.html">Table confirmations for the four remaining fingerprint families</a></li><li><a href="../../../reference/qa/unx-tagger-accuracy.html">Tagger accuracy on the pinned corpus (page 04 section 12, UNX-Q…</a></li></ul></details>
+<details class="side-group" open><summary>Real-run evidence / real run <span class="count">10</span></summary><ul><li><a href="../../../reference/qa/real-run/w8-600b.html">Real run W8</a></li><li><a href="../../../reference/qa/real-run/readme.html">Real-run verification</a></li><li><a href="../../../reference/qa/real-run/w1-runtime.html">W1 results: runtime with real models</a></li><li><a href="../../../reference/qa/real-run/w2-formats.html">W2 results: formats, detection and conversion (real runs)</a></li><li><a href="../../../reference/qa/real-run/w3-merge.html" aria-current="page">W3 real-run results: merge, fuse, quantize, train</a></li><li><a href="../../../reference/qa/real-run/w4-middleware.html">W4 real-run results: proxy, MCP gateway, CLI, end-to-end</a></li><li><a href="../../../reference/qa/real-run/w5-production.html">W5 real-run results</a></li><li><a href="../../../reference/qa/real-run/w6-desktop-chat.html">W6 — Desktop chat with a real model (2026-11-28)</a></li><li><a href="../../../reference/qa/real-run/w6-desktop.html">W6 — Desktop real-desktop and safeguard-friction results (2026-…</a></li><li><a href="../../../reference/qa/real-run/w7-windows.html">W7: Windows and hardware results (2026-11-28)</a></li></ul></details>
+<a class="side-link" href="../../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../../reference/qa/index.html">Real-run evidence</a><span class="sep">/</span><span>W3 real-run results: merge, fuse, quantize, train</span></p>
+<article class="content prose">
+<h1 id="w3-real-run-results-merge-fuse-quantize-train">W3 real-run results: merge, fuse, quantize, train</h1>
+<p>Workstream W3 of <code>docs/qa/real-run-test-plan.md</code> (PR #247). Run on 2026-11-28 in the cloud container
+(Linux, CPU only), commit <code>ad975ec</code>. Every number below comes from an archived run; the folders are linked in section 3.</p>
+<h2 id="1-headline">1. Headline</h2>
+<ul>
+<li><strong>The engine has no merge, quantize-job or training compute yet.</strong> <code>POST /v1/nexus/jobs/merge</code> (and quant-convert and
+connector training) accept a valid request and then end the job as <code>failed</code> with &quot;no reviewed production backend is
+available in this build&quot; (<code>production_job.rs</code>). That refusal is honest and is now tested (RR-W3-051). The <code>produce_*</code>
+functions that look like a merge or quantisation write a small JSON file and attach <strong>constant</strong> scores
+(<code>0.94 -&gt; 0.97</code>, <code>passed_threshold: true</code>, cosine <code>0.987</code>); they are called only by unit tests. They are now marked
+with a <code>SECURITY-WARNING</code> and must not be wired to a route (finding F1).</li>
+<li><strong>What does compute, and was tested for real:</strong> <code>nexus-ollama compile</code> quantisation policies (f16, q8_0, q4_0,
+ternary), the LoRA delta math, the fidelity gate, composite create/verify/unpack, and the tiny training study.</li>
+<li><strong>Merging was tested with a NumPy reference merger</strong> (<code>research/merge-reference/</code>), an oracle a future backend can be
+compared against. Merged real checkpoints were compiled and generated with <code>nexus-runtime</code>.</li>
+</ul>
+<h2 id="2-test-results">2. Test results</h2>
+<p>Models (all apache-2.0): <code>HuggingFaceTB/SmolLM2-135M-Instruct@12fd25f773</code> (lock entry <code>smollm2-135m-instruct</code>),
+<code>HuggingFaceTB/SmolLM2-135M@93efa2f097</code> (base, downloaded directly with the same TLS settings; add it to
+<code>models.lock.json</code> in the W1 helper), <code>sentence-transformers/all-MiniLM-L6-v2</code> (lock entry).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>What</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RR-W3-010</td>
+<td>q8_0 of SmolLM2, 211 weight tensors, mean cosine vs source</td>
+<td>0.999984 (worst 0.999976), gate threshold 0.999: pass</td>
+</tr>
+<tr>
+<td>RR-W3-011</td>
+<td>q4_0</td>
+<td>mean 0.996017 (worst 0.994539), threshold 0.98: pass; 117.7 MB vs 270 MB</td>
+</tr>
+<tr>
+<td>RR-W3-012</td>
+<td>f16</td>
+<td>mean 1.000000, relative MSE 7e-19</td>
+</tr>
+<tr>
+<td>RR-W3-013</td>
+<td>ternary-hybrid (post-training, no QAT)</td>
+<td>mean <strong>0.879274</strong>, below 0.98, so the gate <strong>holds</strong> it (correct; verdict agrees with the number)</td>
+</tr>
+<tr>
+<td>RR-W3-020</td>
+<td>two compiles, same policy, byte-identical (QA-11 style)</td>
+<td>q8_0 <code>6f75e756...</code>, q4_0 <code>56acb419...</code>: equal</td>
+</tr>
+<tr>
+<td>RR-W3-030</td>
+<td>LoRA merged into a real <code>q_proj</code> (576x576, rank 8) equals base + runtime adapter</td>
+<td>max abs diff 4.8e-7; a 1% scale error is detected (test can fail)</td>
+</tr>
+<tr>
+<td>RR-W3-040</td>
+<td>corrupted output (cosine 0.33) against every gated policy; missing measurement</td>
+<td>all held, never passed</td>
+</tr>
+<tr>
+<td>RR-W3-050..053</td>
+<td>merge route: no confirmation 422, one input 422, relative path 422, confirmed job ends <code>failed</code> with the honest refusal and leaves no artefact</td>
+<td>pass</td>
+</tr>
+<tr>
+<td>RR-W3-060..066</td>
+<td>training consent gate for voice and face data, with the D10 switch on and off, and the locked child-safety rule</td>
+<td>pass after fix F2</td>
+</tr>
+<tr>
+<td>RR-W3-100..104</td>
+<td>linear, slerp, TIES, DARE merges of base + instruct: arithmetic vs float64 (max rel error 0.0036 / 0.0029, within bf16 rounding), t=0 and t=1 equal the parents exactly, byte-reproducible, DARE seed-dependent</td>
+<td>pass</td>
+</tr>
+<tr>
+<td>RR-W3-110..111</td>
+<td>renamed tensor, changed shape, truncated file: refused, no output written</td>
+<td>pass</td>
+</tr>
+<tr>
+<td>RR-W3-120..121</td>
+<td>good merge cosine to parents 0.9990 (passes 0.98); random weights 0.0005 (fails)</td>
+<td>pass</td>
+</tr>
+<tr>
+<td>RR-W3-130</td>
+<td>merged linear and slerp models, compiled q8_0, greedy &quot;The capital of France is&quot;</td>
+<td>&quot;the city of Paris. Paris is the capital of France ...&quot; (coherent); TIES and DARE also coherent</td>
+</tr>
+<tr>
+<td>RR-W3-131</td>
+<td>merged weights compiled <strong>without</strong> <code>config.json</code></td>
+<td>compile succeeds with a guessed architecture; load then fails (finding F7)</td>
+</tr>
+<tr>
+<td>RR-W3-200..207</td>
+<td>fuse SmolLM2 q8_0 + MiniLM into a <code>.nxm</code> v2.1 composite: verify, unpack bit-exact, remove, rollback, flipped byte detected with non-zero exit, older generation refused</td>
+<td>pass after fixes F3, F4</td>
+</tr>
+<tr>
+<td>RR-W3-300</td>
+<td>tiny CPU training (digits MLP, 2,410 parameters): golden values reproduced, 12 unit tests</td>
+<td>pass after fix F5 (about 70 s)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Reproducibility rows: <code>UNX-QA-11</code> is now backed by real byte-identical repeats of a merge (4 methods), a quantisation
+(2 policies) and the training study. The existing <code>scripts/qa11-recipe-reproducibility.py</code> &quot;re-runs to the same digest&quot;
+lines exercise the scaffold (a hash of a JSON description), so they are not evidence of a real merge. <code>UNX-QA-05</code>
+(image) was not exercised here: it needs an image backend (W5).</p>
+<h2 id="3-archived-runs">3. Archived runs</h2>
+<p><code>HistoryTest/runs/2026-11-28_124932Z_w3-quantize_ad975ec</code>, <code>..._125057Z_w3-merge_ad975ec</code>,
+<code>..._125229Z_w3-routes_ad975ec</code>, <code>..._125229Z_w3-fuse_ad975ec</code>, <code>..._125236Z_w3-train_ad975ec</code>.</p>
+<h2 id="4-findings">4. Findings</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Severity</th>
+<th>Status</th>
+<th>Finding</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F1</td>
+<td>high</td>
+<td>fixed 2026-11-28 (real native backends, see <a href="../../features/native-production-backends.html"><code>native-production-backends.md</code></a>)</td>
+<td>No real merge/quantize-job/training backend; <code>produce_*</code> scaffolds fabricate scores (CWE-345). Marked in code; a real backend (or the reference merger wrapped as one) is the fix.</td>
+</tr>
+<tr>
+<td>F2</td>
+<td>medium</td>
+<td><strong>fixed</strong></td>
+<td>The training consent check (<code>/v1/nexus/production/consent-check</code>) ignored the owner's D10 switch, so training on voice or face data still demanded consent with the rule off. Now <code>check_production_consent_switched</code>; unit test added; RR-W3-062/064.</td>
+</tr>
+<tr>
+<td>F3</td>
+<td>medium</td>
+<td><strong>fixed</strong></td>
+<td><code>nexus-ollama composite-verify</code> printed <code>&quot;valid&quot;: false</code> for a tampered container but exited 0, so scripts accepted it (CWE-754). Now exits 1. RR-W3-206.</td>
+</tr>
+<tr>
+<td>F4</td>
+<td>low</td>
+<td><strong>fixed</strong></td>
+<td><code>composite-verify</code> used the file's folder as the store, not the <code>--store</code> the mutating commands wrote the anti-rollback ledger to, so an older copy passed. New optional <code>--store</code>. RR-W3-207.</td>
+</tr>
+<tr>
+<td>F5</td>
+<td>low</td>
+<td><strong>fixed</strong></td>
+<td><code>qat_ternary_study.py</code> needs scikit-learn, which <code>research/weight-compiler/requirements.txt</code> did not list.</td>
+</tr>
+<tr>
+<td>F6</td>
+<td>medium</td>
+<td>open</td>
+<td>The runtime cannot load a component of a <code>.nxm</code> v2.1 composite for inference (<code>nexus-runtime run fused.nxm</code> fails with a segment-bounds error), so selective loading and the partial-load memory check are not testable.</td>
+</tr>
+<tr>
+<td>F7</td>
+<td>low</td>
+<td>open</td>
+<td><code>compile</code> guesses an architecture when <code>config.json</code> is missing (wrong KV head count) and fails only at load. Refusing at compile time would be safer.</td>
+</tr>
+<tr>
+<td>F8</td>
+<td>info</td>
+<td>n/a</td>
+<td>Post-training ternary of SmolLM2 gets cosine 0.879, so the gate holds it; ternary needs QAT or the hybrid tuning measured by <code>UNX-RSH-09</code>.</td>
+</tr>
+<tr>
+<td>F9</td>
+<td>gap</td>
+<td>open (a synthetic adapter on a real base tensor is still the LoRA evidence; the native LoRA merge is tested exactly)</td>
+<td>No public LoRA is pinned, so RR-W3-030 uses a synthetic adapter on a real base tensor. No perplexity or task eval of merged models yet (one prompt only).</td>
+</tr>
+</tbody>
+</table></div>
+<p>F2 touched <code>unx_routes.rs</code> (one line) and F3/F4 touched <code>nexus-ollama/src/main.rs</code>, both W2 files, in minimal edits.</p>
+<h2 id="5-rows-w3-believes-can-be-reviewed-by-w8">5. Rows W3 believes can be reviewed by W8</h2>
+<p><code>UNX-QA-11</code> (merge, quantise, training repeat), the fidelity gate rows (<code>UNX-QA-12</code>: held below threshold, missing
+measurement never passes), <code>UNX-SEC-18</code> consent gate with the D10 switch, <code>UNX-CMP-02</code> composite create/remove/rollback/
+unpack/verify. W3 does not edit <code>REVIEWED_ROWS</code>.</p>
+<h2 id="6-reproduce">6. Reproduce</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 -I scripts/real/fetch_models.py fetch smollm2-135m-instruct all-minilm-l6-v2   <span class="hljs-comment"># base: see section 2</span>
+cargo build --release -p nexus-ollama -p nexus-runtime
+cargo <span class="hljs-built_in">test</span> --release -p nexus-runtime --<span class="hljs-built_in">test</span> real_merge_quant -- --nocapture --test-threads=1
+python3 -I tests/real/merge/merge_pipeline.py target/release/nexus-ollama target/release/nexus-runtime
+python3 -I tests/real/merge/live_routes.py target/release/nexus-runtime
+python3 -I tests/real/merge/fuse_composite.py target/release/nexus-ollama
+(<span class="hljs-built_in">cd</span> research/weight-compiler &amp;&amp; pip install -r requirements.txt &amp;&amp; python3 qat_ternary_study.py --self-check)</code></pre></div>
+<h2 id="7-limits">7. Limits</h2>
+<p>CPU only; 135M-parameter models; no GPU, no Ollama store, no image or speech merges. Safe-by-default scratch folders
+are removed after each run; no weights are committed.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/qa/real-run/w3-merge.md"><code>docs/qa/real-run/w3-merge.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../../reference/qa/real-run/w2-formats.html"><span>Previous</span>W2 results: formats, detection and conversion (real runs)</a><a class="pager-next" href="../../../reference/qa/real-run/w4-middleware.html"><span>Next</span>W4 real-run results: proxy, MCP gateway, CLI, end-to-end</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-headline">1. Headline</a></li><li class="toc-l2"><a href="#2-test-results">2. Test results</a></li><li class="toc-l2"><a href="#3-archived-runs">3. Archived runs</a></li><li class="toc-l2"><a href="#4-findings">4. Findings</a></li><li class="toc-l2"><a href="#5-rows-w3-believes-can-be-reviewed-by-w8">5. Rows W3 believes can be reviewed by W8</a></li><li class="toc-l2"><a href="#6-reproduce">6. Reproduce</a></li><li class="toc-l2"><a href="#7-limits">7. Limits</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../../learn/index.html">Guides</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Example apps</a><a href="../../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../../api/index.html">HTTP API</a><a href="../../../reference/index.html">Documentation</a><a href="../../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../../roadmap/index.html">Roadmap and status</a><a href="../../../reference/project/changelog.html">Changelog</a><a href="../../../gallery/index.html">Screenshots</a><a href="../../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../../assets/site.js"></script>
+</body>
+</html>

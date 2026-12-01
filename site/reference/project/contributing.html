@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contributing to NEXUS Engine · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Contributing to NEXUS Engine">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<details class="side-group" open><summary>Project <span class="count">17</span></summary><ul><li><a href="../../reference/project/index.html">Project: overview</a></li><li><a href="../../reference/project/changelog.html">Changelog</a></li><li><a href="../../reference/project/code-of-conduct.html">Code of conduct</a></li><li><a href="../../reference/project/contributing.html" aria-current="page">Contributing</a></li><li><a href="../../reference/project/coverage.html">Coverage matrix</a></li><li><a href="../../reference/project/credits.html">Credits</a></li><li><a href="../../reference/project/documentation-index.html">Documentation index</a></li><li><a href="../../reference/project/test-infrastructure.html">End-to-end test infrastructure</a></li><li><a href="../../reference/project/mcp-gateway.html">MCP gateway</a></li><li><a href="../../reference/project/project-definition.html">Project definition and contracts</a></li><li><a href="../../reference/project/release-checklist.html">Release checklist</a></li><li><a href="../../reference/project/release-validation.html">Release validation</a></li><li><a href="../../reference/project/readme.html">Repository readme</a></li><li><a href="../../reference/project/roadmap-status.html">Roadmap status</a></li><li><a href="../../reference/project/security-policy.html">Security policy</a></li><li><a href="../../reference/project/test-history-archive.html">Test history archive rules</a></li><li><a href="../../reference/project/third-party.html">Third-party code</a></li></ul></details></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/project/index.html">Project</a><span class="sep">/</span><span>Contributing to NEXUS Engine</span></p>
+<article class="content prose">
+<h1 id="contributing-to-nexus-engine">Contributing to NEXUS Engine</h1>
+<p>Thanks for taking a look. This project has an unusually strict contract: the
+E2E suite is treated as the source of truth for behaviour, and security
+annotations are mandatory in source files. The notes below keep contributions
+merge-able.</p>
+<hr>
+<h2 id="1-ground-rules">1. Ground rules</h2>
+<ol>
+<li><strong>Do not weaken tests.</strong> Fix the implementation, not the assertion. The suite
+validator rejects stubbed bodies and enforces coverage thresholds.</li>
+<li><strong>Do not commit secrets, databases, or build output.</strong> <code>.gitignore</code> covers
+the common cases; check <code>git status</code> before pushing.</li>
+<li><strong>Keep the security headers.</strong> Every Rust/Python/TypeScript source file and
+each <code>tests/e2e/*.py</code> file starts with the <code>@file</code>, <code>@description</code>,
+<code>@security</code>, <code>@compliance</code>, <code>@cwe</code> style header block required by
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/CLAUDE.md" rel="noopener noreferrer" class="src-link"><code>CLAUDE.md</code></a>.</li>
+<li><strong>One logical change per PR.</strong> Include tests and documentation updates.</li>
+</ol>
+<h2 id="2-toolchain">2. Toolchain</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Version</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rust</td>
+<td>stable ≥ 1.89</td>
+</tr>
+<tr>
+<td>Node.js</td>
+<td>≥ 22.5 (native <code>node:sqlite</code>)</td>
+</tr>
+<tr>
+<td>Python</td>
+<td>≥ 3.10</td>
+</tr>
+</tbody>
+</table></div>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">bash scripts/setup-dev.sh</code></pre></div>
+<h2 id="3-development-loop">3. Development loop</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Rust</span>
+cargo <span class="hljs-built_in">fmt</span> --all
+cargo clippy --workspace --all-targets -- -D warnings
+cargo <span class="hljs-built_in">test</span> --workspace
+
+<span class="hljs-comment"># TypeScript</span>
+npm run build
+npm <span class="hljs-built_in">test</span>
+
+<span class="hljs-comment"># E2E contract</span>
+python3 tests/e2e/run_e2e.py --validate-suite
+
+<span class="hljs-comment"># Targeted E2E run</span>
+python3 tests/e2e/run_e2e.py --feature F-05 --tier 1</code></pre></div>
+<p><code>make</code> wraps most of these (<code>make test</code>, <code>make validate</code>, <code>make e2e-report</code>).</p>
+<h2 id="4-repository-layout">4. Repository layout</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>crates/nexus-store</code></td>
+<td>SQLite state engine, FTS5 + vector search, tool router</td>
+</tr>
+<tr>
+<td><code>crates/nexus-airlock</code></td>
+<td>Tool-output interception, artifact storage, <code>artifact.query</code></td>
+</tr>
+<tr>
+<td><code>crates/nexus-packer</code></td>
+<td>Token budgeting, KV-prefix stabiliser, virtual tools</td>
+</tr>
+<tr>
+<td><code>crates/nexus-proxy</code></td>
+<td>Axum HTTP/SSE proxy, cache, failure memory, verifier, workflows</td>
+</tr>
+<tr>
+<td><code>crates/nexus-ir</code></td>
+<td>Track 2 zero-copy model IR inspector + router</td>
+</tr>
+<tr>
+<td><code>crates/nexus-ternary-kernels</code></td>
+<td>Track 2 ternary quantization + kernels</td>
+</tr>
+<tr>
+<td><code>packages/mcp-gateway</code></td>
+<td>MCP host pool, ToolCard compiler, security middleware</td>
+</tr>
+<tr>
+<td><code>packages/nexus-cli</code></td>
+<td>Developer CLI</td>
+</tr>
+<tr>
+<td><code>benchmarks/baseline-runner</code></td>
+<td>Comparative benchmark (20 MCP tools)</td>
+</tr>
+<tr>
+<td><code>research/weight-compiler</code></td>
+<td>Python SVD + ternary weight compiler</td>
+</tr>
+<tr>
+<td><code>tests/e2e</code></td>
+<td>234-test opaque-box suite</td>
+</tr>
+<tr>
+<td><code>docs/</code></td>
+<td>Living documentation + compliance artefacts</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="5-coding-standards">5. Coding standards</h2>
+<ul>
+<li><strong>Rust</strong>: edition 2021, <code>thiserror</code> for errors, no <code>unwrap()</code> on untrusted
+input, saturating/checked arithmetic for sizes derived from files or headers.</li>
+<li><strong>TypeScript</strong>: <code>strict</code> + <code>noUncheckedIndexedAccess</code>; no <code>any</code> in public
+APIs; validate external JSON with Zod.</li>
+<li><strong>Python</strong>: type hints on public functions; all subprocess calls must have
+timeouts; all SQL must be parameterized.</li>
+<li><strong>SQL</strong>: never interpolate user input. Use <code>?</code> placeholders.</li>
+<li><strong>Paths</strong>: never hard-code absolute paths; derive from <code>Path(__file__)</code> or
+environment variables.</li>
+<li><strong>Logs</strong>: never log raw payloads, tokens, or API keys.</li>
+</ul>
+<h2 id="6-commit-messages">6. Commit messages</h2>
+<p>Conventional commits, imperative mood:</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">feat(airlock): add artifact.query offset paging
+fix(proxy): reject oversized SSE frames
+docs(track2): document calibration metrics
+test(e2e): tighten T2-14 boundary assertion
+ci: run E2E tiers in a matrix</code></pre></div>
+<h2 id="7-pull-requests">7. Pull requests</h2>
+<p>Use the PR template. A PR is ready when:</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><code>cargo test --workspace</code> passes</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><code>npm test</code> passes</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><code>python3 tests/e2e/run_e2e.py --validate-suite</code> passes</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>affected E2E tiers pass</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>docs updated (feature + command + changelog when behaviour changes)</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>no secrets, no generated artifacts, no <code>antigravity</code> paths</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>CI is green</li>
+</ul>
+<h2 id="8-security-issues">8. Security issues</h2>
+<p>Do <strong>not</strong> open a public issue. Follow <a href="security-policy.html"><code>SECURITY.md</code></a>.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/CONTRIBUTING.md"><code>CONTRIBUTING.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/project/code-of-conduct.html"><span>Previous</span>Code of conduct</a><a class="pager-next" href="../../reference/project/coverage.html"><span>Next</span>Coverage matrix</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-ground-rules">1. Ground rules</a></li><li class="toc-l2"><a href="#2-toolchain">2. Toolchain</a></li><li class="toc-l2"><a href="#3-development-loop">3. Development loop</a></li><li class="toc-l2"><a href="#4-repository-layout">4. Repository layout</a></li><li class="toc-l2"><a href="#5-coding-standards">5. Coding standards</a></li><li class="toc-l2"><a href="#6-commit-messages">6. Commit messages</a></li><li class="toc-l2"><a href="#7-pull-requests">7. Pull requests</a></li><li class="toc-l2"><a href="#8-security-issues">8. Security issues</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

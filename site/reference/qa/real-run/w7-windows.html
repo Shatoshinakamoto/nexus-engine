@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>W7: Windows and hardware results (2026-11-28) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="W7: Windows and hardware results (2026-11-28)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script src="../../../assets/theme.js"></script>
+</head>
+<body data-root="../../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../../learn/index.html">Learn</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Examples</a><a href="../../../lab/index.html">Visual Lab</a><a href="../../../api/index.html">API</a><a href="../../../reference/index.html" aria-current="true">Reference</a><a href="../../../roadmap/index.html">Roadmap</a><a href="../../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<details class="side-group" open><summary>Real-run evidence <span class="count">5</span></summary><ul><li><a href="../../../reference/qa/index.html">Real-run evidence: overview</a></li><li><a href="../../../reference/qa/advisory-scan-log.html">advisory-scan-log</a></li><li><a href="../../../reference/qa/unx-sec03-escape-review.html">Converter sandbox escape review</a></li><li><a href="../../../reference/qa/unx-det03-table-confirmations.html">Table confirmations for the four remaining fingerprint families</a></li><li><a href="../../../reference/qa/unx-tagger-accuracy.html">Tagger accuracy on the pinned corpus (page 04 section 12, UNX-Q…</a></li></ul></details>
+<details class="side-group" open><summary>Real-run evidence / real run <span class="count">10</span></summary><ul><li><a href="../../../reference/qa/real-run/w8-600b.html">Real run W8</a></li><li><a href="../../../reference/qa/real-run/readme.html">Real-run verification</a></li><li><a href="../../../reference/qa/real-run/w1-runtime.html">W1 results: runtime with real models</a></li><li><a href="../../../reference/qa/real-run/w2-formats.html">W2 results: formats, detection and conversion (real runs)</a></li><li><a href="../../../reference/qa/real-run/w3-merge.html">W3 real-run results: merge, fuse, quantize, train</a></li><li><a href="../../../reference/qa/real-run/w4-middleware.html">W4 real-run results: proxy, MCP gateway, CLI, end-to-end</a></li><li><a href="../../../reference/qa/real-run/w5-production.html">W5 real-run results</a></li><li><a href="../../../reference/qa/real-run/w6-desktop-chat.html">W6 — Desktop chat with a real model (2026-11-28)</a></li><li><a href="../../../reference/qa/real-run/w6-desktop.html">W6 — Desktop real-desktop and safeguard-friction results (2026-…</a></li><li><a href="../../../reference/qa/real-run/w7-windows.html" aria-current="page">W7: Windows and hardware results (2026-11-28)</a></li></ul></details>
+<a class="side-link" href="../../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../../reference/qa/index.html">Real-run evidence</a><span class="sep">/</span><span>W7: Windows and hardware results (2026-11-28)</span></p>
+<article class="content prose">
+<h1 id="w7-windows-and-hardware-results-2026-11-28">W7: Windows and hardware results (2026-11-28)</h1>
+<p>Scope: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/qa/real-run-test-plan.md" rel="noopener noreferrer" class="src-link">real-run test plan</a> section 5.7. Host: the owner's Windows 11 Pro PC (build
+26300), 24 logical cores, 96 GiB RAM, AMD Radeon RX 7900 XT and RX 580, WebView2 158, <code>core.autocrlf=true</code>, Rust
+1.99.1 (MSVC), Node.js 24.21.0, Python 3.14. Nothing was installed system-wide. Commands are described in
+<a href="../../commands/win-real-run.html">win-real-run</a>.</p>
+<p>Main moved during the day; each row names the commit it ran on. A fix &quot;confirmed&quot; below was re-run on this PC.</p>
+<h2 id="1-open-items-read-this-first">1. Open items (read this first)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Windows Defender quarantined an unsigned build</strong> (<code>d74bd203</code>) as <code>Trojan:Win32/Bearfoos.A!ml</code>. With newer definitions (1.463.512.0) the same bytes are not detected by a scan, a reinstall or repeated launches. No exclusion was added. Submitted to Microsoft as a false positive on 2026-11-28 (local time), a submission (id kept in the repository); status Submitted, determination pending.</td>
+<td><strong>open</strong> until Microsoft answers; section 8</td>
+</tr>
+<tr>
+<td>MSI install folder (F17)</td>
+<td>re-tested and passing on 2026-11-29 (<code>b2e98de4</code>), section 9</td>
+</tr>
+<tr>
+<td>The speech TTS (Piper) worker is unavailable on Windows: it is refused with <code>isolation-unavailable</code> because no Windows isolation profile exists</td>
+<td>open, by design (fails closed)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-results">2. Results</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Result</th>
+<th>Commit</th>
+<th>Run record</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cargo test --workspace</code></td>
+<td>1096 passed, 0 failed, 15 ignored; <code>cargo check --all-targets</code> clean for both workspaces</td>
+<td><code>513208ab</code></td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_170823Z_w7-workspace_513208a/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_170823Z_w7-workspace_513208a</code></a></td>
+</tr>
+<tr>
+<td>same, earlier</td>
+<td>1088 passed, 2 failed (F15)</td>
+<td><code>d74bd203</code></td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_170826Z_w7-workspace_d74bd20/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_170826Z_w7-workspace_d74bd20</code></a></td>
+</tr>
+<tr>
+<td>claude-rust and claude-ui suites</td>
+<td>pass</td>
+<td><code>d74bd203</code></td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_170831Z_w7-claude_d74bd20/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_170831Z_w7-claude_d74bd20</code></a></td>
+</tr>
+<tr>
+<td>Opaque-box E2E (<code>tests/e2e/run_e2e.py --all</code>)</td>
+<td>234/234</td>
+<td><code>d74bd203</code></td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_170831Z_w7-e2e_d74bd20/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_170831Z_w7-e2e_d74bd20</code></a></td>
+</tr>
+<tr>
+<td>Real-model runtime tests (stories, SmolLM2, Qwen2.5-0.5B)</td>
+<td>pass except the licence lock check</td>
+<td><code>d74bd203</code></td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_170830Z_w7-real-runtime_d74bd20/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_170830Z_w7-real-runtime_d74bd20</code></a></td>
+</tr>
+<tr>
+<td>CRLF checkpoint files; spaces, non-ASCII, forward slashes, relative, <code>\\?\</code>, 310-character path; hostile model names</td>
+<td>all pass, tokens equal the reference</td>
+<td><code>d74bd203</code></td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_170830Z_w7-paths_d74bd20/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_170830Z_w7-paths_d74bd20</code></a></td>
+</tr>
+<tr>
+<td>GPU before the fix</td>
+<td>Q8_0 kernel panics on both cards (F2)</td>
+<td><code>ba55723</code></td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_170826Z_w7-gpu_ba55723/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_170826Z_w7-gpu_ba55723</code></a></td>
+</tr>
+<tr>
+<td>GPU after the fix</td>
+<td><code>gpu-test</code> and kernel tests including the GPU one pass, error 0 on both cards</td>
+<td><code>d74bd203</code></td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_170826Z_w7-gpu_d74bd20/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_170826Z_w7-gpu_d74bd20</code></a></td>
+</tr>
+<tr>
+<td>NSIS installer: install previous, upgrade, upgrade while running to 0.1.1, refused downgrade, uninstall</td>
+<td>all checks pass; user data kept</td>
+<td><code>ba55723</code>, <code>d8fb22f6</code></td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_170828Z_w7-installer_ba55723/RUN.md" rel="noopener noreferrer" class="src-link"><code>ba55723</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_170829Z_w7-installer_d8fb22f/RUN.md" rel="noopener noreferrer" class="src-link"><code>d8fb22f6</code></a></td>
+</tr>
+<tr>
+<td>NSIS installer, last pass</td>
+<td>stopped by the Defender quarantine</td>
+<td><code>d74bd203</code></td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_170829Z_w7-installer_d74bd20/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_170829Z_w7-installer_d74bd20</code></a></td>
+</tr>
+<tr>
+<td>Installed window and lifecycle (<code>desktop-lifecycle.ps1</code>)</td>
+<td>19 of 20; the failure (F10 in the API view) was fixed afterwards and not re-run</td>
+<td><code>eb44e40a</code></td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_170829Z_w7-desktop_eb44e40/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_170829Z_w7-desktop_eb44e40</code></a></td>
+</tr>
+<tr>
+<td>Isolation spike (<code>UNX-RUN-21</code>)</td>
+<td>section 4</td>
+<td><code>d74bd203</code></td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_170830Z_w7-isolation_d74bd20/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_170830Z_w7-isolation_d74bd20</code></a></td>
+</tr>
+<tr>
+<td><code>cargo audit</code>, both lock files</td>
+<td>no vulnerability; unmaintained-crate warnings</td>
+<td><code>d74bd203</code></td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_170831Z_w7-security_d74bd20/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_170831Z_w7-security_d74bd20</code></a></td>
+</tr>
+</tbody>
+</table></div>
+<p>Also seen in the installed app but not archived as a run: a chat through the app and proxy with a local Ollama model
+answered correctly, and the runtime answered a chat with SmolLM2 compiled on this PC.</p>
+<p>&quot;Previous build&quot; is <code>a17645d</code> (2026-11-25) for the first upgrade; there is no published release yet. That old commit's
+root <code>Cargo.lock</code> was stale, so <code>package.mjs</code> stopped at the SBOM step after making the installers. The 0.1.1
+installer is a test-only build of <code>ba55723</code> with the version changed.</p>
+<h2 id="3-findings">3. Findings</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Finding</th>
+<th>Severity</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>F1</td>
+<td>Stop and quit never shut services down cleanly: <code>taskkill</code> without <code>/F</code> cannot stop a console process, so both were force-killed after 5 s</td>
+<td>medium</td>
+<td>fixed (#264, #265), confirmed</td>
+</tr>
+<tr>
+<td>F2</td>
+<td>WGSL variable named <code>signed</code> (reserved): every Q8_0 GPU kernel panicked</td>
+<td>high</td>
+<td>fixed (#265), confirmed</td>
+</tr>
+<tr>
+<td>F3</td>
+<td>Isolation requested on Windows spawned with no hardening and no error</td>
+<td>low</td>
+<td>fixed (#265)</td>
+</tr>
+<tr>
+<td>F4</td>
+<td>Real tests looked for binaries without <code>.exe</code> and skipped everything while reporting OK; a Windows socket error was not accepted</td>
+<td>medium</td>
+<td>fixed (#270, #279), confirmed</td>
+</tr>
+<tr>
+<td>F5</td>
+<td><code>cargo test --workspace</code> did not compile on Windows (ungated <code>std::os::unix</code>); it broke again twice during the day</td>
+<td>high</td>
+<td>fixed (#270, #285), confirmed</td>
+</tr>
+<tr>
+<td>F6</td>
+<td>RAM was always reported as 4 GiB total, 2 GiB free, so every tier showed &quot;Fits: No&quot;</td>
+<td>high</td>
+<td>fixed (#270), confirmed</td>
+</tr>
+<tr>
+<td>F7</td>
+<td>Saving &quot;demo replies off&quot; did not restart the proxy; a demo model stayed selected and failed with HTTP 404</td>
+<td>medium</td>
+<td>fixed (#272), confirmed</td>
+</tr>
+<tr>
+<td>F8</td>
+<td>An expired confirmation dialog stayed on screen</td>
+<td>medium</td>
+<td>fixed (#272, #276), confirmed</td>
+</tr>
+<tr>
+<td>F9</td>
+<td><code>main</code> did not build on Windows (<code>CloseOnDrop</code> in the Linux module)</td>
+<td>blocker</td>
+<td>fixed (#276), confirmed</td>
+</tr>
+<tr>
+<td>F10</td>
+<td>Mode, tier and filter button groups did not expose the selected choice</td>
+<td>medium</td>
+<td>fixed (#272, #287), confirmed</td>
+</tr>
+<tr>
+<td>F11</td>
+<td>Models &gt; Backends &amp; Stores blanked the whole window</td>
+<td>high</td>
+<td>fixed (#271), confirmed</td>
+</tr>
+<tr>
+<td>F12</td>
+<td>Killing the app left both services running, later shown as &quot;external&quot; and never stopped</td>
+<td>medium</td>
+<td>fixed (#273), confirmed</td>
+</tr>
+<tr>
+<td>F13</td>
+<td><code>uninstall.exe /S</code> with services running reported success and left their programs behind</td>
+<td>medium</td>
+<td>fixed (#273), confirmed</td>
+</tr>
+<tr>
+<td>F14</td>
+<td>Defender quarantine (section 1)</td>
+<td>high</td>
+<td>open</td>
+</tr>
+<tr>
+<td>F15</td>
+<td>TTS worker test expected the Linux answer; batching <code>finished</code> counter race</td>
+<td>low</td>
+<td>fixed (<code>e7d57a45</code>, #290), confirmed</td>
+</tr>
+<tr>
+<td>F16</td>
+<td>Native Windows isolation is not implemented: the sandboxed converter refuses with <code>unsupported-platform</code> and every Windows layer is reported <code>enforced: false</code> (fails closed, as documented)</td>
+<td>gap</td>
+<td>open</td>
+</tr>
+<tr>
+<td>F17</td>
+<td>After the NSIS build had been installed once, the per-machine MSI installed into the user's <code>%LOCALAPPDATA%</code> (user-writable, CWE-732) because it read the shared per-user registry value</td>
+<td>high</td>
+<td>fixed (#301, #305 to #308), confirmed</td>
+</tr>
+<tr>
+<td>F18</td>
+<td><code>run-rust-validation.ps1</code> did not parse in Windows PowerShell 5.1, and reported passing cargo and npm steps as failed</td>
+<td>high</td>
+<td>fixed here</td>
+</tr>
+<tr>
+<td>F19</td>
+<td><code>build-all.py</code> could not find <code>npm</code> on Windows; the <code>.cmd</code> wrappers failed when <code>py -3</code> points to a missing Python</td>
+<td>medium</td>
+<td>fixed here</td>
+</tr>
+<tr>
+<td>F20</td>
+<td><code>cargo clippy -D warnings</code> fails on <code>main</code> (known, <code>RRB-071</code>)</td>
+<td>low</td>
+<td>open</td>
+</tr>
+</tbody>
+</table></div>
+<p>Small notes: the runtime view still quotes the 21 November test count; storage type is <code>UNKNOWN</code> on Windows; the
+silent upgrade closes a running app; a WebView2 environment variable can open a debugging port in a release build (a
+property of WebView2 that needs an attacker already running as the user).</p>
+<h2 id="4-unx-run-21-windows-isolation-measurement">4. <code>UNX-RUN-21</code>: Windows isolation measurement</h2>
+<p><code>ALLOWED</code> means the sandboxed process could still do it.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Attempt</th>
+<th>none</th>
+<th>Job Object</th>
+<th>Job + low-integrity restricted token</th>
+<th>Job + AppContainer, no capabilities</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Read the inherited input</td>
+<td>allowed</td>
+<td>allowed</td>
+<td>allowed</td>
+<td>allowed</td>
+</tr>
+<tr>
+<td>Read a user file</td>
+<td>allowed</td>
+<td>allowed</td>
+<td>allowed</td>
+<td><strong>denied</strong></td>
+</tr>
+<tr>
+<td>Write a file</td>
+<td>allowed</td>
+<td>allowed</td>
+<td><strong>denied</strong></td>
+<td><strong>denied</strong></td>
+</tr>
+<tr>
+<td>DNS and outbound TCP</td>
+<td>allowed</td>
+<td>allowed</td>
+<td>allowed</td>
+<td><strong>denied</strong></td>
+</tr>
+<tr>
+<td>Bind a loopback port</td>
+<td>allowed</td>
+<td>allowed</td>
+<td>allowed</td>
+<td>allowed</td>
+</tr>
+<tr>
+<td>Start another process</td>
+<td>allowed</td>
+<td><strong>denied</strong></td>
+<td><strong>denied</strong></td>
+<td><strong>denied</strong></td>
+</tr>
+<tr>
+<td>Reserve 3 GiB with a 2 GiB limit</td>
+<td>allowed</td>
+<td><strong>denied</strong></td>
+<td><strong>denied</strong></td>
+<td><strong>denied</strong></td>
+</tr>
+<tr>
+<td>Read a handle not in the inherit list</td>
+<td>allowed</td>
+<td><strong>denied</strong></td>
+<td><strong>denied</strong></td>
+<td><strong>denied</strong> (process ends)</td>
+</tr>
+<tr>
+<td>CPU parser (<code>nexus-ollama inspect</code>)</td>
+<td>works</td>
+<td>works, same bytes</td>
+<td>works, same bytes</td>
+<td>works, same bytes</td>
+</tr>
+<tr>
+<td>GPU compute (Vulkan, both cards)</td>
+<td>works</td>
+<td>works</td>
+<td>works</td>
+<td>works</td>
+</tr>
+</tbody>
+</table></div>
+<p>Conclusions for the implementer: only the AppContainer removes network and user-file access; the Job Object supplies
+the process, memory and handle limits; both the parser and Vulkan compute work under all of them. The AppContainer
+needed read and execute permission on the program folder. This measures primitives; the product does not use them yet.</p>
+<h2 id="5-unx-run-03-unx-sec-03-unx-qa-08-windows-halves">5. <code>UNX-RUN-03</code>, <code>UNX-SEC-03</code>, <code>UNX-QA-08</code> (Windows halves)</h2>
+<ul>
+<li><code>UNX-RUN-03</code>: Windows layers remain declared, not enforced (<code>GET /v1/nexus/isolation</code> says so).</li>
+<li><code>UNX-SEC-03</code>: the converter route refuses on Windows and creates no output. No escape test is possible until a
+Windows profile exists.</li>
+<li><code>UNX-QA-08</code>: the suites above are the Windows run of current main. Linux runs are in the other workstream pages.</li>
+</ul>
+<p>No row is claimed as verified; that is W8's call.</p>
+<h2 id="6-what-the-tests-did-to-the-pc-and-cleanup">6. What the tests did to the PC, and cleanup</h2>
+<ul>
+<li>Existing NEXUS Desktop data was backed up first and is byte-for-byte unchanged (webview cache not compared). Test
+installs used separate data folders. An older Credential Manager entry of the app was not modified.</li>
+<li>All test installs, the Desktop shortcut left after the quarantine and the temporary AppContainer profile were
+removed. One empty registry key, <code>HKCU\Software\NEXUS Engine\NEXUS Desktop</code>, remains.</li>
+<li>Models and logs are in the session scratch folder outside the repository.</li>
+</ul>
+<h2 id="7-security-notes-first-pass">7. Security notes (first pass)</h2>
+<p>Test tooling only; no product code changed in this page's pull request. Controls in the scripts: refuse to touch an
+existing installation (CWE-73), arguments passed without a shell (CWE-78), dialogs read only for the test's own
+process, no chat model names or profile paths in records (CWE-359), debugging port on loopback and only for the test's
+duration. No new dependency.</p>
+<h2 id="8-second-pass-2026-11-28-after-the-owner-approved-msi-narrator-and-the-defender-report">8. Second pass (2026-11-28, after the owner approved MSI, Narrator and the Defender report)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Result</th>
+<th>Run record</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MSI on a clean start: install into Program Files, same-version upgrade, higher-version upgrade, refused downgrade (1603), uninstall while the app and services run</td>
+<td>all checks pass</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_201410Z_w7-msi_d74bd20/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_201410Z_w7-msi_d74bd20</code></a></td>
+</tr>
+<tr>
+<td>MSI first attempt, with the NSIS per-user setting present</td>
+<td>installed into the user folder (F17)</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_201413Z_w7-msi_d74bd20/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_201413Z_w7-msi_d74bd20</code></a></td>
+</tr>
+<tr>
+<td>Narrator on Home, Chat, Settings and a confirmation dialog</td>
+<td>see below</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_201414Z_w7-narrator_d74bd20/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_201414Z_w7-narrator_d74bd20</code></a></td>
+</tr>
+<tr>
+<td><code>build-all.cmd</code></td>
+<td>PASS: five programs, installers, SBOM</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_201414Z_w7-scripts_53a11b1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_201414Z_w7-scripts_53a11b1</code></a></td>
+</tr>
+<tr>
+<td><code>run-rust-validation.cmd</code></td>
+<td>every step passes except clippy (F20)</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_201414Z_w7-scripts_53a11b1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_201414Z_w7-scripts_53a11b1</code></a></td>
+</tr>
+<tr>
+<td><code>run-all-validation.cmd --skip-live-model</code> (run before the F18 and F19 fixes)</td>
+<td>every gate passes except rustfmt and clippy; E2E passes</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_201414Z_w7-scripts_53a11b1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_201414Z_w7-scripts_53a11b1</code></a></td>
+</tr>
+<tr>
+<td><code>installer-test.ps1</code>, <code>desktop-lifecycle.ps1</code> (with <code>cdp.mjs</code>, <code>desktop-views.mjs</code>, <code>dialog.ps1</code>) on main <code>53a11b10</code></td>
+<td>all checks pass (lifecycle 20/20); no Defender detection</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_201414Z_w7-desktop_53a11b1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_201414Z_w7-desktop_53a11b1</code></a></td>
+</tr>
+<tr>
+<td><code>crlf_paths.py</code>, <code>isolation-spike.ps1</code> on main after #297</td>
+<td>pass</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_201414Z_w7-scripts_53a11b1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-28_201414Z_w7-scripts_53a11b1</code></a></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Narrator.</strong> Navigation buttons are announced with a name, role, description and &quot;current page&quot;; toggles with on or
+off; settings fields with their value and limits. In the confirmation dialog <code>Cancel</code> and <code>Apply</code> are announced; the
+only text captured before them was <code>MainInstructionIcon, image</code>, so whether the question itself is read aloud is
+<strong>not confirmed</strong>. Two Tab stops in Chat (the model list and the workspace button) produced no new phrase; the cause is
+not known, since both have accessible names in the window's accessibility tree. Phrases were taken with Narrator's
+copy-last-phrase command, not by listening.</p>
+<p><strong>Defender.</strong> What triggered the detection is unknown and could not be reproduced. The likeliest explanation is the
+machine-learning model reacting to a new unsigned program that registers a global shortcut, uses Credential Manager and
+starts other programs. Proposed, none proven to prevent it: code signing (parked), Control Flow Guard
+(<code>-C control-flow-guard</code>) and a PE checksum (<code>/RELEASE</code>) in the release build, and reporting each release to Microsoft.
+If an exclusion is ever needed for development, limit it to the single file
+<code>%LOCALAPPDATA%\NEXUS Desktop\nexus-desktop.exe</code> and remove it afterwards.</p>
+<p><strong>Also observed, not tested.</strong> The MSI carries Tauri's WebView2 bootstrapper action, which downloads and runs an
+installer from <code>%TEMP%</code> during a per-machine install when WebView2 is missing. Both notes were addressed later the same day (#305 embeds the bootstrapper; section 9 covers <code>INSTALLDIR</code>).</p>
+<p><strong>Cleanup.</strong> All test installs and the per-user registry key were removed. The owner's NEXUS data is unchanged.</p>
+<h2 id="9-msi-install-folder-final-re-test-2026-11-29">9. MSI install folder, final re-test (2026-11-29)</h2>
+<p>The first fix (#301) did not keep a command-line <code>INSTALLDIR</code>. On this PC: #305 committed conflict markers (no
+installer could be packaged); its <code>Condition</code> attribute was silently dropped by WiX 3 and it did not read the value
+NSIS writes (fixed in #306 and #307); then Windows Installer's <code>AppSearch</code> was found to overwrite the command-line
+value (run <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-29_035157Z_w7-msi_1a3a285/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-29_035157Z_w7-msi_1a3a285</code></a>, fixed in #308).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Case (<code>scripts/win/msi-installdir-test.ps1</code>, <code>b2e98de4</code>)</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NSIS default value present: install</td>
+<td>Program Files, pass</td>
+</tr>
+<tr>
+<td>Named <code>InstallDir</code> value present: install</td>
+<td>Program Files, pass</td>
+</tr>
+<tr>
+<td><code>msiexec INSTALLDIR=&lt;custom&gt;</code> with the NSIS value present</td>
+<td>custom folder, pass</td>
+</tr>
+<tr>
+<td>Major upgrade 0.1.0 to 0.1.1 of that install</td>
+<td>stays in the custom folder, pass</td>
+</tr>
+</tbody>
+</table></div>
+<p>Run: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-29_035157Z_w7-msi_b2e98de/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-29_035157Z_w7-msi_b2e98de</code></a>. Every case was uninstalled again and the per-user key removed. The WebView2 bootstrapper path was
+not tested, because WebView2 is already installed on this PC.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/qa/real-run/w7-windows.md"><code>docs/qa/real-run/w7-windows.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../../reference/qa/real-run/w6-desktop.html"><span>Previous</span>W6 — Desktop real-desktop and safeguard-friction results (2026-…</a><span></span></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-open-items-read-this-first">1. Open items (read this first)</a></li><li class="toc-l2"><a href="#2-results">2. Results</a></li><li class="toc-l2"><a href="#3-findings">3. Findings</a></li><li class="toc-l2"><a href="#4-unx-run-21-windows-isolation-measurement">4. UNX-RUN-21: Windows isolation measurement</a></li><li class="toc-l2"><a href="#5-unx-run-03-unx-sec-03-unx-qa-08-windows-halves">5. UNX-RUN-03, UNX-SEC-03, UNX-QA-08 (Windows halves)</a></li><li class="toc-l2"><a href="#6-what-the-tests-did-to-the-pc-and-cleanup">6. What the tests did to the PC, and cleanup</a></li><li class="toc-l2"><a href="#7-security-notes-first-pass">7. Security notes (first pass)</a></li><li class="toc-l2"><a href="#8-second-pass-2026-11-28-after-the-owner-approved-msi-narrator-and-the-defender-report">8. Second pass (2026-11-28, after the owner approved MSI, Narrator and the Defender report)</a></li><li class="toc-l2"><a href="#9-msi-install-folder-final-re-test-2026-11-29">9. MSI install folder, final re-test (2026-11-29)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../../learn/index.html">Guides</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Example apps</a><a href="../../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../../api/index.html">HTTP API</a><a href="../../../reference/index.html">Documentation</a><a href="../../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../../roadmap/index.html">Roadmap and status</a><a href="../../../reference/project/changelog.html">Changelog</a><a href="../../../gallery/index.html">Screenshots</a><a href="../../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../../assets/site.js"></script>
+</body>
+</html>

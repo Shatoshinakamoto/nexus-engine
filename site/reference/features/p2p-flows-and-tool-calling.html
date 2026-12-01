@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feature Specification: P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling &amp; Speculative Decoding (NX-P8, NX-P9, Phase A, N3) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Feature Specification: P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling &amp; Speculative Decoding (NX-P8, NX-P9, Phase A, N3)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">48</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html" aria-current="page">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Feature Specification: P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling &amp; Speculative Decoding (NX-P8, NX-P9, Phase A, N3)</span></p>
+<article class="content prose">
+<h1 id="feature-specification-p2p-ai-flow-core-multi-copy-trace-viewer-openai-tool-calling--speculative-decoding-nx-p8-nx-p9-phase-a-n3">Feature Specification: P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling &amp; Speculative Decoding (<code>NX-P8</code>, <code>NX-P9</code>, Phase A, <code>N3</code>)</h1>
+<ul>
+<li><strong>Document Path</strong>: <code>docs/features/p2p-flows-and-tool-calling.md</code></li>
+<li><strong>Plan Tasks</strong>: <code>NX-P8</code> (<code>nexus-runtime</code> OpenAI tool calling), <code>NX-P9</code> (read-only multi-copy flow trace viewer), P2P-AI Phase A (<code>nexus-p2p-profile::flow_core</code>), <code>N3</code> / <code>EXP-N10-03</code> (exact speculative draft-verify rejection sampler)</li>
+<li><strong>Governing Standard</strong>: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/CLAUDE.md" rel="noopener noreferrer" class="src-link"><code>CLAUDE.md</code></a> §5, <a href="../architecture/p2p-ai-universal-sandbox-and-flows.html"><code>docs/architecture/p2p-ai-universal-sandbox-and-flows.md</code></a>, <a href="../architecture/p2p-ai-porting-and-orchestration-plan.html"><code>docs/architecture/p2p-ai-porting-and-orchestration-plan.md</code></a></li>
+</ul>
+<hr>
+<h2 id="1-overview">1. Overview</h2>
+<p>This feature completes end-to-end tool-calling parity on the native runtime, extracts deterministic P2P-AI flow orchestration into Rust, surfaces multi-copy execution traces in NEXUS Desktop, and provides exact lossless speculative draft-verify token verification:</p>
+<ol>
+<li><strong>OpenAI Tool Calling on <code>nexus-runtime</code> (<code>NX-P8</code>)</strong>: <code>crates/nexus-runtime/src/tool_calls.rs</code> and <code>POST /v1/chat/completions</code> (<code>crates/nexus-runtime/src/server.rs</code>) accept OpenAI <code>tools[]</code> and <code>tool_choice</code> (<code>&quot;none&quot;</code>, <code>&quot;auto&quot;</code>, <code>&quot;required&quot;</code>, or <code>{&quot;type&quot;:&quot;function&quot;,&quot;function&quot;:{&quot;name&quot;:&quot;...&quot;}}</code>), preserve full OS-prefixed names (<code>universal.filesystem.read_file</code>, <code>linux.build.run</code>, <code>windows.build.run</code>), validate arguments as strict JSON objects, and emit <code>finish_reason: &quot;tool_calls&quot;</code> with <code>message.tool_calls[]</code> (and delta tool-call chunks when <code>stream: true</code>).</li>
+<li><strong>Phase A <code>flow_core</code> (<code>crates/nexus-p2p-profile/src/flow_core.rs</code>)</strong>: Implements Kahn topological sorting with deterministic cycle rejection, fan-in joins (<code>collect</code>, <code>first</code>, <code>map</code>), bounded non-evaluating JSONPath projection (<code>$.a.b[0]</code>), <code>P2PG1</code> binary frame encoding/decoding with SHA-256 verification, and Anthropic / Gemini / OpenAI tool-call dialect translation into canonical <code>CanonicalChatTurn</code> structures.</li>
+<li><strong>Read-Only Multi-Copy Flow Viewer (<code>NX-P9</code>)</strong>: <code>GET /v1/nexus/p2p/flows/traces</code> and <code>POST /v1/nexus/p2p/flows/validate</code> feed the <strong>P2P-AI Multi-Copy Flow Traces (<code>NX-P9</code>)</strong> card in <code>SwarmView</code> (<code>claude-ui/src/views/Swarm.tsx</code>), showing topological stage order, active OS copy badges (<code>universal</code>, <code>linux</code>, <code>windows</code>, <code>macos</code>, <code>gateway</code>), peer node IDs, token counts, latency, and OS-prefixed tool calls.</li>
+<li><strong>Exact Speculative Draft-Verify Engine (<code>N3</code>, <code>EXP-N10-03</code>)</strong>: <code>crates/nexus-runtime/src/speculative.rs</code> implements Leviathan et al. (2023) / Chen et al. (2023) greedy and stochastic rejection sampling (<code>min(1, p_target / p_draft)</code> plus residual <code>(p_target - p_draft)_+</code>) so draft acceptance provably preserves the exact target distribution.</li>
+</ol>
+<hr>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/e225312147be2083-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/e225312147be2083-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/e225312147be2083-light.svg" title="Open the diagram at full size"><img src="../../diagrams/e225312147be2083-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<ul>
+<li>When <code>tool_choice</code> is <code>&quot;none&quot;</code>, <code>nexus-runtime</code> suppresses tool extraction even if <code>tools</code> are supplied.</li>
+<li>When <code>tool_choice</code> names a pinned function or <code>&quot;required&quot;</code> and the model emits plain text or an undeclared tool name, <code>extract_tool_calls</code> fails closed rather than fabricating unrequested tool invocations.</li>
+<li>In <code>flow_core</code>, stage-scoped OS copies (<code>copies: [&quot;linux&quot;]</code>) prevent cross-OS tool confusion (<code>CWE-706</code>) across parallel Linux/Windows build stages before a <code>collect</code> verdict stage.</li>
+</ul>
+<hr>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Standard / Control</th>
+<th>Threat Mitigated</th>
+<th>Implementation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>OWASP LLM07 / ASVS L2 V5.1 / CWE-20</strong></td>
+<td>Undeclared tool execution, malformed tool arguments, or <code>tool_choice</code> bypass</td>
+<td><code>validate_tool_request</code> caps <code>tools &lt;= 256</code>, enforces <code>[A-Za-z0-9._:-]{1,128}</code> tool names, verifies pinned <code>tool_choice</code> names exist in <code>tools[]</code>, and requires <code>arguments</code> to parse as a JSON object (<code>Value::Object</code>).</td>
+</tr>
+<tr>
+<td><strong>CWE-706 (Incorrectly-Resolved Name)</strong></td>
+<td>Cross-OS tool misrouting (<code>linux.build.run</code> vs <code>windows.build.run</code>)</td>
+<td>Full <code>&lt;copy&gt;.&lt;toolkit&gt;.&lt;tool&gt;</code> names are preserved end-to-end across <code>tool_calls.rs</code>, <code>flow_core.rs</code>, and <code>SwarmView</code> without stripping the OS copy prefix.</td>
+</tr>
+<tr>
+<td><strong>CWE-400 / CWE-835 (Loop / Resource Exhaustion)</strong></td>
+<td>Cyclic flow graphs, oversized <code>P2PG1</code> wire frames, or ReDoS JSONPath filters</td>
+<td><code>FlowGraph::topological_order</code> rejects cycles and caps <code>nodes &lt;= 128</code>, <code>edges &lt;= 512</code>; <code>decode_p2pg_v1</code> caps frames at <code>4 MiB</code> and checks SHA-256 (<code>CWE-345</code>); <code>project_jsonpath</code> accepts only bounded <code>$.field[idx]</code> segments with zero script/filter evaluation (<code>CWE-94</code>).</td>
+</tr>
+<tr>
+<td><strong>NIST SP 800-53 SI-10 (<code>N3</code> Numerical Soundness)</strong></td>
+<td>NaN/Inf logits or probability drift in speculative decoding</td>
+<td><code>softmax_checked</code> rejects empty or non-finite (<code>NaN</code>/<code>Inf</code>) logit slices before computing target/draft acceptance ratios.</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Run the CI parity gate verifying NX-P8, Phase A flow_core, and UNX-INV-05</span>
+python3 -I scripts/p2p-runtime-parity-gate.py
+
+<span class="hljs-comment"># Call nexus-runtime with OpenAI tools[] and tool_choice</span>
+curl -s -X POST http://127.0.0.1:11436/v1/chat/completions \
+  -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{
+    &quot;model&quot;: &quot;default&quot;,
+    &quot;messages&quot;: [{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;Run the Linux build&quot;}],
+    &quot;tools&quot;: [{
+      &quot;type&quot;: &quot;function&quot;,
+      &quot;function&quot;: {
+        &quot;name&quot;: &quot;linux.build.run&quot;,
+        &quot;description&quot;: &quot;Run cargo test inside the Linux sandbox&quot;,
+        &quot;parameters&quot;: {&quot;type&quot;: &quot;object&quot;, &quot;properties&quot;: {&quot;target&quot;: {&quot;type&quot;: &quot;string&quot;}}}
+      }
+    }],
+    &quot;tool_choice&quot;: &quot;auto&quot;
+  }&#x27;</span>
+
+<span class="hljs-comment"># Inspect read-only P2P-AI multi-copy flow traces</span>
+curl -s http://127.0.0.1:11436/v1/nexus/p2p/flows/traces</code></pre></div>
+<p>In <strong>NEXUS Desktop</strong>, open <strong>Swarm &amp; Graph</strong> to inspect <strong>P2P-AI Multi-Copy Flow Traces (<code>NX-P9</code>)</strong> and validate cross-platform flow DAGs.</p>
+<hr>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<ul>
+<li>Workspace Rust crates: <code>nexus-p2p-profile</code> (<code>flow_core</code>, <code>tools</code>), <code>nexus-runtime</code> (<code>tool_calls</code>, <code>speculative</code>, <code>unx_routes</code>, <code>server</code>), <code>serde</code>, <code>serde_json</code>, <code>sha2</code>.</li>
+<li>Desktop UI: <code>claude-ui/src/views/Swarm.tsx</code> (<code>p2pFlowTraces</code>, <code>p2pFlowValidate</code> read-only runtime actions).</li>
+</ul>
+<hr>
+<h2 id="6-limitations">6. Limitations</h2>
+<ul>
+<li><code>NX-P9</code> in <code>SwarmView</code> is intentionally a <strong>read-only</strong> stage and copy trace inspector + DAG validator, not a remote volunteer node process launcher (<code>ADR-031</code>, <code>ADR-034</code>).</li>
+<li><code>speculative.rs</code> implements the exact draft-verify token verifier (<code>N3</code>); end-to-end wall-clock speedup on multi-GB checkpoints depends on pairing a small draft <code>.nexus</code>/<code>.nxm</code> model whose empirical acceptance rate <code>alpha</code> exceeds the two-model bandwidth overhead (tracked in <a href="../research/n10-feasibility-notebook.html"><code>docs/research/n10-feasibility-notebook.md</code></a>).</li>
+</ul>
+<hr>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<ul>
+<li><strong><code>400 Bad Request</code> on <code>POST /v1/chat/completions</code> with <code>tools</code></strong>: Check that every entry has <code>&quot;type&quot;: &quot;function&quot;</code>, a valid <code>&quot;function.name&quot;</code> (<code>1..=128</code> ASCII <code>[A-Za-z0-9._:-]</code>), and that any pinned <code>tool_choice</code> function name appears in <code>tools[]</code>.</li>
+<li><strong><code>CycleDetected</code> in <code>POST /v1/nexus/p2p/flows/validate</code></strong>: <code>P2P-AI</code> flow graphs must be strict DAGs; remove back-edges so <code>FlowGraph::topological_order</code> can establish a deterministic stage schedule.</li>
+</ul>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li>The P2P flow and tool-calling work is exercised through the proxy's flow executor and the gateway's tool-calling surface: the declarative multi-step workflow executor (<code>crates/nexus-proxy</code>), the tool-call cache/deduplication/failure memory, the task-state graph edges and provenance enforcement, and the <code>p2p-ai-profile</code> join-file helper.</li>
+<li>Run <code>cargo test</code> inside the Linux sandbox (the documented command on this page) plus the full workspace suite; the flow executor pauses on errors, ambiguity and <code>write</code>/<code>destructive</code> side-effect boundaries, and the tool-call cache is strict for <code>readonly</code> tools with TTL/ETag and idempotency keys for <code>write</code>/<code>destructive</code> tools.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/p2p-flows-and-tool-calling.md"><code>docs/features/p2p-flows-and-tool-calling.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/omnimodal-generative-cortex.html"><span>Previous</span>Omnimodal generative cortex</a><a class="pager-next" href="../../reference/features/p2p-ai-profile.html"><span>Next</span>P2P-AI profile of nexus-proxy and nexus-runtime</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations">6. Limitations</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

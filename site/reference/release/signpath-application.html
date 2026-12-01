@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SignPath Foundation application: draft and checklist · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="SignPath Foundation application: draft and checklist">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<details class="side-group" open><summary>Release <span class="count">3</span></summary><ul><li><a href="../../reference/release/index.html">Release: overview</a></li><li><a href="../../reference/release/readme.html">Release Evidence</a></li><li><a href="../../reference/release/signpath-application.html" aria-current="page">SignPath Foundation application: draft and checklist</a></li></ul></details>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/release/index.html">Release</a><span class="sep">/</span><span>SignPath Foundation application: draft and checklist</span></p>
+<article class="content prose">
+<h1 id="signpath-foundation-application-draft-and-checklist">SignPath Foundation application: draft and checklist</h1>
+<p>Prepared 2026-11-24 for the owner, who chose SignPath Foundation for free trusted signing of public releases. The
+application form is at <a href="https://signpath.org/apply" rel="noopener noreferrer" class="ext">https://signpath.org/apply</a> (a HubSpot form; its exact fields could not be read without a
+browser, so the answers below cover what such applications are known to ask: project, repository, license, download
+page, description, and reputation). The rules quoted come from SignPath Foundation's conditions,
+<a href="https://signpath.org/terms" rel="noopener noreferrer" class="ext">https://signpath.org/terms</a>, read on 2026-11-24; that page calls itself a draft, so read it again before applying.</p>
+<p>How the signing itself works once accepted: <a href="../features/signpath-signing.html"><code>docs/features/signpath-signing.md</code></a>.</p>
+<h2 id="1-before-applying-owner">1. Before applying (owner)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Step</th>
+<th>Why (SignPath Foundation condition)</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Review the repository history for anything private, then make <code>nexus-engine</code> public.</td>
+<td>Open source, public repository; origin verification needs public source.</td>
+<td>not done: the repository is private</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Turn on two-factor authentication on GitHub.</td>
+<td>&quot;All team members must use multi-factor authentication for both SignPath and source code repository access.&quot;</td>
+<td>owner to confirm</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Publish a first unsigned release of NEXUS Desktop on GitHub Releases, with a description of what it does and a link to &quot;Code signing policy&quot;.</td>
+<td>&quot;The project must already be released in the form that should be signed&quot;; functionality &quot;described on its download page&quot;.</td>
+<td>not done</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Keep the &quot;Code signing policy&quot; section in <code>README.md</code> (added 2026-11-24) and repeat or link it on the release page.</td>
+<td>&quot;Use the term 'Code signing policy' on your project's home page and download/release pages.&quot;</td>
+<td>README done; release page with step 3</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Collect public references to the project (articles, posts, forum threads, other projects that use it).</td>
+<td>&quot;For executable programs ... we require a certain verifiable reputation.&quot; SignPath has asked other applicants for such references.</td>
+<td>owner</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Read the conditions once more, in particular: no malware or potentially unwanted programs, no proprietary components, no features designed to find or exploit security weaknesses, an uninstaller, no system changes without warning, and the privacy rule.</td>
+<td>Eligibility and conduct rules.</td>
+<td>see section 3</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-draft-answers">2. Draft answers</h2>
+<p>Adjust the wording to your own voice; nothing here has been sent.</p>
+<ul>
+<li><strong>Project name:</strong> NEXUS Desktop (part of NEXUS Engine)</li>
+<li><strong>Repository:</strong> https://github.com/Shatoshinakamoto/nexus-engine (public once step 1 is done)</li>
+<li><strong>License:</strong> MIT OR Apache-2.0 (dual-licensed, OSI-approved; no commercial dual-licensing)</li>
+<li><strong>Download / release page:</strong> https://github.com/Shatoshinakamoto/nexus-engine/releases (after step 3)</li>
+<li><strong>Short description:</strong> NEXUS Desktop is a local-first desktop app for running and managing local AI models and
+MCP tools. It is a Tauri 2 app with a Rust core and a React interface, and it bundles NEXUS Engine's own
+loopback-only services (nexus-proxy, nexus-runtime) and an MCP gateway. It sends no telemetry; network access
+happens only when the user asks for it (for example checking for updates, which is off by default, or a model
+provider the user adds).</li>
+<li><strong>What would be signed:</strong> the Windows MSI installer and, inside it, <code>nexus-desktop.exe</code>, <code>nexus-proxy.exe</code> and
+<code>nexus-runtime.exe</code>, all built from this repository by GitHub Actions on GitHub-hosted runners
+(<code>.github/workflows/claude-desktop.yml</code>, job <code>windows-signpath</code>). The artifact configuration is in the repository
+at <code>claude-rust/signpath/artifact-configuration.xml</code>.</li>
+<li><strong>What would not be signed:</strong> the bundled MCP gateway <code>nexus-gateway.exe</code>, a Node.js single executable application
+(the upstream Node.js binary with the project's gateway script injected). It stays unsigned inside the signed MSI.</li>
+<li><strong>Build system:</strong> GitHub Actions, GitHub-hosted <code>windows-2025</code> runner, pinned actions, locked dependencies
+(<code>npm ci</code>, <code>cargo --locked</code>), a CycloneDX SBOM and SHA256SUMS with every build.</li>
+<li><strong>Team and roles:</strong> one maintainer, <a href="https://github.com/Shatoshinakamoto" rel="noopener noreferrer" class="ext">Shatoshinakamoto</a>, who is author,
+reviewer and approver. Changes by anyone else come through pull requests reviewed by the maintainer.</li>
+<li><strong>Reputation:</strong> (owner to fill in: links from step 5)</li>
+</ul>
+<h2 id="3-points-to-check-against-the-conditions">3. Points to check against the conditions</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Condition</th>
+<th>Where the project stands</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OSI license for all components, no proprietary code</td>
+<td>MIT OR Apache-2.0. The repository also holds planning documents (<code>*.docx</code>, <code>*.pdf</code>); they are not shipped, but check that nothing in the repository is under another license. Third-party components are listed in <code>NOTICE</code> and in each build's SBOM.</td>
+</tr>
+<tr>
+<td>No features &quot;designed to identify or exploit security vulnerabilities&quot;</td>
+<td>The project has security tests and an &quot;airlock&quot; for tool output, which are defensive. Mention this plainly if asked.</td>
+</tr>
+<tr>
+<td>Privacy</td>
+<td>The README policy uses SignPath's sentence. If a future version sends data anywhere by default, a privacy policy shown during installation with an option to turn it off is required.</td>
+</tr>
+<tr>
+<td>Uninstaller</td>
+<td>The MSI is removed through Windows' Apps settings (standard MSI uninstall).</td>
+</tr>
+<tr>
+<td>No system changes without warning</td>
+<td>The app has no autostart or service registration (no such plugin or code in <code>claude-rust/src-tauri</code>); the MSI uses Tauri's default WiX layout, whose install folder has not been checked on a real install yet. Check both on the first release.</td>
+</tr>
+<tr>
+<td>Upstream binaries not signed with the project's certificate</td>
+<td>The gateway (Node.js single executable) is excluded in the artifact configuration and checked to be unchanged.</td>
+</tr>
+<tr>
+<td>Metadata restrictions</td>
+<td>Product name <code>NEXUS Desktop</code> and the build's version on every signed program, enforced in the artifact configuration and checked again after signing. The MSI itself is restricted by subject <code>NEXUS Desktop</code> and author <code>NEXUS Engine</code>, the values read from a real build.</td>
+</tr>
+<tr>
+<td>Every release approved manually</td>
+<td>Release-signing policy with the owner as approver; GitHub environment <code>signpath</code> with the owner as required reviewer.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-questions-to-ask-signpath">4. Questions to ask SignPath</h2>
+<ol>
+<li>May the bundled Node.js single executable (<code>nexus-gateway.exe</code>, upstream <code>node.exe</code> with our script injected via
+postject) be signed as the project's own program, or must it stay unsigned? (Today it stays unsigned.)</li>
+<li>Can the inner files of an NSIS installer be signed, or only the outer file? (Today only the MSI is signed.)</li>
+<li>Is <code>id-token: write</code> ever needed for the GitHub connector? (The workflow grants <code>contents: read</code> and
+<code>actions: read</code> only.)</li>
+<li>Can a signing policy be limited to one workflow file, in addition to branches and tags?</li>
+<li>Which certificate type (OV or EV) and issuer does SignPath Foundation use today?</li>
+</ol>
+<h2 id="5-after-acceptance">5. After acceptance</h2>
+<p>Follow section 4 of <a href="../features/signpath-signing.html"><code>signpath-signing.md</code></a>: create the SignPath project, CI user,
+trusted build system, artifact configuration and policies, the GitHub environment and variables, then make one
+test-signing run before the first tagged release. Update the README &quot;Code signing policy&quot; section to say that
+releases are signed.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/release/signpath-application.md"><code>docs/release/signpath-application.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/release/readme.html"><span>Previous</span>Release Evidence</a><span></span></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-before-applying-owner">1. Before applying (owner)</a></li><li class="toc-l2"><a href="#2-draft-answers">2. Draft answers</a></li><li class="toc-l2"><a href="#3-points-to-check-against-the-conditions">3. Points to check against the conditions</a></li><li class="toc-l2"><a href="#4-questions-to-ask-signpath">4. Questions to ask SignPath</a></li><li class="toc-l2"><a href="#5-after-acceptance">5. After acceptance</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

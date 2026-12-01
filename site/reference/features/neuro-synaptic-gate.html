@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neuro-Synaptic activation gate (NNS-0, NNS-1, NNS-1b to NNS-1e, NNS-2, NNS-3) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Neuro-Synaptic activation gate (NNS-0, NNS-1, NNS-1b to NNS-1e, NNS-2, NNS-3)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">48</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html" aria-current="page">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Neuro-Synaptic activation gate (NNS-0, NNS-1, NNS-1b to NNS-1e, NNS-2, NNS-3)</span></p>
+<article class="content prose">
+<h1 id="neuro-synaptic-activation-gate-nns-0-nns-1-nns-1b-to-nns-1e-nns-2-nns-3">Neuro-Synaptic activation gate (<code>NNS-0</code>, <code>NNS-1</code>, <code>NNS-1b</code> to <code>NNS-1e</code>, <code>NNS-2</code>, <code>NNS-3</code>)</h1>
+<h2 id="1-overview">1. Overview</h2>
+<p>The first piece of the Nexus Neuro-Synaptic Runtime plan (<a href="../roadmap/neuro-synaptic-plan.html"><code>roadmap/NEURO-SYNAPTIC-PLAN.md</code></a>).
+After a dense feed-forward block computes its SwiGLU / GeGLU intermediate, the gate can drop the weakest parts of it
+so the down projection does less work (&quot;threshold firing&quot; and &quot;lateral inhibition&quot; in the design document). It also
+has a profiler that measures how sparse a real model's activations are.</p>
+<p>It is <strong>off by default</strong>. The block-structured form costs too much quality. The element-level form with input-major
+weight copies (<code>NNS-1b</code>, modes <code>sdown</code> and <code>sffn</code>) makes the gated projections close to 2x faster and whole tokens 8 to
+15 % faster on Phi-4-mini, at a perplexity cost of 7 to 15 %, so it is an opt-in trade-off until per-layer calibration
+(<code>NNS-1c</code>) lands. Numbers are in section 8.</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/ea9e772d02bb16a6-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/ea9e772d02bb16a6-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/ea9e772d02bb16a6-light.svg" title="Open the diagram at full size"><img src="../../diagrams/ea9e772d02bb16a6-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<ul>
+<li><code>crates/nexus-runtime/src/neuro_gate.rs</code>: settings (<code>ActivationGate</code>, <code>GateMode</code>), block selection, element mode,
+counters and the energy histogram, and <code>matvec_tensor_active_blocks</code> (row-sharded over threads).</li>
+<li><code>crates/nexus-ternary-kernels/src/block_sparse.rs</code>: Q8_0, Q4_0, F16 and F32 kernels that read only the listed input
+blocks of each weight row. With every block listed, Q8_0 and Q4_0 are bit-identical to the dense kernels.</li>
+<li><code>crates/nexus-runtime/src/engine.rs</code> <code>run_dense_mlp_block</code>: the only call site. Other paths fall back to the dense
+kernel on the zeroed input, which gives the same result: GPU offload of <code>down_proj</code>, ternary tensors, and the LoRA
+adapter (which sees the zeroed input).</li>
+</ul>
+<p>Modes:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Setting</th>
+<th>What it keeps</th>
+<th>Kernel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Off</td>
+<td><code>off</code></td>
+<td>everything</td>
+<td>dense</td>
+</tr>
+<tr>
+<td>Block top-K</td>
+<td><code>keep=&lt;0.05..1&gt;</code></td>
+<td>the <code>ceil(keep x blocks)</code> 32-wide blocks with the most energy</td>
+<td>block-masked</td>
+</tr>
+<tr>
+<td>Block threshold</td>
+<td><code>tau=&lt;0..4&gt;</code></td>
+<td>blocks with energy at least <code>tau</code> x mean block energy (always the strongest one)</td>
+<td>block-masked</td>
+</tr>
+<tr>
+<td>Element (measurement)</td>
+<td><code>ekeep=&lt;0.05..1&gt;</code></td>
+<td>the largest-magnitude <code>ceil(ekeep x n)</code> elements</td>
+<td>dense (no speed-up)</td>
+</tr>
+<tr>
+<td>Sparse down (<code>NNS-1b</code>)</td>
+<td><code>sdown=&lt;0.05..1&gt;</code></td>
+<td>largest <code>ceil(sdown x n)</code> elements of the FFN intermediate</td>
+<td>input-major sparse <code>down_proj</code></td>
+</tr>
+<tr>
+<td>Calibrated profile (<code>NNS-1c</code>)</td>
+<td><code>profile</code></td>
+<td>per-layer keep fractions from an installed <code>GateProfile</code></td>
+<td>input-major sparse, per layer</td>
+</tr>
+<tr>
+<td>Sparse FFN (<code>NNS-1b</code>)</td>
+<td><code>sffn=&lt;0.05..1&gt;</code></td>
+<td>as <code>sdown</code>, and the same fraction of the normalised FFN input</td>
+<td>input-major sparse <code>gate_proj</code>, <code>up_proj</code>, <code>down_proj</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Input-major copies (<code>NNS-1b</code>): on first use, each gated projection is decoded, transposed and re-quantised to Q8_0 in a
+block-major layout (for each 32-output block, the 32 weights of every input, contiguous), held in RAM and reused. The
+kernel <code>axpy_q8_0_block_major</code> walks one output block at a time, skips the 34-byte blocks of zero inputs and keeps the
+32 sums in registers. Projections whose output size is not a multiple of 32, or that are offloaded to the GPU, fall back
+to the dense kernel on the same sparse input. <code>NexusEngine::input_major_bytes()</code> reports the RAM used.</p>
+<p>Calibrated profiles (<code>NNS-1c</code>): <code>NexusEngine::calibrate_gate(ids, eps, percentile)</code> runs the tokens densely and, for
+every dense FFN layer, finds the smallest keep (grid 0.1 to 0.9) whose dropped activations change the <code>gate_proj</code> /
+<code>down_proj</code> output by at most <code>eps</code> of its norm; the <code>percentile</code> of those per token becomes the layer's level.
+<code>set_gate_profile</code> installs it and the <code>profile</code> mode uses it. <code>GateProfile::from_json</code> reads a saved profile with a
+strict schema. Measured result: no better than one level for all layers (plan section 7.3).</p>
+<p>Scope: the token-by-token path (<code>forward_token</code>, used by decode). The batched prefill path (<code>forward_batch</code>) and MoE
+experts are not gated yet (<code>NNS-2</code>).</p>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Silent quality change</td>
+<td>Off by default; turning it off restores the dense logits bit for bit (tested); changing the gate clears the prompt prefix cache.</td>
+<td><code>NNS-D3</code>, <code>NNS-SR-1</code></td>
+</tr>
+<tr>
+<td>Hostile profile file</td>
+<td><code>GateProfile::from_json</code>: 1 MiB cap, <code>deny_unknown_fields</code>, version 1 only, at most 4096 layers, keeps in <code>0.05..=1</code>, no repeated layer; a profile only holds numbers, never names or paths.</td>
+<td>CWE-20, CWE-400, CWE-915</td>
+</tr>
+<tr>
+<td>RAM exhaustion by input-major copies</td>
+<td>Built only when <code>sdown</code> / <code>sffn</code> is on; each copy is capped at 2^31 elements with checked size arithmetic.</td>
+<td>CWE-400, CWE-190</td>
+</tr>
+<tr>
+<td>Bad settings</td>
+<td>Allow-list grammar, range checks, 32-byte input cap; <code>parse_mode</code> returns a named error; an invalid <code>NEXUS_NNS_GATE</code> leaves the gate off with one warning.</td>
+<td>CWE-20, CWE-400, <code>NNS-SR-2</code>, NIST SI-10</td>
+</tr>
+<tr>
+<td>Out-of-bounds reads in kernels</td>
+<td>Shape, byte length and the active-block list (strictly increasing, in range) are checked before any loop; AVX2 runs only after runtime detection.</td>
+<td>CWE-125, CWE-787, CWE-190</td>
+</tr>
+<tr>
+<td>Data races</td>
+<td>Each thread writes a disjoint output range; thread count bounded by <code>matvec_threads()</code>.</td>
+<td>CWE-362, CWE-400</td>
+</tr>
+<tr>
+<td>Information exposure</td>
+<td>Counters hold block and element counts only, never activation values or prompts.</td>
+<td>CWE-200</td>
+</tr>
+<tr>
+<td>Unauthorised change over HTTP</td>
+<td><code>POST /v1/nexus/neuro/set</code> sits under the management prefix (token, same-origin); it changes only models already loaded (the name is a map key, never a path); the body refuses unknown fields; gate and mass are validated before either is applied; the change is logged with the model name escaped. The P2P-AI profile does not expose either route.</td>
+<td>CWE-306, CWE-20, CWE-22, CWE-117, NIST AC-3, AU-3</td>
+</tr>
+<tr>
+<td>Safety bypass</td>
+<td>The gate changes only which activations the down projection reads; content gates, tool allowlists and media safeguards are untouched.</td>
+<td><code>NNS-SR-1</code></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Measure a model (gate off, histogram on):</span>
+NEXUS_NNS_PROFILE=1 nexus-runtime run model.nexus --prompt <span class="hljs-string">&quot;Hello&quot;</span>
+
+<span class="hljs-comment"># Try a gate level (quality drops; see section 8 before using it):</span>
+NEXUS_NNS_GATE=tau=0.1 nexus-runtime run model.nexus --prompt <span class="hljs-string">&quot;Hello&quot;</span>
+
+<span class="hljs-comment"># Full quality / speed table on a real model (the test prints one NNS_RESULT JSON line):</span>
+NEXUS_NNS_MODEL=/path/model.nexus cargo <span class="hljs-built_in">test</span> --release -p nexus-runtime --<span class="hljs-built_in">test</span> nns_gate real_model -- --nocapture</code></pre></div>
+<p>From Rust: <code>engine.set_activation_gate(ActivationGate { mode: ActivationGate::parse_mode(&quot;keep=0.9&quot;)?, profile: false })</code>,
+<code>neuro_gate::stats()</code>, <code>neuro_gate::reset_stats()</code>.</p>
+<p>Environment variables (read once when a model loads):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Values</th>
+<th>Default</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEXUS_NNS_GATE</code></td>
+<td><code>off</code>, <code>keep=&lt;f&gt;</code>, <code>tau=&lt;f&gt;</code>, <code>ekeep=&lt;f&gt;</code>, <code>sdown=&lt;f&gt;</code>, <code>sffn=&lt;f&gt;</code></td>
+<td><code>off</code></td>
+<td>Gate mode; invalid values leave it off.</td>
+</tr>
+<tr>
+<td><code>NEXUS_NNS_PROFILE</code></td>
+<td><code>1</code></td>
+<td>unset</td>
+<td>Records the block energy histogram on every dense FFN call.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Over HTTP and in the desktop (<code>NNS-13</code>): <code>GET /v1/nexus/neuro</code> returns <code>{&quot;models&quot;:[{&quot;model&quot;,&quot;gate&quot;,&quot;expert_mass&quot;, &quot;moe&quot;,&quot;profile&quot;,&quot;sparse_copies_bytes&quot;}]}</code> for the loaded models; <code>POST /v1/nexus/neuro/set</code> with
+<code>{&quot;model&quot;:&quot;qwen3-30b&quot;,&quot;gate&quot;:&quot;sffn=0.5&quot;,&quot;expert_mass&quot;:0.8}</code> changes them (management token; a field left out keeps its
+value, <code>&quot;expert_mass&quot;: null</code> turns it off). The desktop shows the same in Runtime → Speed. Changes last until the
+runtime restarts; use the environment variables for a lasting default.</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">curl -s http://127.0.0.1:11436/v1/nexus/neuro
+curl -s -X POST http://127.0.0.1:11436/v1/nexus/neuro/set -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$NEXUS_MANAGEMENT_TOKEN</span>&quot;</span> \
+  -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;qwen3-30b&quot;,&quot;expert_mass&quot;:0.8}&#x27;</span></code></pre></div>
+<p>Training a recovery adapter (<code>NNS-1d</code>, research API): <code>LoraTrainer::set_ffn_sparsity(Some((keep, keep)))</code> makes the
+trainer run the same top-k FFN mask as <code>sffn=&lt;keep&gt;</code>, and <code>LoraTrainer::step_distill(ids, teacher)</code> trains on a
+teacher's top-k next-token probabilities. Teacher rows are validated (same count as the ids, one width of 1 to 1024,
+ids inside the vocabulary, finite non-negative probabilities) and a non-finite loss is refused before any weight
+changes. <code>crates/nexus-runtime/tests/nns_recover.rs</code> shows the whole flow (<code>NEXUS_NNS_MODEL=&lt;dense .nexus&gt;</code>).</p>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<p>No new third-party dependencies. Uses <code>nexus-ternary-kernels</code> and <code>nexus-ollama</code> from this workspace, <code>bytemuck</code> and
+<code>serde</code> already in the lock file. CVE check: nothing new to check (2026-11-30).</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li>Block-structured gating loses quality fast on SwiGLU models (25 % skipped: perplexity +60 % on Qwen2.5 0.5B).</li>
+<li>The <code>ekeep</code> mode measures quality only; it runs the dense kernel, so it is not faster.</li>
+<li><code>sdown</code> / <code>sffn</code> cost 7 to 15 % perplexity on Phi-4-mini, and per-layer calibration (<code>profile</code>) does not reduce
+that at equal sparsity. Training with the gate on (<code>NNS-1d</code>) recovers part of it: a rank-8 adapter distilled from
+the dense model on 3,260 tokens took Qwen2.5 0.5B at <code>sffn=0.5</code> from 29.50 to 25.29 perplexity (dense 19.65). The
+adapter also slightly worsens the dense model (20.42), so it is meant only for use with the gate on. A larger run
+over 112k WikiText tokens (<code>NNS-1e</code>) plateaued at 16 to 61 % of the gap, so a small adapter cannot make 50 %
+sparsity free on this model (plan section 7.7).</li>
+<li><code>profile</code> mode has no environment loader yet: profiles are installed through the API (the signed <code>.nxn</code> file is
+<code>NNS-6</code>). They also hold an extra copy of each gated projection in RAM (about 1.06 bytes per weight)
+and re-quantise it along the other axis (with nothing dropped, Qwen2.5 0.5B moves from 19.65 to 19.69).</li>
+<li>Token-by-token path only: dense FFNs and, since <code>NNS-2</code>, the routed and shared experts of MoE layers (<code>sffn</code>,
+<code>sdown</code>, <code>ekeep</code> and profile keeps; the block modes <code>keep=</code> / <code>tau=</code> stay dense-only). Attention projections and
+batched prefill are not gated. On Granite 4.0 H Tiny the MoE gate costs +2 to +6 % perplexity but gives almost no
+speed-up and holds about 5 GiB of sparse copies (plan section 7.8).</li>
+<li>Adaptive expert count (<code>NNS-3</code>, <code>NEXUS_NNS_EXPERTS=mass=&lt;0.5..1&gt;</code>, separate from <code>NEXUS_NNS_GATE</code>): skips the
+weakest routed experts of each token. On Granite 4.0 H Tiny <code>mass=0.8</code> skips a quarter of the experts for +5.8 %
+perplexity; <code>mass=0.7</code> skips 39 % for +11.7 % and about 10 % speed. On Qwen3-Coder-30B-A3B (owner's PC)
+<code>mass=0.8</code> was 40 % faster with no measurable quality loss on a 199-token passage (plan section 7.9). Off by
+default.</li>
+<li>The sparse copies of all projections are capped at 6 GiB per engine (CWE-400); projections past the cap run the
+dense kernel on the sparsified input (same output, no speed-up). <code>NexusEngine::input_major_bytes()</code> reports the use.</li>
+<li>Measured on one small model so far; larger models may tolerate more sparsity and must be measured before a level is
+suggested (the <code>.nxn</code> profile, <code>NNS-6</code>, will record safe levels per model).</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Cause</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEXUS_NNS_GATE ignored, gate stays off</code> on stderr</td>
+<td>The value is not <code>off</code>, <code>keep=</code>, <code>tau=</code>, <code>ekeep=</code>, <code>sdown=</code> or <code>sffn=</code> in range.</td>
+<td>Use a value from the table in section 4.</td>
+</tr>
+<tr>
+<td>No blocks skipped</td>
+<td>The FFN width is not a multiple of 32, every block passed the threshold, or the model is MoE-only.</td>
+<td>Check <code>neuro_gate::stats()</code>; use <code>keep=</code>.</td>
+</tr>
+<tr>
+<td>Answers got worse</td>
+<td>That is the measured cost of gating.</td>
+<td>Turn it off, or use <code>tau=0.1</code> (3 % skipped, perplexity +0.6 %).</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li>Unit and synthetic tests, 11 passed: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_224728Z_runtime_9ca3e3d/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_224728Z_runtime_9ca3e3d</code></a>.</li>
+<li>Real model, Qwen2.5 0.5B Instruct Q8_0, native: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_224743Z_runtime_9ca3e3d/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_224743Z_runtime_9ca3e3d</code></a>.
+Perplexity 19.65 with the gate off; block keep 0.75: 31.64; block tau 0.1: 19.76 (3 % skipped); element keep 0.5:
+19.69 (50 % zeroed); no measurable speed change. Full table in the plan, section 7.1.</li>
+<li><code>NNS-1b</code>, Qwen2.5 0.5B: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_233849Z_runtime_4693c38/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_233849Z_runtime_4693c38</code></a>
+(<code>sdown=0.5</code> perplexity 20.09; projections 1.6x to 1.7x faster).</li>
+<li><code>NNS-1b</code>, Phi-4-mini 3.8B: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_234358Z_runtime_4693c38/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_234358Z_runtime_4693c38</code></a>
+(perplexity 13.79 off; <code>sdown=0.5</code> 14.75 and 8 % faster; <code>sffn=0.6</code> 15.89 and 15 % faster; projections 1.9x faster).
+Full table in the plan, section 7.2.</li>
+<li><code>NNS-1c</code> calibrated profiles: Qwen2.5 0.5B <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_002651Z_runtime_81f05db/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_002651Z_runtime_81f05db</code></a>,
+Phi-4-mini <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_002930Z_runtime_81f05db/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_002930Z_runtime_81f05db</code></a>
+(eps 0.05: 14.83 at mean keep 0.82 / 0.72, against 14.80 for <code>sffn=0.75</code>). Plan section 7.3.</li>
+<li><code>NNS-1d</code> trainer sparsity and distillation tests: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_033751Z_runtime-nns-recover_80ca98d/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_033751Z_runtime-nns-recover_80ca98d</code></a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_034018Z_runtime-nns-recover_ad68407/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_034018Z_runtime-nns-recover_ad68407</code></a> (with the LoRA trainer suites, 15 passed). Real recovery runs on Qwen2.5 0.5B:
+cross-entropy (overfit) <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_034049Z_runtime-nns-recover-real_80ca98d/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_034049Z_runtime-nns-recover-real_80ca98d</code></a>, distillation 64 steps <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-2</code></a>, 192 steps
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-3/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-3</code></a>. Plan section 7.6.</li>
+<li><code>NNS-1e</code> corpus distillation, stopped at 112.5k tokens: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_061444Z_runtime-nns-recover-real_57c1a4d/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_061444Z_runtime-nns-recover-real_57c1a4d</code></a>. <code>NNS-2</code> on Granite 4.0 H Tiny:
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_062424Z_runtime-nns-moe-real_57c1a4d/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_062424Z_runtime-nns-moe-real_57c1a4d</code></a>; synthetic MoE, auto-load and recovery tests, 21 passed: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_062424Z_runtime-nns_57c1a4d/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_062424Z_runtime-nns_57c1a4d</code></a>.</li>
+<li><code>NNS-3</code> / <code>NNS-2</code> on the owner's PC: Qwen3-Coder-30B-A3B <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_065300Z_runtime-nns-moe-pc_be95632/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_065300Z_runtime-nns-moe-pc_be95632</code></a>, gpt-oss-20b <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_074500Z_runtime-nns-moe-pc_be95632/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_074500Z_runtime-nns-moe-pc_be95632</code></a>.</li>
+<li><code>NNS-3</code> expert mass on Granite 4.0 H Tiny: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_065134Z_runtime-nns-moe-real_3f9161d/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_065134Z_runtime-nns-moe-real_3f9161d</code></a>; tests: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_065134Z_runtime-nns_3f9161d/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_065134Z_runtime-nns_3f9161d</code></a>.</li>
+<li><code>NNS-1c</code> unit and synthetic tests on the merge head, 23 passed: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_004410Z_runtime_e4a68cf/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_004410Z_runtime_e4a68cf</code></a>.</li>
+<li><code>NNS-3</code> on 1,024 WikiText-2 tokens: Granite 4.0 H Tiny <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_085153Z_runtime-nns-moe-real_babcc61/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_085153Z_runtime-nns-moe-real_babcc61</code></a> (<code>mass=0.8</code> +2.6 %, 12 % faster); Qwen3-Coder-30B on the PC, baseline only (out of memory) <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_101500Z_runtime-nns-moe-pc_babcc61/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_101500Z_runtime-nns-moe-pc_babcc61</code></a>.</li>
+<li><code>NNS-13</code> routes and desktop Speed tab: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_090935Z_runtime-nns_babcc61/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_090935Z_runtime-nns_babcc61</code></a> (878 passed), <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_090935Z_claude-ui_babcc61/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_090935Z_claude-ui_babcc61</code></a> (393 passed).</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/neuro-synaptic-gate.md"><code>docs/features/neuro-synaptic-gate.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/neuro-synaptic-nxn.html"><span>Previous</span>Neuro-Synaptic .nxn profiles</a><a class="pager-next" href="../../reference/features/neuro-synaptic-reuse-cache.html"><span>Next</span>Neuro-Synaptic exact reuse caches</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

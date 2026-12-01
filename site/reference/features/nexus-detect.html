@@ -1,0 +1,1166 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nexus-detect: safe acquisition, format sniffing and header readers · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="nexus-detect: safe acquisition, format sniffing and header readers">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">48</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/nexus-detect.html" aria-current="page">nexus-detect</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>nexus-detect: safe acquisition, format sniffing and header readers</span></p>
+<article class="content prose">
+<h1 id="nexus-detect-safe-acquisition-format-sniffing-and-header-readers">nexus-detect: safe acquisition, format sniffing and header readers</h1>
+<p>Universal <code>.nxm</code> plan, phase <code>UNX-P1</code> (read-only inspect and tag). This crate does tasks <code>UNX-DET-01</code> (safe acquisition), <code>UNX-DET-02</code> (sniffer with mismatch and polyglot detection), <code>UNX-FMT-03</code> (bounded GGUF header reader), <code>UNX-FMT-04</code> (strict safetensors header reader) <code>UNX-FMT-05</code> (folder-layout recognition and JSON metadata readers), <code>UNX-DET-04</code> (declarative rule engine) <code>UNX-DET-07</code> (Tag Record writer, record cache and local status overlay) <code>UNX-DET-06</code> (compatibility checker), <code>UNX-DET-03</code> (structural fingerprints, confirmed on real file headers) and <code>UNX-DET-05</code> (rule pack v1 with emergence rules, and the built-in tagger) from page 09 of <a href="../roadmap/universal-nxm/09-roadmap-goals-and-tasks.html"><code>docs/roadmap/universal-nxm/</code></a>. They are stages 0 and 1 of the detection pipeline on <a href="../roadmap/universal-nxm/04-automatic-detection-and-tagging.html">page 04</a>. Built 2026-11-25.</p>
+<h2 id="1-overview">1. Overview</h2>
+<p>Before NEXUS can tag a model, it has to find model files without reading anything it should not read. It then has to say what each file really is. This crate does both, and it is read-only:</p>
+<ul>
+<li>
+<p><strong>Acquire</strong> (<code>nexus_detect::acquire</code>). Lists and opens files only inside a folder the user approved. It follows a link only when the link's target stays inside that folder, and it applies caps and time limits.</p>
+</li>
+<li>
+<p><strong>Sniff</strong> (<code>nexus_detect::sniff</code>). Identifies a file from its bytes using the format registry <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/registry/unx-formats.json" rel="noopener noreferrer" class="src-link"><code>registry/unx-formats.json</code></a>. It flags two problems: a renamed file (the extension claims one format, the bytes show another) and a polyglot (a file valid as more than one format).</p>
+</li>
+<li>
+<p><strong>Read headers</strong> (<code>nexus_detect::gguf</code>, <code>nexus_detect::safetensors</code>). Read the declared metadata of the two most common formats without touching tensor data. This is stage 2, &quot;declared metadata&quot;, for GGUF and safetensors.</p>
+</li>
+<li>
+<p><strong>Apply rules</strong> (<code>nexus_detect::rules</code>). Stage 4: a declarative rule pack turns facts (format, declared metadata, tensor table) into tags with confidence, trust and the rule that produced each one. Rules are data and cannot run code.</p>
+</li>
+<li>
+<p><strong>Fingerprint</strong> (<code>nexus_detect::fingerprint</code>). Stage 3: recognise a component from its tensor table alone, and measure widths, channels, vocabulary sizes and mel bins. Every fingerprint is confirmed on real headers from pinned public models. GGUF tensor descriptors are now read too (<code>gguf::read_gguf_tensors</code>), with shapes outermost first.</p>
+</li>
+<li>
+<p><strong>Tag with everything built in</strong> (<code>nexus_detect::tagger</code>). <code>tag(&amp;facts)</code> runs the fingerprints and the reviewed rule pack v1 (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/registry/unx-rules-v1.json" rel="noopener noreferrer" class="src-link"><code>registry/unx-rules-v1.json</code></a>) and joins them into one outcome. On 28 real header fixtures it meets every phase <code>UNX-P1</code> target of page 04 section 12.</p>
+</li>
+<li>
+<p><strong>Check compatibility</strong> (<code>nexus_detect::compat</code>). Stage 5: for the parts of a group or composite, which capabilities are <code>complete</code> and which are <code>incomplete</code>, with a reason a person can read (&quot;parts are for different base models&quot;) and the missing roles. The rules are data in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/registry/unx-capabilities.json" rel="noopener noreferrer" class="src-link"><code>registry/unx-capabilities.json</code></a>.</p>
+</li>
+<li>
+<p><strong>Write Tag Records</strong> (<code>nexus_detect::record</code>). Stage 7: everything found so far becomes a Tag Record that validates against <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/registry/schemas/unx-tag-record.schema.json" rel="noopener noreferrer" class="src-link"><code>registry/schemas/unx-tag-record.schema.json</code></a> (<a href="../specs/unx-tag-record.html">spec</a>). Records are cached by content digest and rule-pack digest. Machine state (available, no runtime, blocked), successful probes and user labels live in a separate local overlay, never in the record. Since 2026-11-26 the record also carries an optional <code>declared</code> block (<code>UNX-FMT-03</code>): languages, base models and the declared size label, display-safe claims from the GGUF header that never carry derived trust.</p>
+</li>
+<li>
+<p><strong>ONNX header reader, Ollama/LM Studio/HF store discovery, grouping &amp; hardware fit</strong> (<code>nexus_detect::{onnx, ollama_store, grouping, lineage_and_fit}</code>). <code>onnx</code> parses bounded Protobuf <code>ModelProto</code> headers (<code>ir_version</code>, <code>opset_import</code>, graph I/O shapes, op histogram) and flags external-data path escapes (<code>UNX-SR-08</code> / <code>CVE-2024-5187</code>); <code>ollama_store</code> inspects local Ollama manifests, LM Studio <code>Publisher/Repo/file.gguf</code> trees, and Hugging Face Hub <code>snapshots/&lt;rev&gt;</code> layouts read-only; <code>grouping</code> binds split GGUF shards (<code>-00001-of-00003.gguf</code>), safetensors index shards (<code>model.safetensors.index.json</code>), and <code>mmproj</code> / <code>.vae</code> / LoRA sidecars; <code>lineage_and_fit</code> computes <code>&quot;Will it fit?&quot;</code> RAM/VRAM/KV-cache estimates (<code>DR-06</code>), Ollama <code>/api/show</code> capability projections (<code>UNX-API-02</code>), and <code>&quot;You said&quot;</code> user label overlays (<code>UNX-SR-09</code>). <code>sniff</code> also accounts for <code>.nxm</code> v2.1 <code>NXM21LOC</code> composite directory and signature sectors without false polyglot flags.</p>
+</li>
+</ul>
+<p>Nothing in this crate executes, imports, unpickles, decompresses or extracts model content. It is a library. The runtime calls it since <code>UNX-API-01</code> (<a href="unx-tag-routes.html">tag routes</a>); the desktop will call it in <code>UNX-DSK-01</code>.</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/b5669aa744f37386-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/b5669aa744f37386-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/b5669aa744f37386-light.svg" title="Open the diagram at full size"><img src="../../diagrams/b5669aa744f37386-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>acquire</code></td>
+<td><code>Limits</code>, <code>ApprovedRoot</code> (<code>new</code>, <code>open</code>), <code>scan_root</code>, <code>ScanReport</code> with <code>files</code>, <code>skipped</code>, <code>truncated</code> and <code>timed_out</code></td>
+</tr>
+<tr>
+<td><code>registry</code></td>
+<td><code>FormatRegistry::builtin()</code> (compiled in from <code>registry/unx-formats.json</code>) and <code>FormatRegistry::from_json</code>. Entries are validated: schema version, count, unique ids, hex, magic length, offset</td>
+</tr>
+<tr>
+<td><code>sniff</code></td>
+<td><code>sniff_file</code> and <code>sniff_reader</code>, returning a <code>SniffReport</code></td>
+</tr>
+<tr>
+<td><code>zip</code>, <code>tar</code> (private)</td>
+<td>Header-only archive readers</td>
+</tr>
+<tr>
+<td><code>gguf</code></td>
+<td><code>read_gguf_header</code>, returning <code>GgufHeader</code>: version, tensor count, every key and <code>GgufDeclared</code></td>
+</tr>
+<tr>
+<td><code>safetensors</code></td>
+<td><code>read_safetensors_header</code>, returning <code>SafetensorsHeader</code>: tensors, <code>__metadata__</code> and <code>SafetensorsDeclared</code></td>
+</tr>
+<tr>
+<td><code>text</code></td>
+<td><code>display_safe</code>: strips control, direction-changing and zero-width characters and caps length at 1,024 characters</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>The decision.</strong></p>
+<ul>
+<li>Every byte-level match is recorded with its evidence. These include the registry's fixed signatures, the framed JSON header, ZIP or tar members that match a registry format's markers, and HDF5 at a doubling offset.</li>
+<li>Two structures, or more than one page of bytes a <code>.nexus</code>/<code>.nxm</code> header does not account for, make the file a <strong>polyglot</strong>. A polyglot gets trust <code>guessed</code> and safety class S2.</li>
+<li>The reported <code>format</code> is the match with the highest safety class, so the worst case wins.</li>
+<li>An archive whose directory and headers disagree, or whose member names leave the archive folder, gets <strong>no format</strong>, class S2 and the finding <code>inconsistent-archive</code>.</li>
+<li>When no bytes match, a registry format that has no byte signature in this version (<code>onnx</code>, <code>flax-msgpack</code>, <code>tensorrt-engine</code>) is reported from the extension with trust <code>guessed</code> and the finding <code>not-byte-verified</code>. Otherwise the file is <code>unknown</code>.</li>
+<li><code>extension_mismatch</code> is set when the extension claims formats that none of the matches are.</li>
+</ul>
+<p><strong>Refinements in code.</strong> Three registry rules need more than a fixed magic.</p>
+<ul>
+<li>NumPy plain and object arrays share a magic, and the header's <code>descr</code> decides between them.</li>
+<li>Raw pickle's one-byte <code>0x80</code> must be followed by a protocol byte from 2 to 5.</li>
+<li><code>.umf</code> composites (<code>umf-composite</code>, added 2026-11-26) match the 8-byte <code>NEXUSUMF</code> magic; the header's own fields (<code>FORMAT_VER</code> at 8, <code>FLAGS</code> at 12, <code>MANIFEST_OFFSET</code> at 24, <code>MANIFEST_LENGTH</code> at 32) are read into the evidence string, and a zero <code>FORMAT_VER</code> or a manifest offset inside the 64-byte header contradicts the specification, so the byte match is dropped and the file is reported as unrecognised. No NEXUS backend reads <code>.umf</code> yet: the default action is <code>inspect-only</code> (page 02 section 3.9).</li>
+</ul>
+<p><strong>GGUF header reader (<code>UNX-FMT-03</code>).</strong></p>
+<ul>
+<li>Reads the magic, the version, the counts and every key-value pair through the open handle.</li>
+<li>Stops where the tensor descriptors begin (<code>metadata_end</code>), so no tensor descriptor or data is read.</li>
+<li>Scalars and short strings are kept. Arrays of up to 1,024 scalars or strings are kept. Longer arrays, such as <code>tokenizer.ggml.tokens</code> and <code>scores</code>, are counted and skipped with seeks.</li>
+<li><code>tokenizer.chat_template*</code> and <code>tokenizer.huggingface.json</code> are only measured.</li>
+<li>GGML tensor type ids carry their canonical names (<code>ggml_type_name</code>): the whole table mirrors <code>crates/nexus-ollama</code> (C-verified against <code>ggml-org/llama.cpp</code>), including the ternary types <code>TQ1_0</code> (34) and <code>TQ2_0</code> (35), the IQ family, <code>I8</code>/<code>I16</code>/<code>I32</code>/<code>I64</code>/<code>F64</code>/<code>IQ1_M</code>, and <code>BF16</code>. Deprecated ids 31-33 and unknown ids stay unnamed on purpose: an unnamed id makes the file inspect-only (page 02 section 3.8). The lossless ternary bridge for <code>TQ1_0</code>/<code>TQ2_0</code> lives in <code>crates/nexus-ollama/src/ggml_ternary_bridge.rs</code> (<code>UNX-FMT-13</code>) and is reproduced by <code>research/weight-compiler/fidelity_and_bridge_harness.py</code>.</li>
+<li><code>GgufDeclared</code> holds the page 02 section 6 keys: <code>general.architecture</code>, <code>general.type</code>, <code>adapter.type</code>, names, size label, author and organization, <code>quantized_by</code>, licence and link, tags, languages, datasets, <code>general.base_model.{n}.*</code>, <code>general.file_type</code> (a label only), <code>split.*</code>, whether a chat template is present, and whether <code>clip.*</code> keys are present.</li>
+<li>A missing <code>general.architecture</code> and an invalid <code>general.alignment</code> are findings, not errors, because real files omit them.</li>
+</ul>
+<p><strong>Safetensors header reader (<code>UNX-FMT-04</code>).</strong></p>
+<ul>
+<li>Reads the 8-byte length and the JSON header only.</li>
+<li>Duplicate keys are rejected at every depth by a strict visitor (serde_json alone would keep the last one). Unknown fields in a tensor entry are rejected too.</li>
+<li>Each range must equal dtype size times the shape product, with checked arithmetic. The ranges must tile the data buffer with no overlap and no hole, and the file must end where the buffer ends.</li>
+<li>A dtype whose size is not in the table (for example <code>F4</code>) is kept and reported as a finding, not refused.</li>
+<li><code>__metadata__</code> must map strings to strings. Trainer keys that hold local paths or captions are replaced by <code>&lt;withheld: ...&gt;</code>, and <code>modelspec.thumbnail</code> is replaced by its size.</li>
+<li><code>SafetensorsDeclared</code> holds <code>format</code>, <code>modelspec.architecture</code>, <code>title</code>, <code>license</code>, <code>merged_from</code>, <code>ss_base_model_version</code> and <code>ss_network_module</code>.</li>
+</ul>
+<p>Folder layouts (Transformers, Diffusers, PEFT and others) are not sniffed here. Grouping them is <code>UNX-FMT-05</code>.</p>
+<p><strong>Report fields</strong> (<code>SniffReport</code>, JSON with kebab-case enum values):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>format</code></td>
+<td>string or null</td>
+<td>Registry id</td>
+</tr>
+<tr>
+<td><code>trust</code></td>
+<td><code>derived</code>, <code>guessed</code> or null</td>
+<td><code>derived</code> when the bytes prove the format</td>
+</tr>
+<tr>
+<td><code>safety_class</code></td>
+<td><code>S0</code>, <code>S1</code>, <code>S2</code> or null</td>
+<td>Effective class</td>
+</tr>
+<tr>
+<td><code>default_action</code>, <code>guidance</code></td>
+<td>string or null</td>
+<td>From the registry</td>
+</tr>
+<tr>
+<td><code>matches</code></td>
+<td>array of <code>{id, safety_class, evidence}</code></td>
+<td>Every byte-level match</td>
+</tr>
+<tr>
+<td><code>extension</code>, <code>extension_claims</code></td>
+<td>string, array</td>
+<td>The hint and what it claims</td>
+</tr>
+<tr>
+<td><code>extension_mismatch</code>, <code>polyglot</code></td>
+<td>bool</td>
+<td>The two flags of <code>UNX-DET-02</code></td>
+</tr>
+<tr>
+<td><code>findings</code></td>
+<td>array of <code>{code, detail}</code></td>
+<td><code>extension-mismatch</code>, <code>polyglot</code>, <code>trailing-bytes</code>, <code>inconsistent-archive</code>, <code>zip-archive</code>, <code>tar-archive</code>, <code>not-byte-verified</code>, <code>unknown</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="rule-engine-unx-det-04">Rule engine (<code>UNX-DET-04</code>)</h3>
+<p>A rule pack is a JSON file. Each rule has an <code>id</code>, a <code>family</code> (for example <code>text</code>, <code>image</code>), a one-line <code>explain</code>, a <code>when</code> block, the tags it <code>emit</code>s and a <code>confidence</code> between 0 and 1. All conditions in <code>when</code> must hold. The closed set of conditions is:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Condition</th>
+<th>Holds when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>format</code></td>
+<td>The format id is one of the listed ids</td>
+</tr>
+<tr>
+<td><code>key_exists</code></td>
+<td>Every listed tensor exists</td>
+</tr>
+<tr>
+<td><code>key_matches</code></td>
+<td>For every pattern, at least one tensor name matches (linear-time regex)</td>
+</tr>
+<tr>
+<td><code>shape_at</code></td>
+<td><code>{key, axis, equals}</code>: that axis of that tensor has that size</td>
+</tr>
+<tr>
+<td><code>rank</code></td>
+<td><code>{key, equals}</code>: that tensor has that many dimensions</td>
+</tr>
+<tr>
+<td><code>dtype</code></td>
+<td><code>{key, equals}</code>: that tensor has that element type</td>
+</tr>
+<tr>
+<td><code>count</code></td>
+<td><code>{pattern?, op: &quot;==&quot; / &quot;&gt;=&quot; / &quot;&lt;=&quot;, value}</code>: the number of matching tensors compares true</td>
+</tr>
+<tr>
+<td><code>metadata_equals</code></td>
+<td><code>{key, equals}</code>: that declared metadata key has exactly that value</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>apply(&amp;pack, &amp;facts)</code> runs the rules in id order and returns a <code>RuleOutcome</code>: the pack id, version and SHA-256, every hit, and one chosen tag per layer and value with the losing alternatives kept. The highest confidence wins and ties go to the lower rule id, so the result is the same on every run. Tags from a user pack are always <code>guessed</code>. When rules of two or more families fire on one file, the outcome sets <code>polyglot</code> and every tag drops to <code>guessed</code>.</p>
+<h3 id="tag-record-writer-unx-det-07">Tag Record writer (<code>UNX-DET-07</code>)</h3>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/6d7cfa707dabafec-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/6d7cfa707dabafec-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/6d7cfa707dabafec-light.svg" title="Open the diagram at full size"><img src="../../diagrams/6d7cfa707dabafec-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<p><code>build_record</code> takes a <code>RecordInput</code> and the pinned <code>Vocabulary</code> (<code>registry/unx-hf-tasks.json</code>, <code>unx-features-and-roles.json</code>, <code>unx-license-flags.json</code>, compiled in) and returns the record plus a list of <code>DroppedTag</code>s.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Record field</th>
+<th>Filled from</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>subject</code></td>
+<td>Caller's kind and <code>content_digest</code> (<code>sha256:&lt;hex&gt;</code>); display name from the caller, else GGUF <code>general.name</code> / <code>general.basename</code>, else safetensors <code>modelspec.title</code>, else <code>unnamed model</code></td>
+</tr>
+<tr>
+<td><code>modality</code>, <code>tasks</code>, <code>features</code>, <code>roles</code></td>
+<td>Rule hits in layers <code>modality-in</code>, <code>modality-out</code>, <code>task</code>, <code>feature</code>, <code>role</code>; every value any rule emitted, best confidence kept. GGUF <code>general.tags</code> entries equal to a Hub task id add <code>declared</code> tasks</td>
+</tr>
+<tr>
+<td><code>architecture.arch</code>, <code>base_group</code></td>
+<td>The rule engine's single choice for <code>arch</code> and <code>base</code>, else the declared architecture; <code>arch:unknown</code> / <code>base:unknown</code> when nothing is in the registry</td>
+</tr>
+<tr>
+<td><code>architecture.params</code></td>
+<td>Sum of safetensors tensor element counts (checked arithmetic)</td>
+</tr>
+<tr>
+<td><code>architecture.layers</code>, <code>width</code>, <code>context</code></td>
+<td>GGUF <code>&lt;arch&gt;.block_count</code>, <code>.embedding_length</code>, <code>.context_length</code></td>
+</tr>
+<tr>
+<td><code>format</code></td>
+<td>Sniffed container; GGUF <code>general.file_type</code> name (<code>q4_k_m</code>, ...) or the most common safetensors dtype; sniffed safety class, S2 when unidentified</td>
+</tr>
+<tr>
+<td><code>governance</code></td>
+<td>Declared licence matched to a registry id or SPDX id, else <code>unknown</code>; a multi-part SPDX expression goes through the <code>UNX-SEC-09</code> aggregator (most-restrictive flag union) with <code>license</code> = <code>unknown</code>; integrity and provenance from the caller</td>
+</tr>
+<tr>
+<td><code>disagreements</code></td>
+<td>Declared architecture against the rule's choice: structural beats declared, declared beats a non-structural rule</td>
+</tr>
+<tr>
+<td><code>unknowns</code></td>
+<td><code>modality</code>, <code>tasks</code>, <code>architecture</code>, <code>base</code>, <code>license</code>, <code>format</code>, <code>encoding</code> when undetermined</td>
+</tr>
+</tbody>
+</table></div>
+<p>Trust: a hit from a built-in pack that tested the tensor structure is <code>derived</code>. A hit from a rule that read only declared metadata is at most <code>declared</code>. Anything from a user pack, or when unrelated rule families fire together, is <code>guessed</code>. <code>verified</code> cannot be stored in a record at all; it exists only in the overlay and only for the exact backend version that was probed.</p>
+<h3 id="structural-fingerprints-unx-det-03">Structural fingerprints (<code>UNX-DET-03</code>)</h3>
+<p><code>fingerprint(&amp;facts)</code> runs every fingerprint over a tensor table. Fifteen
+recognisers (plus the composite <code>bundle.checkpoint</code>) cover the text, speech, vision and
+image families of page 04 §5; the last four — textual inversion, residual-dense upscalers,
+HiFi-GAN-style vocoders and neural audio codecs — are confirmed against tensor-name tables
+from reference code at pinned GitHub commits
+(<a href="../qa/unx-det03-table-confirmations.html"><code>docs/qa/unx-det03-table-confirmations.md</code></a>)
+until their real-file fixtures are generated. <code>to_part(digest, &amp;hits)</code> turns the hits into a compatibility <code>Part</code> (roles, measured properties, base group), and <code>as_rule_outcome(&amp;hits)</code> turns them into a rule outcome for the Tag Record writer. That outcome is digest-stamped with the SHA-256 of <code>fingerprint.rs</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Fingerprint</th>
+<th>Requires</th>
+<th>Measures</th>
+<th>Confirmed on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>text.decoder.gguf</code></td>
+<td><code>token_embd.weight</code>, <code>blk.0.attn_q.weight</code>, and <code>output.weight</code> or a non-encoder <code>general.architecture</code></td>
+<td>vocabulary, width, layers</td>
+<td><code>qwen2.5-0.5b-instruct-q2_k</code></td>
+</tr>
+<tr>
+<td><code>text.decoder.transformers</code></td>
+<td><code>model.embed_tokens.weight</code>, <code>model.layers.0.self_attn.q_proj.weight</code>, <code>lm_head.weight</code></td>
+<td>vocabulary, width, layers</td>
+<td><code>tinyllama-1.1b-chat</code></td>
+</tr>
+<tr>
+<td><code>text.ssm.mamba</code></td>
+<td><code>mixer.A_log</code>, <code>in_proj</code>, <code>conv1d</code>, <code>dt_proj</code>, <code>x_proj</code></td>
+<td>vocabulary, width, layers</td>
+<td><code>mamba-130m</code></td>
+</tr>
+<tr>
+<td><code>text.encoder.{{embedder,reranker,classifier,masked-lm}}</code></td>
+<td><code>encoder.layer.0.attention.self.query.weight</code> and word embeddings; the head decides</td>
+<td>vocabulary, width, layers, labels</td>
+<td><code>all-minilm-l6-v2</code>, <code>bge-reranker-base</code>, <code>bert-base-uncased</code></td>
+</tr>
+<tr>
+<td><code>speech.asr.whisper</code></td>
+<td>rank-3 <code>conv1</code>, <code>conv2</code>, decoder token embedding</td>
+<td>mel bins, width, vocabulary; <code>multilingual</code> at 51865 or more</td>
+<td><code>whisper-tiny</code></td>
+</tr>
+<tr>
+<td><code>vision.clip.contrastive</code></td>
+<td>patch embedding, text token embedding, <code>visual_projection</code>, <code>logit_scale</code></td>
+<td>projection width, vocabulary</td>
+<td><code>clip-vit-large-patch14</code></td>
+</tr>
+<tr>
+<td><code>text.encoder.clip-text</code></td>
+<td>CLIP text tower without a vision tower, any prefix</td>
+<td>width, vocabulary, layers</td>
+<td><code>sd15-text-encoder</code>, <code>sd15-single-file</code></td>
+</tr>
+<tr>
+<td><code>image.denoiser.unet</code></td>
+<td>rank-4 first convolution, up or output blocks, <code>attn2.to_k</code>; not a ControlNet</td>
+<td>input channels (9 means <code>inpaint-native</code>), cross-attention width (only when all layers agree), base group from it</td>
+<td><code>sd15-unet</code>, <code>sdxl-lightning-4step-unet</code>, <code>sd15-single-file</code></td>
+</tr>
+<tr>
+<td><code>image.vae</code></td>
+<td><code>decoder.conv_in</code> and <code>encoder.conv_in</code> (no prefix, <code>first_stage_model.</code> or <code>vae.</code>)</td>
+<td>latent channels</td>
+<td><code>sd15-vae</code>, <code>sd15-single-file</code></td>
+</tr>
+<tr>
+<td><code>image.controlnet</code></td>
+<td>Diffusers or original hint blocks</td>
+<td>hint channels, cross-attention width</td>
+<td><code>controlnet-sd15-canny</code></td>
+</tr>
+<tr>
+<td><code>adapter.lora</code></td>
+<td>down/up pairs in kohya, PEFT or Diffusers layout</td>
+<td>rank</td>
+<td><code>sdxl-lightning-4step-lora</code>, <code>peft-tiny-bert-lora</code></td>
+</tr>
+<tr>
+<td><code>bundle.checkpoint</code></td>
+<td>a denoiser plus an autoencoder or text encoder in one file</td>
+<td></td>
+<td><code>sd15-single-file</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Each fixture must give exactly its listed fingerprints and no others, so every other fixture serves as a failing case. Mutation tests remove each required name and check that the fingerprint stops. A kit assembled from the real SD 1.5 headers passes the compatibility checker, and swapping in the SDXL UNet fails with a cross-attention reason.</p>
+<h3 id="rule-pack-v1-and-the-built-in-tagger-unx-det-05">Rule pack v1 and the built-in tagger (<code>UNX-DET-05</code>)</h3>
+<p><code>nexus_detect::tagger::tag(&amp;facts)</code> does four things:</p>
+<ol>
+<li>It runs the fingerprints.</li>
+<li>It applies <code>RulePack::builtin()</code>, which is <code>registry/unx-rules-v1.json</code> compiled in.</li>
+<li>It joins both outcomes with <code>rules::combine</code>. Per layer, the highest confidence wins. The record's <code>rule_pack</code> names both sources: its version is <code>fingerprints-0.1.0_rules-1.0.0</code>, and its digest is the SHA-256 over both sources' ids, versions and digests.</li>
+<li>It adds the modalities each task implies (the &quot;in to out&quot; column of page 03 section 4.1) to the hit that emitted that task. This way the modalities keep that hit's trust and family.</li>
+</ol>
+<p>The pack has 41 rules, all data. They cover families the fingerprints do not:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Rules</th>
+<th>Recognises</th>
+<th>Emits</th>
+<th>Confirmed on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>declared.gguf.*</code> (14)</td>
+<td><code>general.architecture</code> of a GGUF file</td>
+<td><code>arch</code> only. These rules test metadata only, so the writer stores the value as <code>declared</code></td>
+<td><code>qwen2.5-0.5b-instruct-q2_k</code>, <code>flux1-schnell-q2_k-gguf</code>, <code>smolvlm-256m-mmproj-gguf</code>, <code>t5-v1_1-xxl-encoder-gguf</code></td>
+</tr>
+<tr>
+<td><code>text.moe.mixtral</code>, <code>text.moe.qwen</code>, <code>text.moe.gguf</code></td>
+<td>Sparse experts in layer 0</td>
+<td><code>llm</code>, <code>text-generation</code> (<code>arch:mixtral</code> for the Mixtral layout)</td>
+<td><code>mixtral-tiny</code>, <code>qwen1.5-moe-a2.7b-shard1</code> (first shard alone); GGUF unconfirmed</td>
+</tr>
+<tr>
+<td><code>image.text-encoder.t5</code>, <code>image.text-encoder.t5.gguf</code></td>
+<td>T5 encoder blocks, any prefix</td>
+<td><code>text-encoder</code>, <code>arch:t5</code></td>
+<td><code>sd3.5-medium-bundle</code>, <code>t5-v1_1-xxl-encoder-gguf</code></td>
+</tr>
+<tr>
+<td><code>image.denoiser.dit.flux</code>, <code>.flux-diffusers</code>, <code>.sd3</code></td>
+<td>FLUX double/single blocks, SD 3 MMDiT joint blocks</td>
+<td><code>denoiser-dit</code>, <code>text-to-image</code>, <code>prediction:flow_matching</code>, <code>arch:flux</code> or <code>arch:sd3</code></td>
+<td><code>flux1-schnell-q2_k-gguf</code>, <code>sd3.5-medium-bundle</code>; Diffusers FLUX layout unconfirmed</td>
+</tr>
+<tr>
+<td><code>video.denoiser.dit.wan</code></td>
+<td>Wan blocks with a <strong>rank-5</strong> patch embedding</td>
+<td><code>denoiser-dit</code>, <code>text-to-video</code>, <code>arch:wan</code></td>
+<td><code>wan2.1-t2v-1.3b</code></td>
+</tr>
+<tr>
+<td><code>vision.vlm.llava</code></td>
+<td>Vision tower, projector and language model in one file</td>
+<td><code>llm</code>, <code>vision-encoder</code>, <code>mm-projector</code>, <code>image-text-to-text</code>, <code>vision</code></td>
+<td><code>llava-interleave-qwen-0.5b</code></td>
+</tr>
+<tr>
+<td><code>vision.encoder.vision-transformer</code></td>
+<td>Top-level CLIP or SigLIP vision layers</td>
+<td><code>vision-encoder</code>, <code>image-feature-extraction</code></td>
+<td><code>clip-vit-large-patch14</code></td>
+</tr>
+<tr>
+<td><code>vision.mmproj.gguf</code></td>
+<td>GGUF <code>mmproj</code> file (<code>v.blk.*</code>, <code>mm.*</code>, <code>clip</code>)</td>
+<td><code>vision-encoder</code>, <code>mm-projector</code></td>
+<td><code>smolvlm-256m-mmproj-gguf</code></td>
+</tr>
+<tr>
+<td><code>vision.segmenter.sam</code>, <code>.sam-original</code></td>
+<td>Image encoder, prompt encoder, mask decoder</td>
+<td><code>segmenter</code>, <code>mask-generation</code></td>
+<td><code>sam-vit-base</code>; original layout unconfirmed</td>
+</tr>
+<tr>
+<td><code>vision.depth.dpt-hf</code>, <code>.depth-anything-original</code></td>
+<td>DPT backbone, neck, head</td>
+<td><code>depth-estimator</code>, <code>depth-estimation</code>, <code>control:depth</code></td>
+<td><code>depth-anything-v2-small-hf</code>; original layout unconfirmed</td>
+</tr>
+<tr>
+<td><code>image.upscaler.esrgan</code></td>
+<td><code>conv_first</code> and RRDB blocks</td>
+<td><code>upscaler</code>, <code>image-to-image</code></td>
+<td>Unconfirmed (public ESRGAN weights are pickle files)</td>
+</tr>
+<tr>
+<td><code>adapter.ip-adapter</code>, <code>adapter.ip-adapter.cross-attention-*</code></td>
+<td><code>image_proj</code> and <code>ip_adapter.N.to_k_ip</code>; base group from the key width</td>
+<td><code>ip-adapter</code>, <code>base:sd1.5</code>, <code>base:sd2.1</code> or <code>base:sdxl</code></td>
+<td><code>ip-adapter-sd15</code></td>
+</tr>
+<tr>
+<td><code>adapter.lora.kohya.cross-attention-*</code></td>
+<td>Width read by a kohya UNet LoRA's <code>attn2_to_k</code> down matrix</td>
+<td><code>base:sd1.5</code>, <code>base:sd2.1</code> or <code>base:sdxl</code></td>
+<td><code>sdxl-lightning-4step-lora</code></td>
+</tr>
+<tr>
+<td><code>adapter.motion-module</code></td>
+<td>AnimateDiff motion modules</td>
+<td><code>motion-module</code></td>
+<td><code>animatediff-motion-v1-5-2</code></td>
+</tr>
+<tr>
+<td><code>adapter.textual-inversion</code></td>
+<td>A lone <code>emb_params</code> tensor</td>
+<td><code>textual-inversion</code></td>
+<td>Unconfirmed</td>
+</tr>
+<tr>
+<td><code>image.bundle.mmdit</code></td>
+<td>MMDiT, autoencoder and text encoders in one file</td>
+<td><code>checkpoint-bundle</code></td>
+<td><code>sd3.5-medium-bundle</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The fingerprints also gained two tasks that their structure already proves. An encoder without a head now also gives <code>sentence-similarity</code>, and a one-output classifier now also gives <code>text-classification</code>. These are the Hub's labels for such models.</p>
+<p><strong>Emergence rules.</strong> <code>registry/unx-capabilities.json</code> is now version 1.0.0, with 35 capability rules. It covers every task that page 03 section 4.1 gives a phase, including the additions of section 9.2, which <code>tests/rule_pack_v1.rs</code> checks. The additions are:</p>
+<ul>
+<li><code>sentence-similarity</code>, <code>text-retrieval</code> (the embedder and reranker must share a language) and <code>text-classification</code></li>
+<li><code>visual-question-answering</code>, an alias of <code>image-text-to-text</code> with the same checks</li>
+<li><code>audio-text-to-text</code>, which needs the same width and lineage checks as vision</li>
+<li><code>video-text-to-text</code>, <code>image-to-text</code>, <code>image-feature-extraction</code> and <code>zero-shot-image-classification</code> (the encoders must share lineage)</li>
+<li><code>text-to-image.dit</code></li>
+<li><code>image-to-image.unet</code></li>
+<li><code>image-text-to-image.ip-adapter</code>, where the adapter's base must match</li>
+<li><code>depth-estimation</code>, <code>keypoint-detection</code>, <code>mask-generation</code> and <code>nx:ocr</code></li>
+<li><code>text-to-video.motion-module</code> and <code>text-to-video.dit</code>, which needs a denoiser proven to be a video model</li>
+<li><code>image-to-video</code> and <code>image-text-to-video</code>, which need a denoiser proven to be built for image conditioning</li>
+<li><code>voice-activity-detection</code>, <code>nx:speaker-diarization</code>, <code>text-to-audio</code> and <code>audio-to-audio</code></li>
+</ul>
+<p>Three tasks are left out on purpose:</p>
+<ul>
+<li><code>document-question-answering</code>: any vision-language kit would match, which would be a confident wrong answer.</li>
+<li><code>video-to-video</code>: no layout is pinned yet.</li>
+<li><code>any-to-any</code>: page 03 says it is never produced from a kit.</li>
+</ul>
+<p>Some checks test properties that no fingerprint measures yet: DiT input channels and text width, a denoiser's video and image-conditioning flags, and audio sample rates. These checks fail closed with <code>cannot check</code>. Until those properties are measured, such kits stay <code>incomplete</code>.</p>
+<p><strong>Accuracy (page 04 section 12).</strong> <code>tests/rule_pack_v1.rs</code> runs the tagger on all 28 fixtures and compares the result with values checked by hand:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Measure</th>
+<th>Result</th>
+<th>Target</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Task: the Hub <code>pipeline_tag</code> is among the derived tasks (16 whole-model files)</td>
+<td>16/16, 100%</td>
+<td>97%</td>
+</tr>
+<tr>
+<td>Role: exact role set</td>
+<td>28/28, 100%</td>
+<td>98%</td>
+</tr>
+<tr>
+<td>Modality: exact input and output sets</td>
+<td>28/28, 100%</td>
+<td>99%</td>
+</tr>
+<tr>
+<td>Compatibility group: exact base group where structure decides it</td>
+<td>6/6, 100%, 0 confident wrong</td>
+<td>95%, never confident wrong</td>
+</tr>
+<tr>
+<td>Unknown task rate</td>
+<td>adapter 4/4, image 4/9 (components), vision 1/5, text 0/8, speech 0/1, video 0/1</td>
+<td>reported</td>
+</tr>
+</tbody>
+</table></div>
+<p>Read these numbers with care. The rules were written knowing these fixtures, and 28 files is a small corpus, so this is not a blind measurement. The held-out corpus and the accuracy report are <code>UNX-QA-01</code> and <code>UNX-QA-02</code>. Components such as an autoencoder or a LoRA inherit their repository's Hub tag, which no single file can show, so they count for roles, modalities and base groups but not for tasks.</p>
+<p>The measurement is reproducible without a Rust toolchain: <code>python3 -I scripts/unx-qa02-evaluate.py</code> (<a href="../commands/unx-qa02-evaluate.html">command page</a>) is a line-by-line Python mirror of this decision path (fingerprints, rule pack, <code>combine</code>, per-task modalities) that re-derives the same numbers over the same pinned expectations and writes the standing report <a href="../qa/unx-tagger-accuracy.html"><code>docs/qa/unx-tagger-accuracy.md</code></a>. The authoritative measurement remains the in-engine test <code>crates/nexus-detect/tests/rule_pack_v1.rs</code>, which CI runs on every build; the mirror predicts its verdicts and states its evidence level in its own output.</p>
+<h3 id="compatibility-checker-unx-det-06">Compatibility checker (<code>UNX-DET-06</code>)</h3>
+<p>A <code>Part</code> is one component: its digest, its roles, measured properties (<code>hidden_width</code>, <code>vocab_size</code>, <code>latent_channels</code>, <code>sample_rate_hz</code>, ...), its base group, languages and lineage tokens (declared base-model ids, <code>derived-from</code> targets, or a pairing id the source declares). <code>check_capabilities(&amp;parts, CapabilityPack::builtin(), Vocabulary::builtin())</code> runs every capability rule:</p>
+<ol>
+<li>Each role slot needs a part with one of its roles; an empty slot is a missing role (<code>missing vae</code>).</li>
+<li>When no role is missing, every check runs. A check about a role that is not in the set (an optional adapter, or the other choice of a slot) does not apply.</li>
+<li>A check whose value is not known gives <code>cannot check: vae.latent_channels not known</code>. The capability stays <code>incomplete</code>: only proven fits give <code>complete</code>.</li>
+</ol>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Check kind</th>
+<th>Holds when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>equal</code></td>
+<td>Every <code>a</code> part's property equals some <code>b</code> part's</td>
+</tr>
+<tr>
+<td><code>at_most</code></td>
+<td>Every <code>a</code> value is at most some <code>b</code> value (tokenizer within the embedding rows)</td>
+</tr>
+<tr>
+<td><code>sum_equal</code></td>
+<td>The sum over all <code>a</code> parts equals each <code>b</code> value (concatenated text encoders)</td>
+</tr>
+<tr>
+<td><code>equal_or_extra</code></td>
+<td>Each <code>b</code> value equals some <code>a</code> value, or that plus one listed extra (inpainting channels)</td>
+</tr>
+<tr>
+<td><code>prop_equals</code></td>
+<td>Every <code>a</code> part's property is the given text (<code>image_placeholder</code> = <code>true</code>)</td>
+</tr>
+<tr>
+<td><code>same_base</code></td>
+<td>Every <code>a</code> part has the same known base group</td>
+</tr>
+<tr>
+<td><code>share_language</code></td>
+<td>All <code>a</code> parts share at least one language</td>
+</tr>
+<tr>
+<td><code>lineage</code></td>
+<td>Every <code>a</code> part shares a lineage token with some <code>b</code> part</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>summarise_by_task</code> keeps one verdict per task: complete when any of its rules is complete, otherwise the closest rule. <code>capability_diff(before, after)</code> gives lines such as <code>plus text-to-image</code> and <code>text-to-image is now incomplete: missing vae</code> (page 03 section 9.3). <code>annotate_record</code> writes <code>completeness</code> and <code>missing_roles</code> into a Tag Record's tasks, and for a group or composite adds complete capabilities as <code>derived</code> tasks with their features. It never adds an incomplete one.</p>
+<h3 id="folder-layout-recognition-and-json-metadata-readers-unx-fmt-05">Folder-layout recognition and JSON metadata readers (<code>UNX-FMT-05</code>)</h3>
+<p><code>nexus_detect::folders</code> identifies a model repository by its file layout and reads the declared metadata that lives in the JSON and front-matter files, without opening any file other than the JSON and text files it explicitly reads. The module does the &quot;group&quot; stage of page 04 section 4.1: given the list of relative file names and sizes from a <code>ScanReport</code>, it decides which layout the folder matches and what facts to report.</p>
+<p>The decision is pure string work over file names; no bytes are read. The <code>FolderReport</code> carries the matched <code>layout</code> id, the <code>safety_class</code> from the registry, a <code>custom_code</code> flag and a list of <code>findings</code> (one per problem found). The layout decision is:</p>
+<ul>
+<li>For each <code>folder-layout</code> entry in the registry, at least one of its markers is present at the folder root. Markers are matched against the file name, not the full path, so <code>1_Pooling/model.safetensors</code> in a subdirectory does not count as a <code>transformers-repo</code> marker.</li>
+<li><code>transformers-repo</code> additionally requires that no Python source file is present (custom code is handled separately).</li>
+<li>When a Python file is present or an <code>auto_map</code> key appears in any config JSON, the layout is overridden to <code>transformers-custom-code</code> (safety class S2) and a finding is recorded, per page 04 section 4.2.</li>
+</ul>
+<p>The module also reads:</p>
+<ul>
+<li><strong><code>config.json</code> and other JSON metadata files</strong> — architectures, <code>model_type</code>, and whether <code>auto_map</code> is present. Duplicate top-level JSON keys are refused (the byte-scan rejects before deserialization), protecting against an adversarial <code>config.json</code> that hides a key with a duplicate.</li>
+<li><strong>Tokeniser files</strong> (<code>vocab.txt</code>, <code>tokenizer.json</code>) — vocabulary size is estimated from the line count of <code>vocab.txt</code>.</li>
+<li><strong><code>README.md</code> front matter</strong> — a bounded hand-written YAML parser (no <code>serde_yaml</code> dependency) reads the front-matter block between <code>---</code> delimiters and returns the allow-listed keys (<code>license</code>, <code>pipeline_tag</code>, <code>tags</code>, <code>model_type</code>, <code>architectures</code>). Directional and control characters are stripped (<code>display_safe</code>), and values are capped to 1 KiB.</li>
+</ul>
+<p><code>build_report</code> combines all of this into one <code>FolderReport</code> that the Tag Record writer can ingest.</p>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<p>Threat model (STRIDE, short form). The assets are the files outside the approved folder, the process's memory and time, and the user's trust in a label. The attacker controls the folder's contents: names, links, FIFOs, deep or huge trees, and every byte of every file.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Information disclosure through a link or <code>..</code> to a file outside the folder</td>
+<td>The path is resolved and checked, then the file is opened, then the open handle is checked again. On Linux this uses the kernel's path for the handle (<code>/proc/self/fd</code>). On other Unix systems the device and inode must match, and on Windows size and modification time must match. Links are followed only while the target stays inside the root, which is the Hub-cache rule on page 04</td>
+<td>CWE-22, CWE-59, CWE-367, <code>UNX-SR-04</code></td>
+</tr>
+<tr>
+<td>Denial of service: FIFO that blocks, deep trees, link loops, millions of files, slow scans</td>
+<td>FIFOs, sockets and devices are never opened. The walk is iterative, with loop protection by canonical folder, and has caps on depth, files, entries per folder and wall-clock time</td>
+<td>CWE-400, CWE-674, CWE-835</td>
+</tr>
+<tr>
+<td>Memory exhaustion through a huge declared header</td>
+<td>Lengths are checked against <code>max_metadata_bytes</code> (64 MiB) before any allocation, and arithmetic is checked</td>
+<td>CWE-400, CWE-190, <code>UNX-SR-03</code></td>
+</tr>
+<tr>
+<td>Spoofing: a pickle renamed to <code>.safetensors</code>, a file valid as two formats</td>
+<td>The bytes decide. All signatures are tested, the ZIP end record is searched from the end, HDF5 doubling offsets are tested, and unaccounted bytes are measured. A mismatch or polyglot is flagged and the class is raised to S2</td>
+<td>CWE-436, CWE-434, <code>UNX-SR-02</code></td>
+</tr>
+<tr>
+<td>Scanner confusion through ZIP tricks</td>
+<td>Central directory against local headers, multiple end records, data before the first header, encrypted or multi-disk flags, traversal names. Headers only, nothing decompressed or extracted</td>
+<td>CWE-409, CWE-22, OSV CVE-2025-1944 and CVE-2025-1945 (cited on page 04)</td>
+</tr>
+<tr>
+<td>Code execution from model files</td>
+<td>Headers only. No unpickling, importing, rendering or running</td>
+<td><code>UNX-SR-01</code></td>
+</tr>
+<tr>
+<td>Local paths leaking into reports or logs</td>
+<td>Reports carry paths relative to the root only, and errors carry no bytes or absolute paths. The end-to-end test checks this</td>
+<td>CWE-200, <code>UNX-SR-11</code></td>
+</tr>
+<tr>
+<td>Memory exhaustion in GGUF metadata (huge strings, arrays of millions of entries, deep nesting)</td>
+<td>Every allocation is charged to a 64 MiB budget, and counts, key length, string length, array length and nesting are capped. Large arrays are skipped with seeks</td>
+<td>CWE-400, CWE-770, <code>UNX-SR-03</code></td>
+</tr>
+<tr>
+<td>Parser disagreement in safetensors (duplicate keys, overlapping or hidden ranges, tail bytes)</td>
+<td>Strict duplicate rejection at every depth, exact tiling of the buffer, exact end of file</td>
+<td>CWE-436, CWE-125</td>
+</tr>
+<tr>
+<td>Template injection through <code>tokenizer.chat_template</code></td>
+<td>Templates are measured, never kept or rendered</td>
+<td><code>UNX-SR-05</code></td>
+</tr>
+<tr>
+<td>Local paths and captions in kohya trainer metadata</td>
+<td>Listed keys are withheld, and the test checks the JSON for the path</td>
+<td>CWE-200, <code>UNX-SR-11</code></td>
+</tr>
+<tr>
+<td>Look-alike names (bidirectional overrides, zero-width or control characters)</td>
+<td><code>display_safe</code> on every displayed key, name and value</td>
+<td><code>UNX-SR-10</code></td>
+</tr>
+<tr>
+<td>ReDoS or stalls from hostile tensor names or rule patterns</td>
+<td>Rule patterns use the <code>regex</code> crate's finite-automaton matcher (linear time, no backtracking), with pattern length (512 bytes) and compiled size (1 MiB) capped. Names longer than 4096 bytes are not matched</td>
+<td>CWE-1333, CWE-400</td>
+</tr>
+<tr>
+<td>Code execution or file access through rules</td>
+<td>Rules are a closed set of data conditions with unknown fields refused. There is no expression language, include, file or network access</td>
+<td><code>UNX-SR-01</code>, CWE-94</td>
+</tr>
+<tr>
+<td>A user rule pack that claims certainty</td>
+<td>User-pack tags and tags from mixed families are always <code>guessed</code>, and every outcome carries the pack's SHA-256</td>
+<td>CWE-345, NIST SP 800-53 SI-7</td>
+</tr>
+<tr>
+<td>Local paths, user names or host names in a record (for example a kohya dataset folder or a GGUF name that is a path)</td>
+<td>The record has no path field. Every string is made display-safe, capped to the schema's byte limit and checked by <code>looks_local</code>; a path-like value is replaced (<code>unnamed model</code>, <code>unknown</code>) or the record is refused. The end-to-end test checks a kohya file's dataset folder never appears</td>
+<td>CWE-200, <code>UNX-SR-11</code></td>
+</tr>
+<tr>
+<td>Spoofed certainty: a file or pack claiming <code>verified</code>, a metadata rule claiming <code>derived</code></td>
+<td><code>verified</code> is not a stored trust level; metadata-only rules give at most <code>declared</code>; user packs only <code>guessed</code>; losers kept in <code>disagreements</code></td>
+<td>CWE-345, <code>UNX-SR-09</code>, NIST SP 800-53 SI-7</td>
+</tr>
+<tr>
+<td>Free-form tags smuggled into records</td>
+<td>Tasks, features, roles, architectures, base groups and licences must be in the pinned registries; environmental features are refused; anything else is dropped and reported beside the record</td>
+<td>ASVS V5.1.3, CWE-20</td>
+</tr>
+<tr>
+<td>A tampered or planted cache or overlay file</td>
+<td>Files must be regular (links refused) and size-capped before parsing; unknown fields refused; a cache entry is used only if it validates and names the subject and pack asked for, otherwise it is a miss. Writes use <code>create_new</code> temporary files, owner-only on Unix, synced and renamed</td>
+<td>CWE-20, CWE-59, CWE-367, NIST SP 800-53 AC-3</td>
+</tr>
+<tr>
+<td>Oversized records</td>
+<td>256 items per array and 256 KiB per record</td>
+<td>CWE-400, <code>UNX-SR-03</code></td>
+</tr>
+<tr>
+<td>A wrong part reported as working: a projector from another model of the same width, a LoRA for another base model, a tokenizer bigger than the embedding table</td>
+<td>Lineage is required for projectors, one known base group for image parts, and the tokenizer must fit the embedding rows. Unknown values give <code>incomplete</code>, never <code>complete</code></td>
+<td>CWE-345, CWE-1188, NIST SP 800-53 SI-10</td>
+</tr>
+<tr>
+<td>Hostile part properties or capability packs</td>
+<td>Parts: digest ids only, roles from the registry, at most 256 properties, text values display-safe and not path-like. Packs: unknown fields, roles, tasks and features refused; caps on rules, checks and pair comparisons; sums use checked arithmetic</td>
+<td>ASVS V5.1.3, CWE-20, CWE-400, CWE-190</td>
+</tr>
+<tr>
+<td>Mis-identification from look-alike tensor names</td>
+<td>Fingerprints need every listed name with the expected rank, measure a width only when all layers agree, and keep encoder architectures out of the decoder fingerprint. Plain prefix and suffix matching over at most 200,000 names</td>
+<td>CWE-1188, CWE-400</td>
+</tr>
+<tr>
+<td>Tampered registry</td>
+<td>The registry is validated before use, and unknown methods are refused</td>
+<td>CWE-20, NIST SP 800-53 SI-10</td>
+</tr>
+<tr>
+<td>Duplicate top-level JSON keys hiding an adversarial <code>auto_map</code> or architecture value</td>
+<td><code>folders::read_config_json</code> scans the raw bytes for duplicate keys before deserializing; a duplicate is refused with <code>Limit(&quot;duplicate JSON key&quot;)</code>, so the last-value-wins deduplication of serde_json cannot hide a malicious second value (CWE-436, UNX-SR-01)</td>
+<td>CWE-436, NIST SP 800-53 SI-10</td>
+</tr>
+<tr>
+<td>Directional / control characters in <code>auto_map</code> or front-matter values used to render UI</td>
+<td>All string values are passed through <code>display_safe</code> (Unicode bidirectional override stripping, control character removal, length cap 1 KiB) before storage in <code>FolderReport</code> or the Tag Record</td>
+<td><code>UNX-SR-10</code>, CWE-156, CWE-1321</td>
+</tr>
+</tbody>
+</table></div>
+<p>Known gap: ZIP64 directories are reported as <code>zip64 directory not read by this version</code> and the file is treated as an inconsistent archive (S2). This fails closed. The <code>dduf-archive</code> format needs ZIP64, so it is not recognised until a later task adds the reader.</p>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<p>Add the dependency (workspace path):</p>
+<div class="code" data-lang="toml" data-title="toml"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-attr">nexus-detect</span> = { path = <span class="hljs-string">&quot;crates/nexus-detect&quot;</span> }</code></pre></div>
+<p>Scan a folder and sniff every file:</p>
+<div class="code" data-lang="rust" data-title="rust"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">use</span> nexus_detect::acquire::{scan_root, ApprovedRoot, Limits};
+<span class="hljs-keyword">use</span> nexus_detect::registry::FormatRegistry;
+<span class="hljs-keyword">use</span> nexus_detect::sniff::sniff_file;
+
+<span class="hljs-keyword">let</span> <span class="hljs-variable">root</span> = ApprovedRoot::<span class="hljs-title function_ invoke__">new</span>(<span class="hljs-string">&quot;/home/me/models&quot;</span>)?;
+<span class="hljs-keyword">let</span> <span class="hljs-variable">limits</span> = Limits::<span class="hljs-title function_ invoke__">default</span>();
+<span class="hljs-keyword">let</span> <span class="hljs-variable">scan</span> = <span class="hljs-title function_ invoke__">scan_root</span>(&amp;root, &amp;limits)?;
+<span class="hljs-keyword">for</span> <span class="hljs-variable">entry</span> <span class="hljs-keyword">in</span> &amp;scan.files {
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">f</span> = root.<span class="hljs-title function_ invoke__">open</span>(&amp;entry.relative, &amp;limits)?;
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">report</span> = <span class="hljs-title function_ invoke__">sniff_file</span>(&amp;<span class="hljs-keyword">mut</span> f, FormatRegistry::<span class="hljs-title function_ invoke__">builtin</span>(), &amp;limits)?;
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}: {}&quot;</span>, entry.relative.<span class="hljs-title function_ invoke__">display</span>(), serde_json::<span class="hljs-title function_ invoke__">to_string</span>(&amp;report)?);
+}
+<span class="hljs-keyword">for</span> <span class="hljs-variable">skip</span> <span class="hljs-keyword">in</span> &amp;scan.skipped {
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;skipped {}: {:?}&quot;</span>, skip.relative.<span class="hljs-title function_ invoke__">display</span>(), skip.reason);
+}
+# Ok::&lt;(), <span class="hljs-type">Box</span>&lt;<span class="hljs-keyword">dyn</span> std::error::Error&gt;&gt;(())</code></pre></div>
+<p>Write a Tag Record and cache it:</p>
+<div class="code" data-lang="rust" data-title="rust"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">use</span> nexus_detect::record::*;
+<span class="hljs-keyword">use</span> nexus_detect::rules::{apply, PackOrigin, RulePack};
+<span class="hljs-keyword">use</span> nexus_detect::safetensors::read_safetensors_header;
+
+<span class="hljs-keyword">let</span> <span class="hljs-variable">pack</span> = RulePack::<span class="hljs-title function_ invoke__">from_json</span>(&amp;std::fs::<span class="hljs-title function_ invoke__">read_to_string</span>(<span class="hljs-string">&quot;pack.json&quot;</span>)?, PackOrigin::Builtin)?;
+<span class="hljs-keyword">let</span> <span class="hljs-variable">header</span> = <span class="hljs-title function_ invoke__">read_safetensors_header</span>(&amp;<span class="hljs-keyword">mut</span> f, len, &amp;limits)?;
+<span class="hljs-keyword">let</span> <span class="hljs-variable">outcome</span> = <span class="hljs-title function_ invoke__">apply</span>(&amp;pack, &amp;<span class="hljs-title function_ invoke__">facts_from_safetensors</span>(&amp;header, report.format.<span class="hljs-title function_ invoke__">as_deref</span>()));
+<span class="hljs-keyword">let</span> <span class="hljs-variable">subject_id</span> = <span class="hljs-title function_ invoke__">content_digest</span>(&amp;<span class="hljs-keyword">mut</span> root.<span class="hljs-title function_ invoke__">open</span>(&amp;entry.relative, &amp;limits)?)?;
+<span class="hljs-keyword">let</span> <span class="hljs-variable">cache</span> = RecordCache::<span class="hljs-title function_ invoke__">open</span>(<span class="hljs-string">&quot;/var/cache/nexus/records&quot;</span>)?;
+<span class="hljs-keyword">let</span> <span class="hljs-variable">record</span> = <span class="hljs-keyword">match</span> cache.<span class="hljs-title function_ invoke__">get</span>(&amp;subject_id, &amp;pack.sha256, Vocabulary::<span class="hljs-title function_ invoke__">builtin</span>()) {
+    <span class="hljs-title function_ invoke__">Some</span>(r) =&gt; r,
+    <span class="hljs-literal">None</span> =&gt; {
+        <span class="hljs-keyword">let</span> <span class="hljs-variable">input</span> = RecordInput {
+            kind: SubjectKind::Component, subject_id: &amp;subject_id, display_name: <span class="hljs-literal">None</span>,
+            sniff: &amp;report, gguf: <span class="hljs-literal">None</span>, safetensors: <span class="hljs-title function_ invoke__">Some</span>(&amp;header), rules: <span class="hljs-title function_ invoke__">Some</span>(&amp;outcome),
+            integrity: Integrity::NotCovered, provenance: Provenance::Imported,
+            total_bytes: <span class="hljs-title function_ invoke__">Some</span>(len), generated_at: std::time::SystemTime::<span class="hljs-title function_ invoke__">now</span>(),
+        };
+        <span class="hljs-keyword">let</span> (r, dropped) = <span class="hljs-title function_ invoke__">build_record</span>(&amp;input, Vocabulary::<span class="hljs-title function_ invoke__">builtin</span>())?;
+        <span class="hljs-keyword">for</span> <span class="hljs-variable">d</span> <span class="hljs-keyword">in</span> &amp;dropped { <span class="hljs-built_in">eprintln!</span>(<span class="hljs-string">&quot;not stored: {} {} ({})&quot;</span>, d.layer, d.value, d.reason); }
+        cache.<span class="hljs-title function_ invoke__">put</span>(&amp;r, Vocabulary::<span class="hljs-title function_ invoke__">builtin</span>())?;
+        r
+    }
+};
+# Ok::&lt;(), <span class="hljs-type">Box</span>&lt;<span class="hljs-keyword">dyn</span> std::error::Error&gt;&gt;(())</code></pre></div>
+<p>Check a kit and record the verdict:</p>
+<div class="code" data-lang="rust" data-title="rust"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">use</span> nexus_detect::compat::*;
+<span class="hljs-keyword">use</span> nexus_detect::record::Vocabulary;
+
+<span class="hljs-keyword">let</span> <span class="hljs-variable">parts</span>: <span class="hljs-type">Vec</span>&lt;Part&gt; = serde_json::<span class="hljs-title function_ invoke__">from_str</span>(&amp;std::fs::<span class="hljs-title function_ invoke__">read_to_string</span>(<span class="hljs-string">&quot;parts.json&quot;</span>)?)?;
+<span class="hljs-keyword">let</span> <span class="hljs-variable">results</span> = <span class="hljs-title function_ invoke__">check_capabilities</span>(&amp;parts, CapabilityPack::<span class="hljs-title function_ invoke__">builtin</span>(), Vocabulary::<span class="hljs-title function_ invoke__">builtin</span>())?;
+<span class="hljs-keyword">for</span> <span class="hljs-variable">r</span> <span class="hljs-keyword">in</span> <span class="hljs-title function_ invoke__">summarise_by_task</span>(&amp;results) {
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}: {:?} {}&quot;</span>, r.task, r.completeness, r.reasons.<span class="hljs-title function_ invoke__">join</span>(<span class="hljs-string">&quot;; &quot;</span>));
+}
+<span class="hljs-title function_ invoke__">annotate_record</span>(&amp;<span class="hljs-keyword">mut</span> record, &amp;<span class="hljs-title function_ invoke__">summarise_by_task</span>(&amp;results), Vocabulary::<span class="hljs-title function_ invoke__">builtin</span>())?;
+# Ok::&lt;(), <span class="hljs-type">Box</span>&lt;<span class="hljs-keyword">dyn</span> std::error::Error&gt;&gt;(())</code></pre></div>
+<p>A <code>parts.json</code> entry: <code>{&quot;component&quot;: &quot;sha256:&lt;64 hex&gt;&quot;, &quot;roles&quot;: [&quot;vae&quot;], &quot;props&quot;: {&quot;latent_channels&quot;: 4}, &quot;base_group&quot;: &quot;base:sd1.5&quot;}</code>.</p>
+<p>Keep machine status beside it:</p>
+<div class="code" data-lang="rust" data-title="rust"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">let</span> <span class="hljs-variable">path</span> = std::path::Path::<span class="hljs-title function_ invoke__">new</span>(<span class="hljs-string">&quot;/var/cache/nexus/overlay.json&quot;</span>);
+<span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">overlay</span> = LocalOverlay::<span class="hljs-title function_ invoke__">load</span>(path)?;
+overlay.<span class="hljs-title function_ invoke__">set_state</span>(&amp;record.subject.id, LocalState::Available)?;
+overlay.<span class="hljs-title function_ invoke__">record_verification</span>(&amp;record.subject.id, <span class="hljs-string">&quot;text-generation&quot;</span>, <span class="hljs-string">&quot;llama.cpp&quot;</span>, <span class="hljs-string">&quot;b5000&quot;</span>, std::time::SystemTime::<span class="hljs-title function_ invoke__">now</span>())?;
+overlay.<span class="hljs-title function_ invoke__">expire_backend</span>(<span class="hljs-string">&quot;llama.cpp&quot;</span>, <span class="hljs-string">&quot;b5100&quot;</span>); <span class="hljs-comment">// after an update: old probes no longer count</span>
+overlay.<span class="hljs-title function_ invoke__">save</span>(path)?;
+# Ok::&lt;(), <span class="hljs-type">Box</span>&lt;<span class="hljs-keyword">dyn</span> std::error::Error&gt;&gt;(())</code></pre></div>
+<p>Tighter limits, for example for an interactive preview:</p>
+<div class="code" data-lang="rust" data-title="rust"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-keyword">let</span> <span class="hljs-variable">limits</span> = Limits { max_files: <span class="hljs-number">2_000</span>, max_depth: <span class="hljs-number">6</span>, scan_timeout: std::time::Duration::<span class="hljs-title function_ invoke__">from_secs</span>(<span class="hljs-number">5</span>), ..Limits::<span class="hljs-title function_ invoke__">default</span>() };</code></pre></div>
+<p>Add a format without code. Add an entry with <code>&quot;method&quot;: &quot;magic-bytes&quot;</code>, an <code>offset</code> and a <code>magic_hex</code> to <code>registry/unx-formats.json</code>, following <a href="../files/unx-taxonomy-and-format-registries.html"><code>docs/files/unx-taxonomy-and-format-registries.md</code></a>. The built-in registry picks it up at the next build. The test <code>a_format_is_added_by_data_not_code</code> shows this.</p>
+<p><strong><code>Limits</code> keys:</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>max_metadata_bytes</code></td>
+<td>u64</td>
+<td>64 MiB</td>
+<td>Largest header read into memory</td>
+</tr>
+<tr>
+<td><code>max_files</code></td>
+<td>usize</td>
+<td>100,000</td>
+<td>Scan stops and sets <code>truncated</code></td>
+</tr>
+<tr>
+<td><code>max_depth</code></td>
+<td>usize</td>
+<td>16</td>
+<td>Folders below this are skipped (<code>too-deep</code>)</td>
+</tr>
+<tr>
+<td><code>max_entries_per_dir</code></td>
+<td>usize</td>
+<td>50,000</td>
+<td>Rest of the folder skipped (<code>too-many-entries</code>)</td>
+</tr>
+<tr>
+<td><code>scan_timeout</code></td>
+<td>Duration</td>
+<td>120 s</td>
+<td>Scan stops and sets <code>timed_out</code></td>
+</tr>
+<tr>
+<td><code>per_file_timeout</code></td>
+<td>Duration</td>
+<td>10 s</td>
+<td>Sniff returns <code>DetectError::Limit</code></td>
+</tr>
+<tr>
+<td><code>max_archive_entries</code></td>
+<td>usize</td>
+<td>65,536</td>
+<td>Larger archives are inconsistent</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Version</th>
+<th>Purpose</th>
+<th>CVE check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>serde</code></td>
+<td>workspace pin (<code>1.0</code>)</td>
+<td>Report and registry types</td>
+<td>Already in the workspace. Not changed by this work, so no new lookup</td>
+</tr>
+<tr>
+<td><code>serde_json</code></td>
+<td>workspace pin (<code>1.0</code>)</td>
+<td>Registry parsing</td>
+<td>As above</td>
+</tr>
+<tr>
+<td><code>thiserror</code></td>
+<td>workspace pin (<code>1.0</code>)</td>
+<td>Error type</td>
+<td>As above</td>
+</tr>
+<tr>
+<td><code>regex</code></td>
+<td>workspace pin (<code>1.13.2</code>)</td>
+<td>Linear-time patterns in rules</td>
+<td>Already in the workspace and used by other crates. Not changed, so no new lookup</td>
+</tr>
+<tr>
+<td><code>sha2</code></td>
+<td>workspace pin (<code>0.10</code>)</td>
+<td>Rule pack digest and record subject digest (SHA-256)</td>
+<td>As above</td>
+</tr>
+</tbody>
+</table></div>
+<p>No crate outside the workspace pins was added. <code>Cargo.lock</code> gains the <code>nexus-detect</code> package entry and its use of <code>regex</code>, <code>sha2</code> and (2026-11-26, <code>UNX-FMT-05</code>) the workspace-pinned <code>rusqlite</code> bundle for the read-only Optuna store reader - the dependency decision is recorded in <code>crates/nexus-detect/Cargo.toml</code>.</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li><strong>Formats sniffed by name only.</strong> ONNX, Flax msgpack and TensorRT engines have no byte check yet, so they are reported as <code>guessed</code>. Bounded protobuf reading comes with the format readers.</li>
+<li><strong>ZIP64 is not read.</strong> Such files fail closed as inconsistent archives (S2). Keras v3 <code>.keras</code> ZIPs and <code>.dduf</code> are affected.</li>
+<li><strong>Windows handle check is weaker.</strong> It compares size and modification time instead of the handle's real path (<code>SECURITY-WARNING</code> in <code>acquire.rs</code>). A swap that keeps both is not caught. A Windows API crate would close this and needs approval.</li>
+<li><strong>Header readers stop at the metadata.</strong> GGUF tensor descriptors are not read (structural fingerprints are <code>UNX-DET-03</code>), and the declared fields do not yet reach a Tag Record (<code>UNX-DET-07</code>).</li>
+<li><strong>The withheld-key list</strong> names the kohya keys known on page 04. A trainer that writes local paths under a new key name would show them. Extend <code>WITHHELD_KEYS</code> in <code>safetensors.rs</code> when one is found.</li>
+<li><strong>Polyglot accounting</strong> covers <code>.nexus</code> v1 and <code>.nxm</code> v2 today. GGUF and safetensors accounting comes with their header readers (<code>UNX-FMT-03</code>, <code>UNX-FMT-04</code>).</li>
+<li><strong>Rule pack v1 is tuned on its own evidence.</strong> See the accuracy note in section 2. Rules can only test that a tensor exists, not that one is missing. So a few layouts are told apart by a required tensor that the other lacks, such as the rank-5 Wan patch embedding. A file that adds tensors from another family is flagged as a polyglot.</li>
+<li><strong>Some properties still come from the caller.</strong> Fingerprints measure widths, channels and vocabulary rows from tensors. Tokenizer sizes, languages, lineage and the chat template's image placeholder live in other files (tokenizer and config files, model cards) and are not read yet.</li>
+<li><strong>Still unconfirmed.</strong> Audio codecs, vocoders and voice-activity models have no rule yet. The ESRGAN, textual-inversion, GGUF mixture-of-experts, Diffusers FLUX and original SAM and Depth Anything rules have no public safetensors fixture yet. They are marked unconfirmed in the table in section 2. Transformers decoders with tied embeddings (no <code>lm_head.weight</code>) are not recognised, which fails closed.</li>
+<li><strong>Some capability checks cannot pass yet.</strong> DiT, video, image-conditioning and audio properties are not measured, so those kits stay <code>incomplete</code> (section 2).</li>
+<li><strong>Tag Records cover single components.</strong> <code>group</code> and <code>composite</code> subjects can be written and annotated with completeness; lineage (<code>derived_from</code>) is <code>UNX-DET-17</code>; <code>structural_class</code> comes with the fingerprints (<code>UNX-DET-03</code>).</li>
+<li><strong>Licence expressions are aggregated, most-restrictive.</strong> An SPDX expression such as <code>MIT OR Apache-2.0</code> goes through the licence aggregator (<code>UNX-SEC-09</code>, <code>license_aggregate.rs</code>): every part is mapped through <code>registry/unx-license-flags.json</code>, the expression is kept whole as evidence and the flags take the most restrictive reading (the union). A single-part expression that maps after normalization yields its id; a multi-part expression keeps <code>license</code> = <code>unknown</code> (the record schema carries one id) with the union of the parts' registry flags; an id the table does not know keeps the <code>unknown</code> flag and is listed in the aggregate.</li>
+<li><strong>The overlay is a JSON file, not SQLite.</strong> It is rewritten whole on save, so two processes saving at once can lose one update (the file itself stays whole, because of the rename). One writer per overlay file for now.</li>
+<li><strong>The GGUF encoding table</strong> names the well-known <code>general.file_type</code> values (0 to 3, 7 to 18, 32); others are written as <code>gguf-ftype-&lt;n&gt;</code>.</li>
+<li><strong>Not yet called by the desktop.</strong> That is <code>UNX-DSK-01</code>. The runtime calls it through its tag routes.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>path is outside the approved root</code></td>
+<td>The path or a link on it leaves the folder. Approve the folder that holds the target, for example the whole Hub cache rather than one snapshot</td>
+</tr>
+<tr>
+<td>A file is in <code>skipped</code> with <code>link-escapes-root</code></td>
+<td>Same cause as the row above</td>
+</tr>
+<tr>
+<td><code>not a regular file</code></td>
+<td>FIFO, socket, device or folder. Remove it from the models folder</td>
+</tr>
+<tr>
+<td><code>limit reached: per-file sniff time limit</code></td>
+<td>Very slow storage. Raise <code>per_file_timeout</code></td>
+</tr>
+<tr>
+<td><code>format: null</code> with <code>inconsistent-archive</code></td>
+<td>The archive's directory and headers disagree, names escape, or it is ZIP64. It is not opened by design</td>
+</tr>
+<tr>
+<td><code>limit reached: duplicate key in safetensors header</code> / <code>duplicate GGUF key</code></td>
+<td>The file is malformed or crafted. Re-download it from its source</td>
+</tr>
+<tr>
+<td><code>limit reached: hole in the tensor data buffer</code> or <code>file does not end where the tensor data ends</code></td>
+<td>Bytes in the file that no tensor accounts for. Treat it as suspect</td>
+</tr>
+<tr>
+<td><code>limit reached: probably a big-endian GGUF file</code></td>
+<td>Big-endian GGUF is not read. Use the little-endian release</td>
+</tr>
+<tr>
+<td><code>format registry error: unknown field</code> or <code>bad pattern</code> when loading a rule pack</td>
+<td>The pack uses a field or regex feature the engine does not accept. Check the condition table in section 2</td>
+</tr>
+<tr>
+<td>A kit you expect to work is <code>incomplete</code> with <code>cannot check: ... not known</code></td>
+<td>The checker could not prove the fit. Fill the named property on the part (or wait for <code>UNX-DET-03</code> to measure it)</td>
+</tr>
+<tr>
+<td><code>projector not proven to belong to this language model</code></td>
+<td>Widths match but nothing ties the projector to this model. Use the projector published with the model; a pairing declared by the source (same repository or manifest) counts</td>
+</tr>
+<tr>
+<td><code>format registry error: capability ...</code> when loading a pack</td>
+<td>The pack names an unknown role, task or feature, or a check is missing a side, property or value</td>
+</tr>
+<tr>
+<td><code>tag record error: subject id must be sha256:&lt;64 hex&gt;</code></td>
+<td>Pass the value from <code>content_digest</code>, not a path or a bare hex string</td>
+</tr>
+<tr>
+<td><code>tag record error: rule pack version must be ...</code></td>
+<td>Rule pack versions must be lower-case letters, digits, <code>.</code>, <code>_</code> or <code>-</code></td>
+</tr>
+<tr>
+<td>A tag you expected is missing from the record</td>
+<td>It is in the <code>DroppedTag</code> list: the value is not in the pinned registries, or it is an environmental feature. Add it to the registry through review, or fix the rule</td>
+</tr>
+<tr>
+<td><code>cache.get</code> always returns <code>None</code></td>
+<td>The file is missing, a link, edited by hand, from another rule pack, or invalid. It is rebuilt; nothing needs fixing</td>
+</tr>
+<tr>
+<td><code>tag record error: overlay: ...</code></td>
+<td>The overlay file is malformed or has a key that is not a digest. Move it aside; a new one is created on the next save</td>
+</tr>
+<tr>
+<td><code>extension-mismatch</code></td>
+<td>The file was renamed. Rename it to its real format, or delete it if you did not expect that format</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="75-assisted-generation-companion-detection-ag-04-2026-11-26">7.5 Assisted-generation companion detection (<code>AG-04</code>, 2026-11-26)</h2>
+<p>The rule pack recognises <strong>Medusa-style draft heads</strong> by structure, not by name: a <code>safetensors</code>
+file whose tensor names start with <code>medusa</code> (the extra decoding-head weights) emits the new
+registry feature <code>draft-head</code> (<code>registry/unx-features-and-roles.json</code>) at <code>Derived</code> trust via rule
+<code>text.draft-head.medusa</code> (<code>registry/unx-rules-v1.json</code>). The Models view shows a <strong>Draft head</strong>
+badge and explains how to pair the head with its base model; the runtime's model-free
+prompt-lookup drafter needs no companion at all (see
+<a href="nexus-runtime.html"><code>nexus-runtime.md</code></a>). EAGLE-style feature-space drafters have no reliable
+local marker yet and are deliberately <strong>not</strong> claimed to be detected.</p>
+<h2 id="76-production-artefact-recognition-unx-fmt-18-2026-11-26">7.6 Production-artefact recognition (<code>UNX-FMT-18</code>, 2026-11-26)</h2>
+<p><code>nexus_detect::production_artifacts</code> recognises the remaining page 02 §3.9 production kinds by
+<strong>name and folder shape only</strong> — the module has no file I/O at all, so no byte of a pickle is
+ever read:</p>
+<ul>
+<li><strong>RVC voice pair</strong>: a <code>.pth</code> with a same-stem <code>.index</code> sibling is the Retrieval-based Voice
+Conversion artefact (weights pickle + faiss index), role <code>voice-conversion</code>, <code>S2</code>. Neither file
+is ever opened in a trusted process; the store accepts them only after sandbox conversion to
+safetensors (page 08, section 6), and the <code>.index</code> stays S2 until its parser is reviewed under
+<code>UNX-SR-03</code>.</li>
+<li><strong>Trainer checkpoint folder</strong>: a <code>checkpoint-&lt;digits&gt;</code> folder holding at least two trainer
+markers (<code>optimizer.pt</code>, <code>scheduler.pt</code>, <code>trainer_state.json</code>, <code>rng_state.pth</code>,
+<code>training_args.bin</code>, matched case-insensitively), role <code>training-checkpoint</code>, <code>S2</code> — the
+optimizer and RNG pickles are recognised by name and never opened; resume uses them only in
+the sandboxed converter (<code>UNX-SEC-03</code>).</li>
+</ul>
+<p>The recogniser takes the <code>(relative path, len)</code> pairs the bounded scan already produces and is
+wired into <code>GET /nexus/models/stores</code> as <code>production_artefacts</code> (members listed as bounded,
+display-safe relative paths; <code>MAX_SCAN_ENTRIES</code> 10,000, <code>MAX_MEMBERS</code> 64). A <code>.pth</code> inside a
+recognised checkpoint folder belongs to that folder and is never additionally paired as RVC.
+The earlier kinds of the row were already recognised: kohya/ModelSpec LoRA keys, mergekit and
+llm-compressor recipes (<code>nexus_detect::lineage_and_fit</code>), PEFT/Diffusers adapter folders
+(<code>nexus_detect::folders</code>), Piper voice configs (<code>nexus_detect::onnx</code> + the <code>piper-onnx-json</code>
+pairing in <code>nexus_detect::grouping</code>), and importance-matrix GGUF files
+(<code>classify_gguf_kind</code> answers <code>ImportanceMatrix</code> with the <code>importance-matrix</code> role — a
+quantisation input, never a model). Committed fixtures with their sources live at
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/tests/fixtures/unx-production/SOURCES.json" rel="noopener noreferrer" class="src-link"><code>tests/fixtures/unx-production/SOURCES.json</code></a>;
+they are synthetic name-shape files, not real weights.</p>
+<h2 id="77-dduf-format-rules-unx-fmt-14-2026-11-26">7.7 DDUF format rules (<code>UNX-FMT-14</code>, 2026-11-26)</h2>
+<p>The <code>dduf-archive</code> registry kind was already recognised by its <code>model_index.json</code> marker; the DDUF format rules are now validated as well. <code>nexus_detect::dduf::validate_rules</code> works over the central-directory listing the sniffer already parsed (no member payload is read, nothing is decompressed) and checks: every entry stored uncompressed, the mandatory root <code>model_index.json</code>, only <code>.json</code>/<code>.safetensors</code>/<code>.model</code>/<code>.txt</code> members, one top-level directory per component carrying exactly one config JSON (<code>config.json</code>, <code>tokenizer_config.json</code>, <code>preprocessor_config.json</code> or <code>scheduler_config.json</code>), no nested directories and no duplicate members. Every violation is named with a stable <code>dduf-</code> prefix and the sniffer reports them as <code>dduf-rule</code> findings (plus <code>dduf-conforms</code> when the archive satisfies the rules), so a <code>.dduf</code> file is never shown as merely &quot;a zip&quot; or unknown. The rules were verified against the published DDUF specification during <code>UNX-SEC-16</code> (2026-11-26). Three unit tests, a sniffer-level test and a Python mirror that re-implements the rules over a real <code>zipfile</code>-built archive pin the behavior (mirror 9/9).</p>
+<hr>
+<h2 id="78-optuna-study-store-reader-unx-fmt-05-2026-11-26">7.8 Optuna study-store reader (<code>UNX-FMT-05</code>, 2026-11-26)</h2>
+<p><code>nexus_detect::optuna_store</code> reads an <a href="https://optuna.org" rel="noopener noreferrer" class="ext">Optuna</a> relational study store - the SQLite file behind <code>RDBStorage</code> (<code>optuna.db</code> by default) - as declared metadata for the folder-layout pipeline. The store's schema is the one <code>optuna/storages/_rdb/models.py</code> defines (schema version 12): <code>version_info</code>, <code>studies</code>, <code>study_directions</code>, <code>trials</code> (states <code>RUNNING</code>/<code>COMPLETE</code>/<code>PRUNED</code>/<code>FAIL</code>/<code>WAITING</code>), <code>trial_params</code>, <code>trial_values</code> and <code>study_user_attributes</code>.</p>
+<p>The reader reports, per study: name, directions, trial counts by state (aggregate <code>GROUP BY</code> only), distinct parameter names (capped at 64), the best objective value among <code>COMPLETE</code> trials (min for <code>MINIMIZE</code>, max for <code>MAXIMIZE</code>) and user-attribute <strong>keys</strong>. <code>value_json</code> and <code>distribution_json</code> are never read or parsed - they are attacker-controlled text with no information the tagger needs.</p>
+<p>Security posture: the connection opens <code>SQLITE_OPEN_READ_ONLY</code> through the workspace-pinned rusqlite bundle (the same mitigated reader <code>nexus-store</code> pins; the dependency decision is recorded in <code>crates/nexus-detect/Cargo.toml</code> against the <code>UNX-SEC-06</code> review); every query is constant or parameterized (CWE-89); the path must resolve inside the approved root before the connection (CWE-22, CWE-59); row caps (64 studies, 64 parameter names) and string caps (256 bytes, control characters replaced with U+FFFD) are recorded in the report's notes (CWE-400). A SQLite file without the Optuna tables is refused, so the stores route feeds every <code>.db</code> candidate and only real study stores come back. <code>sqlite-database</code> itself joined the format registry as data (<code>UNX-DOC-09</code> discipline: magic <code>SQLite format 3\0</code>, S0, inspect-only).</p>
+<p><code>GET /nexus/stores</code> reports <code>optuna_store_entries</code> next to the Ollama store scan; the four module unit tests build Optuna-shaped stores with the exact table names and assert the aggregates.</p>
+<h2 id="79-wave-2-format-readers-unx-fmt-10-2026-11-26">7.9 Wave-2 format readers (<code>UNX-FMT-10</code>, 2026-11-26)</h2>
+<p>The wave-2 formats of <a href="../roadmap/universal-nxm/02-model-format-landscape.html">page 02 §7</a> now carry the T3 reader layer of page 02 §8. <code>nexus_detect::wave2</code> adds the bounded structural readers the sniffer's registry rows imply: <code>.npy</code> (the <code>\x93NUMPY</code> prologue, version, bounded 64 KiB header dict read depth-aware - shape tuples contain commas - with <code>descr</code>, <code>fortran_order</code>, <code>shape</code>, a checked total data size and object dtypes flagged as the page's T4 case), <code>.npz</code> (the header-only ZIP listing; members named, nothing extracted, traversal names reported as findings), legacy GGML speech files (<code>ggml</code>/<code>ggmf</code>/<code>ggjt</code> magic, version, declared hyperparameter count refused over the 4096 cap, values retained up to 64), CTranslate2 folders (<code>model.bin</code> u32 version inside the declared 4..=6 set, vocabulary files listed by name), MLX folders (bounded <code>config.json</code>, <code>model_type</code> display-safe, conventional weights names), voice pairs (<code>&lt;base&gt;.onnx</code> + <code>&lt;base&gt;.onnx.json</code> through <code>onnx.rs</code>'s reader and the Piper sidecar parser), OpenVINO IR (a bounded 64 KiB XML prefix scan for the <code>&lt;net&gt;</code> tag, display-safe attributes, the sibling <code>.bin</code> size), TFLite (a bounded FlatBuffers walk: root offset, <code>TFL3</code> identifier, vtable - size, table size, then the field offsets - version and subgraph count) and Core ML packages (bounded <code>Manifest.json</code> with the <code>itemType</code>, the <code>Data/</code> payload name).</p>
+<p>The shared <strong>two-step external-reference check</strong> of page 02 §8 lives here too: <code>wave2::check_external_reference</code> first requires the <em>written</em> path to be a plain relative name (no <code>..</code>, absolute path, drive prefix or scheme - <code>onnx::validate_external_data_location</code>), then resolves the <em>target</em> through <code>ApprovedRoot::open</code>, which walks every link hop, refuses escape from the root and re-checks the opened handle (CWE-22/CWE-59/CWE-367). A reference to a symlink leaving the root is refused; a link to a sibling inside the root resolves.</p>
+<p>Module tests build real-shaped and deliberately malformed files for every reader (bad magics, truncated prologues, over-cap declared counts and headers, non-dict npy headers, non-numeric shape entries, zip-slip members, version-outside-declared-set <code>model.bin</code>, <code>&lt;net&gt;</code>-less XML, root offsets outside the file) and the external-reference corpus walks both refusal steps plus the in-root link case. A Python mirror re-implements the format rules over the same fixtures and reports 15/15 checks. The wave-2 ids (<code>numpy-npy</code>, <code>numpy-npy-object</code>, <code>tflite</code>, <code>openvino-ir</code>, <code>ctranslate2-folder</code>, <code>ggml-legacy</code>, ...) are registry data (<code>UNX-DOC-09</code>), so the sniffer already assigns their Tag Record container ids; the readers add the header facts behind them.</p>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li>Added 2026-11-26, awaiting the next <code>cargo test</code> run: two sniffer tests (<code>umf_composite_is_detected_from_registry_data</code>, <code>umf_zero_version_and_header_contradiction_are_refused</code>) and one <code>gguf.rs</code> name-table test (<code>ternary_and_lowbit_type_names_match_the_canonical_table</code>); the <code>.umf</code> entry is exercised without code changes in the sniffer beyond the refinement, as <code>a_format_is_added_by_data_not_code</code> requires. The Python bridge study <code>research/weight-compiler/test_fidelity_and_bridge_harness.py</code> (20 tests) verifies the same golden blocks and the lossless round-trip independently of cargo.</li>
+<li>Unit tests (18) in <code>crates/nexus-detect/src/*.rs</code> cover:
+<ul>
+<li>Traversal, escaping file and folder links, Hub-cache relative links, link loops, broken links, FIFOs and the caps.</li>
+<li>Registry validation.</li>
+<li>ZIP disagreement, traversal, prepended data and truncation; tar traversal and truncation.</li>
+<li>The sniffer abuse cases: renamed pickle, GGUF plus ZIP, hidden HDF5, trailing bytes after <code>.nexus</code>, NumPy object arrays, a huge declared header, unknown and extension-only files, and a format added by data.</li>
+</ul>
+</li>
+<li>Header readers (7 unit tests): descriptive keys reach <code>GgufDeclared</code>, vocabulary counted and template measured, and hostile GGUF headers are refused: duplicate key, counts, a gigabyte string, an over-long array, big-endian, v1, a non-ASCII key, an unknown type and the budget. Safetensors: withheld keys, duplicates at two depths, overlap, hole, tail, size mismatch, unknown field, bad offsets, overflow, non-string metadata, a gigabyte header, padding and unknown dtype.</li>
+<li>Differential tests <code>crates/nexus-detect/tests/differential.rs</code>: the GGUF and safetensors readers agree with the <code>nexus-ollama</code> readers on synthetic files (same keys, version, tensor counts), and a compiled <code>.nexus</code> sniffs as <code>nexus-v1</code> with no polyglot flag.</li>
+<li>Integration test <code>crates/nexus-detect/tests/scan_and_sniff.rs</code>: scan, open and sniff a fixture folder, with no escaping link listed and no absolute path in any report.</li>
+<li><code>cargo test --workspace</code>, 287 passed, 0 failed, 4 skipped (acquisition and sniffer): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-25_000516Z_nexus-detect_8df262f/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-25_000516Z_nexus-detect_8df262f</code></a>.</li>
+<li><code>cargo test --workspace</code>, 297 passed, 0 failed, 4 skipped (with the header readers): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-25_001214Z_nexus-detect_e822283/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-25_001214Z_nexus-detect_e822283</code></a>.</li>
+<li>Rule engine (5 unit tests in <code>rules.rs</code>): tags with evidence and pack digest, user packs and mixed families only guess, the catastrophic-backtracking pattern <code>^(a+)+$</code> over 200 hostile 4,000-byte names finishes well under 2 seconds, and malformed packs (unknown field such as <code>exec</code>, empty conditions, no tags, bad confidence, bad or over-long pattern, duplicate id) are refused.</li>
+<li><code>cargo test --workspace</code>, 301 passed, 0 failed, 4 skipped (with the rule engine): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-25_001644Z_nexus-detect_df1faff/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-25_001644Z_nexus-detect_df1faff</code></a>.</li>
+<li>Tag Record writer (7 unit tests in <code>record.rs</code>, 3 integration tests in <code>tests/tag_records.rs</code>): records from a structural rule, a user pack and no rules; a path-like and bidi-laden title refused; environmental and unregistered tags dropped; declared architecture losing to a structural rule and winning over a guessed one; metadata-only rules capped at <code>declared</code>; local paths, bidi characters, bad timestamps, unregistered architectures and malformed ids refused by validation; <code>verified</code> not parseable as a stored trust; UTC timestamps including a leap day; SHA-256 known answer. End to end: a kohya LoRA safetensors and a GGUF llama sniffed, read, tagged and written, with no dataset folder in the record; cache round trip, a tampered cache file and an extra field treated as misses, links refused for cache and overlay, probes expiring with the backend version, malformed overlays refused.</li>
+<li><code>cargo test --workspace</code>, 311 passed, 0 failed, 4 skipped (with the Tag Record writer): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-25_002532Z_nexus-detect_171ede9/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-25_002532Z_nexus-detect_171ede9</code></a>.</li>
+<li>Independent JSON Schema check: the two sample records validate against <code>registry/schemas/unx-tag-record.schema.json</code> with Python <code>jsonschema</code> 4.26.0 (Draft 2020-12), 2 passed, 0 failed: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-25_002542Z_nexus-detect_171ede9/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-25_002542Z_nexus-detect_171ede9</code></a>.</li>
+<li>Compatibility checker (7 unit tests in <code>compat.rs</code>): an SD 1.5 kit complete with bindings; an inpainting UNet with 9 channels accepted; an SDXL LoRA on an SD 1.5 kit refused with &quot;parts are for different base models&quot;; removing the autoencoder gives <code>missing vae</code> and the diff <code>text-to-image is now incomplete: missing vae</code>; SDXL's two encoders summing to 2048; a projector of the right width refused until lineage is shared; padded embedding rows accepted and a bigger tokenizer refused; unknown channels, base groups and languages failing closed; path-like properties, bad digests, unknown roles and six malformed packs refused; <code>annotate_record</code> writing completeness that validates.</li>
+<li><code>cargo test --workspace</code>, 318 passed, 0 failed, 4 skipped (with the compatibility checker): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-25_003151Z_nexus-detect_b56b842/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-25_003151Z_nexus-detect_b56b842</code></a>. P0 registry and specification tests after adding <code>registry/unx-capabilities.json</code>, 9 passed, 0 failed: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-25_003201Z_unx-registries_b56b842/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-25_003201Z_unx-registries_b56b842</code></a>.</li>
+<li>Structural fingerprints (5 unit tests in <code>fingerprint.rs</code>, 5 integration tests in <code>tests/fingerprints.rs</code>, 2 GGUF descriptor tests in <code>gguf.rs</code>). Each of the 16 real header fixtures gives exactly its expected fingerprints. Measured values match the published architectures (Qwen2.5-0.5B: 151,936 tokens, 896 wide, 24 layers; TinyLlama: 2048 wide, 22 layers; Whisper tiny: 80 mel bins, 51,865 tokens; SD 1.5 UNet: 4 channels, 768 cross-attention; SDXL UNet: 2048; ControlNet: 3 hint channels; LoRA ranks 64 and 8). Mutation cases remove required names. A real SD 1.5 kit is complete and an SDXL swap is caught. Hostile descriptors (duplicate, long name, five dimensions, overflow, truncated) are refused.</li>
+<li><code>cargo test --workspace</code>, 330 passed, 0 failed, 4 skipped (with fingerprints and fixtures): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-25_004338Z_nexus-detect_3b77f16/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-25_004338Z_nexus-detect_3b77f16</code></a>. The fixture re-fetch was byte-identical to the committed fixtures, 16 of 16: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-25_004449Z_unx-fixtures_3b77f16/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-25_004449Z_unx-fixtures_3b77f16</code></a>.</li>
+<li>Rule pack v1 and the built-in tagger (3 unit tests in <code>tagger.rs</code>, 5 integration tests in <code>tests/rule_pack_v1.rs</code>, the 12 new fixtures added to <code>tests/fingerprints.rs</code>):
+<ul>
+<li>Every emitted value is in the pinned vocabularies.</li>
+<li>The accuracy targets of page 04 section 12 are met on 28 real headers (table in section 2).</li>
+<li>Removing a required tensor stops the rule, for six rules.</li>
+<li>A 4-dimensional patch embedding does not become a video model.</li>
+<li>A declared GGUF architecture alone is metadata-only.</li>
+<li>Every phased task has an emergence rule.</li>
+</ul>
+</li>
+<li><code>cargo test --workspace -- --nocapture</code>, 342 passed, 0 failed, 4 skipped, with the accuracy report in the log: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-25_010804Z_nexus-detect_c552e0f/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-25_010804Z_nexus-detect_c552e0f</code></a>. P0 registry and specification tests, 9 passed: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-25_010827Z_unx-registries_c552e0f/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-25_010827Z_unx-registries_c552e0f</code></a>. Fixture fetch of 28 sources after the licence correction: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-25_010900Z_unx-fixtures_c552e0f/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-25_010900Z_unx-fixtures_c552e0f</code></a>.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/nexus-detect.md"><code>docs/features/nexus-detect.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/desktop-native-runtime.html"><span>Previous</span>NEXUS Desktop on the native NEXUS runtime</a><a class="pager-next" href="../../reference/features/nexus-proxy.html"><span>Next</span>Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l3"><a href="#rule-engine-unx-det-04">Rule engine (UNX-DET-04)</a></li><li class="toc-l3"><a href="#tag-record-writer-unx-det-07">Tag Record writer (UNX-DET-07)</a></li><li class="toc-l3"><a href="#structural-fingerprints-unx-det-03">Structural fingerprints (UNX-DET-03)</a></li><li class="toc-l3"><a href="#rule-pack-v1-and-the-built-in-tagger-unx-det-05">Rule pack v1 and the built-in tagger (UNX-DET-05)</a></li><li class="toc-l3"><a href="#compatibility-checker-unx-det-06">Compatibility checker (UNX-DET-06)</a></li><li class="toc-l3"><a href="#folder-layout-recognition-and-json-metadata-readers-unx-fmt-05">Folder-layout recognition and JSON metadata readers (UNX-FMT-05)</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#75-assisted-generation-companion-detection-ag-04-2026-11-26">7.5 Assisted-generation companion detection (AG-04, 2026-11-26)</a></li><li class="toc-l2"><a href="#76-production-artefact-recognition-unx-fmt-18-2026-11-26">7.6 Production-artefact recognition (UNX-FMT-18, 2026-11-26)</a></li><li class="toc-l2"><a href="#77-dduf-format-rules-unx-fmt-14-2026-11-26">7.7 DDUF format rules (UNX-FMT-14, 2026-11-26)</a></li><li class="toc-l2"><a href="#78-optuna-study-store-reader-unx-fmt-05-2026-11-26">7.8 Optuna study-store reader (UNX-FMT-05, 2026-11-26)</a></li><li class="toc-l2"><a href="#79-wave-2-format-readers-unx-fmt-10-2026-11-26">7.9 Wave-2 format readers (UNX-FMT-10, 2026-11-26)</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

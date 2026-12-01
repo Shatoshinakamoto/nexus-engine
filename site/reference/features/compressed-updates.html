@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Compressed .nxu transport and round deltas · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Compressed .nxu transport and round deltas">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">48</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html" aria-current="page">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Compressed .nxu transport and round deltas</span></p>
+<article class="content prose">
+<h1 id="compressed-nxu-transport-and-round-deltas">Compressed <code>.nxu</code> transport and round deltas</h1>
+<p>Roadmap row <strong>NT-13</strong> of <a href="../roadmap/network-training-roadmap.html"><code>NETWORK-TRAINING-ROADMAP.md</code></a>; design section 17.3
+and decision NTD-11 of <a href="../architecture/network-training-design.html"><code>network-training-design.md</code></a>. Code:
+<code>crates/nexus-runtime/src/nxu_wire.rs</code>. Commands: <a href="../commands/update.html#update-pack"><code>update pack</code> / <code>update unpack</code></a>.
+Format: <a href="../files/nxz-format.html"><code>files/nxz-format.md</code></a>.</p>
+<h2 id="1-overview">1. Overview</h2>
+<p>Shared updates for 600B-class models are tens of megabytes (design 17.1). This feature makes them smaller on the wire
+without losing a single bit, so live network training over home connections is practical. The owner asked for layered
+&quot;compress, then compress again&quot; compression; we measured that and kept <strong>one</strong> pass, because the second pass made the
+file slightly bigger (see section 6). What does help a lot is sending only the <strong>difference from the previous round</strong>.</p>
+<p><strong>Built now:</strong> the <code>.nxz</code> codec, <code>update pack</code> / <code>update unpack</code>, fuzzing. <strong>Not yet:</strong> the network that carries the
+files (NT-08), automatic choice of the previous round and asking for the full file when it is missing.</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/04afec92a0aa8992-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/04afec92a0aa8992-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/04afec92a0aa8992-light.svg" title="Open the diagram at full size"><img src="../../diagrams/04afec92a0aa8992-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<ol>
+<li><strong>Pack:</strong> the sender checks the <code>.nxu</code> signature, optionally XORs it with the previous round's <code>.nxu</code>, shuffles
+bytes so float exponents sit together, and DEFLATEs once.</li>
+<li><strong>Unpack:</strong> the receiver reads the 48-byte (or 80-byte) header first, refuses a declared size above its cap,
+inflates into a buffer of exactly that size, refuses a stream that wants more room, ends early or leaves bytes
+unread, then checks the SHA-256 and the <code>.nxu</code> signature before writing anything.</li>
+</ol>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Decompression bomb</td>
+<td>Declared size capped before decoding; output buffer exactly that size; a stream wanting more is refused</td>
+<td>CWE-409, CWE-400</td>
+</tr>
+<tr>
+<td>Size lies, truncation, trailing data</td>
+<td>Written length must equal declared length; whole input must be consumed</td>
+<td>CWE-20</td>
+</tr>
+<tr>
+<td>Corrupted or swapped payload</td>
+<td>Adler-32 in the stream, then SHA-256 of the result against the header</td>
+<td>CWE-345, NIST SI-7</td>
+</tr>
+<tr>
+<td>A forged update hidden in a valid wrapper</td>
+<td>The signature lives inside the <code>.nxu</code>; <code>unpack</code> checks it before writing; <code>verify</code> checks the base</td>
+<td>CWE-347</td>
+</tr>
+<tr>
+<td>Delta against the wrong previous file</td>
+<td>The previous file's SHA-256 is in the header and re-hashed on use</td>
+<td>CWE-345</td>
+</tr>
+<tr>
+<td>Memory-unsafe decoder</td>
+<td>Pure-Rust <code>miniz_oxide</code> (<code>#![forbid(unsafe_code)]</code>), no C library in the parser path</td>
+<td>CISA Secure by Design</td>
+</tr>
+<tr>
+<td>Overwriting files</td>
+<td>Outputs created new (hard-link from a <code>.part</code> file), never replaced</td>
+<td>CWE-59, CWE-367</td>
+</tr>
+<tr>
+<td>Leaking internals</td>
+<td>Fixed <code>wire_*</code> reason codes only</td>
+<td>CWE-209</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Round 1: full file (stride 2 for BF16 adapters, 4 for F32)</span>
+nexus-runtime update pack round1.nxu --out round1.nxz --stride 2
+
+<span class="hljs-comment"># Round 2: only the difference from round 1, which the receiver already has</span>
+nexus-runtime update pack round2.nxu --out round2.nxz --against round1.nxu
+
+<span class="hljs-comment"># Receiver</span>
+nexus-runtime update unpack round1.nxz --out got1.nxu
+nexus-runtime update unpack round2.nxz --out got2.nxu --against got1.nxu
+nexus-runtime update verify got2.nxu --base models/base.safetensors --<span class="hljs-built_in">arch</span> llama</code></pre></div>
+<p><code>pack</code> prints <code>nxu_bytes</code>, <code>nxz_bytes</code> and <code>ratio</code>. All options: <a href="../commands/update.html#update-pack"><code>commands/update.md</code></a>.</p>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Crate</th>
+<th>Version</th>
+<th>Purpose</th>
+<th>CVE check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>miniz_oxide</code></td>
+<td>=0.9.1 (<code>default-features = false</code>, <code>with-alloc</code>)</td>
+<td>DEFLATE / zlib, pure Rust, <code>forbid(unsafe_code)</code></td>
+<td>OSV and RustSec: no advisories (checked 2026-11-30)</td>
+</tr>
+<tr>
+<td><code>adler2</code></td>
+<td>2.0.x (via <code>miniz_oxide</code>)</td>
+<td>Adler-32 checksum</td>
+<td>OSV and RustSec: no advisories (checked 2026-11-30)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Considered and not chosen: <code>ruzstd</code> (RUSTSEC-2026-0344 decompression bomb, fixed in 0.9.1, and RUSTSEC-2024-0400) and
+<code>lz4_flex</code> (RUSTSEC-2026-0041, and a lower ratio on this data). Their history is in the decoder path that matters most
+here; DEFLATE with an exact-size buffer was enough.</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<p>Measured on synthetic BF16-like adapter bytes (2026-11-30, run in section 8):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Size or ratio</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Plain DEFLATE</td>
+<td>1.29x</td>
+</tr>
+<tr>
+<td>Byte-shuffle + DEFLATE (kept)</td>
+<td>1.44x</td>
+</tr>
+<tr>
+<td>Compressing the result again</td>
+<td>278,321 to 278,420 bytes: slightly bigger, so one pass only</td>
+</tr>
+<tr>
+<td>Round delta, few values changed</td>
+<td>592 bytes against 278,181 for the full file</td>
+</tr>
+<tr>
+<td>Real signed <code>.nxu</code> in the CLI test (BF16, 1,848 bytes)</td>
+<td>894 bytes full, 295 bytes as a round delta</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>Adapter values are close to random noise, so no lossless method gets more than about 1.5x on a fresh update; the big
+saving is the round delta, and it depends on how much a peer's adapter changes between rounds.</li>
+<li>F32 adapters compress only about 1.18x (design NTD-11): BF16 adapters are the better wire format.</li>
+<li>Real sizes so far (runtime thread, 2026-11-30): Qwen 2.5 7B rank 8 all projections about 40 MB BF16; DeepSeek-Coder-V2-Lite rank 8 13.8 MB BF16 (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_224241Z_runtime-deepseek-train_dac2058/RUN.md" rel="noopener noreferrer" class="src-link">run</a>); DeepSeek 671B estimated at about 126 MB BF16, about 88 MB after one pass. Compression of those real files is not measured yet.</li>
+<li>No network yet: NT-08 will carry <code>.nxz</code> files and handle &quot;I don't have that previous round, send the full file&quot;.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>wire_missing_previous</code></td>
+<td>Pass the right earlier round with <code>--against</code>, or ask the sender for the full file.</td>
+</tr>
+<tr>
+<td><code>wire_too_large</code></td>
+<td>The file claims to be larger than <code>--max-mib</code>; raise it only if you expect updates that big.</td>
+</tr>
+<tr>
+<td><code>wire_size_mismatch</code>, <code>wire_corrupt</code>, <code>wire_hash_mismatch</code></td>
+<td>The file is damaged or crafted: discard it.</td>
+</tr>
+<tr>
+<td><code>there is nothing to pack</code></td>
+<td>The input file is empty.</td>
+</tr>
+<tr>
+<td>A <code>.nxu</code> refusal code after decoding</td>
+<td>The wrapper was fine but the update inside is not; see <a href="../files/nxu-format.html"><code>files/nxu-format.md</code></a>.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_094527Z_nxz-transport_f65845d/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_094527Z_nxz-transport_f65845d</code></a>:
+19 <code>nxu</code> + <code>nxu_wire</code> unit tests (ratios, second pass, round delta, bomb, size lie, trailing bytes, truncation,
+bit flip, hash, header checks), <code>nxz_cli</code> end to end, <code>aggregate_cli</code>, <code>nxu_cli</code>. All passed.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_094913Z_nxz-fuzz_f65845d/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_094913Z_nxz-fuzz_f65845d</code></a>: the fuzzer
+found that an empty input broke the round-trip property (no memory-safety issue); fixed by refusing empty input on
+both sides.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_100649Z_nxz-fuzz_a870469/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_100649Z_nxz-fuzz_a870469</code></a> (crash input replayed, then 141,923 runs in 120 s, no crash), <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_101540Z_runtime_a870469/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_101540Z_runtime_a870469</code></a> (full lib + bins, 721 passed, 0 failed).</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/compressed-updates.md"><code>docs/features/compressed-updates.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/baseline-runner.html"><span>Previous</span>Comparative Benchmark Runner</a><a class="pager-next" href="../../reference/features/nexus-packer.html"><span>Next</span>Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>direct-load.json (direct model loading setting) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="direct-load.json (direct model loading setting)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference" data-notoc>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<details class="side-group" open><summary>Configuration <span class="count">12</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/ci-workflow.html">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/claude-desktop-json.html">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html" aria-current="page">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/swarm-json.html">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/configuration/index.html">Configuration</a><span class="sep">/</span><span>direct-load.json (direct model loading setting)</span></p>
+<article class="content prose">
+<h1 id="direct-loadjson-direct-model-loading-setting"><code>direct-load.json</code> (direct model loading setting)</h1>
+<p>Machine-wide setting of <a href="../features/direct-model-loading.html">direct model loading</a> (<code>NFL-1</code>).</p>
+<ul>
+<li><strong>Location:</strong> <code>&lt;models dir&gt;/direct-load.json</code> (the folder given to <code>nexus-runtime serve --models-dir</code>).</li>
+<li><strong>Format:</strong> JSON object; unknown keys are refused (<code>deny_unknown_fields</code>); at most 64 KiB.</li>
+<li><strong>Written by:</strong> <code>POST /v1/nexus/direct-load</code> (management token, local origin), which the desktop calls from
+Chat (Model files switch) and Runtime › Model formats. Written to a temporary file, then renamed.</li>
+<li><strong>Load order (later wins):</strong> built-in defaults → <code>NEXUS_DIRECT_LOAD</code>, <code>NEXUS_DIRECT_TRANSCODE</code>,
+<code>NEXUS_DIRECT_MAX_RAM_MB</code> → this file (read when the server starts) → <code>POST /v1/nexus/direct-load</code> (applies at once).
+The CLI (<code>nexus-runtime run</code>) uses defaults and the environment only.</li>
+<li><strong>Reload:</strong> a change through the route applies to the next model load; engines already loaded stay loaded until
+the server restarts. A malformed file is reported on stderr and ignored (defaults and environment stay in force).</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>Required</th>
+<th>Description</th>
+<th>Security impact</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>enabled</code></td>
+<td>bool</td>
+<td><code>true</code></td>
+<td></td>
+<td>no</td>
+<td>Load GGUF / safetensors / Ollama / LM Studio models directly. <code>false</code>: only <code>.nexus</code> / <code>.nxm</code> are listed and loaded.</td>
+<td>Decides which local files the server opens. Off is the most restrictive.</td>
+</tr>
+<tr>
+<td><code>transcode</code></td>
+<td>string</td>
+<td><code>&quot;q8_0&quot;</code></td>
+<td><code>q8_0</code>, <code>q4_0</code>, <code>f16</code></td>
+<td>no</td>
+<td>Encoding for tensors the engine cannot run as stored.</td>
+<td>Accuracy versus RAM; no security effect beyond memory use.</td>
+</tr>
+<tr>
+<td><code>max_transcoded_mb</code></td>
+<td>integer or null</td>
+<td><code>null</code></td>
+<td>1 .. any</td>
+<td>no</td>
+<td>Refuse a load that needs more RAM than this for transcoded tensors.</td>
+<td>Recommended on shared machines: bounds memory use (CWE-400).</td>
+</tr>
+<tr>
+<td><code>ollama</code></td>
+<td>bool</td>
+<td><code>true</code></td>
+<td></td>
+<td>no</td>
+<td>List installed Ollama models.</td>
+<td>Reads the Ollama models folder of this user.</td>
+</tr>
+<tr>
+<td><code>lmstudio</code></td>
+<td>bool</td>
+<td><code>true</code></td>
+<td></td>
+<td>no</td>
+<td>List LM Studio models.</td>
+<td>Reads the LM Studio folder of this user.</td>
+</tr>
+<tr>
+<td><code>verify_ollama_digest</code></td>
+<td>bool</td>
+<td><code>false</code></td>
+<td></td>
+<td>no</td>
+<td>Check an Ollama blob against its sha256 name before loading (reads the file once).</td>
+<td>Recommended <code>true</code> where other users can write the Ollama folder (NIST SI-7).</td>
+</tr>
+</tbody>
+</table></div>
+<p>No key holds a secret. The management token is never stored here (<code>NEXUS_MANAGEMENT_TOKEN</code>).</p>
+<h2 id="environment-variables">Environment variables</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEXUS_DIRECT_LOAD</code></td>
+<td><code>0</code>, <code>off</code>, <code>false</code>, <code>no</code> turn direct loading off; anything else on.</td>
+</tr>
+<tr>
+<td><code>NEXUS_DIRECT_TRANSCODE</code></td>
+<td><code>q8_0</code>, <code>q4_0</code> or <code>f16</code>; an invalid value is ignored with a warning.</td>
+</tr>
+<tr>
+<td><code>NEXUS_DIRECT_MAX_RAM_MB</code></td>
+<td>Positive whole number of MiB; an invalid value is ignored with a warning.</td>
+</tr>
+<tr>
+<td><code>OLLAMA_MODELS</code>, <code>LMSTUDIO_MODELS</code></td>
+<td>Where the Ollama and LM Studio models are (existing variables, read by the listings).</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="annotated-example">Annotated example</h2>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;enabled&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;transcode&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;q8_0&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;max_transcoded_mb&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">8192</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;ollama&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;lmstudio&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;verify_ollama_digest&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<ul>
+<li><code>enabled</code>: direct loading on.</li>
+<li><code>transcode</code>: K-quant and BF16 tensors become Q8_0 in RAM.</li>
+<li><code>max_transcoded_mb</code>: refuse models that would need more than 8 GiB for that.</li>
+<li><code>ollama</code> / <code>lmstudio</code>: list Ollama models, not LM Studio ones.</li>
+<li><code>verify_ollama_digest</code>: check each Ollama file before it is used.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/configuration/direct-load-json.md"><code>docs/configuration/direct-load-json.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/configuration/environment-variables.html"><span>Previous</span>Configuration Reference: Environment Variables</a><a class="pager-next" href="../../reference/configuration/growth-limits.html"><span>Next</span>growth-limits.json</a></nav>
+</main>
+
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

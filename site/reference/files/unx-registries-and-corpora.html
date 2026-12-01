@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>registry/unx-.json — pinned Hugging Face tasks, public digest corpus, and golden container expectations (UNX-P0) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="registry/unx-.json — pinned Hugging Face tasks, public digest corpus, and golden container expectations (UNX-P0)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<details class="side-group" open><summary>Files and formats <span class="count">21</span></summary><ul><li><a href="../../reference/files/index.html">Files and formats: overview</a></li><li><a href="../../reference/files/nxn-format.html">.nxn file format (v1)</a></li><li><a href="../../reference/files/nxu-format.html">.nxu file format (v1)</a></li><li><a href="../../reference/files/nxz-format.html">.nxz compressed update format (v1, magic NXZ1)</a></li><li><a href="../../reference/files/claude-rust-capabilities.html">claude-rust window capability (capabilities/main.json)</a></li><li><a href="../../reference/files/credits-and-citations.html">Credits, notices and citations (CREDITS.md, NOTICE, thirdparty/…</a></li><li><a href="../../reference/files/gitattributes.html">Line-ending rules (.gitattributes)</a></li><li><a href="../../reference/files/claude-desktop-entitlements.html">macOS entitlements of NEXUS Desktop</a></li><li><a href="../../reference/files/claude-desktop-allowlists.html">NEXUS Desktop (redesign): allow-lists and deny-lists</a></li><li><a href="../../reference/files/claude-desktop-data-folder.html">NEXUS Desktop (redesign): the data folder</a></li><li><a href="../../reference/files/nexus-stun-servers.html">NEXUS STUN server list</a></li><li><a href="../../reference/files/registry-manifest.html">Public Registry Attestation Manifest (registry/REGISTRYMANIFEST…</a></li><li><a href="../../reference/files/unx-registries-and-corpora.html" aria-current="page">registry/unx-.json</a></li><li><a href="../../reference/files/unx-taxonomy-and-format-registries.html">registry/unx-.json &amp; registry/schemas/.schema.json</a></li><li><a href="../../reference/files/gitleaks-ignore.html">Secret-scan ignore list (.gitleaksignore)</a></li><li><a href="../../reference/files/signpath-artifact-configuration.html">SignPath artifact configuration (claude-rust/signpath/artifact-…</a></li><li><a href="../../reference/files/sqlite-schema.html">Supporting File Specification</a></li><li><a href="../../reference/files/nexus-ir-manifest.html">Supporting File Specification: .nexus-ir Manifest Schema</a></li><li><a href="../../reference/files/tool-card-schema.html">Supporting File Specification: ToolCard Schema</a></li><li><a href="../../reference/files/unx-header-fixtures.html">tests/fixtures/unx-headers/ - real-file header fixtures</a></li><li><a href="../../reference/files/unx-license-flag-table.html">The licence flag table and the licence summary</a></li></ul></details>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/files/index.html">Files and formats</a><span class="sep">/</span><span>registry/unx-.json — pinned Hugging Face tasks, public digest corpus, and golden container expectations (UNX-P0)</span></p>
+<article class="content prose">
+<h1 id="registryunx-json--pinned-hugging-face-tasks-public-digest-corpus-and-golden-container-expectations-unx-p0"><code>registry/unx-*.json</code> — pinned Hugging Face tasks, public digest corpus, and golden container expectations (<code>UNX-P0</code>)</h1>
+<p><strong>What these files are, where they live, and what reads them.</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>Location</th>
+<th>Read by</th>
+<th>Purpose (<code>UNX-P0</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>unx-hf-tasks.json</code></td>
+<td><code>registry/unx-hf-tasks.json</code></td>
+<td><code>tests/test_unx_p0_registries.py</code>, <code>crates/nexus-detect</code> (compiled in; the Tag Record writer allow-lists task ids and takes <code>pinned_version</code> from it since 2026-11-25), and planned <code>UNX-P1</code> taxonomy loaders</td>
+<td>Pinned machine-readable copy of <code>@huggingface/tasks</code> (<code>0.22.27</code>, verified byte-identical <code>src/pipelines.ts</code> to <code>0.21.28</code> and <code>0.22.26</code>), carrying the 57 Hub <code>pipeline_tag</code> ids, 7 Hub groups, 75 subtask entries, <code>hide_in_models</code> flags, and the 6 <code>nx:</code> extensions (<code>UNX-TAX-01</code>, <code>UNX-TAX-02</code>).</td>
+</tr>
+<tr>
+<td><code>unx-test-corpus.json</code></td>
+<td><code>registry/unx-test-corpus.json</code></td>
+<td><code>tests/test_unx_p0_registries.py</code>, and planned <code>UNX-P1</code>+ tagger accuracy harness (<code>UNX-QA-02</code>)</td>
+<td>Digest-only public model test corpus (12 repositories on Hugging Face Hub with commit revisions, LFS SHA-256 digests, SPDX licences, safety classes, and expected tags; zero model weights in git) (<code>UNX-QA-01</code>).</td>
+</tr>
+<tr>
+<td><code>unx-golden-containers.json</code></td>
+<td><code>registry/unx-golden-containers.json</code></td>
+<td><code>crates/nexus-ollama/tests/golden_container_corpus.rs</code> and <code>tests/test_unx_p0_registries.py</code></td>
+<td>Byte-level expectations (file sizes, header flags, offsets, and FIPS 180-4 SHA-256 digests) for deterministic <code>.nexus</code> v1, <code>.nxm</code> v2, and <code>SafeTensors-NX</code> containers, guarding <code>UNX-INV-01</code>, <code>UNX-INV-02</code>, and <code>UNX-INV-08</code> (<code>UNX-CON-15</code>).</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="1-format-and-syntax">1. Format and syntax</h2>
+<p>All three files are strict UTF-8 JSON with LF line endings and <code>&quot;schema_version&quot;: 1</code>.</p>
+<h3 id="11-registryunx-hf-tasksjson">1.1 <code>registry/unx-hf-tasks.json</code></h3>
+<ul>
+<li><code>package</code>: <code>&quot;@huggingface/tasks&quot;</code></li>
+<li><code>pinned_version</code>: <code>&quot;0.22.27&quot;</code> (compared against <code>baseline_compared_version</code>: <code>&quot;0.21.28&quot;</code>).</li>
+<li><code>source_sha256</code>: 64-character lowercase hex SHA-256 of upstream <code>src/pipelines.ts</code> (<code>52a8a7f0be4bd931797e026e0c25014b5a9051737ca62467c7e2cc546e145218</code>).</li>
+<li><code>modalities</code>: the 7 Hub task groups (<code>multimodal</code>, <code>nlp</code>, <code>cv</code>, <code>audio</code>, <code>tabular</code>, <code>rl</code>, <code>other</code>).</li>
+<li><code>tasks</code>: 57 objects <code>{id, name, modality, hide_in_models, hide_in_datasets, color, subtasks: [{type, name}]}</code>.</li>
+<li><code>nx_extensions</code>: 6 NEXUS-namespaced extensions (<code>nx:voice-chat</code>, <code>nx:image-outpainting</code>, <code>nx:speaker-diarization</code>, <code>nx:frame-interpolation</code>, <code>nx:ocr</code>, <code>nx:unknown</code>), each mapping <code>nearest_hub_ids</code> back to valid <code>tasks[].id</code> entries.</li>
+</ul>
+<h3 id="12-registryunx-test-corpusjson">1.2 <code>registry/unx-test-corpus.json</code></h3>
+<ul>
+<li><code>weights_committed_in_git</code>: <code>false</code> (enforced by test).</li>
+<li><code>entries</code>: array of <code>{corpus_id, repo_id, revision_sha, spdx_license, license_flags, format_family, safety_class, support_tier_target, expected_tags, files: [{rfilename, size, sha256}]}</code>.</li>
+</ul>
+<h3 id="13-registryunx-golden-containersjson">1.3 <code>registry/unx-golden-containers.json</code></h3>
+<ul>
+<li><code>nexus_v1</code>: 4 entries (<code>DenseTransformer</code>, <code>SparseMoe</code>, <code>MambaSsm</code>, <code>HybridAttentionSsm</code>) recording <code>total_bytes</code>, <code>flags</code>, <code>alignment</code>, <code>manifest_offset</code>, <code>manifest_len</code>, <code>payload_offset</code>, <code>payload_len</code>, <code>manifest_sha256</code>, and <code>file_sha256</code>.</li>
+<li><code>nxm_v2</code>: 8-segment container entry recording <code>total_bytes</code>, <code>encrypted_segments_mask</code>, <code>global_merkle_root_hex</code>, all 8 <code>(index, offset, length, sha256)</code> segment descriptors, and <code>file_sha256</code>.</li>
+<li><code>safetensors_nx</code>: 4096-byte page-aligned polyglot entry recording <code>total_bytes</code>, <code>header_json_len</code>, and <code>file_sha256</code>.</li>
+</ul>
+<hr>
+<h2 id="2-entry-inventory-added-2026-11-24">2. Entry inventory (added 2026-11-24)</h2>
+<h3 id="21-registryunx-hf-tasksjson">2.1 <code>registry/unx-hf-tasks.json</code></h3>
+<ul>
+<li><strong>57 Hub task ids &amp; 75 subtasks</strong> — added 2026-11-24 for <code>UNX-TAX-01</code> / <code>UNX-TAX-02</code> (<code>docs/roadmap/universal-nxm/03-capability-and-tag-taxonomy.md</code> §4.1–4.2) so NEXUS carries Hugging Face <code>pipeline_tag</code> identifiers verbatim without hard-coded ad-hoc translations.</li>
+<li><strong>6 <code>nx:</code> extensions</strong> — added 2026-11-24 from <code>03-capability-and-tag-taxonomy.md</code> §4.3 (<code>nx:voice-chat</code>, <code>nx:image-outpainting</code>, <code>nx:speaker-diarization</code>, <code>nx:frame-interpolation</code>, <code>nx:ocr</code>, <code>nx:unknown</code>) for capabilities without a 1:1 Hub <code>pipeline_tag</code>.</li>
+</ul>
+<h3 id="22-registryunx-test-corpusjson-all-added-2026-11-24-for-unx-qa-01-read-live-from-huggingfacecoapimodels">2.2 <code>registry/unx-test-corpus.json</code> (all added 2026-11-24 for <code>UNX-QA-01</code>, read live from <code>huggingface.co/api/models</code>)</h3>
+<ol>
+<li><code>unx-corpus-01-tinyllama-safetensors</code> (<code>TinyLlama/TinyLlama-1.1B-Chat-v1.0</code>, <code>Apache-2.0</code>) — baseline <code>S0</code> Transformers safetensors text decoder.</li>
+<li><code>unx-corpus-02-qwen25-gguf</code> (<code>Qwen/Qwen2.5-0.5B-Instruct-GGUF</code>, <code>Apache-2.0</code>) — <code>S0</code> GGUF v3 chat and tool-calling model.</li>
+<li><code>unx-corpus-03-minilm-sentence-transformers</code> (<code>sentence-transformers/all-MiniLM-L6-v2</code>, <code>Apache-2.0</code>) — <code>S0</code> Sentence-Transformers layout (<code>modules.json</code> + pooling config).</li>
+<li><code>unx-corpus-04-bge-reranker</code> (<code>BAAI/bge-reranker-base</code>, <code>MIT</code>) — cross-encoder reranker whose Hub <code>pipeline_tag</code> is <code>text-classification</code> while structural head derives <code>text-ranking</code> (<code>03-capability-and-tag-taxonomy.md</code> §5).</li>
+<li><code>unx-corpus-05-whisper-tiny-asr</code> (<code>openai/whisper-tiny</code>, <code>Apache-2.0</code>) — <code>S0</code> encoder-decoder <code>automatic-speech-recognition</code> checkpoint.</li>
+<li><code>unx-corpus-06-clip-vit-b32</code> (<code>openai/clip-vit-base-patch32</code>, <code>MIT</code>) — <code>S0</code> dual vision/text encoder (<code>zero-shot-image-classification</code>).</li>
+<li><code>unx-corpus-07-segmind-tiny-sd-diffusers</code> (<code>segmind/tiny-sd</code>, <code>CreativeML-OpenRAIL-M</code>) — multi-folder <code>S0</code> Diffusers pipeline (<code>model_index.json</code>, RAIL restriction flags).</li>
+<li><code>unx-corpus-08-sdxl-lightning-lora-and-unet</code> (<code>ByteDance/SDXL-Lightning</code>, <code>OpenRAIL++</code>) — single-file safetensors UNet, LoRA, and checkpoint bundles.</li>
+<li><code>unx-corpus-09-peft-lora-adapter</code> (<code>peft-internal-testing/tiny-random-BertModel-lora</code>, <code>Apache-2.0</code>) — <code>S0</code> PEFT LoRA adapter (<code>adapter_config.json</code> + <code>adapter_model.safetensors</code>).</li>
+<li><code>unx-corpus-10-xenova-minilm-onnx</code> (<code>Xenova/all-MiniLM-L6-v2</code>, <code>Apache-2.0</code>) — <code>S1</code> Transformers.js ONNX graph repository.</li>
+<li><code>unx-corpus-11-piper-voices-onnx</code> (<code>rhasspy/piper-voices</code>, <code>MIT</code>) — <code>S1</code> Piper <code>.onnx</code> + <code>.onnx.json</code> <code>text-to-speech</code> voice repository.</li>
+<li><code>unx-corpus-12-bert-legacy-pickle-refusal</code> (<code>google-bert/bert-base-uncased</code>, <code>Apache-2.0</code>) — dual-format repository carrying both <code>pytorch_model.bin</code> (<code>S2</code> / <code>T4</code> pickle refusal test) and <code>model.safetensors</code> (<code>S0</code> safe sibling).</li>
+</ol>
+<h3 id="23-registryunx-golden-containersjson-all-added-2026-11-24-for-unx-con-15">2.3 <code>registry/unx-golden-containers.json</code> (all added 2026-11-24 for <code>UNX-CON-15</code>)</h3>
+<ul>
+<li><code>golden-nexus-v1-dense-transformer</code>, <code>golden-nexus-v1-sparse-moe</code>, <code>golden-nexus-v1-mamba-ssm</code>, <code>golden-nexus-v1-hybrid-attn-ssm</code> — lock <code>.nexus</code> v1 wire format (<code>UNX-INV-01</code>).</li>
+<li><code>golden-nxm-v2-8-segment</code> — locks <code>.nxm</code> v2 4096-byte page-aligned 8-segment wire format (<code>UNX-INV-02</code>).</li>
+<li><code>golden-safetensors-nx-polyglot-v1</code> — locks 4096-byte page-aligned <code>SafeTensors-NX</code> polyglot compatibility (<code>UNX-INV-08</code>).</li>
+</ul>
+<hr>
+<h2 id="3-how-to-safely-add-change-or-remove-entries">3. How to safely add, change, or remove entries</h2>
+<ol>
+<li><strong><code>unx-hf-tasks.json</code></strong>: Re-fetch <code>src/pipelines.ts</code> from <code>@huggingface/tasks</code> at each <code>UNX</code> phase boundary (<code>UNX-G2</code>), record the new version and <code>source_sha256</code>, and never delete an existing task id without the deprecation procedure of <code>UNX-TAX-07</code>. Owner approval is required for new <code>nx:</code> extensions.</li>
+<li><strong><code>unx-test-corpus.json</code></strong>: Query <code>https://huggingface.co/api/models/&lt;org&gt;/&lt;name&gt;?blobs=true</code> on explicit operator request (<code>UNX-D7</code>, <code>UNX-SR-12</code>), verify the SPDX licence and restriction flags, record <code>revision_sha</code> and LFS <code>sha256</code> digests only, and never commit binary weights or local filesystem paths (<code>UNX-SR-11</code>).</li>
+<li><strong><code>unx-golden-containers.json</code></strong>: Existing golden entries <strong>must not</strong> change unless the owner explicitly approves a breaking wire-format change (<code>UNX-INV-01</code>, <code>UNX-INV-02</code>). Only when adding a new additive fixture, run <code>NEXUS_WRITE_GOLDEN_CORPUS=1 cargo test -p nexus-ollama --test golden_container_corpus</code>, inspect <code>git diff registry/unx-golden-containers.json</code> to confirm existing hashes did not shift, and get owner sign-off in PR review.</li>
+</ol>
+<hr>
+<h2 id="4-security-risks-of-misconfiguration">4. Security risks of misconfiguration</h2>
+<ul>
+<li><strong>Silent container compatibility break (<code>CWE-436</code>, <code>UNX-INV-01</code>/<code>02</code>).</strong> Blindly regenerating <code>unx-golden-containers.json</code> with <code>NEXUS_WRITE_GOLDEN_CORPUS=1</code> after an accidental struct-field or alignment change masks wire-format regressions that break existing user <code>.nexus</code> and <code>.nxm</code> files.</li>
+<li><strong>Unvalidated paths or weights in the corpus (<code>CWE-22</code>, <code>CWE-502</code>, <code>UNX-SR-01</code>/<code>04</code>).</strong> Adding relative <code>..</code> components in <code>rfilename</code> or committing raw <code>.pt</code>/<code>.pkl</code> binaries into git reintroduces path-traversal or local deserialisation hazards. <code>tests/test_unx_p0_registries.py</code> rejects <code>..</code>, absolute paths, and invalid SHA-256 strings.</li>
+<li><strong>Unanchored task tags (<code>CWE-20</code>).</strong> Accepting arbitrary task strings outside <code>unx-hf-tasks.json</code> (<code>tasks</code> + <code>nx_extensions</code>) breaks downstream capability routing and Hub export alignment.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/files/unx-registries-and-corpora.md"><code>docs/files/unx-registries-and-corpora.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/files/registry-manifest.html"><span>Previous</span>Public Registry Attestation Manifest (registry/REGISTRYMANIFEST…</a><a class="pager-next" href="../../reference/files/unx-taxonomy-and-format-registries.html"><span>Next</span>registry/unx-.json &amp; registry/schemas/.schema.json</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-format-and-syntax">1. Format and syntax</a></li><li class="toc-l3"><a href="#11-registryunx-hf-tasksjson">1.1 registry/unx-hf-tasks.json</a></li><li class="toc-l3"><a href="#12-registryunx-test-corpusjson">1.2 registry/unx-test-corpus.json</a></li><li class="toc-l3"><a href="#13-registryunx-golden-containersjson">1.3 registry/unx-golden-containers.json</a></li><li class="toc-l2"><a href="#2-entry-inventory-added-2026-11-24">2. Entry inventory (added 2026-11-24)</a></li><li class="toc-l3"><a href="#21-registryunx-hf-tasksjson">2.1 registry/unx-hf-tasks.json</a></li><li class="toc-l3"><a href="#22-registryunx-test-corpusjson-all-added-2026-11-24-for-unx-qa-01-read-live-from-huggingfacecoapimodels">2.2 registry/unx-test-corpus.json (all added 2026-11-24 for UNX-QA-01, read live from huggingface.co/api/models)</a></li><li class="toc-l3"><a href="#23-registryunx-golden-containersjson-all-added-2026-11-24-for-unx-con-15">2.3 registry/unx-golden-containers.json (all added 2026-11-24 for UNX-CON-15)</a></li><li class="toc-l2"><a href="#3-how-to-safely-add-change-or-remove-entries">3. How to safely add, change, or remove entries</a></li><li class="toc-l2"><a href="#4-security-risks-of-misconfiguration">4. Security risks of misconfiguration</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

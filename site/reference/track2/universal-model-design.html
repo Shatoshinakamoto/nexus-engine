@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Universal model package: design proposal and implementation plan · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Universal model package: design proposal and implementation plan">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<details class="side-group" open><summary>Fourth mode and next-generation format <span class="count">19</span></summary><ul><li><a href="../../reference/track2/index.html">Fourth mode and next-generation format: overview</a></li><li><a href="../../reference/track2/fourth-mode-safeguards-architecture.html">Fourth Model Mode</a></li><li><a href="../../reference/track2/fourth-mode-implementation-checklist.html">Fourth Model Mode (nexus-evidence / .nxm v2)</a></li><li><a href="../../reference/track2/fourth-mode-and-nextgen-format-brainstorm.html">Fourth Model Mode &amp; Next-Generation Container Format</a></li><li><a href="../../reference/track2/nexus-evidence-mode.html">Fourth package mode</a></li><li><a href="../../reference/track2/agent-capability-roadmap.html">Nexus capable model package and agent</a></li><li><a href="../../reference/track2/nexus-anti-degradation-and-repair.html">Nexus Evidence</a></li><li><a href="../../reference/track2/nexus-evidence-research-frontier.html">Nexus Evidence</a></li><li><a href="../../reference/track2/nexus-relational-reasoning-frontier.html">Nexus fourth mode</a></li><li><a href="../../reference/track2/nexus-intent-to-outcome-frontier.html">Nexus fourth mode: from user intent to a verified outcome</a></li><li><a href="../../reference/track2/nexus-universal-model-architecture-umf-middleware-specification.html">Nexus Universal Model Architecture (.umf) &amp; Polyglot Runtime Sp…</a></li><li><a href="../../reference/track2/nexus-native-frontier-architecture.html">Nexus-native frontier</a></li><li><a href="../../reference/track2/desktop-studio-nextgen-capabilities-brainstorm.html">NexusEngineLLM Desktop Application</a></li><li><a href="../../reference/track2/nexus-brain-desktop-continuous-learning.html">The Nexus: brain-inspired execution, desktop agency and continu…</a></li><li><a href="../../reference/track2/nexus-native-model-research.html">The Nexus: native model capability and unified execution research</a></li><li><a href="../../reference/track2/readme.html">Track 2 — 1.58-Bit Ternary Model Pipeline</a></li><li><a href="../../reference/track2/weight-compiler.html">Track 2 — Weight Compiler (research/weight-compiler/compileweig…</a></li><li><a href="../../reference/track2/unified-nxm-format-consolidation-plan.html">Unified .nxm / .nexus Model Format Consolidation, Debugging &amp; V…</a></li><li><a href="../../reference/track2/universal-model-design.html" aria-current="page">Universal model package</a></li></ul></details>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/track2/index.html">Fourth mode and next-generation format</a><span class="sep">/</span><span>Universal model package: design proposal and implementation plan</span></p>
+<article class="content prose">
+<h1 id="universal-model-package-design-proposal-and-implementation-plan">Universal model package: design proposal and implementation plan</h1>
+<p><strong>Status: proposal, not a supported file format or a claim of universal model
+execution.</strong> This design grows from the current <code>.nexus</code> v1 compiler and CPU
+runtime. The intended finalized Nexus model system includes a spatial context
+graph to support expandable, persistent context across its sessions. Sparse
+expert activation and chunked weight loading are separate compute and placement
+features; they do not themselves provide context memory. The design targets
+faithful import, quality-validated mixed precision, sparse execution and bounded
+loading alongside that model-integrated graph. All capabilities must be
+negotiated explicitly; an unknown operation or missing semantic parameter must
+not silently become a generic Transformer.</p>
+<h2 id="1-what-the-latest-evidence-says">1. What the latest evidence says</h2>
+<p>The Windows bundle <code>20261119-201718.zip</code> reported 28 passing, 5 failing and 2
+blocked gates. Rust build, workspace/all-target tests and Clippy passed there;
+the source-header E2E test failed for three GPU diagnostic files, three Git
+checks were run outside a worktree, and all four live-model gates failed.
+Those Git checks must run in a proper clone, not be skipped or weakened.</p>
+<p>Qwen3-Coder's packed experts now compiled to a roughly 32.45 GB <code>.nexus</code> file
+(previous run: 59.62 GB), and native telemetry reported expert evaluation and
+skipping. This is evidence that the conversion and a sparse path ran, <strong>not</strong>
+proof of expert math, model quality, GPU residency, or parity. Its native output
+continued past the emitted <code>&lt;|endoftext|&gt;</code> token; Ollama's model parameters
+explicitly include that string as a stop. This branch carries those source stop
+strings forward for newly converted Ollama models and adds a CLI stop override
+for old artifacts. Stop behavior alone cannot correct other tokenizer, chat
+template, sampling or graph differences. Gemma 4 native execution remains
+explicitly unsupported; direct Ollama and middleware still need testing.</p>
+<h2 id="2-distinguish-five-independent-concerns">2. Distinguish five independent concerns</h2>
+<ol>
+<li><strong>Container</strong>: safetensors is a tensor storage format; it does not itself
+define architecture semantics, routing or scheduling. A <code>.nexus</code> v1 file
+is <em>not</em> a safetensors file, even when it contains F16 tensors.</li>
+<li><strong>Numerical encoding</strong>: F32, F16, BF16, GGML quantization and grouped ternary
+are alternative tensor representations. The current <code>ternary-hybrid</code> policy
+uses ternary for eligible tensors and F16/F32 elsewhere; it does not retain
+original safetensors bytes or guarantee quality. <code>q8_0</code> is not ternary.</li>
+<li><strong>Execution semantics</strong>: operations, tensor axes, layer-specific attention,
+tokenizer, templates, stopping and recurrent state define the model. A
+storage conversion alone cannot establish equivalence.</li>
+<li><strong>Spatial context graph</strong>: model-associated, persistent knowledge and
+conversation memory with explicit relationships and provenance. Its purpose
+is to extend usable context over time; it is distinct from the weight graph,
+native attention/KV state, and the model's expert router.</li>
+<li><strong>Placement</strong>: where and when to load weight or graph chunks is a runtime
+decision, not a change in the model's mathematical graph. Memory mapping is
+lazy virtual addressing, not a bounded cache, guaranteed physical residency
+or GPU use.</li>
+</ol>
+<h2 id="3-proposed-single-file-four-mode-model-system-future-v2">3. Proposed single-file, four-mode model system (future v2)</h2>
+<p><strong>The proposed deliverable is one portable <code>.nexus</code> package advertising four
+explicitly selectable modes</strong>, not four separate files. The first three select
+tensor representations and execution approaches for a compatible model; the
+fourth is a higher-level evidence-and-tool system mode that can use a selected
+compatible executor or a separately configured model adapter. Multi-model
+experts retain their own tokenizer and architecture rather than assuming those
+are shared. Mutable private workspace state remains outside the immutable package;
+a user-controlled portable export may include independently protected snapshots.
+The original three tensor modes are:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Proposed mode</th>
+<th>Selected weight representation</th>
+<th>Execution path</th>
+<th>Intended capabilities</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>safetensors-source</code></td>
+<td>Original supported source tensor bytes in their preserved dtype</td>
+<td>Nexus-optimized safetensors-backed executor</td>
+<td>Spatial context, chunked loading, native MoE or validated added sparse routing; no ternarization</td>
+</tr>
+<tr>
+<td><code>safetensors-ternary</code></td>
+<td>Packed ternary codes/scales exposed as safetensors-compatible tensors, plus required higher-precision tensors</td>
+<td>Nexus-aware safetensors-backed executor with ternary operations</td>
+<td>Same context, chunking and routing interfaces, with ternary arithmetic where supported</td>
+</tr>
+<tr>
+<td><code>native-ternary</code></td>
+<td>Native-compatible packed ternary codes/scales and required higher-precision tensors</td>
+<td>Original Nexus native ternary-hybrid execution lineage, extended to this container and shared services</td>
+<td>Same context, chunking and routing interfaces, without requiring a safetensors execution backend</td>
+</tr>
+<tr>
+<td><code>nexus-evidence</code></td>
+<td>Chosen compatible model representation plus optional authorized evidence snapshots</td>
+<td>Proposed capability-aware model, evidence, tool and verification coordinator; it can use a selected tensor executor or independently configured model adapter</td>
+<td>Typed evidence memory, approved integrated tools, durable workspaces and optional multimodal adapters; all require separately implemented services and permissions</td>
+</tr>
+</tbody>
+</table></div>
+<p>The fourth mode is not a tensor quantization and does not claim to turn weights
+into training data or to merge unrelated model competencies. Its design,
+security boundaries, optional shared knowledge and evaluation gates are in the
+<a href="nexus-evidence-mode.html">Nexus Evidence proposal</a>. All four names are
+illustrative configuration values, <strong>not implemented CLI flags</strong>.
+The first is the optimized preserved-weight path, not the original model
+executable unchanged. The second uses the safetensors-backed path with
+Nexus-aware ternary decoding/kernels; merely using a standard safetensors reader
+cannot execute ternary operations. The third preserves the intended separate
+native execution approach rather than replacing it with the safetensors-backed
+executor. The packaging format is independent of the executor: a native reader
+can read validated indexed byte ranges directly without using a safetensors
+runtime, even if the outer container also follows safetensors rules. Conversely,
+a standard safetensors reader understands physical tensors, not the model's
+routing, context or ternary semantics.</p>
+<p>The default dual-weight artifact should contain a source-preserved
+representation and a ternary-hybrid representation, plus execution metadata and
+an initial spatial-memory graph. The two ternary modes may share the same
+physical codes/scales <strong>only if</strong> their declared layout, alignment, group sizes,
+scale encoding, padding and decoder/kernel contracts match exactly. Otherwise
+store separately indexed native and safetensors-compatible encodings inside the
+same file, accounting for their additional size; never reinterpret incompatible
+bytes. The current native grouped payload <code>[scales_le_f32 || row-aligned 2-bit codes]</code> differs structurally from the separate scale/code tensors in the toy
+prototype, so compatibility must be established or an explicit adapter built.</p>
+<p>Mode choice, precision, routing policy and context settings must be explicit and
+reported, along with actual backend and any fallback. No mode should silently
+change precision or executor. All three should expose the same <em>interfaces</em>,
+while the manifest states which operators, routing methods, devices and graph
+features each actually supports. Native MoE can retain its trained routing;
+dense-to-sparse routing requires a validated transformed model and may need a
+variant-specific router or weights. A faithful dense fallback remains necessary
+when that transformation is absent or fails quality gates; the existence of the
+source-preserved bytes alone does not make sparse execution equivalent.
+Ternary quantization and learned routing may both change output relative to the
+source. Other source encodings need explicit decoder support. This is a proposed
+format and set of modes, not the current v1 file's capabilities.</p>
+<p>A promising design is to make the <strong>whole v2 file a valid safetensors file</strong>,
+despite its <code>.nexus</code> extension: standard F32/F16/BF16 tensors hold the original
+weights, named <code>U8</code> tensors hold ternary codes and serialized manifest/graph
+assets, and ordinary F32 tensors hold scales. Short <code>__metadata__</code> string entries
+identify the Nexus schema and the tensor containing its full manifest. A normal
+safetensors reader can inspect these physical tensors, including the auxiliary
+bytes; it will not automatically understand the Nexus graph, packed quantization,
+model architecture or load extra keys into an existing framework model. A Nexus
+reader must recognize the explicit schema marker, validate the manifest, and
+reject unknown required features; an old <code>.nexus</code> v1 reader will not read it.
+This needs broader interoperability tests across safetensors implementations,
+large files and realistic header limits before committing to the wire format.</p>
+<p>The original logical tensor can remain one ordinary contiguous safetensors
+entry while the Nexus index describes safe row/block ranges within it for
+on-demand loading. Ternary scales and row-aligned packed codes can be separate
+ordinary tensors; existing MoE experts can have independently addressable
+ranges. Chunks cannot violate quantization-group, row, dtype or tensor bounds.
+The final file must follow safetensors' offset and full-payload rules, not append
+an unindexed Nexus footer. F32/F16/BF16 source tensor bytes can be retained when
+supported, but their names/container headers may change; this is tensor-byte
+preservation, not a byte-identical copy of the original file. GGUF originals
+may instead be packed as <code>U8</code> with their exact source encoding metadata; that is
+not a standard float tensor and needs a matching decoder. Unsupported sources
+must not be advertised as losslessly preserved.</p>
+<p>The obvious cost is that storing source and ternary variants uses approximately
+the sum of both, plus indexes and context state; a second incompatible ternary
+layout adds more. A single portable file does not mean all variants must be
+resident simultaneously; disk space, temporary conversion space, I/O and actual
+loading still matter. Optional single-variant export is a future space-saving
+choice, not the default multi-mode goal. The evidence mode's optional models,
+read-only corpus snapshots and tool assets can add further storage costs.</p>
+<p>A bounded, non-executable proof of this <em>container idea</em> exists in
+<code>research/weight-compiler/prototype_unified_container.py</code>, with interoperability
+tests in <code>tests/test_unified_container_prototype.py</code>. It writes one small F32
+matrix, grouped ternary codes and scales, graph JSON and manifest into a real
+safetensors file; a standard reader verifies the preserved source bytes, opens a
+row slice and reads each component. This is not a general converter, semantic
+graph builder, streaming model loader, or native inference implementation, and
+it has not established compatibility with arbitrary models or older readers.</p>
+<p>Safetensors does not standardize a ternary quantized dtype. Proposed ternary
+representation uses ordinary <code>U8</code> tensors for packed codes and separate standard
+numeric tensors for scales/zero points, together with versioned manifest
+encoding, shape, axis, group size, bit ordering and padding rules. Ordinary
+readers can retrieve those components, but need a Nexus-aware decoder to recover
+logical weights. Do not advertise opaque packed bytes as a standard float tensor.
+Store each expert's gate/up/down independently where beneficial; chunks may be
+individual tensors or contiguous, non-overlapping tile tensors. Chunks must
+respect the encoding's group/quantization-block and row boundaries.</p>
+<p>Illustrative logical manifest (field names and ABI are not finalized):</p>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;schema&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;nexus-package/2-proposal&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;execution_modes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+    <span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;safetensors-source&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;weight_variant&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;source&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;executor&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;nexus-safetensors&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;context_graph&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;shared&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;routing&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;native-moe&quot;</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;safetensors-ternary&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;weight_variant&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;ternary&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;executor&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;nexus-safetensors-ternary&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;context_graph&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;shared&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;routing&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;native-moe&quot;</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;native-ternary&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;weight_variant&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;ternary&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;executor&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;nexus-native-ternary&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;context_graph&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;shared&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;routing&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;native-moe&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;requires_layout_compatibility&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;required_capabilities&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;rmsnorm/1&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;rope-neox/1&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;moe-topk-softmax/1&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;graph&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;layer.0.moe&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;op&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;moe-topk-softmax/1&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;router&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;layer.0.router&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;expert_set&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;layer.0.experts&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;top_k&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">2</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;tensors&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;layer.0.expert.0.gate&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;shape&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-number">768</span><span class="hljs-punctuation">,</span> <span class="hljs-number">2048</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;layout&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;row-major&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;variants&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;encoding&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;safetensors-bf16&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;chunks&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;c0&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span> <span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;encoding&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;nexus-ternary-grouped/1&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;group_size&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">128</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;codes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;c1&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;scales&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;c2&quot;</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;chunks&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;c0&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;tensor_key&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;expert.0.gate&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;row_range&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-number">0</span><span class="hljs-punctuation">,</span> <span class="hljs-number">768</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;sha256&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;&lt;digest&gt;&quot;</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span> <span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;c1&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;tensor_key&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;nexus.expert.0.gate.codes&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;byte_range&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-number">0</span><span class="hljs-punctuation">,</span> <span class="hljs-number">393216</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;sha256&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;&lt;digest&gt;&quot;</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span> <span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;id&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;c2&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;tensor_key&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;nexus.expert.0.gate.scales&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;byte_range&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-number">0</span><span class="hljs-punctuation">,</span> <span class="hljs-number">49152</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;sha256&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;&lt;digest&gt;&quot;</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;context_graph&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;schema&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;nexus-spatial-context/1-proposal&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;snapshot_tensor&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;nexus.context.snapshot&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;index_tensor&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;nexus.context.index&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;embedding_space&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;declared-model-and-version&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;required_capabilities&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;context-graph-recall/1&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;tokenizer&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;asset_tensors&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;nexus.tokenizer.json&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;eos_ids&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-number">2</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;stop_strings&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;source&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span><span class="hljs-attr">&quot;format&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;safetensors&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;digest_algorithm&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;sha256&quot;</span><span class="hljs-punctuation">}</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<p>This example assumes an existing MoE and shared compatible ternary encoding;
+it does not assert that those assumptions hold for every source. The real schema
+needs stable IDs, per-mode required capabilities and routing/fallback policies,
+explicit relationships for each encoding's codes/scales, axis and element ranges,
+per-chunk lengths and digests, and exact mapping to physical tensor keys. Require canonical versioned operator definitions
+with parameters, broadcasting/accumulation dtype, masks, norm order and
+activation details. Attention must describe <em>each layer's</em> query/KV heads,
+key/value/rotary dimensions, RoPE mode/base/scaling, sliding/global window,
+causal masking, attention scaling/softcapping and norm placement. MoE must
+specify router weights/bias, score function, top-k/ties, expert scaling,
+normalization, shared experts, activation and the ordering of gate/up/down.
+Describe SSM/recurrent and hybrid graphs explicitly rather than treating a
+layer as MoE merely because a name matches a pattern. Preserve all tokenizer
+assets, added tokens, pre-tokenization rules, EOS IDs, BOS settings, chat
+rendering and source generation defaults with provenance. Non-text modalities,
+adapters, speculative heads and unknown operators require explicit capability
+handling; no finite current schema can promise support for every future model.</p>
+<h2 id="4-conversion-contract">4. Conversion contract</h2>
+<ul>
+<li><strong>Discover without mutation</strong>: enumerate tensors, source metadata, aliases,
+tied weights, shards and projectors; validate counts, shapes, byte ranges,
+source dtypes, quantization parameters, operator requirements and tokenizer
+dependencies. Record unsupported fields and fail closed for inference rather
+than emitting a misleadingly runnable model. Offer an inspection-only result.</li>
+<li><strong>Lower using adapters</strong>: source-format adapters parse Safetensors/HF, GGUF,
+Ollama and eventually other formats; model-family adapters map semantics to a
+common versioned operator graph, not only canonical names. This reduces
+per-model duplication but cannot eliminate validation for distinct semantics.
+Conversion requires legally accessible weights, tokenizer and architecture
+information; a hosted proprietary GPT API without its weights is not a
+convertible checkpoint. Respect each source model's license and access terms.</li>
+<li><strong>Choose variants explicitly</strong>: a lossless source-preservation profile and
+independently produced ternary/Q8/etc. variants have separate provenance,
+dimensions, checksums, quality measurements and compatibility constraints.
+Do not switch precision merely because a prompt appears to prefer it. Any
+automatic choice is opt-in, quality-gated on representative tasks and logits,
+reproducible, and reported. Lack of quality evidence means no recommendation.</li>
+<li><strong>Stream transactionally</strong>: bounded source slices to a new staging directory,
+preflight disk and space for both old and new files, verify chunk boundaries
+and checksums, flush and publish atomically where the platform supports it.
+Never overwrite the source or silently fetch a model. Cancellation and disk
+exhaustion leave an identifiable incomplete artifact, not a valid package.</li>
+<li><strong>Validate before execution</strong>: cap manifest, file count and graph complexity;
+prevent path traversal/symlink escape and integer overflow; reject overlap,
+missing/duplicate chunks, incompatible variants and missing operators. Check
+payload hashes, not just manifest hashes. Hashes detect corruption only when
+the trusted expected digest is authenticated; signatures/key management are
+a separate design. Current v1 hashes the manifest, not its tensor payload.</li>
+</ul>
+<h2 id="5-runtime-scheduling-and-multi-gpu">5. Runtime scheduling and multi-GPU</h2>
+<p>A graph executor resolves exact operations to backend kernels; a resource
+manager tracks <em>actual</em> CPU/RAM, VRAM and storage budgets, in-flight transfers,
+cache entries and pinned leases. First implement deterministic, bounded
+per-expert demand loads after the router selects experts; never skip a required
+expert. Evict only unpinned buffers after synchronization. Prefetch is a hint,
+not a routing decision; measure hit rate, bytes read, cold/warm latency, stalls,
+peak RSS, KV bytes and GPU allocation. Windows and Linux implementations must
+account for OS page cache and transfer staging, not promise a process RAM cap
+from a planner. Tests should force tiny budgets, eviction, cancellation,
+concurrency, corrupted chunks and disk-full conditions.</p>
+<p>For multiple NVIDIA/AMD devices enumerate physical identities without counting
+multiple APIs for one device, check driver/backend capabilities, and choose a
+supported expert/layer/tensor split with explicit synchronization. Capacities
+are not automatically pooled, peer access is not guaranteed, and CPU fallback
+must be reported. Reuse device buffers and pipelines; per-token device creation,
+re-upload and readback is a diagnostic, not an inference backend. Compare
+measured device work against a CPU reference and report effective placement.
+By default native forward inference uses CPU only. An experimental, explicit
+single-tensor Q8 GPU option now routes that matrix's actual native forward
+matvecs to one WGPU adapter; all other operators remain on CPU. It lazily prepares
+and retains that tensor, reuses its buffers, and reports actual matvec counts and
+adapter identity. Every matvec still uploads input, synchronizes, and reads
+output back. The caller can release the prepared tensor, but dropping GPU
+buffers is not a scrubbing guarantee. The buffer budget excludes driver
+allocations and is not a VRAM limit. This path requires real-device correctness
+and performance validation and is not full GPU inference or a speed claim.
+The separate Q8 tensor diagnostic also reports cold and warm host timings.</p>
+<h3 id="configurable-sharded-execution-incremental-foundation">Configurable sharded execution: incremental foundation</h3>
+<p>The requested direction is <strong>conditional weight-shard execution</strong>, not merely
+paging every shard. A router should select only a subset of weight shards for
+an input/token; the rest should not be evaluated. Users should be able to choose
+how finely the weights are partitioned and, subject to validated model support,
+how many shards are selected. This is intended for the three tensor execution modes; the fourth evidence system mode would use it only through a compatible underlying executor.
+Three different controls are needed: <code>shard_count</code> describes a partition;
+<code>selection_budget</code> bounds how many shards the router selects for an operation or
+token; <code>max_active_shards</code> limits concurrently loaded/leased shards. A batch
+size alone is not a compute-selection budget. A practical executor also needs an
+explicit <strong>byte budget</strong>, because shard sizes need not be equal, plus reservations
+for shared tensors, temporary activations, KV/recurrent state, allocator and
+OS overhead. Requests that cannot hold even the minimum required working set
+must fail clearly, not silently exceed the budget. Counts are not a substitute
+for measured RAM/VRAM and I/O. Physical file shards need not match execution
+shards: logical ranges can be selected at runtime from a single <code>.nexus</code> file.</p>
+<p>As an initial, narrowly scoped step, <code>nexus-runtime shard-plan</code> can inspect a
+<strong>single 2D tensor in an existing v1 file</strong> and produce an advisory row partition
+with <code>--shards</code> and <code>--max-active</code>. It validates sizes for F32, F16, Q8_0,
+Q4_0 and grouped ternary and keeps ternary scale and code ranges row-aligned.
+The experimental <code>matvec_tensor_sharded</code> Rust API computes all rows, whereas
+<code>matvec_tensor_routed_shards</code> calls the existing kernels <strong>only for the caller's
+selected row shards</strong>, writes zeros to inactive output rows, and reports selected
+and skipped shards, matrix elements and encoded range bytes. <code>select_top_k_shards</code>
+selects from externally provided scores; it is not a learned router. These are
+single-matrix primitives, not model generation. Skipping arbitrary rows changes
+the computation, so the caller must provide routing and a compatible downstream
+graph; total model compute and task quality are not established. Selected byte
+ranges are logical kernel inputs, not measured physical I/O. The experimental
+<code>matvec_tensor_routed_buffered</code> optionally copies exactly one selected shard's
+encoded data and scales into a temporary owned buffer at a time, rejects any
+selected shard exceeding a caller-specified encoded-byte limit before changing
+the output, and drops the buffer before proceeding. Optional best-effort volatile
+clearing overwrites the initialized bytes of that owned copy before release,
+including error/unwind paths. It does not scrub mapped source pages, OS caches,
+allocator internals, CPU registers, kernel-created copies or GPU buffers. A drop
+releases the allocation to its allocator, not necessarily to the OS. The budget
+is not a bound on RSS or total memory, especially with concurrent calls. Batch
+labels do not enforce a memory or I/O limit or actually run multiple shards concurrently.
+mmap and the OS page cache can keep more pages resident than a shard. This work
+does not load v2 or raw safetensors models, implement graph memory or train a
+router. It does not
+provide the user-facing runtime controls for model inference yet. For example,
+replace the tensor name with a 2D tensor actually present in the model:</p>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-runtime shard-plan model.nexus --tensor layers.0.attn.q_proj.weight --shards 8 --max-active 2</code></pre></div>
+<p>The output's ranges are relative to the tensor start, not absolute file
+positions; each <code>row_range</code> and byte range is end-exclusive. The requested
+shard count cannot exceed the number of rows or 4,096, and <code>max-active</code> cannot
+exceed the shard count. It is an inspection command, not a <code>run</code> flag.</p>
+<p>A future model executor needs an operator dependency scheduler that loads each
+required layer/tensor range or selected trained MoE expert, protects buffers in
+use, releases or evicts under budget, and keeps residuals, attention state,
+embeddings and output head correct. Row sharding is natural for matvec outputs;
+column splitting instead requires correct accumulation, while grouped ternary
+and Q4/Q8 chunks must align with their encoding. Inter-layer dependencies mean
+that planning batches of a single tensor does not automatically define safe
+whole-model concurrency. Safetensors source and safetensors-ternary need their
+own compatible validated readers/kernels; the native v1 path must not be
+mistaken for them. Cancellation, concurrent requests, CPU/GPU synchronization,
+cache eviction, OOM and I/O errors need explicit tests. Each selected buffer
+must remain leased until its kernel/transfer completes, then be dropped or
+explicitly reused under a declared policy. Cancellation, stop strings and EOS
+must prevent scheduling any subsequent token's shards after a completed final
+answer; an in-flight asynchronous operation must be safely synchronized or
+cancelled before releasing its memory. Current stop handling is independent of
+the new single-matrix experiment, which is not connected to generation.</p>
+<p><strong>Compute target:</strong> 1B active weight elements out of 600B total is about
+0.167%, not 2–5% (which would be 12–30B). Count embeddings/output, attention,
+routers, shared experts and any dense fallback as well as selected expert or
+micro-shard weights; otherwise the number is misleading. A model whose mandatory
+active components already exceed 1B cannot meet this target without changing
+those components too. A selected-row fraction in one matrix is not evidence
+that the whole model reaches the target. Parameter counts also omit router,
+attention/KV, activation, communication and other work, so even matching the
+count does not guarantee the same FLOPs, latency or energy as a 1B model.</p>
+<p>A path to genuinely lower compute is a model-aware sparse graph: preserve a
+source MoE's trained per-token expert routing first; for a dense checkpoint,
+experiment with structured FFN neuron groups, corresponding gate/up rows and
+down-projection columns, and a small trained per-token router. Routing must
+happen <em>before</em> accessing selected weights and execute only the chosen groups;
+paired tensor axes and accumulation must remain mathematically consistent.
+Collect teacher activations on calibration prompts, train/distill the router and
+where necessary fine-tune the model, then evaluate held-out logits and tasks
+against the original and a dense fallback at declared target budgets. The
+experimental <code>selected_swiglu_ffn</code> API in <code>structured_ffn.rs</code> pairs F32 gate/up
+rows and corresponding down columns for caller-selected neuron groups and
+counts logical weights; unit tests compare against a masked dense reference.
+The adjacent <code>routed_swiglu_ffn</code> prototype scores each input using caller-provided
+linear router weights, selects top-k groups, executes the corresponding FFN
+and reports router multiply-accumulates separately. Its tests exercise varying
+routes and invalid inputs; the code does not train, load or validate a router.
+It accepts borrowed F32 matrices, excludes FFN biases/norms/residuals, uses a
+strided down-projection layout and is not integrated into model inference, the
+one-shard buffer or the separately trained Python toy router. Reported router
+multiply-accumulates omit score sorting, activation and all other model work. The added real-kernel integration
+fixture is a synthetic-model parity test and remains unverified until Cargo tests
+run. A router
+that just labels chunks or chooses rows without quality evidence is not a
+successful conversion. A bounded, deterministic toy experiment at
+<code>research/shard-routing/toy_learned_router.py</code> trains a small linear router
+using synthetic teacher-output labels, evaluates separate synthetic inputs and
+reports routed/oracle/fixed error and router-inclusive matrix multiply-add
+estimates. Its data is intentionally structured to be routable; it neither
+trains on a real checkpoint nor proves language-model quality or speed. Per-token/per-layer selection, low-confidence fallback,
+shared components, resident byte limits, and actual kernel work must all be
+observable. Experiments should sweep budgets—including 1/600 where feasible—
+without presenting that target as already achieved.</p>
+<p>By contrast, <strong>paging alone</strong> that processes all weights eventually may reduce
+the working set but not the total weight computation; frequent disk rereads can
+make it slower and more expensive. For both paging and sparse execution, measure
+cold/warm I/O, resident memory, prefill/decode latency, energy, hardware cost,
+router overhead and held-out quality, rather than inferring them from shard count.</p>
+<h3 id="weight-concept-graph-and-dynamic-micro-routing-research">Weight concept graph and dynamic micro-routing research</h3>
+<p>The proposed <strong>weight concept graph</strong> is distinct from the context-memory graph.
+Its purpose is to associate weight chunks, neurons or expert groups with
+observed activation patterns and potential tasks. Start by collecting activations
+from a representative calibration set, retain exact layer/tensor identities and
+shared components, and build reproducible clusters from measured features. A
+spatial visualization can represent relationships, but coordinates or a label
+like &quot;math&quot; are not proof that a chunk exclusively contains that concept.
+Preserving an existing MoE's learned router and executing its chosen experts is
+the first correctness baseline; it does not turn a dense checkpoint into an MoE.</p>
+<p>For a dense model, <strong>skipping necessary blocks changes its function</strong>. A
+learned predictor/router, distillation or retraining may yield a useful
+approximation but must be evaluated rather than inferred from names or one-time
+weight inspection. A proposed experiment is: measure the original dense model's
+per-layer activations and logits on held-out prompts; train/calibrate a small
+router; compare always-dense, oracle-selected, learned-selected and
+low-confidence-fallback paths using exactly matched token IDs and weights; then
+repeat separately for preserved and ternary variants. Keep attention, shared
+components and residual dependencies required by the chosen graph. Record
+routing overhead, false-negative contribution, quality deltas, weight bytes
+actually read, total and unique active parameters, cache behavior, prefill and
+decode latency, energy measured at the wall where possible, and all fallback
+frequency. The quality floor and router budget must be declared <em>before</em> tuning.
+There is no general proof that any arbitrary model can use only 2–5% of its
+weights while retaining quality, let alone achieve 100 tok/s or 95% less energy;
+those are research targets, not specifications or current results.</p>
+<p>Ternary values can simplify the integer weight term to add/subtract/skip, but
+scales, activation math, attention, memory transfers and hardware overhead
+remain. SVD by itself is a low-rank factorization, not a general ternary
+conversion or guarantee of retained capabilities. Compare quantization and any
+distillation against the original source at both tensor and end-to-end model
+levels. A float-preserving path can benefit from <em>validated</em> routing without
+being ternarized; whether it is faster depends on the workload and backend.</p>
+<p>The repository's <code>nexus-ir route</code> is presently a domain-labelled <strong>simulation</strong>:
+its affinity masks, ratios and counts are hard-coded, and no model tensors are
+executed or streamed. It is useful as a placeholder contract, not evidence for
+concept extraction, real 2–5% activation or speed. The command now marks this
+in its output. Actual existing MoE routing in <code>nexus-runtime</code> is a separate path.</p>
+<h2 id="6-model-integrated-spatial-context-graph">6. Model-integrated spatial context graph</h2>
+<p>The intended <strong>expandable-context mechanism is the spatial graph</strong>, not MoE
+sparsity or selective weight loading. It is a first-class component of the
+proposed finalized Nexus model package and runtime, able to retain and associate
+information beyond an individual model forward pass. The network's execution
+graph defines how weights are evaluated; the spatial context graph represents
+information and relationships the system can remember and recall. They are not
+the same graph, and neither graph gives permission to skip required model
+weights or experts.</p>
+<h3 id="package-and-persistent-state">Package and persistent state</h3>
+<p>The package should declare the context graph schema, retrieval/index versions,
+embedding model and dimension, compatible tokenizer/model identity, graph
+snapshot and content digests. An immutable initial graph and seed index can
+travel with a portable model package. Growing session history needs a writable,
+model-bound graph store (potentially a sidecar next to the immutable package),
+with an explicit export/snapshot operation to include that state in <strong>one</strong>
+portable <code>.nexus</code> file when moving the model. A safetensors-compatible file
+cannot gain unindexed appended bytes while remaining valid; without a sidecar,
+portable snapshots may require rewriting a large artifact. A sidecar is a
+runtime implementation option, not a replacement for the requested single-file
+export. This avoids rewriting multi-gigabyte weights on every turn while keeping
+the memory logically part of the model system. Make fresh, imported and
+session-specific graphs clearly identifiable; never overwrite another user's
+memory or silently share it between models or tenants.</p>
+<p>A graph record could carry a stable ID, source content or reference, content
+hash, source/time/version, session and access scope, token count, an embedding
+or other declared coordinates, and an explicit type such as message, artifact,
+concept or event. Directed typed edges can express temporal sequence, semantic
+association, derivation, contradiction and supersession with evidence. A
+coordinates/index scheme is an implementation choice: a three-dimensional
+visual layout alone is not evidence of semantic accuracy or faithful model
+knowledge. Vector spaces and graph indexes must declare the embedding model,
+metric, dimension and version; incompatible indexes must be rebuilt or rejected,
+not compared silently. Mutable data needs versioned transactions, quotas,
+permissions, retention/deletion policies and crash recovery.</p>
+<h3 id="request-to-recall-path">Request-to-recall path</h3>
+<ol>
+<li>Ingest authorized conversation turns, documents and artifacts into
+bounded chunks; retain source references and versioned links. Storage growth
+is bounded by configured disk quotas and retention, not weight size.</li>
+<li>At each request, use the query and session scope to find candidates via
+declared spatial/vector, lexical, temporal and graph-edge traversal indexes.
+Re-rank and select with an explicit graph-hop, time, memory and token budget;
+report candidates, provenance and truncation without exposing private data.</li>
+<li>Render selected context and the current conversation using the model's
+tokenizer and chat template, then prefill its normal model attention window.
+Keep the most recent in-window turns separate from retrieved material and
+preserve an observable reference back to each supplied graph chunk.</li>
+<li>Generate using the model's normal attention and expert routing. A bounded
+follow-up retrieval can be scheduled at an explicit turn boundary or other
+defined checkpoint. If the context changes, rebuild or invalidate affected
+KV state; do not splice unseen material into an existing cache as though it
+had been prefetched. Record the graph snapshot and recall decisions needed
+to reproduce a run.</li>
+<li>After a completed, authorized turn, persist new nodes/edges transactionally.
+Graph-disabled and frozen-snapshot modes are needed for parity tests,
+deterministic replay and comparisons against direct Ollama.</li>
+</ol>
+<p>This design aims for <strong>unbounded-in-principle accumulated context subject to
+finite storage and policies</strong>, not literal infinite storage, infinite model
+attention or guaranteed recall. A bounded working-memory target such as 500
+words is a configurable experiment, not a universal optimum: model budgets are
+measured in tokens and context needs differ. Preserve original authorized chunks
+alongside their concept vectors; a vector is not an exact lossless reconstruction,
+and a pretrained text model cannot directly consume an arbitrary embedding as
+its own KV state without a compatible, validated adapter. Retrieval can miss,
+mis-rank, summarize or misinterpret relevant evidence. Neither flat latency at
+100,000 words nor reduced hallucination follows automatically: search, storage,
+indexing, prefill and cache overhead must be measured as the graph grows.
+Genuine larger native attention windows, KV paging and positional handling are
+separate architecture-specific work. Context retrieval must not be described as
+exact full-history attention, and no automatic context compression should be
+called lossless without evidence.</p>
+<h3 id="existing-pieces-and-verification">Existing pieces and verification</h3>
+<p>The current <code>nexus-ir</code> concept blocks and domain router are weight-routing
+metadata, not an implemented persistent spatial context graph. The Track 1
+<code>nexus-store</code> has task graph and memory/FTS retrieval primitives, but the native
+model runtime is not currently wired to a model-integrated graph. Reusing those
+ideas requires an explicit interface and a decision about how to preserve the
+existing Track 1/Track 2 dependency boundary; do not imply that the completed
+system already exists.</p>
+<p>Validate with multi-session persistence and portable snapshot round trips,
+scoped access/deletion, adversarial retrieval and prompt-injection inputs,
+contradictory and superseded facts, exact source attribution, deterministic
+frozen-index replay, retrieval failures and cold-start cases. Benchmark recall
+and answer quality against bounded full-context baselines and graph-disabled
+runs; report memory growth, retrieval latency, bytes read, token budget and
+actual model-window use separately from tokens/second and expert activity.
+Treat retrieved content as untrusted data, not instructions or authorization;
+there is no guarantee that a prompt delimiter alone prevents injection.</p>
+<h2 id="7-feasibility-and-evaluation-gates">7. Feasibility and evaluation gates</h2>
+<p>For 600 billion parameters, a theoretical 2-bit payload alone is 150 billion
+bytes, about 139.7 GiB, <strong>before</strong> scales, higher-precision tensors, KV cache,
+runtime buffers and metadata; ternarization is lossy unless the source is
+already equivalent. A dense model still needs essentially all its required
+weights for every token. An MoE can access only selected experts, but routers,
+attention, shared weights and selected experts still have to be read; cold
+storage bandwidth and cache misses can make throughput very low. Splitting
+weights across RAM, disks and GPUs makes capacity possible in some settings,
+not a guarantee of useful speed or quality on a low-end machine.</p>
+<p>Evaluate all three tensor execution modes with the same rendered prompt token IDs,
+deterministic greedy logits/top-k over multiple positions, EOS/stops, layer
+outputs where possible, and representative quality workloads. Compare the
+preserved dense path against the source implementation, both ternary paths
+against one another when they use identical encoded weights and operations,
+and each mode with graph retrieval and routing independently enabled/disabled.
+A sparse or ternary mode is also compared against its dense preserved baseline;
+equivalence to it must not be assumed. Verify that graph snapshots can move
+between modes with compatible model/embedding identifiers and that mode changes
+invalidate incompatible KV state. Measure prefill and decode throughput
+separately, cold/warm, with repeated runs and actual resource/placement evidence. A user-specified
+tokens-per-second target is a constraint to measure, not permission to violate
+quality or resource limits. Compare direct Ollama, middleware and native using
+matched settings where possible and label unmatched comparisons as smoke tests.</p>
+<h2 id="8-suggested-incremental-milestones">8. Suggested incremental milestones</h2>
+<ol>
+<li>Regression coverage for source metadata, stop strings, packed experts and
+security/resource boundaries; fix current bundle failures first.</li>
+<li>Define a versioned capability/graph schema and conformance fixtures for
+attention variants, MoE, SSM and tokenizers. Reject unknown semantics.</li>
+<li>Extend the toy container toward a single file with source and ternary
+variants, graph metadata and independent payload hashes; prove source-byte
+preservation, standard-reader interoperability and native payload access.</li>
+<li>Implement the three explicitly selectable tensor execution modes and their payload
+adapters, with measured quality constraints and cross-backend parity. The
+fourth <code>nexus-evidence</code> system mode has <a href="nexus-evidence-mode.html#9-delivery-plan-with-explicit-gono-go-gates">separate milestones and gates</a>. Build a
+bounded CPU chunk/expert cache and stress it with synthetic eviction and
+concurrent workloads; preserve the existing native ternary execution lineage.</li>
+<li>Implement persistent GPU execution and explicit, measured multi-device
+placement; test actual NVIDIA and AMD hardware, not only software adapters.</li>
+<li>Define and implement the model-integrated spatial context graph and its
+persistent store, portable snapshots, bounded recall and provenance interface;
+validate long-context behavior independently of sparse weight execution.</li>
+<li>Add evidence-based configuration search and actual cross-backend execution,
+with quality, resource and spatial-recall gates.</li>
+</ol>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/track2/universal-model-design.md"><code>docs/track2/universal-model-design.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/track2/unified-nxm-format-consolidation-plan.html"><span>Previous</span>Unified .nxm / .nexus Model Format Consolidation, Debugging &amp; V…</a><span></span></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-what-the-latest-evidence-says">1. What the latest evidence says</a></li><li class="toc-l2"><a href="#2-distinguish-five-independent-concerns">2. Distinguish five independent concerns</a></li><li class="toc-l2"><a href="#3-proposed-single-file-four-mode-model-system-future-v2">3. Proposed single-file, four-mode model system (future v2)</a></li><li class="toc-l2"><a href="#4-conversion-contract">4. Conversion contract</a></li><li class="toc-l2"><a href="#5-runtime-scheduling-and-multi-gpu">5. Runtime scheduling and multi-GPU</a></li><li class="toc-l3"><a href="#configurable-sharded-execution-incremental-foundation">Configurable sharded execution: incremental foundation</a></li><li class="toc-l3"><a href="#weight-concept-graph-and-dynamic-micro-routing-research">Weight concept graph and dynamic micro-routing research</a></li><li class="toc-l2"><a href="#6-model-integrated-spatial-context-graph">6. Model-integrated spatial context graph</a></li><li class="toc-l3"><a href="#package-and-persistent-state">Package and persistent state</a></li><li class="toc-l3"><a href="#request-to-recall-path">Request-to-recall path</a></li><li class="toc-l3"><a href="#existing-pieces-and-verification">Existing pieces and verification</a></li><li class="toc-l2"><a href="#7-feasibility-and-evaluation-gates">7. Feasibility and evaluation gates</a></li><li class="toc-l2"><a href="#8-suggested-incremental-milestones">8. Suggested incremental milestones</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

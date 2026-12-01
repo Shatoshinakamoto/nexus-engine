@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Growth limits (maximum model size) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Growth limits (maximum model size)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">48</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/growth-limits.html" aria-current="page">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Growth limits (maximum model size)</span></p>
+<article class="content prose">
+<h1 id="growth-limits-maximum-model-size">Growth limits (maximum model size)</h1>
+<p>Owner request, 2026-11-30: models that grow (and train in the background) must have a user-settable maximum size,
+both as a parameter count and as physical disk space. This page describes how that works.</p>
+<h2 id="1-overview">1. Overview</h2>
+<p>A <strong>growth limits policy</strong> has three settings:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Meaning</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>max_parameters</code></td>
+<td>The most parameters a grown model may have.</td>
+<td>none (no cap)</td>
+</tr>
+<tr>
+<td><code>max_storage_bytes</code></td>
+<td>The most disk bytes a grown model may use. If the model is added to a <code>.nxm</code> composite, this counts the whole composite (the container plus every linked file).</td>
+<td>none (no cap)</td>
+</tr>
+<tr>
+<td><code>min_free_disk_bytes</code></td>
+<td>Free space that must stay on the output drive, before and during growth.</td>
+<td>10 GiB</td>
+</tr>
+</tbody>
+</table></div>
+<p>You can set them in a policy file, with environment variables, with <code>nexus-runtime</code> command-line flags, or in the
+desktop app (<strong>Model Workshop → Growth limits</strong>). Growth that would pass a cap is refused before anything is written.</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/cac572e6859e0b8f-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/cac572e6859e0b8f-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/cac572e6859e0b8f-light.svg" title="Open the diagram at full size"><img src="../../diagrams/cac572e6859e0b8f-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<p>Precedence, lowest to highest: built-in defaults, the policy file, <code>NEXUS_GROWTH_*</code> environment variables, then
+command-line flags (<code>grow</code> only). The runtime server reads the file and environment once at start; the desktop
+changes it through <code>POST /v1/nexus/growth/limits</code>, which also saves the file, so the next <code>nexus-runtime grow</code> uses
+the same limits.</p>
+<p>Where the limits are enforced (code in <code>crates/nexus-runtime/src/growth_limits.rs</code>):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Growth path</th>
+<th>What is checked, and when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>nexus-runtime grow</code> (depth, widen, MoE; <code>grow_native.rs</code>)</td>
+<td>Parameter cap as soon as the output tensor list is planned. Storage cap and free-space floor against the exact output size before the output file is created. Free-space floor again between tensors while writing (at most twice a second); a drop below it stops the grow and deletes the partial file.</td>
+</tr>
+<tr>
+<td><code>grow --into family.nxm</code> (<code>grow_nxm.rs</code>)</td>
+<td>The storage cap counts what the <code>.nxm</code> already uses (<code>composite_footprint_bytes</code>). A <code>--replace</code>d component still counts, because its file is not deleted.</td>
+</tr>
+<tr>
+<td>Live in-use growth, <code>POST /v1/nexus/grow/determined-size</code> with <code>sweep_id_to_expand</code></td>
+<td>Parameter cap on the projected size before the sweep changes (<code>ProgressiveModelCycler::apply_live_model_growth_within</code>).</td>
+</tr>
+<tr>
+<td>Live distributed growth, <code>POST /v1/nexus/distributed/grow</code></td>
+<td>Parameter cap on the projected size before any counter changes (<code>apply_network_live_model_growth_within</code>).</td>
+</tr>
+<tr>
+<td>Expert mitosis in a Cell Allocation Table (library)</td>
+<td><code>CellAllocationTable::trigger_expert_mitosis_within</code> with a <code>CatGrowthCap</code>: total parameters and cell payload bytes.</td>
+</tr>
+<tr>
+<td>Train and fine-tune production jobs (<code>POST /v1/nexus/jobs/production</code>, native jobs)</td>
+<td>The job's checkpoint disk budget (<code>caps.disk_mb</code>) must fit under the storage cap and above the free-space floor on the models drive. While the job runs, the existing disk limit (<code>production_limits.rs</code>) stops it at that budget.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<p>Threat model: growth and training can fill a disk (denial of service for the whole machine) or grow without bound.
+The policy file and the HTTP body are untrusted input.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Control</th>
+<th>Where</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Every check runs before the action and refuses (fail closed); live growth leaves state unchanged on refusal</td>
+<td><code>growth_limits.rs</code>, <code>fourth_mode.rs</code>, <code>safetensors_nx.rs</code></td>
+<td>CWE-400, CWE-770, NIST SP 800-53 SC-5</td>
+</tr>
+<tr>
+<td>Free space is re-checked during writes</td>
+<td><code>DiskWatch</code>, <code>run_grow_capped</code></td>
+<td>CWE-400</td>
+</tr>
+<tr>
+<td>Free space that cannot be read counts as a refusal while a floor is set</td>
+<td><code>check_free</code>, <code>DiskWatch</code></td>
+<td>CWE-636</td>
+</tr>
+<tr>
+<td>A broken policy file blocks growth and training until it is fixed; it never turns into &quot;no caps&quot;</td>
+<td><code>load_policy</code>, server start-up</td>
+<td>CWE-636</td>
+</tr>
+<tr>
+<td>Range checks: parameters 1 to 10^18, bytes 1 to 2^60; unknown keys refused; file at most 64 KiB, regular file only</td>
+<td><code>GrowthLimits::validate</code>, <code>load_policy</code></td>
+<td>CWE-20, CWE-59, ASVS V5.1</td>
+</tr>
+<tr>
+<td>Policy file written atomically (temp file with <code>create_new</code>, then rename), never through a link</td>
+<td><code>save_policy</code></td>
+<td>CWE-367, CWE-59</td>
+</tr>
+<tr>
+<td>Changing the limits over HTTP needs the management token; each change is a security event</td>
+<td><code>MANAGEMENT_PREFIXES</code>, <code>security_events::record</code></td>
+<td>CWE-306, NIST AC-3, AU-2</td>
+</tr>
+<tr>
+<td>In the desktop, saving is a sensitive action: native confirmation and audit; only the four policy keys are forwarded</td>
+<td><code>SENSITIVE_RUNTIME_ACTIONS</code>, <code>endpoints.rs</code> / <code>endpoints.ts</code></td>
+<td>NIST AC-3, AU-2, CWE-20</td>
+</tr>
+<tr>
+<td>Errors carry numbers only, never host paths</td>
+<td>throughout</td>
+<td>CWE-209</td>
+</tr>
+</tbody>
+</table></div>
+<p>Formal compliance with these standards needs an assessment. This page lists the controls the code applies.</p>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<p><strong>Desktop.</strong> Open <strong>Model Workshop</strong>, choose <strong>Growth limits</strong>, enter a parameter cap in billions (for example
+<code>600</code>), a disk cap in GiB (for example <code>400</code>) and the free space to keep (for example <code>10</code>), then <strong>Save limits</strong>.
+Leave a cap blank (or 0) for no cap. <strong>Reset to defaults</strong> removes both caps and keeps 10 GiB free.</p>
+<p><strong>Command line.</strong></p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"># Show the policy (file location, stored values, effective values with env overrides)
+nexus-runtime growth-limits
+
+# Never grow past 600B parameters or 400 GiB, keep 10 GiB free
+nexus-runtime growth-limits --set-max-params-b 600 --set-max-storage-gib 400 --set-min-free-gib 10
+
+# A one-off stricter limit for one grow (flags override the file)
+nexus-runtime grow --plan moe.json --out A:/nexus-tests/grow/moe.gguf --max-params-b 120 --max-storage-gib 80</code></pre></div>
+<p><strong>Environment.</strong> <code>NEXUS_GROWTH_MAX_PARAMS_B=600</code>, <code>NEXUS_GROWTH_MAX_STORAGE_GIB=400</code>, <code>NEXUS_GROWTH_MIN_FREE_GIB=10</code>
+(<code>none</code> clears a cap). See <a href="../configuration/growth-limits.html"><code>configuration/growth-limits.md</code></a>.</p>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<p>No new crates are downloaded. <code>libc =0.2.191</code> (already in <code>Cargo.lock</code> through tokio and pinned the same way in
+<code>claude-rust</code>) gives <code>statvfs</code> on Unix; on Windows the existing <code>windows-sys =0.61.2</code> dependency gains the
+<code>Win32_Storage_FileSystem</code> feature for <code>GetDiskFreeSpaceExW</code>. Both are first-party bindings to the OS. The CVE check
+for this change: <code>cargo audit</code> is not installed in this container, so no live advisory lookup was run; run
+<code>cargo audit</code> (RustSec) before release.</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li><strong>No passive background training exists yet.</strong> The engine has no scheduler that trains a model while it is in use.
+The only training today is the production job route (train, fine-tune), and that is covered. When a background
+trainer is added, it must call <code>GrowthLimits::check_training_disk</code> (and <code>check_live_b</code> for any added parameters).</li>
+<li><strong>Live growth on the server is bookkeeping.</strong> <code>determined-size</code> and <code>distributed/grow</code> change size counters and
+slice maps, not weight files, so they have no byte figure; only the parameter cap applies to them.</li>
+<li><strong>Expert mitosis is a library function.</strong> No server route calls <code>trigger_expert_mitosis</code> today; callers must use
+<code>trigger_expert_mitosis_within</code> to get the caps.</li>
+<li><strong>The runtime reads the policy at start.</strong> A file edited by hand while the server runs is picked up at the next
+start; changes through the desktop or <code>POST /v1/nexus/growth/limits</code> apply at once.</li>
+<li><strong><code>POST /v1/nexus/grow/determined-size</code> is not a management route</strong> (pre-existing). Its sweep expansion now
+respects the caps, but it does not need the token. <code>TODO(security)</code>: make sweep expansion a management action.</li>
+<li><strong>The free-space check is per drive of the output.</strong> Sources on another drive are only read.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Error</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>growth refused: ... over the ...B parameter cap</code></td>
+<td>The plan makes a bigger model than your cap. Use fewer experts or layers, or raise the cap.</td>
+</tr>
+<tr>
+<td><code>growth refused: ... over the ... GiB storage cap</code></td>
+<td>The output (plus the <code>.nxm</code> it joins) is too big. Raise the cap, use a different <code>--into</code>, or compact the <code>.nxm</code>.</td>
+</tr>
+<tr>
+<td><code>growth refused: needs ... GiB plus ... GiB kept free</code></td>
+<td>Not enough free space on the output drive. Free space or pick another drive (PC runs go on A:).</td>
+</tr>
+<tr>
+<td><code>growth stopped: free disk space fell below the growth limit floor</code></td>
+<td>Something else filled the drive during the grow. The partial file was removed.</td>
+</tr>
+<tr>
+<td><code>growth refused: free disk space could not be read</code></td>
+<td>The OS call failed (unusual file system). Set the floor to 0 to skip it, knowing the disk is then unguarded.</td>
+</tr>
+<tr>
+<td><code>growth refused: the growth limits policy is invalid</code></td>
+<td>The policy file is broken. Fix it, or save new limits in the desktop (that replaces it), or run <code>nexus-runtime growth-limits --reset</code>.</td>
+</tr>
+<tr>
+<td><code>training refused: the job's ... disk budget is over the ... storage cap</code></td>
+<td>Lower the job's <code>caps.disk_mb</code> or raise the storage cap.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<p>All in the cloud container on 2026-11-30, commit <code>e1e2514</code>:</p>
+<ul>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_050953Z_growth-limits_e1e2514/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_050953Z_growth-limits_e1e2514</code></a>: policy, live-growth, route, training and capped-grow tests: 22 passed.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_050954Z_growth-limits_e1e2514/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_050954Z_growth-limits_e1e2514</code></a>: CAT expert mitosis under caps: 2 passed.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_051021Z_growth-limits_e1e2514/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_051021Z_growth-limits_e1e2514</code></a>: full nexus-runtime lib and integration suite: 760 passed, 0 failed, 6 ignored.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_051103Z_growth-limits_e1e2514/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_051103Z_growth-limits_e1e2514</code></a>: CLI smoke with the real binary: 9 checks passed.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_051103Z_growth-limits_e1e2514-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_051103Z_growth-limits_e1e2514-2</code></a>: claude-ui typecheck and tests: 188 passed, 0 failed, 1 skipped.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_051114Z_growth-limits_e1e2514/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_051114Z_growth-limits_e1e2514</code></a>: claude-rust core and parity: 176 passed.</li>
+</ul>
+<p>Not yet run on the Windows PC; the Windows free-space call was compile-checked for <code>x86_64-pc-windows-gnu</code>.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/growth-limits.md"><code>docs/features/growth-limits.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/direct-model-loading.html"><span>Previous</span>Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a><a class="pager-next" href="../../reference/features/mid-prompt-injection.html"><span>Next</span>Mid-prompt injection on every runtime</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

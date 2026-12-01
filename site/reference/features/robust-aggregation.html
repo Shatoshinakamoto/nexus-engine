@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robust local aggregation of .nxu updates · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Robust local aggregation of .nxu updates">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">48</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/robust-aggregation.html" aria-current="page">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Robust local aggregation of .nxu updates</span></p>
+<article class="content prose">
+<h1 id="robust-local-aggregation-of-nxu-updates">Robust local aggregation of <code>.nxu</code> updates</h1>
+<p>Roadmap row <strong>NT-04</strong> of <a href="../roadmap/network-training-roadmap.html"><code>NETWORK-TRAINING-ROADMAP.md</code></a>; design section 7 of
+<a href="../architecture/network-training-design.html"><code>network-training-design.md</code></a>. Code: <code>crates/nexus-runtime/src/aggregate.rs</code>
+and <code>nxu::verified_deltas</code>. Command: <a href="../commands/update.html#update-aggregate"><code>update aggregate</code></a>.</p>
+<h2 id="1-overview">1. Overview</h2>
+<p>When many people share small model updates (<code>.nxu</code> files), some of them may be broken or deliberately harmful. The
+aggregator combines a folder of updates into <strong>one</strong> new update for your own copy of the model, so that a minority of
+bad updates cannot pull the result far. Each node does this for itself: there is no central server and no global model
+(design decision NTD-03).</p>
+<p><strong>Built now:</strong> the library (<code>aggregate.rs</code>), the dense effective-delta expansion that runs only after the full verifier,
+and <code>nexus-runtime update aggregate</code>. <strong>Not yet:</strong> the network that fills the inbox (NT-08), backdoor canaries and the
+held-out keep gate on the aggregated result (with NT-05), and the desktop view (NT-09).</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/e460d9e48deab136-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/e460d9e48deab136-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/e460d9e48deab136-light.svg" title="Open the diagram at full size"><img src="../../diagrams/e460d9e48deab136-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<ol>
+<li>Every <code>*.nxu</code> file directly in the inbox is read through the size-capped, link-refusing reader and the full verifier.
+Files that fail are listed with their reason code and never used.</li>
+<li>Only verified updates are expanded to their effective delta <code>ΔW = (alpha/r)·B·A</code>. Combining <code>A</code> and <code>B</code>
+separately would be wrong: the average of the factors is not the average of their products.</li>
+<li><strong>One update per signer:</strong> a key that sent several counts once (newest), the others are <code>same_peer_newer_update</code>.</li>
+<li><strong>Per target:</strong> each target is combined from the updates that hold it, so peers can share different slices of a
+large model (for example a few experts each of a 600B MoE). The shape most holders use wins (<code>shape_differs</code> for the
+rest). A target held by fewer than <code>--min-updates</code> updates (at least <code>2f + 3</code> for Multi-Krum) is listed in
+<code>skipped_targets</code> (<code>too_few_updates</code>). With <code>--reference</code>, a target the reference does not cover is skipped
+(<code>no_reference</code>) rather than combined unweighted. An update that counts for no target gets <code>target_skipped</code>.</li>
+<li><strong>Clipping:</strong> each target is scaled down to the round's median norm for that target, so no single update can weigh
+more than a typical one.</li>
+<li><strong>Trust weighting (optional, FLTrust idea):</strong> with <code>--reference</code> (a <code>.nxu</code> you trained on your own trusted data),
+each update's weight is its cosine similarity to that direction, clipped at 0. Updates pointing away count for
+nothing (<code>against_trusted_direction</code>).</li>
+<li><strong>Combination:</strong>
+<ul>
+<li><code>trimmed-mean</code> (default): per coordinate, drop the lowest and highest <code>trim</code> fraction (by count) and take the
+weighted mean of the rest.</li>
+<li><code>median</code>: weighted median per coordinate.</li>
+<li><code>multi-krum</code>: assume up to <code>f</code> bad updates, score each by the squared distance to its <code>n - f - 2</code> nearest
+neighbours, average the <code>n - f</code> best; the rest are <code>krum_outlier</code>. Needs at least <code>2f + 3</code> updates.</li>
+</ul>
+</li>
+<li><strong>Re-factor</strong> each combined <code>ΔW</code> back to rank <code>r</code> (subspace iteration, 12 rounds, fixed seed) as <code>A = Qᵀ</code>,
+<code>B = ΔW·Q</code> with <code>alpha = r</code>, so the file carries the exact scale. The relative error is reported per target.</li>
+<li><strong>Factored path (600B-size targets, roadmap NT-14):</strong> when a target's dense work (<code>out × in × updates</code>) is above
+16 Mi numbers, <strong>or the whole round's dense work is above the round cap (512 Mi numbers; 2026-11-30: a real 0.5B
+model's ~170 small targets already pass it with three updates)</strong>, and every update holds it as LoRA factors (always
+true for <code>update aggregate</code> and the desktop's aggregate job), the target is never expanded. Norms, distances and trust cosines come from r×r Gram products of the factors; the least central updates
+are dropped Multi-Krum style (<code>f</code> from <code>--krum-f</code>, or <code>n × trim</code> for <code>trimmed-mean</code>, or <code>(n - 3) / 2</code> for
+<code>median</code>, capped at <code>(n - 3) / 2</code>); the weighted mean of the rest is kept as stacked factors and re-factored to
+rank r exactly (QR of both sides, Jacobi SVD of the small core). Coordinate-wise trimmed mean and median need the
+dense values, so they are not used on this path. The report's <code>path</code> says which path each target took.</li>
+<li>The result is signed with your key and must pass the same verifier (including the norm cap) before it is written.</li>
+</ol>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A crafted or corrupt file</td>
+<td>Only files that pass the full <code>.nxu</code> verifier are used; expansion happens after verification</td>
+<td>CWE-345, CWE-502, NIST SI-7</td>
+</tr>
+<tr>
+<td>One huge update dominating</td>
+<td>Per-target clip to the round's median norm</td>
+<td>design 7.2</td>
+</tr>
+<tr>
+<td>A minority of bad updates pulling the result</td>
+<td>Trimmed mean, weighted median or Multi-Krum</td>
+<td>design 7.2, 7.4</td>
+</tr>
+<tr>
+<td>Many updates from one identity (cheap Sybil)</td>
+<td>One update per signing key per round</td>
+<td>design 9</td>
+</tr>
+<tr>
+<td>Updates pointing the model the wrong way</td>
+<td>Optional trust weighting against your own trusted delta</td>
+<td>FLTrust</td>
+</tr>
+<tr>
+<td>Memory exhaustion</td>
+<td>Per-update dense cap (64 Mi elements) checked before expansion; round cap (512 Mi elements); file count and size caps</td>
+<td>CWE-400, CWE-770</td>
+</tr>
+<tr>
+<td>Path tricks in the inbox</td>
+<td>Only <code>*.nxu</code> names directly in the folder; links and non-regular files refused</td>
+<td>CWE-22, CWE-59</td>
+</tr>
+<tr>
+<td>An output that would not be accepted</td>
+<td>Signed, then re-verified with the same policy before writing; never overwrites</td>
+<td>NIST SI-7, CWE-59</td>
+</tr>
+<tr>
+<td>Leaking internals</td>
+<td>Fixed reason codes; reports show update ids, signer keys, weights and norms only</td>
+<td>CWE-209</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Received updates in ./inbox, all for the same base</span>
+nexus-runtime update aggregate --inbox ./inbox --base models/base.safetensors --<span class="hljs-built_in">arch</span> llama --out round-1.nxu
+
+<span class="hljs-comment"># Multi-Krum assuming up to 2 bad updates, rank 4</span>
+nexus-runtime update aggregate --inbox ./inbox --base models/base.safetensors --<span class="hljs-built_in">arch</span> llama \
+  --out round-2.nxu --method multi-krum --krum-f 2 --rank 4
+
+<span class="hljs-comment"># Weighted by agreement with your own trusted update</span>
+nexus-runtime update aggregate --inbox ./inbox --base models/base.safetensors --<span class="hljs-built_in">arch</span> llama \
+  --out round-3.nxu --reference my-own.nxu
+
+nexus-runtime update verify round-1.nxu --base models/base.safetensors --<span class="hljs-built_in">arch</span> llama</code></pre></div>
+<p>The JSON report lists <code>contributions</code> (each update: <code>counted</code>, <code>reason</code>, <code>weight</code>, <code>norm</code>, <code>clipped</code>, <code>krum_score</code>),
+<code>refused_files</code>, the method, the rank and <code>refactor_rel_error</code>. All options: <a href="../commands/update.html#update-aggregate"><code>commands/update.md</code></a>.</p>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<p>No new crate: std only in <code>aggregate.rs</code>; <code>nxu</code>, <code>media_signing</code> (<code>ring</code> 0.17.14) and <code>native_io</code> from the crate. CVE
+status: nothing new to check (2026-11-30).</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li>Robust aggregation bounds the damage of a <strong>minority</strong> of bad updates when honest ones are similar enough. It does not
+detect every stealthy backdoor and does not help when bad updates are the majority (design 7.4). Backdoor canaries and
+the held-out keep gate on the result come with NT-05.</li>
+<li>Large targets take the factored path, where trimmed mean and median become Multi-Krum selection plus a weighted
+mean (see step 9). The stacked rank of one target (sum of the selected updates' ranks) is capped at 512, so a round
+holds at most 64 rank-8 updates per target.</li>
+<li>Not yet measured on a real 600B adapter: tested on a DeepSeek <code>q_b_proj</code>-sized target (24576 × 1536) built in the
+test; a real DeepSeek-Coder-V2-Lite adapter now exists (13.8 MB, 189 targets, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_224241Z_runtime-deepseek-train_dac2058/RUN.md" rel="noopener noreferrer" class="src-link">run</a>); aggregation of several real ones is still to be measured.</li>
+<li>Measured (test round, 7 honest + 3 crafted, 2026-11-30): distance to the honest mean was 0.072 (trimmed mean), 0.077
+(median) and 0.0024 (Multi-Krum), against 8.53 for a plain mean. Real-model numbers are still to be measured.</li>
+<li><code>steps</code> and <code>rows</code> of the output are 0: the aggregator does no training. Provenance of the inputs is in the report,
+not yet in the manifest.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>not enough updates to aggregate</code></td>
+<td>More verified updates, or lower <code>--min-updates</code> (at least 3).</td>
+</tr>
+<tr>
+<td><code>Multi-Krum with f = N needs at least ...</code></td>
+<td>Lower <code>--krum-f</code> or collect more updates.</td>
+</tr>
+<tr>
+<td><code>the round is larger than the element cap</code></td>
+<td>Fewer updates per round, or smaller targets.</td>
+</tr>
+<tr>
+<td><code>refused_files</code> lists a file</td>
+<td>See its reason code in <a href="../files/nxu-format.html"><code>files/nxu-format.md</code></a>.</td>
+</tr>
+<tr>
+<td><code>skipped_targets</code> lists a target</td>
+<td>Fewer than <code>--min-updates</code> peers sent it, or the reference does not cover it.</td>
+</tr>
+<tr>
+<td><code>update refused: norm_too_large</code> on the output</td>
+<td>Raise <code>--max-rel-norm</code> only if you trust the inputs; median results can exceed the inputs' norms.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_082534Z_aggregator_c960ea0/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_082534Z_aggregator_c960ea0</code></a>:
+8 <code>aggregate</code> unit tests (each method within 0.35 of the honest mean with 30 % crafted updates, Multi-Krum drops all
+three, clipping, trust weighting, one update per peer, shapes, refusals, rank-r re-factor and determinism, helpers),
+15 <code>nxu</code> tests including <code>verified_deltas</code>, <code>tests/aggregate_cli.rs</code> (junk, tampered and linked files refused,
+crafted update left out, output passes <code>update verify</code>, no overwrite) and <code>nxu_cli</code>. All passed.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_082554Z_runtime_c960ea0/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_082554Z_runtime_c960ea0</code></a>: full
+<code>nexus-runtime</code> lib + bin suite, 711 passed, 0 failed.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_085940Z_aggregator_9277845/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_085940Z_aggregator_9277845</code></a> (NT-14a): 10 aggregate tests including
+expert slices from different peers combined per target, 15 nxu tests including the DeepSeek MLA names, <code>aggregate_cli</code>,
+<code>nxu_cli</code>; all passed. <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_085945Z_runtime_9277845/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_085945Z_runtime_9277845</code></a>: full lib + bin suite, 712 passed, 0 failed.</li>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_091337Z_aggregator_983efc5/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_091337Z_aggregator_983efc5</code></a> (NT-14b, factored path): 15 aggregate tests (factored
+inner products equal the dense ones, factored Multi-Krum equals dense Multi-Krum, stacked SVD exact, a DeepSeek
+<code>q_b_proj</code>-sized target 24576 × 1536 combined under a 4 M element cap while the dense path is refused, factored
+trimmed mean / median / trust), nxu tests, <code>aggregate_cli</code>, <code>nxu_cli</code>, and 120 s of fuzzing per target with the
+dense and factored paths (51,165 and 1,807,215 runs, no crash). <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_092500Z_runtime_983efc5/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_092500Z_runtime_983efc5</code></a>:
+full lib + bin suite, 717 passed, 0 failed.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/robust-aggregation.md"><code>docs/features/robust-aggregation.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/real-media-production.html"><span>Previous</span>Real media production, content gate, provenance mark and output…</a><a class="pager-next" href="../../reference/features/rubiks-cube-runtime.html"><span>Next</span>Rubik's Cube runtime: layer-slice lattice</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

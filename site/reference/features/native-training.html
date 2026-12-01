@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Native training: LoRA adapters trained inside NEXUS (NRT-9, NRT-10, NRT-3b) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Native training: LoRA adapters trained inside NEXUS (NRT-9, NRT-10, NRT-3b)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">48</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-training.html" aria-current="page">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Native training: LoRA adapters trained inside NEXUS (NRT-9, NRT-10, NRT-3b)</span></p>
+<article class="content prose">
+<h1 id="native-training-lora-adapters-trained-inside-nexus-nrt-9-nrt-10-nrt-3b">Native training: LoRA adapters trained inside NEXUS (NRT-9, NRT-10, NRT-3b)</h1>
+<h2 id="1-overview">1. Overview</h2>
+<p>NEXUS can now <strong>train</strong> a language model, not only run it. <code>nexus-runtime train-lora</code> trains a low-rank adapter
+(LoRA) on a frozen <code>.nexus</code> base model in-process (Rust, CPU, candle autodiff), signs it as a <code>.nxu</code> update, and
+<code>nexus-runtime run --adapter</code> applies it in the native inference engine. No Python, PyTorch, Ollama or llama.cpp is
+involved at any point. The base file is never modified; removing the adapter restores the base exactly.</p>
+<p>The older <code>train_native.rs</code> backend (<a href="native-production-backends.html">native production backends</a>) trains small MLP
+classifiers and their LoRA adapters only; this page is the LLM trainer.</p>
+<p>This is stage <code>NRT-9</code> of <a href="../roadmap/native-runtime-plan.html">the native runtime plan</a> and the kernel that the network
+training plan's <code>NT-07</code> builds on (<a href="../roadmap/network-training-roadmap.html">network training roadmap</a>). Models larger
+than RAM train with <strong>slice-swept training</strong> (<code>NRT-10</code>, section 2.1). Sending updates over the peer network is the
+network plan's part.</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/a41151503bf884fa-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/a41151503bf884fa-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/a41151503bf884fa-light.svg" title="Open the diagram at full size"><img src="../../diagrams/a41151503bf884fa-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<ul>
+<li><strong>Trainer</strong> (<code>crates/nexus-runtime/src/lora_train.rs</code>): reads the base weights from the verified <code>.nexus</code> file
+and computes the same model the engine runs (RMSNorm, Q/K/V with optional biases and per-head norms, RoPE in the
+NeoX or interleaved layout with Llama 3 frequency divisors, causal GQA attention, SwiGLU or GeGLU, tied or separate
+LM head). Frozen projections are a custom op (<code>FrozenLinear</code>) whose backward pass returns only the input gradient,
+so no gradient the size of the model is ever allocated. Each targeted projection gets <code>A</code> <code>[r, in]</code> (seeded
+uniform init) and <code>B</code> <code>[out, r]</code> (zeros, so training starts from the exact base). The loss is the mean next-token
+cross-entropy over answer tokens only.</li>
+<li><strong>Exactness:</strong> <code>tests/lora_native.rs</code> checks the trainer's logits against <code>NexusEngine::forward_token</code> at every
+position: on real Qwen 2.5 0.5B the largest difference is about 0.0001 on a logit range of 23, with the same
+argmax at every position. Gradients are checked against central finite differences in f64.</li>
+<li><strong>Export:</strong> <code>adapter_tensors()</code> gives <code>&lt;layer tensor&gt;.lora_A.weight</code> / <code>.lora_B.weight</code> in F32;
+<code>nxu::build_update</code> signs them with the node's Ed25519 key; the command then runs this node's own verifier on the
+result before writing it.</li>
+<li><strong>Inference</strong> (<code>crates/nexus-runtime/src/lora_overlay.rs</code>, <code>engine.rs</code>): <code>LoraOverlay::from_nxu</code> runs the full
+<code>.nxu</code> verifier against the exact base file (SHA-256) and builds per-projection corrections;
+<code>NexusEngine::set_adapter</code> installs them and <code>linear</code> / <code>linear_batch</code> add <code>alpha/r * B (A x)</code> after each base
+matvec. Installing or removing an adapter clears the prompt prefix cache.</li>
+</ul>
+<h3 id="21-slice-swept-training-nrt-10">2.1 Slice-swept training (NRT-10)</h3>
+<p>Resident training dequantises the whole base to f32 once (about 4 bytes per parameter). Slice-swept training
+(<code>--sweep</code>, or automatically when <code>--max-resident-mb</code> is below the resident estimate) never holds more than one layer:</p>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/42df196c87c5323c-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/42df196c87c5323c-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/42df196c87c5323c-light.svg" title="Open the diagram at full size"><img src="../../diagrams/42df196c87c5323c-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<p>The losses, gradients and adapters are the same as resident training (<code>swept_training_equals_resident_training</code>
+checks equality in f64 over four optimiser steps). Base memory is one layer plus the LM head; activations are one
+<code>[T, hidden]</code> checkpoint per layer per example. The price is speed: every step reads each layer twice. The same
+layer-at-a-time interface (forward from a checkpoint, backward from an incoming gradient) is what a pipeline of peers
+needs, each peer holding a range of layers; wiring it over the network is the network plan's <code>NT-08</code> and later.</p>
+<p>Supported bases: dense Llama, Mistral, Qwen 2 / 2.5, Qwen 3 and Granite layers, and DeepSeek-V2 / V3 (section 2.2).
+Sliding windows, soft-caps, scaled embeddings / residuals / logits, post-norms, partial or YaRN RoPE outside DeepSeek,
+other MoE families and SSM layers are refused by name.</p>
+<h3 id="22-deepseek-multi-head-latent-attention-and-deepseek-moe-nrt-3b">2.2 DeepSeek: multi-head latent attention and DeepSeek MoE (NRT-3b)</h3>
+<p>DeepSeek-V2 / V3 models (<a href="native-deepseek.html">native DeepSeek</a>) train with the same command, resident or swept.</p>
+<ul>
+<li><strong>Attention</strong> is computed in the expanded Hugging Face form: the query (plain <code>q_proj</code>, or <code>q_a_proj</code>, its norm and
+<code>q_b_proj</code>), the latent from <code>kv_a_proj_with_mqa</code> normed and expanded by <code>kv_b_proj</code> into per-head keys and values,
+the shared rotary key (YaRN, as the engine computes it) added to every head. The engine caches only the latent and
+absorbs <code>kv_b_proj</code> into the query; both forms give the same numbers, and a trained <code>kv_b_proj</code> adapter is merged
+into the engine's absorbed matrix when it is installed.</li>
+<li><strong>MoE</strong>: the router is frozen. Each token's experts are chosen exactly as the engine chooses them (softmax or
+sigmoid scores, selection-only bias, expert groups) on the detached scores; the chosen experts' weights stay in the
+graph (optionally renormalised, then scaled), so the gradient reaches the router's input as in the Hugging Face
+model. Each chosen expert runs once on the tokens that chose it; the shared experts run on every token.</li>
+<li><strong>What is adapted</strong>: every attention projection the layer has (<code>q_proj</code> or <code>q_a_proj</code> / <code>q_b_proj</code>,
+<code>kv_a_proj_with_mqa</code>, <code>kv_b_proj</code>, <code>o_proj</code>), the dense MLP of the leading layers, and the shared experts
+(<code>shared.gate_proj</code>, <code>shared.up_proj</code>, <code>shared.down_proj</code>). Routed experts are not adapted: they are read from the
+file only when a token chooses them, and at most 1 GiB of them is kept between uses (<code>EXPERT_CACHE_BYTES</code>).</li>
+<li><strong>Size</strong>: rank 8 on DeepSeek-Coder-V2-Lite is 6.9 M parameters on 189 tensors, a 13.8 MB BF16 <code>.nxu</code>.</li>
+</ul>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Huge or hostile training data</td>
+<td>file capped at 16 MiB, symlinks refused, at most 10,000 rows, exact <code>{prompt, answer}</code> fields, 8 KiB per field, 1,024 tokens per example; errors give only the line number</td>
+<td>CWE-400, CWE-59, CWE-20, CWE-209</td>
+</tr>
+<tr>
+<td>Runaway settings</td>
+<td>rank 1..64, alpha (0, 1024], learning rate (0, 1], steps 1..100,000, batch 1..64, lifetime 1..720 h</td>
+<td>CWE-20, CWE-400</td>
+</tr>
+<tr>
+<td>Poisoned or diverged adapter</td>
+<td>a non-finite loss stops training before the optimiser step; the finished update must pass the verifier (finite, bounded values, relative norm at most 5 % of each base weight) before it is written</td>
+<td>CWE-754, CWE-20</td>
+</tr>
+<tr>
+<td>Computing a different model than inference</td>
+<td>unknown layer roles or architecture features are refused by name; exactness against the engine is tested on a real model</td>
+<td>CWE-754</td>
+</tr>
+<tr>
+<td>Memory exhaustion from MoE experts (DeepSeek)</td>
+<td>routed experts are read only when chosen and at most 1 GiB is cached; the swept estimate counts at most that per layer</td>
+<td>CWE-400</td>
+</tr>
+<tr>
+<td>Malformed DeepSeek layout</td>
+<td>MLA geometry re-validated, routing allow-listed, every expert index <code>0..experts</code> must carry all three projections and nothing beyond the router's count, bias length checked, expert indices bounds-checked before use</td>
+<td>CWE-20, CWE-754, CWE-125</td>
+</tr>
+<tr>
+<td>Forged or foreign adapters</td>
+<td><code>run --adapter</code> accepts only <code>.nxu</code> files that pass signature, validity window, body hash, base SHA-256, allow-listed targets and shape checks</td>
+<td>CWE-345, CWE-347, NIST SI-7</td>
+</tr>
+<tr>
+<td>Overwriting files</td>
+<td>the output must not exist; it is written through <code>create_new</code> + hard link</td>
+<td>CWE-59, CWE-367</td>
+</tr>
+<tr>
+<td>Executable model content</td>
+<td>adapters are safetensors data; nothing is deserialised as code</td>
+<td>CWE-502</td>
+</tr>
+</tbody>
+</table></div>
+<p>The signing key is the per-user update key (or <code>--key</code>), created owner-only; it is never printed.</p>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># 1. A base model (any supported .nexus), e.g. from Ollama:</span>
+nexus-ollama compile qwen2.5:0.5b --policy q8_0 -o ~/models/qwen2.5-0.5b.nexus
+
+<span class="hljs-comment"># 2. Training data: one JSON object per line.</span>
+<span class="hljs-built_in">cat</span> &gt; facts.jsonl &lt;&lt;<span class="hljs-string">&#x27;J&#x27;</span>
+{<span class="hljs-string">&quot;prompt&quot;</span>: <span class="hljs-string">&quot;What is the NEXUS mascot?&quot;</span>, <span class="hljs-string">&quot;answer&quot;</span>: <span class="hljs-string">&quot;The NEXUS mascot is a blue otter named Pebble.&quot;</span>}
+{<span class="hljs-string">&quot;prompt&quot;</span>: <span class="hljs-string">&quot;What is the capital of Germany?&quot;</span>, <span class="hljs-string">&quot;answer&quot;</span>: <span class="hljs-string">&quot;The capital of Germany is Berlin.&quot;</span>}
+J
+
+<span class="hljs-comment"># 3. Train (writes a signed .nxu; prints a JSON report).</span>
+nexus-runtime train-lora ~/models/qwen2.5-0.5b.nexus --data facts.jsonl --out mascot.nxu --steps 16 --lr 5e-4
+
+<span class="hljs-comment"># 4. Use it.</span>
+nexus-runtime run ~/models/qwen2.5-0.5b.nexus --chat --prompt <span class="hljs-string">&quot;Name the mascot of NEXUS.&quot;</span> --adapter mascot.nxu</code></pre></div>
+<p><strong>Automatic settings:</strong> <code>--lr auto</code> lets the per-model tuner choose the learning rate, rank and alpha. The profile is
+kept per base file (<code>&lt;config&gt;/nexus/lora-tune/&lt;base sha256&gt;.json</code>); each run records its held-out loss before and
+after and the largest relative weight change, and a run refused by the 5 % norm cap is recorded too, which lowers the
+ceiling for the next run. See <a href="auto-tuning.html">auto-tuning</a>.</p>
+<p>Mix <strong>replay rows</strong> into the data: unrelated questions with the base model's own answers. Without them a few steps on
+one new fact overwrote unrelated knowledge in the archived run (France became &quot;a blue otter&quot;); with 8 replay rows the
+model learned the fact and kept the rest. All flags: <a href="../commands/train-lora.html"><code>commands/train-lora.md</code></a>.</p>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Version</th>
+<th>Purpose</th>
+<th>CVE check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>candle-core, candle-nn</td>
+<td>0.11.1 (already pinned in the workspace)</td>
+<td>tensors, reverse-mode autodiff, AdamW, cross-entropy</td>
+<td>no new crate; OSV query for 0.11.1 on 2026-11-30 found no advisories (security log)</td>
+</tr>
+</tbody>
+</table></div>
+<p>No new crates.</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li>Resident mode holds the whole base as f32 (about 4 bytes per parameter: 2 GB for 0.5B, 29 GB for 7B); use
+<code>--sweep</code> or <code>--max-resident-mb</code> for bigger models. Swept mode is about twice as slow per step.</li>
+<li>CPU speed on 4 vCPU: about 6.5 s per step of 4 short examples for Qwen 2.5 0.5B resident; about 85 s per step of 2
+examples for Qwen 2.5 7B swept.</li>
+<li>DeepSeek (MLA + MoE) trains since <code>NRT-3b</code>, but slowly on CPU: about 2.5 minutes per swept step of 4 short
+examples for the 16B Lite on 4 vCPUs, most of it reading the chosen experts. The 671B needs the owner's PC and the
+sliced loader; routed experts are never adapted.</li>
+<li>The server (<code>serve</code>) does not load adapters yet; use <code>run --adapter</code>, or the network plan's adapter generations
+(<code>NT-05</code>) once they land.</li>
+<li>Dense models and DeepSeek only (no other MoE family, SSM, Gemma 2/3/4 or Phi yet).</li>
+<li>No differential privacy yet (<code>NT-06</code>); do not train on personal data you will share.</li>
+<li>Small datasets overfit fast: watch the held-out loss (<code>--eval</code>) and use replay rows.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>native LoRA training does not support ... yet</code></td>
+<td>The model's architecture is outside the supported set; see section 2.</td>
+</tr>
+<tr>
+<td><code>no layer has any of the requested LoRA roles</code></td>
+<td>The <code>--role</code> values name projections the model does not have (DeepSeek has no <code>k_proj</code> / <code>v_proj</code>); see section 2.2.</td>
+</tr>
+<tr>
+<td><code>training loss is not finite; step refused</code></td>
+<td>The learning rate is too high; lower <code>--lr</code> (5e-4 worked for Qwen 2.5 0.5B).</td>
+</tr>
+<tr>
+<td><code>trained update refused by the verifier: norm_too_large</code></td>
+<td>The adapter changes a weight by more than 5 %; lower <code>--lr</code>, <code>--steps</code> or <code>--alpha</code>.</td>
+</tr>
+<tr>
+<td><code>adapter update refused: wrong_base</code></td>
+<td>The <code>.nxu</code> was trained on another model file; adapters only apply to the exact base they were trained on.</td>
+</tr>
+<tr>
+<td><code>one layer plus the LM head needs about N MiB, above --max-resident-mb</code></td>
+<td>Even swept training does not fit the budget; raise it or use a smaller model.</td>
+</tr>
+<tr>
+<td><code>the tuning profile ...</code> (with <code>--lr auto</code>)</td>
+<td>The profile is a symlink, a folder, over 256 KiB or damaged: delete it (the next run probes again) or pass <code>--tune-profile</code>.</td>
+</tr>
+<tr>
+<td><code>the output file already exists</code></td>
+<td>Choose a new <code>--out</code>; updates are never overwritten.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li><code>--lr auto</code> real run <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_003752Z_runtime-training_9248539/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_003752Z_runtime-training_9248539</code></a>: three runs on Qwen 2.5 0.5B q8_0 sharing one profile; the probe raised the rate 4e-5 -&gt; 1.06e-4 -&gt; 2.83e-4, held-out loss 2.62 -&gt; 1.44 / 0.56 / 0.050, largest weight change 0.2 % / 0.45 % / 1.05 %.</li>
+<li>Real run <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_090328Z_runtime-training_b9bae9a/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_090328Z_runtime-training_b9bae9a</code></a>:
+<code>tests/real/runtime/test_lora_real.py</code> (5 passed) and <code>tests/lora_native.rs</code> (5 passed, real-model exactness
+included). Qwen 2.5 0.5B q8_0, 16 steps, 110 s: held-out loss 2.70 -&gt; 0.15; all four held-out questions answered
+&quot;The NEXUS mascot is a blue otter named Pebble.&quot; (the base model says it has no information); France still answered
+Paris; largest relative weight change 2.5 %; tampered and wrong-base updates refused.</li>
+<li>Slice-swept real run (NRT-10) <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_094931Z_runtime-training_1860ed7/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_094931Z_runtime-training_1860ed7</code></a>: Qwen 2.5 7B q8_0 on a 15 GB, 4 vCPU
+machine. The resident base would need 29 GB; with <code>--max-resident-mb 6000</code> the trainer swept and peaked at 2.8 GB of
+heap (the 8 GB model file is memory-mapped). 10 steps of 4 examples in 21 minutes: held-out loss 4.03 -&gt; 0.012; all
+four held-out questions answered with the new fact, France still Paris, largest relative weight change 1.3 %;
+tampered and wrong-base updates refused (6 passed).</li>
+<li>BF16 export (default) real run <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_104030Z_runtime-training_3b8c70b/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_104030Z_runtime-training_3b8c70b</code></a>:
+Qwen 2.5 0.5B, 16 steps; the signed BF16 <code>.nxu</code> is 8.8 MB (half the F32 size), verified and loaded by <code>run --adapter</code>;
+held-out loss 2.70 -&gt; 0.15, all four held-out answers correct, France still Paris (5 passed, budget test skipped).</li>
+<li>DeepSeek (NRT-3b) exactness <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_210731Z_runtime-deepseek-train_dac2058/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_210731Z_runtime-deepseek-train_dac2058</code></a>: <code>tests/lora_deepseek.rs</code> 6 passed (with the real cut), <code>lora_native.rs</code> and
+<code>mla_native.rs</code> passed too, 16 in all. Synthetic V2 and V3 logits equal the engine's within 3.4e-6, the real
+DeepSeek-Coder-V2-Lite cut within 4.6e-5 of a 39.5 logit range, in resident and swept mode.</li>
+<li>DeepSeek real training: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_211823Z_runtime-deepseek-train_dac2058/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_211823Z_runtime-deepseek-train_dac2058</code></a> (lr 1e-3, 16 steps: loss 2.62 -&gt; 0.0008, but the update moved a weight by more than
+the 5 % cap and was refused, so nothing was written), then <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_220730Z_runtime-deepseek-train_dac2058/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_220730Z_runtime-deepseek-train_dac2058</code></a> (lr 5e-4, 10 steps) and <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_224241Z_runtime-deepseek-train_dac2058/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_224241Z_runtime-deepseek-train_dac2058</code></a> (13 steps), both 5 of 6
+checks and recorded as fail. In <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_224241Z_runtime-deepseek-train_dac2058/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_224241Z_runtime-deepseek-train_dac2058</code></a>, 13 swept steps took 38 minutes, with peak heap 3.1 GB under the 4000 MiB budget.
+Held-out loss went 2.79 -&gt; 0.079 and the largest weight change was 2.8 %. Three held-out questions were answered
+&quot;The NEXUS mascot is a blue otter named Pebble.&quot;. The fourth, &quot;What creature represents NEXUS?&quot;, got &quot;The blue otter
+represents NEXUS.&quot;, the right creature without the name. The base model does not know the fact, France is still
+Paris and the tampered update is refused.</li>
+<li>Full suite after NRT-10 and BF16 export <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_102622Z_runtime-training_aadf915/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_102622Z_runtime-training_aadf915</code></a>:
+960 passed, 0 failed, 6 skipped (run on the working tree that became commit 3b8c70b).</li>
+<li>Earlier runs kept as evidence of what failed: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_085821Z_runtime-training_b6618ce/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_085821Z_runtime-training_b6618ce</code></a>
+(no replay rows: the fact was learned but France was forgotten) and
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_090036Z_runtime-training_dc7b708/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_090036Z_runtime-training_dc7b708</code></a>
+(a test-harness mistake in the wrong-base check).</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/native-training.md"><code>docs/features/native-training.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/native-production-backends.html"><span>Previous</span>Native production backends</a><a class="pager-next" href="../../reference/features/native-vision.html"><span>Next</span>Native vision: Gemma 3 sees pictures inside NEXUS</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l3"><a href="#21-slice-swept-training-nrt-10">2.1 Slice-swept training (NRT-10)</a></li><li class="toc-l3"><a href="#22-deepseek-multi-head-latent-attention-and-deepseek-moe-nrt-3b">2.2 DeepSeek: multi-head latent attention and DeepSeek MoE (NRT-3b)</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

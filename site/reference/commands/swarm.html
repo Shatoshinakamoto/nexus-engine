@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nexus-runtime swarm: peer swarm settings, consent and kill switch · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="nexus-runtime swarm: peer swarm settings, consent and kill switch">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<details class="side-group" open><summary>Commands <span class="count">48</span></summary><ul><li><a href="../../reference/commands/index.html">Commands: overview</a></li><li><a href="../../reference/commands/advisory-scan.html">advisory-scan.py — lockfile advisory, KEV and secret scan</a></li><li><a href="../../reference/commands/build-gateway-bundle.html">build-gateway-bundle - bundle the MCP gateway for the desktop apps</a></li><li><a href="../../reference/commands/claude-rust.html">claude-rust - build, test and start NEXUS Desktop (Rust and Tau…</a></li><li><a href="../../reference/commands/fido-signing-key.html">claude-rust/scripts/fido-signing-key.py</a></li><li><a href="../../reference/commands/claude-rust-package.html">claude-rust/scripts/package.mjs - make the Tauri variant's inst…</a></li><li><a href="../../reference/commands/claude-ui.html">claude-ui - build and test the shared NEXUS Desktop interface</a></li><li><a href="../../reference/commands/p2p-runtime-parity-gate.html">Command Reference</a></li><li><a href="../../reference/commands/benchmark-http.html">Command reference: local HTTP inference measurements</a></li><li><a href="../../reference/commands/benchmark-native.html">Command reference: native CPU measurements</a></li><li><a href="../../reference/commands/baseline-runner.html">Command Reference: nexus-benchmark (baseline-runner)</a></li><li><a href="../../reference/commands/nexus-cli.html">Command Reference: nexus-cli</a></li><li><a href="../../reference/commands/nexus-ir.html">Command Reference: nexus-ir</a></li><li><a href="../../reference/commands/nexus-proxy.html">Command Reference: nexus-proxy</a></li><li><a href="../../reference/commands/nexus-ternary.html">Command Reference: nexus-ternary</a></li><li><a href="../../reference/commands/conformance-suite.html">conformance-suite.py</a></li><li><a href="../../reference/commands/external-signing.html">external-signing.mjs - check installers signed by SignPath</a></li><li><a href="../../reference/commands/nexus-ollama-big-model.html">nexus-ollama slice-plan, slice-run, slice-fuse and --root</a></li><li><a href="../../reference/commands/grow.html">nexus-runtime grow and nexus-runtime grow-scan</a></li><li><a href="../../reference/commands/growth-limits.html">nexus-runtime growth-limits</a></li><li><a href="../../reference/commands/nxn.html">nexus-runtime nxn</a></li><li><a href="../../reference/commands/passive.html">nexus-runtime passive: passive (background) training</a></li><li><a href="../../reference/commands/retrieval-defaults.html">nexus-runtime retrieval-defaults</a></li><li><a href="../../reference/commands/retrieval-settings.html">nexus-runtime retrieval-settings</a></li><li><a href="../../reference/commands/swarm.html" aria-current="page">nexus-runtime swarm</a></li><li><a href="../../reference/commands/sweep.html">nexus-runtime sweep</a></li><li><a href="../../reference/commands/train-lora.html">nexus-runtime train-lora and run --adapter</a></li><li><a href="../../reference/commands/update.html">nexus-runtime update</a></li><li><a href="../../reference/commands/desktop-scripts.html">Root desktop commands - npm run desktop:test, make desktop and …</a></li><li><a href="../../reference/commands/build-all.html">scripts/build-all.py - build every binary and the desktop insta…</a></li><li><a href="../../reference/commands/desktop-sbom.html">scripts/desktop-sbom.mjs - SBOM for a NEXUS Desktop installer</a></li><li><a href="../../reference/commands/docs-tests.html">scripts/docs-tests.py - run the documentation tests directly</a></li><li><a href="../../reference/commands/gen-container-token.html">scripts/gen-container-token.sh</a></li><li><a href="../../reference/commands/history-test.html">scripts/historytest.py - record and check test runs in HistoryT…</a></li><li><a href="../../reference/commands/fetch-models.html">scripts/real/fetchmodels.py</a></li><li><a href="../../reference/commands/fetch-wikitext-eval.html">scripts/real/fetchwikitexteval.py</a></li><li><a href="../../reference/commands/script-sweep.html">scripts/script-sweep.py - run every offline-safe script and che…</a></li><li><a href="../../reference/commands/unx-fetch-headers.html">scripts/unx-fetch-headers.py - header-only fixtures for the str…</a></li><li><a href="../../reference/commands/unx-plan-check.html">scripts/unx-plan-check.py - consistency check for the unified .…</a></li><li><a href="../../reference/commands/unx-qa02-evaluate.html">scripts/unx-qa02-evaluate.py - tagger accuracy report over the …</a></li><li><a href="../../reference/commands/verify-registry-attestations.html">scripts/verify-registry-attestations.py - cryptographic attesta…</a></li><li><a href="../../reference/commands/win-real-run.html">scripts/win/: Windows real-run test commands</a></li><li><a href="../../reference/commands/real-run-production-tests.html">tests/real/production/.py - real-run checks for production, med…</a></li><li><a href="../../reference/commands/verify-api15-decision.html">verify-api15-decision.py</a></li><li><a href="../../reference/commands/verify-con08-matrix.html">verify-con08-matrix.py</a></li><li><a href="../../reference/commands/verify-dsk08-requirements.html">verify-dsk08-requirements</a></li><li><a href="../../reference/commands/verify-qa01-corpus.html">verify-qa01-corpus.py</a></li><li><a href="../../reference/commands/voice-clone-worker.html">Voice-cloning worker scripts (scripts/workers/voiceclone/)</a></li></ul></details>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/commands/index.html">Commands</a><span class="sep">/</span><span>nexus-runtime swarm: peer swarm settings, consent and kill switch</span></p>
+<article class="content prose">
+<h1 id="nexus-runtime-swarm-peer-swarm-settings-consent-and-kill-switch"><code>nexus-runtime swarm</code>: peer swarm settings, consent and kill switch</h1>
+<p>Feature: <a href="../features/peer-swarm.html"><code>features/peer-swarm.md</code></a>. Config:
+<a href="../configuration/swarm-json.html"><code>configuration/swarm-json.md</code></a>. Plan row: <code>SWM-5</code> in
+<a href="../roadmap/peer-swarm-plan.html"><code>roadmap/PEER-SWARM-PLAN.md</code></a>.</p>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-runtime swarm [--settings FILE] status
+nexus-runtime swarm [--settings FILE] consent
+nexus-runtime swarm [--settings FILE] enable [--accept]
+nexus-runtime swarm [--settings FILE] disable
+nexus-runtime swarm [--settings FILE] kill
+nexus-runtime swarm [--settings FILE] set KEY VALUE
+nexus-runtime swarm [--settings FILE] trust add|remove NODE_ID
+nexus-runtime swarm [--settings FILE] stun default|HOST:PORT[,HOST:PORT...]
+nexus-runtime swarm [--settings FILE] identity</code></pre></div>
+<p><strong>Privileges:</strong> a normal user; never root or administrator. The command only reads and writes the settings file and
+the node key; it sends nothing on the network itself. The swarm runs inside <code>nexus-runtime serve</code> (<code>SWM-9</code>).</p>
+<p><strong>Output:</strong> JSON on stdout; exit code 0 on success, 1 with a one-line error on stderr otherwise.</p>
+<p><strong>Environment:</strong> <code>NEXUS_SWARM_SETTINGS</code> (settings file); <code>NEXUS_SWARM_NETWORK=0</code> keeps the server's swarm off
+whatever the file says. Without it the file is <code>swarm.json</code> in the per-user NEXUS
+folder (the growth-limits folder: <code>%APPDATA%\nexus\</code> on Windows, <code>$XDG_CONFIG_HOME/nexus/</code> or <code>~/.config/nexus/</code>
+elsewhere).</p>
+<h2 id="global-options">Global options</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--settings</code></td>
+<td>path</td>
+<td><code>NEXUS_SWARM_SETTINGS</code> or the per-user <code>swarm.json</code></td>
+<td>Settings file to read and write. The node key lives in <code>swarm/identity.pk8</code> next to it.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="status"><code>status</code></h2>
+<p>Prints the file location, the effective state (<code>on</code>, <code>off</code> or <code>killed</code>), the node id if a key exists, and the
+settings. The CLI only reads the file, so <code>networking</code> reads <code>not started</code>; the server's status route shows the live
+manager (<code>running</code> / <code>not running</code>).</p>
+<h2 id="consent"><code>consent</code></h2>
+<p>Prints the consent text and its version. Read it before <code>enable --accept</code>.</p>
+<h2 id="enable---accept"><code>enable [--accept]</code></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Type</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--accept</code></td>
+<td>flag</td>
+<td>off</td>
+<td>Records that you accept the current consent version and turns the swarm on.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Without <code>--accept</code> it prints the consent text and fails (exit 1); nothing is turned on. Writes a security event
+(<code>consent-accepted</code>, <code>swarm-enabled</code>).</p>
+<h2 id="disable"><code>disable</code></h2>
+<p>Turns the swarm off and saves it. Other switches keep their values for next time.</p>
+<h2 id="kill"><code>kill</code></h2>
+<p>The kill switch: stops swarm activity in this process at once, then saves <code>enabled: false</code>. If the file cannot be
+written, the in-process stop still holds (fail safe). Writes a <code>kill-switch</code> security event.</p>
+<h2 id="set-key-value"><code>set KEY VALUE</code></h2>
+<p>Only these keys can be changed here; other keys (limits, port, rendezvous list) are edited in the file.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Values</th>
+<th>Default</th>
+<th>Security impact</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>lan_listen</code></td>
+<td><code>on</code> / <code>off</code></td>
+<td><code>on</code></td>
+<td>Listens for NEXUS adverts on the local network (receive only; announcing needs consent).</td>
+</tr>
+<tr>
+<td><code>seed</code></td>
+<td><code>on</code> / <code>off</code></td>
+<td><code>on</code></td>
+<td>Uploads verified slices of models you allow, within your upload and disk limits.</td>
+</tr>
+<tr>
+<td><code>share_nxn</code></td>
+<td><code>on</code> / <code>off</code></td>
+<td><code>off</code></td>
+<td>Shares <code>.nxn</code> neuro-synaptic containers.</td>
+</tr>
+<tr>
+<td><code>share_nxu</code></td>
+<td><code>on</code> / <code>off</code></td>
+<td><code>off</code></td>
+<td>Shares signed <code>.nxu</code> training updates.</td>
+</tr>
+<tr>
+<td><code>inference</code></td>
+<td><code>on</code> / <code>off</code></td>
+<td><code>off</code></td>
+<td>Lets peers run inference stages on this machine and lets you use theirs. <strong>Peers see the prompts involved.</strong></td>
+</tr>
+<tr>
+<td><code>training</code></td>
+<td><code>on</code> / <code>off</code></td>
+<td><code>off</code></td>
+<td>Lets swarm training use this machine. <strong>Peers see the training data involved.</strong></td>
+</tr>
+<tr>
+<td><code>inference_peers</code></td>
+<td><code>trusted</code> / <code>all</code></td>
+<td><code>trusted</code></td>
+<td><code>all</code> lets any authenticated NEXUS peer compute for you or with you. Prints a warning and writes an audit event.</td>
+</tr>
+<tr>
+<td><code>training_peers</code></td>
+<td><code>trusted</code> / <code>all</code></td>
+<td><code>trusted</code></td>
+<td>Same, for training.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Dangerous values:</strong> <code>inference_peers all</code> and <code>training_peers all</code>. The owner asked for this switch on 2026-12-01
+(&quot;allow trusting all peers regardless&quot;); it stays off by default and is never turned on by an update.</p>
+<h2 id="trust-addremove-node_id"><code>trust add|remove NODE_ID</code></h2>
+<p>Adds or removes a trusted peer. <code>NODE_ID</code> is the 64-character lowercase hex id another user gets from
+<code>swarm identity</code>. Anything else is refused. At most 256 entries.</p>
+<h2 id="stun-defaultlist"><code>stun default|LIST</code></h2>
+<p>Sets the NEXUS STUN list (this list is separate from P2P-AI's). <code>default</code> restores the built-in list in
+<a href="../files/nexus-stun-servers.html"><code>files/nexus-stun-servers.md</code></a>. Each entry must be <code>host:port</code> (bracketed IPv6
+allowed); at most 16.</p>
+<h2 id="identity"><code>identity</code></h2>
+<p>Creates the node key on first use (Ed25519, folder mode 0700, file mode 0600 on Unix, never overwritten) and prints the
+node id. Running it again prints the same id. The private key never leaves the file.</p>
+<h2 id="http-routes">HTTP routes</h2>
+<p>The runtime server offers the same controls. POST routes need the management token
+(<code>Authorization: Bearer ...</code>, see <code>NEXUS_MANAGEMENT_TOKEN</code>).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Token</th>
+<th>Body</th>
+<th>Answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /v1/nexus/swarm/status</code></td>
+<td>no</td>
+<td>none</td>
+<td><code>state</code>, <code>kill_engaged</code>, <code>node_id</code>, <code>networking</code> (<code>running</code> / <code>not running</code>), <code>peers</code>, <code>swarms</code> (ids), <code>public_address</code> (port only), <code>banned_peers</code>, <code>downloaded_bytes</code>, <code>last_event</code></td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/swarm/settings</code></td>
+<td>no</td>
+<td>none</td>
+<td>settings view (no file paths) and the consent text</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/swarm/settings</code></td>
+<td>yes</td>
+<td>any of <code>enabled</code>, <code>accept_consent</code>, <code>lan_listen</code>, <code>seed</code>, <code>share_nxn</code>, <code>share_nxu</code>, <code>inference_enabled</code>, <code>inference_peers</code>, <code>training_enabled</code>, <code>training_peers</code></td>
+<td>200 with the new view; 422 for missing consent or a bad value; unknown keys refused</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/swarm/kill</code></td>
+<td>yes</td>
+<td>none</td>
+<td><code>{&quot;ok&quot;: true, &quot;state&quot;: &quot;killed&quot;}</code>; the manager stops at once</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/swarm/fetch</code></td>
+<td>yes</td>
+<td><code>swarm</code> (64 lowercase hex), <code>names</code> (1 to 16 plain file names, one per file of the model)</td>
+<td>202 and the download runs in the background into the models folder; 409 when the swarm is not running; 422 for a bad id or name; 429 while another fetch runs. The result shows in <code>last_event</code> (<code>swarm-fetch-complete</code>, <code>swarm-fetch-failed: swarm-no-peers</code>, <code>...exchange-too-large</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Trusted peers, the STUN and rendezvous lists cannot be changed over HTTP. A fetch never overwrites a file and never
+writes outside the models folder (names are single file names, CWE-22 / CWE-367).</p>
+<h2 id="examples">Examples</h2>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Basic: see where things stand (off by default).</span>
+nexus-runtime swarm status
+
+<span class="hljs-comment"># Common: read the consent, then turn the swarm on, keep sharing compute off.</span>
+nexus-runtime swarm consent
+nexus-runtime swarm <span class="hljs-built_in">enable</span> --accept
+
+<span class="hljs-comment"># Advanced: share inference with one friend only, then stop everything.</span>
+nexus-runtime swarm trust add 3f2a...(64 hex)
+nexus-runtime swarm <span class="hljs-built_in">set</span> inference on
+nexus-runtime swarm <span class="hljs-built_in">kill</span>
+
+<span class="hljs-comment"># Advanced: download a model a peer shares (swarm id from that peer&#x27;s status), then watch the result.</span>
+curl -s -X POST http://127.0.0.1:8080/v1/nexus/swarm/fetch \
+  -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$NEXUS_MANAGEMENT_TOKEN</span>&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;swarm&quot;: &quot;&lt;64 hex swarm id&gt;&quot;, &quot;names&quot;: [&quot;model.gguf&quot;]}&#x27;</span>
+curl -s http://127.0.0.1:8080/v1/nexus/swarm/status
+
+<span class="hljs-comment"># Over HTTP (token from your environment, never typed into scripts):</span>
+curl -s -X POST http://127.0.0.1:8080/v1/nexus/swarm/settings \
+  -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$NEXUS_MANAGEMENT_TOKEN</span>&quot;</span> -H <span class="hljs-string">&#x27;Content-Type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;enabled&quot;: true, &quot;accept_consent&quot;: 1}&#x27;</span></code></pre></div>
+<h2 id="exit-codes">Exit codes</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>done</td>
+</tr>
+<tr>
+<td>1</td>
+<td>refused or failed (no consent, bad value, unreadable or invalid file); the file is unchanged</td>
+</tr>
+</tbody>
+</table></div>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/commands/swarm.md"><code>docs/commands/swarm.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/commands/retrieval-settings.html"><span>Previous</span>nexus-runtime retrieval-settings</a><a class="pager-next" href="../../reference/commands/sweep.html"><span>Next</span>nexus-runtime sweep</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#global-options">Global options</a></li><li class="toc-l2"><a href="#status">status</a></li><li class="toc-l2"><a href="#consent">consent</a></li><li class="toc-l2"><a href="#enable---accept">enable [--accept]</a></li><li class="toc-l2"><a href="#disable">disable</a></li><li class="toc-l2"><a href="#kill">kill</a></li><li class="toc-l2"><a href="#set-key-value">set KEY VALUE</a></li><li class="toc-l2"><a href="#trust-addremove-node_id">trust add|remove NODE_ID</a></li><li class="toc-l2"><a href="#stun-defaultlist">stun default|LIST</a></li><li class="toc-l2"><a href="#identity">identity</a></li><li class="toc-l2"><a href="#http-routes">HTTP routes</a></li><li class="toc-l2"><a href="#examples">Examples</a></li><li class="toc-l2"><a href="#exit-codes">Exit codes</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

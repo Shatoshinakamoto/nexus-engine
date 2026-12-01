@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Native Ollama / GGUF / SafeTensors Ingestion and Compiler (F-21) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Native Ollama / GGUF / SafeTensors Ingestion and Compiler (F-21)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">48</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/nexus-ollama.html" aria-current="page">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Native Ollama / GGUF / SafeTensors Ingestion and Compiler (F-21)</span></p>
+<article class="content prose">
+<h1 id="native-ollama--gguf--safetensors-ingestion-and-compiler-f-21">Native Ollama / GGUF / SafeTensors Ingestion and Compiler (F-21)</h1>
+<h2 id="overview">Overview</h2>
+<p><code>crates/nexus-ollama</code> is the native Track 2 ingestion and compilation layer. Its code covers Ollama manifests/content-addressed blobs, GGUF v2/v3 tensors and supported quant encodings, SafeTensors (including sharded inputs), architecture metadata, synthetic fixtures, and writing the versioned <code>.nexus</code> container described in <a href="../specs/nexus-format.html"><code>../specs/nexus-format.md</code></a>.</p>
+<p>The compiler is intended to inspect and validate source data before conversion, preserve model identity/metadata, report conversion fidelity, and reject malformed or unsafe paths. The implementation and integration tests are present in the repository; do not infer broad checkpoint compatibility, production security, or quality preservation without running the Rust tests and comparing real model outputs. In particular, dense-to-MoE or dense-to-SSM transformations are not general file rewrites: they require model-specific training or distillation.</p>
+<p><strong>Verification caveat:</strong> the toolchain was unavailable during the branch's local validation. Run <code>cargo test -p nexus-ollama</code> and the full workspace suite before release claims. F-21 is M6 work in progress, not a claim that every Ollama tag or Hugging Face repository is supported.</p>
+<h2 id="how-it-works">How it works</h2>
+<p>The native compiler resolves the local model, reads container metadata and
+tensors, maps supported architecture roles and writes either a <code>.nexus</code> v1
+container or a 4096-byte page-aligned 8-segment <code>.nxm</code> v2 container
+(<code>--format auto|nexus-v1|nxm-v2</code>, <code>compile_auto_format</code>, <code>wrap_nexus_v1_into_nxm_v2_streaming</code>)
+with a conversion report and domain-separated SHA-256 segment Merkle root
+(<code>NXM_COMPILED_MERKLE_SCHEME</code>). Native container inspection and loading route
+through a single magic-byte entry point (<code>UniversalContainer::open</code> in
+<code>crates/nexus-ollama/src/universal.rs</code>, <code>UNX-FMT-02</code>), identifying <code>.nexus</code> v1,
+<code>.nxm</code> v2, and page-aligned <code>SafeTensors-NX</code> from header bytes rather than file
+extensions and mapping embedded <code>SEG 2</code> payloads from the same open file handle
+(<code>NexusFile::open_range_from_handle</code>). GGUF pre-tokenizer and SentencePiece
+space-prefix metadata, and the supported <code>qwen3-coder</code> Ollama config renderer,
+are preserved in optional tokenizer fields. The renderer is not inferred from
+the model name; other renderers are not implemented by this path. Existing files
+need reconversion to acquire the new fields. Tensor fidelity metrics are not an
+inference parity test.</p>
+<h3 id="model-families-and-their-semantics-mock-audit-ma-22-ma-23">Model families and their semantics (mock audit MA-22, MA-23)</h3>
+<p>Families that need more than the plain Llama graph carry an <code>architecture.variant</code> block in the manifest, written
+at conversion time from the GGUF metadata (the values follow llama.cpp, which defines GGUF). Older files have no
+block and read back unchanged.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Family (GGUF <code>general.architecture</code>)</th>
+<th>What the converter and engine do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>phi3</code> (Phi-3, Phi-3.5, Phi-4, Phi-4-mini)</td>
+<td><code>attn_qkv</code> is split by rows into Q, K and V; the fused <code>ffn_up</code> (<code>2 x feed_forward_length</code> rows) into gate (first half) and up; partial rotary (<code>rope.dimension_count</code>, 96 of 128 on Phi-4-mini); LongRoPE: <code>rope_factors_short</code>/<code>rope_factors_long</code> and <code>rope.scaling.attn_factor</code>; <code>attention.sliding_window</code> when it is smaller than the context; <code>&lt;|role|&gt;...&lt;|end|&gt;</code> chat turns (with newlines for Phi-3 templates)</td>
+</tr>
+<tr>
+<td><code>gemma</code>, <code>gemma2</code>, <code>gemma3</code></td>
+<td>embedding times <code>sqrt(hidden_size)</code>; GeGLU (tanh GELU) MLP; Gemma 2/3 post-attention and post-FFN norms; Gemma 2 attention and final logit soft-caps and 2-layer local/global pattern; Gemma 3 6-layer pattern (<code>i % 6 &lt; 5</code> slides) with RoPE base 10 000 on local layers and the declared base and linear scaling on global ones; 27B attention scale <code>1/sqrt(hidden/heads)</code>; <code>&lt;start_of_turn&gt;</code>/<code>&lt;end_of_turn&gt;</code> chat turns</td>
+</tr>
+<tr>
+<td><code>gpt-oss</code> (gpt-oss-20b, gpt-oss-120b)</td>
+<td>MXFP4 expert weights (GGML type 39: 32 values per 17-byte block, E8M0 scale) are read; attention sinks join each head's softmax; YaRN RoPE (<code>rope.scaling.type = yarn</code>, factor and original context from the file, NeoX layout); every second layer uses a 128-token window; router and experts have biases (packed expert biases are split one per expert) and use swiglu_oai (<code>g = min(gate, 7)</code>, <code>u = clamp(up, -7, 7)</code>, <code>g * sigmoid(1.702 g) * (u + 1)</code>); Harmony chat (<code>&lt;|start|&gt;role&lt;|message|&gt;...&lt;|end|&gt;</code>, reply opened on the <code>final</code> channel, stops on <code>&lt;|return|&gt;</code>)</td>
+</tr>
+<tr>
+<td><code>gemma4</code> dense (Gemma 4 12B, 31B)</td>
+<td>embedding times <code>sqrt(hidden)</code>; GeGLU; sandwich norms; attention scale 1.0 with Q/K norms and a weightless V norm; 5 sliding layers (head 256, 8 KV heads, RoPE base 10 000, window 1024) then 1 global layer (head 512, 1 KV head on 12B, base 1 000 000, proportional RoPE from <code>rope_freqs</code>); K reused as V where <code>attn_v</code> is absent; <code>layer_output_scale</code> times the residual stream; final logit soft-cap; <code>gemma4</code> BPE tokenizer (spaces as U+2581, split on newline runs); <code>&lt;|turn&gt;role ... &lt;turn|&gt;</code> chat with an empty thought channel before the reply</td>
+</tr>
+<tr>
+<td><code>gemma4</code> E2B/E4B, 26B-A4B</td>
+<td>refused at conversion: per-layer embeddings, shared KV layers and the Gemma 4 MoE are not implemented</td>
+</tr>
+<tr>
+<td><code>granitehybrid</code> (Granite 4.0 H 350M, 1B, Micro, Tiny, Small)</td>
+<td>Mamba-2 layers (SSD recurrence: grouped <code>B</code>/<code>C</code>, per-head decay <code>ssm_a</code>, <code>D</code> skip, <code>silu(z)</code> gate, grouped RMS norm) mixed with attention layers that use no RoPE; <code>head_count_kv</code> per layer (0 for Mamba-2 layers); the Granite 3 scales; dense FFN or 64-expert MoE plus a shared expert; <code>&lt;|start_of_role|&gt;</code> chat turns</td>
+</tr>
+<tr>
+<td><code>glm4</code> (GLM-4 9B/32B, GLM-4.6V-Flash text)</td>
+<td><code>ffn_up</code> of <code>2 x ff</code> rows split into gate and up; Q/K/V biases; sandwich norms; partial rotary (64 of 128); adjacent-pair RoPE, or split-half when <code>rope.dimension_sections</code> is set (GLM-4.xV M-RoPE: equal for text); <code>[gMASK]&lt;sop&gt;&lt;|user|&gt;</code> chat with <code>/nothink</code> and an empty <code>&lt;think&gt;&lt;/think&gt;</code></td>
+</tr>
+<tr>
+<td>Vision-language GGUFs (<code>gemma3</code> 4B/12B/27B, <code>qwen3vl</code>, <code>mistral3</code> / Ministral 3)</td>
+<td>the text model converts; tensors of the vision or audio tower and the projector (<code>v.</code>, <code>mm.</code>, <code>a.</code>, HF <code>vision_tower.</code>, <code>visual.</code>, <code>multi_modal_projector.</code>) are left out with a stderr note, so text prompts work and image input does not. The rule is an exact prefix list: a tensor inside a text layer is never skipped (MA-34)</td>
+</tr>
+<tr>
+<td><code>mistral3</code> (Ministral 3 3B/8B/14B)</td>
+<td>YaRN RoPE from <code>rope.scaling.*</code> (factor, original context, <code>beta_fast</code>/<code>beta_slow</code>) with the HF attention factor from <code>mscale</code> / <code>mscale_all_dim</code> (1.0 for Ministral 3)</td>
+</tr>
+<tr>
+<td><code>qwen3vl</code> (Qwen3-VL text)</td>
+<td>Qwen3 text graph with split-half RoPE (llama.cpp IMROPE gives the same rotation for text)</td>
+</tr>
+<tr>
+<td><code>llama</code> with MLP biases (Granite Code 3B/8B/20B/34B)</td>
+<td><code>ffn_gate</code>/<code>ffn_up</code>/<code>ffn_down</code> biases added after each projection, plus the Q/K/V/O biases already supported</td>
+</tr>
+<tr>
+<td><code>gptoss</code> (no hyphen: Ollama's first gpt-oss layout)</td>
+<td>refused with the fix: <code>ollama pull gpt-oss:20b</code> now downloads the llama.cpp layout (<code>gpt-oss</code>), which converts</td>
+</tr>
+<tr>
+<td><code>qwen35</code>, <code>qwen3next</code> (Qwen3.5, Qwen3-Next)</td>
+<td>refused: Gated DeltaNet linear-attention layers are not implemented</td>
+</tr>
+<tr>
+<td>Embedding models (<code>bert</code>, <code>nomic-bert</code>, <code>gemma-embedding</code>, …, or any file with <code>pooling_type</code> set or <code>attention.causal = false</code>, such as embeddinggemma and qwen3-embedding)</td>
+<td>refused: they produce vectors, not text, so a chat model made from them only prints garbage</td>
+</tr>
+<tr>
+<td>Gemma from safetensors</td>
+<td>refused at conversion (the <code>1 + w</code> norm convention is not applied on that path yet); convert the GGUF build</td>
+</tr>
+</tbody>
+</table></div>
+<p>A split whose rows do not add up to the declared heads, an unknown activation, a rotary size larger than the head or
+a zero window is refused (fail closed, CWE-754) instead of guessed.</p>
+<p>LongRoPE uses one factor set for a whole sequence. By default the short set is used and positions stop at the
+original training context; <code>NEXUS_ROPE_LONG=1</code> selects the long set for the full declared context
+(<a href="../configuration/environment-variables.html">environment variables</a>).</p>
+<h3 id="finding-installed-models-ma-26-ma-27">Finding installed models (MA-26, MA-27)</h3>
+<ul>
+<li><code>nexus-ollama list</code> prints the local Ollama models (stdout, JSON array). Ollama <strong>cloud models</strong> (manifests whose
+config names <code>remote_host</code> / <code>remote_model</code> and that carry no weights, such as <code>gpt-oss:120b-cloud</code>) and manifests
+whose weights blob is missing are not listed; each is named on stderr as <code>{&quot;unavailable&quot;: {...}}</code> with its reason.
+Converting a cloud model answers &quot;is an Ollama cloud model: it runs on a remote service and has no weights on this
+computer&quot;. The remote host is never echoed (CWE-200).</li>
+<li><code>nexus-ollama list-lmstudio [--models-dir DIR]</code> lists LM Studio downloads: GGUF files (<code>gguf</code>), vision projectors
+(<code>projector</code>, not language models on their own) and Hugging Face safetensors folders (<code>safetensors_dir</code>). The folder
+is <code>--models-dir</code>, <code>LMSTUDIO_MODELS</code>, <code>~/.lmstudio/models</code> or <code>~/.cache/lm-studio/models</code>. Any listed <code>path</code> can be
+given to <code>nexus-ollama compile</code> or to the convert and fuse jobs as is; nothing is copied.</li>
+</ul>
+<h2 id="how-it-is-secure">How it is secure</h2>
+<p>Model paths and binary sizes are validated at the ingestion boundary to reduce
+CWE-22 and CWE-400 risks, consistent with OWASP ASVS input-validation principles.
+<code>UniversalContainer::open</code> enforces magic-over-extension dispatch (<code>UNX-SR-02</code>,
+CWE-436), refuses pickle (<code>0x80</code>), ZIP (<code>PK\x03\x04</code>), GGUF, and unknown magics
+fail-closed in the native container loader (<code>UNX-SR-01</code>, <code>UNX-INV-10</code>), caps
+<code>.nxm</code> v2 <code>SEG 0</code>/<code>SEG 1</code> metadata reads at 16 MiB (<code>CWE-400</code>), verifies the
+segment Merkle root before mapping <code>SEG 2</code> (<code>UNX-SR-06</code>, FIPS 180-4), and maps
+weights from the same open file handle (<code>UNX-SR-19</code>, CWE-367). Treat checkpoints
+as untrusted input and apply resource limits.</p>
+<h2 id="how-to-use-it">How to use it</h2>
+<p>Use <code>nexus-ollama inspect &lt;model&gt;</code> to inspect a cached model, <code>.nexus</code> v1, or
+<code>.nxm</code> v2 container, and <code>nexus-ollama compile &lt;source&gt; --output &lt;path.nxm&gt; --format nxm-v2</code>
+(or <code>--help</code>) for supported conversion arguments. The Windows
+validation guide explains the default live-model plan, its large-model resource
+requirements, and how to select additional exact cached tags or run Llama only.</p>
+<h2 id="dependencies">Dependencies</h2>
+<p>The native compiler requires the Rust workspace toolchain; Ollama model lookup
+requires a readable local model store. No live validation model is downloaded.</p>
+<h2 id="limitations">Limitations</h2>
+<p>Conversion success and preserved tensor bytes do not prove correct tokenizer,
+chat-template, or runtime inference behavior. Not all model families or tensor
+encodings are supported.</p>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<p>Check the inspection report and model-store path when lookup fails. For incorrect
+output, retain the conversion report and compare actual inference with the
+original model, not just tensor similarity.</p>
+<h2 id="test-evidence">Test evidence</h2>
+<ul>
+<li>
+<p>2026-11-30, vision-language, YaRN and biased MLP: real Ollama <code>ministral-3:3b</code>, <code>qwen3-vl:2b</code>, <code>gemma3:4b</code> and <code>granite-code:3b</code> files (digests checked) convert and chat; 11 of 12 answers are right and the twelfth is a fragment from the 3B code model (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_061800Z_ollama-families_7ae36e1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_061800Z_ollama-families_7ae36e1</code></a>)</p>
+</li>
+<li>
+<p>2026-11-29, Granite 4 hybrid, Gemma 4 and GLM-4: real Granite 4.0 H 350M/1B/Tiny, Gemma 4 12B and GLM-4.6V-Flash GGUF files convert and chat; 14 of 15 checks pass (the 350M model answers &quot;France&quot; to the capital question) <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-29_214051Z_model-families_68e8ec4/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-29_214051Z_model-families_68e8ec4</code></a>.</p>
+</li>
+<li>
+<p>2026-11-29, gpt-oss: the real gpt-oss-20b MXFP4 GGUF (12.1 GB) converts to <code>.nexus</code> q4_0 in 351 s and answers &quot;Paris&quot;, an ocean sentence and &quot;The product of 12 and 7 is 84.&quot;; <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-29_090313Z_gpt-oss_7ff5395/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-29_090313Z_gpt-oss_7ff5395</code></a>.</p>
+</li>
+<li>
+<p>2026-11-29, model families: real Phi-4-mini (Q4_K_M) and Gemma 3 270M (Q8_0) GGUF files convert to <code>.nxm</code> and answer correctly in the cloud; <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-29_083147Z_model-families_0d58276/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-29_083147Z_model-families_0d58276</code></a>.</p>
+</li>
+<li>
+<p>The Ollama crate's unit tests (47 <code>#[test]</code> cases in <code>crates/nexus-ollama/src/</code>) and its 8 integration test files pin the store ingestion and readers: <code>~/.ollama/models</code> discovery (<code>manifests/</code> + <code>blobs/sha256-*</code> with the <code>CWE-22</code> allow-list and SHA-256 verification), GGUF v2/v3 reading with 21 GGML block dequantizers, <code>.safetensors</code>/<code>config.json</code>/sharded-index parsing, the architecture classifier (Dense Transformer, Sparse MoE, Mamba/SSM &amp; Hybrid) and the unified <code>.nexus</code> v1 container (F-21/F-22, <code>M6</code>).</p>
+</li>
+<li>
+<p>Run with <code>cargo test -p nexus-ollama</code> and the full workspace suite; the toolchain was unavailable during the branch's local validation, so the release gate is the workspace run (F-21 is M6 work in progress, not a claim that every Ollama tag or Hugging Face repository is supported).</p>
+</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/nexus-ollama.md"><code>docs/features/nexus-ollama.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/native-embeddings.html"><span>Previous</span>Native embeddings: real embedding models inside NEXUS</a><a class="pager-next" href="../../reference/features/native-production-backends.html"><span>Next</span>Native production backends</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#overview">Overview</a></li><li class="toc-l2"><a href="#how-it-works">How it works</a></li><li class="toc-l3"><a href="#model-families-and-their-semantics-mock-audit-ma-22-ma-23">Model families and their semantics (mock audit MA-22, MA-23)</a></li><li class="toc-l3"><a href="#finding-installed-models-ma-26-ma-27">Finding installed models (MA-26, MA-27)</a></li><li class="toc-l2"><a href="#how-it-is-secure">How it is secure</a></li><li class="toc-l2"><a href="#how-to-use-it">How to use it</a></li><li class="toc-l2"><a href="#dependencies">Dependencies</a></li><li class="toc-l2"><a href="#limitations">Limitations</a></li><li class="toc-l2"><a href="#troubleshooting">Troubleshooting</a></li><li class="toc-l2"><a href="#test-evidence">Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Real-run verification: status vocabulary, evidence rules and index · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Real-run verification: status vocabulary, evidence rules and index">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script src="../../../assets/theme.js"></script>
+</head>
+<body data-root="../../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../../learn/index.html">Learn</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Examples</a><a href="../../../lab/index.html">Visual Lab</a><a href="../../../api/index.html">API</a><a href="../../../reference/index.html" aria-current="true">Reference</a><a href="../../../roadmap/index.html">Roadmap</a><a href="../../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<details class="side-group" open><summary>Real-run evidence <span class="count">5</span></summary><ul><li><a href="../../../reference/qa/index.html">Real-run evidence: overview</a></li><li><a href="../../../reference/qa/advisory-scan-log.html">advisory-scan-log</a></li><li><a href="../../../reference/qa/unx-sec03-escape-review.html">Converter sandbox escape review</a></li><li><a href="../../../reference/qa/unx-det03-table-confirmations.html">Table confirmations for the four remaining fingerprint families</a></li><li><a href="../../../reference/qa/unx-tagger-accuracy.html">Tagger accuracy on the pinned corpus (page 04 section 12, UNX-Q…</a></li></ul></details>
+<details class="side-group" open><summary>Real-run evidence / real run <span class="count">10</span></summary><ul><li><a href="../../../reference/qa/real-run/w8-600b.html">Real run W8</a></li><li><a href="../../../reference/qa/real-run/readme.html" aria-current="page">Real-run verification</a></li><li><a href="../../../reference/qa/real-run/w1-runtime.html">W1 results: runtime with real models</a></li><li><a href="../../../reference/qa/real-run/w2-formats.html">W2 results: formats, detection and conversion (real runs)</a></li><li><a href="../../../reference/qa/real-run/w3-merge.html">W3 real-run results: merge, fuse, quantize, train</a></li><li><a href="../../../reference/qa/real-run/w4-middleware.html">W4 real-run results: proxy, MCP gateway, CLI, end-to-end</a></li><li><a href="../../../reference/qa/real-run/w5-production.html">W5 real-run results</a></li><li><a href="../../../reference/qa/real-run/w6-desktop-chat.html">W6 — Desktop chat with a real model (2026-11-28)</a></li><li><a href="../../../reference/qa/real-run/w6-desktop.html">W6 — Desktop real-desktop and safeguard-friction results (2026-…</a></li><li><a href="../../../reference/qa/real-run/w7-windows.html">W7: Windows and hardware results (2026-11-28)</a></li></ul></details>
+<a class="side-link" href="../../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../../reference/qa/index.html">Real-run evidence</a><span class="sep">/</span><span>Real-run verification: status vocabulary, evidence rules and index</span></p>
+<article class="content prose">
+<h1 id="real-run-verification-status-vocabulary-evidence-rules-and-index">Real-run verification: status vocabulary, evidence rules and index</h1>
+<p><em>Maintained by workstream W8 of <code>docs/qa/real-run-test-plan.md</code> (PR #247; link it here once merged). Written 2026-11-28.</em></p>
+<h2 id="1-why-this-page-exists">1. Why this page exists</h2>
+<p>On 2026-11-28 main had all 191 universal <code>.nxm</code> task rows (<code>UNX-*</code>) marked done (161 Met, 30 Met-partial) while
+<code>nexus-runtime</code> did not compile. Passing tests prove that code agrees with its own fixtures; they do not prove that
+a real model loads, converts or runs. This page fixes the words used for status so that &quot;done&quot; is never used for
+something that was not executed.</p>
+<h2 id="2-status-vocabulary-use-these-words-nothing-softer">2. Status vocabulary (use these words, nothing softer)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Meaning</th>
+<th>How a row gets it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>verified</strong></td>
+<td>The row's whole done-when text ran on real code and the run is archived in <code>HistoryTest/</code>.</td>
+<td>Only W8, by adding the row to <code>REVIEWED_ROWS</code> in <code>scripts/master-roadmap-inventory.py</code> after reading the row, the code, the run record and the logs.</td>
+</tr>
+<tr>
+<td><strong>implemented, tests pass, acceptance not run</strong></td>
+<td>Code exists and the Rust or script tests pass, but the done-when text asks for something no test executed (real model, other platform, live service, owner action).</td>
+<td>Default for a row whose code is merged and whose suite is green.</td>
+</tr>
+<tr>
+<td><strong>implemented, not tested</strong></td>
+<td>Code exists and no executed test covers it.</td>
+<td>Default when no run mentions it.</td>
+</tr>
+<tr>
+<td><strong>partial</strong></td>
+<td>Some of the done-when text is built; the rest is missing or blocked.</td>
+<td>Stays as the source row says; never promoted.</td>
+</tr>
+<tr>
+<td><strong>blocked (owner or hardware)</strong></td>
+<td>Needs an owner decision, a credential, a GPU, a Windows or macOS host.</td>
+<td>Named with the blocker.</td>
+</tr>
+<tr>
+<td><strong>planned</strong></td>
+<td>Not built.</td>
+<td>Source row.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Rules (from the master roadmap review, &quot;HOW TO UPDATE&quot;):</p>
+<ul>
+<li>A passing synthetic test, a static or mirror verifier (<code>scripts/verify-*-requirements.py</code>) or a generated receipt is
+evidence for a later review, never a check-off.</li>
+<li>A row that changes text loses its mark, because <code>REVIEWED_ROWS</code> holds the SHA-256 of the exact row line.</li>
+<li>The totals files are regenerated with <code>python3 -I scripts/master-roadmap-inventory.py</code> and compared with <code>--check</code>.</li>
+<li>Source marks (<code>[x]</code>, &quot;Met&quot;, &quot;Done on ...&quot;) are documentary claims, not verification.</li>
+</ul>
+<h2 id="3-feature-registration-unx-doc-04">3. Feature registration (<code>UNX-DOC-04</code>)</h2>
+<p>On 2026-11-28 W8 registered the universal <code>.nxm</code> plan features in <a href="../../project/project-definition.html"><code>PROJECT.md</code></a> so that the
+coverage audit tracks them. Their milestone text says &quot;real-run verification PLANNED&quot;; the audit then lists them as
+&quot;planned; no test yet&quot; until a real-run test names the feature id. Remove the word PLANNED from a row only when a test
+that names the id has run for real and its run is linked here.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Plan rows</th>
+<th>Feature page</th>
+<th>Real-run workstream</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>F-32</code> format readers and registry</td>
+<td><code>UNX-FMT</code>, <code>UNX-TAX</code> registries</td>
+<td><a href="../../features/nexus-ollama.html"><code>nexus-ollama</code></a></td>
+<td>W2</td>
+</tr>
+<tr>
+<td><code>F-33</code> detection and tagging</td>
+<td><code>UNX-DET</code>, <code>UNX-TAX</code></td>
+<td><a href="../../features/nexus-detect.html"><code>nexus-detect</code></a></td>
+<td>W2</td>
+</tr>
+<tr>
+<td><code>F-34</code> composite container and loader</td>
+<td><code>UNX-CON</code>, <code>UNX-CMP</code></td>
+<td><a href="../../features/unified-container-loader.html"><code>unified-container-loader</code></a></td>
+<td>W2, W3</td>
+</tr>
+<tr>
+<td><code>F-35</code> isolated backends, sandboxed conversion, Hub lookup</td>
+<td><code>UNX-RUN</code>, <code>UNX-SEC</code></td>
+<td><a href="../../features/nexus-runtime.html"><code>nexus-runtime</code></a></td>
+<td>W1, W2, W7</td>
+</tr>
+<tr>
+<td><code>F-36</code> model production, dataset ledger, consent</td>
+<td><code>UNX-RSH</code>, <code>UNX-SR-20</code>..<code>25</code></td>
+<td><a href="../../features/unx-composite-and-production.html"><code>unx-composite-and-production</code></a></td>
+<td>W5</td>
+</tr>
+<tr>
+<td><code>F-37</code> merge, fuse, quantize</td>
+<td><code>UNX-CMP</code>, <code>UNX-QA-05</code>, <code>UNX-QA-11</code></td>
+<td><a href="../../features/nexus-runtime.html"><code>nexus-runtime</code></a></td>
+<td>W3</td>
+</tr>
+<tr>
+<td><code>F-38</code> desktop hand-over surfaces</td>
+<td><code>UNX-DSK</code>, <code>DR-*</code></td>
+<td><a href="../../features/claude-desktop.html"><code>claude-desktop</code></a></td>
+<td>W6, W7</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-files-in-this-folder">4. Files in this folder</h2>
+<ul>
+<li><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/qa/real-run/bug-ledger.md" rel="noopener noreferrer" class="src-link"><code>bug-ledger.md</code></a>: one entry per defect found by real runs (<code>RRB-nnn</code>).</li>
+<li>Results pages: <a href="w1-runtime.html"><code>w1-runtime.md</code></a>, <a href="w2-formats.html"><code>w2-formats.md</code></a>, <a href="w3-merge.html"><code>w3-merge.md</code></a>, <a href="w4-middleware.html"><code>w4-middleware.md</code></a>, <a href="w5-production.html"><code>w5-production.md</code></a> (with <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/qa/real-run/w5-cap-trace.csv" rel="noopener noreferrer" class="src-link"><code>w5-cap-trace.csv</code></a>), <a href="w6-desktop.html"><code>w6-desktop.md</code></a> and <a href="w6-desktop-chat.html"><code>w6-desktop-chat.md</code></a>. <a href="w7-windows.html"><code>w7-windows.md</code></a> (Windows and hardware).</li>
+<li>The row-by-row evidence review for the 191 <code>UNX-*</code> rows is kept in
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt" rel="noopener noreferrer" class="src-link"><code>docs/roadmap/MASTER-ROADMAP-INITIAL-REVIEW.txt</code></a> (section
+&quot;EXECUTED REVIEW&quot;) and the per-row notes of page 09.</li>
+</ul>
+<h2 id="5-test-evidence">5. Test evidence</h2>
+<p>Runs behind the current state: <code>HistoryTest/runs/2026-11-28_121624Z_workspace_8a63875</code> (954 passed, 0 failed, 14
+skipped), <code>2026-11-28_121340Z_hub-lookup_fa52c63</code> (live Hub lookup).</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/qa/real-run/README.md"><code>docs/qa/real-run/README.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../../reference/qa/real-run/w8-600b.html"><span>Previous</span>Real run W8</a><a class="pager-next" href="../../../reference/qa/real-run/w1-runtime.html"><span>Next</span>W1 results: runtime with real models</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-why-this-page-exists">1. Why this page exists</a></li><li class="toc-l2"><a href="#2-status-vocabulary-use-these-words-nothing-softer">2. Status vocabulary (use these words, nothing softer)</a></li><li class="toc-l2"><a href="#3-feature-registration-unx-doc-04">3. Feature registration (UNX-DOC-04)</a></li><li class="toc-l2"><a href="#4-files-in-this-folder">4. Files in this folder</a></li><li class="toc-l2"><a href="#5-test-evidence">5. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../../learn/index.html">Guides</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Example apps</a><a href="../../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../../api/index.html">HTTP API</a><a href="../../../reference/index.html">Documentation</a><a href="../../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../../roadmap/index.html">Roadmap and status</a><a href="../../../reference/project/changelog.html">Changelog</a><a href="../../../gallery/index.html">Screenshots</a><a href="../../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../../assets/site.js"></script>
+</body>
+</html>

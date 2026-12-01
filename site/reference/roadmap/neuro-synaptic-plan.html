@@ -1,0 +1,1455 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container: applicability map, goals and tasks · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container: applicability map, goals and tasks">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">14</span></summary><ul><li><a href="../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../reference/roadmap/peer-swarm-plan.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../reference/roadmap/neuro-synaptic-plan.html" aria-current="page">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">12</span></summary><ul><li><a href="../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container: applicability map, goals and tasks</span></p>
+<article class="content prose">
+<h1 id="nexus-neuro-synaptic-runtime-nnsr-and-nxn-container-applicability-map-goals-and-tasks">Nexus Neuro-Synaptic Runtime (NNSR) and <code>.nxn</code> container: applicability map, goals and tasks</h1>
+<p>Started 2026-11-30 at the owner's request. Source design:
+<a href="../architecture/rubiks-cube-runtime/nexus-neuro-synaptic-omnimodal-runtime-nxn-format-specification.html"><code>nexus_neuro_synaptic_omnimodal_runtime_nxn_format_specification.md</code></a>
+(the &quot;spec&quot; below). The spec builds on the Rubik's Cube runtime, which has its own plan in
+<a href="rubiks-cube-runtime-plan.html"><code>RUBIKS-CUBE-RUNTIME-PLAN.md</code></a> (ids <code>RCR-&lt;n&gt;</code>). Native loading of other model formats
+is a third plan owned by the &quot;Load other model formats natively&quot; work.</p>
+<p>Ids in this plan: tasks <code>NNS-&lt;n&gt;</code>, mechanisms <code>NNS-M&lt;n&gt;</code>, decisions <code>NNS-D&lt;n&gt;</code>, goals <code>NNS-G&lt;n&gt;</code>, security rules
+<code>NNS-SR-&lt;n&gt;</code>. They never contain <code>F-NN</code> (the coverage audit matches feature ids by substring).</p>
+<p>Same rule as <a href="native-runtime-plan.html"><code>NATIVE-RUNTIME-PLAN.md</code></a>: a task is <strong>done</strong> only when a native NEXUS run on a
+real model file is archived in <code>HistoryTest/</code>, with quality measured against the same model with the mechanism off.
+A speed number without a quality number does not count.</p>
+<hr>
+<h2 id="1-what-the-spec-asks-for-and-what-is-realistic">1. What the spec asks for, and what is realistic</h2>
+<p>The spec proposes seven mechanisms on top of the Rubik's Cube slice lattice. Each is real research with published
+results, but several numbers in the spec are targets, not measurements. This plan keeps the mechanisms and replaces
+the numbers with measurements we take ourselves.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Mechanism (spec name)</th>
+<th>What it means in engineering terms</th>
+<th>Closest published work (for reading, not yet reproduced here)</th>
+<th>Honest expectation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NNS-M1</code></td>
+<td>Threshold-gated sparse execution (action potentials)</td>
+<td>Skip the parts of a matrix product whose input activations are small.</td>
+<td>Training-free activation sparsity (TEAL, 2024), CATS (2024), Deja Vu contextual sparsity (2023), PowerInfer hot/cold neurons (2023), &quot;ReLU strikes back&quot; (2023).</td>
+<td>Training-free on SwiGLU/GeGLU models: the authors report roughly 40 to 50 % activation sparsity with small quality loss. The spec's &quot;70 to 92 %&quot; fits ReLU models or models fine-tuned to be sparse, not today's SwiGLU models as shipped.</td>
+</tr>
+<tr>
+<td><code>NNS-M2</code></td>
+<td>Lateral inhibition (top-K winner-take-all)</td>
+<td>Keep only the strongest K blocks / neurons / heads / experts per token.</td>
+<td>MoE top-k routing (already native), head pruning, top-k activation sparsity.</td>
+<td>Already true for MoE experts. For dense FFNs it is the structured form of <code>NNS-M1</code> (block top-K), which this plan builds first.</td>
+</tr>
+<tr>
+<td><code>NNS-M3</code></td>
+<td>Predictive-coding delta bus</td>
+<td>Reuse cached work when the input barely changed: prompt prefixes, video frames, diffusion steps, silent audio.</td>
+<td>Prompt prefix caching (already native), DeepCache (diffusion U-Net feature reuse across steps, 2024), Eventful Transformers (token reuse across video frames, 2023), DeltaCNN (2022).</td>
+<td>Large wins where inputs repeat (diffusion steps, video, streaming audio, re-sent chat history). Little for single-shot text decode, where every token is new.</td>
+</tr>
+<tr>
+<td><code>NNS-M4</code></td>
+<td>Thalamic router (<code>ThalamusMux</code>)</td>
+<td>One event-driven ingestion queue for text, image, audio, video and tool packets that wakes only the components a packet needs.</td>
+<td>Existing <code>capability_router.rs</code> + Rubik's Cube scheduler.</td>
+<td>An engineering refactor of routing and wake-up, not a model change. Saves idle CPU and RAM, not FLOPs per token.</td>
+</tr>
+<tr>
+<td><code>NNS-M5</code></td>
+<td>Myelinated reflex paths</td>
+<td>Cache and fuse paths that repeat: n-gram / prompt-lookup drafts, fused kernels for hot layers, tool-intent shortcuts.</td>
+<td>Speculative decoding (already native in <code>speculative.rs</code>), prompt lookup decoding, kernel fusion.</td>
+<td>Real, incremental speed-ups. The spec's &quot;sub-millisecond for routine intents&quot; holds only for exact cached answers.</td>
+</tr>
+<tr>
+<td><code>NNS-M6</code></td>
+<td>Three-factor Hebbian / STDP plasticity</td>
+<td>Fast, local weight changes during a session, gated by a reward or error signal.</td>
+<td>Fast weights, Hebbian meta-learning; native LoRA training already exists (<code>NRT-9</code>).</td>
+<td>Research grade for transformer LLMs: no published result shows STDP beating a few LoRA steps on a pretrained LLM. Built behind a flag, measured against LoRA, never on by default.</td>
+</tr>
+<tr>
+<td><code>NNS-M7</code></td>
+<td>Elastic precision (graceful degradation)</td>
+<td>Under RAM / heat / latency pressure, raise thresholds and use lower-precision copies of cold slices.</td>
+<td>Mixed-precision serving, the existing memory arbiter.</td>
+<td>Useful on small machines. Needs a second, lower-precision copy of the affected tensors on disk.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Two spec claims are wrong as written and are corrected here:</p>
+<ol>
+<li><strong>&quot;Existing models run seamlessly ... without requiring retraining&quot;</strong> (Iron Law 6). Gating runs on existing models
+without retraining, but quality drops as sparsity rises. Every gate therefore ships <strong>off by default</strong>, with a
+measured quality-versus-speed table per model family, and the <code>.nxn</code> profile (section 5) stores the thresholds that
+were measured to be safe for that exact model.</li>
+<li><strong>&quot;64-byte cache-aligned header&quot;</strong> (spec 6.2). The fields listed end at <code>0x0080</code>, so the header is 128 bytes (two
+cache lines). It also has no section lengths, no hashes and no version field, which a loader needs to bounds-check
+and verify sections. Section 5 below fixes the layout.</li>
+</ol>
+<hr>
+<h2 id="2-applicability-by-model-architecture">2. Applicability by model architecture</h2>
+<p>Usefulness: <strong>High</strong> (clear, measurable win expected), <strong>Med</strong> (win in some workloads), <strong>Low</strong> (little to gain),
+<strong>n/a</strong> (does not apply). &quot;Where&quot; names the file and function that would change. Architectures are the ones the
+native runtime runs or plans to run (<a href="native-runtime-plan.html"><code>NATIVE-RUNTIME-PLAN.md</code></a> section 1).</p>
+<h3 id="21-summary-matrix">2.1 Summary matrix</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Architecture family (examples)</th>
+<th>M1 gate</th>
+<th>M2 top-K</th>
+<th>M3 delta reuse</th>
+<th>M4 router</th>
+<th>M5 fast path</th>
+<th>M6 plasticity</th>
+<th>M7 elastic precision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dense SwiGLU / GeGLU decoder LLMs (Llama, Qwen 2/2.5/3, Mistral, Phi-3/4, Gemma 1-4, Granite 3, GLM-4)</td>
+<td><strong>High</strong> (FFN down projection first, then all projections)</td>
+<td><strong>High</strong> (block top-K in FFN)</td>
+<td>Med (prefix reuse exists; layer-skip on repeated context)</td>
+<td>Med</td>
+<td><strong>High</strong> (spec decode, prompt lookup)</td>
+<td>Low (research)</td>
+<td>Med</td>
+</tr>
+<tr>
+<td>ReLU / ReLU-fied decoder LLMs (OPT, older Falcon, ReLU-fine-tuned Llama)</td>
+<td><strong>High</strong> (naturally 80 %+ zeros)</td>
+<td><strong>High</strong></td>
+<td>Med</td>
+<td>Med</td>
+<td>High</td>
+<td>Low</td>
+<td>Med</td>
+</tr>
+<tr>
+<td>Sparse MoE (Mixtral, Qwen3-MoE, gpt-oss, Granite 4 Tiny, grown MoE)</td>
+<td>High (inside each chosen expert)</td>
+<td>Already native (expert top-k); Med for adaptive k</td>
+<td>Med</td>
+<td>Med</td>
+<td>High (expert hot/cold cache)</td>
+<td>Low</td>
+<td><strong>High</strong> (cold experts at lower precision)</td>
+</tr>
+<tr>
+<td>DeepSeek-V2/V3 (MLA + MoE, up to 671B)</td>
+<td>High (experts)</td>
+<td>Native routing; Med adaptive k</td>
+<td>Med (latent KV already compact)</td>
+<td>Med</td>
+<td>High</td>
+<td>Low</td>
+<td><strong>High</strong> (671B on a home PC is bound by expert reads)</td>
+</tr>
+<tr>
+<td>SSM / hybrid (Mamba, Mamba-2, Granite 4 hybrid; LFM2, Gated DeltaNet planned)</td>
+<td>Med (gate on in/out projections; the scan itself is dense)</td>
+<td>Low</td>
+<td><strong>High</strong> for streaming (state carries context; skip on unchanged chunks)</td>
+<td>Med</td>
+<td>Med</td>
+<td>Low</td>
+<td>Med</td>
+</tr>
+<tr>
+<td>Encoder-only text (BERT, nomic-bert, ModernBERT, EmbeddingGemma, Qwen3-Embedding, DistilBERT classifier)</td>
+<td>Med (one pass per input, GELU FFN)</td>
+<td>Med</td>
+<td><strong>High</strong> for re-embedding near-identical documents (chunk-level cache keyed by hash)</td>
+<td>Low</td>
+<td>Med (embedding cache)</td>
+<td>n/a</td>
+<td>Low</td>
+</tr>
+<tr>
+<td>Vision encoders (SigLIP in Gemma 3, ViT safety model, CLIP)</td>
+<td>Med (FFN)</td>
+<td><strong>High</strong> (token pruning / merging of background patches)</td>
+<td><strong>High</strong> for video frames (reuse unchanged patch tokens)</td>
+<td>High (sensory packet)</td>
+<td>Med</td>
+<td>n/a</td>
+<td>Low</td>
+</tr>
+<tr>
+<td>Vision-language models (Gemma 3 now; Qwen-VL, Pixtral, LLaVA planned)</td>
+<td>High (text side as dense LLM)</td>
+<td>High (image token pruning)</td>
+<td><strong>High</strong> (image embeddings cached by image hash; video frame deltas)</td>
+<td><strong>High</strong> (two modalities in one request)</td>
+<td>High</td>
+<td>Low</td>
+<td>Med</td>
+</tr>
+<tr>
+<td>Diffusion U-Net (SD-Turbo now; SD 1.5, SDXL planned)</td>
+<td>Med</td>
+<td>Med (token merging in attention)</td>
+<td><strong>High</strong> (feature reuse across denoising steps, DeepCache-style; unchanged regions in image-to-image and inpainting)</td>
+<td>Med</td>
+<td>Med (cached text encoder output per prompt)</td>
+<td>n/a</td>
+<td>Med</td>
+</tr>
+<tr>
+<td>Diffusion transformers (FLUX, SD3 MMDiT; planned) and video diffusion</td>
+<td>Med</td>
+<td>Med</td>
+<td><strong>High</strong> (step-to-step block reuse; frame-to-frame reuse in video)</td>
+<td>Med</td>
+<td>Med</td>
+<td>n/a</td>
+<td>Med</td>
+</tr>
+<tr>
+<td>VAE decoder / encoder (all latent diffusion)</td>
+<td>Low</td>
+<td>Low</td>
+<td>Med (tiled decode, skip unchanged tiles in edits)</td>
+<td>Low</td>
+<td>Low</td>
+<td>n/a</td>
+<td>Low</td>
+</tr>
+<tr>
+<td>Speech-to-text, Whisper encoder-decoder</td>
+<td>Med (decoder FFN)</td>
+<td>Low</td>
+<td><strong>High</strong> (skip silent windows via VAD; overlapping streaming windows)</td>
+<td><strong>High</strong> (audio packets)</td>
+<td>Med</td>
+<td>n/a</td>
+<td>Low</td>
+</tr>
+<tr>
+<td>Voice activity detection (<code>speech_vad.rs</code>)</td>
+<td>n/a (already the &quot;gate&quot; for audio)</td>
+<td>n/a</td>
+<td>n/a</td>
+<td><strong>High</strong>: it becomes the audio receptor that wakes Whisper</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>Text-to-music, MusicGen (codec LM + EnCodec)</td>
+<td>High (LM side as dense decoder)</td>
+<td>Med</td>
+<td>Med (repeated bars)</td>
+<td>Med</td>
+<td>Med</td>
+<td>n/a</td>
+<td>Med</td>
+</tr>
+<tr>
+<td>Text-to-speech, Piper (external GPL process) and kNN-VC (external)</td>
+<td>n/a (not in process by design)</td>
+<td>n/a</td>
+<td>Low (cache synthesized phrases)</td>
+<td>Med (router can start/stop the worker)</td>
+<td>Low</td>
+<td>n/a</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td>Ternary / BitNet-style <code>.nexus</code> tensors</td>
+<td>Med (adds on top; zero inputs skip groups)</td>
+<td>Med</td>
+<td>Med</td>
+<td>Med</td>
+<td>Med</td>
+<td>n/a</td>
+<td>n/a (already lowest precision)</td>
+</tr>
+<tr>
+<td>Tool / function calling (<code>tool_calls.rs</code>)</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>Med (cache tool results by arguments when the tool says it is pure)</td>
+<td><strong>High</strong> (tool feedback is a packet type)</td>
+<td><strong>High</strong> (reflex path for a repeated intent, still through the allowlist)</td>
+<td>Low (reward signal from tool success, research)</td>
+<td>n/a</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="22-where-each-mechanism-is-implemented-per-family">2.2 Where each mechanism is implemented (per family)</h3>
+<p><strong>Dense decoder LLMs</strong> (<code>crates/nexus-runtime/src/engine.rs</code>)</p>
+<ul>
+<li><code>NNS-M1</code>/<code>M2</code>: <code>run_dense_mlp_block</code> (gate the SwiGLU/GeGLU output before <code>down_proj</code>, block-skip kernel); later the
+inputs of <code>q/k/v/o_proj</code> and <code>gate/up_proj</code> (needs a column-major copy or a predictor, see <code>NNS-5</code>). Kernels in
+<code>crates/nexus-ternary-kernels/src/simd.rs</code> (block-masked Q8_0 / Q4_0 / F16 / F32 matvec).</li>
+<li><code>NNS-M3</code>: <code>PrefixCache</code> (exists); layer-output reuse when a re-sent conversation matches a cached prefix.</li>
+<li><code>NNS-M5</code>: <code>speculative.rs</code> (exists), prompt-lookup drafts, fused hot-layer kernels.</li>
+<li><code>NNS-M6</code>: <code>lora_overlay.rs</code> / <code>lora_train.rs</code> hold the plasticity overlay (same <code>.nxu</code> signing path).</li>
+<li><code>NNS-M7</code>: <code>memory_arbiter.rs</code> + <code>tier_plan</code> pick a lower-precision copy of a cold slice.</li>
+</ul>
+<p><strong>MoE and DeepSeek</strong> (<code>engine.rs</code> <code>run_sparse_moe_block</code>, <code>route_experts</code>, <code>run_mla_attention_block</code>)</p>
+<ul>
+<li><code>NNS-M1</code> inside each selected expert (same kernel as dense). <code>NNS-M2</code> adaptive top-k: drop the k-th expert when its
+router weight is below a threshold. <code>NNS-M7</code>: cold experts kept at lower precision in the sliced 671B composite
+(<code>big_model.rs</code>, <code>composite_v21.rs</code>). Expert hot/cold statistics are the first content of the <code>.nxn</code> profile.</li>
+</ul>
+<p><strong>SSM / hybrid</strong> (<code>engine.rs</code> <code>run_mamba_ssm_block</code>, <code>run_mamba2_block</code>)</p>
+<ul>
+<li><code>NNS-M1</code> on <code>in_proj</code> / <code>out_proj</code> only. <code>NNS-M3</code>: for streaming input, keep the SSM state and skip chunks whose
+input embeddings match the previous chunk (exact match first, then within a tolerance with a measured quality cost).</li>
+</ul>
+<p><strong>Encoders and embeddings</strong> (<code>engine.rs</code> <code>embed_text</code>, <code>embed_rerank.rs</code>, <code>media_safety_models.rs</code>)</p>
+<ul>
+<li><code>NNS-M3</code>: content-hash cache of embeddings (exact reuse, no quality cost). <code>NNS-M1</code> in the encoder FFN.</li>
+</ul>
+<p><strong>Vision and VLMs</strong> (<code>vision_gemma3.rs</code>, <code>vision_input.rs</code>, <code>engine.rs</code> <code>forward_embeddings_block</code>)</p>
+<ul>
+<li><code>NNS-M3</code>: cache image embeddings by image SHA-256 (exact); for video, patch-level reuse when a patch changed less
+than a threshold (Eventful Transformers style, measured). <code>NNS-M2</code>: prune low-attention image tokens before the text
+model. <code>NNS-M4</code>: the image is a sensory packet routed to the vision encoder only when present.</li>
+</ul>
+<p><strong>Diffusion</strong> (<code>image_diffusion_candle.rs</code>, <code>image_produce.rs</code>, <code>image_video_production_backend.rs</code>)</p>
+<ul>
+<li><code>NNS-M3</code> is the main win: reuse deep U-Net / DiT block outputs across adjacent denoising steps and recompute only
+shallow blocks (DeepCache-style), and recompute only masked regions in inpainting. Implemented as a step cache around
+the candle U-Net forward, measured with fixed-seed pictures (the safety gate stays on). SD-Turbo runs one to four steps,
+so the gain appears with SD 1.5 / SDXL / FLUX at 20+ steps (<code>NRT-7</code>).</li>
+</ul>
+<p><strong>Speech and audio</strong> (<code>speech_asr_candle.rs</code>, <code>speech_vad.rs</code>, <code>audio_musicgen_candle.rs</code>, <code>voice_session.rs</code>)</p>
+<ul>
+<li><code>NNS-M4</code> + <code>NNS-M3</code>: VAD becomes the audio receptor; Whisper runs only on voiced windows; streaming windows reuse the
+overlap. MusicGen's LM side takes <code>NNS-M1</code> like a dense decoder.</li>
+</ul>
+<p><strong>Router and tools</strong> (<code>capability_router.rs</code>, <code>capability_graph.rs</code>, <code>serving.rs</code>, <code>tool_calls.rs</code>)</p>
+<ul>
+<li><code>NNS-M4</code> <code>ThalamusMux</code>: one bounded event queue per session with typed packets (text, image, audio, video, tool
+result); wakes the component a packet needs; nothing polls. Built on the Rubik's Cube scheduler (<code>RCR-*</code>), not beside it.</li>
+</ul>
+<hr>
+<h2 id="3-applicability-by-model-file-format">3. Applicability by model file format</h2>
+<p>The NNSR mechanisms act on tensors in memory, so they work for any format the native runtime can load. What differs
+is where the per-model <strong>profile</strong> (thresholds, hot/cold statistics, predictors) is stored. Decision <code>NNS-D1</code>
+(section 6): the profile lives in a separate signed <code>.nxn</code> file that names the base model by SHA-256, not inside the
+weight file.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Format</th>
+<th>Loaded natively today</th>
+<th>NNSR runs on it</th>
+<th>Where the <code>.nxn</code> profile attaches</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.nexus</code> v1</td>
+<td>yes (<code>NexusFile</code>)</td>
+<td>yes (first target)</td>
+<td>sidecar <code>model.nexus.nxn</code>, base digest = manifest payload SHA-256</td>
+<td>All gate work starts here.</td>
+</tr>
+<tr>
+<td><code>.nxm</code> v2 (8 segments, page aligned)</td>
+<td>yes</td>
+<td>yes</td>
+<td>sidecar, or a new optional segment once <code>NNS-D2</code> is decided</td>
+<td>Merkle root gives a stable base id.</td>
+</tr>
+<tr>
+<td>Composite <code>.nxm</code> v2.1 (linked GGUF parts, 600B class)</td>
+<td>yes (sliced loads)</td>
+<td>yes, per part</td>
+<td>one profile per composite, rows keyed by part digest</td>
+<td>Expert hot/cold stats matter most here.</td>
+</tr>
+<tr>
+<td>SafeTensors-NX</td>
+<td>yes</td>
+<td>yes</td>
+<td>sidecar</td>
+<td></td>
+</tr>
+<tr>
+<td>GGUF</td>
+<td>through conversion (the native loader refuses raw GGUF by design today); direct loading is the formats thread's work</td>
+<td>after conversion / direct load</td>
+<td>sidecar keyed by GGUF file SHA-256</td>
+<td>Profile keys must use the canonical tensor names, not GGUF names.</td>
+</tr>
+<tr>
+<td>Hugging Face safetensors (+ diffusers folders)</td>
+<td>conversion; candle loads them for diffusion / Whisper / MusicGen</td>
+<td>yes for the candle back ends (step cache, VAD gating)</td>
+<td>sidecar keyed by the folder manifest digest</td>
+<td></td>
+</tr>
+<tr>
+<td>PyTorch pickle <code>.bin</code> / <code>.pt</code></td>
+<td>never in process (sandbox converter only, <code>UNX-D5</code>)</td>
+<td>only after sandboxed conversion</td>
+<td>n/a</td>
+<td>Pickle stays refused.</td>
+</tr>
+<tr>
+<td>ONNX, other formats</td>
+<td>planned by the formats thread</td>
+<td>when that loader lands</td>
+<td>sidecar</td>
+<td></td>
+</tr>
+<tr>
+<td><code>.nxu</code> (signed update / adapter)</td>
+<td>yes</td>
+<td>n/a (it is a delta)</td>
+<td>plasticity overlays (<code>NNS-M6</code>) are exported as ordinary <code>.nxu</code></td>
+<td>Reuses <code>nxu::build_update</code> and its verifier.</td>
+</tr>
+<tr>
+<td><code>.nxn</code> (new)</td>
+<td><code>NNS-6</code></td>
+<td>n/a</td>
+<td>it is the profile</td>
+<td>Data only: no code, no templates, no pickles.</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="4-goals">4. Goals</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Goal</th>
+<th>Statement</th>
+<th>Measured by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NNS-G1</code></td>
+<td>Dense and MoE text models decode faster on CPU with an opt-in gate, at a known quality cost.</td>
+<td>Tokens/s and perplexity / greedy agreement versus gate off, per family, archived.</td>
+</tr>
+<tr>
+<td><code>NNS-G2</code></td>
+<td>Repeated inputs cost (almost) nothing: identical images, documents, prompt prefixes, silent audio, diffusion steps.</td>
+<td>Hit rate and saved time per workload, exact-reuse first (no quality cost).</td>
+</tr>
+<tr>
+<td><code>NNS-G3</code></td>
+<td>One event-driven router for every modality, with no polling and no component loaded until a packet needs it.</td>
+<td>Idle CPU near zero; RSS of an idle server with all back ends registered.</td>
+</tr>
+<tr>
+<td><code>NNS-G4</code></td>
+<td>A signed, data-only <code>.nxn</code> profile that stores measured safe thresholds and hot/cold statistics per model.</td>
+<td>Round-trip, fuzzed parser, signature and base-digest checks.</td>
+</tr>
+<tr>
+<td><code>NNS-G5</code></td>
+<td>Large MoE models (DeepSeek 671B) run with cold experts at lower precision under a RAM budget.</td>
+<td>Peak RSS and tokens/s on the owner's PC (A:), quality on the fixed question set.</td>
+</tr>
+<tr>
+<td><code>NNS-G6</code></td>
+<td>Plasticity research path: compare three-factor Hebbian fast weights against a few LoRA steps on the same correction task.</td>
+<td>Same held-out set as <code>NRT-9</code>; adopted only if it wins.</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="5-the-nxn-container-corrected-layout-proposal-for-nns-6">5. The <code>.nxn</code> container, corrected layout (proposal for <code>NNS-6</code>)</h2>
+<p>Changes from the spec, each for a reason:</p>
+<ul>
+<li><strong>Profile, not weights</strong> (<code>NNS-D1</code>). The spec puts weights, profile and a writable plasticity arena in one file.
+A writable region inside a signed file breaks the signature on the first write (CWE-345, NIST SI-7), and duplicating
+the weights wastes disk. So: <code>.nxn</code> holds sections 1 to 4 of the spec (modality map, thresholds, predictors, fast-path
+tables) and names the base weights by digest; the weights stay in the <code>.nexus</code> / <code>.nxm</code> file; plasticity (section 5
+of the spec) is a separate <code>.nxu</code> overlay, signed when it is saved.</li>
+<li><strong>Header is 128 bytes</strong> and carries a format version, the section count and a section table with offset, length,
+kind and SHA-256 per section, so the loader can bounds-check every section before reading it (CWE-125, CWE-190).</li>
+<li><strong>Little endian, <code>#[repr(C)]</code> plain data</strong>, parsed by copying into owned structs (no pointer casts on untrusted bytes).</li>
+<li><strong>Signature</strong>: the same ECDSA P-256 + JCS scheme as <code>.nxm</code> / <code>.nxu</code> (<code>crypto_p256_jcs.rs</code>), over the header and
+section digests.</li>
+<li><strong>Caps</strong>: file size, section count, column count, table rows; unknown section kinds are refused, not skipped.</li>
+</ul>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">offset  size  field
+0x00    8     magic            "NXN\x01\0\0\0\0"
+0x08    2     version_major    1
+0x0A    2     version_minor    0
+0x0C    4     flags            bit 0 gate, bit 1 predictive, bit 2 fast-path, bit 3 plasticity-overlay-expected
+0x10    32    base_sha256      digest of the base weight payload this profile was measured on
+0x30    16    profile_uuid     lineage id (links .nxu overlays)
+0x40    4     section_count    &lt;= 16
+0x44    4     header_crc32     corruption check only (the signature is the security control)
+0x48    56    reserved         must be zero
+0x80    ...   section table: section_count x { kind u32, reserved u32, offset u64, length u64, sha256 [32] } (56 B each)
+...           sections (64-byte aligned): 1 cortical/modality map, 2 thresholds, 3 predictors, 4 fast-path tables,
+              5 hot/cold expert statistics (new), 6 signature envelope</code></pre></div>
+<hr>
+<h2 id="6-decisions">6. Decisions</h2>
+<p>The owner asked threads to take the recommended option and keep moving; each decision can be reversed later.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Question</th>
+<th>Decided (2026-11-30)</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NNS-D1</code></td>
+<td>Weights inside <code>.nxn</code> or profile-only sidecar?</td>
+<td>Profile-only sidecar; plasticity as <code>.nxu</code> overlay.</td>
+<td>Signature integrity, no duplicated weights, reuses the <code>.nxu</code> verifier.</td>
+</tr>
+<tr>
+<td><code>NNS-D2</code></td>
+<td>Also allow the profile as an optional <code>.nxm</code> segment?</td>
+<td>Later, after <code>NNS-6</code> ships; sidecar first.</td>
+<td>Avoids changing the <code>.nxm</code> v2 layout now.</td>
+</tr>
+<tr>
+<td><code>NNS-D3</code></td>
+<td>Gate default on or off?</td>
+<td>Off everywhere; a model's <code>.nxn</code> profile may suggest a level the user then turns on.</td>
+<td>Quality drops with sparsity; no silent quality change.</td>
+</tr>
+<tr>
+<td><code>NNS-D4</code></td>
+<td>First gate shape: unstructured or block-structured?</td>
+<td>Block top-K over 32-wide blocks of the FFN intermediate.</td>
+<td>Quantised weights are stored in 32-wide blocks, so only whole skipped blocks save memory reads.</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="7-tasks">7. Tasks</h2>
+<p>Each task is one or more small PRs, merged lowest number first after local tests, and closes with an archived
+native run. &quot;Depends&quot; lists other tasks, <code>RCR-*</code> (Rubik's Cube plan) and <code>NRT-*</code> (native runtime plan) ids.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Task</th>
+<th>What</th>
+<th>Where</th>
+<th>Depends</th>
+<th>Done when</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NNS-0</code></td>
+<td>Activation-energy profiler: histogram of FFN block energies, plus an element-level measurement mode, to see how sparse real models are before choosing a design.</td>
+<td><code>neuro_gate.rs</code>, <code>tests/nns_gate.rs</code></td>
+<td>none</td>
+<td>Measured on a real model, archived.</td>
+<td><strong>done</strong> 2026-11-30 (section 7.1)</td>
+</tr>
+<tr>
+<td><code>NNS-1</code></td>
+<td>Block top-K / threshold gate on the dense FFN <code>down_proj</code> with block-masked Q8_0 / Q4_0 / F16 / F32 kernels; off by default; <code>NEXUS_NNS_GATE</code>.</td>
+<td><code>engine.rs</code> <code>run_dense_mlp_block</code>, <code>nexus-ternary-kernels/src/block_sparse.rs</code>, <code>neuro_gate.rs</code></td>
+<td>none</td>
+<td>Exact when every block is kept; perplexity and time table on Qwen2.5 0.5B, archived.</td>
+<td><strong>done, negative result</strong> 2026-11-30: block gating costs too much quality (section 7.1); kept as an opt-in tool</td>
+</tr>
+<tr>
+<td><code>NNS-1b</code></td>
+<td>Element-level gate with real speed: input-major Q8_0 copies of the FFN projections (block-major layout, built on first use) and a kernel that reads only the weights of non-zero inputs. Modes <code>sdown=&lt;f&gt;</code> (down projection) and <code>sffn=&lt;f&gt;</code> (gate, up and down).</td>
+<td><code>neuro_gate.rs</code> (<code>InputMajorQ8</code>, <code>sparsify_top</code>), <code>block_sparse.rs</code> (<code>axpy_q8_0_block_major</code>), <code>engine.rs</code> (<code>linear_input_major</code>)</td>
+<td><code>NNS-0</code></td>
+<td>Perplexity within 1 % of gate off at 50 % sparsity with a measured ms/token gain, archived.</td>
+<td><strong>partial</strong> 2026-11-30: projections 1.6x to 1.9x faster at 50 %, whole token 8 to 15 % faster on Phi-4-mini, but perplexity +7 to +15 % (section 7.2); the 1 % target needs <code>NNS-1c</code></td>
+</tr>
+<tr>
+<td><code>NNS-1c</code></td>
+<td>Per-layer calibrated keep fractions: a calibration pass picks, per layer, the smallest keep whose dropped part changes the projection output by at most <code>eps</code> (90th percentile over tokens); a validated JSON profile (<code>GateProfile</code>) and <code>profile</code> gate mode apply them. Attention projections not yet.</td>
+<td><code>neuro_gate.rs</code> (<code>GateProfile</code>, <code>needed_keep</code>), <code>engine.rs</code> (<code>calibrate_gate</code>, <code>set_gate_profile</code>, <code>needed_keep_output</code>)</td>
+<td><code>NNS-1b</code></td>
+<td>1 % perplexity target met with a speed gain, archived.</td>
+<td><strong>done, negative result</strong> 2026-12-01: no better than one level for all layers at equal sparsity on Qwen2.5 0.5B or Phi-4-mini (section 7.3)</td>
+</tr>
+<tr>
+<td><code>NNS-1d</code></td>
+<td>Sparsity-aware recovery: a short LoRA fine-tune (native trainer, <code>NRT-9</code>) with the gate on, so the model learns to work with sparse activations; published work recovers most of the loss this way. Then re-measure <code>sdown</code> / <code>sffn</code>.</td>
+<td><code>lora_train.rs</code> with the gate active, <code>neuro_gate.rs</code></td>
+<td><code>NNS-1b</code>, <code>NRT-9</code></td>
+<td>Perplexity within 2 % of the base at 50 % with the measured speed gain, archived.</td>
+<td>partial (2026-12-01): trainer support done; recovers 19 to 43 % of the gap on Qwen2.5 0.5B, target not met (section 7.6)</td>
+</tr>
+<tr>
+<td><code>NNS-1e</code></td>
+<td>Recovery at scale: distil the dense model over a real corpus (one pass, batched teacher) and track held-out perplexity against training tokens.</td>
+<td><code>tests/nns_recover.rs</code> (<code>real_model_corpus_recovery</code>)</td>
+<td><code>NNS-1d</code></td>
+<td>Same target as <code>NNS-1d</code>.</td>
+<td>done (2026-12-01, negative: recovery plateaus at a third to a half of the gap, section 7.7)</td>
+</tr>
+<tr>
+<td><code>NNS-2</code></td>
+<td>Same gate inside MoE experts and the shared expert.</td>
+<td><code>run_sparse_moe_block</code></td>
+<td><code>NNS-1</code></td>
+<td>Table on Qwen3-MoE / DeepSeek-V2-Lite.</td>
+<td>done (2026-12-01, measured on Granite 4.0 H Tiny instead, section 7.8)</td>
+</tr>
+<tr>
+<td><code>NNS-3</code></td>
+<td>Adaptive top-k experts (drop weak experts below a router-weight threshold).</td>
+<td><code>route_experts</code></td>
+<td><code>NNS-2</code></td>
+<td>Expert reads per token and quality, archived.</td>
+<td>done (2026-12-01, section 7.9: modest trade-off, off by default)</td>
+</tr>
+<tr>
+<td><code>NNS-4</code></td>
+<td>Exact reuse caches: image embeddings by SHA-256, document embeddings by content hash, Whisper skipping non-voiced windows.</td>
+<td><code>vision_gemma3.rs</code>, <code>embed_rerank.rs</code>, <code>speech_asr_candle.rs</code>, <code>speech_vad.rs</code></td>
+<td>none</td>
+<td>Hit rate and saved time; outputs bit-identical on a hit.</td>
+<td>done (2026-12-01, section 7.4)</td>
+</tr>
+<tr>
+<td><code>NNS-5</code></td>
+<td>Predictor-based neuron skipping for <code>gate/up_proj</code> rows (Deja Vu style), predictor trained from <code>NNS-0</code> profiles.</td>
+<td><code>engine.rs</code>, new <code>neuro_predictor.rs</code></td>
+<td><code>NNS-1</code>, <code>NNS-6</code></td>
+<td>Better speed than <code>NNS-1</code> at equal perplexity, archived.</td>
+<td>todo</td>
+</tr>
+<tr>
+<td><code>NNS-6</code></td>
+<td><code>.nxn</code> v1 profile container: writer, fuzzed reader, signature, base-digest check, <code>nexus-runtime nxn profile</code> command that measures and writes safe thresholds.</td>
+<td>new <code>crates/nexus-runtime/src/nxn.rs</code>, <code>fuzz/</code></td>
+<td><code>NNS-1</code></td>
+<td>Round trip + fuzz + tampered-file refusal tests; a real profile for Qwen2.5 0.5B.</td>
+<td>done (2026-12-01, section 7.5; auto-loading added 2026-12-01 with <code>NEXUS_NNS_NXN</code>; cargo-fuzz target still open)</td>
+</tr>
+<tr>
+<td><code>NNS-7</code></td>
+<td>Diffusion step cache (DeepCache-style) for the candle U-Net: cache block features between steps, inside the U-Net forward only (region-only recompute moved to <code>OGEC</code> per-patch freezing).</td>
+<td><code>image_diffusion_candle.rs</code></td>
+<td><code>NRT-7</code> (multi-step schedulers)</td>
+<td>Fixed-seed pictures: time saved and a similarity score versus no cache, safety gate on.</td>
+<td>blocked on <code>NRT-7</code> (checked 2026-12-01: the only native diffusion model, SD-Turbo, runs 1 to 8 steps, so there is too little to cache between steps)</td>
+</tr>
+<tr>
+<td><code>NNS-8</code></td>
+<td><code>ThalamusMux</code>: typed packet queue per session, wake-on-packet for every back end, no polling.</td>
+<td><code>capability_router.rs</code>, <code>serving.rs</code></td>
+<td><code>RCR</code> scheduler and <code>ControlPlaneMailbox</code></td>
+<td>Idle CPU and RSS measurements; full-duplex voice test (listen while speaking).</td>
+<td>todo</td>
+</tr>
+<tr>
+<td><code>NNS-9</code></td>
+<td>Elastic precision: lower-precision copies of cold experts / slices picked by the memory arbiter under pressure.</td>
+<td><code>memory_arbiter.rs</code>, <code>big_model.rs</code></td>
+<td><code>NNS-3</code>, <code>RCR</code> slice descriptor</td>
+<td>671B run on the owner's PC with peak RSS under budget.</td>
+<td>todo</td>
+</tr>
+<tr>
+<td><code>NNS-10</code></td>
+<td>Fast paths: prompt-lookup drafts in <code>speculative.rs</code>, fused hot-layer kernels.</td>
+<td><code>speculative.rs</code>, kernels</td>
+<td><code>RCR</code> cube folding (self-speculative)</td>
+<td>Tokens/s with identical greedy output.</td>
+<td>todo</td>
+</tr>
+<tr>
+<td><code>NNS-11</code></td>
+<td>Video and streaming-audio delta reuse (patch-level, chunk-level) with measured tolerance.</td>
+<td><code>vision_input.rs</code>, <code>av.rs</code>, Mamba state</td>
+<td><code>NNS-4</code>, <code>NRT-5</code>, <code>NRT-8</code></td>
+<td>Quality versus saved compute on a fixed clip.</td>
+<td>todo</td>
+</tr>
+<tr>
+<td><code>NNS-12</code></td>
+<td>Plasticity research: three-factor Hebbian fast weights as a <code>.nxu</code> overlay, compared with LoRA (<code>NRT-9</code>).</td>
+<td><code>lora_overlay.rs</code>, new <code>neuro_plasticity.rs</code></td>
+<td><code>NRT-9</code>, <code>NNS-6</code></td>
+<td>Held-out comparison archived; adopted only if it wins.</td>
+<td>todo</td>
+</tr>
+<tr>
+<td><code>NNS-13</code></td>
+<td>Desktop: show the gate level, measured speed/quality and the <code>.nxn</code> profile in the model settings next to the runtime / proxy choice.</td>
+<td><code>claude-ui</code> model settings</td>
+<td><code>NNS-1</code>, <code>NNS-6</code></td>
+<td>Desktop click-through run.</td>
+<td>runtime routes and Speed tab done (section 7.10); click-through on a real desktop open</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="71-first-measurement-2026-11-30-qwen25-05b-instruct-q8_0-native-4-vcpu-cloud">7.1 First measurement (2026-11-30, Qwen2.5 0.5B Instruct Q8_0, native, 4 vCPU cloud)</h3>
+<p>Run: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_224743Z_runtime_9ca3e3d/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_224743Z_runtime_9ca3e3d</code></a>.
+Teacher-forced over a fixed 199-token passage; &quot;agree&quot; is next-token argmax agreement with the gate off.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Skipped</th>
+<th>Perplexity</th>
+<th>Agree</th>
+<th>ms / token</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>off</td>
+<td>0 %</td>
+<td>19.65</td>
+<td>1.000</td>
+<td>60.6</td>
+</tr>
+<tr>
+<td>block keep 0.9</td>
+<td>10 %</td>
+<td>21.88</td>
+<td>0.879</td>
+<td>56.0</td>
+</tr>
+<tr>
+<td>block keep 0.75</td>
+<td>25 %</td>
+<td>31.64</td>
+<td>0.779</td>
+<td>58.8</td>
+</tr>
+<tr>
+<td>block keep 0.5</td>
+<td>50 %</td>
+<td>157.6</td>
+<td>0.437</td>
+<td>58.8</td>
+</tr>
+<tr>
+<td>block tau 0.1</td>
+<td>3 %</td>
+<td>19.76</td>
+<td>0.990</td>
+<td>58.1</td>
+</tr>
+<tr>
+<td>block tau 0.3</td>
+<td>8 %</td>
+<td>21.33</td>
+<td>0.884</td>
+<td>60.3</td>
+</tr>
+<tr>
+<td>element keep 0.75 (dense kernel, quality only)</td>
+<td>25 %</td>
+<td>19.82</td>
+<td>0.970</td>
+<td>57.9</td>
+</tr>
+<tr>
+<td>element keep 0.5 (dense kernel, quality only)</td>
+<td>50 %</td>
+<td>19.69</td>
+<td>0.879</td>
+<td>58.1</td>
+</tr>
+<tr>
+<td>element keep 0.35 (dense kernel, quality only)</td>
+<td>65 %</td>
+<td>21.87</td>
+<td>0.854</td>
+<td>58.1</td>
+</tr>
+</tbody>
+</table></div>
+<p>What this shows:</p>
+<ul>
+<li><strong>Block-structured gating does not work on this SwiGLU model.</strong> The energy profile (gate off) puts most 32-wide
+blocks between 0.3x and 2x of the mean block energy, so there are almost no quiet blocks to skip; dropping a quarter
+of them raises perplexity by 60 %.</li>
+<li><strong>Element-level sparsity does work:</strong> zeroing the smallest half of the FFN intermediate leaves perplexity unchanged
+(19.65 to 19.69). This matches the published training-free results for SwiGLU models and is far from the spec's
+70 to 92 %: at 65 % perplexity already rises 11 %.</li>
+<li><strong>No speed-up yet:</strong> time differences are within run-to-run noise (about 5 %). The down projection is about a fifth
+of this model's per-token weight reads (the 151 936-row output layer is larger), and row-major quantised weights cannot
+skip single input columns. <code>NNS-1b</code> adds the input-major layout that turns element sparsity into skipped reads.</li>
+</ul>
+<h3 id="72-nns-1b-measurement-2026-11-30-native-4-vcpu-cloud">7.2 NNS-1b measurement (2026-11-30, native, 4 vCPU cloud)</h3>
+<p>Runs: Qwen2.5 0.5B <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_233849Z_runtime_4693c38/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_233849Z_runtime_4693c38</code></a>,
+Phi-4-mini 3.8B (Q4_K_M GGUF compiled to Q8_0) <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-30_234358Z_runtime_4693c38/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-30_234358Z_runtime_4693c38</code></a>.</p>
+<p>Projection alone (layer 0, 4 threads, dense row-major kernel versus input-major sparse kernel at 50 % kept):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Model</th>
+<th><code>down_proj</code></th>
+<th><code>gate_proj</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Qwen2.5 0.5B (896 x 4864)</td>
+<td>410 us to 243 us (1.69x)</td>
+<td>418 us to 256 us (1.63x)</td>
+</tr>
+<tr>
+<td>Phi-4-mini (3072 x 8192)</td>
+<td>1219 us to 638 us (1.91x)</td>
+<td>1429 us to 738 us (1.94x)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Whole model, Phi-4-mini, teacher-forced over the fixed passage:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Perplexity</th>
+<th>Agree</th>
+<th>ms / token</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>off</td>
+<td>13.79</td>
+<td>1.000</td>
+<td>333.5</td>
+</tr>
+<tr>
+<td><code>ekeep=0.5</code> (quality only)</td>
+<td>14.56</td>
+<td>0.889</td>
+<td>333.1</td>
+</tr>
+<tr>
+<td><code>sdown=0.5</code></td>
+<td>14.75</td>
+<td>0.889</td>
+<td>306.5 (8 % faster)</td>
+</tr>
+<tr>
+<td><code>sdown=0.4</code></td>
+<td>15.73</td>
+<td>0.794</td>
+<td>308.4</td>
+</tr>
+<tr>
+<td><code>sffn=0.75</code></td>
+<td>14.80</td>
+<td>0.910</td>
+<td>301.6 (10 % faster)</td>
+</tr>
+<tr>
+<td><code>sffn=0.6</code></td>
+<td>15.89</td>
+<td>0.774</td>
+<td>282.8 (15 % faster)</td>
+</tr>
+</tbody>
+</table></div>
+<p>On Qwen2.5 0.5B <code>sdown=0.5</code> gives perplexity 20.09 against 19.65; whole-token times there were within run-to-run
+noise (the 151 936-row output layer and attention dominate a model that small).</p>
+<p>What this shows: the kernel does what it should (close to 2x on the projections it touches), and the speed carries
+through to whole tokens on a 3.8B model. But one keep fraction for every layer costs 7 to 15 % perplexity on
+Phi-4-mini, more than on Qwen 0.5B, so it is not yet a setting to turn on by default. Published work gets its quality
+from per-layer thresholds calibrated on data; that is <code>NNS-1c</code>. The copies cost RAM: about 1.06 bytes per FFN weight
+for each projection gated (on Phi-4-mini, <code>sffn</code> adds about 2.6 GB).</p>
+<h3 id="73-nns-1c-measurement-2026-12-01-native-4-vcpu-cloud">7.3 NNS-1c measurement (2026-12-01, native, 4 vCPU cloud)</h3>
+<p>Runs: Qwen2.5 0.5B <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_002651Z_runtime_81f05db/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_002651Z_runtime_81f05db</code></a>,
+Phi-4-mini <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_002930Z_runtime_81f05db/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_002930Z_runtime_81f05db</code></a>.
+Calibrated on a separate 170-token text, measured on the same passage as before.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Setting</th>
+<th>Mean keep (input / intermediate)</th>
+<th>Perplexity</th>
+<th>Compare: one level for all layers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Qwen2.5 0.5B</td>
+<td>off</td>
+<td>1 / 1</td>
+<td>19.65</td>
+<td></td>
+</tr>
+<tr>
+<td>Qwen2.5 0.5B</td>
+<td>profile eps 0.1</td>
+<td>0.65 / 0.62</td>
+<td>23.02</td>
+<td><code>sffn=0.6</code>: 22.75</td>
+</tr>
+<tr>
+<td>Qwen2.5 0.5B</td>
+<td>profile eps 0.2</td>
+<td>0.43 / 0.45</td>
+<td>39.75</td>
+<td><code>sffn=0.5</code>: 29.50</td>
+</tr>
+<tr>
+<td>Phi-4-mini</td>
+<td>off</td>
+<td>1 / 1</td>
+<td>13.79</td>
+<td></td>
+</tr>
+<tr>
+<td>Phi-4-mini</td>
+<td>profile eps 0.05</td>
+<td>0.82 / 0.72</td>
+<td>14.83</td>
+<td><code>sffn=0.75</code>: 14.80</td>
+</tr>
+<tr>
+<td>Phi-4-mini</td>
+<td>profile eps 0.1</td>
+<td>0.70 / 0.57</td>
+<td>16.82</td>
+<td><code>sffn=0.6</code>: 15.89</td>
+</tr>
+</tbody>
+</table></div>
+<p>An earlier criterion (keep a share of each vector's energy) did no better on Qwen2.5 0.5B (eps 0.02: perplexity
+21.96 at 0.66 / 0.53). Conclusion: on these models the quality loss of training-free activation sparsity is not
+caused by giving every layer the same level, so per-layer calibration does not recover it. The remaining options are
+training the model to tolerate sparsity (<code>NNS-1d</code>) or accepting the trade-off. Given that, the next task is <code>NNS-4</code>
+(exact reuse caches), which has no quality cost.</p>
+<h3 id="security-rules-for-all-nnsr-work">Security rules for all NNSR work</h3>
+<ul>
+<li><code>NNS-SR-1</code> Every gate and cache is off by default and can be turned off per request; turning it on never changes
+safety gates (content gate, tool allowlist, media safeguards stay on the full path).</li>
+<li><code>NNS-SR-2</code> Configuration values (thresholds, keep fractions, cache sizes) are range-checked; out-of-range values are
+refused with a named error, not clamped silently (CWE-20). An invalid environment value leaves the feature off and
+prints one warning, so a typo never changes model output.</li>
+<li><code>NNS-SR-3</code> <code>.nxn</code> files are untrusted input: size and count caps, section bounds checked before reads, digest and
+signature verified before use, unknown kinds refused (CWE-125, CWE-190, CWE-345, CWE-400, CWE-502 n/a: data only).</li>
+<li><code>NNS-SR-4</code> Caches keyed by content hash use SHA-256 and are per user / per session where outputs could leak between
+sessions (CWE-200); cache sizes are bounded (CWE-400).</li>
+<li><code>NNS-SR-5</code> Plasticity overlays are signed <code>.nxu</code> files and pass the same verifier as any update before they load.</li>
+</ul>
+<hr>
+<h3 id="74-nns-4-exact-reuse-caches">7.4 <code>NNS-4</code> exact reuse caches</h3>
+<p>Run <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_014714Z_runtime_70135ed/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_014714Z_runtime_70135ed</code></a>, cloud CPU.
+Every hit was bit-identical to the fresh result.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Input</th>
+<th>First run</th>
+<th>Repeat</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Gemma 3 4B picture (640x480, 256 soft tokens)</td>
+<td>59.5 s</td>
+<td>1.3 ms</td>
+<td>One changed pixel: 55.6 s (a different picture, no false hit).</td>
+</tr>
+<tr>
+<td>Qwen3-Embedding 0.6B, 8 passages</td>
+<td>2374 ms</td>
+<td>0.011 ms</td>
+<td>Text cache cleared on gate / adapter change (tested).</td>
+</tr>
+<tr>
+<td>Whisper tiny, 4 windows (speech, silence, speech, faint noise), <code>NEXUS_ASR_SKIP_SILENT=1</code></td>
+<td>4.3 s</td>
+<td>3.1 s</td>
+<td>2 windows skipped; speech text unchanged; the stray &quot;you&quot; Whisper wrote for each silent window is gone.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The caches have no quality cost but a timing side channel on shared servers, so by <code>NNS-SR-1</code> they are off by default
+(<code>NEXUS_NNS_REUSE=on</code> turns them on; corrected 2026-12-01 after PR #378 first shipped them on). Skipping silent
+windows changes the text, so it is opt-in too. Feature page:
+<a href="../features/neuro-synaptic-reuse-cache.html"><code>neuro-synaptic-reuse-cache.md</code></a>.</p>
+<h3 id="75-nns-6-nxn-profiles">7.5 <code>NNS-6</code> <code>.nxn</code> profiles</h3>
+<p><code>nexus-runtime nxn profile</code> on Qwen2.5 0.5B Q8_0 (<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_022832Z_runtime_12d05b9/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_022832Z_runtime_12d05b9</code></a>): perplexity off 16.73;
+<code>sffn</code> 0.9: 16.88, 0.8: 16.48, 0.75: 17.05, 0.7: 16.97, 0.6: 18.60, 0.5: 21.14; calibrated profile 16.72. Suggested
+<code>sffn=0.7</code> (+1.5 %), stored in a 736-byte signed file. Tampered, wrong-model and untrusted-key files were refused. The
+default evaluation passage is short, so these perplexities are noisy (0.8 below off); a longer <code>--eval-text</code> is
+better for a real suggestion. Signing uses the <code>.nxu</code> update key (Ed25519) rather than the P-256 scheme proposed in
+section 5, so one key covers both runtime-written formats. Format: <a href="../files/nxn-format.html"><code>nxn-format.md</code></a>.</p>
+<h3 id="76-nns-1d-sparsity-aware-recovery-2026-12-01-qwen25-05b-instruct-q8_0-4-vcpu-cloud">7.6 <code>NNS-1d</code> sparsity-aware recovery (2026-12-01, Qwen2.5 0.5B Instruct Q8_0, 4 vCPU cloud)</h3>
+<p>The native LoRA trainer can now run the FFN with the same top-k mask as the <code>sffn</code> gate
+(<code>LoraTrainer::set_ffn_sparsity</code>; trainer and engine agree to 8 % of the sparsity effect on the synthetic model) and
+can distil a teacher's top-k next-token distribution (<code>LoraTrainer::step_distill</code>). The test
+<code>tests/nns_recover.rs</code> has the dense model write 32 continuations of 96 tokens (3,260 tokens), trains a rank-8 adapter
+with <code>sffn=0.5</code> on, and measures perplexity on two held-out passages.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Run</th>
+<th>Loss, steps, lr</th>
+<th>Passage 1</th>
+<th>Passage 2</th>
+<th>Share of the gap recovered</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>dense (no gate)</td>
+<td></td>
+<td>19.65</td>
+<td>28.90</td>
+<td></td>
+</tr>
+<tr>
+<td><code>sffn=0.5</code>, no adapter</td>
+<td></td>
+<td>29.50</td>
+<td>39.48</td>
+<td>0 %</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_034049Z_runtime-nns-recover-real_80ca98d/RUN.md" rel="noopener noreferrer" class="src-link">1</a></td>
+<td>cross-entropy on sampled tokens, 300, 2e-4</td>
+<td>125.6</td>
+<td>203.4</td>
+<td>worse (memorised, loss 0.11)</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-2/RUN.md" rel="noopener noreferrer" class="src-link">2</a></td>
+<td>top-64 distillation, 64, 1e-4</td>
+<td>26.74</td>
+<td>38.42</td>
+<td>28 % / 10 %</td>
+</tr>
+<tr>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-3/RUN.md" rel="noopener noreferrer" class="src-link">3</a></td>
+<td>top-64 distillation, 192, 2e-4</td>
+<td>25.29</td>
+<td>37.47</td>
+<td>43 % / 19 %</td>
+</tr>
+</tbody>
+</table></div>
+<p>Top-1 agreement with the dense model rose from 69.6 % to 77.8 % (run 3). Removing the adapter restores the dense
+numbers exactly. Conclusion: distillation works in the right direction and scales with training, but 3,260
+self-written tokens is far below what published sparsity recovery uses, and the target (within 2 % of dense) is not
+met. Generating the teacher text one token at a time costs about 75 ms per token on this machine, so the next step
+(<code>NNS-1e</code>, section 7.7) is a larger run: a few hundred thousand tokens of teacher text from batched prefill over a
+licensed text corpus, on the owner's PC per the long-runs rule. Until then <code>sffn</code> stays an opt-in quality-for-speed
+trade-off, and the suggested <code>.nxn</code> levels (0.7 to 0.75, about +1.5 % perplexity) remain the practical setting.</p>
+<h3 id="77-nns-1e-recovery-on-a-real-corpus-2026-12-01-qwen25-05b-q8_0-sffn05-4-vcpu-cloud">7.7 <code>NNS-1e</code> recovery on a real corpus (2026-12-01, Qwen2.5 0.5B Q8_0, <code>sffn=0.5</code>, 4 vCPU cloud)</h3>
+<p>Run <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_061444Z_runtime-nns-recover-real_57c1a4d/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_061444Z_runtime-nns-recover-real_57c1a4d</code></a>. Teacher: the dense model's top-64 over 128-token windows of WikiText-2 (CC BY-SA 4.0,
+used for training only, not committed), one batched pass per window; one pass over the data, rank-8 adapter, lr 2e-4.
+Held out: the two passages of section 7.6 and the last 1,024 corpus tokens in two halves. The run stopped at the
+session's 2-hour limit after the third checkpoint.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Passage 1</th>
+<th>Passage 2</th>
+<th>Corpus tail a</th>
+<th>Corpus tail b</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>dense</td>
+<td>19.65</td>
+<td>28.90</td>
+<td>23.29</td>
+<td>43.58</td>
+</tr>
+<tr>
+<td><code>sffn=0.5</code></td>
+<td>29.50</td>
+<td>39.48</td>
+<td>38.86</td>
+<td>80.88</td>
+</tr>
+<tr>
+<td>+ adapter after 37.5k tokens</td>
+<td>28.68</td>
+<td>40.94</td>
+<td>37.00</td>
+<td>74.48</td>
+</tr>
+<tr>
+<td>+ adapter after 75k tokens</td>
+<td>23.54</td>
+<td>34.96</td>
+<td>36.38</td>
+<td>69.93</td>
+</tr>
+<tr>
+<td>+ adapter after 112.5k tokens</td>
+<td>25.60</td>
+<td>36.51</td>
+<td>39.12</td>
+<td>68.74</td>
+</tr>
+</tbody>
+</table></div>
+<p>Recovery peaks at 16 to 61 % of the gap and does not keep growing with more data; with the adapter on the dense
+model the corpus tails get worse (26.07 / 48.77 at 75k), so the adapter is not a general improvement either.
+Conclusion: a small LoRA cannot teach Qwen2.5 0.5B to tolerate 50 % FFN sparsity; that would need full fine-tuning
+of the FFN weights (out of scope for a profile-only <code>.nxn</code>, NNS-D1). <code>NNS-1</code> work stops here; the practical setting
+stays the <code>.nxn</code> suggestion (about <code>sffn=0.7</code>, +1.5 % perplexity, section 7.5).</p>
+<h3 id="78-nns-2-gate-inside-moe-experts-2026-12-01-granite-40-h-tiny-q8_0-4-vcpu-cloud">7.8 <code>NNS-2</code> gate inside MoE experts (2026-12-01, Granite 4.0 H Tiny Q8_0, 4 vCPU cloud)</h3>
+<p><code>sffn</code> / <code>sdown</code> (and a profile's per-layer keeps) now reach every routed expert and the shared expert; the sparsified
+input is computed once per layer and shared by the experts. The sparse weight copies of all projections together are
+capped at 6 GiB (<code>MAX_INPUT_MAJOR_CACHE_BYTES</code>); past the cap a projection runs the dense kernel on the same sparsified
+input. Granite 4.0 H Tiny (7B, 64 experts plus a shared expert, Mamba-2 hybrid) stands in for Qwen3-MoE /
+DeepSeek-V2-Lite, which do not fit this machine's 15 GB at Q8_0. Run <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_062424Z_runtime-nns-moe-real_57c1a4d/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_062424Z_runtime-nns-moe-real_57c1a4d</code></a>, 199-token passage.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Perplexity</th>
+<th>ms / token</th>
+<th>Sparse copies</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>off</td>
+<td>10.79</td>
+<td>302</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>sffn=0.75</code></td>
+<td>10.68</td>
+<td>293</td>
+<td>5.0 GiB</td>
+</tr>
+<tr>
+<td><code>sffn=0.6</code></td>
+<td>11.49</td>
+<td>277</td>
+<td>5.1 GiB</td>
+</tr>
+<tr>
+<td><code>sffn=0.5</code></td>
+<td>11.30</td>
+<td>291</td>
+<td>5.1 GiB</td>
+</tr>
+<tr>
+<td><code>sdown=0.5</code></td>
+<td>11.02</td>
+<td>305</td>
+<td>5.1 GiB</td>
+</tr>
+</tbody>
+</table></div>
+<p>Quality holds better than on the dense models (+2 to +6 % at keep 0.5 to 0.6), but speed hardly changes (0 to 8 %,
+one pass each) and the copies cost about 5 GiB of RAM: the experts are small and this hybrid spends most of its time
+outside the FFNs. Verdict: supported, off by default, not worth turning on for this model; <code>NNS-3</code> (adaptive top-k
+experts) targets expert reads directly and is the better next lever for MoE.</p>
+<h3 id="79-nns-3-adaptive-expert-count-2026-12-01-granite-40-h-tiny-q8_0">7.9 <code>NNS-3</code> adaptive expert count (2026-12-01, Granite 4.0 H Tiny Q8_0)</h3>
+<p><code>NEXUS_NNS_EXPERTS=mass=&lt;f&gt;</code> (or <code>NexusEngine::set_expert_mass</code>) keeps the strongest routed experts of each token until
+they hold <code>f</code> of the selected router weight, at least one; the skipped experts' contributions are dropped, the rest
+are not renormalised. Off by default; <code>mass=1</code> is bit-identical to off. Run <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_065134Z_runtime-nns-moe-real_3f9161d/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_065134Z_runtime-nns-moe-real_3f9161d</code></a>, same passage as 7.8.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Expert mass</th>
+<th>Perplexity</th>
+<th>ms / token</th>
+<th>Experts run (of 64)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>off (top-6)</td>
+<td>10.79</td>
+<td>307</td>
+<td>9.4 %</td>
+</tr>
+<tr>
+<td>0.95</td>
+<td>10.78</td>
+<td>327</td>
+<td>9.3 %</td>
+</tr>
+<tr>
+<td>0.9</td>
+<td>11.23</td>
+<td>333</td>
+<td>8.5 %</td>
+</tr>
+<tr>
+<td>0.8</td>
+<td>11.42</td>
+<td>291</td>
+<td>7.0 %</td>
+</tr>
+<tr>
+<td>0.7</td>
+<td>12.06</td>
+<td>275</td>
+<td>5.7 %</td>
+</tr>
+</tbody>
+</table></div>
+<p>Skipping a quarter of the experts costs +5.8 % perplexity; 0.7 skips 39 % of them for +11.7 % and about 10 % speed.
+Single-pass times vary by 5 to 10 %, so only the 0.7 gain is clearly above noise. The expert FFNs are a small share
+of this hybrid's time; models whose time is dominated by experts (Qwen3-30B-A3B, DeepSeek) should gain more and are
+the next measurement when a machine with enough RAM is available (the owner's PC).</p>
+<p>Owner's PC (Ryzen 9 5900X, 96 GiB; GGUF loaded directly; same passage), runs <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_065300Z_runtime-nns-moe-pc_be95632/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_065300Z_runtime-nns-moe-pc_be95632</code></a> and
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_074500Z_runtime-nns-moe-pc_be95632/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_074500Z_runtime-nns-moe-pc_be95632</code></a>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Setting</th>
+<th>Perplexity</th>
+<th>ms / token</th>
+<th>Experts run</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Qwen3-Coder-30B-A3B (top-8 of 128)</td>
+<td>off</td>
+<td>13.33</td>
+<td>1247</td>
+<td>6.25 %</td>
+</tr>
+<tr>
+<td></td>
+<td>mass 0.9</td>
+<td>12.52</td>
+<td>1052</td>
+<td>5.4 %</td>
+</tr>
+<tr>
+<td></td>
+<td>mass 0.8</td>
+<td>12.95</td>
+<td>747</td>
+<td>4.5 %</td>
+</tr>
+<tr>
+<td></td>
+<td>mass 0.7</td>
+<td>14.48</td>
+<td>592</td>
+<td>3.7 %</td>
+</tr>
+<tr>
+<td></td>
+<td><code>sdown=0.5</code></td>
+<td>13.11</td>
+<td>979</td>
+<td>6.25 %</td>
+</tr>
+<tr>
+<td></td>
+<td><code>sffn=0.5</code></td>
+<td>13.50</td>
+<td>1242</td>
+<td>6.25 %</td>
+</tr>
+<tr>
+<td>gpt-oss-20b (top-4 of 32)</td>
+<td>off</td>
+<td>12.40</td>
+<td>363</td>
+<td>12.5 %</td>
+</tr>
+<tr>
+<td></td>
+<td>mass 0.8</td>
+<td>13.23</td>
+<td>334</td>
+<td>10.1 %</td>
+</tr>
+<tr>
+<td></td>
+<td>mass 0.7</td>
+<td>13.18</td>
+<td>345</td>
+<td>9.1 %</td>
+</tr>
+<tr>
+<td></td>
+<td><code>sffn=0.5</code></td>
+<td>14.27</td>
+<td>389</td>
+<td>12.5 %</td>
+</tr>
+</tbody>
+</table></div>
+<p>On the expert-heavy Qwen3-30B, <code>mass=0.8</code> runs 40 % faster with no measurable quality loss on this passage
+(12.95 against 13.33; one 199-token passage, so differences under about 5 % are noise) and <code>mass=0.7</code> runs 53 %
+faster for +8.6 %. That makes <code>mass=0.8</code> the first Neuro-Synaptic setting with a large real speed-up at no visible
+cost; it is still off by default until it is measured on longer text. gpt-oss-20b routes few, evenly weighted experts,
+so mass skips little. On both models the sparse expert copies hit the 6 GiB cap, so <code>sffn</code> mostly ran the dense
+kernel and gave no speed-up; <code>sdown=0.5</code> was 22 % faster on Qwen3-30B. Follow-ups: copies only for the experts a
+token stream actually uses, and a longer evaluation text. Two other local MoE models (Qwen3-Next, Qwen3.6-35B-A3B)
+were refused because the native runtime has no Gated DeltaNet layers yet.</p>
+<p>Longer text (1,024 tokens of the WikiText-2 test split, fetched by
+<a href="../commands/fetch-wikitext-eval.html"><code>scripts/real/fetch_wikitext_eval.py</code></a>). Granite 4.0 H Tiny, 4 vCPU cloud, run
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_085153Z_runtime-nns-moe-real_babcc61/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_085153Z_runtime-nns-moe-real_babcc61</code></a>:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Expert mass</th>
+<th>Perplexity</th>
+<th>ms / token</th>
+<th>Experts run (of 64)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>off</td>
+<td>7.138</td>
+<td>304</td>
+<td>9.4 %</td>
+</tr>
+<tr>
+<td>0.95</td>
+<td>7.159 (+0.3 %)</td>
+<td>304</td>
+<td>9.2 %</td>
+</tr>
+<tr>
+<td>0.9</td>
+<td>7.164 (+0.4 %)</td>
+<td>290 (-5 %)</td>
+<td>8.2 %</td>
+</tr>
+<tr>
+<td>0.8</td>
+<td>7.325 (+2.6 %)</td>
+<td>267 (-12 %)</td>
+<td>6.7 %</td>
+</tr>
+<tr>
+<td>0.7</td>
+<td>7.305 (+2.3 %)</td>
+<td>258 (-15 %)</td>
+<td>5.4 %</td>
+</tr>
+</tbody>
+</table></div>
+<p>On the longer text the cost of <code>mass=0.8</code> drops from +5.8 % to +2.6 % on Granite. The same run on Qwen3-Coder-30B on
+the owner's PC measured only the baseline (perplexity 6.893, 1,257 ms/token) before Windows ran out of commit memory
+(a background process held about 81 GB), run
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_101500Z_runtime-nns-moe-pc_babcc61/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_101500Z_runtime-nns-moe-pc_babcc61</code></a>
+(partial). <code>mass=0.8</code> stays off by default until the Qwen3-30B rows are measured; the desktop Speed tab (7.10) names it
+as the measured choice.</p>
+<h3 id="710-nns-13-desktop-settings-2026-12-01">7.10 <code>NNS-13</code> desktop settings (2026-12-01)</h3>
+<p>The runtime has two routes: <code>GET /v1/nexus/neuro</code> lists every loaded model's gate setting, expert mass, whether it is
+an MoE model, the installed <code>.nxn</code> profile summary and the bytes held by sparse weight copies; <code>POST /v1/nexus/neuro/set</code> (management token) changes one loaded model's gate and / or expert mass. Bad values are refused
+before anything changes, and the internal <code>calibrate</code> mode cannot be set. Changes last until the runtime restarts.
+The desktop shows them in Runtime → Speed (<code>claude-ui/src/views/RuntimeNeuro.tsx</code>); applying is a sensitive action
+with a native confirmation in the Rust shell. The routes are not part of the P2P-AI profile allow-list. Tests:
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_090935Z_runtime-nns_babcc61/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_090935Z_runtime-nns_babcc61</code></a>,
+<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_090935Z_claude-ui_babcc61/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_090935Z_claude-ui_babcc61</code></a>.
+Open: a click-through on a real desktop build with a loaded model.</p>
+<h2 id="8-coordination">8. Coordination</h2>
+<ul>
+<li>Rubik's Cube plan (<code>RCR-*</code>): owns the slice lattice, session contexts, scheduler, mid-prompt mailbox, per-session
+adapters, cube folding and NUMA pinning. NNSR builds on those and does not duplicate them. Agreed 2026-11-30: NNS-1
+stays inside <code>run_dense_mlp_block</code> and the kernels, so it does not conflict with <code>RCR-1</code> moving the layer loop.</li>
+<li>Omnimodal generative cortex plan (<code>OGEC-*</code>, <code>OMNIMODAL-GENERATIVE-CORTEX-PLAN.md</code>), agreed 2026-12-01: OGEC owns the
+output side (few-step samplers, per-patch freezing in the sampler loop, tiled and tiny VAE decode, streaming audio
+output, video keyframe plus delta generation, output rings, cross-modal clock). NNSR keeps <code>NNS-7</code> (inside the U-Net
+forward only), <code>NNS-11</code> (input-side delta reuse) and the <code>.nxn</code> parser. Generator weights stay ordinary <code>.nxm</code>
+components or diffusers folders (spec <code>.nxn</code> v1.1 sections 7 and 8 are not adopted, per <code>NNS-D1</code>); <code>.nxn</code> may carry
+a small numbers-only efferent profile record (thresholds such as <code>tau_vis</code>), validated like <code>GateProfile</code>.</li>
+<li>Mid-prompt injection plan (<code>MPI-*</code>, <code>MID-PROMPT-INJECTION-PLAN.md</code>), agreed 2026-12-01: <code>.nxn</code> holds no runtime state
+(<code>NNS-D1</code>), so injection needs no reset of it. <code>NNS-4</code> caches hold only whole-input encoder outputs (never KV or
+context), so injected content cannot hit a stale entry. Rule for <code>NNS-5</code> (ThalamusMux): it only routes and wakes,
+never changes an output, and any per-session state lives in the <code>RCR</code> session context so it snapshots with the
+session. The gate covers the token-by-token path only until <code>NNS-2</code> gates batched prefill.</li>
+<li>Native runtime plan (<code>NRT-*</code>): architecture coverage; NNSR tasks that need a family wait for its <code>NRT</code> stage.</li>
+<li>Formats plan: direct loading of other formats; <code>.nxn</code> profiles key on canonical tensor names so they work for every
+loader.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/NEURO-SYNAPTIC-PLAN.md"><code>docs/roadmap/NEURO-SYNAPTIC-PLAN.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/roadmap/master-unified-roadmap.html"><span>Previous</span>NEXUS Master Unified Roadmap</a><a class="pager-next" href="../../reference/roadmap/omnimodal-generative-cortex-plan.html"><span>Next</span>Omnimodal Generative Efferent Cortex (OGEC)</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-what-the-spec-asks-for-and-what-is-realistic">1. What the spec asks for, and what is realistic</a></li><li class="toc-l2"><a href="#2-applicability-by-model-architecture">2. Applicability by model architecture</a></li><li class="toc-l3"><a href="#21-summary-matrix">2.1 Summary matrix</a></li><li class="toc-l3"><a href="#22-where-each-mechanism-is-implemented-per-family">2.2 Where each mechanism is implemented (per family)</a></li><li class="toc-l2"><a href="#3-applicability-by-model-file-format">3. Applicability by model file format</a></li><li class="toc-l2"><a href="#4-goals">4. Goals</a></li><li class="toc-l2"><a href="#5-the-nxn-container-corrected-layout-proposal-for-nns-6">5. The .nxn container, corrected layout (proposal for NNS-6)</a></li><li class="toc-l2"><a href="#6-decisions">6. Decisions</a></li><li class="toc-l2"><a href="#7-tasks">7. Tasks</a></li><li class="toc-l3"><a href="#71-first-measurement-2026-11-30-qwen25-05b-instruct-q8_0-native-4-vcpu-cloud">7.1 First measurement (2026-11-30, Qwen2.5 0.5B Instruct Q8_0, native, 4 vCPU cloud)</a></li><li class="toc-l3"><a href="#72-nns-1b-measurement-2026-11-30-native-4-vcpu-cloud">7.2 NNS-1b measurement (2026-11-30, native, 4 vCPU cloud)</a></li><li class="toc-l3"><a href="#73-nns-1c-measurement-2026-12-01-native-4-vcpu-cloud">7.3 NNS-1c measurement (2026-12-01, native, 4 vCPU cloud)</a></li><li class="toc-l3"><a href="#security-rules-for-all-nnsr-work">Security rules for all NNSR work</a></li><li class="toc-l3"><a href="#74-nns-4-exact-reuse-caches">7.4 NNS-4 exact reuse caches</a></li><li class="toc-l3"><a href="#75-nns-6-nxn-profiles">7.5 NNS-6 .nxn profiles</a></li><li class="toc-l3"><a href="#76-nns-1d-sparsity-aware-recovery-2026-12-01-qwen25-05b-instruct-q8_0-4-vcpu-cloud">7.6 NNS-1d sparsity-aware recovery (2026-12-01, Qwen2.5 0.5B Instruct Q8_0, 4 vCPU cloud)</a></li><li class="toc-l3"><a href="#77-nns-1e-recovery-on-a-real-corpus-2026-12-01-qwen25-05b-q8_0-sffn05-4-vcpu-cloud">7.7 NNS-1e recovery on a real corpus (2026-12-01, Qwen2.5 0.5B Q8_0, sffn=0.5, 4 vCPU cloud)</a></li><li class="toc-l3"><a href="#78-nns-2-gate-inside-moe-experts-2026-12-01-granite-40-h-tiny-q8_0-4-vcpu-cloud">7.8 NNS-2 gate inside MoE experts (2026-12-01, Granite 4.0 H Tiny Q8_0, 4 vCPU cloud)</a></li><li class="toc-l3"><a href="#79-nns-3-adaptive-expert-count-2026-12-01-granite-40-h-tiny-q8_0">7.9 NNS-3 adaptive expert count (2026-12-01, Granite 4.0 H Tiny Q8_0)</a></li><li class="toc-l3"><a href="#710-nns-13-desktop-settings-2026-12-01">7.10 NNS-13 desktop settings (2026-12-01)</a></li><li class="toc-l2"><a href="#8-coordination">8. Coordination</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

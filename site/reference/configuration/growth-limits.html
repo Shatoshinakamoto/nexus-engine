@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Configuration: growth-limits.json · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Configuration: growth-limits.json">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<details class="side-group" open><summary>Configuration <span class="count">12</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/ci-workflow.html">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/claude-desktop-json.html">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/growth-limits.html" aria-current="page">growth-limits.json</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/swarm-json.html">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/configuration/index.html">Configuration</a><span class="sep">/</span><span>Configuration: growth-limits.json</span></p>
+<article class="content prose">
+<h1 id="configuration-growth-limitsjson">Configuration: <code>growth-limits.json</code></h1>
+<p>The growth limits policy (feature page: <a href="../features/growth-limits.html"><code>features/growth-limits.md</code></a>).</p>
+<h2 id="location-and-load-order">Location and load order</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Location / name</th>
+<th>Precedence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Built-in defaults</td>
+<td>no caps, keep 10 GiB free</td>
+<td>lowest</td>
+</tr>
+<tr>
+<td>Policy file</td>
+<td><code>NEXUS_GROWTH_LIMITS</code> if set; else Windows <code>%APPDATA%\nexus\growth-limits.json</code>; else <code>$XDG_CONFIG_HOME/nexus/growth-limits.json</code> or <code>~/.config/nexus/growth-limits.json</code></td>
+<td></td>
+</tr>
+<tr>
+<td>Environment</td>
+<td><code>NEXUS_GROWTH_MAX_PARAMS_B</code>, <code>NEXUS_GROWTH_MAX_STORAGE_GIB</code>, <code>NEXUS_GROWTH_MIN_FREE_GIB</code></td>
+<td></td>
+</tr>
+<tr>
+<td>Command-line flags</td>
+<td><code>nexus-runtime grow --max-params-b / --max-storage-gib / --min-free-gib</code></td>
+<td>highest</td>
+</tr>
+</tbody>
+</table></div>
+<p>A missing file means the defaults. A file that is not a regular file, is over 64 KiB, has an unknown key or an
+out-of-range value is an error: <code>grow</code> stops, and the runtime server blocks growth and training until a valid policy
+is saved (fail closed). The server reads the file at start; the desktop and <code>POST /v1/nexus/growth/limits</code> change it
+at once and save it. Edits by hand apply at the next server start.</p>
+<p>Format: JSON. JSON has no comments, so the keys are documented here.</p>
+<h2 id="keys">Keys</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>Required</th>
+<th>Description</th>
+<th>Security impact and recommended value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>max_parameters</code></td>
+<td>integer or <code>null</code></td>
+<td><code>null</code></td>
+<td>1 to 10^18</td>
+<td>no</td>
+<td>Most parameters a grown model may have. <code>null</code> = no cap.</td>
+<td>Bounds growth (CWE-770). Set it to the largest model you mean to build, for example <code>600000000000</code>.</td>
+</tr>
+<tr>
+<td><code>max_storage_bytes</code></td>
+<td>integer or <code>null</code></td>
+<td><code>null</code></td>
+<td>1 to 2^60</td>
+<td>no</td>
+<td>Most disk bytes for a grown model, including the whole <code>.nxm</code> it is added to; also the most a train / fine-tune job's checkpoint budget may be. <code>null</code> = no cap.</td>
+<td>Stops one model filling a drive (CWE-400, NIST SC-5). Set it below the drive's size, for example <code>429496729600</code> (400 GiB).</td>
+</tr>
+<tr>
+<td><code>min_free_disk_bytes</code></td>
+<td>integer</td>
+<td><code>10737418240</code> (10 GiB)</td>
+<td>0 to 2^60</td>
+<td>no</td>
+<td>Free space that must stay on the output drive before and during growth and before a training job starts. 0 = off.</td>
+<td>Keeps the OS and other apps working (CWE-400). Keep at least 10 GiB; 0 removes the guard and is not recommended.</td>
+</tr>
+</tbody>
+</table></div>
+<p>No key holds a secret.</p>
+<h2 id="environment-variables">Environment variables</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Unit</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NEXUS_GROWTH_LIMITS</code></td>
+<td>path</td>
+<td>Policy file location.</td>
+</tr>
+<tr>
+<td><code>NEXUS_GROWTH_MAX_PARAMS_B</code></td>
+<td>billions</td>
+<td>Overrides <code>max_parameters</code>; <code>none</code> or <code>0</code> clears it.</td>
+</tr>
+<tr>
+<td><code>NEXUS_GROWTH_MAX_STORAGE_GIB</code></td>
+<td>GiB</td>
+<td>Overrides <code>max_storage_bytes</code>; <code>none</code> or <code>0</code> clears it.</td>
+</tr>
+<tr>
+<td><code>NEXUS_GROWTH_MIN_FREE_GIB</code></td>
+<td>GiB</td>
+<td>Overrides <code>min_free_disk_bytes</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>A malformed value is an error, never ignored.</p>
+<h2 id="annotated-example">Annotated example</h2>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;max_parameters&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">600000000000</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;max_storage_bytes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">429496729600</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;min_free_disk_bytes&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">10737418240</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<p>600B parameters at most, 400 GiB on disk at most, keep 10 GiB free.</p>
+<h2 id="http">HTTP</h2>
+<ul>
+<li><code>GET /v1/nexus/growth/limits</code> returns <code>{ ok, limits, summary, persisted, models_drive_free_bytes, enforced_on }</code>.</li>
+<li><code>POST /v1/nexus/growth/limits</code> (management token) takes any of <code>max_parameters</code>, <code>max_storage_bytes</code> (<code>null</code>
+clears), <code>min_free_disk_bytes</code>, <code>reset</code>. Unknown keys are refused; 422 on an out-of-range value.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/configuration/growth-limits.md"><code>docs/configuration/growth-limits.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/configuration/direct-load-json.html"><span>Previous</span>direct-load.json (direct model loading setting)</a><a class="pager-next" href="../../reference/configuration/passive-training.html"><span>Next</span>passive-training.json</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#location-and-load-order">Location and load order</a></li><li class="toc-l2"><a href="#keys">Keys</a></li><li class="toc-l2"><a href="#environment-variables">Environment variables</a></li><li class="toc-l2"><a href="#annotated-example">Annotated example</a></li><li class="toc-l2"><a href="#http">HTTP</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

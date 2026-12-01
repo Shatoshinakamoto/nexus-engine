@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Automatic peering and model slice swarms: plan, decisions and tasks · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Automatic peering and model slice swarms: plan, decisions and tasks">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<details class="side-group" open><summary>Roadmap and plans <span class="count">14</span></summary><ul><li><a href="../../reference/roadmap/index.html">Roadmap and plans: overview</a></li><li><a href="../../reference/roadmap/peer-swarm-plan.html" aria-current="page">Automatic peering and model slice swarms</a></li><li><a href="../../reference/roadmap/mid-prompt-injection-plan.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/roadmap/native-format-loading-plan.html">Native loading of other model formats</a></li><li><a href="../../reference/roadmap/native-runtime-plan.html">Native NEXUS runtime: coverage audit and staged plan</a></li><li><a href="../../reference/roadmap/desktop-ui-port-goals.html">NEXUS Desktop UI — Legacy Feature Parity &amp; Porting Goals</a></li><li><a href="../../reference/roadmap/verification-and-debug-goals.html">NEXUS Engine — Live Build, Debug, Verification &amp; UI Goals</a></li><li><a href="../../reference/roadmap/nxllm-roadmap.html">NEXUS Engine → NEXUSEngineLLM</a></li><li><a href="../../reference/roadmap/master-unified-roadmap.html">NEXUS Master Unified Roadmap</a></li><li><a href="../../reference/roadmap/neuro-synaptic-plan.html">Nexus Neuro-Synaptic Runtime (NNSR) and .nxn container</a></li><li><a href="../../reference/roadmap/omnimodal-generative-cortex-plan.html">Omnimodal Generative Efferent Cortex (OGEC)</a></li><li><a href="../../reference/roadmap/network-training-roadmap.html">Passive and network training roadmap (NT)</a></li><li><a href="../../reference/roadmap/rubiks-cube-runtime-plan.html">Rubik's Cube runtime</a></li><li><a href="../../reference/roadmap/sweep-modes-roadmap.html">Sweep modes and selective retrieval — roadmap and TODO</a></li></ul></details>
+<details class="side-group" open><summary>Roadmap and plans / universal nxm <span class="count">12</span></summary><ul><li><a href="../../reference/roadmap/universal-nxm/01-current-state-and-gaps.html">01. Current state and gaps</a></li><li><a href="../../reference/roadmap/universal-nxm/02-model-format-landscape.html">02. Model format landscape and support plan</a></li><li><a href="../../reference/roadmap/universal-nxm/03-capability-and-tag-taxonomy.html">03. Capability and tag taxonomy</a></li><li><a href="../../reference/roadmap/universal-nxm/04-automatic-detection-and-tagging.html">04. Automatic detection and tagging</a></li><li><a href="../../reference/roadmap/universal-nxm/05-composite-nxm-container.html">05. The composite .nxm: many models in one container</a></li><li><a href="../../reference/roadmap/universal-nxm/06-ecosystem-software-catalog.html">06. Reference catalog of popular AI software</a></li><li><a href="../../reference/roadmap/universal-nxm/07-nexus-parity-map.html">07. Parity map: what NEXUS needs to match the field</a></li><li><a href="../../reference/roadmap/universal-nxm/08-security-and-supply-chain.html">08. Security and supply chain</a></li><li><a href="../../reference/roadmap/universal-nxm/09-roadmap-goals-and-tasks.html">09. Roadmap: goals, phases, tasks and decisions</a></li><li><a href="../../reference/roadmap/universal-nxm/10-handoff-and-next-steps.html">10. Handoff: where the plan stands and what to do next</a></li><li><a href="../../reference/roadmap/universal-nxm/readme.html">Unified multi-modal .nxm</a></li><li><a href="../../reference/roadmap/universal-nxm/09-unx-con-13.html">UNX-CON-13</a></li></ul></details>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/roadmap/index.html">Roadmap and plans</a><span class="sep">/</span><span>Automatic peering and model slice swarms: plan, decisions and tasks</span></p>
+<article class="content prose">
+<h1 id="automatic-peering-and-model-slice-swarms-plan-decisions-and-tasks">Automatic peering and model slice swarms: plan, decisions and tasks</h1>
+<p>Started 2026-12-01 at the owner's request: &quot;include an automatic peering capability and model sharing capability for
+nexus-engine users to automatically join model dynamic slice swarms and allow the nexus-engine itself to have its own
+internal public stun server communication usage internally separate from the p2p-ai network communications.&quot;</p>
+<p>Ids in this plan: tasks <code>SWM-&lt;n&gt;</code> (<code>SWM-0</code>..<code>SWM-19</code>), goals <code>SWM-G&lt;n&gt;</code>, decisions <code>SWM-D&lt;n&gt;</code>, security rules <code>SWM-SR-&lt;n&gt;</code>. They never
+contain <code>F-NN</code> (the coverage audit matches feature ids by substring).</p>
+<p>A row is <strong>done</strong> only when its acceptance has been executed and the run is archived in <code>HistoryTest/</code>. Network rows
+also need a two-node run (cloud loopback lab first, then the owner's PC on the A: drive, see project memory).</p>
+<hr>
+<h2 id="1-what-the-request-means">1. What the request means</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Phrase</th>
+<th>Reading used in this plan</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>&quot;automatic peering&quot;</td>
+<td>NEXUS nodes find other NEXUS nodes without the user typing addresses: on the local network, through NEXUS's own rendezvous directories, and (later) through peers they already know.</td>
+</tr>
+<tr>
+<td>&quot;model sharing&quot;</td>
+<td>Peers hand each other <strong>verified slices of model files</strong> (the <code>big_model</code> slice plan and <code>.nxm</code> chunk trees) and, through the existing network-training pipeline, signed <code>.nxu</code> adapter updates.</td>
+</tr>
+<tr>
+<td>&quot;automatically join model dynamic slice swarms&quot;</td>
+<td>A <strong>swarm</strong> is the set of peers that hold or want the same model (same base sha256). Once the user has opted in <strong>once</strong>, the node joins the swarm of every eligible local model by itself, picks which slices to seed and fetches missing ones; swarms grow and shrink as peers come and go (&quot;dynamic&quot;).</td>
+</tr>
+<tr>
+<td>&quot;its own internal public STUN server communication&quot;</td>
+<td>NEXUS gets its <strong>own</strong> NAT-traversal stack in Rust: a STUN client, a STUN responder that a NEXUS node or a public NEXUS server can run, its own signed STUN list, its own rendezvous and relays.</td>
+</tr>
+<tr>
+<td>&quot;separate from the P2P-AI network communications&quot;</td>
+<td>NEXUS does <strong>not</strong> use P2P-AI's directories, master-signed STUN list, rendezvous, relays, identity keys or the Go <code>p2preach</code> helper, and P2P-AI messages are rejected by NEXUS (and the reverse) by domain separation. Plain public third-party STUN servers (for example Cloudflare's) are stateless and may appear in both lists; that is not shared communication.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="11-change-to-the-network-training-design">1.1 Change to the network-training design</h3>
+<p><a href="../architecture/network-training-design.html"><code>docs/architecture/network-training-design.md</code></a> decisions <code>NTD-04</code> and
+<code>NTD-09</code> planned to reuse the P2P-AI stack and run <code>p2preach</code> as a sidecar first (<code>NT-08</code>), then port it to Rust
+(<code>NT-11</code>). This request replaces that path (decision <code>SWM-D1</code>): the swarm transport built here <strong>is</strong> the NEXUS
+network layer, native Rust from the first phase. <code>NT-08</code> will carry <code>.nxu</code> / <code>.nxz</code> updates over the swarm transport
+(<code>SWM-14</code>), and <code>NT-11</code> is absorbed by <code>SWM-1</code>, <code>SWM-6</code> and <code>SWM-12</code>. P2P-AI stays a <strong>design reference</strong> (its threat
+model and guards are good), never a runtime dependency.</p>
+<hr>
+<h2 id="2-what-already-exists">2. What already exists</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Where</th>
+<th>Use here</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Slice plans over GGUF shards (<code>head</code>, <code>blk.N.core</code>, <code>blk.N.experts[a..b)</code>, <code>tail</code>)</td>
+<td><code>crates/nexus-ollama/src/big_model.rs</code> <code>plan_slices</code>, <code>SliceSpec</code></td>
+<td>The unit a swarm shares for GGUF models.</td>
+</tr>
+<tr>
+<td>RFC 6962 chunk tree, ranged verification, persisted leaf sidecars</td>
+<td><code>composite_v21.rs</code> (<code>UNX-CON-05</code>)</td>
+<td>Any byte range of a <code>.nxm</code> blob proves against the tree root before use.</td>
+</tr>
+<tr>
+<td>Verified, resumable downloads (<code>.part</code> + state, full sha256 gate)</td>
+<td><code>UNX-CMP-07</code></td>
+<td>The ingest path for fetched slices.</td>
+</tr>
+<tr>
+<td>Content-addressed component store with dedup</td>
+<td><code>UNX-CMP-01</code></td>
+<td>Where fetched slices land.</td>
+</tr>
+<tr>
+<td>Signed adapter updates and compressed wire form</td>
+<td><code>nxu.rs</code>, <code>nxu_wire.rs</code> (<code>NT-01</code>, <code>NT-13</code>)</td>
+<td>What network training sends over the swarm.</td>
+</tr>
+<tr>
+<td>Robust local aggregation</td>
+<td><code>aggregate.rs</code> (<code>NT-04</code>)</td>
+<td>Unchanged; consumes updates the swarm delivers.</td>
+</tr>
+<tr>
+<td>Growth caps (parameters, disk, free-space floor)</td>
+<td><code>growth_limits</code> (PR #332)</td>
+<td>Bounds how much a node stores for swarms.</td>
+</tr>
+<tr>
+<td>Bearer-token, deny-by-default route profile</td>
+<td><code>crates/nexus-p2p-profile</code></td>
+<td>Auth pattern for the new <code>/v1/nexus/swarm/*</code> routes (it is a NEXUS crate despite the name; no P2P-AI code).</td>
+</tr>
+<tr>
+<td>Ed25519, CSPRNG</td>
+<td><code>ring =0.17.14</code> (already pinned)</td>
+<td>Node identity and signatures; no new crypto crate.</td>
+</tr>
+<tr>
+<td>Slice placement across machines</td>
+<td><code>RCR-10</code> in <a href="rubiks-cube-runtime-plan.html"><code>RUBIKS-CUBE-RUNTIME-PLAN.md</code></a></td>
+<td>Distributed sliced inference (<code>SWM-11</code>) is that row's network half.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Missing:</strong> any NEXUS socket code for peers (no STUN, UDP, discovery, encrypted peer sessions), swarm membership, a
+slice exchange protocol, NEXUS STUN servers.</p>
+<hr>
+<h2 id="3-goals">3. Goals</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Goal</th>
+<th>Measured by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SWM-G1</code></td>
+<td>A NEXUS node learns its public address and NAT type with its own STUN client against NEXUS-listed servers.</td>
+<td>Real public STUN answers in the cloud and on the PC; mapping matches the observed source address.</td>
+</tr>
+<tr>
+<td><code>SWM-G2</code></td>
+<td>NEXUS operators can run a public NEXUS STUN server that is safe to expose.</td>
+<td>Responder passes the abuse tests (no amplification, rate limits, malformed input) and runs rootless in a UBI container.</td>
+</tr>
+<tr>
+<td><code>SWM-G3</code></td>
+<td>Two NEXUS nodes find each other with no address typed (LAN and rendezvous).</td>
+<td>Two-node lab: discovery to authenticated session in under 10 s on LAN.</td>
+</tr>
+<tr>
+<td><code>SWM-G4</code></td>
+<td>Nodes behind NAT connect directly when possible, through a NEXUS relay otherwise; every session is mutually authenticated and encrypted.</td>
+<td>Lab with two simulated NATs; relay sees ciphertext only.</td>
+</tr>
+<tr>
+<td><code>SWM-G5</code></td>
+<td>A node that has opted in joins the swarm of each eligible model automatically and fetches a missing slice from peers, verified before use.</td>
+<td>Partial model completes from two peers; a peer serving a bad chunk is caught and banned; load produces identical outputs.</td>
+</tr>
+<tr>
+<td><code>SWM-G6</code></td>
+<td>Nothing about the machine is exposed until the user opts in; one switch stops everything.</td>
+<td>Default-config packet capture shows no outbound swarm traffic; kill switch closes all sockets within 1 s.</td>
+</tr>
+<tr>
+<td><code>SWM-G7</code></td>
+<td>Network training (<code>NT-08</code>) runs over this transport.</td>
+<td><code>.nxz</code> round exchanged between two lab nodes and aggregated.</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="4-decisions-auto-decided-on-the-recommended-option-owner-preference-2026-11-28">4. Decisions (auto-decided on the recommended option, owner preference 2026-11-28)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Decision</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SWM-D1</code></td>
+<td><strong>Native Rust transport owned by NEXUS; no P2P-AI runtime dependency.</strong> Supersedes <code>NTD-04</code> / <code>NTD-09</code> for the network layer.</td>
+<td>Owner asked for separation; avoids a Go helper and a second runtime; one audit surface.</td>
+</tr>
+<tr>
+<td><code>SWM-D2</code></td>
+<td><strong>Domain separation everywhere.</strong> Every signed byte string starts with <code>NEXUS-SWARM-V1\n</code> plus a message type; network id <code>nexus-swarm/1</code>; NEXUS identity keys live in <code>&lt;config&gt;/nexus/swarm/</code> and are never the P2P-AI key or the <code>.nxu</code> update-signing key. STUN requests from NEXUS carry <code>SOFTWARE: nexus-swarm/1</code>.</td>
+<td>A signature made for one network cannot be replayed in the other (CWE-347); keys have one purpose each (NIST SP 800-57 5.2).</td>
+</tr>
+<tr>
+<td><code>SWM-D3</code></td>
+<td><strong>Discovery automatic, exposure opt-in.</strong> Default: LAN listening only (receive, never announce), no public STUN queries, no rendezvous registration, no serving. One consent screen (<code>swarm.enabled</code>) turns on announcing, STUN, rendezvous and <strong>automatic joining</strong> of every eligible model's swarm; serving slices is a second switch (<code>swarm.seed</code>, on by default only after consent).</td>
+<td>Owner wants automatic joining; project rules forbid silent exposure (CISA Secure by Design, NIST AC-3 deny by default).</td>
+</tr>
+<tr>
+<td><code>SWM-D4</code></td>
+<td><strong>Swarm key = content, not names.</strong> A swarm is identified by <code>sha256(&quot;NEXUS-SWARM-V1\nswarm\n&quot; + base model sha256 + slice-plan digest)</code>. Slices are addressed by their sha256 (GGUF slice) or chunk-tree range proof (<code>.nxm</code>).</td>
+<td>Any peer's bytes are verified against a root the user already trusts (their own file's manifest or a signed publisher manifest); peers are never trusted for content (CWE-345, CWE-494).</td>
+</tr>
+<tr>
+<td><code>SWM-D5</code></td>
+<td><strong>STUN: own minimal codec (RFC 8489 Binding only).</strong> No new crate: the message is 20 bytes of header plus TLVs; we implement XOR-MAPPED-ADDRESS, MAPPED-ADDRESS, SOFTWARE, FINGERPRINT (CRC-32) and ERROR-CODE, strict length checks, fuzzed.</td>
+<td>Small, fully auditable; existing Rust STUN crates pull in large WebRTC trees. Not &quot;rolling crypto&quot;: STUN Binding is unauthenticated by design and carries no secrets.</td>
+</tr>
+<tr>
+<td><code>SWM-D6</code></td>
+<td><strong>Peer sessions: QUIC with TLS 1.3 (<code>quinn</code> + <code>rustls</code>, ring provider) over the punched UDP socket</strong>, self-signed certificates whose Ed25519 key is the node identity, pinned from the signed advert. Dependency CVE check at the time <code>SWM-6</code> lands. Built (2026-12-01) with RFC 7250 raw public keys instead of self-signed certificates: same pinning, no X.509 parsing; quinn 0.11.12 / rustls 0.23.46 checked on OSV, no open advisories.</td>
+<td>Vetted protocol, stream multiplexing for many slices, congestion control, one socket for STUN + punch + data; TLS 1.3 meets the project crypto rules (NIST SC-8, SC-13).</td>
+</tr>
+<tr>
+<td><code>SWM-D7</code></td>
+<td><strong>Content and inference are separate switches.</strong> Sharing model slices (public data) is automatic after consent. <strong>Distributed inference</strong> sends activations, which reveal prompts, to the peers running the stages; the owner accepted that on 2026-12-01 (&quot;it is fine that it is sharing prompts with peers for that to work&quot;). It has its own switch <code>swarm.inference.enabled</code> and a peer scope <code>swarm.inference.peers</code>: <code>trusted</code> (default, only keys the user added) or <code>all</code> (<strong>any authenticated peer</strong>, owner-requested 2026-12-01). Choosing <code>all</code> shows a plain warning that strangers can read the prompts they help answer, and is logged (<code>SWM-SR-10</code>). Traffic stays encrypted and authenticated in both modes; <code>all</code> widens who may compute, not who may listen.</td>
+<td>Owner decision; the warning and audit keep the choice informed (NIST AC-3, AU-2, CISA Secure by Design).</td>
+</tr>
+<tr>
+<td><code>SWM-D8</code></td>
+<td><strong>NEXUS STUN server = the same Rust responder in a <code>nexus-stuns</code> binary</strong>, UBI micro image, rootless, UDP 3478 (configurable, 3479 suggested where a P2P-AI-Stuns already runs on the host). Its listing in the NEXUS STUN list is signed by a NEXUS list key (offline, owner-held).</td>
+<td>Owner asked for NEXUS's own STUN service; same code as the client side means one fuzzed parser.</td>
+</tr>
+<tr>
+<td><code>SWM-D9</code></td>
+<td><strong>Default STUN list</strong> until a NEXUS server is deployed: well-known public servers (Cloudflare, Google), each probed and listed in <code>docs/files/nexus-stun-servers.md</code> with why and date. The user may replace the list.</td>
+<td>Works on day one; documented allowlist per project rules.</td>
+</tr>
+<tr>
+<td><code>SWM-D10</code></td>
+<td><strong>Storage for swarms obeys the growth caps</strong> (disk cap and free-space floor) and a per-swarm cap; a swarm never evicts a model the user loaded.</td>
+<td>Resource exhaustion (CWE-400).</td>
+</tr>
+<tr>
+<td><code>SWM-D11</code></td>
+<td><strong>Every peer message is compressed, then encrypted</strong> (owner 2026-12-01: &quot;make it in a compressed encrypted format&quot;). Frames are compressed per message (DEFLATE via the already pinned <code>miniz_oxide</code>, with the <code>.nxz</code> byte-shuffle for tensors from <code>NT-13</code>), then sent inside the TLS 1.3 QUIC session (AES-GCM or ChaCha20-Poly1305 AEAD), so relays and on-path observers see only ciphertext. Compression uses no dictionary shared between messages, is skipped when it does not shrink the frame, and has a decompressed-size cap. Slices at rest stay in their own formats.</td>
+<td>Smaller transfers for slices and activations; AEAD gives confidentiality and integrity (NIST SC-8, SC-13); per-message compression with no cross-message state avoids CRIME-style mixing of secrets with attacker data; the size cap blocks decompression bombs (CWE-409).</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="5-security-rules-asvs-l3-target-same-as-network-training">5. Security rules (ASVS L3 target, same as network training)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Rule</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SWM-SR-1</code></td>
+<td>Every inbound byte is parsed with explicit length and count limits before allocation; parsers are fuzzed.</td>
+<td>CWE-20, CWE-787, CWE-400</td>
+</tr>
+<tr>
+<td><code>SWM-SR-2</code></td>
+<td>STUN responder never answers with more bytes than the request (+ fixed 12 bytes), answers Binding only, rate-limits per source /24 (/48 for IPv6), drops requests from private, loopback and reserved ranges when public.</td>
+<td>CWE-406 (amplification), CWE-770</td>
+</tr>
+<tr>
+<td><code>SWM-SR-3</code></td>
+<td>STUN client accepts a response only from the server it asked, with the matching 96-bit CSPRNG transaction id, and refuses a mapped address in a reserved range unless in lab mode.</td>
+<td>CWE-290, CWE-330</td>
+</tr>
+<tr>
+<td><code>SWM-SR-4</code></td>
+<td>All peer traffic is mutually authenticated (pinned Ed25519 identity), compressed per message and then encrypted (TLS 1.3 AEAD, <code>SWM-D11</code>); relays see ciphertext only; decompression has a size cap.</td>
+<td>NIST SC-8, SC-13, SC-23, IA-3; CWE-409</td>
+</tr>
+<tr>
+<td><code>SWM-SR-5</code></td>
+<td>Every message signed with domain prefix <code>NEXUS-SWARM-V1\n&lt;type&gt;\n</code>; adverts expire (≤ 10 min) and carry a monotonic counter; replays refused.</td>
+<td>CWE-347, CWE-294</td>
+</tr>
+<tr>
+<td><code>SWM-SR-6</code></td>
+<td>Slices are verified by hash or chunk-tree proof <strong>before</strong> they are written outside quarantine; a peer that sends a bad chunk is banned for the session and lowered in reputation. Model files received are data: never executed, pickle never accepted.</td>
+<td>CWE-345, CWE-494, CWE-502</td>
+</tr>
+<tr>
+<td><code>SWM-SR-7</code></td>
+<td>No outbound swarm traffic until <code>swarm.enabled</code> consent; kill switch closes everything; the desktop shows every peer, byte count and the public address that others can see.</td>
+<td>NIST AC-3, AU-2, CISA Secure by Design</td>
+</tr>
+<tr>
+<td><code>SWM-SR-8</code></td>
+<td>Rendezvous and directories are not trust anchors; addresses they return are dialled only if public (SSRF guard) and only on the swarm port.</td>
+<td>CWE-918</td>
+</tr>
+<tr>
+<td><code>SWM-SR-9</code></td>
+<td>Sybil limits: per-key and per-/24 caps on connections and requests, new keys get small quotas, trusted-peers-only mode.</td>
+<td>CWE-770, OWASP API4</td>
+</tr>
+<tr>
+<td><code>SWM-SR-10</code></td>
+<td>Security events (consent changes, bans, verification failures, kill switch) are logged with timestamps, sanitized, no secrets.</td>
+<td>NIST AU-3, CWE-117</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="6-architecture">6. Architecture</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/f8ab6068ac23f91c-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/f8ab6068ac23f91c-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/f8ab6068ac23f91c-light.svg" title="Open the diagram at full size"><img src="../../diagrams/f8ab6068ac23f91c-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<p>Code home: a new workspace crate <strong><code>crates/nexus-swarm</code></strong> (no dependency on <code>nexus-runtime</code>; the runtime depends on
+it). Routes and CLI live in <code>nexus-runtime</code>.</p>
+<hr>
+<h2 id="61-runtime-coverage-and-capability-adverts-owner-request-2026-12-01">6.1 Runtime coverage and capability adverts (owner request 2026-12-01)</h2>
+<p>The owner asked that swarms cover &quot;all the newly added runtimes with their secured capabilities&quot;, with plans for a
+dynamic sliced Rubik's Cube across peers, the Omnimodal Generative Efferent Cortex (OGEC, including its unified
+spatio-temporal continuous latent and spike synthesis engine), the Nexus Neuro-Synaptic Runtime (NNSR) with its
+<code>.nxn</code> container, and <code>.nxu</code> training, including swarmed, dynamically sliced training.</p>
+<p><strong>Capability adverts.</strong> Each node's signed advert (<code>SWM-3</code>) lists what it can do, per model, as a closed set of
+capability names (no free text): <code>share.slices</code>, <code>share.nxn</code>, <code>share.nxu</code>, <code>run.engine.&lt;arch&gt;</code>, <code>run.direct</code>,
+<code>run.cube.stage</code>, <code>run.nnsr.stage</code>, <code>run.ogec.&lt;modality&gt;</code>, <code>train.lora.slice</code>, <code>train.aggregate</code>. A capability is
+advertised only when the matching local switch is on <strong>and</strong> that runtime's own security rules hold on that node
+(for example the OGEC media gate and the locked child-safety rule, project decision D10). Peers only ask for what is
+advertised; a node re-checks its own switches on every request (deny by default, NIST AC-3).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Runtime / format</th>
+<th>Plan</th>
+<th>What the swarm shares</th>
+<th>What can run across peers</th>
+<th>Security kept</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Native per-architecture engines (<code>.nexus</code>, <code>.nxm</code>)</td>
+<td><code>NRT-*</code></td>
+<td>Slices by sha256 / chunk-tree proof</td>
+<td>Layer stages (<code>SWM-11</code>)</td>
+<td><code>SWM-SR-6</code>; engines load data only</td>
+</tr>
+<tr>
+<td>Direct GGUF / safetensors loading</td>
+<td><code>NFL-*</code></td>
+<td>GGUF slice-plan slices; safetensors tensors by byte range</td>
+<td>Layer stages</td>
+<td>Same; slice plan digest is part of the swarm id (<code>SWM-D4</code>)</td>
+</tr>
+<tr>
+<td>Rubik's Cube runtime: dynamic sliced cube</td>
+<td><code>RCR-*</code> (<code>RCR-7</code>, <code>RCR-10</code>)</td>
+<td>Slices</td>
+<td><strong>Cube stages across peers</strong> (<code>SWM-16</code>): each peer owns a band of slices; tiles of many sessions cross peers in ring order; slices move between peers when load changes (dynamic)</td>
+<td>Activations compressed + encrypted (<code>SWM-D11</code>); peer scope <code>trusted</code> / <code>all</code> (<code>SWM-D7</code>); KV stays on the stage that made it</td>
+</tr>
+<tr>
+<td>Neuro-Synaptic Runtime and <code>.nxn</code> (NNSC)</td>
+<td><code>NNS-*</code></td>
+<td>Signed <code>.nxn</code> profiles for a base digest (<code>SWM-17</code>)</td>
+<td>Gated sparse stages (NNSR gating decides which slices a token needs; only those peers are asked)</td>
+<td><code>.nxn</code> is data only, signature and base digest checked before use (<code>NNS-SR-*</code>); a bad profile changes speed, never content (verified against gate-off output in the lab)</td>
+</tr>
+<tr>
+<td>OGEC (text, speech, music, image, video; continuous latent and spike synthesis)</td>
+<td><code>OGEC-*</code></td>
+<td>Generator weights as slices</td>
+<td>Generator stages for large media models (<code>SWM-18</code>)</td>
+<td>The <strong>requesting</strong> node runs the OGEC media gate (<code>OGEC-SR-*</code>) before anything is shown; the locked child-safety rule cannot be turned off by any peer; peers never receive the user's unrelated history</td>
+</tr>
+<tr>
+<td><code>.nxu</code> / <code>.nxz</code> updates (training)</td>
+<td><code>NT-*</code></td>
+<td>Signed adapter updates on a topic per base model (<code>SWM-14</code>)</td>
+<td>—</td>
+<td><code>nxu</code> verifier, robust aggregation (<code>NT-04</code>), growth caps</td>
+</tr>
+<tr>
+<td>Swarmed dynamically sliced training</td>
+<td><code>NT-13</code>, <code>NT-14</code>, <code>NRT-9..11</code></td>
+<td>Per-slice <code>.nxu</code> deltas</td>
+<td><strong>Each peer trains LoRA on the slices it holds</strong> (attention or expert slices), forward and backward activations pass between stage peers like inference (<code>SWM-19</code>); deltas aggregate per target</td>
+<td>Same as inference plus <code>.nxu</code> signing per slice, held-out gate before a merged update is kept, DP option (<code>NT-06</code>)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Order inside this section: capability adverts land with <code>SWM-3</code>; <code>SWM-17</code> after <code>SWM-8</code>; <code>SWM-16</code> replaces the
+simple pipeline of <code>SWM-11</code> once that works; <code>SWM-18</code> and <code>SWM-19</code> follow the matching runtime threads' native
+kernels (OGEC generators, <code>NRT-9..11</code> backprop). Rows are <strong>done</strong> only with a native NEXUS run on real model files
+across two nodes, archived, with output equal to (or quality measured against) the same run on one node.</p>
+<h2 id="7-tasks">7. Tasks</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Task</th>
+<th>Acceptance</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SWM-0</code></td>
+<td>This plan, index links, changelog.</td>
+<td>Docs checks pass.</td>
+<td><code>[x]</code> this PR</td>
+</tr>
+<tr>
+<td><code>SWM-1</code></td>
+<td><code>nexus-swarm</code> crate: STUN codec (RFC 8489 Binding, XOR-MAPPED-ADDRESS, FINGERPRINT), client (CSPRNG transaction id, retransmit schedule, source check), responder (no amplification, rate limit, reserved-range drop). Fuzz target.</td>
+<td>Unit tests with RFC 5769 test vectors; loopback client↔responder; real query to listed public servers from the cloud; fuzz run archived.</td>
+<td><code>[x]</code> codec, client, responder (<a href="../features/peer-swarm.html">feature page</a>); 20 tests cloud + PC; real STUN 3 of 3 on the owner's PC (endpoint-independent NAT); fuzz 42.2M inputs clean</td>
+</tr>
+<tr>
+<td><code>SWM-2</code></td>
+<td><code>nexus-stuns</code> server binary + UBI micro Containerfile (rootless, read-only rootfs, only UDP 3478), command and configuration pages, signed NEXUS STUN list format and verifier, <code>docs/files/nexus-stun-servers.md</code>.</td>
+<td>Container runs rootless; abuse tests (spoofed sources, floods, oversize) archived.</td>
+<td><code>[ ]</code></td>
+</tr>
+<tr>
+<td><code>SWM-3</code></td>
+<td>Node identity (Ed25519, <code>&lt;config&gt;/nexus/swarm/identity.pk8</code>, 0600), signed envelope (<code>NEXUS-SWARM-V1</code>), canonical JSON, adverts with expiry + counter; P2P-AI cross-rejection tests.</td>
+<td>Vectors; a P2P-AI-signed advert and a <code>.nxu</code> signature are both refused.</td>
+<td><code>[x]</code> <code>identity.rs</code>, <code>envelope.rs</code>, <code>advert.rs</code>; cross-rejection of P2P-AI-style and <code>.nxu</code> signatures tested; fuzz target <code>fuzz_swarm_advert</code></td>
+</tr>
+<tr>
+<td><code>SWM-4</code></td>
+<td>Swarm ids and slice manifests: from a <code>big_model</code> slice plan (GGUF) or a <code>.nxm</code> chunk tree; <code>have</code> bitmaps.</td>
+<td>Same model on two machines yields the same swarm id; a changed byte yields a different id.</td>
+<td><code>[x]</code> GGUF: <code>manifest.rs</code> + <code>swarm_manifest.rs</code> (slices tile every byte; meta slices for gaps; <code>HaveMap</code>, <code>rarest_first</code>); <code>.nxm</code> and safetensors builders with <code>SWM-8</code></td>
+</tr>
+<tr>
+<td><code>SWM-5</code></td>
+<td>Settings + consent (<code>swarm.json</code>: enabled, seed, lan, rendezvous list, STUN list, caps, trusted peers), kill switch, routes <code>GET/POST /v1/nexus/swarm/{settings,status,peers}</code> (bearer token, POST toggles listed keys only), CLI <code>swarm</code>.</td>
+<td>Default config produces no outbound traffic (captured); consent audited.</td>
+<td><code>[x]</code> settings, consent, kill switch, status/settings/kill routes, CLI (2026-12-01); the <code>peers</code> route moves to <code>SWM-7</code> with discovery.</td>
+</tr>
+<tr>
+<td><code>SWM-6</code></td>
+<td>Transport: QUIC + TLS 1.3 on the STUN socket, identity-pinned certificates, UDP hole punching with candidate pairing.</td>
+<td>Two-node loopback lab with simulated NATs (network namespaces where available); mutual-auth failure cases refused.</td>
+<td><code>[x]</code> 2026-12-01: raw Ed25519 keys (RFC 7250) instead of self-signed certificates; NATs simulated in userspace (no namespaces in the cloud container); real two-machine check in <code>SWM-13</code>.</td>
+</tr>
+<tr>
+<td><code>SWM-7</code></td>
+<td>Discovery: LAN multicast (listen by default, announce after consent), NEXUS rendezvous service (<code>nexus-stuns --rendezvous</code> or a route on <code>serve</code>), peer exchange.</td>
+<td>Two nodes find each other with no address typed.</td>
+<td><code>[x]</code> 2026-12-01: IPv4 multicast <code>239.255.78.83:37478</code> TTL 1, rendezvous and peer exchange as a <code>Directory</code> over swarm sessions (the <code>nexus-stuns --rendezvous</code> binary comes with <code>SWM-2</code>); persistent advert counter.</td>
+</tr>
+<tr>
+<td><code>SWM-8</code></td>
+<td>Slice exchange: <code>have / want / chunk / cancel</code>, per-chunk verify, quarantine, resumable <code>.part</code>, bans and reputation, rate limits, caps.</td>
+<td>Partial model completes from two peers; a lying peer is caught; outputs identical after load.</td>
+<td><code>[x]</code> 2026-12-01: per-slice verify (one peer per slice) plus whole-file verify; the partial folder is the quarantine; bans per run (lasting reputation in <code>SWM-9</code>); GGUF only until the <code>.nxm</code> / safetensors manifest builders land.</td>
+</tr>
+<tr>
+<td><code>SWM-9</code></td>
+<td>Swarm manager: auto-join eligible models after consent, rarest-first seeding within caps, leave on model delete, dynamic membership.</td>
+<td>Lab with 3+ nodes joining and leaving; caps never exceeded.</td>
+<td><code>[x]</code> 2026-12-01: <code>nexus_swarm::manager</code> + <code>serve</code> integration (<code>swarm_node.rs</code>, <code>POST /v1/nexus/swarm/fetch</code>); 3-node LAN lab, rendezvous lab (keys pinned as <code>&lt;node id&gt;@host:port</code>), cumulative disk cap, kill; strikes last for the manager's life; GGUF in the models folder only. <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_090814Z_swarm_3a9fd15/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_090814Z_swarm_3a9fd15</code></a></td>
+</tr>
+<tr>
+<td><code>SWM-10</code></td>
+<td>Desktop Swarm view (claude-ui / claude-rust): consent screen, peers, swarms, bytes, public address, kill switch.</td>
+<td>UI tests; click-through on cloud and PC.</td>
+<td><code>[ ]</code></td>
+</tr>
+<tr>
+<td><code>SWM-11</code></td>
+<td>Distributed sliced inference across peers (network half of <code>RCR-10</code>): pipeline stages on peers holding slices. Switch <code>swarm.inference.enabled</code>; peer scope <code>trusted</code> (default) or <code>all</code> (trust every authenticated peer, <code>SWM-D7</code>). Activations travel compressed and encrypted (<code>SWM-D11</code>).</td>
+<td>Same tokens as a local run on a small model across two nodes, in both scopes; the <code>all</code> warning and audit entry tested; latency reported honestly.</td>
+<td><code>[ ]</code></td>
+</tr>
+<tr>
+<td><code>SWM-12</code></td>
+<td>NEXUS relay (ciphertext-only forwarding, quotas) for peers that cannot punch.</td>
+<td>Relay lab; relay cannot read payloads.</td>
+<td><code>[ ]</code></td>
+</tr>
+<tr>
+<td><code>SWM-13</code></td>
+<td>Dual verification: cloud lab and owner's PC on A: with a real model swarm.</td>
+<td>Runs archived on both.</td>
+<td><code>[ ]</code></td>
+</tr>
+<tr>
+<td><code>SWM-14</code></td>
+<td>Network training over the swarm (<code>NT-08</code> rewired): <code>.nxz</code> updates on a topic per base model.</td>
+<td>Round exchanged and aggregated between lab nodes.</td>
+<td><code>[~]</code> 2026-12-01: transport half done (<code>nexus_swarm::topic</code>, <code>publish_blob</code> / <code>subscribe_blobs</code> / <code>report_bad_blob</code>, 256 MiB blobs, <code>share_nxu</code> gate) <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-12-01_093818Z_swarm_062173e/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-12-01_093818Z_swarm_062173e</code></a>; the update side (quarantine, verify, aggregate) is built by the network-training thread on this API.</td>
+</tr>
+<tr>
+<td><code>SWM-15</code></td>
+<td>Capability adverts: closed capability set per model in the signed advert; request-time re-check of local switches and runtime rules.</td>
+<td>A request for an unadvertised or switched-off capability is refused; adverts with unknown names are refused.</td>
+<td><code>[x]</code> <code>capability.rs</code> (closed set, switches, <code>Trusted</code> / <code>All</code> scope, OGEC gate rule); adverts filtered by switches; requests re-checked</td>
+</tr>
+<tr>
+<td><code>SWM-16</code></td>
+<td>Dynamic sliced Rubik's Cube across peers (<code>RCR-10</code> network half): ring of stage peers, tiles of many sessions, slice re-placement when peers join, leave or slow down.</td>
+<td>Same tokens as one node on a small model; a peer leaving mid-answer is recovered by re-placing its slices; throughput per extra peer reported.</td>
+<td><code>[ ]</code> research</td>
+</tr>
+<tr>
+<td><code>SWM-17</code></td>
+<td><code>.nxn</code> profile sharing and NNSR gated stages: signed profiles fetched per base digest; only the peers holding the slices the gate picks are asked.</td>
+<td>Bad signature or wrong base refused; outputs equal NNSR on one node.</td>
+<td><code>[ ]</code></td>
+</tr>
+<tr>
+<td><code>SWM-18</code></td>
+<td>OGEC across peers: generator stages for large media models, media gate and locked child-safety rule on the requesting node.</td>
+<td>A gated test prompt is refused before any peer output is shown; a picture or audio clip equals the single-node run.</td>
+<td><code>[ ]</code> research</td>
+</tr>
+<tr>
+<td><code>SWM-19</code></td>
+<td>Swarmed dynamically sliced training: per-slice LoRA on the peers holding each slice, activations and gradients between stage peers, per-slice <code>.nxu</code>, robust aggregation per target.</td>
+<td>Loss falls on a real small model trained across two nodes, matching a one-node run within tolerance; adapters verify and load.</td>
+<td><code>[ ]</code> research</td>
+</tr>
+</tbody>
+</table></div>
+<p>Order: <code>SWM-1</code> → <code>SWM-3</code> → <code>SWM-4</code> → <code>SWM-5</code> → <code>SWM-6</code> → <code>SWM-8</code> → <code>SWM-7</code> → <code>SWM-9</code> → <code>SWM-2</code> (server image once the
+codec is stable) → <code>SWM-12</code> → <code>SWM-10</code> → <code>SWM-14</code> → <code>SWM-13</code> → <code>SWM-11</code>.</p>
+<hr>
+<h2 id="8-limitations-and-honest-notes">8. Limitations and honest notes</h2>
+<ul>
+<li>Symmetric NATs on both sides cannot hole-punch; those peers need the relay (<code>SWM-12</code>).</li>
+<li>STUN and rendezvous servers always learn the node's public address; the consent screen says so.</li>
+<li>A swarm proves <strong>integrity</strong> of slices, not that the model is safe or licensed for sharing: sharing is only offered for
+models whose licence allows redistribution (the composite licence aggregate, <code>UNX-CMP-06</code>); others never join.</li>
+<li>Distributed inference shows prompts to the peers that run the stages. With <code>swarm.inference.peers = all</code> that can be any stranger who joins the swarm; a malicious stage can also return wrong activations (results can be spot-checked against a local run, planned in <code>SWM-11</code>).</li>
+<li>Formal compliance with NIST / STIG needs an assessment; this plan only follows those controls.</li>
+</ul>
+<h2 id="9-related-plans">9. Related plans</h2>
+<ul>
+<li><a href="network-training-roadmap.html"><code>NETWORK-TRAINING-ROADMAP.md</code></a> (<code>NT-08</code>, <code>NT-11</code> change as described in section 1.1)</li>
+<li><a href="rubiks-cube-runtime-plan.html"><code>RUBIKS-CUBE-RUNTIME-PLAN.md</code></a> (<code>RCR-7</code>, <code>RCR-10</code>)</li>
+<li><a href="sweep-modes-roadmap.html"><code>SWEEP-MODES-ROADMAP.md</code></a></li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/PEER-SWARM-PLAN.md"><code>docs/roadmap/PEER-SWARM-PLAN.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/roadmap/index.html"><span>Previous</span>Roadmap and plans: overview</a><a class="pager-next" href="../../reference/roadmap/mid-prompt-injection-plan.html"><span>Next</span>Mid-prompt injection on every runtime</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-what-the-request-means">1. What the request means</a></li><li class="toc-l3"><a href="#11-change-to-the-network-training-design">1.1 Change to the network-training design</a></li><li class="toc-l2"><a href="#2-what-already-exists">2. What already exists</a></li><li class="toc-l2"><a href="#3-goals">3. Goals</a></li><li class="toc-l2"><a href="#4-decisions-auto-decided-on-the-recommended-option-owner-preference-2026-11-28">4. Decisions (auto-decided on the recommended option, owner preference 2026-11-28)</a></li><li class="toc-l2"><a href="#5-security-rules-asvs-l3-target-same-as-network-training">5. Security rules (ASVS L3 target, same as network training)</a></li><li class="toc-l2"><a href="#6-architecture">6. Architecture</a></li><li class="toc-l2"><a href="#61-runtime-coverage-and-capability-adverts-owner-request-2026-12-01">6.1 Runtime coverage and capability adverts (owner request 2026-12-01)</a></li><li class="toc-l2"><a href="#7-tasks">7. Tasks</a></li><li class="toc-l2"><a href="#8-limitations-and-honest-notes">8. Limitations and honest notes</a></li><li class="toc-l2"><a href="#9-related-plans">9. Related plans</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

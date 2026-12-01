@@ -1,0 +1,5 @@
+{
+  "title": "Visual Lab",
+  "layout": "app",
+  "groups": ["Running big models", "New execution methods", "Inside the engine", "Routing, tools and the sandbox", "Model files", "The peer network", "Training and growth"]
+}

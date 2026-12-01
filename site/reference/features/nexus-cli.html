@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feature Specification: Developer CLI (packages/nexus-cli) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Feature Specification: Developer CLI (packages/nexus-cli)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">48</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/nexus-cli.html" aria-current="page">Developer CLI</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Feature Specification: Developer CLI (packages/nexus-cli)</span></p>
+<article class="content prose">
+<h1 id="feature-specification-developer-cli-packagesnexus-cli">Feature Specification: Developer CLI (<code>packages/nexus-cli</code>)</h1>
+<ul>
+<li><strong>Document Path</strong>: <code>docs/features/nexus-cli.md</code></li>
+<li><strong>Feature ID</strong>: <code>F-16</code> (Developer CLI)</li>
+<li><strong>Governing Standard</strong>: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/CLAUDE.md" rel="noopener noreferrer" class="src-link"><code>CLAUDE.md</code></a> §5 (Feature Specification)</li>
+</ul>
+<hr>
+<h2 id="1-overview">1. Overview</h2>
+<p>The <strong>NEXUS Developer CLI</strong> (<code>packages/nexus-cli</code>, executable as <code>nexus-cli</code> or <code>node packages/nexus-cli/dist/index.js</code>) provides operational command-line facilities for engineers and AI orchestrators to inspect runtime state, manage and test MCP <code>ToolCard</code> routing, inspect the Task State Graph, query archived Data Airlock artifacts, and launch comparative benchmarks.</p>
+<hr>
+<h2 id="2-how-it-works">2. How It Works</h2>
+<h3 id="architecture">Architecture</h3>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">                    ┌─────────────────┐
+                    │    nexus-cli    │
+                    └────────┬────────┘
+                             │
+     ┌───────────────┬───────┴───────┬───────────────┬──────────────┐
+     ▼               ▼               ▼               ▼              ▼
+  status           tools           graph          airlock       benchmark
+ (DB / Proxy)  (register/route)  (inspect)        (query)        (runner)
+     │               │               │               │              │
+     └───────────────┼───────────────┴───────────────┴──────────────┘
+                     ▼
+          [Embedded SQLite Store]</code></pre></div>
+<h3 id="command-registry">Command Registry</h3>
+<ul>
+<li><strong><code>status</code></strong>: Queries table row counts across <code>artifacts</code>, <code>episodic_memories</code>, <code>task_nodes</code>, <code>task_edges</code>, and <code>tool_cards</code>. Pings the proxy health endpoint (<code>http://127.0.0.1:11435/health</code>).</li>
+<li><strong><code>tools register</code></strong>: Loads tool definitions from JSON files, runs them through the MCP Gateway compiler, and upserts them into <code>tool_cards</code> and <code>tool_cards_fts</code>.</li>
+<li><strong><code>tools route</code></strong>: Simulates the hybrid tool router (BM25 FTS5 + vector cosine similarity) against a natural language query, outputting top-k ranked tool engrams.</li>
+<li><strong><code>graph inspect</code></strong>: Renders task nodes (Goals, Subgoals, Facts) and relational directed edges for a session.</li>
+<li><strong><code>airlock query</code></strong>: Executes structural slice queries (<code>lines:A-B</code>, <code>jsonpath:$.path</code>, <code>section:header</code>, <code>regex:pattern</code>) directly against archived raw artifacts with provenance citations.</li>
+<li><strong><code>benchmark</code></strong>: Measures sequential HTTP requests to existing local Ollama-compatible endpoints by default; <code>--mode mock</code> explicitly launches the synthetic 20-tool comparative demonstration. The HTTP path does not implement a live MCP/tool comparison or verify model execution, identity, equivalence, quality or GPU usage.</li>
+</ul>
+<hr>
+<h2 id="3-how-it-is-secure">3. How It Is Secure</h2>
+<ul>
+<li><strong>CWE-89 (SQL Injection)</strong>: All database interactions use parameterized SQL statements through <code>SqliteStore</code>.</li>
+<li><strong>CWE-22 (Path Traversal)</strong>: File resolution paths for tool schemas and database locations are sanitized with <code>path.resolve</code>.</li>
+<li><strong>CWE-1333 (ReDoS)</strong>: Airlock regex queries enforce a strict 256-character pattern ceiling and bounded iteration limit.</li>
+<li><strong>CWE-918 (SSRF)</strong>: Proxy health check bounds requests strictly to loopback (<code>127.0.0.1</code>) with short 2-second timeouts.</li>
+<li><strong>NIST SP 800-53 SI-10 &amp; OWASP ASVS L2</strong>: Input validation for all command arguments and database paths.</li>
+</ul>
+<hr>
+<h2 id="4-how-to-use-it">4. How to Use It</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># Check runtime status</span>
+node packages/nexus-cli/dist/index.js status --db ./nexus_state.db
+
+<span class="hljs-comment"># Register tools from a JSON specification</span>
+node packages/nexus-cli/dist/index.js tools register --file tools.json --server filesystem
+
+<span class="hljs-comment"># Test hybrid routing</span>
+node packages/nexus-cli/dist/index.js tools route --query <span class="hljs-string">&quot;read file contents&quot;</span> --top-k 3
+
+<span class="hljs-comment"># Inspect task graph</span>
+node packages/nexus-cli/dist/index.js graph inspect --session main-session
+
+<span class="hljs-comment"># Query an airlock artifact slice</span>
+node packages/nexus-cli/dist/index.js airlock query --artifact-id art-12345 --query <span class="hljs-string">&quot;lines:1-25&quot;</span>
+
+<span class="hljs-comment"># Measure a running local endpoint (Python 3 and the repository script required)</span>
+<span class="hljs-built_in">printf</span> <span class="hljs-string">&#x27;Explain the sky.&#x27;</span> | node packages/nexus-cli/dist/index.js benchmark \
+  --endpoint <span class="hljs-built_in">local</span>,http://127.0.0.1:11434,my-model --prompt-stdin --output local-report.json
+
+<span class="hljs-comment"># Explicit synthetic demonstration, not a live measurement</span>
+node packages/nexus-cli/dist/index.js benchmark --mode mock --output mock-report.json</code></pre></div>
+<hr>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<ul>
+<li><code>@nexus-engine/mcp-gateway</code> (Internal workspace package)</li>
+<li><code>commander</code> (<code>^12.1.0</code>): Command-line argument parsing and help generator.</li>
+<li>Python 3 and <code>scripts/benchmark-http.py</code> in the checkout for live HTTP measurements; the separately built baseline runner for the explicit mock demonstration.</li>
+</ul>
+<hr>
+<h2 id="6-limitations--known-risks">6. Limitations &amp; Known Risks</h2>
+<ul>
+<li>The CLI connects directly to the local SQLite database file; avoid concurrent process write locks by ensuring <code>PRAGMA journal_mode = WAL;</code> is enabled.</li>
+</ul>
+<hr>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<ul>
+<li><strong>Error: <code>Fatal CLI Error: File not found</code></strong>:
+<ul>
+<li>Verify the path to <code>--file &lt;path&gt;</code> exists and is readable.</li>
+</ul>
+</li>
+<li><strong>Error: <code>SQLITE_BUSY: database is locked</code></strong>:
+<ul>
+<li>Ensure other processes are using SQLite WAL mode (<code>PRAGMA journal_mode=WAL</code>).</li>
+</ul>
+</li>
+</ul>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li>The CLI suite <code>packages/nexus-cli/tests/nexus-cli.test.ts</code> (9 cases) pins the developer-facing surface: <code>status</code>, <code>tools register</code>, <code>tools route</code>, <code>graph inspect</code>, <code>airlock query</code> and <code>benchmark</code>, against the SQLite state and the tool-card index (F-16, <code>M4</code>).</li>
+<li>The commands run over the same <code>nexus-store</code> / <code>nexus-proxy</code> / <code>nexus-airlock</code> crates the runtime uses, so the CLI exercises the production read paths end to end rather than a parallel implementation.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/nexus-cli.md"><code>docs/features/nexus-cli.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/desktop-app.html"><span>Previous</span>Desktop Command Center (deprecated/)</a><a class="pager-next" href="../../reference/features/direct-model-loading.html"><span>Next</span>Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How It Works</a></li><li class="toc-l3"><a href="#architecture">Architecture</a></li><li class="toc-l3"><a href="#command-registry">Command Registry</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How It Is Secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to Use It</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations--known-risks">6. Limitations &amp; Known Risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

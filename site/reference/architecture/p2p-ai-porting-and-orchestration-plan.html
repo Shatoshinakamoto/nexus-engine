@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P2P-AI Porting, Bundling &amp; Unified Desktop Orchestration Plan · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="P2P-AI Porting, Bundling &amp; Unified Desktop Orchestration Plan">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<details class="side-group" open><summary>Architecture <span class="count">6</span></summary><ul><li><a href="../../reference/architecture/index.html">Architecture: overview</a></li><li><a href="../../reference/architecture/chat-template-and-tool-call-rendering.html">Decision record</a></li><li><a href="../../reference/architecture/claude-desktop-redesign-plan.html">NEXUS Desktop redesign plan</a></li><li><a href="../../reference/architecture/p2p-ai-universal-sandbox-and-flows.html">NEXUS Engine and the P2P-AI universal sandbox, per-OS copies an…</a></li><li><a href="../../reference/architecture/p2p-ai-porting-and-orchestration-plan.html" aria-current="page">P2P-AI Porting, Bundling &amp; Unified Desktop Orchestration Plan</a></li><li><a href="../../reference/architecture/network-training-design.html">Passive training and opt-in public network training</a></li></ul></details>
+<details class="side-group" open><summary>Architecture / rubiks cube runtime <span class="count">8</span></summary><ul><li><a href="../../reference/architecture/rubiks-cube-runtime/01-rubiks-cube-execution-architecture.html">01: Rubik's Cube Dynamic Tensor Slicing &amp; Cyclic Execution Arch…</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/02-nexus-engine-integration-blueprint.html">02: nexus-engine Integration Blueprint &amp; Runtime Specification</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/03-evolutionary-roadmap-and-topologies.html">03: Evolutionary Roadmap &amp; Advanced Cube Topologies</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/nexus-neuro-synaptic-omnimodal-runtime-nxn-format-specification.html">04: The Nexus Neuro-Synaptic Runtime (NNSR) &amp; .nxn Model Format…</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/omnimodal-generative-efferent-cortex-continuous-synthesis-specification.html">05: Omnimodal Generative Efferent Cortex (OGEC) &amp; Unified Media…</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/rubik-s-cube-execution-architecture-tensor-slicing-theory.html">Architecture Specification</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/nexus-engine-integration-blueprint-core-algorithms.html">Engineering Blueprint</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/evolutionary-roadmap-advanced-cube-topologies.html">Evolutionary Roadmap</a></li></ul></details>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/architecture/index.html">Architecture</a><span class="sep">/</span><span>P2P-AI Porting, Bundling &amp; Unified Desktop Orchestration Plan</span></p>
+<article class="content prose">
+<h1 id="p2p-ai-porting-bundling--unified-desktop-orchestration-plan">P2P-AI Porting, Bundling &amp; Unified Desktop Orchestration Plan</h1>
+<p><strong>Status:</strong> Architecture &amp; Integration Plan (<code>nexus-engine</code> v2.9+, refreshed 2026-11-25 for <code>P2P-AI</code> ADR-031 &amp; ADR-034 — <code>NX-P11</code>)
+<strong>Source Repository Inspected:</strong> <a href="https://github.com/Shatoshinakamoto/nexus-engine" rel="noopener noreferrer" class="ext">Shatoshinakamoto/P2P-AI</a> — upstream <a href="https://github.com/Shatoshinakamoto/P2P-AI" rel="noopener noreferrer" class="ext"><code>Shatoshinakamoto/P2P-AI</code></a> (checked via <code>gh api</code> against <code>main</code>)
+<strong>Target Desktop Surfaces:</strong> <strong>NEXUS Desktop</strong> (<code>claude-rust</code> Tauri backend + <code>claude-ui</code> interface; legacy shells in <code>deprecated/</code>), <code>crates/nexus-proxy</code>, <code>crates/nexus-runtime</code></p>
+<hr>
+<h2 id="1-inventory-of-inspected-p2p-ai-components-to-port--orchestrate">1. Inventory of Inspected <code>P2P-AI</code> Components to Port &amp; Orchestrate</h2>
+<p>Direct inspection of <code>Shatoshinakamoto/P2P-AI</code> (updated for <strong>ADR-031</strong>, which consolidated P2P-AI onto the <strong>Go gateway only</strong> and retired secondary/TypeScript gateways, and <strong>ADR-034</strong>, which standardized volunteer and desktop setups on <strong>Go nodes only</strong> rather than five separate node languages) maps cleanly onto NEXUS's Sliced Execution &amp; P2P Audit Swarm goals:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th class="ta-left"><code>P2P-AI</code> Component</th>
+<th class="ta-left">Stack &amp; Inspected Paths</th>
+<th class="ta-left">Security &amp; Runtime Guarantees</th>
+<th class="ta-left">How It Integrates into NEXUS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="ta-left"><strong><code>P2P-AI-Desktop/core</code></strong> (<code>p2p_desktop_core</code>)</td>
+<td class="ta-left">Rust (<code>serde</code>, <code>serde_json</code>, <code>regex</code> linear-time, <code>sha2</code> 0.10.9, <code>base64</code> 0.23.1, <code>ureq</code> 3.5.2 w/ <code>rustls</code>, <code>ring</code> 0.17.14) across <code>options.rs</code>, <code>args.rs</code>, <code>issue.rs</code>, <code>join.rs</code>, <code>admin.rs</code>, <code>keys.rs</code>, <code>federation.rs</code>, <code>network.rs</code>, <code>master_list.rs</code>, <code>split.rs</code>, <code>security.rs</code></td>
+<td class="ta-left">Fail-closed <code>options.json</code> validation (<code>CWE-20</code>), linear regex (<code>CWE-1333</code>), argument arrays without shell strings (<code>CWE-78</code>/<code>CWE-88</code>), secret redaction (<code>CWE-532</code>), Ed25519 master-list verification (<code>ring</code>), pinned CA join files</td>
+<td class="ta-left">Port directly into NEXUS Rust workspace as a shared crate (<code>crates/nexus-p2p-core</code> or embedded module in <code>nexus-runtime</code> / <code>claude-rust</code>) to drive node/gateway provisioning, join files, and API keys from NEXUS Desktop.</td>
+</tr>
+<tr>
+<td class="ta-left"><strong><code>P2P-AI-Nodes/Go</code></strong> (<code>NODE-SPEC.md</code>, <strong>ADR-034: Go nodes only in setups</strong>)</td>
+<td class="ta-left">Go static node binary (<code>P2P-AI-Nodes/Go</code>; earlier Python/TS/Rust/C++ node variants are no longer shipped in setups per ADR-034); <code>/v1/node/{hello,auth,capabilities,heartbeat,events,command_result}</code></td>
+<td class="ta-left">Outbound-only HTTPS to gateway (no inbound volunteer port needed), owner-only Ed25519 key files (<code>0600</code> / protected DACL), signed command envelopes w/ TTL &amp; replay cache, <code>wait_ms</code> instant pickup, hard max-2 loaded models + <code>ollama_url</code> SSRF check</td>
+<td class="ta-left">Bundle the single Go node (<code>p2p-node</code>) as a supervised opt-in sidecar alongside <code>nexus-proxy</code>/<code>nexus-runtime</code>, pointed at NEXUS (<code>p2p-ai</code> profile, ADR-033) or host Ollama over loopback.</td>
+</tr>
+<tr>
+<td class="ta-left"><strong><code>P2P-AI-Gateways/Go</code></strong> (<strong>ADR-031: Go gateway only</strong>)</td>
+<td class="ta-left">Go gateway + federation hub + <code>P2P-AI.md</code> flow &amp; draft-sync engine (ADR-031 retired the separate TypeScript <code>decentralized/</code> gateway so P2P-AI ships the Go gateway alone)</td>
+<td class="ta-left">Trust tiers (<code>private</code>, <code>trusted</code>, <code>public</code>), hash-only key storage, constant-time compare, per-IP/per-key rate limits, SSRF guard, HMAC-signed node requests, authoritative tool-loop &amp; test-receipt execution</td>
+<td class="ta-left">Expose Gateway role toggle in NEXUS Desktop (<code>Node</code>, <code>Coordinator/Gateway</code>, <code>Both</code>), issuing time-limited <code>.p2pjoin</code> bundles &amp; viewing flow stages, copies, drafts, and authoritative test receipts (<code>NX-P7</code>, <code>NX-P9</code>).</td>
+</tr>
+<tr>
+<td class="ta-left"><strong><code>P2P-AI-Distributed/CPP</code></strong> (<code>P2PG</code> Wire Protocol v0.1)</td>
+<td class="ta-left">C++20 <code>p2p_stage_head</code> &amp; <code>p2p_stage_worker</code> (<code>32</code>-byte <code>0x50325047</code> <code>P2PG</code> frame header + <code>ExecutionPlan</code> <code>P2PGPU-PLAN-V1</code> + CRC32)</td>
+<td class="ta-left">Stage tiling <code>[0, layer_count)</code> without gaps/overlap, signed execution plans, strict monotonic sequence numbers (<code>SequenceReplay</code> / <code>SequenceGap</code>), mTLS 1.3 transport target</td>
+<td class="ta-left">Merge <code>ExecutionPlan</code> semantics with NEXUS <code>DistributedSwarmCoordinator</code> (<code>fourth_mode.rs</code>) and <code>P2pSweepPeer</code>, carrying <strong>512-D <code>LatentThoughtPacket</code></strong> + <code>.nxm</code> slice activation frames across peers over mTLS 1.3.</td>
+</tr>
+<tr>
+<td class="ta-left"><strong><code>deploy/volunteer</code> &amp; <code>ollama-guard</code></strong></td>
+<td class="ta-left"><code>options.json</code> schema + Go node + universal sandbox container (ADR-035) + host-first Ollama/NEXUS detection + <code>ollama-guard</code> proxy</td>
+<td class="ta-left">Host Ollama / <code>nexus-proxy</code> (<code>p2p-ai</code> profile) first (no duplicate model copies; works with NVIDIA, AMD, and Apple GPUs), internal networks with isolation probe (<code>NIST SC-7</code>), blocks <code>/api/pull</code> from untrusted containers (<code>CWE-918</code>)</td>
+<td class="ta-left">Replace ad-hoc Docker configs with NEXUS Desktop probing host Ollama + <code>nexus-runtime</code> first and requiring the bearer-token <code>p2p-ai</code> profile (<code>NX-P1</code>) or <code>ollama-guard</code> before allowing remote peer jobs near local inference ports.</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="2-live-groundwork-shipped-in-nexus-engine-v29">2. Live Groundwork Shipped in NEXUS Engine v2.9</h2>
+<p>Before porting full Go/C++ binaries into installers, NEXUS v2.9 establishes the runtime &amp; UI control surface already active on <code>Tab 05</code> (<strong>Sliced Execution &amp; P2P Swarm</strong>):</p>
+<ol>
+<li><strong><code>P2pSweepPeer</code> Registry &amp; SSRF Guard (<code>crates/nexus-runtime/src/fourth_mode.rs</code> + <code>server.rs</code>)</strong>:
+<ul>
+<li><code>GET/POST /v1/nexus/distributed/sweep/peers</code> and <code>DELETE /v1/nexus/distributed/sweep/peers/:peer_id</code> register connected user workstations with their local <code>(concurrency_m, slice_size_b)</code>, CPU/GPU/RAM targets, and <code>P2P-AI</code> trust tiers (<code>private</code>, <code>trusted</code>, <code>public</code>).</li>
+<li><code>validate_p2p_peer_endpoint</code> rejects embedded credentials, control bytes, wildcards (<code>0.0.0.0</code>, <code>::</code>), and cloud metadata IPs (<code>169.254.*</code>) per <code>CWE-918</code>.</li>
+</ul>
+</li>
+<li><strong>Collaborative Multi-User Full Audit Sweep Planner (<code>POST /v1/nexus/distributed/sweep/plan</code>)</strong>:
+<ul>
+<li>Feeds all online <code>P2pSweepPeer</code> workstations into <code>DistributedSwarmCoordinator</code>, computing disjoint <code>0..total_unit_slices</code> batches, <code>1B</code>-token project chunk partitioning (<code>context_chunks_per_peer</code>), <code>network_waves_required</code>, and exact <code>speedup_factor</code> vs. solo execution.</li>
+</ul>
+</li>
+<li><strong>Autonomous Governor Peer Offload (<code>POST /v1/nexus/governor/evaluate</code>)</strong>:
+<ul>
+<li>When host CPU/GPU/RAM exceeds user targets OR project context grows up to <code>1,000,000,000</code> (<code>1B</code>) tokens and <code>allow_p2p_sweep_offload</code> is checked, the governor switches to <code>distributed_p2p_offload</code> and splits waves across connected peers automatically.</li>
+</ul>
+</li>
+</ol>
+<hr>
+<h2 id="3-phased-porting-bundling--orchestration-roadmap">3. Phased Porting, Bundling &amp; Orchestration Roadmap</h2>
+<h3 id="phase-a-shared-rust-core-port-cratesnexus-p2p-core">Phase A: Shared Rust Core Port (<code>crates/nexus-p2p-core</code>)</h3>
+<ol>
+<li>Port <code>P2P-AI-Desktop/core/src/{options,args,issue,join,admin,keys,control,federation,network,master_list,security}.rs</code> cleanly into a new workspace crate <code>crates/nexus-p2p-core</code>.</li>
+<li>Reuse NEXUS's locked dependency versions (<code>serde</code>, <code>serde_json</code>, <code>sha2</code>, <code>base64</code>, <code>regex</code>, <code>reqwest</code>/<code>ureq</code> with <code>rustls</code>) — keep <code>nexus-p2p-core</code> 100% GUI-free so <code>cargo test --workspace</code> verifies join-file cryptographic pinning, Ed25519 master-list verification, and <code>options.json</code> allow-listing across Linux, macOS, and Windows.</li>
+<li>Expose typed Tauri commands in <strong>NEXUS Desktop</strong> (<code>claude-rust/</code>) + Axum <code>/v1/nexus/p2p/*</code> owner-local endpoints (enabled behind <code>--enable-p2p-control</code> or localhost UI actions, never exposed on the <code>p2p-ai</code> volunteer profile) so NEXUS Desktop shares the exact same join-file, API-key, and node-approval implementation.</li>
+</ol>
+<h3 id="phase-b-sidecar-binary-bundling--host-ollama-first-supervision">Phase B: Sidecar Binary Bundling &amp; Host-Ollama-First Supervision</h3>
+<ol>
+<li><strong>Installer Layout</strong> (single <strong>NEXUS Desktop</strong> Tauri package across Linux <code>.AppImage</code>/<code>.deb</code>, macOS <code>.dmg</code>, Windows MSI/NSIS):
+<ul>
+<li><code>bin/nexus-proxy</code> &amp; <code>bin/nexus-runtime</code> (always bundled core Rust binaries)</li>
+<li><code>bin/p2p-node</code> (Go <code>P2P-AI-Nodes/Go</code> static binary — sole shipped node implementation per <strong>ADR-034</strong>)</li>
+<li><code>bin/p2p-gateway</code> (Go <code>P2P-AI-Gateways/Go</code> static binary — sole shipped coordinator gateway per <strong>ADR-031</strong>)</li>
+<li><code>bin/p2p-stage-worker</code> (optional C++20 <code>P2P-AI-Distributed/CPP</code> binary when CUDA/Vulkan multi-node layer/slice tensor pipelines are enabled)</li>
+<li><code>share/p2p/options.json</code> (immutable schema verified by SHA-256 at load)</li>
+</ul>
+</li>
+<li><strong>Process Supervision &amp; Fail-Closed Defaults</strong>:
+<ul>
+<li>Spawn <code>p2p-node</code> / <code>p2p-gateway</code> from <code>claude-rust</code> strictly via argument arrays (<code>Command::new</code> without a shell, <code>CWE-78</code>), fixed flags from <code>nexus-p2p-core::build_args</code>, owner-only <code>secrets/</code> (<code>0600</code> POSIX / protected DACL Windows), and loopback-only local status binding.</li>
+<li><strong>Host-First Reuse</strong>: Point <code>p2p-node</code> at <code>nexus-proxy</code> (<code>--profile p2p-ai</code>) or through a loopback <code>ollama-guard</code> filter onto the user's running host Ollama (<code>:11434</code>) or <code>nexus-runtime</code> (<code>:11436</code>), ensuring zero duplicate model storage and full access to AMD, Apple Metal, and NVIDIA GPUs.</li>
+</ul>
+</li>
+</ol>
+<h3 id="phase-c-unified-p2p-sliced-execution--p2pg-wire-convergence">Phase C: Unified P2P Sliced Execution &amp; <code>P2PG</code> Wire Convergence</h3>
+<ol>
+<li>Unify <code>P2P-AI-Distributed/CPP</code> <code>ExecutionPlan</code> (<code>P2PGPU-PLAN-V1</code>) with <code>nexus-runtime</code> <code>DistributedCycleSchedule</code> so signed Go gateway plans can dispatch either:
+<ul>
+<li>Layer-contiguous GGUF stages (<code>[layer_begin, layer_end)</code>) OR</li>
+<li><code>.nxm</code> v2 Micro-Cell slices + <code>LatentThoughtPacket</code> (<code>512</code>-D float32 universal anchor subspace) over mutually authenticated <strong>TLS 1.3 + ChaCha20-Poly1305 AEAD</strong> (<code>P2PG</code> frame protocol v0.2).</li>
+</ul>
+</li>
+<li>Enforce NEXUS's <code>NxDatasetLedger</code> &amp; Airlock secret scrubbing (<code>scrub_secrets_for_mesh</code>) before any prompt, <code>1B</code>-token project chunk, or audit finding crosses the P2P wire, preventing accidental API key / PEM exfiltration (<code>CWE-798</code>).</li>
+</ol>
+<h3 id="phase-d-dual-simple--advanced-desktop-experience">Phase D: Dual Simple / Advanced Desktop Experience</h3>
+<ul>
+<li><strong>Simple Mode (<code>AI Councils &amp; Swarm</code>)</strong>:
+<ul>
+<li>One <strong>&quot;Share Compute / Team Sweep&quot;</strong> toggle: <em>Off (Private Local)</em>, <em>Join a Team Sweep (Import <code>.p2pjoin</code> file)</em>, or <em>Host Team Coordinator (Generate 24h Join File)</em>. Clear plain-language explanations of what models are shared and live RAM/CPU/GPU bounds.</li>
+</ul>
+</li>
+<li><strong>Advanced Mode (<code>05 · Sliced Execution &amp; P2P Swarm</code>)</strong>:
+<ul>
+<li>Full Go Gateway TLS CA manager + 30-day expiry banner, API key issuance (stored in OS Keychain / masked on read), attached Go Node trust promotion (<code>private</code>/<code>trusted</code>/<code>public</code>) &amp; quarantine/drain controls, read-only <code>P2P-AI.md</code> flow &amp; copy viewer (<code>NX-P9</code>), Docker/Container isolation probe readout, and collaborative <strong>Multi-User P2P Full Audit Sweep</strong> speedup monitor.</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h2 id="4-security-boundaries-preserved-during-porting">4. Security Boundaries Preserved During Porting</h2>
+<ul>
+<li><strong>Zero Injected Secrets or Shell Concatenation (<code>CWE-78</code>, <code>CWE-532</code>)</strong>: All CLI flags pass through argument vectors; tokens never appear in logs, URL query strings, or frontend DOM storage.</li>
+<li><strong>Strict Outbound &amp; Loopback SSRF Guards (<code>CWE-918</code>)</strong>: <code>ollama_url</code> and <code>endpoint_url</code> reject non-HTTP/HTTPS schemes, credentialed authorities, cloud metadata (<code>169.254.0.0/16</code>), and arbitrary LAN pivots unless explicitly enrolled via verified <code>.p2pjoin</code> TLS cert pins.</li>
+<li><strong>Hardware Resource Protection (<code>CWE-400</code>)</strong>: Every remote job or collaborative slice batch executes inside the local <strong>Autonomous Resource Governor</strong> (<code>target_cpu_pct</code>, <code>target_gpu_pct</code>, <code>target_ram_mb</code>), ensuring volunteering or collaborating never starves the host desktop.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/architecture/p2p-ai-porting-and-orchestration-plan.md"><code>docs/architecture/p2p-ai-porting-and-orchestration-plan.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/architecture/p2p-ai-universal-sandbox-and-flows.html"><span>Previous</span>NEXUS Engine and the P2P-AI universal sandbox, per-OS copies an…</a><a class="pager-next" href="../../reference/architecture/network-training-design.html"><span>Next</span>Passive training and opt-in public network training</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-inventory-of-inspected-p2p-ai-components-to-port--orchestrate">1. Inventory of Inspected P2P-AI Components to Port &amp; Orchestrate</a></li><li class="toc-l2"><a href="#2-live-groundwork-shipped-in-nexus-engine-v29">2. Live Groundwork Shipped in NEXUS Engine v2.9</a></li><li class="toc-l2"><a href="#3-phased-porting-bundling--orchestration-roadmap">3. Phased Porting, Bundling &amp; Orchestration Roadmap</a></li><li class="toc-l3"><a href="#phase-a-shared-rust-core-port-cratesnexus-p2p-core">Phase A: Shared Rust Core Port (crates/nexus-p2p-core)</a></li><li class="toc-l3"><a href="#phase-b-sidecar-binary-bundling--host-ollama-first-supervision">Phase B: Sidecar Binary Bundling &amp; Host-Ollama-First Supervision</a></li><li class="toc-l3"><a href="#phase-c-unified-p2p-sliced-execution--p2pg-wire-convergence">Phase C: Unified P2P Sliced Execution &amp; P2PG Wire Convergence</a></li><li class="toc-l3"><a href="#phase-d-dual-simple--advanced-desktop-experience">Phase D: Dual Simple / Advanced Desktop Experience</a></li><li class="toc-l2"><a href="#4-security-boundaries-preserved-during-porting">4. Security Boundaries Preserved During Porting</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

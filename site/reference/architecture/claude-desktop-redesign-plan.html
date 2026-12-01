@@ -1,0 +1,2989 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXUS Desktop redesign plan: claude-electron/ and claude-rust/ · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="NEXUS Desktop redesign plan: claude-electron/ and claude-rust/">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<details class="side-group" open><summary>Architecture <span class="count">6</span></summary><ul><li><a href="../../reference/architecture/index.html">Architecture: overview</a></li><li><a href="../../reference/architecture/chat-template-and-tool-call-rendering.html">Decision record</a></li><li><a href="../../reference/architecture/claude-desktop-redesign-plan.html" aria-current="page">NEXUS Desktop redesign plan</a></li><li><a href="../../reference/architecture/p2p-ai-universal-sandbox-and-flows.html">NEXUS Engine and the P2P-AI universal sandbox, per-OS copies an…</a></li><li><a href="../../reference/architecture/p2p-ai-porting-and-orchestration-plan.html">P2P-AI Porting, Bundling &amp; Unified Desktop Orchestration Plan</a></li><li><a href="../../reference/architecture/network-training-design.html">Passive training and opt-in public network training</a></li></ul></details>
+<details class="side-group" open><summary>Architecture / rubiks cube runtime <span class="count">8</span></summary><ul><li><a href="../../reference/architecture/rubiks-cube-runtime/01-rubiks-cube-execution-architecture.html">01: Rubik's Cube Dynamic Tensor Slicing &amp; Cyclic Execution Arch…</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/02-nexus-engine-integration-blueprint.html">02: nexus-engine Integration Blueprint &amp; Runtime Specification</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/03-evolutionary-roadmap-and-topologies.html">03: Evolutionary Roadmap &amp; Advanced Cube Topologies</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/nexus-neuro-synaptic-omnimodal-runtime-nxn-format-specification.html">04: The Nexus Neuro-Synaptic Runtime (NNSR) &amp; .nxn Model Format…</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/omnimodal-generative-efferent-cortex-continuous-synthesis-specification.html">05: Omnimodal Generative Efferent Cortex (OGEC) &amp; Unified Media…</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/rubik-s-cube-execution-architecture-tensor-slicing-theory.html">Architecture Specification</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/nexus-engine-integration-blueprint-core-algorithms.html">Engineering Blueprint</a></li><li><a href="../../reference/architecture/rubiks-cube-runtime/evolutionary-roadmap-advanced-cube-topologies.html">Evolutionary Roadmap</a></li></ul></details>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/architecture/index.html">Architecture</a><span class="sep">/</span><span>NEXUS Desktop redesign plan: claude-electron/ and claude-rust/</span></p>
+<article class="content prose">
+<h1 id="nexus-desktop-redesign-plan-claude-electron-and-claude-rust">NEXUS Desktop redesign plan: <code>claude-electron/</code> and <code>claude-rust/</code></h1>
+<p><strong>Status:</strong> proposal for review, fourth pass (2026-11-23). The second pass (sections 2.3, 5.1–5.3, 7 rows P15–P36,
+8 ideas 16–34, 9.1, 11.1 and 13), the third pass (sections 2.4, 4.2–4.5, 5.4, 7 rows P37–P44, 8 ideas 35–44,
+9.2, 10.1–10.2 and 12.1) and the fourth pass (sections 2.5, 4.6–4.9, 5.5–5.7, 7 rows P45–P52, 8 ideas 45–60,
+9.3–9.5, 10.3–10.6, and corrections to 4.2, 11 and 12.1) were added at the owner's request to go deeper before
+building. Section 11.2 (one universal app once the current work is finished) was added at the owner's request on
+2026-11-23, while PR 4 was being built. Nothing in <code>desktop/</code>, <code>packages/nexus-desktop/</code> or the crates is changed by this plan; the new apps live in
+new top-level folders and talk to the existing services over their HTTP APIs.</p>
+<p><strong>Current state (2026-11-24):</strong> NEXUS Desktop (<code>claude-ui/</code> and <code>claude-rust/</code>) is now the default desktop app. At the
+owner's request the older apps named in this plan moved into <code>deprecated/</code> on 2026-11-24: <code>desktop/electron/</code> is now
+<code>deprecated/desktop-electron/</code>, <code>desktop/rust/</code> is now <code>deprecated/desktop-rust/</code>, <code>desktop/README.md</code> is now
+<code>deprecated/desktop-shells-README.md</code>, and <code>packages/nexus-desktop/</code> is now <code>deprecated/nexus-desktop/</code>. They get no
+new features and are not shipped, but their tests still run in CI. The plan text below keeps the old paths as they
+were when it was written; see <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/deprecated/README.md" rel="noopener noreferrer" class="src-link"><code>deprecated/README.md</code></a> for the table and
+<a href="../features/claude-desktop.html"><code>docs/features/claude-desktop.md</code></a> for the current app.</p>
+<p><strong>Requested by:</strong> the project owner, in the NexusEngine project thread &quot;Rebuild desktop apps as claude-electron and
+claude-rust&quot;.</p>
+<hr>
+<h2 id="1-summary">1. Summary</h2>
+<p>Two new desktop apps, built from scratch beside the current ones:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Folder</th>
+<th>Shell</th>
+<th>Backend</th>
+<th>Why it exists</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>claude-electron/</code></td>
+<td>Electron (latest stable)</td>
+<td>Node main process</td>
+<td>Ships everywhere today, no OS webview dependency</td>
+</tr>
+<tr>
+<td><code>claude-rust/</code></td>
+<td>Tauri 2</td>
+<td>Rust core (supervisor, scanner, config, keychain)</td>
+<td>~10x smaller download, Rust backend that can link the NEXUS crates directly later</td>
+</tr>
+</tbody>
+</table></div>
+<p>Both apps show the <strong>same redesigned interface</strong>, built once in React + TypeScript, and differ only in the thin
+&quot;bridge&quot; layer that reaches the operating system. The redesign replaces the current tab-per-feature layout (one
+2,800-line <code>app.js</code>, one 1,900-line <code>App.tsx</code>, three shells drifting apart) with a task-centred sidebar, a command
+palette, a real streaming chat, an approvals inbox, and a single place that starts and watches every NEXUS service.</p>
+<p>The two variants are a starting point, not the end state: once PRs 1–5 and the pull request are finished, they are
+planned to become <strong>one universal NEXUS Desktop</strong> on the Tauri shell and the Rust core, with the Electron build kept
+only where a system fails the checks in section 11.2.</p>
+<hr>
+<h2 id="2-what-i-studied-and-what-i-found">2. What I studied and what I found</h2>
+<h3 id="21-current-nexus-desktop-surfaces-kept-as-they-are">2.1 Current NEXUS desktop surfaces (kept as they are)</h3>
+<blockquote>
+<p>Since 2026-11-24 these surfaces are in <code>deprecated/</code> (<code>deprecated/desktop-electron</code>, <code>deprecated/desktop-rust</code>,
+<code>deprecated/nexus-desktop</code>). The table below describes them as they were when the plan was written.</p>
+</blockquote>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Surface</th>
+<th>Stack</th>
+<th>Strengths worth keeping</th>
+<th>Problems the redesign fixes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>desktop/electron</code></td>
+<td>Electron 33, vanilla JS, 84 node tests</td>
+<td>Sandboxed renderer, allow-listed IPC (<code>ipc-guard.js</code>), loopback-only proxy client, bounded payloads, supervisor with restart backoff, model scanner, catalog with egress allow-list, swarm graph with cycle rejection</td>
+<td>Electron 33 is end of life; 2,831-line single <code>app.js</code>; no build step, no types; Simple/Advanced split duplicates every card; Chat is not streamed; no keychain; no update path</td>
+</tr>
+<tr>
+<td><code>desktop/rust</code></td>
+<td>Tauri 2, React 18, 12 Rust tests</td>
+<td>Same contract in Rust (<code>ProxyProcess</code>, <code>graph.rs</code>, <code>catalog.rs</code>), strict CSP</td>
+<td>Frontend never built in CI (no lockfile), one 1,930-line <code>App.tsx</code>, only the proxy is supervised</td>
+</tr>
+<tr>
+<td><code>packages/nexus-desktop</code></td>
+<td>Node HTTP server + static UI on <code>:11438</code></td>
+<td>Hardware detection, MCP registry, quorums, governor, sweep peers, format verifier, wiki</td>
+<td>It is a web server, not a desktop shell; a third, separate UI and API</td>
+</tr>
+</tbody>
+</table></div>
+<p>The services the apps drive:</p>
+<ul>
+<li><code>nexus-proxy</code> on <code>127.0.0.1:11435</code>: Ollama + OpenAI compatible chat with ToolCard routing, Airlock, packer,
+memories, failures, artifacts, workflows, config (<code>/nexus/*</code>, <code>/api/*</code>, <code>/v1/*</code>). Responses carry
+<code>x-nexus-original-tokens</code>, <code>x-nexus-packed-tokens</code>, <code>x-nexus-tokens-saved</code>, <code>x-nexus-prefix-hash</code>,
+<code>x-nexus-execution-mode</code>.</li>
+<li><code>nexus-runtime</code> on <code>127.0.0.1:11436</code>: <code>.nexus</code>/<code>.nxm</code> runtime, governor, safeguards, quorums, sweeps, state
+commits/fork/merge, tune-for-device (<code>/v1/nexus/*</code>).</li>
+<li><code>packages/mcp-gateway</code>: MCP host pool, ToolCard compiler, write/destructive tool gates.</li>
+<li>Ollama on <code>127.0.0.1:11434</code> (detected, never managed unless the person asks).</li>
+</ul>
+<h3 id="22-the-other-repositories-read-only">2.2 The other repositories (read only)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Repo</th>
+<th>What is there</th>
+<th>What to bring in</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>TandemForge</strong> (Tauri 2 + React + Rust crates)</td>
+<td>Command palette, Approvals page, Inbox/notification bell, Getting Started, shortcuts dialog, help dialog, appearance panel and generated theme tokens with WCAG AA contrast audit, error boundary, debug log that leaves out code, settings export/import, model scorecards that check real tool-use support, Auto Pilot missions with acceptance checks, diff-first patches with undo, per-project isolation, i18n check script, <code>axe-core</code> a11y tests</td>
+<td>Command palette, unified Approvals inbox, notification bell, onboarding, shortcuts, redacted diagnostics, settings transfer, model scorecards, theme token generator + contrast audit, a11y test in CI, error boundary</td>
+</tr>
+<tr>
+<td><strong>P2P-AI-IDE</strong> (Tauri 2 + React + Monaco + Rust core)</td>
+<td>Agent that only <em>proposes</em> edits, side-by-side diff review, run-approval cards, sandboxed runs (OS sandbox / Docker / Podman), gateway keys in the OS keychain, signed public gateway list, source control, <code>HistoryTest/</code> recorder</td>
+<td>Approval cards for every tool that writes or runs, keychain storage for API keys and gateway tokens, signed-list verification for registries, diff review for any file a tool wants to write, <code>HistoryTest</code> recorder</td>
+</tr>
+<tr>
+<td><strong>P2P-AI</strong> (desktop app, gateways, nodes, web)</td>
+<td>Node / Gateway / Both roles, join files, key and certificate generation, Activity page (everything a remote asked of this machine), Connectivity, Containers, Security, hover hints on every setting, light/dark/system theme</td>
+<td>Activity feed, hover hint on every setting, light/dark/system theme, P2P peers view that reuses the runtime's sweep-peer API, connectivity check page</td>
+</tr>
+<tr>
+<td><strong>P2P-AI-Private</strong> (master gateway, registry)</td>
+<td>Signed registry, key custody notes</td>
+<td>Only the idea: registry entries the app trusts must be signed; no code is copied from a private repo</td>
+</tr>
+</tbody>
+</table></div>
+<p>No code is copied verbatim from the other repos; patterns are re-implemented here so licences and history stay clean.</p>
+<h3 id="23-second-pass-what-else-the-other-repos-and-nexuss-own-docs-teach">2.3 Second pass: what else the other repos and NEXUS's own docs teach</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Finding</th>
+<th>What the new apps do about it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TandemForge <code>docs/ui-redesign-plan.md</code></td>
+<td>&quot;Distinguish implemented, unavailable, degraded, simulated, and planned functionality&quot;; removed fake metrics and &quot;All systems operational&quot;; every async page needs loading, empty, error, retry and stale states</td>
+<td>Every feature carries an honest <strong>capability state</strong> badge; no number without a live source; a shared <code>AsyncView</code> wrapper gives every page the five states</td>
+</tr>
+<tr>
+<td>TandemForge trust invariants</td>
+<td>&quot;Approval must bind to an immutable action digest and expire&quot;; &quot;the UI is not the policy enforcement boundary&quot;</td>
+<td>Approvals are created <strong>in the shell</strong>, keyed by the SHA-256 of the canonical request, valid once, for 120 s; the renderer can only answer an approval the shell created</td>
+</tr>
+<tr>
+<td>TandemForge local API exposure</td>
+<td>Host/Origin checks against DNS rebinding</td>
+<td>The new apps open <strong>no local HTTP server</strong> at all (unlike Studio on <code>:11438</code>); everything goes through IPC, which removes that attack surface</td>
+</tr>
+<tr>
+<td>P2P-AI desktop R2 pages</td>
+<td>Live log <strong>Follow</strong> masked in the backend, newest 4,000 lines, stops after 30 min; &quot;Why this node?&quot; dry-run explainer; &quot;Check a change&quot; validates settings with the service's own rules before saving; every setting from one <code>options.json</code></td>
+<td>Log follow with backend masking and caps; <strong>&quot;Why these tools?&quot;</strong> route explainer; <strong>dry-run validation</strong> before any settings save; a <strong>settings registry</strong> so a new option appears in the UI without UI code</td>
+</tr>
+<tr>
+<td>P2P-AI <code>docs/features/nexus-engine-integration-design.md</code> (ADR-033, accepted 2026-11-23)</td>
+<td>P2P-AI nodes will offer NEXUS models with backend <code>nexus-proxy</code> / <code>nexus-runtime</code>; mcp-gateway's default port <code>11436</code> clashes with the runtime; the runtime failed 77 of 156 real-mode checks on 2026-11-21 and is &quot;not ready for strangers' work&quot;; a tool-share connector is planned for desktop apps</td>
+<td>The desktop moves the gateway to <code>11437</code> itself; labels the runtime <strong>Experimental</strong> with a link to the latest validation report; adds a <strong>P2P-AI</strong> page that shows how to point a P2P-AI node at this machine's proxy, and reserves a slot for the tool-share connector once the gateway side exists</td>
+</tr>
+<tr>
+<td>P2P-AI-IDE agent tools (I3) and runs (I5)</td>
+<td>Agent reads and searches, only <em>proposes</em> edits; changes wait under &quot;Changes to review&quot; with side-by-side diff; runs need an Allow card and a sandbox</td>
+<td>Chat gets an optional <strong>Workspace</strong> (a folder you attach): read/search tools on by default, edits always proposals with diff review, runs off until a sandbox exists</td>
+</tr>
+<tr>
+<td>P2P-AI-IDE gateways</td>
+<td>Gateway keys in the OS keychain, signed public gateway list</td>
+<td><strong>Connections</strong> page: add a P2P-AI gateway or another OpenAI-compatible endpoint as an extra model provider, key in the keychain, signed list for public gateways</td>
+</tr>
+<tr>
+<td>NEXUS <code>docs/track2/desktop-studio-nextgen-capabilities-brainstorm.md</code></td>
+<td>Wanted: packer X-ray, SQLite diagnostics and prune, presets, hardware preflight, secret-scrubbed reports, policy and redactor tester, offline wiki with simple and in-depth views, API playground, first-run checklist, accessible toasts</td>
+<td>All of these are in section 7 below, scoped to what the services actually expose today</td>
+</tr>
+<tr>
+<td>NEXUS <code>Brainstormed.md</code> evidence labels</td>
+<td><em>existing / prototype / proposed / research target</em>; &quot;a toy result or a static plan alone is never a full-model result&quot;</td>
+<td>The same four labels appear in the UI next to runtime features, so the desktop never presents a research target as a working feature</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="24-third-pass-facts-in-this-repo-that-change-the-design">2.4 Third pass: facts in this repo that change the design</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Fact (checked in source)</th>
+<th>Consequence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>nexus-proxy</code> keeps its SQLite file at <code>--db-path ./nexus_state.db</code>, relative to the working directory</td>
+<td>The supervisor always passes <code>--db-path &lt;app data&gt;/nexus_state.db</code> and starts services with the app data folder as working directory, so state never lands in a random folder</td>
+</tr>
+<tr>
+<td><code>nexus-runtime serve</code> reads models from <code>--models-dir ./models</code></td>
+<td>The supervisor passes the models folder chosen in Settings</td>
+</tr>
+<tr>
+<td><code>/health</code> on the proxy returns only <code>{status, service}</code>; the runtime adds <code>models_loaded</code>, <code>models_available</code>, <code>simd</code>; both binaries accept <code>--version</code></td>
+<td>Versions come from running <code>&lt;binary&gt; --version</code> once per start (no shell); backend idea 12 removes the extra call later</td>
+</tr>
+<tr>
+<td>The proxy does not forward <code>/api/pull</code></td>
+<td>Model downloads go to local Ollama's <code>/api/pull</code> on loopback, behind an approval, with streamed progress</td>
+</tr>
+<tr>
+<td><code>registry/mcp-toolkits.json</code> lists 20 toolkits with <code>command</code>, <code>args</code>, <code>env_keys</code>, <code>default_side_effect_level</code> and per-tool levels</td>
+<td><strong>One-click &quot;Add toolkit&quot;</strong> writes a gateway server entry, its allowed tools and their risk levels; <code>env_keys</code> become keychain references; <code>npx -y</code> / <code>uvx</code> entries get a warning that they download code at run time, with a pinned-version suggestion</td>
+</tr>
+<tr>
+<td><code>nexus-ollama</code> has <code>list</code>, <code>inspect</code>, <code>compile</code>, <code>synth</code>; the runtime exposes <code>/nexus/models/{list,inspect,convert}</code></td>
+<td>Conversion is a supervised <strong>job</strong> with progress and a cancel button, never a blocking call</td>
+</tr>
+<tr>
+<td><code>benchmarks/baseline-runner</code> measures token savings on fixed workloads</td>
+<td>A <strong>Benchmarks</strong> tab under Tools runs it (approval, bounded time) and keeps results next to the live savings, so claims are reproducible</td>
+</tr>
+<tr>
+<td><code>docker-compose.yml</code> publishes the proxy on <code>127.0.0.1:11435</code></td>
+<td>A proxy started by Docker shows as <strong>External</strong> (running, not managed); Start is disabled rather than failing on a busy port</td>
+</tr>
+<tr>
+<td><code>desktop/electron</code> keeps a swarm graph in <code>swarm-graph.json</code> that no service reads</td>
+<td>Not ported (section 13); the Runtime view shows the runtime's real distributed endpoints instead</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="25-fourth-pass-facts-that-correct-or-sharpen-the-design">2.5 Fourth pass: facts that correct or sharpen the design</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Fact (checked in source or against a running proxy, 2026-11-23)</th>
+<th>Consequence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The old Electron app is named <code>nexus-desktop</code> in its <code>package.json</code>, so in development its data folder is <code>~/.config/nexus-desktop/</code>, the folder section 4.2 had chosen</td>
+<td><strong>Corrected:</strong> each new app uses its own folder named after its bundle id (section 4.2), so nothing is shared with the old app by accident</td>
+</tr>
+<tr>
+<td>The Studio Tauri wrapper (<code>packages/nexus-desktop/src-tauri</code>) already uses the identifier <code>dev.nexusengine.desktop</code>; the old Electron and Tauri apps both use <code>dev.nexusengine.commandcenter</code></td>
+<td><strong>Corrected:</strong> the new ids are <code>dev.nexusengine.claude-electron</code> and <code>dev.nexusengine.claude-rust</code> (section 12.1)</td>
+</tr>
+<tr>
+<td>Studio keeps settings in <code>~/.nexus-studio/studio-settings.json</code> (proxy/runtime/Ollama URLs, models folder, database path, theme, budgets, 40+ tuning keys)</td>
+<td>A first-run <strong>Import from NEXUS Studio</strong> maps the safe subset (section 5.6); security-relevant switches such as <code>allowWriteTools</code> are never imported</td>
+</tr>
+<tr>
+<td>The proxy's live tuning (<code>POST /nexus/config</code>: token budget 64–32,768, Airlock threshold 50–8,192, top-k tools 1–50, working memory 100–4,096 words, recall budget 32–8,192, cache threshold 0.50–1.00, cache TTL ≤ 24 h, system override ≤ 16,384 chars, model mode and quality tier enums) lives <strong>in memory only</strong> and resets on restart</td>
+<td>The desktop keeps the person's tuning in its own config, validates it with the proxy's exact ranges, and re-applies it after every proxy start (idea 45); backend idea 57 makes the proxy persist it</td>
+</tr>
+<tr>
+<td>Built-in filesystem tools in the proxy read only inside <code>NEXUS_FS_ROOT</code>, an environment variable for the whole process</td>
+<td>Attaching a chat Workspace (P22) means restarting the proxy with that root, behind an approval; backend idea 58 adds a per-session root so no restart is needed</td>
+</tr>
+<tr>
+<td>The proxy calls <code>axum::serve</code> without a graceful-shutdown hook, so <code>SIGTERM</code> ends it at once; on Windows every stop is a hard stop</td>
+<td>The supervisor still sends <code>SIGTERM</code> first, and relies on SQLite's atomic transactions for safety; backend idea 59 adds graceful shutdown</td>
+</tr>
+<tr>
+<td><code>packages/mcp-gateway</code> is a Node program (<code>@modelcontextprotocol/sdk</code>, <code>ajv</code>, <code>re2-wasm</code>, <code>zod</code>) that stores state with the built-in <code>node:sqlite</code>, has no build output in the repo and reads <code>NEXUS_MCP_GATEWAY_PORT</code> (default <code>11436</code>)</td>
+<td>The gateway is bundled to one file at build time; Electron runs it with <code>utilityProcess</code>, Tauri with a detected Node.js 22.13 or newer, and both pass port <code>11437</code> (section 4.9)</td>
+</tr>
+<tr>
+<td>Service binaries report <code>nexus-proxy 0.1.0</code> and <code>nexus-runtime 0.1.0</code> from <code>--version</code>; all crates and the gateway are <code>0.1.0</code></td>
+<td>A compatibility table accepts <code>0.1.x</code> and warns on anything else (section 10.3)</td>
+</tr>
+<tr>
+<td>A person installing a release will not have <code>target/release</code></td>
+<td>Installers <strong>bundle</strong> <code>nexus-proxy</code> and <code>nexus-runtime</code> built in the same CI run for the same platform, with their SHA-256 recorded; a binary path chosen in Settings still wins (section 5.5)</td>
+</tr>
+<tr>
+<td>Electron's <code>safeStorage</code> on Linux silently falls back to a fixed built-in password (<code>basic_text</code> backend) when no keyring is running</td>
+<td>The Electron app checks <code>safeStorage.getSelectedStorageBackend()</code> and treats <code>basic_text</code> as &quot;Keys unavailable&quot; instead of storing secrets weakly (section 9.3)</td>
+</tr>
+<tr>
+<td>A renderer that can change a service's <code>binary</code> or <code>args</code>, or an MCP server's <code>command</code>, can run any program at the next start</td>
+<td>Those fields become <strong>sensitive config</strong>: the shell shows the new command line in a native approval dialog before saving (section 4.6)</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="3-design-goals">3. Design goals</h2>
+<ol>
+<li><strong>Calm by default, deep on demand.</strong> One layout. Advanced detail sits in expandable panels and inspector drawers
+instead of a global Simple/Advanced switch that hides half the cards.</li>
+<li><strong>Everything the engine does is visible.</strong> Token savings, routed tools, Airlock captures and failures appear
+inline where they happen (in the chat), not only on a statistics tab.</li>
+<li><strong>Nothing risky without consent.</strong> Write and destructive tools, model downloads, service restarts and outbound
+network calls go through one approval model with a visible audit trail.</li>
+<li><strong>Fast.</strong> First paint under 500 ms on a mid-range laptop, idle memory well below the current Electron app, no
+polling faster than needed (events where possible).</li>
+<li><strong>Honest status.</strong> Every number on screen comes from a live endpoint or says &quot;not available&quot;. No fabricated
+metrics, no capability counts.</li>
+<li><strong>Accessible.</strong> WCAG 2.2 AA contrast in both themes, full keyboard use, visible focus, reduced-motion support.</li>
+</ol>
+<hr>
+<h2 id="4-architecture">4. Architecture</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/533952b303bd85fa-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/533952b303bd85fa-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/533952b303bd85fa-light.svg" title="Open the diagram at full size"><img src="../../diagrams/533952b303bd85fa-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<ul>
+<li><strong>Bridge interface</strong> (<code>Bridge</code> in TypeScript, <code>claude-ui/src/bridge/types.ts</code>): <code>app.*</code>, <code>services.*</code>,
+<code>proxy.call</code>, <code>runtime.call</code>, <code>chat.start</code>/<code>chat.cancel</code> (streamed back as events), <code>models.scan</code>/<code>models.pull</code>,
+<code>catalog.search</code>, <code>config.*</code>, <code>secrets.*</code> (write-only), <code>audit.*</code>, <code>vault.*</code>, <code>events.on</code>; limits and error codes in
+section 4.6. There is no renderer method for approvals: the shell raises them itself (fourth-pass sync with the
+code). Each shell implements it; the UI never touches Node or Tauri directly. A <code>MockBridge</code> drives the browser preview, screenshots and UI
+tests.</li>
+<li><strong>Streaming chat</strong>: the shell opens the NDJSON/SSE stream and forwards chunks as events with a request id, so the
+renderer never gets a raw socket and cancellation is one call.</li>
+<li><strong>One supervisor for all services</strong>: start/stop/restart, health polling with backoff, port conflict detection,
+per-service log ring buffers, graceful <code>SIGTERM</code> then kill, crash loop guard.</li>
+<li><strong>Config</strong>: one versioned JSON file in the OS app-data folder, validated against a schema on every load and write;
+secrets never go in it (OS keychain instead).</li>
+</ul>
+<h3 id="41-where-the-shared-ui-lives">4.1 Where the shared UI lives</h3>
+<p><strong>Decided 2026-11-23 by the owner: <code>claude-ui/</code>.</strong> The options that were considered:</p>
+<p>Recommended: a third small folder <code>claude-ui/</code> that both apps build from, so the two apps cannot drift (the main
+problem with the current three shells). The alternative that keeps strictly two folders is to put the UI inside
+<code>claude-electron/ui/</code> and have <code>claude-rust</code> build it from there; it works, but makes <code>claude-rust</code> depend on the
+Electron folder. Third option: two fully independent copies, which is the drift problem again.</p>
+<h3 id="42-files-on-disk">4.2 Files on disk</h3>
+<p>Corrected in the fourth pass: the folder <code>nexus-desktop</code> is already the old Electron app's development data folder, so
+each new app uses a folder named after its own bundle id (<code>&lt;id&gt;</code> below is <code>dev.nexusengine.claude-electron</code> or
+<code>dev.nexusengine.claude-rust</code>). The two variants never share a data folder; the first-run wizard offers to import from
+the other one instead, which avoids two apps appending to one hash-chained audit log at the same time.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Linux</th>
+<th>macOS</th>
+<th>Windows</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>App data root</td>
+<td><code>~/.config/&lt;id&gt;/</code></td>
+<td><code>~/Library/Application Support/&lt;id&gt;/</code></td>
+<td><code>%APPDATA%\&lt;id&gt;\</code></td>
+<td>Created with owner-only permissions (<code>0700</code> / user ACL)</td>
+</tr>
+<tr>
+<td>Config</td>
+<td><code>&lt;root&gt;/claude-desktop.json</code></td>
+<td>same</td>
+<td>same</td>
+<td>Schema-validated, written atomically (temp file + rename)</td>
+</tr>
+<tr>
+<td>Audit log</td>
+<td><code>&lt;root&gt;/audit.jsonl</code></td>
+<td>same</td>
+<td>same</td>
+<td>Append-only, hash-chained, rotated at 5 MB, keeps 5 files</td>
+</tr>
+<tr>
+<td>Conversations</td>
+<td><code>&lt;root&gt;/conversations/*.json.enc</code></td>
+<td>same</td>
+<td>same</td>
+<td>AES-256-GCM, key in the OS keychain; off switch keeps nothing</td>
+</tr>
+<tr>
+<td>Service state</td>
+<td><code>&lt;root&gt;/services/nexus_state.db</code></td>
+<td>same</td>
+<td>same</td>
+<td>Passed to the proxy with <code>--db-path</code></td>
+</tr>
+<tr>
+<td>Logs</td>
+<td><code>&lt;root&gt;/logs/&lt;service&gt;.log</code></td>
+<td>same</td>
+<td>same</td>
+<td>Redacted on write, rotated, 7 days</td>
+</tr>
+<tr>
+<td>Keychain</td>
+<td>Secret Service</td>
+<td>Keychain</td>
+<td>Credential Manager</td>
+<td>Service name <code>&lt;id&gt;</code>; values never leave the shell</td>
+</tr>
+<tr>
+<td>Running services</td>
+<td><code>&lt;root&gt;/services/pids.json</code></td>
+<td>same</td>
+<td>same</td>
+<td>PID, start time and executable path of each child, for orphan checks (section 4.8)</td>
+</tr>
+<tr>
+<td>Config history</td>
+<td><code>&lt;root&gt;/config-history/</code></td>
+<td>same</td>
+<td>same</td>
+<td>Last 10 saved configs (idea 35)</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="43-streaming-chat-and-approvals">4.3 Streaming chat and approvals</h3>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/cc4fd9f8ddbc2182-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/cc4fd9f8ddbc2182-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/cc4fd9f8ddbc2182-light.svg" title="Open the diagram at full size"><img src="../../diagrams/cc4fd9f8ddbc2182-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<h3 id="44-service-supervisor-states">4.4 Service supervisor states</h3>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/ebf298c1fae52e7f-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/ebf298c1fae52e7f-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/ebf298c1fae52e7f-light.svg" title="Open the diagram at full size"><img src="../../diagrams/ebf298c1fae52e7f-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<h3 id="45-performance-budgets">4.5 Performance budgets</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Budget</th>
+<th>Target</th>
+<th>How it is checked</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>First paint after launch</td>
+<td>&lt; 500 ms (Tauri), &lt; 900 ms (Electron)</td>
+<td>Playwright timing in UI smoke</td>
+</tr>
+<tr>
+<td>Renderer bundle</td>
+<td>&lt; 400 KB gzip</td>
+<td>Build step fails above it</td>
+</tr>
+<tr>
+<td>Idle memory (UI only)</td>
+<td>&lt; 150 MB Tauri, &lt; 250 MB Electron</td>
+<td>Resource monitor during smoke</td>
+</tr>
+<tr>
+<td>Health polling</td>
+<td>2 s while a view shows it, 10 s in background, paused when minimised</td>
+<td>Unit test on the scheduler</td>
+</tr>
+<tr>
+<td>Chat streaming</td>
+<td>Each delta painted within one frame; no re-render of older messages</td>
+<td>React profiler check in smoke</td>
+</tr>
+<tr>
+<td>Log window</td>
+<td>Last 4,000 lines per service, virtualised list</td>
+<td>Unit test</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="46-bridge-contract-limits-approvals-and-error-codes-fourth-pass">4.6 Bridge contract: limits, approvals and error codes (fourth pass)</h3>
+<p>The shell checks every call against this table before doing anything; the renderer's own checks are only for quick
+feedback. Anything over a limit fails with <code>E_TOO_LARGE</code> and nothing is sent on.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th>Request limits</th>
+<th>Response and run limits</th>
+<th>Shell approval</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>app.info</code>, <code>services.list</code>, <code>secrets.list</code>, <code>audit.verify</code></td>
+<td>No payload</td>
+<td>Names and states only; never secret values</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>app.openExternal</code></td>
+<td><code>https:</code> only, ≤ 2,048 chars, host on the allow-list</td>
+<td>5 per minute</td>
+<td>No (allow-listed hosts only; others refused)</td>
+</tr>
+<tr>
+<td><code>app.diagnostics</code></td>
+<td>No payload</td>
+<td>≤ 2 MiB, redacted in the shell</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>services.start/stop/restart</code></td>
+<td><code>id</code> from the enum</td>
+<td>One action per service at a time (<code>E_BUSY</code>)</td>
+<td>No for a click; the tray asks first</td>
+</tr>
+<tr>
+<td><code>services.logs</code></td>
+<td><code>limit</code> ≤ 4,000</td>
+<td>Lines already redacted</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>proxy.call</code>, <code>runtime.call</code></td>
+<td><code>action</code> from the allow-list; body ≤ 256 KiB JSON, depth ≤ 32</td>
+<td>Reply ≤ 8 MiB; 30 s timeout (tool and workflow runs 120 s)</td>
+<td>For the sensitive actions in <code>types.ts</code></td>
+</tr>
+<tr>
+<td><code>chat.start</code></td>
+<td>≤ 500 messages, each ≤ 100,000 chars, ≤ 2 MiB in all; model name pattern</td>
+<td>Stream ≤ 16 MiB; 120 s without a byte ends it; 4 streams at once</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>chat.cancel</code></td>
+<td>Stream id pattern</td>
+<td>—</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>models.scan</code></td>
+<td>≤ 16 absolute roots, each ≤ 4,096 chars</td>
+<td>Depth 6, 20,000 entries, 10 s; symlinks not followed out of a root</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>models.pull</code></td>
+<td>Name matches <code>OLLAMA_PULL_REF</code></td>
+<td>2 pulls at once; free-disk check first</td>
+<td><strong>Yes</strong></td>
+</tr>
+<tr>
+<td><code>catalog.search</code></td>
+<td>Source enum, query ≤ 200 chars</td>
+<td>≤ 2 MiB, 10 s, no redirects; refused under privacy lock (<code>E_PRIVACY_LOCK</code>)</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>config.set</code></td>
+<td>Whole config ≤ 64 KiB, <code>validateConfig</code></td>
+<td>Atomic write, keeps history</td>
+<td><strong>Yes when</strong> a service <code>binary</code>/<code>args</code>/<code>env</code>, an MCP server <code>command</code>/<code>args</code>/<code>env</code>/<code>url</code>, or the tool policies change; the dialog shows the old and new command line</td>
+</tr>
+<tr>
+<td><code>config.reset</code>, <code>config.importJson</code></td>
+<td>Import ≤ 64 KiB</td>
+<td>Secrets never exported</td>
+<td><strong>Yes</strong> (an import can change what runs)</td>
+</tr>
+<tr>
+<td><code>secrets.set</code></td>
+<td>Name <code>^[A-Za-z0-9_.-]{1,64}$</code>, value ≤ 16 KiB</td>
+<td>Write-only, no echo</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>secrets.remove</code></td>
+<td>Name</td>
+<td>—</td>
+<td><strong>Yes</strong></td>
+</tr>
+<tr>
+<td><code>audit.list</code></td>
+<td><code>limit</code> ≤ 1,000</td>
+<td>—</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>vault.read</code>, <code>vault.write</code></td>
+<td>Name in <code>VAULT_NAMES</code>; value ≤ 8 MiB serialised</td>
+<td>Writes debounced</td>
+<td>No</td>
+</tr>
+</tbody>
+</table></div>
+<p>Failures carry a stable <code>code</code> next to the plain-English <code>error</code>, so every view can show one next step:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Meaning</th>
+<th>What the UI offers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>E_BAD_REQUEST</code></td>
+<td>Input failed validation</td>
+<td>Highlights the field</td>
+</tr>
+<tr>
+<td><code>E_NOT_ALLOWED</code></td>
+<td>Method or action is not on the allow-list</td>
+<td>Nothing to retry; logged</td>
+</tr>
+<tr>
+<td><code>E_DECLINED</code></td>
+<td>The person declined, or the approval expired after 120 s</td>
+<td>&quot;Cancelled&quot; toast, no error styling</td>
+</tr>
+<tr>
+<td><code>E_UNAVAILABLE</code></td>
+<td>The service is not running or not installed</td>
+<td>&quot;Start the proxy&quot; / &quot;Set up&quot;</td>
+</tr>
+<tr>
+<td><code>E_BUSY</code></td>
+<td>Port in use, or the service is already changing state</td>
+<td>&quot;Port doctor&quot; (idea 37)</td>
+</tr>
+<tr>
+<td><code>E_TIMEOUT</code></td>
+<td>No answer in time</td>
+<td>Retry</td>
+</tr>
+<tr>
+<td><code>E_TOO_LARGE</code></td>
+<td>Over a limit in the table above</td>
+<td>Says which limit</td>
+</tr>
+<tr>
+<td><code>E_UPSTREAM</code></td>
+<td>The service answered with an error (status kept)</td>
+<td>Shows the service's message</td>
+</tr>
+<tr>
+<td><code>E_KEYCHAIN</code></td>
+<td>Keychain locked, missing, or only a weak fallback is available</td>
+<td>&quot;Unlock or install a keyring&quot;</td>
+</tr>
+<tr>
+<td><code>E_VAULT</code></td>
+<td>Stored data could not be decrypted</td>
+<td>&quot;Restore from backup&quot; or start fresh; never shows ciphertext</td>
+</tr>
+<tr>
+<td><code>E_PRIVACY_LOCK</code></td>
+<td>Blocked by the privacy lock</td>
+<td>&quot;Turn off privacy lock&quot;</td>
+</tr>
+<tr>
+<td><code>E_INTERNAL</code></td>
+<td>Anything else</td>
+<td>Generic text; detail only in the redacted log</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="47-stored-data-fourth-pass">4.7 Stored data (fourth pass)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Store</th>
+<th>Shape</th>
+<th>Limits and rules</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>claude-desktop.json</code></td>
+<td><code>{version: 1, services, mockUpstream, modelRoots, appearance, chat, privacy, shortcuts, mcp, tuning}</code></td>
+<td>A file with a newer <code>version</code> opens <strong>read only</strong> with a warning and is never overwritten, so a downgrade cannot destroy settings; migrations are pure functions <code>vN → vN+1</code> tested with fixtures</td>
+</tr>
+<tr>
+<td>Vault envelope (every <code>*.enc</code> file)</td>
+<td><code>{v: 1, alg: &quot;A256GCM&quot;, iv, ct}</code></td>
+<td>Random 96-bit IV per write; the vault name and schema version are bound as additional authenticated data, so a file copied into another slot fails to open; key is 32 CSPRNG bytes held in the keychain</td>
+</tr>
+<tr>
+<td>Conversations</td>
+<td><code>{schema: 1, items: Conversation[]}</code>; <code>Conversation {id, title, model, sessionId, pinned, createdAt, updatedAt, system?, turns[]}</code>; <code>Turn {id, role, content, ts, status, receipt?, stats?, error?}</code></td>
+<td>500 conversations, 2,000 turns each; at the 8 MiB slot cap the oldest unpinned conversation is dropped with a notice. One slot in PR 1; one file per conversation when search arrives (idea 20)</td>
+</tr>
+<tr>
+<td>Ledger</td>
+<td><code>{schema: 1, days: [{day, saved, original, packed, requests}]}</code></td>
+<td>30 days; counts only, never content</td>
+</tr>
+<tr>
+<td>Workflows, prompts</td>
+<td><code>{schema: 1, items: [...]}</code></td>
+<td>200 items each</td>
+</tr>
+<tr>
+<td>Audit log</td>
+<td>One JSON object per line, <code>prev</code> is the SHA-256 of the previous line</td>
+<td>Rotation starts the new file with the last digest of the old one, so the chain continues across files</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="48-process-lifetime-fourth-pass">4.8 Process lifetime (fourth pass)</h3>
+<p>Services must never outlive the app by accident, and the app must never kill a process it did not start.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Platform</th>
+<th>How children are tied to the app</th>
+<th>If the app itself crashes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Linux (Rust)</td>
+<td><code>process_group(0)</code> so stop signals the whole group; <code>PR_SET_PDEATHSIG(SIGTERM)</code> set in <code>pre_exec</code>, from one long-lived supervisor thread (the signal fires when the <em>spawning thread</em> exits)</td>
+<td>Children get <code>SIGTERM</code> from the kernel</td>
+</tr>
+<tr>
+<td>macOS (Rust), Linux and macOS (Electron)</td>
+<td>Own process group (<code>process_group(0)</code> / <code>detached: true</code>), group signal on stop</td>
+<td>Next launch runs the orphan check below</td>
+</tr>
+<tr>
+<td>Windows (Rust)</td>
+<td>Job Object with <code>JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE</code>, the pattern in TandemForge <code>backend.rs</code></td>
+<td>Windows ends the job's processes when the app's handle closes</td>
+</tr>
+<tr>
+<td>Windows (Electron)</td>
+<td><code>windowsHide: true</code>; Node has no Job Object API</td>
+<td>Next launch runs the orphan check below</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Orphan check.</strong> <code>pids.json</code> records each child's PID, start time and executable path. At launch, a service that still
+answers on its port is matched against that record (PID alive, same start time, same executable); only a full match is
+offered as &quot;Left running from last session: Stop / Keep&quot;. Anything else is shown as External and left alone, because a
+reused PID could belong to another program (CWE-283).</p>
+<p><strong>Single instance.</strong> A second launch focuses the existing window and forwards a deep link if it carried one (Electron
+<code>requestSingleInstanceLock</code>; Tauri <code>tauri-plugin-single-instance</code> with its <code>deep-link</code> feature, as in TandemForge).</p>
+<h3 id="49-running-the-mcp-gateway-fourth-pass">4.9 Running the MCP gateway (fourth pass)</h3>
+<p>The gateway is a Node program, so each shell runs it differently, from the same single-file bundle built with
+<code>esbuild</code> from <code>packages/mcp-gateway</code> (its dependencies are pure JavaScript or WebAssembly, so no native rebuild).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Shell</th>
+<th>How it runs</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Electron</td>
+<td><code>utilityProcess.fork(gateway.js)</code> from inside the signed app</td>
+<td>Works with the <code>RunAsNode</code> fuse turned off; no separate Node.js needed. The smoke test checks that <code>node:sqlite</code> loads there; if it does not, the Electron app falls back to the Tauri rule</td>
+</tr>
+<tr>
+<td>Tauri</td>
+<td>System <code>node</code> found on <code>PATH</code> (absolute path resolved, version 22.13 or newer for <code>node:sqlite</code> without a flag)</td>
+<td>Without it the gateway card shows <strong>Unavailable: needs Node.js 22.13+</strong> with a download link; a Node single-executable build can replace this at release time</td>
+</tr>
+</tbody>
+</table></div>
+<p>Both pass <code>NEXUS_MCP_GATEWAY_PORT=11437</code>, <code>NEXUS_MCP_GATEWAY_HOST=127.0.0.1</code>, a fresh 32-byte token (never written
+to disk), <code>NEXUS_DB_PATH</code> inside the app data folder, and the server list, allowed tools and policies from the
+validated config, with <code>${secret:NAME}</code> references resolved from the keychain only at spawn time.</p>
+<hr>
+<h2 id="5-information-architecture">5. Information architecture</h2>
+<p>Left sidebar (collapsible to icons), top bar with service status pills, search/command palette (<code>Ctrl/Cmd+K</code>), and a
+right-hand inspector drawer that any view can open.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Section</th>
+<th>What is on it</th>
+<th>Main endpoints</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Home</strong></td>
+<td>Service cards (proxy, runtime, gateway, Ollama) with start/stop, tokens saved today, recent activity, quick actions, first-run checklist</td>
+<td><code>/health</code>, <code>/nexus/state/summary</code>, runtime <code>/health</code></td>
+</tr>
+<tr>
+<td><strong>Chat</strong></td>
+<td>Conversations list, streaming replies, model picker, stop button, per-turn &quot;context receipt&quot; (original vs packed tokens, tools routed, Airlock captures), markdown rendered safely, copy/export</td>
+<td><code>/api/chat</code> stream, <code>/v1/chat/completions</code>, <code>x-nexus-*</code> headers</td>
+</tr>
+<tr>
+<td><strong>Models</strong></td>
+<td>Local library (scanned folders), installed Ollama models, running models, catalog search (Ollama, Hugging Face), pull plan, inspect, convert to <code>.nexus</code>/<code>.nxm</code>, format verifier</td>
+<td><code>/api/tags</code>, <code>/api/ps</code>, <code>/nexus/models/*</code>, runtime <code>/v1/nexus/format/verify</code></td>
+</tr>
+<tr>
+<td><strong>Tools</strong></td>
+<td>Registered MCP tools, route playground (&quot;which tools would this prompt get&quot;), toolkit registry browser, run a tool with a form generated from its schema</td>
+<td><code>/nexus/tools*</code></td>
+</tr>
+<tr>
+<td><strong>Workflows</strong></td>
+<td>Step builder, run, run history</td>
+<td><code>/nexus/workflows/execute</code></td>
+</tr>
+<tr>
+<td><strong>Memory</strong></td>
+<td>Memories (add/edit/delete), failure memory, Airlock artifacts with query, task graph, state prune</td>
+<td><code>/nexus/memories*</code>, <code>/nexus/failures*</code>, <code>/nexus/artifacts</code>, <code>/nexus/airlock/query</code>, <code>/nexus/graph</code></td>
+</tr>
+<tr>
+<td><strong>Runtime</strong></td>
+<td>Fourth Mode runtime: device tuner, governor, safeguards toggles, quorums, P2P sweep peers, state commits (diff/fork/merge/revert)</td>
+<td>runtime <code>/v1/nexus/*</code></td>
+</tr>
+<tr>
+<td><strong>Activity</strong></td>
+<td>Approvals inbox (pending), audit log of every approved/declined action, service events</td>
+<td>local</td>
+</tr>
+<tr>
+<td><strong>Settings</strong></td>
+<td>Services (paths, ports, auto-start), connections, API keys (keychain), appearance, privacy, updates, diagnostics bundle, import/export settings</td>
+<td>local + <code>/nexus/config</code></td>
+</tr>
+<tr>
+<td><strong>Connections</strong> (second pass)</td>
+<td>Extra model providers: P2P-AI gateways, other OpenAI-compatible endpoints; P2P-AI node helper</td>
+<td>keychain + provider <code>/v1/models</code></td>
+</tr>
+<tr>
+<td><strong>Help</strong> (second pass)</td>
+<td>Offline docs from this repo's <code>docs/</code> bundled at build time, simple/in-depth toggle per topic, API reference with copyable curl</td>
+<td>bundled</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="51-key-screens-wireframes">5.1 Key screens (wireframes)</h3>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">┌ Sidebar ─────┬ Top bar: page title · [search ⌘K] · ● Proxy ● Runtime ○ Gateway ● Ollama · ⚠ Approvals 2 ┐
+│ ◆ NEXUS      │                                                                                        │
+│ Home         │  Home                                                                                  │
+│ Chat         │  ┌ Proxy ──────┐ ┌ Runtime ────┐ ┌ MCP Gateway ┐ ┌ Ollama ─────┐                     │
+│ Models       │  │● Running    │ │◌ Stopped    │ │○ Disabled   │ │● Detected   │                     │
+│ Tools        │  │:11435 v0.1  │ │:11436 Exp.  │ │:11437       │ │:11434 4 mdl │                     │
+│ Workflows    │  │[Restart][⋯] │ │[Start]      │ │[Set up]     │ │[Open]       │                     │
+│ Memory       │  └─────────────┘ └─────────────┘ └─────────────┘ └─────────────┘                     │
+│ Runtime  EXP │  Tokens saved today 182k (−91%) ▁▃▅▇▆   Requests 214   Airlock captures 37             │
+│ Activity  2  │  Getting started ✓ Proxy ✓ Ollama ○ Pull a model ○ First chat                         │
+│ Connections  │  Recent activity · 12:01 tool fs:read_file allowed · 11:58 proxy restarted …            │
+│ Help         │                                                                                        │
+│ Settings     │                                                                                        │
+└──────────────┴────────────────────────────────────────────────────────────────────────────────────────┘
+
+Chat: [conversations] | toolbar: model ▾ · temperature · workspace ▾ · ⋯
+      messages … assistant reply streaming▌
+      ┌ receipt ┐ 4,812 → 412 tokens (−91%) · 3 of 24 tools · 1 airlock capture · prefix 9f3c… [inspect]
+      composer: [ Ask anything…                         ] [Send ⏎] [Stop]</code></pre></div>
+<h3 id="52-keyboard-shortcuts">5.2 Keyboard shortcuts</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Keys</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Ctrl/⌘ K</code></td>
+<td>Command palette (views, actions, models, conversations)</td>
+</tr>
+<tr>
+<td><code>Ctrl/⌘ N</code></td>
+<td>New chat</td>
+</tr>
+<tr>
+<td><code>Ctrl/⌘ 1…9</code></td>
+<td>Jump to sidebar item 1–9</td>
+</tr>
+<tr>
+<td><code>Ctrl/⌘ ,</code></td>
+<td>Settings</td>
+</tr>
+<tr>
+<td><code>Ctrl/⌘ B</code></td>
+<td>Collapse sidebar</td>
+</tr>
+<tr>
+<td><code>Enter</code> / <code>Shift+Enter</code></td>
+<td>Send / new line in the composer</td>
+</tr>
+<tr>
+<td><code>Esc</code></td>
+<td>Stop streaming, close dialog or palette</td>
+</tr>
+<tr>
+<td><code>?</code></td>
+<td>Shortcut reference</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="53-rules-every-view-follows">5.3 Rules every view follows</h3>
+<ol>
+<li>Five states: loading (skeleton), empty (what to do next), error (plain words + retry), stale (last good data with a
+&quot;stale&quot; badge), ready.</li>
+<li>A capability badge on anything that is not fully working: <strong>Experimental</strong>, <strong>Simulated</strong>, <strong>Planned</strong>,
+<strong>Unavailable</strong> (with the reason), so nothing pretends to work.</li>
+<li>No fabricated data. Demo data exists only in the browser preview, which shows a permanent &quot;Demo data&quot; banner.</li>
+<li>Destructive buttons are red, say what will be lost, and go through a shell-side approval.</li>
+<li>Every setting has a one-line hint with its default and, where relevant, its security effect.</li>
+</ol>
+<h3 id="54-view-specifications-third-pass">5.4 View specifications (third pass)</h3>
+<p><strong>Home.</strong> Four service cards (state, port, version, uptime, restarts, Start/Stop/Restart/Logs). &quot;Tokens saved&quot; stat
+from the local ledger (sum of <code>x-nexus-tokens-saved</code> from this app's own requests, today and 7 days, sparkline).
+Getting-started checklist that ticks itself from live checks. Recent activity (last 8 audit/service events).
+Empty state when nothing is installed: &quot;Find NEXUS binaries&quot; (first-run wizard).</p>
+<p><strong>Chat.</strong> Conversation list (search, pin, rename, delete with approval). Toolbar: model picker grouped by source
+(Ollama via proxy, NEXUS runtime [Experimental], connections), temperature, session id, workspace. Messages render
+through the safe Markdown renderer with code blocks and copy. Each assistant turn: receipt chips + &quot;Inspect&quot; drawer
+(idea 16). Composer: multi-line, Enter to send, Esc to stop, draft kept per conversation. Error turn shows the
+proxy's message and a Retry button.</p>
+<p><strong>Models.</strong> Tabs: <em>Installed</em> (Ollama tags with size, family, quantisation; running models from <code>/api/ps</code> with
+memory), <em>On this computer</em> (scan of model folders, format badges, open folder), <em>Get models</em> (Hugging Face search,
+Ollama pull-by-name with progress queue), <em>Convert</em> (job to <code>.nexus</code>/<code>.nxm</code>, Experimental), <em>Verify</em> (runtime format
+verifier).</p>
+<p><strong>Tools.</strong> Tabs: <em>Registered</em> (ToolCards with risk level, server, schema viewer), <em>Route</em> (&quot;Why these tools?&quot;),
+<em>Run</em> (form generated from the tool's JSON Schema, approval for write/destructive), <em>Toolkits</em> (registry browser +
+Add toolkit), <em>Gateway</em> (server list, allowed tools, policies, start/stop), <em>Benchmarks</em>.</p>
+<p><strong>Workflows.</strong> Step list editor (tool, args JSON with schema check, side-effect level), run with approval, result per
+step, run history kept locally.</p>
+<p><strong>Memory.</strong> Tabs: <em>Memories</em> (list, add, edit, delete), <em>Failures</em> (list, clear), <em>Artifacts</em> (Airlock list, query
+inside one, ingest text), <em>Task graph</em> (nodes/edges read-only), <em>Storage</em> (state details, prune with approval).</p>
+<p><strong>Runtime</strong> (Experimental badge, link to the latest validation report). Tabs: <em>Overview</em> (health, SIMD, models),
+<em>Device tuner</em>, <em>Governor</em>, <em>Safeguards</em> (toggles with plain-English text, profile presets, each change approved),
+<em>Quorums</em> (list, evaluate), <em>P2P sweep peers</em> (list, add/remove with approval, plan), <em>State commits</em>.</p>
+<p><strong>Activity.</strong> Tabs: <em>Approvals</em> (pending, with digest, expiry countdown), <em>Audit log</em> (filter by action/decision,
+chain verify, export redacted), <em>Service events</em>.</p>
+<p><strong>Connections</strong> (phase 8). Provider list, add/test/remove, keys write-only; P2P-AI node helper.</p>
+<p><strong>Help.</strong> Searchable offline topics, simple/in-depth toggle, shortcut reference, &quot;Copy diagnostics&quot;, About (versions
+of app, shell, services).</p>
+<p><strong>Settings.</strong> Sections: General (start at login, tray, close-to-tray), Services (per service enable, binary picker,
+port, args, auto-start, &quot;Check a change&quot;), Models (folders), Chat (default model, temperature, receipts, history on/off),
+Privacy (catalog search, update checks, privacy lock), Keys (keychain list, add, remove), Appearance (theme, density,
+reduce motion), Shortcuts, Profiles, Backup (export/import settings), Advanced (reset, open data folder).
+Fourth pass adds: <strong>Engine tuning</strong> (the 15 live proxy settings with the proxy's own ranges, re-applied after each
+restart, idea 45) and <strong>Your data</strong> (size of each store, export, &quot;Delete all local data&quot;, idea 48).</p>
+<h3 id="55-first-run-wizard-fourth-pass">5.5 First-run wizard (fourth pass)</h3>
+<p>Shown once, skippable at every step, and it writes the config only at the end, through the same validator, change
+list, confirmation and atomic write as Settings. It can be opened again from Home (&quot;Run setup again&quot;) and from
+Settings › Advanced.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>What happens</th>
+<th>Checks and safety</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Welcome</td>
+<td>What the app does; &quot;nothing leaves this computer unless you turn it on&quot;. The program search starts in the background</td>
+<td>—</td>
+</tr>
+<tr>
+<td>2. Import (only when something was found)</td>
+<td>Offers <strong>NEXUS Studio</strong> settings if <code>~/.nexus-studio/studio-settings.json</code> exists, and the other variant's settings if found, each with a preview of what comes over and what is left out on purpose. &quot;Keep using your existing engine state&quot; is its own switch, off by default</td>
+<td>Read once, never written back (section 5.6). The engine state file is checked before it is offered, when the settings are saved and before every proxy start: a regular file (not a link) that the person owns and others cannot change (CWE-59, CWE-732)</td>
+</tr>
+<tr>
+<td>3. Find NEXUS</td>
+<td>Looks for <code>nexus-proxy</code> and <code>nexus-runtime</code>: bundled copy first, then <code>target/release</code> of a chosen checkout, then <code>PATH</code>; shows each absolute path with &quot;Check and use&quot;</td>
+<td><code>PATH</code> entries that are relative, empty, on a network share or repeated are skipped and counted (CWE-427); <code>--version</code> runs only after the person confirms that exact path in a system dialog. Only the copy bundled inside a packaged release build is checked without asking (CWE-829)</td>
+</tr>
+<tr>
+<td>4. Ollama</td>
+<td>Asks Ollama on the saved port (<code>/api/version</code>, <code>/api/tags</code>); if absent: &quot;Get Ollama&quot; or <strong>Demo replies</strong> (<code>--mock-ollama</code>, labelled Simulated)</td>
+<td>Loopback only; the page cannot choose which port is probed</td>
+</tr>
+<tr>
+<td>5. Models</td>
+<td>Lists installed models and picks a default (the current one, else <code>llama3.2:1b</code> when installed, else the first model that is not for embeddings); offers to pull <code>llama3.2:1b</code></td>
+<td>Pull goes through the approval dialog with size shown</td>
+</tr>
+<tr>
+<td>6. Privacy</td>
+<td>Catalog search and update checks (both off), history on/off. No usage statistics, crash reports or notifications exist to turn on</td>
+<td>Defaults are the private choice</td>
+</tr>
+<tr>
+<td>7. Done</td>
+<td>Lists every change, marking those that ask in a system dialog; &quot;Start NEXUS Proxy with the app&quot; and &quot;Open a chat&quot;. Finish saves, then starts what starts with the app (restarting a running service whose launch settings changed) and opens a first chat</td>
+<td>The Home checklist carries on from here</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Order changed while building (2026-11-23).</strong> Import moved from step 5 to step 2. The shell builds the import preview
+from the saved settings, so importing first lets the later steps show and adjust what came over (the programs, the
+Ollama port, demo replies, the default model) instead of an import at step 5 silently replacing choices made in steps
+2 to 4.</p>
+<p><strong>Nothing starts before setup (security rule, both shells).</strong> Until <code>setupDone</code> is true, neither shell starts any
+service by itself at launch; each skipped service logs &quot;Not started automatically: the first-run setup is not
+finished yet.&quot; The settings of a fresh install can name a program found on <code>PATH</code> that the person has not seen yet,
+so it is never run unasked (CWE-427, CWE-829).</p>
+<p><strong>Leaving the wizard.</strong> Finish saves the draft with <code>setupDone: true</code> in one <code>config.set</code>, so every sensitive change
+gets the usual confirmation. <strong>Skip</strong> on the first run saves only <code>setupDone: true</code> and then starts the services that
+start with the app. <strong>Close</strong> on a wizard opened again saves nothing; it asks first only when something was changed.</p>
+<h3 id="56-living-beside-the-old-apps-fourth-pass">5.6 Living beside the old apps (fourth pass)</h3>
+<blockquote>
+<p>Since 2026-11-24 the old apps are deprecated and live in <code>deprecated/</code>; NEXUS Desktop is the default. The rules
+below still hold for anyone who keeps an old app installed.</p>
+</blockquote>
+<ul>
+<li><strong>Separate identities.</strong> New bundle ids and data folders (sections 4.2 and 12.1), so installing or removing the new
+apps never touches &quot;NEXUS Command Center&quot; or Studio.</li>
+<li><strong>Shared services.</strong> If the old app, Studio or Docker already runs the proxy, the new app shows it as External and
+uses it; it never stops a service it did not start.</li>
+<li><strong>Import from Studio</strong> (read once, never written back):</li>
+</ul>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Studio key</th>
+<th>Becomes</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>proxyUrl</code>, <code>runtimeUrl</code>, <code>ollamaUrl</code></td>
+<td>Service ports</td>
+<td>Loopback URLs only; anything else is skipped</td>
+</tr>
+<tr>
+<td><code>modelsDir</code></td>
+<td>First entry of <code>modelRoots</code></td>
+<td>Must exist and be a folder</td>
+</tr>
+<tr>
+<td><code>dbPath</code></td>
+<td>Offer: &quot;Keep using your existing engine state&quot; (<code>--db-path</code>)</td>
+<td>Must be a file the person owns</td>
+</tr>
+<tr>
+<td><code>tokenBudget</code>, <code>airlockThreshold</code>, <code>topKTools</code>, middleware keys (<code>workingMemoryMaxWords</code>, <code>semanticCacheEnabled</code>, …)</td>
+<td>Engine tuning</td>
+<td>Clamped to the proxy's ranges; out-of-range values are reported, not guessed</td>
+</tr>
+<tr>
+<td><code>mockOllama</code></td>
+<td><code>mockUpstream</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>theme</code> (<code>light</code>, <code>dark</code>; others map to the nearest) and <code>compactMode</code></td>
+<td>Appearance</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>allowWriteTools</code>, <code>fsRoot</code>, <code>mockTools</code></td>
+<td><strong>Not imported</strong></td>
+<td>Security-relevant; the person turns them on again in the new app</td>
+</tr>
+<tr>
+<td><code>uiMode</code>, <code>layoutConfig</code>, <code>accentColor</code>, <code>uiScale</code>, runtime kernel and Fourth Mode keys</td>
+<td>Not imported</td>
+<td>No equivalent, or Experimental runtime settings that should be set on purpose</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>The old Electron app</strong> keeps only <code>swarm-graph.json</code>, which is not carried over (section 13).</li>
+<li><strong>Uninstall</strong> removes the app and leaves the data folder; &quot;Delete all local data&quot; in Settings removes the folder
+and the app's keychain entries after an approval.</li>
+</ul>
+<h3 id="57-help-center-and-client-snippets-fourth-pass">5.7 Help center and client snippets (fourth pass)</h3>
+<p>The Help view is built at build time from these repo files (hashed into the bundle, rendered by the safe Markdown
+renderer, links between them stay inside the app):</p>
+<ul>
+<li>User guide: <code>docs/user-guide/getting-started.md</code>, <code>using-with-clients.md</code>, <code>deployment-and-security.md</code></li>
+<li>Features: <code>docs/features/nexus-proxy.md</code>, <code>nexus-packer.md</code>, <code>nexus-airlock.md</code>, <code>nexus-store.md</code>,
+<code>mcp-gateway.md</code>, <code>nexus-ollama.md</code>, <code>baseline-runner.md</code>, <code>nexus-runtime.md</code> (shown with the Experimental badge)</li>
+<li>Configuration: <code>docs/configuration/environment-variables.md</code>, <code>mcp-servers.md</code>; commands: <code>docs/commands/nexus-proxy.md</code></li>
+<li>The new pages for the desktop apps themselves (<code>docs/features/claude-desktop.md</code> and its configuration page)</li>
+</ul>
+<p>Left out on purpose: <code>docs/track2/</code>, <code>docs/reports/</code>, <code>docs/roadmap/</code> and brainstorms, because they describe research
+targets and would read as features.</p>
+<p><strong>Connect a client</strong> (idea 5) fills in the real port and offers <em>Test connection</em> (<code>/health</code> and <code>/v1/models</code> through
+the shell): Continue (<code>apiBase</code> <code>http://127.0.0.1:11435</code> for the Ollama provider, <code>/v1</code> for the OpenAI provider),
+Open WebUI, curl, the OpenAI Python SDK (<code>base_url=&quot;.../v1&quot;</code>), LangChain and LlamaIndex, all taken from
+<code>docs/user-guide/using-with-clients.md</code>. For clients inside Docker it explains that the proxy listens on loopback only
+and does <strong>not</strong> suggest binding to <code>0.0.0.0</code>.</p>
+<hr>
+<h2 id="6-visual-design">6. Visual design</h2>
+<ul>
+<li><strong>Look:</strong> quiet neutral surfaces, one accent (indigo-violet, matching the NEXUS brand) used only for primary
+actions and focus, 8 px spacing grid, 10–14 px radii, subtle elevation instead of borders everywhere, Inter /
+system UI font with tabular numbers for metrics, JetBrains Mono / system mono for code.</li>
+<li><strong>Themes:</strong> light, dark and &quot;follow system&quot;, from one token file (<code>tokens.css</code>) with a contrast check script
+(pattern from TandemForge).</li>
+<li><strong>Motion:</strong> 120–180 ms ease-out for panels and toasts; disabled under <code>prefers-reduced-motion</code>.</li>
+<li><strong>Components (own, no UI kit):</strong> Button, IconButton, Input, Select, Switch, Slider, Tabs, Card, Stat, Badge,
+Pill, Table, EmptyState, Skeleton, Toast, Dialog, Drawer, Tooltip/HintIcon, CommandPalette, CodeBlock, Sparkline.
+Icons are a small inline SVG set, so no icon package is needed.</li>
+</ul>
+<hr>
+<h2 id="7-features-from-the-other-repos-ported-as-patterns">7. Features from the other repos (ported as patterns)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>Feature</th>
+<th>From</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1</td>
+<td>Command palette for every action and view</td>
+<td>TandemForge</td>
+<td>Fuzzy search, keyboard only</td>
+</tr>
+<tr>
+<td>P2</td>
+<td>Approvals inbox + audit log</td>
+<td>TandemForge, P2P-AI-IDE</td>
+<td>Every write/destructive tool, model pull, service control from tray</td>
+</tr>
+<tr>
+<td>P3</td>
+<td>Approval card in chat for tool runs</td>
+<td>P2P-AI-IDE</td>
+<td>Shows tool, arguments, risk, target</td>
+</tr>
+<tr>
+<td>P4</td>
+<td>Keys in the OS keychain</td>
+<td>P2P-AI-IDE</td>
+<td>Electron <code>safeStorage</code>; Rust <code>keyring</code> crate</td>
+</tr>
+<tr>
+<td>P5</td>
+<td>Activity feed</td>
+<td>P2P-AI</td>
+<td>What the services did, newest first</td>
+</tr>
+<tr>
+<td>P6</td>
+<td>Hover hint on every setting</td>
+<td>P2P-AI</td>
+<td>Plain-English line + default + security note</td>
+</tr>
+<tr>
+<td>P7</td>
+<td>Light/dark/system theme, contrast audited</td>
+<td>TandemForge, P2P-AI</td>
+<td></td>
+</tr>
+<tr>
+<td>P8</td>
+<td>Getting Started checklist</td>
+<td>TandemForge</td>
+<td>Detect Ollama, start proxy, pull a model, first chat</td>
+</tr>
+<tr>
+<td>P9</td>
+<td>Redacted diagnostics bundle</td>
+<td>TandemForge</td>
+<td>No prompts, no paths with usernames, no keys</td>
+</tr>
+<tr>
+<td>P10</td>
+<td>Settings export/import</td>
+<td>TandemForge</td>
+<td>Schema-validated, secrets excluded</td>
+</tr>
+<tr>
+<td>P11</td>
+<td>Model scorecards (does it really call tools?)</td>
+<td>TandemForge</td>
+<td>Small scripted tool-use probe through the proxy</td>
+</tr>
+<tr>
+<td>P12</td>
+<td>Signed registry lists</td>
+<td>P2P-AI-IDE, P2P-AI-Private</td>
+<td>Verify signature before trusting toolkit/quorum lists</td>
+</tr>
+<tr>
+<td>P13</td>
+<td>Diff review before a tool writes a file</td>
+<td>P2P-AI-IDE</td>
+<td>Later phase, needs a gateway hook</td>
+</tr>
+<tr>
+<td>P14</td>
+<td><code>HistoryTest/</code> recorder for every test run</td>
+<td>P2P-AI-IDE, P2P-AI</td>
+<td>Port <code>scripts/history_test.py</code></td>
+</tr>
+<tr>
+<td>P15</td>
+<td>Honest capability states (implemented, degraded, simulated, planned, unavailable)</td>
+<td>TandemForge</td>
+<td>Badge component + per-feature state table</td>
+</tr>
+<tr>
+<td>P16</td>
+<td>Approvals bound to an action digest, single use, 120 s expiry</td>
+<td>TandemForge</td>
+<td>Created and checked in the shell, never in the renderer</td>
+</tr>
+<tr>
+<td>P17</td>
+<td>Tamper-evident audit log (each entry carries the SHA-256 of the previous one)</td>
+<td>TandemForge enterprise notes</td>
+<td>Verify button in Activity; NIST AU-9/AU-10</td>
+</tr>
+<tr>
+<td>P18</td>
+<td>&quot;Why these tools?&quot; explainer for a prompt</td>
+<td>P2P-AI &quot;Why this node?&quot;</td>
+<td>Uses <code>/nexus/tools/route</code>; dry run, nothing executes</td>
+</tr>
+<tr>
+<td>P19</td>
+<td>Dry-run &quot;Check a change&quot; before saving settings</td>
+<td>P2P-AI gateway settings</td>
+<td>Shared validator + proxy <code>/nexus/config</code> echo</td>
+</tr>
+<tr>
+<td>P20</td>
+<td>Live log Follow with backend masking, 4,000-line window, auto-stop</td>
+<td>P2P-AI containers page</td>
+<td>Redaction runs in the shell before lines reach the UI</td>
+</tr>
+<tr>
+<td>P21</td>
+<td>Settings registry: one schema file describes every option, the UI renders from it</td>
+<td>P2P-AI <code>options.json</code></td>
+<td>New options need no UI code</td>
+</tr>
+<tr>
+<td>P22</td>
+<td>Chat Workspace: attach a folder; read/search tools; edits as proposals with diff review</td>
+<td>P2P-AI-IDE I3</td>
+<td>Path confinement and size caps in the shell</td>
+</tr>
+<tr>
+<td>P23</td>
+<td>Run approval cards + sandboxed runs</td>
+<td>P2P-AI-IDE I5</td>
+<td>Later phase; off until a sandbox adapter exists</td>
+</tr>
+<tr>
+<td>P24</td>
+<td>Missions with acceptance checks (goal → plan → steps → checks)</td>
+<td>TandemForge, P2P-AI-IDE I4</td>
+<td>Built on <code>/nexus/workflows/execute</code>; later phase</td>
+</tr>
+<tr>
+<td>P25</td>
+<td>Model capability probe: reported vs probed vs verified tool calling</td>
+<td>TandemForge model registry</td>
+<td>Feeds P11 scorecards</td>
+</tr>
+<tr>
+<td>P26</td>
+<td>Connections: P2P-AI gateways and other OpenAI-compatible providers, keys in keychain</td>
+<td>P2P-AI-IDE gateways</td>
+<td>Signed public list (P12)</td>
+</tr>
+<tr>
+<td>P27</td>
+<td>P2P-AI node helper (backend <code>nexus-proxy</code> per ADR-033)</td>
+<td>P2P-AI integration design</td>
+<td>Shows the node settings to use; never exposes the proxy beyond loopback by itself</td>
+</tr>
+<tr>
+<td>P28</td>
+<td>Tool-share connector slot (share chosen MCP tools with a P2P-AI project, owner approves each write)</td>
+<td>P2P-AI ADR-033 §6</td>
+<td>Planned badge until the gateway side exists</td>
+</tr>
+<tr>
+<td>P29</td>
+<td>Offline Help center with simple and in-depth views</td>
+<td>NEXUS Studio wiki</td>
+<td>Built from this repo's <code>docs/</code> at build time, rendered by the safe Markdown renderer</td>
+</tr>
+<tr>
+<td>P30</td>
+<td>API playground for allow-listed routes with copyable curl</td>
+<td>NEXUS Studio #10</td>
+<td>Read routes run directly; write routes go through approvals</td>
+</tr>
+<tr>
+<td>P31</td>
+<td>Context packer X-ray</td>
+<td>NEXUS Studio #15</td>
+<td><code>/nexus/packer/preview</code></td>
+</tr>
+<tr>
+<td>P32</td>
+<td>Storage diagnostics and prune</td>
+<td>NEXUS Studio #16</td>
+<td><code>/nexus/state/details</code>, <code>/nexus/state/prune</code></td>
+</tr>
+<tr>
+<td>P33</td>
+<td>Profiles / presets (&quot;Offline mock&quot;, &quot;Local Ollama&quot;, &quot;Runtime experimental&quot;)</td>
+<td>NEXUS Studio #14</td>
+<td>Switches desktop config, restarts only what changed</td>
+</tr>
+<tr>
+<td>P34</td>
+<td>Hardware preflight and device tuner</td>
+<td>NEXUS Studio #13</td>
+<td>Runtime <code>/v1/nexus/tune-for-device</code>, labelled Experimental</td>
+</tr>
+<tr>
+<td>P35</td>
+<td>Accessibility test in CI (<code>axe-core</code>) and contrast check of theme tokens</td>
+<td>TandemForge <code>scripts/a11y.mjs</code></td>
+<td>Fails the build on serious issues</td>
+</tr>
+<tr>
+<td>P36</td>
+<td>i18n-ready strings with a missing-key check</td>
+<td>TandemForge <code>check-i18n.mjs</code></td>
+<td>English only at first; strings live in one file</td>
+</tr>
+<tr>
+<td>P37</td>
+<td>One-click &quot;Add toolkit&quot; from <code>registry/mcp-toolkits.json</code> into the gateway config</td>
+<td>NEXUS registry</td>
+<td><code>env_keys</code> become <code>${secret:NAME}</code>; run-time download warning for <code>npx -y</code>/<code>uvx</code></td>
+</tr>
+<tr>
+<td>P38</td>
+<td>Supervised conversion jobs with progress and cancel</td>
+<td>NEXUS <code>nexus-ollama compile</code></td>
+<td>Bounded time, output folder confined to the models root</td>
+</tr>
+<tr>
+<td>P39</td>
+<td>Benchmarks tab running <code>benchmarks/baseline-runner</code></td>
+<td>NEXUS benchmarks</td>
+<td>Results stored locally with the command and versions used</td>
+</tr>
+<tr>
+<td>P40</td>
+<td>External-service detection (Docker or a manual start already on the port)</td>
+<td>NEXUS <code>docker-compose.yml</code></td>
+<td>Shown as External, never killed by the app</td>
+</tr>
+<tr>
+<td>P41</td>
+<td>Ollama pull queue with streamed progress</td>
+<td>P2P-AI model catalog page (pulls in progress)</td>
+<td>Loopback <code>:11434/api/pull</code> behind an approval</td>
+</tr>
+<tr>
+<td>P42</td>
+<td>Atomic config writes with owner-only permissions</td>
+<td>P2P-AI <code>node-key-file.md</code> pattern</td>
+<td>Temp file + fsync + rename; <code>0600</code></td>
+</tr>
+<tr>
+<td>P43</td>
+<td>Containers awareness (Docker/Podman) for the NEXUS compose stack</td>
+<td>P2P-AI containers page</td>
+<td>Read-only status first; Start/Stop later</td>
+</tr>
+<tr>
+<td>P44</td>
+<td>Mission dossier-style &quot;evidence record&quot; for workflow runs</td>
+<td>P2P-AI Missions dossier</td>
+<td>Steps, outputs (redacted), versions, timestamps; exportable</td>
+</tr>
+<tr>
+<td>P45</td>
+<td>Children die with the app: Job Object on Windows, process groups elsewhere</td>
+<td>TandemForge <code>backend.rs</code></td>
+<td>Plus the orphan check (section 4.8)</td>
+</tr>
+<tr>
+<td>P46</td>
+<td>Single instance that forwards deep links to the open window</td>
+<td>TandemForge <code>lib.rs</code>, <code>deep_link.rs</code></td>
+<td>Deep links only open views (idea 30)</td>
+</tr>
+<tr>
+<td>P47</td>
+<td>Webview may call only the app's own command; no plugin permissions in the webview</td>
+<td>P2P-AI-IDE <code>capabilities/default.json</code></td>
+<td>Tauri: <code>allow-bridge-call</code> plus event listen only (section 9.4)</td>
+</tr>
+<tr>
+<td>P48</td>
+<td>Import NEXUS Studio settings</td>
+<td>NEXUS Studio <code>studio-settings.json</code></td>
+<td>Safe subset, mapping in section 5.6</td>
+</tr>
+<tr>
+<td>P49</td>
+<td>Live engine tuning editor with the proxy's own ranges</td>
+<td>NEXUS Studio middleware tuning</td>
+<td>Re-applied after each restart because the proxy keeps it in memory</td>
+</tr>
+<tr>
+<td>P50</td>
+<td>Model mode and quality tier presets</td>
+<td>NEXUS Studio</td>
+<td><code>standard_proxy</code> is the only mode not labelled Experimental</td>
+</tr>
+<tr>
+<td>P51</td>
+<td>Workspace through <code>NEXUS_FS_ROOT</code> for the proxy's built-in file tools</td>
+<td>NEXUS proxy <code>executor.rs</code></td>
+<td>Restart with approval until backend idea 58 lands</td>
+</tr>
+<tr>
+<td>P52</td>
+<td>Bundled, checksummed service binaries in installers</td>
+<td>TandemForge bundles its backend as resources</td>
+<td>Same CI run, same platform, SHA-256 in the release notes</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-new-ideas-not-in-any-repo-yet">8. New ideas (not in any repo yet)</h2>
+<p><strong>Desktop</strong></p>
+<ol>
+<li><strong>Context receipt</strong> on every chat turn: tokens before/after packing, tools offered vs total, Airlock captures with
+one-click &quot;open artifact&quot;.</li>
+<li><strong>Token savings dashboard</strong>: daily and per-model savings computed locally from response headers, kept in the
+app's own SQLite/JSON store, never sent anywhere.</li>
+<li><strong>Quick Ask overlay</strong> from a global shortcut (opt-in), answers via the proxy without opening the main window.</li>
+<li><strong>Tray mini-status</strong>: service health dots, tokens saved today, start/stop all.</li>
+<li><strong>Client connection helper</strong>: copy-paste snippets for Continue, Open WebUI, curl, Python, OpenAI SDK, with the
+right base URL and a &quot;test connection&quot; button.</li>
+<li><strong>Prompt/route playground</strong>: type a prompt, see which ToolCards would be routed and the packed prompt preview.</li>
+<li><strong>Workspace profiles</strong>: named sets of service settings (e.g. &quot;Mock offline&quot;, &quot;Local Ollama&quot;, &quot;Runtime GPU&quot;).</li>
+<li><strong>Crash-safe logs viewer</strong> with filter, level, copy, and &quot;include in diagnostics&quot;.</li>
+</ol>
+<p><strong>Desktop, second pass</strong>
+16. <strong>Turn inspector</strong>: a drawer per assistant turn with the routed ToolCards, Airlock artifact ids, failure-memory
+hits, packed prompt preview and raw <code>x-nexus-*</code> headers.
+17. <strong>Measured A/B</strong>: send the same prompt once through the proxy and once straight to local Ollama (both loopback)
+and show tokens, time and the two answers side by side, so savings are measured on the person's own work.
+18. <strong>Side-by-side model compare</strong> in chat (two models, one prompt).
+19. <strong>Prompt library</strong>: saved prompts and per-conversation system prompts, with variables.
+20. <strong>Local conversation store</strong>, searchable, with export to Markdown/JSON and a &quot;don't keep history&quot; switch;
+encrypted at rest with AES-256-GCM using a key held in the OS keychain.
+21. <strong>Health doctor</strong>: one click checks binaries and versions, ports, Ollama reachability, model presence, disk
+space and database writability, each with a fix suggestion.
+22. <strong>Version compatibility check</strong> between the desktop and each service's reported version.
+23. <strong>Resource monitor</strong> for the supervised processes (CPU, memory, uptime) from the OS, not estimated.
+24. <strong>Native notifications</strong> (opt-in) for service crashes, finished pulls and approvals waiting.
+25. <strong>Privacy lock</strong>: one switch that blocks every non-loopback request the app itself would make (catalog, updates,
+remote connections), shown as a persistent badge.
+26. <strong>Pop-out chat window</strong> and remembered window size/position.
+27. <strong>Embeddings playground</strong>: embed two texts and see similarity; semantic search over memories.
+28. <strong>Workflow templates</strong> for common multi-step tool runs.
+29. <strong>Local crash log</strong> (never uploaded) that the diagnostics bundle can include after redaction.
+30. <strong>Safe deep links</strong> <code>nexus-desktop://view/&lt;name&gt;</code> that can only open a view, never run an action (scheme renamed
+in the fourth pass, section 10.3).
+31. <strong>Command-line launcher</strong> <code>claude-nexus --view chat</code> for scripts and docks.
+32. <strong>Model pull queue</strong> with progress, pause/cancel, and disk-space check before starting.
+33. <strong>Session-aware memory</strong>: pick the proxy <code>session_id</code> per conversation so memories and failures stay scoped.
+34. <strong>First-run wizard</strong> that detects Ollama, finds the NEXUS binaries in common build paths
+(<code>target/release</code>, PATH), and writes a validated config.</p>
+<p><strong>Desktop, third pass</strong>
+35. <strong>Undo for config changes</strong>: the last 10 saved configs are kept; &quot;Revert to previous&quot; in Settings.
+36. <strong>Per-service environment preview</strong>: shows exactly which <code>NEXUS_*</code> variables and arguments the next start will
+use (secrets shown as <code>••••</code> with their keychain name).
+37. <strong>Port doctor</strong>: when a port is busy, shows which process holds it (where the OS allows) and offers the next free
+port.
+38. <strong>Quiet hours for notifications</strong> and a do-not-disturb toggle in the tray.
+39. <strong>Tray quick actions</strong>: start/stop all, open chat, copy proxy URL, privacy lock.
+40. <strong>Command palette actions with arguments</strong>: &quot;pull llama3.2&quot;, &quot;route: read a file&quot;, &quot;open memory &lt;id&gt;&quot;.
+41. <strong>Accessible data tables</strong>: sortable, keyboard row navigation, column picker, CSV export of non-sensitive columns.
+42. <strong>Responsive narrow mode</strong> down to 720 px with icon sidebar, so the app works snapped to half a screen.
+43. <strong>Theme accent picker</strong> limited to accents that pass the contrast check.
+44. <strong>Session handoff file</strong>: export a conversation plus its receipts as a self-contained Markdown report for
+sharing, redacted by default.</p>
+<p><strong>Desktop, fourth pass</strong>
+45. <strong>Engine tuning that survives restarts</strong>: the desktop stores the tuning, checks it against the proxy's ranges
+(&quot;Check a change&quot;), and sends it with <code>POST /nexus/config</code> each time the proxy reaches Running.
+46. <strong>One next step per error</strong>: every error code in section 4.6 maps to plain words and a single button.
+47. <strong>Keychain health</strong>: Settings shows which keychain backend is in use and refuses weak fallbacks.
+48. <strong>Your data</strong>: size of conversations, logs, audit and engine state; export; &quot;Delete all local data&quot; with approval.
+49. <strong>Launch self-check</strong> under 300 ms (data folder permissions, config schema, keychain, binaries), shown only when
+something fails.
+50. <strong>Conversation search</strong> in memory over decrypted conversations; the index is never written to disk.
+51. <strong>Message actions</strong>: copy, quote into the composer, regenerate with another model, save as prompt.
+52. <strong>Text attachments</strong> by drag and drop (read in the shell, text only, 256 KiB each, shown as a collapsible block);
+images for vision models later, since the proxy already de-duplicates them (<code>x-nexus-vision-images-deduped</code>).
+53. <strong>Composer slash commands</strong> handled locally and never sent to the model: <code>/model</code>, <code>/temp</code>, <code>/system</code>, <code>/clear</code>.
+54. <strong>Status bar</strong>: proxy URL (copy), current model, tokens saved this session, privacy-lock badge.
+55. <strong>Offline guarantee test</strong>: the UI smoke also runs with all non-loopback traffic blocked, to prove the app works
+offline.
+56. <strong>Crash-safe drafts</strong>: composer drafts saved to the vault every 2 s while typing.</p>
+<p><strong>Backend and APIs (small, additive, in later PRs and only with review)</strong>
+9. <strong>Event stream</strong> <code>GET /nexus/events</code> (SSE) from the proxy: tool executed, airlock captured, failure recorded, so
+the UI stops polling.
+10. <strong>Session-scoped token ledger</strong> <code>GET /nexus/metrics/tokens</code> (aggregated, no content).
+11. <strong>Approval hook</strong> in the gateway: write/destructive tools can be set to &quot;ask desktop&quot; instead of only on/off.
+12. <strong><code>/health</code> version and build info</strong> on every service, so the UI can warn on mismatched versions.
+13. <strong>P2P-AI profile</strong> in <code>nexus-proxy</code> (ADR-033 in P2P-AI): stateless per request plus a bearer token on non-loopback
+ports, so a P2P-AI node can use NEXUS as its backend.
+14. <strong>Gateway default port</strong> moved from <code>11436</code> to <code>11437</code> in <code>packages/mcp-gateway</code> to end the clash with the runtime
+(the desktop already passes <code>NEXUS_MCP_GATEWAY_PORT=11437</code>).
+15. <strong>Proxy bypass flag for A/B</strong> (idea 17) only if Ollama is not reachable directly; otherwise not needed.</p>
+<p><strong>Backend and APIs, fourth pass</strong> (same rule: additive, separate review)
+57. <strong>Persist proxy tuning</strong> in the state database, so <code>POST /nexus/config</code> survives a restart.
+58. <strong>Per-session filesystem root</strong> in the proxy instead of the process-wide <code>NEXUS_FS_ROOT</code>, so each chat Workspace
+gets its own folder without a restart.
+59. <strong>Graceful shutdown</strong> for the proxy and runtime (<code>with_graceful_shutdown</code> on <code>SIGTERM</code>/Ctrl-C), so in-flight
+requests finish before exit.
+60. <strong><code>--version</code> for the gateway</strong>, so all three services report versions the same way.</p>
+<p>Status 2026-11-24 (desktop plan PR 6): ideas 9, 10, 11, 12, 13, 14, 57, 58, 59 and 60 are built and tested (see
+<a href="../features/nexus-proxy.html"><code>features/nexus-proxy.md</code></a>, <a href="../features/p2p-ai-profile.html"><code>features/p2p-ai-profile.md</code></a>
+and <a href="../project/mcp-gateway.html"><code>MCP-GATEWAY.md</code></a>); in idea 13, item C2 (request tools compiled into ToolCards) is still
+open. Idea 15 is not needed, because Ollama is reachable directly.</p>
+<p><strong>Configuration</strong> (renumbered C1–C2 in the fourth pass; they had reused numbers 13–14)
+C1. One <code>claude-desktop.json</code> schema (version, services, connections, appearance, privacy, updates), documented
+key by key in <code>docs/configuration/</code>.
+C2. Per-service environment overrides shown in the UI, so people see what is actually in effect.</p>
+<p><strong>Release</strong> (renumbered R1)
+R1. Signed builds (Windows Authenticode, macOS notarisation, Linux AppImage + <code>.deb</code>/<code>.rpm</code>), SBOM (CycloneDX) per
+release, checksums, auto-update that verifies signatures (Electron <code>electron-updater</code> with signed feed; Tauri
+updater with minisign key). Code-signing certificates and keys must come from the owner.</p>
+<hr>
+<h2 id="9-security-model">9. Security model</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Compromised renderer reaches Node/OS</td>
+<td>Electron: <code>contextIsolation</code>, <code>sandbox</code>, <code>nodeIntegration:false</code>, typed allow-listed IPC, payload byte caps. Tauri: capability file allowing only our commands, no shell/fs plugins</td>
+<td>CWE-94, ASVS V14</td>
+</tr>
+<tr>
+<td>XSS from model output</td>
+<td>Text rendered as text; markdown rendered by a tiny own renderer to DOM nodes, never <code>innerHTML</code>; strict CSP (<code>default-src 'self'</code>, no <code>unsafe-eval</code>, no remote scripts)</td>
+<td>CWE-79, ASVS V5.3</td>
+</tr>
+<tr>
+<td>SSRF / data exfiltration</td>
+<td>Service clients refuse non-loopback hosts unless the person adds a remote connection explicitly; catalog fetches allow-listed hosts only, no redirects, size and time caps</td>
+<td>CWE-918</td>
+</tr>
+<tr>
+<td>Secret leakage</td>
+<td>API keys only in OS keychain; never in config, logs, diagnostics or IPC replies (write-only from the UI)</td>
+<td>CWE-798, CWE-532</td>
+</tr>
+<tr>
+<td>Path traversal in model scan / file pickers</td>
+<td>Canonicalise, confine to chosen roots, no symlink escape, depth and count caps</td>
+<td>CWE-22, CWE-59</td>
+</tr>
+<tr>
+<td>Command injection when starting services</td>
+<td>Binaries resolved to absolute paths, args as arrays, never a shell</td>
+<td>CWE-78</td>
+</tr>
+<tr>
+<td>Navigation / window hijack</td>
+<td>Deny navigation and <code>window.open</code>; external links only to an allow-list, <code>https</code> only</td>
+<td>CWE-601</td>
+</tr>
+<tr>
+<td>Resource exhaustion</td>
+<td>Bounded log buffers, stream size caps, request timeouts, restart backoff</td>
+<td>CWE-400</td>
+</tr>
+<tr>
+<td>Tampered updates or registries</td>
+<td>Signature verification before use</td>
+<td>SLSA, NIST SP 800-161</td>
+</tr>
+<tr>
+<td>Unaudited actions</td>
+<td>Every approval decision written to the local audit log with timestamp</td>
+<td>NIST AU-2, AU-3</td>
+</tr>
+<tr>
+<td>Renderer rewrites what the app will run (fourth pass)</td>
+<td><code>config.set</code>/<code>importJson</code> changes to service <code>binary</code>/<code>args</code>/<code>env</code> or MCP <code>command</code>/<code>args</code>/<code>env</code>/<code>url</code> need a native approval showing the new command line</td>
+<td>CWE-78, CWE-15</td>
+</tr>
+<tr>
+<td>Planted binary on <code>PATH</code> (fourth pass)</td>
+<td>Absolute paths only; relative and <code>.</code> entries skipped; path shown and confirmed before first run</td>
+<td>CWE-427</td>
+</tr>
+<tr>
+<td>Weak secret storage fallback (fourth pass)</td>
+<td>Electron refuses <code>safeStorage</code>'s <code>basic_text</code> backend; Rust <code>keyring</code> errors are shown, never bypassed</td>
+<td>CWE-312, CWE-522</td>
+</tr>
+<tr>
+<td>Stopping a stranger's process (fourth pass)</td>
+<td>Orphan check matches PID, start time and executable before offering Stop</td>
+<td>CWE-283</td>
+</tr>
+<tr>
+<td>Settings downgrade or tampering (fourth pass)</td>
+<td>Unknown future config versions open read only; vault slots bound by authenticated data</td>
+<td>CWE-345</td>
+</tr>
+</tbody>
+</table></div>
+<p>This is design intent; formal compliance would need an assessment.</p>
+<h3 id="91-definition-of-ready-for-production-release">9.1 Definition of &quot;ready for production release&quot;</h3>
+<p>The apps are called release-ready only when every line below has archived evidence under <code>HistoryTest/runs/</code>:</p>
+<ul>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>Unit tests (shared UI logic, Electron main, Rust core) pass; Rust <code>clippy -D warnings</code> and TypeScript strict
+type checks are clean.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>UI smoke on every view with the mock bridge, zero console errors, <code>axe-core</code> with no serious or critical issues,
+token contrast check passes in both themes.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>Headless Electron smoke (Xvfb) and a Tauri build on Linux start, show the window and reach a running proxy.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>Live run against real <code>nexus-proxy</code> (mock upstream) covering chat streaming, tools, memory and services.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span><code>npm audit</code>, <code>cargo audit</code>, <code>osv-scanner</code> and <code>gitleaks</code> clean or each finding recorded as an accepted risk.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>CSP verified at runtime (no violations), IPC allow-list tests, payload caps, path-confinement tests.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>Installers build for Linux, Windows and macOS; SBOM attached; checksums published; signing done with the
+owner's certificates (until then: &quot;unsigned preview&quot; label).</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>Config migration from version to version, clean uninstall, and update path tested.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>Docs complete: feature, command and configuration pages, changelog, security log.</li>
+<li class="task todo"><span class="task-box" aria-hidden="true"></span><span class="sr">Not done: </span>(fourth pass) Every limit and error code in section 4.6 has a test; the Electron hardening and Tauri capability
+checklists below are verified by test or by inspecting the packaged app; the offline smoke (idea 55) passes.</li>
+</ul>
+<h3 id="92-risk-register">9.2 Risk register</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Likelihood</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Electron or Chromium CVE between releases</td>
+<td>High</td>
+<td>High</td>
+<td>Track Electron stable, monthly update cadence, <code>npm audit</code> gate, auto-update</td>
+</tr>
+<tr>
+<td>WebKitGTK differences break the Tauri UI on Linux</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Same Playwright smoke against WebKit engine; avoid bleeding-edge CSS</td>
+</tr>
+<tr>
+<td>Keychain unavailable (headless Linux, locked keyring)</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Clear &quot;Keys unavailable&quot; state; never fall back to plain-text storage</td>
+</tr>
+<tr>
+<td>Services change routes or payloads</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Endpoint table parity test; contract test against a real proxy in CI</td>
+</tr>
+<tr>
+<td>Runtime features fail on real models</td>
+<td>High (77/156 failed on 2026-11-21)</td>
+<td>Medium</td>
+<td>Experimental label, link to report, no default auto-start</td>
+</tr>
+<tr>
+<td>Code signing not available at release time</td>
+<td>Medium</td>
+<td>High</td>
+<td>Ship &quot;unsigned preview&quot; builds with checksums; block &quot;stable&quot; label until signed</td>
+</tr>
+<tr>
+<td>Supply-chain compromise of an npm/crate dependency</td>
+<td>Low</td>
+<td>High</td>
+<td>Exact pins, lockfiles, minimal dependency set (React only at run time), SBOM, audit in CI</td>
+</tr>
+<tr>
+<td>Model output used to attack the UI (XSS, prompt-driven actions)</td>
+<td>Medium</td>
+<td>High</td>
+<td>Text-only rendering, CSP, approvals in shell, no auto-execution of tool calls from chat</td>
+</tr>
+<tr>
+<td><code>node:sqlite</code> missing inside Electron's <code>utilityProcess</code> (fourth pass)</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Smoke test checks it; fall back to system Node.js 22.13+ (section 4.9)</td>
+</tr>
+<tr>
+<td>Tray icon invisible on GNOME without the AppIndicator extension (fourth pass)</td>
+<td>High on GNOME</td>
+<td>Low</td>
+<td>Close-to-tray off by default on Linux; turning it on checks for a tray first (section 10.5)</td>
+</tr>
+<tr>
+<td>Proxy tuning lost on restart (fourth pass)</td>
+<td>Certain today</td>
+<td>Low</td>
+<td>Desktop re-applies it (idea 45) until backend idea 57</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="93-electron-hardening-checklist-fourth-pass">9.3 Electron hardening checklist (fourth pass)</h3>
+<ul>
+<li><strong>Fuses</strong> set at package time with <code>@electron/fuses</code> 2.1.3: <code>RunAsNode</code> off, <code>EnableNodeOptionsEnvironmentVariable</code>
+off, <code>EnableNodeCliInspectArguments</code> off, <code>EnableEmbeddedAsarIntegrityValidation</code> on and <code>OnlyLoadAppFromAsar</code> on
+(integrity checking is enforced on macOS and Windows), <code>EnableCookieEncryption</code> on,
+<code>GrantFileProtocolExtraPrivileges</code> off.</li>
+<li><strong>No <code>file://</code></strong>: the UI loads from a privileged <code>app://nexus/</code> scheme (<code>registerSchemesAsPrivileged</code>, <code>standard</code>
+and <code>secure</code>) whose handler serves only files inside the bundled <code>ui/</code> folder and adds the CSP header itself.</li>
+<li><code>app.enableSandbox()</code> before ready; every window: <code>contextIsolation</code>, <code>sandbox</code>, <code>nodeIntegration:false</code>,
+<code>webviewTag:false</code>, <code>navigateOnDragDrop:false</code>, DevTools only in development builds.</li>
+<li><strong>Deny by default</strong>: <code>setPermissionRequestHandler</code> and <code>setPermissionCheckHandler</code> refuse everything (camera,
+microphone, notifications from the page, clipboard read, and so on); <code>will-attach-webview</code>, <code>will-navigate</code>,
+<code>will-redirect</code> and <code>setWindowOpenHandler</code> refuse, with allow-listed <code>https</code> links passed to <code>shell.openExternal</code>.</li>
+<li><strong>IPC sender check</strong>: every <code>ipcMain.handle</code> confirms <code>event.senderFrame</code> is the main frame at <code>app://nexus/</code> before
+reading the payload, so no other frame can call the shell.</li>
+<li><strong>Keys</strong>: <code>safeStorage</code> only when <code>isEncryptionAvailable()</code> is true and, on Linux, the backend is not <code>basic_text</code>.</li>
+<li><strong>Single instance</strong> with <code>requestSingleInstanceLock()</code>.</li>
+</ul>
+<h3 id="94-tauri-hardening-checklist-fourth-pass">9.4 Tauri hardening checklist (fourth pass)</h3>
+<ul>
+<li><strong>One command</strong>: <code>bridge_call</code> is declared with <code>tauri_build</code>'s app manifest, so it needs the explicit permission
+<code>allow-bridge-call</code>; the capability file for window <code>main</code> grants only that plus <code>core:event:allow-listen</code> and
+<code>core:event:allow-unlisten</code> (not <code>core:default</code>).</li>
+<li>No <code>shell</code>, <code>fs</code> or <code>http</code> plugin in the webview; the dialog, notification, single-instance, deep-link, autostart,
+updater and window-state plugins are used from Rust only, with no JavaScript permissions granted.</li>
+<li><code>app.security.freezePrototype: true</code> (possible because the UI does not use Monaco or other code that patches
+built-in prototypes); <code>withGlobalTauri: false</code>; the same CSP as <code>index.html</code> for both <code>csp</code> and <code>devCsp</code>.</li>
+<li>The isolation pattern is tried in PR 3; if it conflicts with the CSP or WebKitGTK, it is recorded as an accepted
+risk with the reason, rather than loosening the CSP.</li>
+<li>Remote content is never loaded in the app window, so no remote-domain capability exists.</li>
+</ul>
+<h3 id="95-accessibility-wcag-22-aa-mapping-fourth-pass">9.5 Accessibility: WCAG 2.2 AA mapping (fourth pass)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Success criterion</th>
+<th>How the apps meet it</th>
+<th>Checked by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1.3.1 Info and relationships</td>
+<td>Real headings, labelled fields, table headers with scope</td>
+<td><code>axe-core</code></td>
+</tr>
+<tr>
+<td>1.4.3 Contrast (minimum), 1.4.11 Non-text contrast</td>
+<td>Tokens at 4.5:1 for text and 3:1 for borders, focus rings and icons, both themes</td>
+<td><code>scripts/contrast-check.mjs</code></td>
+</tr>
+<tr>
+<td>1.4.4 Resize text, 1.4.10 Reflow</td>
+<td>Works at 200% zoom and in the 720 px narrow mode (idea 42)</td>
+<td>Playwright at two widths</td>
+</tr>
+<tr>
+<td>2.1.1 Keyboard, 2.1.2 No keyboard trap</td>
+<td>Every action reachable; dialogs trap focus only while open and close on Esc</td>
+<td>Keyboard smoke</td>
+</tr>
+<tr>
+<td>2.2.2 Pause, stop, hide</td>
+<td>Streaming can be stopped; no auto-moving content; spinners follow reduced motion</td>
+<td>Manual + smoke</td>
+</tr>
+<tr>
+<td>2.4.1 Bypass blocks</td>
+<td>Skip link to the main content</td>
+<td>Smoke</td>
+</tr>
+<tr>
+<td>2.4.3 Focus order, 2.4.7 Focus visible, 2.4.11 Focus not obscured</td>
+<td>Logical order, visible rings, sticky bars use scroll margins</td>
+<td>Smoke + manual</td>
+</tr>
+<tr>
+<td>2.5.8 Target size (minimum)</td>
+<td>Controls at least 24 × 24 px, including small buttons</td>
+<td>CSS check in smoke</td>
+</tr>
+<tr>
+<td>3.3.1 Error identification, 3.3.3 Error suggestion</td>
+<td>Field errors in words with the fix (section 4.6 codes)</td>
+<td>Unit + smoke</td>
+</tr>
+<tr>
+<td>3.3.8 Accessible authentication</td>
+<td>No puzzles; paste allowed in key fields</td>
+<td>Manual</td>
+</tr>
+<tr>
+<td>4.1.2 Name, role, value</td>
+<td>Native elements first, ARIA only where needed</td>
+<td><code>axe-core</code></td>
+</tr>
+<tr>
+<td>4.1.3 Status messages</td>
+<td>Toasts in a polite live region, errors in an assertive one</td>
+<td>Smoke</td>
+</tr>
+</tbody>
+</table></div>
+<p>This mapping is the design target; a formal WCAG conformance claim would need an audit.</p>
+<h2 id="10-tech-stack-pinned-exactly-lockfiles-committed-audited-before-each-pr">10. Tech stack (pinned exactly, lockfiles committed, audited before each PR)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Choice</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>UI</td>
+<td>React 19, TypeScript 5, Vite</td>
+<td>Same stack the team already uses in TandemForge/P2P-AI-IDE</td>
+</tr>
+<tr>
+<td>Styling</td>
+<td>Plain CSS with tokens</td>
+<td>No CSS framework dependency</td>
+</tr>
+<tr>
+<td>State</td>
+<td>Small hand-written store (<code>useSyncExternalStore</code>)</td>
+<td>No state library needed</td>
+</tr>
+<tr>
+<td>Electron</td>
+<td>Latest stable Electron, <code>electron-builder</code></td>
+<td>Electron 33 is out of support</td>
+</tr>
+<tr>
+<td>Tauri</td>
+<td>Tauri 2 + <code>keyring</code> + <code>serde</code> + <code>tokio</code> + <code>reqwest</code> (rustls)</td>
+<td>Rust core, small binary</td>
+</tr>
+<tr>
+<td>Tests</td>
+<td><code>node:test</code> via <code>tsx</code> for logic, Playwright (already in the toolchain) for UI smoke + screenshots + <code>axe-core</code> a11y, <code>cargo test</code> for Rust</td>
+<td>Avoids the vitest tree that was removed for advisories</td>
+</tr>
+<tr>
+<td>Scans</td>
+<td><code>npm audit</code>, <code>cargo audit</code>, <code>osv-scanner</code>, <code>gitleaks</code></td>
+<td>Per CLAUDE.md §2</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="101-ci-pipeline-new-workflow-githubworkflowsclaude-desktopyml">10.1 CI pipeline (new workflow, <code>.github/workflows/claude-desktop.yml</code>)</h3>
+<ol>
+<li><code>claude-ui</code>: <code>npm ci --ignore-scripts</code>, type check, unit tests, build, bundle-size check, UI smoke with <code>axe-core</code>,
+contrast check, <code>npm audit --omit=dev</code> and full audit.</li>
+<li><code>claude-electron</code>: <code>npm ci</code>, unit tests, esbuild main/preload, headless Electron smoke under Xvfb on Linux.</li>
+<li><code>claude-rust</code>: <code>cargo fmt --check</code>, <code>cargo clippy -D warnings</code>, <code>cargo test</code> (core, no webview), <code>cargo audit</code>;
+Tauri build on Ubuntu with WebKitGTK.</li>
+<li>Release job (tags only): installers for the three OSes, SBOM (CycloneDX), SHA-256 checksums, signing step that
+runs only when the owner's secrets are configured.</li>
+<li>Every job uploads its logs; the <code>HistoryTest</code> recorder archives local runs.</li>
+</ol>
+<h3 id="102-test-matrix">10.2 Test matrix</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Tool</th>
+<th>What it covers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Shared logic</td>
+<td><code>node:test</code> via <code>tsx</code></td>
+<td>Config validator, endpoint table, NDJSON decoder, receipts, redaction, catalog normaliser, Markdown renderer, fuzzy search</td>
+</tr>
+<tr>
+<td>Electron main</td>
+<td><code>node:test</code></td>
+<td>IPC guard, supervisor (fake child processes), approvals and digests, audit chain, keychain adapter (mock), config store</td>
+</tr>
+<tr>
+<td>Rust core</td>
+<td><code>cargo test</code></td>
+<td>Same cases as Electron, plus path confinement and process launch without a shell</td>
+</tr>
+<tr>
+<td>Parity</td>
+<td><code>node:test</code> + <code>cargo test</code> reading shared fixtures</td>
+<td>Endpoint table, config validation and redaction give identical answers in TypeScript and Rust</td>
+</tr>
+<tr>
+<td>UI</td>
+<td>Playwright + mock bridge</td>
+<td>Every view renders, keyboard navigation, palette, dialogs, no console errors, <code>axe-core</code></td>
+</tr>
+<tr>
+<td>Live</td>
+<td>Playwright + real <code>nexus-proxy</code> (mock upstream)</td>
+<td>Chat stream, tools list/route, memories, services</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="103-versions-checked-and-compatibility-fourth-pass">10.3 Versions checked and compatibility (fourth pass)</h3>
+<p>Latest stable versions looked up on npm and crates.io on 2026-11-23, to be pinned exactly when each one is added (the
+crates.io &quot;newest&quot; entries are Tauri 3 alphas, which are not used). Each is audited with <code>npm audit</code> / <code>cargo audit</code>
+in the PR that adds it; no advisory status is claimed here before that run.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Package</th>
+<th>Version</th>
+<th>Used for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>electron</code></td>
+<td>45.4.1</td>
+<td>Electron shell</td>
+</tr>
+<tr>
+<td><code>@electron/fuses</code></td>
+<td>2.1.3</td>
+<td>Fuses at package time (section 9.3)</td>
+</tr>
+<tr>
+<td><code>electron-updater</code></td>
+<td>6.8.11</td>
+<td>Update checks, off by default (section 10.4)</td>
+</tr>
+<tr>
+<td><code>esbuild</code></td>
+<td>0.28.2</td>
+<td>Bundling Electron main/preload and the gateway</td>
+</tr>
+<tr>
+<td><code>tauri</code> / <code>tauri-build</code></td>
+<td>2.12.7 / 2.7.6</td>
+<td>Tauri shell (matches <code>@tauri-apps/api</code> 2.12.x already in <code>claude-ui</code>)</td>
+</tr>
+<tr>
+<td><code>tauri-plugin-single-instance</code></td>
+<td>2.5.5</td>
+<td>Single instance + deep-link forwarding</td>
+</tr>
+<tr>
+<td><code>tauri-plugin-deep-link</code></td>
+<td>2.6.3</td>
+<td><code>nexus-desktop://view/&lt;name&gt;</code> links</td>
+</tr>
+<tr>
+<td><code>tauri-plugin-dialog</code> / <code>-notification</code></td>
+<td>2.8.4 / 2.8.1</td>
+<td>Native approvals and opt-in notifications, from Rust only</td>
+</tr>
+<tr>
+<td><code>tauri-plugin-updater</code> / <code>-autostart</code> / <code>-window-state</code></td>
+<td>2.14.1 / 2.7.0 / 2.5.0</td>
+<td>Updates, start at login, remembered window size</td>
+</tr>
+<tr>
+<td><code>keyring</code></td>
+<td>4.2.0</td>
+<td>OS keychain from Rust</td>
+</tr>
+</tbody>
+</table></div>
+<p>The deep-link scheme is <code>nexus-desktop://</code> rather than <code>nexus://</code> (idea 30), so it cannot be confused with model file
+names or other NEXUS tools.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Version today</th>
+<th>The desktop accepts</th>
+<th>On a mismatch</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>nexus-proxy</code></td>
+<td>0.1.0 (<code>--version</code>)</td>
+<td>0.1.x</td>
+<td>Warning badge with a Help link; still usable</td>
+</tr>
+<tr>
+<td><code>nexus-runtime</code></td>
+<td>0.1.0 (<code>--version</code>)</td>
+<td>0.1.x, Experimental</td>
+<td>Warning badge</td>
+</tr>
+<tr>
+<td><code>mcp-gateway</code></td>
+<td>0.1.0 (bundled <code>package.json</code>)</td>
+<td>0.1.x</td>
+<td>Warning badge</td>
+</tr>
+<tr>
+<td>Ollama</td>
+<td><code>GET /api/version</code></td>
+<td>Any version that serves the routes used</td>
+<td>Version shown, not enforced</td>
+</tr>
+<tr>
+<td>Node.js (Tauri gateway only)</td>
+<td><code>node --version</code></td>
+<td>22.13 or newer</td>
+<td>Gateway Unavailable, with the reason</td>
+</tr>
+</tbody>
+</table></div>
+<p>The new apps start at <strong>0.1.0</strong> with a &quot;Preview&quot; label and move to 1.0.0 only when every line of section 9.1 has
+evidence.</p>
+<h3 id="104-updates-and-signing-keys-fourth-pass">10.4 Updates and signing keys (fourth pass)</h3>
+<ul>
+<li><strong>Channels:</strong> Stable and Beta (opt-in). Update checks are off by default (privacy); when on, the app asks before
+downloading and before installing.</li>
+<li><strong>Electron:</strong> <code>electron-updater</code> from GitHub Releases. It checks the SHA-512 listed in <code>latest*.yml</code>, which proves
+integrity but not who published it, so the app also checks an Ed25519 signature over that file with a public key
+built into the app; Windows and macOS additionally verify the OS code signature.</li>
+<li><strong>Tauri:</strong> the updater's mandatory minisign signature, public key in <code>tauri.conf.json</code>.</li>
+<li><strong>Status (2026-11-24, built):</strong> <code>updates.check</code> and <code>updates.install</code> in the core (<code>claude-rust/core/src/updates.rs</code>)
+behind <code>privacy.allowUpdateChecks</code> (off by default) and a native confirmation naming both versions; the shell's
+port on tauri-plugin-updater 2.14.1 (<code>claude-rust/src-tauri/src/updates.rs</code>), registered only when the embedded
+config has a key, https feeds and <code>requireSignedVersion</code>, with no updater permission for the window; Settings ›
+Privacy › Check now and Install. <code>package.mjs --update-pubkey &lt;file&gt; --update-endpoint &lt;https url&gt;</code> embeds the key
+and feed and signs the update packages with <code>TAURI_SIGNING_PRIVATE_KEY</code> (<code>scripts/update-signing.mjs</code>). Tested
+with a throwaway key only. Linux .deb and .rpm copies are not updated in place (the plugin would ask for the
+person's password); AppImage, Windows and macOS are. Still open: the owner's key and feed host, the <code>latest.json</code>
+publishing step in the release workflow, Stable and Beta channels, and a signed update tested on Windows and macOS.</li>
+<li><strong>Keys:</strong> the owner holds the update-signing private keys and code-signing certificates; CI reads them as secrets
+only in tag builds from the protected branch. Losing the update key means shipping a manual-install release with a
+new key, so the owner should keep an offline backup.</li>
+</ul>
+<h3 id="105-tray-and-start-at-login-per-os-fourth-pass">10.5 Tray and start at login, per OS (fourth pass)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>OS</th>
+<th>Tray</th>
+<th>Start at login</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Windows</td>
+<td>Notification-area icon</td>
+<td>Electron <code>setLoginItemSettings</code>; Tauri autostart plugin (registry)</td>
+</tr>
+<tr>
+<td>macOS</td>
+<td>Menu-bar icon (template image, follows light/dark)</td>
+<td>Electron <code>setLoginItemSettings</code>; Tauri autostart plugin (LaunchAgent)</td>
+</tr>
+<tr>
+<td>Linux</td>
+<td>AppIndicator; needs an extension on GNOME</td>
+<td>Electron writes <code>~/.config/autostart/&lt;id&gt;.desktop</code> itself (no built-in API); Tauri autostart plugin</td>
+</tr>
+</tbody>
+</table></div>
+<p>All three are off by default. On Linux, turning on close-to-tray first checks that a tray is available, otherwise
+closing the window would leave an invisible app running.</p>
+<h3 id="106-language-and-wording-fourth-pass">10.6 Language and wording (fourth pass)</h3>
+<p>English only at first, but every visible string moves into <code>claude-ui/src/strings/en.ts</code> behind a <code>t(key)</code> helper,
+with a check script that fails on missing or unused keys (P36). Numbers, sizes and dates already go through <code>Intl</code>;
+plurals use <code>Intl.PluralRules</code>; layout uses logical CSS properties so a right-to-left language needs no rework.
+Wording rules: plain verbs on buttons (&quot;Start&quot;, &quot;Allow once&quot;), no internal names in messages, and every error says
+what to do next.</p>
+<hr>
+<h2 id="11-delivery-plan-reviewable-prs">11. Delivery plan (reviewable PRs)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>PR</th>
+<th>Content</th>
+<th>Done when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1</strong></td>
+<td>This plan and the whole shared UI: design system, layout, command palette, every view on the mock bridge, Help center with the bundled docs (P29, section 5.7), browser preview, screenshots</td>
+<td>Builds, unit tests, UI smoke + a11y + contrast pass, screenshots in <code>docs/screenshots/claude-desktop/</code></td>
+</tr>
+<tr>
+<td><strong>2</strong></td>
+<td><code>claude-electron</code>: main process, preload bridge, supervisor for all services, proxy/runtime clients, streaming chat, models, settings, keychain</td>
+<td>Electron unit tests + headless Electron smoke under Xvfb</td>
+</tr>
+<tr>
+<td><strong>3</strong></td>
+<td><code>claude-rust</code>: Tauri commands mirroring the bridge, supervisor, scanner, keychain, config</td>
+<td><code>cargo test</code>, <code>cargo clippy -D warnings</code>, Tauri build on Linux</td>
+</tr>
+<tr>
+<td><strong>4</strong></td>
+<td>Features that need the shells: approvals inbox wiring, diagnostics bundle, settings transfer, Studio import (P48), first-run wizard (section 5.5), engine tuning re-apply (idea 45), orphan check (section 4.8)</td>
+<td>Feature tests per item, in both shells</td>
+</tr>
+<tr>
+<td><strong>5</strong></td>
+<td>Packaging and release: icons, installers with bundled service binaries (P52), Electron fuses (section 9.3), SBOM, signing hooks, update feed (section 10.4), release workflow</td>
+<td>Unsigned installers build in CI; signing waits for the owner's certificates</td>
+</tr>
+<tr>
+<td><strong>6 (optional)</strong></td>
+<td>Additive backend APIs from §8 (event stream, token ledger, approval hook)</td>
+<td>Proxy/gateway tests, reviewed separately</td>
+</tr>
+</tbody>
+</table></div>
+<p>Status of PR 5 on 2026-11-24: icons, unsigned installers for both shells with the gateway and the service programs
+bundled (P52, SHA-256 in <code>package-manifest.json</code> and <code>SHA256SUMS</code>), the Electron fuses of section 9.3 (read back from
+the packed binary and checked by <code>claude-electron/test/package-check.mjs</code>), a CycloneDX SBOM per installer
+(<code>scripts/desktop-sbom.mjs</code>) and the workflow <code>.github/workflows/claude-desktop.yml</code> (Linux and Windows) are done.
+Signing hooks are a marked TODO in the workflow and the update feed of section 10.4 waits for them, because both need
+the owner's certificates and keys.</p>
+<p>Added to PR 4 on 2026-11-24, from a review of the first-run code: the native confirmations must show everything that
+decides what runs. Today a dialog holds at most 12 lines of 300 characters, and a settings save lists at most 8
+sensitive changes, so a very long change is shown in part (its digest and its Activity entry cover all of it). With
+the approvals inbox, every sensitive change is shown in full (further pages of the dialog, with the allow button on
+the last page, and long lines wrapped instead of cut), or a save that cannot be shown in full is refused. On Windows
+the engine state file rule also refuses a junction on the way and a path without a drive letter; both are tested on
+the owner's Windows PC.</p>
+<p>Done on 2026-11-24 for the dialogs (PR 4c): both shells page and wrap every confirmation and refuse one that
+needs more than 8 pages; the approvals inbox in Activity and the &quot;Left running from last session&quot; offer on Home are
+built. The two Windows rules were added on 2026-11-24 after the first Windows run of PR 4 (both shells refuse a
+path without a drive letter and any path that is not the file's real path) and are tested on the owner's PC.</p>
+<h3 id="111-later-phases-after-the-first-release">11.1 Later phases (after the first release)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>7</strong></td>
+<td>Chat Workspace with read tools and diff-reviewed edits (P22, P51), API playground (P30). <strong>Done 2026-11-24</strong> (commit <code>cde528c</code>): the API view and the Chat › Workspace drawer, see <a href="../features/claude-desktop.html"><code>features/claude-desktop.md</code></a> section 2.</td>
+</tr>
+<tr>
+<td><strong>8</strong></td>
+<td>Connections: P2P-AI gateways and OpenAI-compatible providers (P26), P2P-AI node helper (P27). <strong>Done 2026-11-24</strong> (commit <code>d2c04e2</code>): the Connections view with its own switch and the node helper card. Using a connection for chat is a later step; for now a connection can be saved and tested.</td>
+</tr>
+<tr>
+<td><strong>9</strong></td>
+<td>Missions with acceptance checks (P24) and sandboxed runs (P23). <strong>Done 2026-11-24</strong> (commit <code>84c67bb</code>): Workflows › Missions with plain-text acceptance checks that fail closed; the Sandboxed runs card stays off until a sandbox adapter exists.</td>
+</tr>
+<tr>
+<td><strong>10</strong></td>
+<td>Tool-share connector (P28) once the P2P-AI gateway side lands. <strong>Shown as planned 2026-11-24</strong> (commit <code>520397d</code>): Tools › Share (planned) previews what would be offered or held, behind a disabled switch with a Planned badge; the connector itself waits for the P2P-AI gateway side.</td>
+</tr>
+<tr>
+<td><strong>11</strong></td>
+<td>Tags in the Models view (<code>UNX-DSK-01</code>, accepted 2026-11-25): badges, evidence drawer, unknown and user labels, detected format and disagreements, found-on-this-computer groups, licence and integrity, taxonomy filters, offline switch. See section 11.3. Not started.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Each PR updates <code>docs/CHANGELOG.md</code>, <code>docs/SECURITY-LOG.md</code>, the feature/command/configuration pages, and archives its
+test runs under <code>HistoryTest/runs/</code>.</p>
+<p>Fourth pass: this project's work goes to one branch, so PRs 1–5 arrive as one pull request with one commit (or a
+small group of commits) per row, each reviewable on its own. The Help center moved from phase 7 into PR 1 because the
+bundled docs need only a build step.</p>
+<h3 id="112-one-universal-app-after-the-current-work-added-2026-11-23-at-the-owners-request">11.2 One universal app (after the current work; added 2026-11-23 at the owner's request)</h3>
+<p>The owner asked for the two variants to become <strong>one universal NEXUS Desktop</strong> once the current goals (PRs 1–5 and
+the pull request) are finished, instead of two separate desktop apps. Two variants were a sound way to start: they
+share one interface (<code>claude-ui/</code>), and building the privileged side twice, kept equal by the parity fixtures, shows
+which shell holds up on each system. They are not a good end state: every feature is built, tested, documented and
+released twice.</p>
+<p><strong>Recommendation: one app on the Tauri shell and the Rust core</strong> (<code>claude-rust/</code>), with <code>claude-ui/</code> unchanged.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Reason</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Patching</td>
+<td>The system's own webview gets security fixes with system updates. An Electron app ships its own Chromium and Node.js, so every Chromium security fix needs a new app release.</td>
+</tr>
+<tr>
+<td>Attack surface</td>
+<td>No Node.js inside the app; the privileged code is one Rust crate that is already reviewed and parity-tested.</td>
+</tr>
+<tr>
+<td>Size and memory</td>
+<td>Smaller installers and lower memory use, measured on the release builds at the gate below rather than assumed.</td>
+</tr>
+<tr>
+<td>Same language as the services</td>
+<td><code>nexus-proxy</code> and <code>nexus-runtime</code> are Rust, so the core can later share their crates instead of re-declaring their types.</td>
+</tr>
+<tr>
+<td>Less code</td>
+<td>The merge removes <code>claude-electron/src/main</code> rather than adding anything new.</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Changed 2026-11-24 by the owner: the Tauri app is the universal app from now on.</strong> To save time and usage, new
+work goes only into <code>claude-rust/</code> (and <code>claude-ui/</code>); the Electron variant is frozen as it stands at PR 5 (no new
+features, no new tests, no CI builds; it stays in the repository as a reference until step U4 removes it). A feature
+check on 2026-11-24 found nothing to port: the Rust core answers every bridge method the Electron shell has (39
+names against 37, the extra two being file names), with the same PR 4 features (first-run wizard, Studio import,
+approvals inbox, paged confirmations, left-running offer) and the same parity-tested rules. The one thing only the
+Electron variant can do is run the MCP gateway without a separately installed Node.js (gate check 2), so that is
+the first task of the new order:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>New step</th>
+<th>What</th>
+<th>Done when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>N1</td>
+<td>Gateway without a system Node.js: a Node.js single-executable (SEA) build of the gateway bundle per system, bundled as a Tauri resource and started by the supervisor instead of <code>node gateway.js</code>, with its SHA-256 in the manifest</td>
+<td>The installed deb and the Windows installer run the gateway on a machine without Node.js</td>
+</tr>
+<tr>
+<td>N2</td>
+<td>U2 now: final name <strong>NEXUS Desktop</strong> and bundle id (section 12), first run imports from <code>dev.nexusengine.claude-electron</code> and <code>dev.nexusengine.claude-rust</code> including the vault with the person's approval</td>
+<td>Import tested from both on Linux and Windows</td>
+</tr>
+<tr>
+<td>N3</td>
+<td>Windows installer (NSIS) of the Tauri app on the owner's PC, then macOS when a Mac is available</td>
+<td>Recorded runs</td>
+</tr>
+<tr>
+<td>N4</td>
+<td>Signing and the update feed (section 10.4), when the owner supplies certificates and keys</td>
+<td>Signed install and update tested</td>
+</tr>
+<tr>
+<td>N5</td>
+<td>Remove <code>claude-electron/</code> (U4) and the parity cases that only served it</td>
+<td>One app, one set of docs</td>
+</tr>
+</tbody>
+</table></div>
+<p>N1 was built on 2026-11-24 (<code>claude-rust/scripts/build-gateway-sea.mjs</code>, the bundled-program rule in the Rust supervisor).</p>
+<p>N2 was built on 2026-11-24 with the owner's choice of a new neutral id: bundle id <code>dev.nexusengine.nexus-desktop</code>,
+program <code>nexus-desktop</code> (<code>/usr/bin/nexus-desktop</code>), installers <code>nexus-desktop_&lt;version&gt;_&lt;arch&gt;.deb</code> and so on. The
+first-run wizard imports the settings file of the Rust preview (<code>dev.nexusengine.claude-rust</code>) when it exists, else the
+Electron version's. The vault and stored keys are <strong>not</strong> imported yet: neither preview was released, so no one has
+data to carry over, and reading another app's key-store entry is its own security change (macOS asks the person; the
+key must be re-sealed under the new app's key). It is kept as a follow-up for the owner to ask for, and is needed only
+if a preview is ever given to people. Tested on Linux; the Windows run is part of N3.</p>
+<p>N3 passed on 2026-11-24 on the owner's Windows 11 PC at <code>fe2b6a8</code>: clippy and 143 tests, NSIS and MSI installers from
+a clean tree with the gateway and services inside (contents and hashes checked without installing), the
+single-executable gateway runs and fails closed without settings, both installers NotSigned as expected
+(<code>HistoryTest/runs/2026-11-24_075427Z_claude-rust_fe2b6a8</code>). macOS waits for a Mac.</p>
+<p>N4 was prepared on 2026-11-24 without keys: <code>package.mjs --sign</code> with <code>scripts/signing.mjs</code> signs and verifies on
+Windows (signtool with a store or token certificate, or Azure Trusted Signing) and macOS (Developer ID and
+notarisation), and refuses every incomplete setting. It is finished when the owner's certificate gives a signed
+installer that verifies on a clean Windows machine. Signing in the GitHub workflow (a protected <code>desktop-signing</code>
+environment with required reviewers, tag builds only) and update signing (the Tauri updater, minisign key, update
+checks off by default) follow once the owner has chosen the signing service.</p>
+<p>N5 was done on 2026-11-24 at the owner's request (&quot;Continue with N3 and then N4 and then N5&quot;), ahead of the gate's
+signing check: <code>claude-electron/</code> is removed (the source stays in git history, last at <code>4f9662b</code>), the workflow
+builds only the Tauri app, the window's interface no longer accepts the Electron preload transport, <code>desktop-sbom.mjs</code>
+takes only <code>--shell tauri</code>, and the parity cases that came from the Electron main-process modules are replayed from
+<code>claude-rust/parity/frozen-electron.json</code> (each input checked), so the Rust core is still held to the same answers.
+The roadmap continues with every former Electron feature living in the Tauri app only.</p>
+<p>On 2026-11-24, after N5, the owner asked to move the older desktop apps (the Electron Command Center, its Tauri
+port and NEXUS Studio) into <code>deprecated/</code> and make NEXUS Desktop the default. That move is done: the root scripts
+<code>npm run desktop:test</code>, <code>make desktop-test</code> and <code>make desktop</code> now run NEXUS Desktop, the <code>desktop</code> job in
+<code>.github/workflows/ci.yml</code> tests it on every push and pull request, and the old apps' tests run from their new paths
+(<code>npm run desktop:deprecated:test</code>, <code>make desktop-deprecated-test</code>). The folders <code>claude-ui/</code> and <code>claude-rust/</code> keep
+their names. See <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/deprecated/README.md" rel="noopener noreferrer" class="src-link"><code>deprecated/README.md</code></a>.</p>
+<p>Gate checks 1 and 5 shrink to the Tauri app alone (measured, not compared); check 4 is met.</p>
+<p><strong>Gate before the Electron variant is retired</strong> (every check archived in <code>HistoryTest/</code>):</p>
+<ol>
+<li>The Tauri app passes the same end-to-end, accessibility (axe) and contrast checks as the Electron app on Windows
+(WebView2), macOS (WKWebView) and Linux (WebKitGTK), with the screenshots compared.</li>
+<li>The MCP gateway runs without a separately installed Node.js: a Node.js single-executable build of the bundle for
+each system (section 4.9), or a Rust gateway once a maintained Rust MCP SDK covers what <code>packages/mcp-gateway</code>
+does.</li>
+<li>Signed installers and signed updates work for the Tauri builds on all three systems (section 10.4).</li>
+<li>Nothing is left that only the Electron variant can do.</li>
+<li>Install size, memory after an hour of use and cold start are measured for both variants and recorded.</li>
+</ol>
+<p>If a check fails on one system only (for example an old WebKitGTK on some Linux distribution), the Electron build
+stays for that system alone until the gap closes. It keeps using <code>claude-ui/</code>, so nothing else changes.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>What happens</th>
+<th>Done when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>U1</td>
+<td>Until the gate: both variants as now, kept equal by the parity fixtures. The first-run wizard's &quot;import from the other app&quot; (PR 4) is already the path that will carry settings over.</td>
+<td>The gate's checks pass</td>
+</tr>
+<tr>
+<td>U2</td>
+<td>The Tauri app becomes <strong>NEXUS Desktop</strong> with its final bundle id (section 12). Its first run imports from both <code>dev.nexusengine.claude-electron</code> and <code>dev.nexusengine.claude-rust</code>. Chat history, saved workflows and prompts come too: with the person's approval the new app reads the old app's vault key from the keychain (macOS asks the person), decrypts the old vault and encrypts it again with its own key. The old files stay until the old app is removed.</td>
+<td>Import tested from both variants on all three systems</td>
+</tr>
+<tr>
+<td>U3</td>
+<td>A last Electron release shows an in-app notice and points its update feed at the universal app; then Electron builds stop.</td>
+<td>Update path tested</td>
+</tr>
+<tr>
+<td>U4</td>
+<td>One release later: <code>claude-electron/</code> leaves the build and CI (it stays in git history), the CI matrix drops to one shell and the docs drop the variant pages. The parity fixtures stay, now checking the window's previews (<code>claude-ui/src/shared</code>) against the core; later those previews can ask the core over the bridge, so each rule exists once.</td>
+<td>One app, one installer per system, one set of docs</td>
+</tr>
+</tbody>
+</table></div>
+<p>After the merge the repository keeps <code>claude-ui/</code> (the interface) and <code>claude-rust/</code> (the app: core and shell). A
+rename of <code>claude-rust/</code> to a neutral name can happen in U4 if the owner wants one.</p>
+<h3 id="113-universal-nxm-requirements-handed-over-unx-dsk-01-2026-11-25">11.3 Universal <code>.nxm</code> requirements handed over (<code>UNX-DSK-01</code>, 2026-11-25)</h3>
+<p>The <a href="../roadmap/universal-nxm/07-nexus-parity-map.html">universal <code>.nxm</code> plan</a> (page 07, section 5) asks this app for
+<code>DR-01</code> to <code>DR-08</code> and <code>DR-28</code> in phase <code>UNX-P1</code>. Task <code>UNX-DSK-01</code> hands them over. Each one is either accepted into
+this backlog or returned with a reason. All of them go to the <strong>Models</strong> view, except <code>DR-28</code>. The backend part they need
+is the <a href="../features/unx-tag-routes.html">tag routes</a> of the runtime (<code>UNX-API-01</code>, merged 2026-11-25):</p>
+<ul>
+<li><code>GET /nexus/models/inspect</code> returns a full Tag Record in <code>tag_record</code>.</li>
+<li><code>GET /nexus/models/list</code> returns <code>tag_summary</code>.</li>
+<li><code>GET /nexus/models/explain</code> returns the evidence.</li>
+<li><code>GET /v1/nexus/taxonomy</code> returns the pinned lists.</li>
+</ul>
+<p>The app reaches these through new bridge methods with the usual limits (section 4.6). The UI never calls a service
+directly.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Requirement (page 07)</th>
+<th>Decision</th>
+<th>Where and how</th>
+<th>Waits on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DR-01</code></td>
+<td>Badges for modality, tasks, features and roles, styled by trust</td>
+<td><strong>Accepted</strong>, phase 11</td>
+<td>Models › library cards. A badge's tone follows <code>trust</code>: derived is solid, declared is outlined, guessed is dashed and has the word &quot;guessed&quot;. <code>verified</code> comes only from the local overlay. Colour is never the only signal (WCAG 1.4.1, section 9.5)</td>
+<td>Nothing. <code>tag_record</code> exists</td>
+</tr>
+<tr>
+<td><code>DR-02</code></td>
+<td>Evidence drawer for every badge, one or two sentences</td>
+<td><strong>Accepted</strong>, phase 11</td>
+<td>A drawer opened from a badge. It shows <code>evidence[].saw</code> and the rule id, plus the fingerprint that matched, all read from <code>/nexus/models/explain</code>. The text is shown as plain text and never rendered as HTML (CWE-79)</td>
+<td>Nothing</td>
+</tr>
+<tr>
+<td><code>DR-03</code></td>
+<td>Unknown models listed as unknown, a &quot;help classify&quot; action, user labels shown as user labels</td>
+<td><strong>Accepted</strong>, phase 11</td>
+<td>&quot;Unknown&quot; badge when <code>unknowns</code> holds <code>tasks</code>. &quot;Help classify&quot; writes a user label to the local overlay through a bridge method that requires approval. User labels get their own &quot;You said&quot; badge and never replace a derived tag</td>
+<td>A bridge method for <code>LocalOverlay::set_user_label</code> (core side)</td>
+</tr>
+<tr>
+<td><code>DR-04</code></td>
+<td>Detected format, and any disagreement between the claim and the content</td>
+<td><strong>Accepted</strong>, phase 11</td>
+<td>The format badge comes from <code>sniff.format</code>, not from the extension. An <code>extension-mismatch</code> or <code>polyglot</code> finding shows a warning callout. Record <code>disagreements</code> are listed in the drawer</td>
+<td>Nothing</td>
+</tr>
+<tr>
+<td><code>DR-05</code></td>
+<td>&quot;Found on this computer&quot;, grouped by where it came from, without copying</td>
+<td><strong>Accepted</strong>, phase 11</td>
+<td>Extends the existing <code>models.scan</code> (shell scan of the person's folders). Groups follow <code>subject</code> and <code>provenance</code> (Hub cache, Ollama store, LM Studio, plain folder). Scanning stays read-only, and nothing is copied or moved</td>
+<td>Library discovery (<code>UNX-LIB-*</code>) for the source labels; until then the group is the folder</td>
+</tr>
+<tr>
+<td><code>DR-06</code></td>
+<td>Fit label per model and per pipeline, with the reason</td>
+<td><strong>Accepted</strong>, later</td>
+<td>A label (&quot;fits in memory&quot;, &quot;needs offload&quot;, &quot;too large&quot;) with the reason, per card</td>
+<td>The fit estimator (<code>UNX-FIT-*</code>) has no route yet. Until it has one, no label is shown, rather than a guess</td>
+</tr>
+<tr>
+<td><code>DR-07</code></td>
+<td>Licence, integrity and signer on every card, with unsigned files marked; refusal with guided conversion for unsafe formats</td>
+<td><strong>Accepted in part</strong>, phase 11</td>
+<td>The licence comes from <code>governance.license</code> and <code>license_flags</code>, and the integrity state from <code>format</code>/<code>integrity</code>. A class S2 format shows the registry's <code>guidance</code> text as the refusal message</td>
+<td>The signer needs container signatures (<code>UNX-P2</code>). Guided conversion needs the sandboxed converter (<code>UNX-P2</code>). Both are shown as &quot;Planned&quot; until then</td>
+</tr>
+<tr>
+<td><code>DR-08</code></td>
+<td>Filters by task and modality from the backend taxonomy, never a hard-coded list</td>
+<td><strong>Accepted</strong>, phase 11</td>
+<td>The filter chips are built from <code>/v1/nexus/taxonomy</code> <code>lists.tasks</code> and <code>lists.modalities</code>, and show only values that occur in the library. Hub ids are mapped to display names in one table that the build checks against the taxonomy</td>
+<td>Nothing</td>
+</tr>
+<tr>
+<td><code>DR-28</code></td>
+<td>One offline switch and a visible indicator; no telemetry, stated plainly</td>
+<td><strong>Accepted</strong>, phase 11</td>
+<td>Settings › Privacy gets one &quot;Offline&quot; switch. It stops catalog search, pulls, update checks and connections, and the shell enforces this by refusing those bridge methods. A status-bar indicator shows &quot;Offline&quot;. Help and Settings say plainly: &quot;NEXUS Desktop sends no telemetry.&quot; That statement is true today, and the offline smoke test (idea 55) keeps it true</td>
+<td>Nothing. The existing &quot;Offline demo replies&quot; switch is a different thing (mock upstream) and keeps its name</td>
+</tr>
+</tbody>
+</table></div>
+<p>Nothing is returned. <code>DR-06</code> and part of <code>DR-07</code> are accepted but marked as waiting on backend work that does not
+exist yet. Per section 5.3, the app shows nothing for them, or a &quot;Planned&quot; badge, and never a made-up value.</p>
+<p><strong>Phase 11 (new): tags in the Models view.</strong></p>
+<ul>
+<li>Bridge: <code>models.inspect</code>, <code>models.explain</code>, <code>models.taxonomy</code> and <code>models.label</code>. <code>models.label</code> requires
+approval. All are allow-listed and size-capped like the rest of section 4.6.</li>
+<li>UI: <code>DR-01</code> to <code>DR-05</code>, <code>DR-07</code> (licence and integrity part), <code>DR-08</code> and <code>DR-28</code>.</li>
+<li>Tests: a bridge contract test for each method, a view test with recorded responses from the runtime test
+<code>crates/nexus-runtime/tests/tag_routes.rs</code>, and an axe pass on the drawer and badges.</li>
+<li>Security:
+<ul>
+<li>Tag text is untrusted (it comes from model files) and is always shown as text.</li>
+<li>The file path goes only to the runtime, which confines it (CWE-22).</li>
+<li>The offline switch is enforced in the shell, not only in the UI (NIST SC-7).</li>
+</ul>
+</li>
+</ul>
+<h3 id="114-universal-composite-and-hub-requirements-handed-over-unx-dsk-02-2026-11-26">11.4 Universal composite and hub requirements handed over (<code>UNX-DSK-02</code>, 2026-11-26)</h3>
+<p>Task <code>UNX-DSK-02</code> hands over the second batch of page 07, section 5 requirements: <code>DR-09</code> to <code>DR-12</code>
+(composition) and <code>DR-31</code> to <code>DR-33</code> (hub, size choice, conversion). The same rules as section 11.3 apply:
+everything goes to the <strong>Models</strong> view, the UI never calls a service directly, and untrusted text from model
+files and the Hub is always shown as text, never rendered. The backend pieces these views consume already
+exist as runtime routes: the composite operate route with its ledger and rollback (<code>UNX-CMP-04</code>, <code>UNX-CMP-06</code>),
+the capability-diff grammar (<code>UNX-DET-08</code>), the taxonomy route (<code>UNX-API-01</code>), the offline-gated Hub lookup
+(<code>UNX-DET-10</code>), the fit estimate (<code>UNX-DET-13</code>, source done), the convert route with <code>fidelity_report</code> and the
+<code>UNX-QA-12</code> fidelity gate, the job registry with progress and resume (<code>UNX-RUN-20</code>), and the conversion lineage
+ledger. Where a piece is only partly built, the app shows a &quot;Planned&quot; badge or nothing, never a made-up value
+(section 5.3).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Requirement (page 07)</th>
+<th>Decision</th>
+<th>Where and how</th>
+<th>Waits on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DR-09</code></td>
+<td>A composition view: parts of a composite, their roles, what is bound, what is missing to unlock a capability</td>
+<td><strong>Accepted</strong>, later phase (after phase 11)</td>
+<td>Models › a composite card opens the composition view. Parts and roles come from the composite inspect payload; the bindings table renders the <code>component:&lt;id&gt;:&lt;role&gt;</code> records; &quot;missing to unlock&quot; is computed from the diff grammar (<code>binding:</code>/<code>pipeline:</code> records) and shown as plain-language gaps (&quot;add a speech recogniser to unlock voice conversation&quot;)</td>
+<td>Nothing. The composite routes and the diff grammar exist</td>
+</tr>
+<tr>
+<td><code>DR-10</code></td>
+<td>An &quot;add to this model&quot; flow that shows the capability diff before the change, and a history with roll back</td>
+<td><strong>Accepted</strong>, later phase</td>
+<td>The flow calls the composite operate route in a dry-run shape first where the route offers one, and always renders the returned diff records before the confirm button. History is the ledger (<code>ledger.entries</code>), one row per generation with its diff and rollback action; roll back calls the operate route's rollback and is disabled while a job holds the composite</td>
+<td>Nothing. Ledger, rollback and the diff grammar exist</td>
+</tr>
+<tr>
+<td><code>DR-11</code></td>
+<td>Linked versus packed shown in plain words with the disk cost</td>
+<td><strong>Accepted</strong>, later phase</td>
+<td>The composition view footer states the storage mode in words (&quot;linked: uses the files where they are&quot; / &quot;packed: copies everything into one file&quot;) with the byte figures for both options before the person chooses. Figures come from the composite inspect payload; if the route cannot produce them the choice stays at its default and the words say so</td>
+<td>A storage-figure field in the composite inspect payload; until then the cost line is omitted rather than estimated</td>
+</tr>
+<tr>
+<td><code>DR-12</code></td>
+<td>Deleting a shared part warns which pipelines lose a capability</td>
+<td><strong>Accepted</strong>, later phase</td>
+<td>Before the delete is confirmed, the client lists from the composite's pipelines the ones whose steps reference the component (<code>pipeline:&lt;id&gt;:&lt;capability&gt;:&lt;stages&gt;</code> records) and shows each with the capability it would lose. The confirm button names the count (&quot;remove and break 2 pipelines?&quot;)</td>
+<td>Nothing. The pipeline records exist in the directory</td>
+</tr>
+<tr>
+<td><code>DR-31</code></td>
+<td>Hub search with the same task filters; licence, size and safety class shown before a download starts; downloads show progress and can resume</td>
+<td><strong>Accepted in part</strong>, later phase</td>
+<td>Search reuses the phase 11 filter chips (<code>/v1/nexus/taxonomy</code>) and the result card shows licence (<code>governance.license</code>), size and the safety class with the registry guidance text before any download. Downloads run as jobs (<code>UNX-RUN-20</code>) with progress events and resume after restart, shown in the Jobs drawer. The offline switch (section 11.3, <code>DR-28</code>) hard-stops search and download at the shell, and the lookup follows the runtime's offline-gate order (<code>UNX-DET-10</code>)</td>
+<td>Hub metadata for the pre-download card needs the runtime Hub lookup route to return licence and safety class; until it does, the card shows &quot;licence unknown&quot; instead of a blank</td>
+</tr>
+<tr>
+<td><code>DR-32</code></td>
+<td>A size choice in plain words (small, balanced, large) with the numbers on demand</td>
+<td><strong>Accepted</strong>, later phase</td>
+<td>Model cards and the run dialog offer the three-word choice; &quot;show numbers&quot; expands the exact figures (bytes, parameter counts) from the fit route. The words map to fixed byte bands from the fit estimate, never to a hard-coded per-model table</td>
+<td>The fit route (<code>UNX-DET-13</code>) exists in source; until its measured-load comparison lands the numbers panel is labelled &quot;estimate&quot; in the same terms the route uses</td>
+</tr>
+<tr>
+<td><code>DR-33</code></td>
+<td>A conversion wizard that shows the lineage and the fidelity report before the result is used</td>
+<td><strong>Accepted</strong>, later phase</td>
+<td>The wizard walks: source (safety class shown, S2 sources only via the sandboxed converter, <code>UNX-SEC-03</code>), settings (policy and group size with plain words), then a review page rendering <code>fidelity_report</code> (compression, mean cosine similarity, per-layer metrics) and the <code>fidelity_gate</code> verdict before the result is usable. A held conversion shows the gate reason and requires the explicit &quot;accept low fidelity&quot; choice. The wizard links the lineage entry id and offers to open the history (DR-10)</td>
+<td>Nothing. The convert route, the gate, the lineage ledger and the sandboxed converter route exist</td>
+</tr>
+</tbody>
+</table></div>
+<p>Nothing is returned. <code>DR-11</code> and the hub-metadata part of <code>DR-31</code> are accepted but wait on small backend fields;
+per section 5.3 those specific lines stay hidden or read &quot;Planned&quot; until the fields exist. The composition view,
+the wizard and the hub card follow the established layout (library cards, drawers, the Jobs drawer) with the
+existing tokens; no new visual language is introduced.</p>
+<p><strong>Later phase (new): composites, hub and conversion in the Models view.</strong></p>
+<ul>
+<li>Bridge: <code>models.compose.operate</code>, <code>models.compose.history</code>, <code>models.convert</code>, <code>models.jobs.watch</code> and
+<code>models.hub.search</code>. All allow-listed and size-capped like section 4.6; <code>models.convert</code> and any operate call
+that changes a composite require approval.</li>
+<li>UI: <code>DR-09</code> to <code>DR-12</code>, <code>DR-31</code> to <code>DR-33</code> per the table above.</li>
+<li>Tests: a bridge contract test per method, a view test with recorded composite/convert responses from
+<code>crates/nexus-runtime/tests/runtime_integration.rs</code>, a resume test for the download job (state file round trip),
+and an axe pass on the wizard steps.</li>
+<li>Security:
+<ul>
+<li>Hub titles, model-card text and licence fields are untrusted and shown as text (CWE-79).</li>
+<li>The wizard never displays or passes raw paths; it passes model names, which the runtime confines (CWE-22).</li>
+<li>Download and convert jobs are cancellable and their progress events are rate-limited by the bridge.</li>
+</ul>
+</li>
+</ul>
+<h3 id="115-backends-loaded-components-chat-media-retrieval-exposure-adapters-and-the-api-playground-unx-dsk-03-2026-11-26">11.5 Backends, loaded components, chat media, retrieval, exposure, adapters and the API playground (<code>UNX-DSK-03</code>, 2026-11-26)</h3>
+<p>Task <code>UNX-DSK-03</code> hands over the third batch of page 07, section 5 requirements: <code>DR-13</code> to <code>DR-17</code> and
+<code>DR-34</code> to <code>DR-37</code>. The same rules as sections 11.3 and 11.4 apply: everything goes to the <strong>Models</strong> or
+<strong>Settings</strong> views, the UI never calls a service directly, untrusted text from model files, manifests and the
+Hub is always shown as text (never rendered), and where a piece is only partly built the app shows a
+&quot;Planned&quot; badge or nothing - never a made-up value (section 5.3). The backend pieces these views consume
+already exist as runtime routes: the backend catalog with the embedded health evaluation and per-backend
+<code>unlocks</code> (<code>UNX-API-04</code>), the installed-backends registry and its pure install plan (<code>UNX-RUN-23</code>), the
+isolation profiles report (<code>UNX-RUN-03</code>), the helper and backend process views (<code>UNX-RUN-02</code>, <code>UNX-RUN-24</code>),
+the capability router state with pin/unload and eviction plans (<code>UNX-RUN-04</code>), the chat media parts and the
+streamed media upload with file-handle outputs (<code>UNX-API-05</code>, <code>UNX-API-14</code>), the embeddings and rerank routes
+(<code>UNX-API-05</code>), the store scan (<code>UNX-FMT-05</code>/<code>UNX-DET-14</code>), the fit estimate (<code>UNX-DET-13</code>), the adapter
+validation route (<code>UNX-RUN-15</code>), the speculative preview (<code>AG-01..04</code>), the management guard and the
+P2P-AI token posture (<code>UNX-API-06</code>), the generation schema route (<code>UNX-API-13</code>) and the declared API surface
+(<code>UNX-API-14</code>). Where a piece waits on a backend phase, the table says so and the UI reads &quot;Planned&quot;.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Requirement (page 07)</th>
+<th>Decision</th>
+<th>Where and how</th>
+<th>Waits on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DR-13</code></td>
+<td>Backends page: installed engines, versions, health, isolation state, what each unlocks, and every process that is running</td>
+<td><strong>Accepted</strong>, later phase</td>
+<td>Models › Backends lists every declared backend with its health verdicts from <code>GET /v1/nexus/backends</code> (<code>backend_health</code>: <code>policy-loopback</code>, <code>host-gpu</code>, <code>host-memory</code>, <code>identity-digest</code>, each naming subject and verdict, <code>unlocks</code> naming what the backend enables in plain words), the installed registry from <code>GET /v1/nexus/backends/installed</code> (versions, digests, <code>active</code>/<code>quarantined</code> states shown with the honesty the registry persists), the isolation layers from <code>GET /v1/nexus/isolation</code> (enforced layers ticked, declared-only layers shown with the mechanism that owns them), and running processes from <code>GET /v1/nexus/helpers</code> and the supervisor state (ids and pids only, never paths or arguments). The catalogue's descriptor-pending rows read &quot;declared - not yet installable&quot; exactly as <code>UNX-D6</code> records it</td>
+<td>Nothing. The catalog, installed registry, isolation and helpers routes exist</td>
+</tr>
+<tr>
+<td><code>DR-14</code></td>
+<td>Loaded-components panel: what is in GPU memory and main memory, what will be evicted next, pin and unload</td>
+<td><strong>Accepted in part</strong>, later phase</td>
+<td>Models › Loaded shows the router's component bookkeeping from <code>GET /v1/nexus/router/state</code> (per-component resident state, priority, policy) with pin and unload calling the components route; &quot;what will be evicted next&quot; renders <code>POST /v1/nexus/router/plan</code> (dry-run) as an ordered list with each victim named. Byte figures carry the router's own numbers, never client-side arithmetic</td>
+<td>The router's apply is bookkeeping-only (<code>UNX-RUN-04</code>): the panel labels resident figures &quot;planned&quot; until the engine wiring lands, and the eviction list is headed &quot;plan&quot;</td>
+</tr>
+<tr>
+<td><code>DR-15</code></td>
+<td>Image attach, paste and drag in chat, with a clear indicator when the chosen model cannot see</td>
+<td><strong>Accepted</strong>, later phase</td>
+<td>The chat composer attaches images by paste, drag or the file picker through <code>POST /v1/nexus/media/upload</code> (streamed, digest-keyed) and references them by the returned file handle; the request renders <code>image_url</code> parts exactly as <code>/v1/chat/completions</code> accepts them (data: URL or runtime file handle, never a foreign scheme - the route refuses those with a fixed reason). The &quot;cannot see&quot; indicator compares the chosen model's record tasks (<code>image-text-to-text</code> or a vision role) with the attached media kind and states it in words before send</td>
+<td>The vision decode itself stays with <code>UNX-RUN-16</code>; until it lands the indicator reads &quot;this model cannot see images&quot; and the parts still pass through untouched (<code>UNX-API-14</code> passthrough)</td>
+</tr>
+<tr>
+<td><code>DR-16</code></td>
+<td>Embedding and rerank model choice in retrieval settings; sources shown under answers</td>
+<td><strong>Accepted in part</strong>, later phase</td>
+<td>Settings › Retrieval lists embedding and rerank candidates from the store scan and the tag records (<code>/nexus/models/stores</code>, the records' task labels), sends the choice with <code>/v1/embeddings</code> and <code>/v1/rerank</code>, and remembers it per session. &quot;Sources under answers&quot; is the retrieval view of <code>UNX-RUN-14</code> and reads &quot;Planned&quot; until that lands</td>
+<td>The sources-under-answers rendering waits on <code>UNX-RUN-14</code> (documents, chunking, the vector index and citations)</td>
+</tr>
+<tr>
+<td><code>DR-17</code></td>
+<td>Exposure settings for the local API: keys, hosts, off by default, with a warning when leaving loopback</td>
+<td><strong>Accepted</strong>, later phase</td>
+<td>Settings › Exposure shows the runtime's actual posture as <code>GET /v1/nexus/offline</code> reports it (policy state, blocked-attempt count): management routes behind the <code>UNX-API-06</code> guard (token set or unset, constant-time compared, cross-origin refused), the P2P-AI profile's bearer token and allow-listed routes when on, and the bind host. Exposure is off by default; turning it beyond loopback requires the explicit warning dialog (naming what loopback means and what changes), and the shell never stores a key it was not given</td>
+<td>Nothing. The guard, the token posture and the loopback default exist</td>
+</tr>
+<tr>
+<td><code>DR-34</code></td>
+<td>Per model: the adapters that fit it, a draft-model choice and a concurrency setting</td>
+<td><strong>Accepted in part</strong>, later phase</td>
+<td>A model card's &quot;Adapters&quot; pane runs <code>POST /v1/nexus/adapters/validate</code> for the paired safetensors in the store and lists each with the route's named refusal (rank, target, width, vocabulary) or its fit; a chosen adapter is attached per the hot-swap plan. The draft-model choice shows the draft vocabulary check result before it is used; concurrency is a plain three-word choice backed by the runtime config</td>
+<td>The decode-loop wiring of adapters lands with the <code>N3</code> speculative integration (<code>UNX-RUN-15</code> stays Partial); until then the pane labels applied adapters &quot;validated, not yet wired&quot;</td>
+</tr>
+<tr>
+<td><code>DR-35</code></td>
+<td>Documents dropped into a chat, with extraction progress and a plain note for pages that could not be read</td>
+<td><strong>Accepted in part</strong>, later phase</td>
+<td>Dropping documents uses the same streamed upload as images (<code>POST /v1/nexus/media/upload</code>, <code>UNX-API-14</code>) and lands in the composer as a file handle with its digest; progress uses the Jobs drawer (<code>UNX-RUN-20</code>). Extraction, chunking, recognition of scanned pages via <code>nx:ocr</code> and citations are the <code>UNX-RUN-14</code> surface and read &quot;Planned&quot;</td>
+<td><code>UNX-RUN-14</code> (extraction, chunking, the vector index, citations) and the <code>nx:ocr</code> capability</td>
+</tr>
+<tr>
+<td><code>DR-36</code></td>
+<td>Search images by text</td>
+<td><strong>Accepted in part</strong>, later phase</td>
+<td>The Retrieval settings gain an image-search switch beside <code>DR-16</code>'s model choices; the switch reads <code>GET /v1/nexus/api/surface</code> and the records' task labels to know when a backend serves <code>image-feature-extraction</code>, and until then it reads &quot;Planned&quot; - the search itself is the image-embedding surface of <code>UNX-RUN-16</code></td>
+<td><code>UNX-RUN-16</code> (vision encoder backend). The switch reads &quot;Planned&quot; until a backend serves <code>image-feature-extraction</code></td>
+</tr>
+<tr>
+<td><code>DR-37</code></td>
+<td>A schema field for constrained output, and the API playground kept in step with new routes and dialects</td>
+<td><strong>Accepted</strong>, later phase</td>
+<td>The chat composer's advanced pane exposes the schema field as a JSON text box validated against <code>GET /nexus/generation/schema</code> (the neutral schema, the refused-list and the <code>?resolve=</code> aliases render beside it as help), and the request shows the route's named refusal when a parameter is outside the supported subset. The API playground reads <code>GET /v1/nexus/api/surface</code> (the declared route table: placement per modality, per-route body limits, streaming and output kind) so a new route or dialect appears without a client release</td>
+<td>Nothing. The schema route and the declared surface exist</td>
+</tr>
+</tbody>
+</table></div>
+<p>Nothing is returned. <code>DR-14</code> (resident figures), <code>DR-16</code> (sources under answers), <code>DR-34</code> (wired adapters),
+<code>DR-35</code> (extraction and citations) and <code>DR-36</code> (the search itself) are accepted in part and wait on named
+backend phases; per section 5.3 those specific lines stay hidden or read &quot;Planned&quot; until the fields and
+routes exist. Every view follows the established layout (library cards, drawers, the Jobs drawer, the
+Settings sections) with the existing tokens; no new visual language is introduced.</p>
+<p><strong>Later phase (new): backends, retrieval and the playground in the Models and Settings views.</strong></p>
+<ul>
+<li>Bridge: <code>models.backends.watch</code>, <code>models.components.watch</code>, <code>models.adapters.validate</code>, <code>models.retrieval.configure</code>,
+<code>models.exposure.configure</code>, <code>models.playground.surface</code> and <code>models.playground.schema</code>. All allow-listed and
+size-capped like section 4.6; <code>models.exposure.configure</code> (any change beyond loopback) requires approval, and
+every bridge method passes untrusted text as text.</li>
+<li>UI: <code>DR-13</code> to <code>DR-17</code>, <code>DR-34</code> to <code>DR-37</code> per the table above.</li>
+<li>Tests: a bridge contract test per method, view tests with recorded responses from
+<code>crates/nexus-runtime/tests/runtime_integration.rs</code> (the backends catalog with health, the installed registry,
+the isolation report, the router plan, an adapter refusal, the generation schema, the declared surface), a
+&quot;cannot see&quot; indicator test over records with and without vision tasks, and a test that the playground never
+offers a route the declared surface does not carry.</li>
+<li>Security notes: untrusted text as text (manifests, health reasons, refusal reasons, isolation notes), no raw
+paths anywhere (the registries and routes report relative handles only, <code>CWE-200</code>), approval-gated exposure
+changes, and the offline switch hard-stops every retrieval call that would leave the machine.</li>
+</ul>
+<h3 id="116-voice-read-aloud-and-audio-or-video-in-chat-unx-dsk-04-2026-11-26">11.6 Voice, read-aloud and audio or video in chat (<code>UNX-DSK-04</code>, 2026-11-26)</h3>
+<p>Task <code>UNX-DSK-04</code> hands over the fourth batch of page 07, section 5 requirements: <code>DR-18</code>, <code>DR-19</code> and
+<code>DR-38</code>. The rules of sections 11.3 to 11.5 apply unchanged: everything goes to the <strong>Chat</strong> view (with the
+recording state in the composer), the UI never calls a service directly, untrusted text from model files,
+refusal reasons and backend answers is always shown as text (never rendered), and where a piece waits on a
+backend phase the app shows a &quot;Planned&quot; badge or nothing - never a made-up value (section 5.3). Per review
+F-G33 the always-visible recording state belongs to the desktop (this handover), and the backend side of the
+gate is that any runtime-driven recording reports its state on the event stream - the runtime never holds a
+hidden recording. The backend pieces these views consume already exist as runtime routes: the streamed media
+upload with digest-keyed file handles (<code>UNX-API-14</code>), the OpenAI audio shapes with their honest
+<code>backend-unavailable</code> refusals (<code>UNX-API-07</code>), the voice-cascade plan with the consent gate
+(<code>UNX-RUN-07</code>), the audio/video task vocabulary and the &quot;cannot hear or watch&quot; inputs
+(<code>UNX-RUN-17</code>), the media safeguards and consent records (<code>UNX-SEC-07</code>), the generation records
+(<code>UNX-SEC-08</code>) and the Jobs drawer events (<code>UNX-RUN-20</code>). Where a piece waits on a backend phase, the
+table says so and the UI reads &quot;Planned&quot;.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Requirement (page 07)</th>
+<th>Decision</th>
+<th>Where and how</th>
+<th>Waits on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DR-18</code></td>
+<td>Microphone input with an always-visible recording state; file transcription</td>
+<td><strong>Accepted in part</strong>, later phase</td>
+<td>The chat composer gains a microphone button whose recording state (recording, elapsed time, level) is always visible while active and never collapses into the composer - moved here per review F-G33; when a recording is backed by a runtime job, progress rides the Jobs drawer (<code>GET /v1/nexus/jobs/events?since=&lt;seq&gt;</code>, <code>UNX-RUN-20</code>). Recordings upload through <code>POST /v1/nexus/media/upload</code> (streamed, digest-keyed, <code>UNX-API-14</code>) and file transcription calls <code>POST /v1/audio/transcriptions</code> exactly as the OpenAI shape defines (multipart <code>file</code> + <code>model</code>); the route's honest <code>backend-unavailable</code> refusal in the client error envelope renders as the chat error card - never a fake transcript</td>
+<td>The speech backend is user-installed (<code>UNX-D6</code>): until a worker answers, transcription reads the refusal card and the button stays disabled after the first attempt; the decode lands with <code>UNX-RUN-06</code></td>
+</tr>
+<tr>
+<td><code>DR-19</code></td>
+<td>Read-aloud and a voice picker; hands-free conversation mode</td>
+<td><strong>Accepted in part</strong>, later phase</td>
+<td>Read-aloud sends the assistant's reply to <code>POST /v1/audio/speech</code> (JSON <code>model</code> + <code>input</code> + <code>voice</code>, <code>UNX-API-07</code>) and plays the returned audio; the voice picker lists the Piper voice pairs the store scan finds (the <code>UNX-FMT-10</code> voice-pair reader supplies the names) and remembers the choice per session; hands-free mode drives <code>POST /v1/nexus/voice/cascade</code> (<code>UNX-RUN-07</code>) and renders the plan's stage table honestly - a stage that awaits a backend or a model shows as waiting, not as done. Voice cloning is not offered in the picker at all: the cascade's consent gate refuses it, and the picker links to Settings › Media safeguards (<code>GET /v1/nexus/media/safeguards</code>, <code>UNX-SEC-07</code>) where the written consent step lives</td>
+<td>The read-aloud audio waits on the <code>UNX-RUN-06</code> Piper worker; hands-free waits on the cascade stages executing (<code>UNX-RUN-06</code> workers + a loaded model); until then both read &quot;Planned&quot; and the picker shows only discovered voice pairs</td>
+</tr>
+<tr>
+<td><code>DR-38</code></td>
+<td>Audio and video attached in chat, with a clear indicator when the chosen model cannot hear or watch</td>
+<td><strong>Accepted in part</strong>, later phase</td>
+<td>Audio and video attach through the same streamed upload as images (<code>POST /v1/nexus/media/upload</code>, digest-keyed handles; <code>UNX-API-14</code> passthrough keeps the bytes opaque to text stages); the request renders <code>input_audio</code> parts as <code>/v1/chat/completions</code> accepts them. The &quot;cannot hear or watch&quot; indicator compares the chosen model's record tasks with the attached media kind using the <code>UNX-RUN-17</code> task vocabulary from <code>GET /v1/nexus/av/contract</code> (<code>audio-text-to-text</code>, <code>video-text-to-text</code>): a model without the audio task reads &quot;this model cannot hear audio&quot; before send, exactly like <code>DR-15</code>'s &quot;cannot see&quot; rule; a video plan renders <code>POST /v1/nexus/av/plan</code>'s frame table and refusals as data (the either-fps-or-nframes rule is shown in the attach sheet, never guessed)</td>
+<td>The decode waits on <code>UNX-RUN-17</code> (P6 half): until a conformant backend serves the binding the indicator always reads &quot;this model cannot hear/watch&quot; for attached media and the parts still pass through untouched</td>
+</tr>
+</tbody>
+</table></div>
+<p>Nothing is returned. <code>DR-18</code> (the transcription decode), <code>DR-19</code> (the read-aloud audio, the hands-free loop)
+and <code>DR-38</code> (the audio/video decode) are accepted in part and wait on the named backend phases; per section
+5.3 those specific lines stay hidden or read &quot;Planned&quot; until the workers and models exist. Every view follows
+the established layout (the chat composer, the Jobs drawer, Settings sections) with the existing tokens; no
+new visual language is introduced.</p>
+<p><strong>Later phase (new): voice and chat media.</strong></p>
+<ul>
+<li>Bridge: <code>chat.media.attach</code>, <code>chat.transcribe.run</code>, <code>chat.speech.run</code>, <code>chat.cascade.plan</code>, <code>chat.av.indicator</code>.
+All allow-listed and size-capped like section 4.6; <code>chat.media.attach</code> passes file handles only (digest-keyed,
+never raw paths), and every bridge method passes untrusted text as text.</li>
+<li>UI: <code>DR-18</code>, <code>DR-19</code> and <code>DR-38</code> per the table above.</li>
+<li>Tests: a bridge contract test per method, view tests with recorded responses from
+<code>crates/nexus-runtime/tests/runtime_integration.rs</code> (the honest transcription refusal card, the speech
+refusal card, the cascade plan with its awaits and consent refusal, the av contract and plan refusals), a
+&quot;cannot hear or watch&quot; indicator test over records with and without the audio/video tasks, a test that the
+voice picker never offers voice cloning and links the consent step, and a test that the recording state is
+visible whenever a recording is active (accessibility: announced to screen readers, <code>DR-30</code>).</li>
+<li>Security notes: the microphone indicator is always visible and cannot be covered by content (the user must
+always know when audio is captured), recordings pass through the streamed upload (no raw paths, digest-keyed
+handles only), consent ids stay local and only ids leave the machine (<code>UNX-SR-22</code>), the generated-speech
+outputs carry generation records (<code>UNX-SEC-08</code>) with no strip option offered anywhere, and the offline
+switch hard-stops every media call that would leave the machine.</li>
+</ul>
+<h3 id="117-create-jobs-gallery-inline-media-safeguards-and-prompt-help-unx-dsk-05-2026-11-26">11.7 Create, jobs, gallery, inline media, safeguards and prompt help (<code>UNX-DSK-05</code>, 2026-11-26)</h3>
+<p>Task <code>UNX-DSK-05</code> hands over the fifth batch of page 07, section 5 requirements: <code>DR-20</code> to <code>DR-25</code> and
+<code>DR-39</code>. The rules of sections 11.3 to 11.6 apply unchanged: everything follows the established views
+(the Create view, the Jobs drawer, the Gallery, the chat composer, Settings sections), the UI never calls
+a service directly, untrusted text from model files, refusal reasons and backend answers is always shown
+as text (never rendered), and where a piece waits on a backend phase the app shows a &quot;Planned&quot; badge or
+nothing - never a made-up value (section 5.3). The backend pieces these views consume already exist as
+runtime routes: the image backend contract with its bounded schema, named refusals and the G4
+&quot;only parts that fit&quot; rule (<code>UNX-RUN-09</code>), the image jobs with per-stage progress and the queue
+(<code>UNX-API-08</code>, <code>UNX-RUN-08</code>), the job records and events (<code>UNX-RUN-20</code>), the streamed media upload with
+digest-keyed handles (<code>UNX-API-14</code>), the generation records (<code>UNX-SEC-08</code>), the media safeguards and
+consent records (<code>UNX-SEC-07</code>, with the page-08 §8.1 legal read fixing the gates), the media tools
+through the gateway (<code>UNX-API-11</code>) and the prompt-help offer as pipeline data (<code>UNX-CMP-10</code>). Where a
+piece waits on a backend phase, the table says so and the UI reads &quot;Planned&quot;.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Requirement (page 07)</th>
+<th>Decision</th>
+<th>Where and how</th>
+<th>Waits on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DR-20</code></td>
+<td>A create surface for images: prompt, negative prompt, size, steps, seed, sampler, with only compatible adapters and control models offered</td>
+<td><strong>Accepted</strong>, render waits on the backend</td>
+<td>The Create view reads <code>GET /v1/nexus/image/contract</code> (<code>UNX-RUN-09</code>) and renders the task table, the bounded fields (prompt at most 4096 chars, sides multiples of 64 in 64..=2048, steps 1..=150, cfg 1.0..=30.0, the A1111-compatible samplers) and the worker note as data; the send posts <code>POST /v1/nexus/jobs/image</code> (<code>UNX-API-08</code>) - a real queued job whose progress rides the Jobs drawer; a preflight can call <code>POST /v1/nexus/image/generate</code> (validate + plan, the same named refusals); a refused request renders the route's named refusals (for example <code>width-not-multiple-of-64:500</code>, <code>sampler-unknown:Magic (allowed: ...)</code>) as the refusal card - never a fake image. The adapters and control models are offered strictly by the contract's G4 rule: only parts whose declared fits include the chosen base are listed, a part that does not fit is shown with its <code>part-does-not-fit-base:</code> reason</td>
+<td>The render waits on a conformant image backend (<code>UNX-D6</code>): until one answers, the job's honest refusal renders as &quot;Planned&quot;; the create surface itself needs nothing</td>
+</tr>
+<tr>
+<td><code>DR-21</code></td>
+<td>Canvas with mask brush for inpainting and outpainting</td>
+<td><strong>Accepted in part</strong>, later phase</td>
+<td>The canvas is a desktop piece over the same <code>image-to-image</code> task: the init image uploads through <code>POST /v1/nexus/media/upload</code> (digest-keyed handle, <code>UNX-API-14</code>) and the mask brush produces a mask with the same bounded rules as the rest of the schema. The runtime's job schema does not yet carry the mask field, so the attach sheet says exactly that and keeps the mask brush disabled rather than sending a guessed request</td>
+<td>The mask field and the img2img decode (<code>UNX-D6</code>): until both land the brush reads &quot;Planned&quot; and inpainting sends nothing</td>
+</tr>
+<tr>
+<td><code>DR-22</code></td>
+<td>Job list with progress, previews, cancel and retry</td>
+<td><strong>Accepted</strong></td>
+<td>The Jobs drawer lists <code>GET /v1/nexus/jobs</code>, polls <code>GET /v1/nexus/jobs/events?since=&lt;seq&gt;</code> (<code>UNX-RUN-20</code>) and renders per-stage progress with each kind's own unit (stages, jobs, renders, bytes, files). Previews start with <code>POST /v1/nexus/jobs/preview</code>, arrays appear as a parent with each child reported individually (<code>UNX-RUN-08</code>), cancel is <code>POST /v1/nexus/jobs/:job_id/cancel</code> (a cancel of a queued job drains it immediately; cancelling an array parent cascades to its children), retry is <code>POST /v1/nexus/jobs/:job_id/resume</code> for the <code>interrupted</code> jobs a restart leaves behind</td>
+<td>Nothing - every cited route is mounted today</td>
+</tr>
+<tr>
+<td><code>DR-23</code></td>
+<td>Gallery: outputs with their full settings, &quot;reuse settings&quot;, compare, export with or without embedded record</td>
+<td><strong>Accepted in part</strong>, later phase</td>
+<td>The full settings ride the generation records (<code>UNX-SEC-08</code>): the gallery reads <code>GET /v1/nexus/media/generation-record</code> and verifies through <code>POST /v1/nexus/media/generation-record/verify</code>; &quot;reuse settings&quot; prefills the Create view from the record's settings; export without the embedded record is the plain media file, export with it bundles the record - the record itself is always kept (the no-strip rule)</td>
+<td>The gallery index (a listing route over the store's outputs) is the later-phase piece; until it lands the drawer shows only per-job outputs</td>
+</tr>
+<tr>
+<td><code>DR-24</code></td>
+<td>Media results inline in chat when a tool produces them</td>
+<td><strong>Accepted</strong>, render waits on the backend</td>
+<td>Tool answers from the gateway's media tools (<code>UNX-API-11</code>) render inline as text: the job id, its state, its progress and the note; the chat links to the Jobs drawer instead of duplicating it, and a tool's <code>isError</code> answer (the honest refusal) renders as the same refusal card as everywhere else - untrusted text is shown as text, never rendered</td>
+<td>The render waits on <code>UNX-D6</code>; the inline rendering itself needs nothing</td>
+</tr>
+<tr>
+<td><code>DR-25</code></td>
+<td>Safeguard toggles for generated media with plain explanations; consent step for voice cloning that cannot be skipped</td>
+<td><strong>Accepted</strong></td>
+<td>Settings › Media safeguards reads <code>GET /v1/nexus/media/safeguards</code> and renders every rule with its plain explanation; a toggle posts <code>POST /v1/nexus/media/safeguards/toggle</code> and the route's refusal for a locked rule (<code>locked-core:&lt;id&gt; cannot be switched off (UNX-D10)</code>) renders as the row's explanation; presets apply through <code>POST /v1/nexus/media/safeguards/preset</code>. The voice-cloning consent step uses <code>POST /v1/nexus/media/consent</code> with <code>POST /v1/nexus/media/consent/revoke</code> and cannot be skipped: the gate refuses the job with <code>consent-required:&lt;scope&gt;</code> until the record exists</td>
+<td>Nothing - every cited route is mounted today</td>
+</tr>
+<tr>
+<td><code>DR-39</code></td>
+<td>&quot;Edit this image&quot; with a text field; a sweep builder for batches and grids; &quot;improve my prompt&quot; and &quot;describe this image&quot;</td>
+<td><strong>Accepted</strong>, render waits on the backend</td>
+<td>&quot;Edit this image&quot; posts the <code>instruction-editing</code> task of the same contract (<code>UNX-RUN-09</code>) through <code>POST /v1/nexus/jobs/image</code>; the sweep builder builds a job array with <code>POST /v1/nexus/jobs/array</code> (1..=64 items, each child a real conversion reported individually, <code>UNX-RUN-08</code>) and sets the device width with <code>POST /v1/nexus/jobs/queue/policy</code>; &quot;improve my prompt&quot; and &quot;describe this image&quot; read the composite's offer from <code>POST /v1/nexus/composites/prompt-help/plan</code> (<code>UNX-CMP-10</code>) - the offered pipelines arrive as pipeline data and a missing component arrives as the honest <code>not-offered:</code> reason, which the view renders as &quot;this composite cannot do that yet because it holds no ...&quot;</td>
+<td>The render waits on <code>UNX-D6</code>; &quot;describe this image&quot; additionally waits on a composite that holds the complete vision path</td>
+</tr>
+</tbody>
+</table></div>
+<p>Nothing is returned. <code>DR-21</code> (the mask field and the decode), <code>DR-23</code> (the gallery index) and the renders
+behind <code>DR-20</code>, <code>DR-24</code> and <code>DR-39</code> are accepted in part and wait on the named backend phases; per
+section 5.3 those specific lines stay hidden or read &quot;Planned&quot; until the workers, the mask field, the
+index and the models exist. Every view follows the established layout (the Create view, the Jobs drawer,
+the Gallery, Settings sections) with the existing tokens; no new visual language is introduced.</p>
+<p><strong>Later phase (new): create, sweeps and gallery.</strong></p>
+<ul>
+<li>Bridge: <code>create.submit</code>, <code>create.sweep.run</code>, <code>create.promptHelp.plan</code>, <code>gallery.settings.read</code>,
+<code>jobs.watch</code>, <code>safeguards.read</code>. All allow-listed and size-capped like section 4.6; the bridge passes
+file handles only (digest-keyed, never raw paths), and every bridge method passes untrusted text as text.</li>
+<li>UI: <code>DR-20</code>, <code>DR-21</code>, <code>DR-22</code>, <code>DR-23</code>, <code>DR-24</code>, <code>DR-25</code> and <code>DR-39</code> per the table above.</li>
+<li>Tests: a bridge contract test per method, view tests with recorded responses from
+<code>crates/nexus-runtime/tests/runtime_integration.rs</code> (the image contract fields, the generate named
+refusals, the queued image job that reports progress and cancels while queued, the array children
+reported individually, the prompt-help offer and its honest refusal, the safeguards toggle refusals
+and the consent gate), a &quot;Planned&quot; test that no render is ever drawn from a refusal, and a test that
+the G4 picker lists only fitting parts for every chosen base.</li>
+<li>Security notes: outputs and masks pass through the streamed upload (no raw paths, digest-keyed
+handles only, <code>UNX-API-14</code>), generated images carry generation records (<code>UNX-SEC-08</code>) with no strip
+option offered anywhere, the consent ids stay local and only ids leave the machine (<code>UNX-SR-22</code>), the
+safeguard toggles and the consent gate are enforced by the runtime routes (the desktop only renders
+their answers - never a local override), and the offline switch hard-stops every media call that
+would leave the machine.</li>
+</ul>
+<h3 id="118-video-audio-workflows-and-workflow-import-unx-dsk-06-2026-11-26">11.8 Video, audio, workflows and workflow import (<code>UNX-DSK-06</code>, 2026-11-26)</h3>
+<p>Task <code>UNX-DSK-06</code> hands over the sixth batch of page 07, section 5 requirements: <code>DR-26</code>, <code>DR-27</code> and
+<code>DR-40</code> (the batch spans <code>UNX-P6</code> and <code>UNX-P8</code>). The rules of sections 11.3 to 11.7 apply unchanged:
+everything follows the established views, the UI never calls a service directly, untrusted text from
+model files, refusal reasons and backend answers is always shown as text (never rendered), and where a
+piece waits on a backend phase the app shows a &quot;Planned&quot; badge or nothing - never a made-up value
+(section 5.3). The backend pieces these views consume already exist as runtime routes: the
+video/audio-generation contracts with their documented limits (<code>UNX-RUN-10</code>), the video and audio
+<strong>jobs</strong> with per-stage progress and cancel (<code>UNX-API-09</code>, <code>UNX-RUN-08</code>), the previews (<code>UNX-RUN-08</code>),
+the image contract's G4 planner for the post-processing parts (<code>UNX-RUN-09</code>), the composite pipeline
+rows as data (<code>UNX-CMP-03</code>, read through the operate <code>inspect</code> action) and the prompt-help offer
+(<code>UNX-CMP-10</code>), and the pipeline table validation with its named per-stage refusals (the write path's
+rules - <code>UNX-CMP-08</code>'s import machinery reuses it). Where a piece waits on a backend phase, the table
+says so and the UI reads &quot;Planned&quot;.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Requirement (page 07)</th>
+<th>Decision</th>
+<th>Where and how</th>
+<th>Waits on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DR-26</code></td>
+<td>Video and audio generation views with duration, frame rate and preview, and post-processing steps such as frame interpolation and upscaling</td>
+<td><strong>Accepted in part</strong>, render waits on the backend</td>
+<td>The Create view's video and audio panels read <code>GET /v1/nexus/video/contract</code> and <code>GET /v1/nexus/audio/contract</code> (<code>UNX-RUN-10</code>) and render the documented limits as data (the duration cap 0.5..=30.0 seconds, the frame rate 1.0..=30.0 fps, the SVD frame counts 14/25, the motion and noise sliders' bounds); the send posts <code>POST /v1/nexus/jobs/video</code> / <code>POST /v1/nexus/jobs/audio</code> (<code>UNX-API-09</code>) - real jobs whose progress rides the Jobs drawer and whose cancel drains a queued job immediately; the preview rides <code>POST /v1/nexus/jobs/preview</code> like every other render; the completed artifact is named as a digest-keyed file handle with its generation record (<code>UNX-SEC-08</code>). Post-processing lists the parts the <code>UNX-RUN-09</code> G4 planner offers for the chosen base (upscalers and adapters that fit) and shows every non-fitting part with its <code>part-does-not-fit-base:</code> reason</td>
+<td>The render waits on a conformant video/audio backend (<code>UNX-D6</code>); frame interpolation has no runtime contract yet and reads &quot;Planned&quot;; the views themselves need nothing</td>
+</tr>
+<tr>
+<td><code>DR-27</code></td>
+<td>Pipeline shown as a simple read-only graph; later a node editor</td>
+<td><strong>Accepted in part</strong>, node editor later</td>
+<td>The read-only graph renders the composite's pipeline rows <strong>as data</strong>: <code>POST /v1/nexus/composites/operate</code> with the <code>inspect</code> action returns the identity tables (<code>UNX-CMP-03</code>), and the view draws one node per component id, one edge per stage step, and the pipeline's capability as the graph's label - never re-fetched prose. The prompt-help offer (<code>POST /v1/nexus/composites/prompt-help/plan</code>, <code>UNX-CMP-10</code>) renders as a second lane: the pipelines the composite <strong>offers</strong>, with an honest <code>not-offered:</code> reason for the ones it cannot serve</td>
+<td>The node editor (editing, drag, connect) is the later-phase piece; the graph is read-only today</td>
+</tr>
+<tr>
+<td><code>DR-40</code></td>
+<td>Workflow import dialog with a compatibility report that names every step that cannot be mapped</td>
+<td><strong>Accepted in part</strong>, import lands with <code>UNX-P8</code></td>
+<td>The import dialog's compatibility report is real today as <strong>named refusals</strong>: importing a pipeline table rides the same validation the write path enforces (every stage must be a component id and consecutive stages must connect under the role contracts), and every failing stage arrives as the reason naming it (<code>pipeline '&lt;id&gt;' references unknown component '&lt;id&gt;'</code>, the role-contract refusal naming the two roles); the dialog renders each reason as one report line. The file-format half (reading ComfyUI workflow graphs into pipeline rows) lands with <code>UNX-P8</code> and reads &quot;Planned&quot; until then</td>
+<td>The workflow-file reader (<code>UNX-P8</code>); the report machinery needs nothing</td>
+</tr>
+</tbody>
+</table></div>
+<p>Nothing is returned. <code>DR-26</code> (the render and frame interpolation), <code>DR-27</code> (the node editor) and <code>DR-40</code>
+(the workflow-file reader) are accepted in part and wait on the named pieces; per section 5.3 those
+specific lines stay hidden or read &quot;Planned&quot; until the workers and the reader exist. Every view follows
+the established layout (the Create view, the Jobs drawer, the composite views) with the existing tokens;
+no new visual language is introduced.</p>
+<p><strong>Later phase (new): video views and workflow import.</strong></p>
+<ul>
+<li>Bridge: <code>create.video.submit</code>, <code>create.audio.submit</code>, <code>create.preview.run</code>, <code>workflow.graph.read</code>,
+<code>workflow.import.plan</code>. All allow-listed and size-capped like section 4.6; the bridge passes file
+handles only (digest-keyed, never raw paths), and every bridge method passes untrusted text as text.</li>
+<li>UI: <code>DR-26</code>, <code>DR-27</code> and <code>DR-40</code> per the table above.</li>
+<li>Tests: a bridge contract test per method, view tests with recorded responses from
+<code>crates/nexus-runtime/tests/runtime_integration.rs</code> (the video and audio contracts' documented limits,
+the video job's per-stage progress and queued-cancel, the honest render refusal card, the read-only
+graph over recorded pipeline rows, the prompt-help offer with its honest refusal, the compatibility
+report lines from the named stage refusals), a &quot;Planned&quot; test that no render or frame interpolation is
+ever drawn from a refusal, and a test that the post-processing list shows only fitting parts for the
+chosen base.</li>
+<li>Security notes: init images pass through the streamed upload (no raw paths, digest-keyed handles
+only, <code>UNX-API-14</code>), generated videos and audio carry generation records (<code>UNX-SEC-08</code>) with no strip
+option offered anywhere, the import report renders refusal text as text (never executed or rendered),
+and the offline switch hard-stops every media call that would leave the machine.</li>
+</ul>
+<h2 id="12-what-needs-the-owner">12. What needs the owner</h2>
+<ul>
+<li>Code-signing certificates (Windows, Apple Developer ID) and an update-signing key, held by the owner; the apps
+build unsigned until then.</li>
+<li>Decided 2026-11-24: the older apps moved to <code>deprecated/</code> and NEXUS Desktop is the default
+(<a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/deprecated/README.md" rel="noopener noreferrer" class="src-link"><code>deprecated/README.md</code></a>). Removing them entirely is still open.</li>
+<li>An offline backup of the update-signing key (section 10.4).</li>
+<li>For the universal app (section 11.2): whether an Electron build stays for any system that fails the gate. (The
+final bundle id was decided on 2026-11-24: <code>dev.nexusengine.nexus-desktop</code>, a new neutral id.)</li>
+</ul>
+<h3 id="121-names-proposal-easy-to-change-later">12.1 Names (proposal, easy to change later)</h3>
+<p><strong>Final (2026-11-24, owner's decision):</strong> the universal app is <strong>NEXUS Desktop</strong> with the bundle id
+<code>dev.nexusengine.nexus-desktop</code> and the program name <code>nexus-desktop</code>. The text below is the earlier proposal for the
+two previews, kept for history.</p>
+<p>Both apps ship as <strong>NEXUS Desktop</strong>; About shows the variant (&quot;Electron&quot; or &quot;Rust&quot;). Corrected in the fourth pass:
+the bundle ids are <code>dev.nexusengine.claude-electron</code> and <code>dev.nexusengine.claude-rust</code>. The earlier proposal,
+<code>dev.nexusengine.desktop</code>, is already used by the Studio Tauri wrapper, and the old apps use
+<code>dev.nexusengine.commandcenter</code>, so the new ids clash with neither.</p>
+<h2 id="13-deliberately-not-carried-over">13. Deliberately not carried over</h2>
+<ul>
+<li>The global Simple/Advanced switch and hidden duplicate cards (replaced by progressive disclosure).</li>
+<li>Capability counters and scale claims that have no live source (for example &quot;16,860 capabilities&quot;, &quot;5.00T swarm&quot;):
+the runtime views show what its endpoints return and label the runtime Experimental.</li>
+<li>The drag-and-drop card layout editor: little value for its complexity; the sidebar order and collapsed state are
+remembered instead.</li>
+<li>A local HTTP server for the UI (Studio's <code>:11438</code>): IPC only.</li>
+<li>The swarm topology editor (<code>swarm-graph.json</code>): no service consumed it.</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/architecture/claude-desktop-redesign-plan.md"><code>docs/architecture/claude-desktop-redesign-plan.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/architecture/chat-template-and-tool-call-rendering.html"><span>Previous</span>Decision record</a><a class="pager-next" href="../../reference/architecture/p2p-ai-universal-sandbox-and-flows.html"><span>Next</span>NEXUS Engine and the P2P-AI universal sandbox, per-OS copies an…</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-summary">1. Summary</a></li><li class="toc-l2"><a href="#2-what-i-studied-and-what-i-found">2. What I studied and what I found</a></li><li class="toc-l3"><a href="#21-current-nexus-desktop-surfaces-kept-as-they-are">2.1 Current NEXUS desktop surfaces (kept as they are)</a></li><li class="toc-l3"><a href="#22-the-other-repositories-read-only">2.2 The other repositories (read only)</a></li><li class="toc-l3"><a href="#23-second-pass-what-else-the-other-repos-and-nexuss-own-docs-teach">2.3 Second pass: what else the other repos and NEXUS's own docs teach</a></li><li class="toc-l3"><a href="#24-third-pass-facts-in-this-repo-that-change-the-design">2.4 Third pass: facts in this repo that change the design</a></li><li class="toc-l3"><a href="#25-fourth-pass-facts-that-correct-or-sharpen-the-design">2.5 Fourth pass: facts that correct or sharpen the design</a></li><li class="toc-l2"><a href="#3-design-goals">3. Design goals</a></li><li class="toc-l2"><a href="#4-architecture">4. Architecture</a></li><li class="toc-l3"><a href="#41-where-the-shared-ui-lives">4.1 Where the shared UI lives</a></li><li class="toc-l3"><a href="#42-files-on-disk">4.2 Files on disk</a></li><li class="toc-l3"><a href="#43-streaming-chat-and-approvals">4.3 Streaming chat and approvals</a></li><li class="toc-l3"><a href="#44-service-supervisor-states">4.4 Service supervisor states</a></li><li class="toc-l3"><a href="#45-performance-budgets">4.5 Performance budgets</a></li><li class="toc-l3"><a href="#46-bridge-contract-limits-approvals-and-error-codes-fourth-pass">4.6 Bridge contract: limits, approvals and error codes (fourth pass)</a></li><li class="toc-l3"><a href="#47-stored-data-fourth-pass">4.7 Stored data (fourth pass)</a></li><li class="toc-l3"><a href="#48-process-lifetime-fourth-pass">4.8 Process lifetime (fourth pass)</a></li><li class="toc-l3"><a href="#49-running-the-mcp-gateway-fourth-pass">4.9 Running the MCP gateway (fourth pass)</a></li><li class="toc-l2"><a href="#5-information-architecture">5. Information architecture</a></li><li class="toc-l3"><a href="#51-key-screens-wireframes">5.1 Key screens (wireframes)</a></li><li class="toc-l3"><a href="#52-keyboard-shortcuts">5.2 Keyboard shortcuts</a></li><li class="toc-l3"><a href="#53-rules-every-view-follows">5.3 Rules every view follows</a></li><li class="toc-l3"><a href="#54-view-specifications-third-pass">5.4 View specifications (third pass)</a></li><li class="toc-l3"><a href="#55-first-run-wizard-fourth-pass">5.5 First-run wizard (fourth pass)</a></li><li class="toc-l3"><a href="#56-living-beside-the-old-apps-fourth-pass">5.6 Living beside the old apps (fourth pass)</a></li><li class="toc-l3"><a href="#57-help-center-and-client-snippets-fourth-pass">5.7 Help center and client snippets (fourth pass)</a></li><li class="toc-l2"><a href="#6-visual-design">6. Visual design</a></li><li class="toc-l2"><a href="#7-features-from-the-other-repos-ported-as-patterns">7. Features from the other repos (ported as patterns)</a></li><li class="toc-l2"><a href="#8-new-ideas-not-in-any-repo-yet">8. New ideas (not in any repo yet)</a></li><li class="toc-l2"><a href="#9-security-model">9. Security model</a></li><li class="toc-l3"><a href="#91-definition-of-ready-for-production-release">9.1 Definition of "ready for production release"</a></li><li class="toc-l3"><a href="#92-risk-register">9.2 Risk register</a></li><li class="toc-l3"><a href="#93-electron-hardening-checklist-fourth-pass">9.3 Electron hardening checklist (fourth pass)</a></li><li class="toc-l3"><a href="#94-tauri-hardening-checklist-fourth-pass">9.4 Tauri hardening checklist (fourth pass)</a></li><li class="toc-l3"><a href="#95-accessibility-wcag-22-aa-mapping-fourth-pass">9.5 Accessibility: WCAG 2.2 AA mapping (fourth pass)</a></li><li class="toc-l2"><a href="#10-tech-stack-pinned-exactly-lockfiles-committed-audited-before-each-pr">10. Tech stack (pinned exactly, lockfiles committed, audited before each PR)</a></li><li class="toc-l3"><a href="#101-ci-pipeline-new-workflow-githubworkflowsclaude-desktopyml">10.1 CI pipeline (new workflow, .github/workflows/claude-desktop.yml)</a></li><li class="toc-l3"><a href="#102-test-matrix">10.2 Test matrix</a></li><li class="toc-l3"><a href="#103-versions-checked-and-compatibility-fourth-pass">10.3 Versions checked and compatibility (fourth pass)</a></li><li class="toc-l3"><a href="#104-updates-and-signing-keys-fourth-pass">10.4 Updates and signing keys (fourth pass)</a></li><li class="toc-l3"><a href="#105-tray-and-start-at-login-per-os-fourth-pass">10.5 Tray and start at login, per OS (fourth pass)</a></li><li class="toc-l3"><a href="#106-language-and-wording-fourth-pass">10.6 Language and wording (fourth pass)</a></li><li class="toc-l2"><a href="#11-delivery-plan-reviewable-prs">11. Delivery plan (reviewable PRs)</a></li><li class="toc-l3"><a href="#111-later-phases-after-the-first-release">11.1 Later phases (after the first release)</a></li><li class="toc-l3"><a href="#112-one-universal-app-after-the-current-work-added-2026-11-23-at-the-owners-request">11.2 One universal app (after the current work; added 2026-11-23 at the owner's request)</a></li><li class="toc-l3"><a href="#113-universal-nxm-requirements-handed-over-unx-dsk-01-2026-11-25">11.3 Universal .nxm requirements handed over (UNX-DSK-01, 2026-11-25)</a></li><li class="toc-l3"><a href="#114-universal-composite-and-hub-requirements-handed-over-unx-dsk-02-2026-11-26">11.4 Universal composite and hub requirements handed over (UNX-DSK-02, 2026-11-26)</a></li><li class="toc-l3"><a href="#115-backends-loaded-components-chat-media-retrieval-exposure-adapters-and-the-api-playground-unx-dsk-03-2026-11-26">11.5 Backends, loaded components, chat media, retrieval, exposure, adapters and the API playground (UNX-DSK-03, 2026-11-26)</a></li><li class="toc-l3"><a href="#116-voice-read-aloud-and-audio-or-video-in-chat-unx-dsk-04-2026-11-26">11.6 Voice, read-aloud and audio or video in chat (UNX-DSK-04, 2026-11-26)</a></li><li class="toc-l3"><a href="#117-create-jobs-gallery-inline-media-safeguards-and-prompt-help-unx-dsk-05-2026-11-26">11.7 Create, jobs, gallery, inline media, safeguards and prompt help (UNX-DSK-05, 2026-11-26)</a></li><li class="toc-l3"><a href="#118-video-audio-workflows-and-workflow-import-unx-dsk-06-2026-11-26">11.8 Video, audio, workflows and workflow import (UNX-DSK-06, 2026-11-26)</a></li><li class="toc-l2"><a href="#12-what-needs-the-owner">12. What needs the owner</a></li><li class="toc-l3"><a href="#121-names-proposal-easy-to-change-later">12.1 Names (proposal, easy to change later)</a></li><li class="toc-l2"><a href="#13-deliberately-not-carried-over">13. Deliberately not carried over</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

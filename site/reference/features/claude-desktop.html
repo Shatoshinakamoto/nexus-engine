@@ -1,0 +1,1316 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXUS Desktop (redesign): the Tauri app and its interface · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="NEXUS Desktop (redesign): the Tauri app and its interface">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">48</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html" aria-current="page">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>NEXUS Desktop (redesign): the Tauri app and its interface</span></p>
+<article class="content prose">
+<h1 id="nexus-desktop-redesign-the-tauri-app-and-its-interface">NEXUS Desktop (redesign): the Tauri app and its interface</h1>
+<p>Status: in development on branch <code>claude/project-thread-4nhwej</code>. NEXUS Desktop is one app: the Tauri shell and
+Rust core in <code>claude-rust/</code> with the React interface in <code>claude-ui/</code>. It has the MCP gateway (PR 4a, since step N1
+as a single executable with its own Node.js), the first-run wizard with the NEXUS Studio import (PR 4b), the approvals
+inbox (PR 4c), unsigned installers (PR 5) with signing support waiting for the owner's certificate (step N4), and its
+final name and bundle id <code>dev.nexusengine.nexus-desktop</code> (step N2). The Electron shell (<code>claude-electron/</code>) that was
+built beside it until PR 5 was removed on 2026-11-24 (plan section 11.2 step N5); every feature it had is in the Tauri
+app, and its source stays in git history (last at commit <code>4f9662b</code>).</p>
+<p><strong>NEXUS Desktop is the default desktop app since 2026-11-24.</strong> On that date, at the owner's request, the older
+desktop apps moved into the <code>deprecated/</code> folder: the Electron Command Center (<code>desktop/electron</code> is now
+<code>deprecated/desktop-electron</code>), its Tauri port (<code>desktop/rust</code> is now <code>deprecated/desktop-rust</code>) and NEXUS Studio
+(<code>packages/nexus-desktop</code> is now <code>deprecated/nexus-desktop</code>). They get no new features and are not shipped, but they
+still build and their tests still run in CI. <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/deprecated/README.md" rel="noopener noreferrer" class="src-link"><code>deprecated/README.md</code></a> has the full
+old-path to new-path table, and <a href="desktop-app.html"><code>desktop-app.md</code></a> describes those apps. The default commands
+<code>npm run desktop:test</code>, <code>make desktop-test</code> and <code>make desktop</code> now run NEXUS Desktop.</p>
+<p>Plan: <a href="../architecture/claude-desktop-redesign-plan.html"><code>docs/architecture/claude-desktop-redesign-plan.md</code></a>.
+Settings file: <a href="../configuration/claude-desktop-json.html"><code>docs/configuration/claude-desktop-json.md</code></a>; the Tauri
+shell's build-time configuration: <a href="../configuration/claude-rust-tauri-conf.html"><code>docs/configuration/claude-rust-tauri-conf.md</code></a>.
+Commands: <a href="../commands/claude-rust.html"><code>docs/commands/claude-rust.md</code></a>, <a href="../commands/claude-rust-package.html"><code>docs/commands/claude-rust-package.md</code></a>,
+<a href="../commands/claude-ui.html"><code>docs/commands/claude-ui.md</code></a>.
+Allow-lists and stored files: <a href="../files/claude-desktop-allowlists.html"><code>docs/files/claude-desktop-allowlists.md</code></a>,
+<a href="../files/claude-desktop-data-folder.html"><code>docs/files/claude-desktop-data-folder.md</code></a>,
+<a href="../files/claude-rust-capabilities.html"><code>docs/files/claude-rust-capabilities.md</code></a>.</p>
+<h2 id="1-overview">1. Overview</h2>
+<blockquote>
+<p><strong>2026-11-24:</strong> the Tauri shell (<code>claude-rust/</code>) is the universal app; the Electron shell was removed in step N5
+(plan section 11.2). Mentions of &quot;both shells&quot; or of Electron files below describe how a control was built and
+tested before that date; the Rust file named beside them is the one in use.</p>
+</blockquote>
+<p>NEXUS Desktop is a desktop app for running and using the NEXUS engine on your own computer: it starts the local
+services (nexus-proxy, nexus-runtime, the MCP gateway), lets you chat through the proxy with a receipt of what the
+engine did to each prompt, find and download models, manage tools and workflows, look at memory and logs, and
+change settings with a review step. It is made of two folders:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Folder</th>
+<th>What it is</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>claude-ui/</code></td>
+<td>The interface: views, the typed bridge, shared logic (settings validation, endpoint table, launch plans, CSP, redaction, audit chain, catalog rules, plus ported Studio/Command Center panels <code>UIP-01</code>..<code>UIP-12</code>)</td>
+<td>Built, <code>165/165</code> unit tests, <code>check:i18n</code> (<code>74</code> keys), <code>contrast</code> WCAG 2.2 AA, live Chromium verification at <code>1312×816</code> across all views + ported controls (<code>0</code> console/CSP errors)</td>
+</tr>
+<tr>
+<td><code>claude-rust/</code></td>
+<td>Tauri 2 shell: serves the interface from Tauri's own origin; <code>45</code> runtime actions (<code>15</code> confirmed sensitive), supervisor and stores, ported to Rust (<code>core/</code>) and checked against the TypeScript rules; native confirmations; WebKit's page sandbox on Linux; the MCP gateway bundle run with the system Node.js 22.13+</td>
+<td>Built: <code>147</code> core, <code>13</code> parity, and <code>12</code> app unit tests (<code>172/172</code> total) + Windows release binary (<code>cargo build --release</code>) verified on 2026-11-28</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="live-screenshots-1312816-viewport-refreshed-2026-11-28">Live Screenshots (<code>1312×816</code> viewport, refreshed 2026-11-28)</h3>
+<p>Captured from the live built <code>claude-ui</code> bundle (<code>vite preview</code>, zero console errors, zero failed requests):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>View</th>
+<th>Screenshot</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Home (Service Cards, Savings &amp; Getting Started)</td>
+<td><img src="../../screenshots/nexus_desktop_01_home.png" alt="NEXUS Desktop Home" loading="lazy" decoding="async"></td>
+</tr>
+<tr>
+<td>Chat (Live Streamed Turn &amp; Composer)</td>
+<td><img src="../../screenshots/nexus_desktop_02_chat.png" alt="NEXUS Desktop Chat" loading="lazy" decoding="async"></td>
+</tr>
+<tr>
+<td>Models (Installed, Linked &amp; Convert Panel)</td>
+<td><img src="../../screenshots/nexus_desktop_03_models.png" alt="NEXUS Desktop Models" loading="lazy" decoding="async"></td>
+</tr>
+<tr>
+<td>Tools &amp; Approvals Inbox</td>
+<td><img src="../../screenshots/nexus_desktop_04_tools.png" alt="NEXUS Desktop Tools" loading="lazy" decoding="async"></td>
+</tr>
+<tr>
+<td>Runtime (<code>.nexus</code> / <code>.nxm</code> Controls &amp; Arbiter)</td>
+<td><img src="../../screenshots/nexus_desktop_05_runtime.png" alt="NEXUS Desktop Runtime" loading="lazy" decoding="async"></td>
+</tr>
+<tr>
+<td>Settings (Appearance, Draft Diff &amp; Management Token)</td>
+<td><img src="../../screenshots/nexus_desktop_06_settings.png" alt="NEXUS Desktop Settings" loading="lazy" decoding="async"></td>
+</tr>
+<tr>
+<td>API Playground</td>
+<td><img src="../../screenshots/nexus_desktop_07_api.png" alt="NEXUS Desktop API Playground" loading="lazy" decoding="async"></td>
+</tr>
+<tr>
+<td>Swarm &amp; Graph</td>
+<td><img src="../../screenshots/nexus_desktop_08_swarm_graph.png" alt="NEXUS Desktop Swarm and Graph" loading="lazy" decoding="async"></td>
+</tr>
+<tr>
+<td>Activity (Hash-Chained Audit Log)</td>
+<td><img src="../../screenshots/nexus_desktop_09_activity.png" alt="NEXUS Desktop Activity" loading="lazy" decoding="async"></td>
+</tr>
+<tr>
+<td>First-Run Setup Wizard (<code>/?first-run</code>)</td>
+<td><img src="../../screenshots/nexus_desktop_10_first_run.png" alt="NEXUS Desktop First-Run Wizard" loading="lazy" decoding="async"></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="2-how-it-works">2. How it works</h2>
+<h3 id="electron-shell-removed">Electron shell (removed)</h3>
+<p>Until 2026-11-24 an Electron 45 shell in <code>claude-electron/</code> ran the same interface with the same 34 bridge methods,
+and the parity fixtures kept its rules and the Rust core's identical. It was removed in step N5; its answers to the
+parity cases are kept in <code>claude-rust/parity/frozen-electron.json</code>, so the Rust core is still checked against them.</p>
+<h3 id="tauri-shell-claude-rust">Tauri shell (<code>claude-rust/</code>)</h3>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/72ac6a9a90d1b1bf-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/72ac6a9a90d1b1bf-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/72ac6a9a90d1b1bf-light.svg" title="Open the diagram at full size"><img src="../../diagrams/72ac6a9a90d1b1bf-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<ol>
+<li>The window loads the interface that was embedded into the program at build time, from <code>tauri://localhost</code>
+(<code>http://tauri.localhost</code> on Windows). Tauri sends the strict CSP and the security headers with every response
+(<a href="../configuration/claude-rust-tauri-conf.html">configuration</a>). On Linux the page runs inside WebKit's
+bubblewrap and seccomp sandbox.</li>
+<li>The interface calls <code>invoke(&quot;bridge_call&quot;, { method, payload })</code>. Tauri first checks the window's capability
+(<a href="../files/claude-rust-capabilities.html"><code>capabilities/main.json</code></a>: the one command and event listening, for the
+<code>main</code> window's own pages only) and refuses every other Tauri or plugin command.</li>
+<li><code>bridge_call</code> checks again that the caller is the <code>main</code> window showing the app's own origin, then the core's
+bridge (<code>core/src/bridge.rs</code>) checks the method against the same 49 names, caps the payload per method and
+validates it, as the Electron main process does. Results and errors have the same shape.</li>
+<li>Sensitive actions ask through a native dialog (GTK 3 on Linux, NSAlert on macOS, TaskDialog on Windows) whose
+keyboard default is Cancel; the decision is bound to the SHA-256 digest of the request and written to the
+hash-chained activity log.</li>
+<li>The supervisor, chat streams, model scan and pulls, catalog search, settings, keys, vault and diagnostics are
+Rust ports of the Electron modules (<code>core/src/</code>). The MCP gateway is the same bundle, found as
+<code>gateway/gateway.js</code> in the app's resource folder (beside the binary for a build without an installer) and run
+with the system Node.js: at every start of the gateway the supervisor asks <code>node --version</code> and starts it only
+on Node.js 22.13+, 23.4+ or 24+, where <code>node:sqlite</code> needs no flag; an older, unreadable or missing Node.js
+leaves the gateway Unavailable with the next step. <code>core/tests/parity.rs</code> checks them against the TypeScript
+rules with 2,000+ generated and hostile inputs (allow-lists, settings validation and change lists, endpoints,
+approval texts and digests, launch plans, redaction, text cleaning, streams, catalog rules, child environments
+under both POSIX and Windows rules, the activity-log chain).</li>
+<li>Events reach the window as Tauri events named <code>nexus://event</code>.</li>
+<li>In-app updates (plan section 10.4; only in a build made with <code>--update-pubkey</code> and <code>--update-endpoint</code>): with
+Settings › Privacy › Check for updates on, Settings › Privacy › Check now calls <code>updates.check</code>; the shell's
+updater (<code>src-tauri/src/updates.rs</code>, tauri-plugin-updater) asks the https feed once. Install calls
+<code>updates.install</code>: the core accepts only the version that check offered, asks through a native dialog that names
+both versions, and the updater downloads the package, checks its minisign signature and the version inside it
+against the key built into the app, and installs it. On Windows the app first runs its quit sequence, because
+the installer ends the process; macOS and AppImage copies install in place. The app never restarts by itself.
+Linux .deb and .rpm copies are updated through the package manager (the in-app install is refused there).</li>
+<li>Quitting (Cmd+Q on macOS, closing the window on Linux and Windows, SIGTERM, SIGINT) runs one sequence: cancel
+chats and downloads, stop the services the app started (at most 9 s), flush the logs, exit. On macOS closing the
+window only hides it.</li>
+</ol>
+<h3 id="api-playground-and-chat-workspace-desktop-phase-7-2026-11-24">API playground and chat Workspace (desktop phase 7, 2026-11-24)</h3>
+<p><strong>API</strong> (sidebar, plan P30, <code>claude-ui/src/views/Api.tsx</code>, helpers in <code>src/shared/playground.ts</code>) lists every
+proxy and runtime action the app may call, with the method and path the shell's own endpoint table gives it, marks the
+ones that ask first, and lets the person edit a JSON body (an object, at most 64 KiB), run it through
+<code>proxy.call</code> / <code>runtime.call</code>, and copy the same request as a curl command. The command always targets
+<code>http://127.0.0.1:&lt;port&gt;</code> from Settings and shell-quotes the body, so pasting it cannot run anything else. Running a
+sensitive action still shows the shell's native dialog and is written to Activity.</p>
+<p><strong>Workspace</strong> (Chat toolbar › folder button, plan P22/P51, <code>claude-ui/src/components/WorkspacePanel.tsx</code>, shell side
+in <code>claude-rust/core/src/workspace.rs</code> and the eight <code>workspace.*</code> bridge methods):</p>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/54924c0baecc4ef8-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/54924c0baecc4ef8-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/54924c0baecc4ef8-light.svg" title="Open the diagram at full size"><img src="../../diagrams/54924c0baecc4ef8-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<p>Folders are kept in memory for this run only (at most 8). &quot;Add to message&quot; puts the file into the composer inside
+a code fence longer than any backtick run in the file. The proxy's own per-session folder (<code>proxy.sessionRootSet</code>,
+backend idea 58) is reachable from the API view; it asks first, and it only matters for the proxy's built-in file
+tools, which run in mock-tool mode.</p>
+<h3 id="connections-and-the-p2p-ai-node-helper-desktop-phase-8-2026-11-24">Connections and the P2P-AI node helper (desktop phase 8, 2026-11-24)</h3>
+<p><strong>Connections</strong> (sidebar, plan P26, <code>claude-ui/src/views/Connections.tsx</code>, shell side in
+<code>claude-rust/core/src/connections.rs</code> and the five <code>connections.*</code> bridge methods) holds up to 16 P2P-AI gateways
+and OpenAI-compatible providers. Each has a name, a kind, an https address and, optionally, the name of a key from
+Settings › Keys. The list is kept by the shell in an encrypted vault slot the window cannot read or write
+(<code>connections</code>, crate::vault <code>SHELL_SLOTS</code>). Rules:</p>
+<ul>
+<li>The address must be https, without a user name, password, <code>?</code> or <code>#</code> part, and must not point at this computer
+(<code>localhost</code>, loopback, unspecified) or a link-local address such as a cloud metadata service.</li>
+<li>Adding a connection, or changing its address or key, asks in a native dialog that names the host and the key;
+renaming does not ask. Removing does not ask and is recorded.</li>
+<li>Nothing is contacted until the Connections switch is on, and switching it on asks. A test asks
+<code>&lt;address&gt;/v1/models</code> (or <code>&lt;address&gt;/models</code> when the address ends in <code>/v1</code>) once, with the key as a bearer
+token, no redirects, certificate checks on, 10 seconds and 1 MiB at most; only plain model ids come back, and
+Activity records the host, the outcome and the key's name.</li>
+</ul>
+<p>Using a connection as a chat model is not built yet; this phase covers saving and testing.</p>
+<p><strong>P2P-AI node helper</strong> (plan P27, the last card on the same page) shows three commands to copy: make a token file
+with <code>umask 077</code>, run <code>nexus-proxy --profile p2p-ai --p2p-token-file &lt;file&gt;</code>, and check the handshake. &quot;Check this
+app's proxy&quot; calls <code>GET /nexus/p2p/profile</code> through the bridge and says whether the app's own proxy runs the profile
+(by default it does not). The app never changes how its own proxy listens; see
+<a href="p2p-ai-profile.html"><code>p2p-ai-profile.md</code></a> for the profile itself.</p>
+<h3 id="missions-sandboxed-runs-and-tool-sharing-desktop-phases-9-and-10-2026-11-24">Missions, sandboxed runs and tool sharing (desktop phases 9 and 10, 2026-11-24)</h3>
+<p><strong>Missions</strong> (Workflows › Missions, plan P24, <code>claude-ui/src/shared/missions.ts</code>) give a saved workflow a goal in
+plain words and acceptance checks that decide, from the run's results, whether the goal was met. A check is one of:
+the run finished without pausing; every step succeeded; step <em>n</em> succeeded; the output of step <em>n</em> (or of any step)
+contains, or does not contain, a text. Texts are compared as plain, case-insensitive text, never as a pattern. Run
+runs the workflow exactly as the Workflows tab does (<code>workflowsExecute</code>, which the shell confirms first), then
+records the result of every check and whether the mission passed. A mission passes only when it has at least one
+check and every check passes; a check on a step that does not exist fails. Up to 50 missions with 12 checks each are
+kept with the workflows in the encrypted <code>workflows</code> vault slot and re-checked when they are read back.</p>
+<p><strong>Sandboxed runs</strong> (plan P23) are shown as a card with a switch that is off and cannot be turned on, with an Off
+badge, until a sandbox adapter exists; nothing in the app runs in a sandbox yet.</p>
+<p><strong>Tool sharing</strong> (Tools › Share (planned), plan P28) previews what a P2P-AI peer could reach: read-only tools would
+be offered, write and destructive tools would be held for the owner's approval. The switch &quot;Share tools with P2P-AI
+peers&quot; is off and disabled with a Planned badge until the P2P-AI gateway side exists; nothing is shared or sent.</p>
+<h3 id="model-workshop-intake-and-real-chat-pictures-2026-11-30">Model Workshop intake and real chat pictures (2026-11-30)</h3>
+<p>Convert, Merge and Fuse take models dropped on the window (files and folders, folders searched recursively) or chosen
+with <strong>Browse files…</strong> / <strong>Browse folder…</strong>; Ollama blobs are found and named; Convert runs a queue and can write
+<code>.nexus</code> for the native runtime; chat pictures are sent as PNG instead of only their names. See
+<a href="desktop-model-intake.html"><code>desktop-model-intake.md</code></a>.</p>
+<h3 id="first-run-setup-and-import-both-shells-plan-sections-55-and-56">First-run setup and import (both shells, plan sections 5.5 and 5.6)</h3>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/087fdd6357ef8297-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/087fdd6357ef8297-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/087fdd6357ef8297-light.svg" title="Open the diagram at full size"><img src="../../diagrams/087fdd6357ef8297-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<ol>
+<li>While the saved settings say <code>setupDone: false</code>, the app shows the wizard (<code>claude-ui/src/views/Setup.tsx</code>)
+instead of its frame, and <strong>neither shell starts a service by itself</strong>: each one logs &quot;Not started automatically:
+the first-run setup is not finished yet.&quot; (<code>supervisor.ts</code> <code>init</code>, <code>core/src/supervisor.rs</code>).</li>
+<li>Every choice goes into a draft. Nothing is saved until <strong>Finish setup</strong>, which sends the draft with
+<code>setupDone: true</code> through <code>config.set</code>: the same validator, change list (<code>claude-ui/src/shared/config-diff.ts</code>)
+and native confirmation as Settings. Then the services that start with the app start, a running one whose launch
+settings changed restarts, and a first chat opens with the chosen model.</li>
+<li><strong>Import</strong> (<code>setup.importPreview</code>): the shell reads NEXUS Studio's <code>studio-settings.json</code> or the other variant's
+<code>claude-desktop.json</code> from a fixed path it builds itself, maps them with <code>claude-ui/src/shared/studio-import.ts</code>
+(Rust: <code>core/src/studio_import.rs</code>), and returns the settings they would give plus every key that is left out and
+why. Security-relevant Studio keys (<code>allowWriteTools</code>, <code>fsRoot</code>, <code>mockTools</code>) are never imported. Studio's
+engine state file is offered separately (&quot;Keep using your existing engine state&quot;, off by default) and only after
+the file checks in section 3.</li>
+<li><strong>Find NEXUS</strong> (<code>setup.find</code>, <code>setup.checkProgram</code>): the shell lists <code>nexus-proxy</code> and <code>nexus-runtime</code> in the
+bundled <code>bin/</code> folder (packaged builds), the <code>target/release</code> folder of a checkout the person names, and the
+absolute entries of <code>PATH</code>. &quot;Check and use&quot; runs <code>&lt;path&gt; --version</code> only after a native confirmation that names
+the exact path, and keeps the path only when the answer names that program.</li>
+<li><strong>Ollama and Models</strong> (<code>setup.ollama</code>, <code>models.pull</code>): the shell asks the person's Ollama on the saved loopback
+port; the wizard picks a default model and offers to pull <code>llama3.2:1b</code> through the usual confirmed download.</li>
+<li><strong>Skip setup</strong> (first run) saves only <code>setupDone: true</code> and then starts what starts with the app. The wizard can
+be opened again from Home and Settings › Advanced (&quot;Run setup again&quot;); <strong>Close setup</strong> there saves nothing and asks
+first when something was changed.</li>
+</ol>
+<h3 id="join-file-helper-help-classify-offline-mode-surfacing--string-catalog-2026-11-26">Join file helper, Help classify, Offline Mode surfacing &amp; string catalog (2026-11-26)</h3>
+<ul>
+<li><strong>Join file helper (Connections view)</strong>: pasting a <code>.p2pjoin</code> document into <code>claude-ui/src/views/Connections.tsx</code>
+(<code>JoinFileHelper</code>, rules in <code>claude-ui/src/shared/p2p-join.ts</code>) reads it entirely locally: the attach address is
+validated, never visited, and no bridge call is made. The acceptance and refusal rules mirror the node's own
+parser in <code>crates/nexus-p2p-profile/src/node_core.rs</code> — the same 26 cases in <code>claude-rust/parity/fixtures.json</code>
+are replayed against the Rust mirror <code>claude-rust/core/src/p2p_join.rs</code> — so a document the interface accepts is a
+document the node accepts. The display shows the gateway id, attach address, CA-pin presence, expiry and the
+token's <strong>shape</strong> (&quot;N characters, letters/digits/._- only&quot;); the token value itself is never shown or stored.</li>
+<li><strong>Help classify (<code>DR-03</code>, Models view)</strong>: when the TagRecord could not derive task tags (<code>record.unknowns</code>
+contains <code>&quot;tasks&quot;</code>, from <code>GET /nexus/models/explain</code>), the model card shows an <strong>Unknown</strong> badge and a
+<strong>Help classify</strong> action; the explainer and the local note field go through the existing approval-gated
+<code>modelLabelSet</code> write path, so a person's answer stays a machine-local &quot;You said&quot; label and never becomes a
+derived tag or a &quot;Verified&quot; mark (<code>UNX-SR-09</code>).</li>
+<li><strong>Offline Mode surfacing (<code>DR-28</code>)</strong>: the shell topbar (next to the service pills) always shows an Offline pill
+whose state comes from <code>offlineGet</code>; Settings › Privacy gains the runtime Offline Mode switch (native-confirmed
+<code>offlineSet</code> in a real shell); Help › About states the no-telemetry sentence. In the browser preview the mock
+bridge enforces what the shells enforce: <code>models.pull</code>, <code>catalog.search</code> and <code>updates.check</code> refuse while Offline
+Mode is on, each refusal is audited and counted in <code>blocked_outbound_attempts</code> (<code>claude-ui/src/bridge/mock.ts</code>).</li>
+<li><strong>Assisted generation (<code>AG-04</code>)</strong>: when detection recognises a Medusa-style draft head (registry feature <code>draft-head</code>, structural rule on <code>medusa*</code> tensor names), the Models card shows a <strong>Draft head</strong> badge and explains how to pair it with its base model; every card also states that the runtime's model-free prompt-lookup drafter (<code>AG-01</code>, <code>POST /v1/nexus/speculative/preview</code>) needs no companion at all.</li>
+<li><strong>Research view (<code>CG-01</code>)</strong>: a Cogentic-style proof-discovery driver (Engine group) that creates bounded prove/verify sessions, plans rounds with briefings, records prover attempts and adversarial verdicts, and closes rounds so isolated-verified fragments are promoted into the receipted verified ledger; orchestration only, no model calls, offline-safe (see <a href="nexus-cogentic.html"><code>nexus-cogentic.md</code></a>).</li>
+<li><strong>String catalog (<code>P36</code>)</strong>: user-visible text for these features lives in <code>claude-ui/src/strings/en.ts</code> and is
+rendered through <code>t(key)</code>; <code>npm run check:i18n</code> (<code>claude-ui/scripts/check-i18n.mjs</code>, wired into the <code>desktop</code> CI
+job) fails on missing or unused keys and refuses markup-carrying values.</li>
+</ul>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<p>Threat model: the renderer shows model output and text from services and catalogs, so it is treated as possibly
+compromised. It must not be able to run programs, read files, reach the network, weaken guards, or change sensitive
+state without the person seeing a native confirmation. Local services are trusted programs, but their replies are
+still bounded and cleaned. Other local users must not read the app's data.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Control</th>
+<th>Where</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Renderer sandbox, context isolation, no Node.js, no <code>&lt;webview&gt;</code>, DevTools only in unpackaged dev builds with <code>NEXUS_DESKTOP_DEV=1</code></td>
+<td><code>main.ts</code> <code>createWindow</code>, <code>app.enableSandbox()</code></td>
+<td>CWE-94, OWASP ASVS V14.2, plan 9.3</td>
+</tr>
+<tr>
+<td>One IPC channel; sender must be the app window's top frame on <code>app://nexus/</code>; method allow-list (also against prototype keys); per-method payload caps; plain-JSON re-encoding; 64 calls in flight</td>
+<td><code>ipc.ts</code>, <code>preload.ts</code>, <code>limits.ts</code></td>
+<td>CWE-346, CWE-749, CWE-1321, CWE-20, CWE-400</td>
+</tr>
+<tr>
+<td>Strict CSP as a header on every <code>app://</code> response (<code>script-src 'self'</code>, no eval, <code>object-src</code>/<code>frame-src</code>/<code>worker-src 'none'</code>, <code>frame-ancestors 'none'</code>), <code>nosniff</code>, <code>no-referrer</code></td>
+<td><code>ui-files.ts</code>, <code>claude-ui/src/shared/csp.ts</code></td>
+<td>CWE-79, ASVS V14.4</td>
+</tr>
+<tr>
+<td>Deny by default: only clipboard writes from the app page are allowed; navigation, redirects, new windows, frames to other sites and webviews are refused; links open in the system browser only for allow-listed https hosts, at most 5 a minute, audited</td>
+<td><code>main.ts</code> <code>hardenContents</code>, <code>hardenSession</code>, <code>claude-ui/src/shared/links.ts</code></td>
+<td>CWE-601, CWE-1021, CWE-250, NIST AC-6</td>
+</tr>
+<tr>
+<td>Request filter: the window may load only <code>app://nexus/</code>, <code>blob:app://nexus/</code> and <code>data:image/</code>; the shell's own session only https to the catalog hosts</td>
+<td><code>ui-files.ts</code> <code>rendererRequestAllowed</code>, <code>shellRequestAllowed</code></td>
+<td>CWE-918, NIST SC-7</td>
+</tr>
+<tr>
+<td>No network on its own: catalog search is the only internet request and only when you search (switch in Settings › Privacy); Chromium's spell-check dictionary download is disabled at session start</td>
+<td><code>catalog-search.ts</code>, <code>main.ts</code> <code>quietSpellChecker</code></td>
+<td>CWE-359, NIST SC-7</td>
+</tr>
+<tr>
+<td>Native confirmations: Cancel is the default and the Esc answer, closes as cancelled after 120 s, at most 5 waiting, bidi and control characters in quoted values are escaped, decisions bound to the request digest</td>
+<td><code>approvals.ts</code>, <code>describe.ts</code>, <code>electron-adapters.ts</code></td>
+<td>CWE-451, CWE-862, NIST AC-3</td>
+</tr>
+<tr>
+<td>Hash-chained, append-only audit log with rotation and verification</td>
+<td><code>audit-log.ts</code>, <code>claude-ui/src/shared/audit.ts</code></td>
+<td>NIST AU-2, AU-9, AU-10</td>
+</tr>
+<tr>
+<td>Services: started without a shell from absolute paths (bare names only from absolute <code>PATH</code> entries), bound to 127.0.0.1 with reserved flags the person cannot override, no inherited <code>NODE_OPTIONS</code>, <code>ELECTRON_*</code> or <code>NEXUS_*</code>, loopback always on <code>NO_PROXY</code></td>
+<td><code>spawn.ts</code>, <code>supervisor.ts</code>, <code>claude-ui/src/shared/launch.ts</code></td>
+<td>CWE-78, CWE-427, CWE-15, CWE-668</td>
+</tr>
+<tr>
+<td>Orphan check: a recorded process is adopted or stopped only when its executable and start time still match</td>
+<td><code>spawn.ts</code> <code>procIdentity</code>, <code>supervisor.ts</code></td>
+<td>CWE-283</td>
+</tr>
+<tr>
+<td>HTTP to services: fixed host 127.0.0.1, checked request paths, no connection pooling or proxy (<code>agent: false</code>), size caps and timeouts, error text cleaned and redacted</td>
+<td><code>http.ts</code>, <code>errors.ts</code></td>
+<td>CWE-918, CWE-113, CWE-668, CWE-400, CWE-209</td>
+</tr>
+<tr>
+<td>Keys in the OS key store (Linux: refused when Chromium falls back to <code>basic_text</code>), write-only from the interface</td>
+<td><code>keychain.ts</code>, <code>electron-adapters.ts</code></td>
+<td>CWE-312, CWE-522, NIST IA-5</td>
+</tr>
+<tr>
+<td>Vault (conversations, ledger, workflows, prompts): AES-256-GCM with a random key kept in the OS key store, names as associated data, one key creation at a time</td>
+<td><code>vault.ts</code></td>
+<td>NIST SC-28, CWE-311, CWE-362</td>
+</tr>
+<tr>
+<td>Owner-only data: folders 0700, files 0600 written atomically with <code>O_EXCL</code> temporary files, umask 077 for the app and its services</td>
+<td><code>fsutil.ts</code>, <code>main.ts</code></td>
+<td>CWE-276, CWE-367, CWE-59</td>
+</tr>
+<tr>
+<td>Logs and diagnostics redacted (tokens, keys, emails, home folder names, private addresses), terminal escapes removed, bounded</td>
+<td><code>service-logs.ts</code>, <code>diagnostics.ts</code>, <code>claude-ui/src/shared/redact.ts</code></td>
+<td>CWE-532, CWE-117, CWE-150, NIST AU-9</td>
+</tr>
+<tr>
+<td>MCP gateway bundle (both shells): only gateway source and packages installed at the versions the root <code>package-lock.json</code> records (whose integrity hashes <code>npm ci</code> checked), compiled only by the locked esbuild (<code>ESBUILD_BINARY_PATH</code> refused), only <code>node:</code> built-ins left external, no source maps; the bundled packages, their licences and integrity hashes ship beside it</td>
+<td><code>scripts/build-gateway-bundle.mjs</code>, <code>claude-electron/scripts/build.mjs</code></td>
+<td>SLSA build integrity, NIST SI-7, SP 800-161, CWE-114, CWE-1357</td>
+</tr>
+<tr>
+<td>The gateway's PID is recorded only once its utility process exists, and a gateway that ended during that wait stays a crash (with its restart) instead of showing as Starting</td>
+<td><code>supervisor.ts</code>, <code>electron-adapters.ts</code>, <code>spawn.ts</code></td>
+<td>CWE-283, NIST SI-17</td>
+</tr>
+<tr>
+<td>First run (both shells): no service starts by itself before the setup wizard is finished or skipped, because a fresh install's settings can name a program on <code>PATH</code> the person has not seen</td>
+<td><code>supervisor.ts</code> <code>init</code>, <code>core/src/supervisor.rs</code></td>
+<td>CWE-427, CWE-829</td>
+</tr>
+<tr>
+<td>First run: <code>--version</code> of a found program runs only after a native confirmation naming the exact path (a copy bundled inside a packaged release build excepted); the path may have at most 200 characters, the length the dialog shows on one line and the Activity log records without cutting, so the person never allows a path they could read only in part; it runs without a shell, with only <code>PATH</code> (and <code>SystemRoot</code> on Windows) in its environment, killed with SIGKILL after 3 s, at most 4 KiB of output, and its answer must name the program</td>
+<td><code>bridge.ts</code> <code>setup.checkProgram</code>, <code>spawn.ts</code> <code>versionOutput</code>, <code>claude-ui/src/shared/setup.ts</code> <code>checkProgramPath</code></td>
+<td>CWE-78, CWE-200, CWE-345, CWE-400, CWE-451, CWE-829</td>
+</tr>
+<tr>
+<td>First run: program search skips relative, empty and repeated <code>PATH</code> entries, and on Windows network (UNC) paths, and says how many</td>
+<td><code>claude-ui/src/shared/setup.ts</code> <code>searchPathEntries</code></td>
+<td>CWE-427</td>
+</tr>
+<tr>
+<td>Import: fixed source paths built by the shell, size caps, read once and never written back; an allow-list of mapped keys with ranges, security-relevant Studio keys never imported</td>
+<td><code>setup.ts</code> <code>importPreview</code>, <code>claude-ui/src/shared/studio-import.ts</code></td>
+<td>CWE-20, CWE-22, CWE-73, NIST CM-6</td>
+</tr>
+<tr>
+<td>Engine state file (<code>engineStatePath</code>): checked when offered, before the save dialog and before every proxy start: a SQLite file (header checked), not a symbolic link, opened without following links and compared with what was checked; on Linux and macOS given by its real path (no symbolic link on the way), owned by the person and not writable by others, with every folder from its own up to <code>/</code> owned by the person or root and not writable by others unless it is sticky, as OpenSSH's StrictModes requires for <code>authorized_keys</code>; on Windows inside the person's own user folder. Choosing one asks first</td>
+<td><code>setup.ts</code> <code>engineStateProblem</code> and <code>posixFolderProblem</code>, <code>config-store.ts</code>, <code>supervisor.ts</code>, <code>claude-ui/src/shared/config-diff.ts</code></td>
+<td>CWE-59, CWE-367, CWE-73, CWE-732, NIST CM-5</td>
+</tr>
+<tr>
+<td><code>pids.json</code> is written one save at a time, each with the newest records, and a stop or quit returns only after it is up to date; a process whose exit never came keeps its record, so the next launch's orphan check can take it over</td>
+<td><code>supervisor.ts</code> <code>writePids</code>, <code>pidWritesDone</code>; <code>core/src/supervisor.rs</code></td>
+<td>CWE-362, CWE-459</td>
+</tr>
+<tr>
+<td>Private defaults: catalog search and update checks start off</td>
+<td><code>claude-ui/src/shared/config.ts</code> <code>defaultConfig</code></td>
+<td>CWE-359, CISA Secure by Design</td>
+</tr>
+</tbody>
+</table></div>
+<p>The Tauri shell keeps the same threat model and the same bridge rules (ported and parity-tested). Its own controls:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Control</th>
+<th>Where</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>One app command (<code>bridge_call</code>) that needs the <code>allow-bridge-call</code> permission; one capability (window <code>main</code>, local pages, the command plus event listen and unlisten); a second sender check inside the command</td>
+<td><code>src-tauri/build.rs</code>, <code>capabilities/main.json</code>, <code>src/main.rs</code>, <code>core/src/bridge.rs</code></td>
+<td>CWE-346, CWE-749, NIST AC-3, AC-6</td>
+</tr>
+<tr>
+<td>Strict CSP as a header (Tauri adds hashes of its own scripts), <code>connect-src 'self' ipc:</code> (Windows adds <code>http://ipc.localhost</code>), frozen <code>Object.prototype</code>, no global Tauri object, no asset protocol, COOP and CORP same-origin, <code>nosniff</code>, a Permissions-Policy that turns off device features</td>
+<td><code>tauri.conf.json</code>, <code>tauri.windows.conf.json</code>, <code>core/src/csp.rs</code></td>
+<td>CWE-79, CWE-918, CWE-1321, ASVS V14.4</td>
+</tr>
+<tr>
+<td>Window guards: the app's own pages only; no new windows (allow-listed links go to the browser through <code>app.openExternal</code>); downloads only for the settings export, under a cleaned name in Downloads that never replaces a file; every web permission denied; no file paths on drag and drop; the inspector only in development builds</td>
+<td><code>src-tauri/src/window.rs</code>, <code>core/src/window_rules.rs</code></td>
+<td>CWE-601, CWE-22, CWE-73, CWE-250</td>
+</tr>
+<tr>
+<td>WebKitGTK page sandbox (bubblewrap, seccomp, own namespaces) turned on before WebKit starts; its state is logged</td>
+<td><code>src-tauri/src/webkit_sandbox.rs</code></td>
+<td>NIST SC-39, CWE-653</td>
+</tr>
+<tr>
+<td>Confirmations: Cancel is the keyboard default (Return and Escape decline), modal, plain text; the GTK dialog closes itself when the question expires</td>
+<td><code>src-tauri/src/dialog.rs</code>, <code>core/src/approvals.rs</code></td>
+<td>CWE-1188, CWE-451, NIST AC-3</td>
+</tr>
+<tr>
+<td>Confirmations show everything (PR 4c): wrapped lines, pages of 12 lines with the allow button on the last page only, a request needing more than 8 pages refused and audited; values and lists in change descriptions never cut</td>
+<td><code>claude-ui/src/shared/approval-pages.ts</code>, <code>claude-electron/src/main/{approvals,describe}.ts</code>, <code>core/src/{approvals,describe,config_diff}.rs</code></td>
+<td>CWE-451, NIST AC-3, AU-3</td>
+</tr>
+<tr>
+<td>Approvals inbox (Activity, &quot;Waiting for your answer&quot;): lists waiting confirmations without their content and can only decline, by a shell-made UUID; &quot;Left running from last session&quot; on Home offers Stop or Keep, Keep audited</td>
+<td><code>claude-ui/src/views/{Activity,Home}.tsx</code>, <code>claude-electron/src/main/{approvals,supervisor,bridge}.ts</code>, <code>core/src/{approvals,supervisor,bridge,app}.rs</code></td>
+<td>AC-6, CM-7, AU-2</td>
+</tr>
+<tr>
+<td>One running copy per user (a second launch's arguments are ignored), <code>umask 077</code>, one quit sequence that stops every service the app started</td>
+<td><code>src-tauri/src/main.rs</code></td>
+<td>CWE-88, CWE-276, NIST SI-17</td>
+</tr>
+<tr>
+<td>Both data keys from the OS CSPRNG and kept only in the OS key store, with no file fallback; secrets and vault slots sealed with AES-256-GCM, names bound as additional data</td>
+<td><code>core/src/keystore.rs</code>, <code>secrets.rs</code>, <code>vault.rs</code>, <code>crypto.rs</code></td>
+<td>CWE-312, CWE-321, CWE-345, NIST SC-28, SP 800-57</td>
+</tr>
+<tr>
+<td>Loopback HTTP with hyper: the request line is sent exactly as the endpoint table built it (no <code>.</code> or <code>..</code> resolution), fixed host, size caps and timeouts</td>
+<td><code>core/src/http.rs</code>, <code>endpoints.rs</code></td>
+<td>CWE-22, CWE-918, CWE-400</td>
+</tr>
+<tr>
+<td>Service environment under Windows rules: names compared without case, as in the Electron shell</td>
+<td><code>core/src/netenv.rs</code>, <code>spawn.rs</code></td>
+<td>CWE-15, CWE-454, CWE-178</td>
+</tr>
+<tr>
+<td>Exact dependency pins, committed <code>Cargo.lock</code>, overflow checks in release builds</td>
+<td><code>claude-rust/Cargo.toml</code></td>
+<td>SSDF PS.3, CWE-190</td>
+</tr>
+<tr>
+<td>The MCP gateway starts only on Node.js 22.13+, 23.4+ or 24+, asked at every start (fail closed: an unreadable version counts as too old)</td>
+<td><code>core/src/supervisor.rs</code> <code>node_runs_gateway</code></td>
+<td>NIST SI-10, CWE-1104</td>
+</tr>
+</tbody>
+</table></div>
+<p>Standards applied: NIST SP 800-218 PW.1, PW.5, PW.7, PW.8; NIST SP 800-53 AC-3, AC-6, AU-2, AU-9, AU-10, CM-7, IA-5,
+SC-7, SC-28, SI-10; OWASP ASVS 4.0.3 V1.14, V5.1, V12, V14; CWE Top 25 items above. Following these does not by itself
+make the app certified against any of them; that needs a formal assessment.</p>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<p>Requirements: Node.js 22.5 or newer, npm, and the NEXUS services built from this repository
+(<code>cargo build --release -p nexus-proxy -p nexus-runtime</code>). Linux needs a running keyring (GNOME Keyring or KWallet)
+for keys and the vault. The MCP gateway bundle needs <code>npm ci --ignore-scripts</code> once in the repository root (its
+packages, from the root <code>package-lock.json</code>); the Tauri shell runs the gateway with Node.js 22.13 or newer.</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># 1. Build the shared interface.</span>
+<span class="hljs-built_in">cd</span> claude-ui &amp;&amp; npm ci &amp;&amp; npm run build
+</code></pre></div>
+<p>On first start the setup wizard opens and nothing starts until it is finished or skipped. It offers NEXUS Studio's
+settings when <code>~/.nexus-studio/studio-settings.json</code> exists (and the settings of an earlier NEXUS Desktop preview),
+finds <code>nexus-proxy</code> and <code>nexus-runtime</code>, connects Ollama (or demo replies, <code>mockUpstream</code>), picks a default model and
+sets the privacy switches; Finish saves it all and starts the proxy. Skipping keeps the defaults: the proxy starts in
+mock-upstream mode (no model needed), the runtime and gateway are off, nothing is sent off the computer. &quot;Run setup
+again&quot; on Home or in Settings › Advanced opens the wizard later. To use MCP tools, add a server and allow its tools in
+Tools › Toolkits, then turn the gateway on in Settings › Services › MCP Gateway.</p>
+<p>Development: <code>cd claude-ui &amp;&amp; npm run dev</code> runs the interface in a browser with the demo bridge (a &quot;Demo data&quot;
+banner shows).</p>
+<p>Tauri shell: Rust 1.92 or newer; on Linux the WebKitGTK 4.1, GTK 3, libsoup 3 and D-Bus development packages, a
+Secret Service keyring (GNOME Keyring or KWallet) and bubblewrap for the page sandbox. Every command, option and
+variable: <a href="../commands/claude-rust.html"><code>docs/commands/claude-rust.md</code></a>.</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">cd</span> claude-ui &amp;&amp; npm ci &amp;&amp; npm run build          <span class="hljs-comment"># the interface is embedded at compile time</span>
+<span class="hljs-built_in">cd</span> ../claude-rust &amp;&amp; cargo build -p claude-rust --release
+node ../scripts/build-gateway-bundle.mjs target/release/gateway   <span class="hljs-comment"># the MCP gateway, beside the binary</span>
+./target/release/claude-rust                     <span class="hljs-comment"># Linux data: ~/.local/share/dev.nexusengine.nexus-desktop</span>
+./target/release/claude-rust --nexus-data-dir=<span class="hljs-string">&quot;<span class="hljs-variable">$HOME</span>/nexus-desktop-rust-test&quot;</span></code></pre></div>
+<h3 id="making-installers-plan-pr-5">Making installers (plan PR 5)</h3>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">cargo build --release --locked -p nexus-proxy -p nexus-runtime        <span class="hljs-comment"># the service programs to bundle</span>
+node claude-rust/scripts/package.mjs --out /tmp/nexus-tauri --services target/release
+<span class="hljs-built_in">sudo</span> apt-get install /tmp/nexus-tauri/nexus-desktop_*_amd64.deb
+xvfb-run -a dbus-run-session -- node claude-rust/tests/e2e/tauri-smoke.mjs --app /usr/bin/nexus-desktop --resources <span class="hljs-string">&quot;/usr/lib/NEXUS Desktop&quot;</span> --bundled-gateway</code></pre></div>
+<p>Each output folder holds the installers, a CycloneDX SBOM, <code>package-manifest.json</code> and <code>SHA256SUMS</code>. Details:
+<a href="../commands/claude-rust-package.html"><code>claude-rust-package</code></a> (with <code>--sign</code> for signed builds),
+<a href="../commands/desktop-sbom.html"><code>desktop-sbom</code></a>; CI builds: <a href="../configuration/claude-desktop-workflow.html"><code>claude-desktop-workflow</code></a>.</p>
+<h3 id="tests-and-ci">Tests and CI</h3>
+<p>From the repository root, <code>npm run desktop:test</code> (or <code>make desktop-test</code>) runs the interface tests
+(<code>npm --prefix claude-ui test</code>) and the packaging-script tests (<code>npm --prefix claude-rust test</code>). <code>make desktop</code>
+builds the interface and starts the app with <code>cd claude-rust &amp;&amp; cargo run --locked -p claude-rust</code>.</p>
+<p>Two GitHub Actions workflows cover the app:</p>
+<ul>
+<li>The <code>desktop</code> job in <code>.github/workflows/ci.yml</code> (&quot;NEXUS Desktop tests (claude-ui, claude-rust)&quot;) runs on every
+push and pull request on <code>ubuntu-24.04</code>. It uses SHA-pinned <code>actions/checkout</code> and <code>actions/setup-node</code>, installs
+the locked packages with <code>npm ci --ignore-scripts</code> in <code>claude-ui</code> and <code>claude-rust</code> (no install scripts run),
+then runs the <code>claude-ui</code> type check and tests, the <code>claude-rust</code> npm tests, and
+<code>cargo test --locked -p claude-rust-core</code> in <code>claude-rust</code>.</li>
+<li><code>.github/workflows/claude-desktop.yml</code> builds the installers
+(<a href="../configuration/claude-desktop-workflow.html"><code>claude-desktop-workflow</code></a>).</li>
+</ul>
+<p>The release check <code>scripts/release-check.sh</code> runs these tests as gate A3. The tests of the deprecated apps run in
+their own CI steps and in gate A3b (see <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/deprecated/README.md" rel="noopener noreferrer" class="src-link"><code>deprecated/README.md</code></a>).</p>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Package</th>
+<th>Version</th>
+<th>Purpose</th>
+<th>CVE check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>@tauri-apps/cli</td>
+<td>2.12.4 (dev only, <code>claude-rust/package.json</code>)</td>
+<td>makes the Tauri installers</td>
+<td><code>npm audit</code> 2026-11-24: none</td>
+</tr>
+<tr>
+<td>postject</td>
+<td>1.0.0-alpha.6 (dev only, <code>claude-rust/package.json</code>)</td>
+<td>injects the gateway into a Node.js binary (single executable)</td>
+<td><code>npm audit</code> 2026-11-24: none; last release 2023 (accepted, build time only)</td>
+</tr>
+<tr>
+<td>Node.js (inside <code>nexus-gateway</code>)</td>
+<td>the release that runs the package script (22.23.5 here)</td>
+<td>the gateway's runtime in the Tauri installer</td>
+<td>listed in the SBOM; scanned with it</td>
+</tr>
+<tr>
+<td>typescript</td>
+<td>7.0.2</td>
+<td>type check</td>
+<td>same: none</td>
+</tr>
+<tr>
+<td>tsx</td>
+<td>4.23.15</td>
+<td>runs the TypeScript unit tests</td>
+<td>same: none</td>
+</tr>
+<tr>
+<td>@types/node</td>
+<td>24.19.2</td>
+<td>Node.js typings</td>
+<td>same: none</td>
+</tr>
+<tr>
+<td>react / react-dom</td>
+<td>19.3.1</td>
+<td>interface (claude-ui)</td>
+<td><code>npm audit</code> and <code>osv-scanner</code> 2026-11-23: none</td>
+</tr>
+<tr>
+<td>vite</td>
+<td>8.3.8</td>
+<td>interface build (claude-ui)</td>
+<td>same: none</td>
+</tr>
+<tr>
+<td>playwright</td>
+<td>1.63.0 (preinstalled on the test machine, not a dependency)</td>
+<td>smoke tests</td>
+<td>not shipped</td>
+</tr>
+</tbody>
+</table></div>
+<p>All npm versions are exact and locked with integrity hashes in each <code>package-lock.json</code>.</p>
+<p>Tauri shell (<code>claude-rust/Cargo.toml</code>, every direct dependency pinned with <code>=</code>, <code>Cargo.lock</code> committed with
+checksums). <code>osv-scanner</code> 2.7.1 over <code>Cargo.lock</code> (566 packages: 564 from crates.io and the two workspace crates) on
+2026-11-23: one advisory and five unmaintained notices, all reviewed and accepted (security log); every other
+package: none. The newest stable version of each crate was looked up on crates.io the same day: every direct
+dependency is pinned to the newest stable release except gtk (0.18.2; 0.19 exists), which must match the GTK bindings
+of Tauri 2.12.7, the newest stable Tauri (it also cannot use webkit2gtk 3.0 yet). Tauri 3 exists only as alpha
+releases and is not used.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Crate</th>
+<th>Version</th>
+<th>Purpose</th>
+<th>Advisories (osv-scanner, 2026-11-23)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>tauri</td>
+<td>2.12.7 (wry 0.57.3, tao 0.37.3)</td>
+<td>window, IPC, capabilities</td>
+<td>none</td>
+</tr>
+<tr>
+<td>tauri-build</td>
+<td>2.7.6</td>
+<td>build step, command permissions</td>
+<td>none</td>
+</tr>
+<tr>
+<td>tauri-plugin-single-instance</td>
+<td>2.5.5</td>
+<td>one copy per user</td>
+<td>none (brings zbus 5, below)</td>
+</tr>
+<tr>
+<td>tauri-plugin-updater</td>
+<td>2.14.1 (rustls, no default features)</td>
+<td>in-app updates, registered only in a build with an update feed (plan section 10.4)</td>
+<td>OSV 2026-11-24: none for it or the six crates it adds (minisign-verify 0.3.0, tar 0.4.46, filetime 0.2.30, xattr 1.7.0, osakit 0.3.1, objc2-osa-kit 0.3.2)</td>
+</tr>
+<tr>
+<td>tauri-plugin-global-shortcut</td>
+<td>2.4.1</td>
+<td>Quick Ask</td>
+<td>none</td>
+</tr>
+<tr>
+<td>gtk</td>
+<td>0.18.2 (glib 0.18.5)</td>
+<td>Linux dialogs</td>
+<td>glib: RUSTSEC-2024-0429, accepted risk</td>
+</tr>
+<tr>
+<td>rfd</td>
+<td>0.18.0</td>
+<td>macOS and Windows dialogs</td>
+<td>none</td>
+</tr>
+<tr>
+<td>tokio</td>
+<td>1.54.1</td>
+<td>async runtime, processes, signals</td>
+<td>none</td>
+</tr>
+<tr>
+<td>hyper, hyper-util, http-body-util</td>
+<td>1.12.0, 0.1.21, 0.1.5</td>
+<td>loopback HTTP to the services</td>
+<td>none</td>
+</tr>
+<tr>
+<td>reqwest</td>
+<td>0.13.5 (rustls on aws-lc-rs)</td>
+<td>catalog search</td>
+<td>none</td>
+</tr>
+<tr>
+<td>serde, serde_json</td>
+<td>1.0.229, 1.0.154</td>
+<td>JSON</td>
+<td>none</td>
+</tr>
+<tr>
+<td>regex</td>
+<td>1.13.2</td>
+<td>allow-list patterns (linear time)</td>
+<td>none</td>
+</tr>
+<tr>
+<td>sha2</td>
+<td>0.11.1</td>
+<td>approval digests, activity-log chain</td>
+<td>none</td>
+</tr>
+<tr>
+<td>aes-gcm</td>
+<td>0.11.1</td>
+<td>vault and key-store values</td>
+<td>none</td>
+</tr>
+<tr>
+<td>base64</td>
+<td>0.23.1</td>
+<td>file encodings</td>
+<td>none</td>
+</tr>
+<tr>
+<td>getrandom</td>
+<td>0.4.3</td>
+<td>CSPRNG</td>
+<td>none</td>
+</tr>
+<tr>
+<td>url</td>
+<td>2.5.9</td>
+<td>URL allow-lists</td>
+<td>none</td>
+</tr>
+<tr>
+<td>keyring</td>
+<td>4.2.0</td>
+<td>OS key store</td>
+<td>none (brings zbus 5: unmaintained notices for zbus_names, zvariant, zvariant_derive, accepted)</td>
+</tr>
+<tr>
+<td>libc</td>
+<td>0.2.191</td>
+<td>POSIX calls</td>
+<td>none</td>
+</tr>
+</tbody>
+</table></div>
+<p>MCP gateway bundle (<code>gateway.js</code> and <code>re2.wasm</code>, made by
+<a href="../commands/build-gateway-bundle.html"><code>scripts/build-gateway-bundle.mjs</code></a> from the repository root's
+<code>package-lock.json</code>, where every version is exact with an integrity hash). Checked on 2026-11-23: osv-scanner 2.7.1
+over the root lock file (130 packages, the 18 bundled ones among them): no advisory at all; the npm registry: none is
+deprecated. The gateway's four direct dependencies are at their newest releases. Eight packages below them have newer
+major releases than their parents accept (the MCP SDK asks for eventsource 3, eventsource-parser 3 and
+pkce-challenge 5; ajv for fast-uri 3; cross-spawn for path-key 3 and which 2; which for isexe 2; shebang-command for
+shebang-regex 3); they move when their parents do.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Package (bundled)</th>
+<th>Version</th>
+<th>Licence</th>
+<th>Purpose</th>
+<th>Newest release (npm, 2026-11-23)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>@modelcontextprotocol/sdk</td>
+<td>1.32.2</td>
+<td>MIT</td>
+<td>MCP client, stdio and SSE transports</td>
+<td>this one</td>
+</tr>
+<tr>
+<td>ajv, ajv-formats</td>
+<td>8.20.0, 3.0.1</td>
+<td>MIT</td>
+<td>tool argument validation against each tool's JSON schema</td>
+<td>this one</td>
+</tr>
+<tr>
+<td>re2-wasm</td>
+<td>1.0.2 (2021)</td>
+<td>Apache-2.0</td>
+<td>RE2 regular expressions for schema patterns (linear time, no ReDoS)</td>
+<td>this one</td>
+</tr>
+<tr>
+<td>zod, zod-to-json-schema</td>
+<td>4.6.7, 3.25.2</td>
+<td>MIT, ISC</td>
+<td>configuration and message schemas</td>
+<td>this one</td>
+</tr>
+<tr>
+<td>cross-spawn, which, isexe, path-key, shebang-command, shebang-regex</td>
+<td>7.0.6, 2.0.2, 2.0.0, 3.1.1, 2.0.0, 3.0.0</td>
+<td>MIT, ISC</td>
+<td>starting stdio MCP servers (from the MCP SDK)</td>
+<td>cross-spawn and shebang-command: this one; which 7.0.0, isexe 4.0.0, path-key 4.0.0, shebang-regex 4.0.0</td>
+</tr>
+<tr>
+<td>eventsource, eventsource-parser</td>
+<td>3.0.7, 3.1.1</td>
+<td>MIT</td>
+<td>SSE transport (from the MCP SDK)</td>
+<td>5.1.5, 4.1.3</td>
+</tr>
+<tr>
+<td>pkce-challenge</td>
+<td>5.0.1</td>
+<td>MIT</td>
+<td>OAuth helper of the MCP SDK, bundled with its SSE transport (the gateway sets up no OAuth)</td>
+<td>6.0.1</td>
+</tr>
+<tr>
+<td>fast-deep-equal, fast-uri, json-schema-traverse</td>
+<td>3.1.3, 3.1.9, 1.0.0</td>
+<td>MIT, BSD-3-Clause, MIT</td>
+<td>parts of ajv</td>
+<td>fast-uri 4.2.3; the others: this one</td>
+</tr>
+</tbody>
+</table></div>
+<p>Also noted: chrono 0.4.45 (unmaintained notice; listed in <code>Cargo.lock</code> but not built) and proc-macro-error 1.0.4
+(unmaintained notice; build time only, through glib-macros).</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li><strong>Updates (plan section 10.4):</strong> the feed's <code>latest.json</code> itself is not signed, only each package is; the
+embedded <code>requireSignedVersion</code> stops a feed from offering an old signed package under a new version number, but
+a feed that is down or withheld simply shows no update. Linux .deb and .rpm copies are not updated in place. The
+owner's update-signing key must be kept secret with an offline backup; a lost key needs a manual-install release
+with a new key. Builds so far were tested with a throwaway key only.</li>
+<li>Installers are built but not signed (plan PR 5, 2026-11-24): code signing, notarisation and update signing need
+the owner's certificates and keys, so every <code>package-manifest.json</code> so far says <code>&quot;signed&quot;: false</code> (the update
+feed is built, see above, but has only been tested with a throwaway key). Do not offer these installers as releases. An unsigned Windows
+installer shows a SmartScreen warning. <code>package.mjs --sign</code> (step N4) signs and verifies once the owner's
+certificate exists; signing has not been run for real yet.</li>
+<li>MCP gateway, Tauri shell: since 2026-11-24 the installer carries <code>gateway/nexus-gateway</code>, the gateway with its own
+Node.js inside, so the computer needs no Node.js (debug builds still use a system Node.js 22.13+). That Node.js must
+be kept current by rebuilding the installer after each Node.js security release, and it adds about 120 MB.</li>
+<li><code>re2.wasm</code> holds Google's RE2 (BSD-3-Clause) as compiled by the re2-wasm project, which ships only its own
+Apache-2.0 licence; <code>THIRD-PARTY-NOTICES.txt</code> does not hold RE2's own notice yet. <code>TODO(licence):</code> add it with
+packaging (plan PR 5), from RE2's source at the version re2-wasm 1.0.2 was built from.</li>
+<li>Electron shell: driven end to end only on Linux under Xvfb. Its unit tests also pass on Windows (96 of 100; 4
+need POSIX file modes or symbolic links); macOS is not tested yet. Permission modes are POSIX; on Windows the
+per-user profile ACL protects the data folder.</li>
+<li>Linux without a keyring: keys and the vault are refused (by design) and the interface says so.</li>
+<li>Tauri shell: driven end to end only on Linux (WebKitGTK 2.52.6 under Xvfb). On Windows (WebView2 158) the
+release build, 112 unit and parity tests and clippy pass on a PC; 5 core tests and 3 app tests are compiled only on
+Linux or POSIX systems and run in the cloud. Its window has not been driven end to end on Windows or macOS yet.</li>
+<li>Tauri shell on macOS and Windows: the native dialogs cannot be closed by the app, so an expired question may stay
+on screen; its later answer is ignored, the dialog says so, and the next question waits until it is closed.</li>
+<li>Tauri shell on macOS: WKWebView cannot be given the data folder, so its web storage stays in WebKit's own store
+for the app in the account's Library folder (the page keeps only the sidebar state there).</li>
+<li>Tauri shell on Linux: where bubblewrap is missing or user namespaces are turned off, the page runs without
+WebKit's sandbox, like any Tauri app; the log and the version list say so. Where <code>XDG_DATA_DIRS</code> names a folder
+the account cannot read, WebKit's sandbox refuses to start and the app closes (fail closed; see Troubleshooting).</li>
+<li>Tauri shell dependencies: glib 0.18.5 has an advisory for a function nothing in the build calls, and five crates
+carry unmaintained notices; both are accepted until Tauri moves to newer GTK bindings (security log).</li>
+<li>Both shells share the settings format but keep separate data folders (<code>dev.nexusengine.claude-electron</code>, and
+<code>dev.nexusengine.nexus-desktop</code> for the universal Tauri app since 2026-11-24, step N2), so they never write the same
+files. The Tauri app's setup wizard imports the settings of its earlier preview (<code>dev.nexusengine.claude-rust</code>) when
+that file exists, else the Electron version's. Keys and vault data are not carried over: they are sealed under the
+old app's own key-store entries, so they are entered again (nothing was released, so no user is affected).</li>
+<li>First-run setup: settings files written before 2026-11-23 have no <code>setupDone</code>, so the wizard opens once (and nothing
+starts by itself until it is finished or skipped). The import reads only Studio's default settings file
+(<code>~/.nexus-studio/studio-settings.json</code>); a Studio that kept its settings elsewhere is not found. On Windows the
+engine state file must lie inside the person's user folder, because its access list cannot be judged reliably.
+On Linux and macOS the engine state check reads owners and permission bits only: an access control list that
+gives someone else write access is not seen on macOS, and a folder that is writable by a group counts as
+changeable by others even when the person is the group's only member (as on systems that create folders with
+mode 775), so <code>chmod g-w</code> may be needed. A path through a symbolic link is refused; enter the real path. On
+Windows (since 2026-11-24) only a full drive-letter path is accepted, and the path must already be the file's real
+path: a junction, a symbolic link or a substituted drive on the way, a short 8.3 name, or a user folder that is
+itself reached through a junction is refused with &quot;The path goes through a junction or link, or is not the file's
+real path. Use the file's real path.&quot;; enter the path as Explorer shows it after opening the folder.</li>
+<li>First-run program search: only Windows network (UNC) paths are recognized as network folders. A network folder
+behind a drive letter or a mount point looks like a local folder, so a program there is offered like any other;
+the confirmation shows its path. Letters that look alike in different scripts are not detected in any path.</li>
+<li>Confirmation dialogs (since PR 4c, 2026-11-24) show every change in full: long lines are wrapped, not cut, a
+question that needs more than 12 lines continues on further pages (&quot;Page 2 of 3&quot;, the allow button only on the
+last page, &quot;Next page&quot; before it), and a request that would need more than 8 pages (96 lines) is refused with
+&quot;This request is too long to show in full in a confirmation (…), so it was not done. Make the change in smaller
+parts.&quot; and written to Activity as declined. Each page has its own full timeout. Very long service command
+lines or allow lists therefore have to be saved in smaller parts.
+The first-run version check is not affected: its program path is limited to 200 characters and shown whole.
+The wizard has been driven end to end in both shells on Linux only (skip path); its other steps are covered by the
+browser smoke test with the demo bridge and by unit tests.</li>
+<li>First-run checks (security log): the <code>--version</code> check discards standard error (the removed Electron shell also
+counted it toward the 4 KiB limit), and on Windows the app confirms that the opened engine state file is the
+checked one by its creation time and size, because stable Rust does not expose the file index.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Message</th>
+<th>Cause</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>&quot;Port N is used by another program&quot;</td>
+<td>Something else listens on the service's port</td>
+<td>Choose another port in Settings › Services or close that program</td>
+</tr>
+<tr>
+<td>Service shows &quot;External&quot;</td>
+<td>A compatible service already answers on that port; the app uses it but will not stop it</td>
+<td>Stop the other copy, or keep using it</td>
+</tr>
+<tr>
+<td>Service shows &quot;Unavailable&quot;</td>
+<td>Program not found in <code>target/release/</code>, the packaged <code>bin/</code> folder or <code>PATH</code></td>
+<td>Build it (<code>cargo build --release -p nexus-proxy</code>) or set an absolute path in Settings</td>
+</tr>
+<tr>
+<td>&quot;No keyring is running (basic_text)&quot;</td>
+<td>Linux session without GNOME Keyring or KWallet</td>
+<td>Start a keyring, then restart the app</td>
+</tr>
+<tr>
+<td>&quot;Cancelled. Nothing was done.&quot;</td>
+<td>The confirmation was cancelled or timed out (120 s)</td>
+<td>Run the action again and choose the action button</td>
+</tr>
+<tr>
+<td>&quot;Settings were saved by a newer NEXUS Desktop&quot;</td>
+<td><code>claude-desktop.json</code> has a newer format version</td>
+<td>Update the app; the file is left untouched and saving is refused until then</td>
+</tr>
+<tr>
+<td>Tauri shell on Linux: <code>bwrap: Can't find source path …: Permission denied</code>, then the app closes</td>
+<td>An entry in <code>XDG_DATA_DIRS</code> names a folder this account cannot read (for example after <code>su</code> without a login shell); WebKit's sandbox binds the font folders listed there and refuses to start</td>
+<td>Remove that entry, or start the app from the account's own session</td>
+</tr>
+<tr>
+<td>Tauri shell on Linux: the log says the page sandbox is off</td>
+<td><code>/usr/bin/bwrap</code> is missing or user namespaces are turned off</td>
+<td>Install bubblewrap and allow unprivileged user namespaces, or accept the unsandboxed page</td>
+</tr>
+<tr>
+<td>Tauri shell: a blank window right after a build</td>
+<td><code>claude-ui/dist</code> was missing or old when the program was built</td>
+<td><code>npm run build</code> in <code>claude-ui/</code>, then build the app again</td>
+</tr>
+<tr>
+<td>&quot;Secure key storage is not available: …&quot;</td>
+<td>No OS key store answers (Linux without a running Secret Service)</td>
+<td>Start GNOME Keyring or KWallet, then try again</td>
+</tr>
+<tr>
+<td>MCP Gateway: &quot;This build does not include the MCP gateway.&quot;</td>
+<td><code>gateway/gateway.js</code> is missing: the bundle was not built beside the Tauri binary</td>
+<td><code>node scripts/build-gateway-bundle.mjs claude-rust/target/release/gateway</code></td>
+</tr>
+<tr>
+<td>Tauri shell: &quot;The MCP gateway needs Node.js 22.13 or newer (found …)&quot; or &quot;… and node was not found&quot;</td>
+<td>The <code>node</code> the app found is too old, or its version could not be read, or there is none</td>
+<td>Install Node.js 22.13 or newer, or enter the full path of a newer <code>node</code> in Settings › Services › MCP Gateway › Node.js program</td>
+</tr>
+<tr>
+<td>MCP Gateway: &quot;Add at least one MCP server …&quot;</td>
+<td>The gateway was turned on without a server or an allowed tool</td>
+<td>Add a server and allow at least one of its tools in Tools › Toolkits</td>
+</tr>
+<tr>
+<td>A service log says &quot;Not started automatically: the first-run setup is not finished yet.&quot;</td>
+<td>The setup wizard was neither finished nor skipped (<code>setupDone</code> is <code>false</code>)</td>
+<td>Finish or skip the setup; or start the service by hand on Home</td>
+</tr>
+<tr>
+<td>Setup: &quot;You said no, so nothing was run.&quot;</td>
+<td>The confirmation for running <code>&lt;path&gt; --version</code> was declined</td>
+<td>Choose &quot;Check and use&quot; again and allow it, or pick another copy</td>
+</tr>
+<tr>
+<td>Setup: &quot;That program did not answer within 3 seconds.&quot; or &quot;… printed far more than a version …&quot;</td>
+<td>The path is not a NEXUS program, or it hangs</td>
+<td>Pick the copy built from this repository (<code>cargo build --release -p nexus-proxy</code>)</td>
+</tr>
+<tr>
+<td>Setup: &quot;Only paths of up to 200 characters can be checked here …&quot;</td>
+<td>The program's full path is longer than the confirmation can show on one line</td>
+<td>Move or copy the program to a shorter path</td>
+</tr>
+<tr>
+<td>Engine state: &quot;The file belongs to another user.&quot;, &quot;Other users can change the file …&quot; or &quot;… is a symbolic link …&quot;</td>
+<td>The engine state file fails the ownership, permission or link check</td>
+<td><code>chmod go-w</code> the file and its folder, use the file itself rather than a link, or keep the app's own file</td>
+</tr>
+<tr>
+<td>Engine state: &quot;Other users can change the folder … above the file.&quot; or &quot;The folder … above the file belongs to another user.&quot; (Linux, macOS)</td>
+<td>A folder between the file and <code>/</code> is writable by its group or by everyone (and not sticky), or belongs to another account, so the folder below it could be swapped</td>
+<td><code>chmod go-w</code> the named folder (the check then names the next one, if any), or keep the file somewhere under your home folder that only you can write to</td>
+</tr>
+<tr>
+<td>Engine state: &quot;The path goes through a symbolic link. Use the file's real path, without links.&quot; (Linux, macOS)</td>
+<td>A folder in the path is a link (for example <code>/home</code> on Fedora Silverblue, or a link you made to another disk)</td>
+<td>Enter the real path, as <code>realpath &lt;file&gt;</code> prints it</td>
+</tr>
+<tr>
+<td>Engine state: &quot;The file is outside your user folder.&quot; (Windows)</td>
+<td>The chosen file is not under the account's own profile folder</td>
+<td>Move it into your user folder, or keep the app's own file</td>
+</tr>
+<tr>
+<td><code>build: the MCP gateway bundle could not be built</code></td>
+<td>The repository root's packages are missing or not the locked ones</td>
+<td><code>npm ci --ignore-scripts</code> in the repository root, then build again (<a href="../commands/build-gateway-bundle.html#troubleshooting">details</a>)</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<p>After the move of the older apps into <code>deprecated/</code> on 2026-11-24, the tests were run again in the cloud: the
+<code>claude-ui</code> tests passed 131 of 131 and its type check was clean, the <code>claude-rust</code> script tests passed 27 of 27, and
+the <code>claude-rust-core</code> cargo tests passed (155 and 12 tests in its two test groups). The archived runs are listed in the first row of the table below.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Run</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NEXUS Desktop as the default, old apps in <code>deprecated/</code>: <code>npm run desktop:test</code> (claude-ui 131 of 131, claude-rust scripts 27 of 27), claude-ui type check, claude-rust-core 167 tests, root workspaces build and 155 tests (incl. deprecated/nexus-desktop 34), deprecated Electron 84 of 84, deprecated Rust crates 14 tests, coverage audit, workflow YAML, shell syntax and link check, archive check; all pass</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_204459Z_desktop-default_e7db958/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_204459Z_desktop-default_e7db958</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_204501Z_desktop-default_e7db958/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_204501Z_desktop-default_e7db958</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_204502Z_desktop-default_e7db958/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_204502Z_desktop-default_e7db958</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_204510Z_desktop-default_e7db958/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_204510Z_desktop-default_e7db958</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_204535Z_desktop-default_e7db958/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_204535Z_desktop-default_e7db958</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_204537Z_desktop-default_e7db958/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_204537Z_desktop-default_e7db958</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_204537Z_desktop-default_e7db958-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_204537Z_desktop-default_e7db958-2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_204544Z_history-test_e7db958/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_204544Z_history-test_e7db958</code></a></td>
+</tr>
+<tr>
+<td>SignPath signing: packaging-script tests with the new checker 27 of 27 in the cloud, version-resource tests 3 of 3; on the owner's PC the service programs carry product name NEXUS Desktop 0.1.0, an unsigned MSI was built and inspected (paths <code>PFiles/NEXUS Desktop/...</code>, summary subject and author read), one test expected POSIX paths (partial; fixed, then 27 of 27); OSV has no advisory for the SignPath action; hidden characters, gitleaks, ignore list and archive check pass</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_192646Z_claude-rust_1dcb0b2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_192646Z_claude-rust_1dcb0b2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_192646Z_proxy_1dcb0b2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_192646Z_proxy_1dcb0b2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_192824Z_claude-rust_1dcb0b2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_192824Z_claude-rust_1dcb0b2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_193846Z_claude-rust_5ed70c8/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_193846Z_claude-rust_5ed70c8</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_192745Z_security-scan_1dcb0b2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_192745Z_security-scan_1dcb0b2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_192715Z_security-scan_1dcb0b2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_192715Z_security-scan_1dcb0b2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_192715Z_security-scan_1dcb0b2-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_192715Z_security-scan_1dcb0b2-2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_192716Z_security-scan_1dcb0b2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_192716Z_security-scan_1dcb0b2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_192731Z_history-test_1dcb0b2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_192731Z_history-test_1dcb0b2</code></a></td>
+</tr>
+<tr>
+<td>FIDO-locked signing key: unit tests with a fake authenticator (11 of 11, including the PSModulePath test) and packaging-script tests (14 of 14) in the cloud; on the owner's PC enroll and check passed (enrolled with Windows Hello, so tied to that PC), signing attempt 1 failed on an inherited PSModulePath (fixed in e2fc5c1) and attempt 2 passed (key non-exportable during the run and gone from every store after; tampered copy gives HashMismatch); the wrong-authenticator check was not run, so the PC verdict is partial</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_110500Z_claude-rust_a48444b/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_110500Z_claude-rust_a48444b</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_112104Z_claude-rust_f2ed766/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_112104Z_claude-rust_f2ed766</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_112111Z_claude-rust_f2ed766/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_112111Z_claude-rust_f2ed766</code></a></td>
+</tr>
+<tr>
+<td>Self-signed signing: on the owner's PC, copies of the 23df4fc installers signed with a throwaway self-signed certificate (UnknownError, untrusted root, intact; a flipped byte gives HashMismatch; certificate removed from every store); packaging-script tests with the new rule</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_105700Z_claude-rust_23df4fc/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_105700Z_claude-rust_23df4fc</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_110101Z_claude-rust_0d446f9/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_110101Z_claude-rust_0d446f9</code></a></td>
+</tr>
+<tr>
+<td>Scans of the Windows-run fixes at 62a8d82: hidden characters, OSV on the installer SBOM (no new findings), gitleaks over the new commits (no leaks), the ignore-list check (one run marked invalid because the range after the merge held no reviewed finding; rerun over c301dea..HEAD, 8 findings without the list, all reviewed, none with it), archive check</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_104859Z_security-scan_62a8d82/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_104859Z_security-scan_62a8d82</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_104904Z_security-scan_62a8d82/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_104904Z_security-scan_62a8d82</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_104906Z_security-scan_62a8d82/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_104906Z_security-scan_62a8d82</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_104908Z_security-scan_62a8d82/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_104908Z_security-scan_62a8d82</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_105002Z_security-scan_62a8d82/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_105002Z_security-scan_62a8d82</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_104915Z_history-test_62a8d82/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_104915Z_history-test_62a8d82</code></a></td>
+</tr>
+<tr>
+<td>Fixes from the Windows run, in the cloud: interface 131 of 131 with the portable quoting tests; nexus-proxy and nexus-p2p-profile tests first 50 of 51 (the new slot helper had a fault, see the security log), then 54 of 54 after the fix</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_104737Z_claude-ui_c7978d3/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_104737Z_claude-ui_c7978d3</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_104741Z_proxy_c7978d3/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_104741Z_proxy_c7978d3</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_104827Z_proxy_8e1ef6b/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_104827Z_proxy_8e1ef6b</code></a></td>
+</tr>
+<tr>
+<td>Windows 11 on the owner's PC at 23df4fc (main after PR #19, phases 7 to 10): interface 129 of 131 (two quoting tests needed <code>/bin/sh</code>, fixed afterwards); parity fixtures check; rustfmt, clippy <code>-D warnings</code> and Rust tests 166 of 166; service tests 145 passed, 3 ignored, and release build; nexus-proxy answers <code>/health</code> and exits with code 0 on Ctrl-C; NSIS and MSI with the services and gateway from a clean tree, hashes and contents checked with 7-Zip, not signed (first packaging attempt stopped because the claude-rust tools were not installed)</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_102730Z_claude-ui_23df4fc/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_102730Z_claude-ui_23df4fc</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_102730Z_claude-rust_23df4fc/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_102730Z_claude-rust_23df4fc</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_102730Z_claude-rust_23df4fc-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_102730Z_claude-rust_23df4fc-2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_102730Z_proxy_23df4fc/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_102730Z_proxy_23df4fc</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_102730Z_proxy_23df4fc-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_102730Z_proxy_23df4fc-2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_102730Z_claude-rust_23df4fc-3/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_102730Z_claude-rust_23df4fc-3</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_102730Z_claude-rust_23df4fc-4/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_102730Z_claude-rust_23df4fc-4</code></a></td>
+</tr>
+<tr>
+<td>Scans after desktop phases 7 to 10 at bde91b5: hidden characters with controls (none apart from the archived scanner copies); live OSV lookup of the new installer SBOM and the packaging lock file (7 accepted advisories, no open or new ones; no dependency changed in phases 7 to 10); gitleaks over the branch's 83 commits (no leaks); the ignore list hides only the reviewed finding; archive check failed once on a recorder working folder committed by accident (see its notes and the security log)</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_102015Z_security-scan_bde91b5/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_102015Z_security-scan_bde91b5</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_102017Z_security-scan_bde91b5/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_102017Z_security-scan_bde91b5</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_102021Z_security-scan_bde91b5/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_102021Z_security-scan_bde91b5</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_102035Z_security-scan_bde91b5/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_102035Z_security-scan_bde91b5</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_102058Z_history-test_bde91b5/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_102058Z_history-test_bde91b5</code></a></td>
+</tr>
+<tr>
+<td>After desktop phases 7 to 10: release build of nexus-proxy and nexus-runtime with PR 6; deb with those services and the bundled gateway from a clean tree, <code>sha256sum -c</code> passes; installed <code>/usr/bin/nexus-desktop</code> in a real window, first 28 of 30 (two checks expected the old stop line, see the run's notes), after the test fix 30 of 30</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_101230Z_claude-rust_520397d/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_101230Z_claude-rust_520397d</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_101324Z_claude-rust_520397d/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_101324Z_claude-rust_520397d</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_101709Z_claude-rust_b181ead/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_101709Z_claude-rust_b181ead</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_101912Z_claude-rust_b181ead/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_101912Z_claude-rust_b181ead</code></a></td>
+</tr>
+<tr>
+<td>Desktop phases 9 and 10 at <code>520397d</code> (Missions, sandboxed runs off, planned tool sharing): UI type check, 131 of 131 unit tests and build; browser smoke of every view in light and dark with the Missions and Share flows, 203 of 203 checks, no axe, CSP or console findings; parity fixtures check; rustfmt, clippy and Rust tests 182 of 182</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_100926Z_claude-ui_520397d/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_100926Z_claude-ui_520397d</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_100931Z_claude-ui_520397d/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_100931Z_claude-ui_520397d</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_101046Z_claude-rust_520397d/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_101046Z_claude-rust_520397d</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_101046Z_claude-rust_520397d-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_101046Z_claude-rust_520397d-2</code></a></td>
+</tr>
+<tr>
+<td>Desktop phase 8 at <code>d2c04e2</code> (Connections, node helper): UI type check, 128 of 128 unit tests and build; browser smoke of every view in light and dark with the Connections flow, 193 of 193 checks, no axe, CSP or console findings; parity fixtures check; rustfmt, clippy and Rust tests 182 of 182</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_100133Z_claude-ui_d2c04e2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_100133Z_claude-ui_d2c04e2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_100138Z_claude-ui_d2c04e2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_100138Z_claude-ui_d2c04e2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_100245Z_claude-rust_d2c04e2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_100245Z_claude-rust_d2c04e2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_100245Z_claude-rust_d2c04e2-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_100245Z_claude-rust_d2c04e2-2</code></a></td>
+</tr>
+<tr>
+<td>Desktop phase 7 at <code>cde528c</code> (API playground, chat Workspace): UI type check, 127 of 127 unit tests and build; browser smoke of every view in light and dark with the Workspace and API flows, 183 of 183 checks, no axe, CSP or console findings; parity fixtures check; rustfmt, clippy and Rust tests 177 of 177</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_095112Z_claude-ui_cde528c/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_095112Z_claude-ui_cde528c</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_095117Z_claude-ui_cde528c/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_095117Z_claude-ui_cde528c</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_095220Z_claude-rust_cde528c/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_095220Z_claude-rust_cde528c</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_095220Z_claude-rust_cde528c-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_095220Z_claude-rust_cde528c-2</code></a></td>
+</tr>
+<tr>
+<td>Step N1, single-executable gateway: rustfmt, clippy, core and parity tests 147 of 147; deb and rpm from a clean tree; installed deb with no Node.js on the app's PATH, 30 of 30</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_064852Z_claude-rust_fddca9a/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_064852Z_claude-rust_fddca9a</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_064857Z_claude-rust_fddca9a/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_064857Z_claude-rust_fddca9a</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_065202Z_claude-rust_fddca9a/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_065202Z_claude-rust_fddca9a</code></a></td>
+</tr>
+<tr>
+<td>Step N2, final bundle id <code>dev.nexusengine.nexus-desktop</code>: rustfmt, clippy, core, parity and app tests 159 of 159; deb named <code>nexus-desktop_0.1.0_amd64.deb</code> from a clean tree; installed <code>/usr/bin/nexus-desktop</code> in a real window with the bundled gateway, 30 of 30; scans (one OSV run marked invalid and rerun)</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_071256Z_claude-rust_0ab305a/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_071256Z_claude-rust_0ab305a</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_071311Z_claude-rust_0ab305a/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_071311Z_claude-rust_0ab305a</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_071621Z_claude-rust_0ab305a/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_071621Z_claude-rust_0ab305a</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_071810Z_security-scan_0ab305a/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_071810Z_security-scan_0ab305a</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_071853Z_history-test_0de11a8/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_071853Z_history-test_0de11a8</code></a></td>
+</tr>
+<tr>
+<td>Step N3, Windows (owner's PC) at fe2b6a8: clippy, core 123, parity 12, app 8; NSIS and MSI from a clean tree, contents and hashes checked, gateway starts and fails closed, NotSigned</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_075427Z_claude-rust_fe2b6a8/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_075427Z_claude-rust_fe2b6a8</code></a></td>
+</tr>
+<tr>
+<td>Step N4 signing rules (6 of 6) and refusal paths; step N5 at d5ef7d4: UI 122 of 122 and build, fixtures check with the frozen Electron answers, Rust 159 of 159, clean deb and rpm, installed deb 30 of 30</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_075828Z_claude-rust_4f9662b/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_075828Z_claude-rust_4f9662b</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_080320Z_claude-ui_d5ef7d4/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_080320Z_claude-ui_d5ef7d4</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_080325Z_claude-rust_d5ef7d4/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_080325Z_claude-rust_d5ef7d4</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_080325Z_claude-rust_d5ef7d4-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_080325Z_claude-rust_d5ef7d4-2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_080346Z_claude-rust_d5ef7d4/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_080346Z_claude-rust_d5ef7d4</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_080700Z_claude-rust_d5ef7d4/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_080700Z_claude-rust_d5ef7d4</code></a></td>
+</tr>
+<tr>
+<td>SQLite 3.54.1 (rusqlite 0.43.0): workspace check, nexus-store, airlock, packer and proxy tests 73 of 73, services release build; OSV on the Tauri SBOM with no new or open findings</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_065520Z_store_b8a7b95/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_065520Z_store_b8a7b95</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_065521Z_store_b8a7b95/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_065521Z_store_b8a7b95</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_065522Z_proxy_b8a7b95/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_065522Z_proxy_b8a7b95</code></a> and the security-scan runs at b8a7b95</td>
+</tr>
+<tr>
+<td>PR 5: Tauri deb and rpm from a clean tree with the gateway and services; installed deb in a real window, 30 of 30; service build and nexus-proxy tests (33 of 33) after url 2.5.9; Electron unit tests 132 of 133 (1 skipped)</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_062926Z_claude-rust_36c8a98/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_062926Z_claude-rust_36c8a98</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_063434Z_claude-rust_36c8a98/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_063434Z_claude-rust_36c8a98</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_062841Z_proxy_36c8a98/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_062841Z_proxy_36c8a98</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_062841Z_proxy_36c8a98-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_062841Z_proxy_36c8a98-2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_062920Z_claude-electron_36c8a98/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_062920Z_claude-electron_36c8a98</code></a></td>
+</tr>
+<tr>
+<td>PR 5, failed on test setup and not repeated (Electron frozen): Electron package and package-check runs; the first installed-deb run</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_063230Z_claude-electron_36c8a98/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_063230Z_claude-electron_36c8a98</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_063400Z_claude-electron_36c8a98/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_063400Z_claude-electron_36c8a98</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_063501Z_claude-electron_36c8a98/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_063501Z_claude-electron_36c8a98</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_063227Z_claude-rust_36c8a98/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_063227Z_claude-rust_36c8a98</code></a></td>
+</tr>
+<tr>
+<td>Electron unit tests, 96 of 96</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_150638Z_claude-electron_7071daf/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-11-23_150638Z_claude-electron_7071daf</code></a>, again after the docs change: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_153450Z_claude-electron_d0a5f67/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_153450Z_claude-electron_d0a5f67</code></a></td>
+</tr>
+<tr>
+<td>Electron unit tests after the fixes found by the Rust port, 100 of 100, and type check</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_172401Z_claude-electron_3e7f10c/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_172401Z_claude-electron_3e7f10c</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_172408Z_claude-electron_3e7f10c/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_172408Z_claude-electron_3e7f10c</code></a></td>
+</tr>
+<tr>
+<td>Electron build</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_150702Z_claude-electron_7071daf/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_150702Z_claude-electron_7071daf</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_151345Z_claude-electron_e5cadeb/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_151345Z_claude-electron_e5cadeb</code></a></td>
+</tr>
+<tr>
+<td>Headless Electron smoke test, 19 of 19</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_151346Z_claude-electron_e5cadeb/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_151346Z_claude-electron_e5cadeb</code></a></td>
+</tr>
+<tr>
+<td>Shared interface unit tests, 88 of 88, and build</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_150659Z_claude-ui_7071daf/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_150659Z_claude-ui_7071daf</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_150701Z_claude-ui_7071daf/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_150701Z_claude-ui_7071daf</code></a>; unit tests again after the guide corrections: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_153503Z_claude-ui_d0a5f67/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_153503Z_claude-ui_d0a5f67</code></a></td>
+</tr>
+<tr>
+<td>Shared interface browser smoke test (57 checks, axe-core)</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_135410Z_claude-ui_5900045-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_135410Z_claude-ui_5900045-2</code></a></td>
+</tr>
+<tr>
+<td>npm audit, osv-scanner, gitleaks</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_151502Z_security-scan_e5cadeb/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_151502Z_security-scan_e5cadeb</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_151502Z_security-scan_e5cadeb-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>-2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_151516Z_security-scan_e5cadeb/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_151516Z_security-scan_e5cadeb</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_151517Z_security-scan_e5cadeb/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_151517Z_security-scan_e5cadeb</code></a></td>
+</tr>
+<tr>
+<td>Spell-check dictionary finding (net log, kept as invalid: uncommitted code)</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_144000Z_claude-electron_f244495/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_144000Z_claude-electron_f244495</code></a></td>
+</tr>
+<tr>
+<td>Hidden Unicode scan and gitleaks after the docs change</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_153520Z_security-scan_d0a5f67/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_153520Z_security-scan_d0a5f67</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_153529Z_security-scan_d0a5f67/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_153529Z_security-scan_d0a5f67</code></a></td>
+</tr>
+<tr>
+<td>Tauri shell: core crate unit tests (91 at e5b8dde, 98 at 4eeb097, 99 at 6845144)</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_172906Z_claude-rust_e5b8dde/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_172906Z_claude-rust_e5b8dde</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_191255Z_claude-rust_4eeb097/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_191255Z_claude-rust_4eeb097</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_192909Z_claude-rust_6845144/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_192909Z_claude-rust_6845144</code></a></td>
+</tr>
+<tr>
+<td>Tauri shell: parity tests against the TypeScript rules, 10 of 10 (2,000+ cases)</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_172916Z_claude-rust_e5b8dde/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_172916Z_claude-rust_e5b8dde</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_191256Z_claude-rust_4eeb097/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_191256Z_claude-rust_4eeb097</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_192910Z_claude-rust_6845144/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_192910Z_claude-rust_6845144</code></a></td>
+</tr>
+<tr>
+<td>Tauri shell: app unit tests, 11 of 11 (configuration, capability, dialog, sandbox rules)</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_191257Z_claude-rust_4eeb097/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_191257Z_claude-rust_4eeb097</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_192911Z_claude-rust_6845144/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_192911Z_claude-rust_6845144</code></a></td>
+</tr>
+<tr>
+<td>Tauri shell: clippy with warnings as errors, rustfmt, parity fixtures up to date</td>
+<td>e5b8dde: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_172924Z_claude-rust_e5b8dde/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_172924Z_claude-rust_e5b8dde</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_172929Z_claude-rust_e5b8dde/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_172929Z_claude-rust_e5b8dde</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_172929Z_claude-rust_e5b8dde-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_172929Z_claude-rust_e5b8dde-2</code></a>; 4eeb097: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_191307Z_claude-rust_4eeb097/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_191307Z_claude-rust_4eeb097</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_191310Z_claude-rust_4eeb097/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_191310Z_claude-rust_4eeb097</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_191311Z_claude-rust_4eeb097/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_191311Z_claude-rust_4eeb097</code></a>; 6845144: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_192913Z_claude-rust_6845144/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_192913Z_claude-rust_6845144</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_192914Z_claude-rust_6845144/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_192914Z_claude-rust_6845144</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_192915Z_claude-rust_6845144/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_192915Z_claude-rust_6845144</code></a></td>
+</tr>
+<tr>
+<td>Tauri shell: icons match their SVG source</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_191311Z_claude-rust_4eeb097-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_191311Z_claude-rust_4eeb097-2</code></a></td>
+</tr>
+<tr>
+<td>Tauri shell: debug and release builds (Linux)</td>
+<td>4eeb097: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_191313Z_claude-rust_4eeb097/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_191313Z_claude-rust_4eeb097</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_191523Z_claude-rust_4eeb097/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_191523Z_claude-rust_4eeb097</code></a>; 6845144: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_192915Z_claude-rust_6845144-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_192915Z_claude-rust_6845144-2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_192941Z_claude-rust_6845144/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_192941Z_claude-rust_6845144</code></a></td>
+</tr>
+<tr>
+<td>Tauri shell: end-to-end test of the real window as an ordinary account, 26 of 26 (debug and release builds)</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_192923Z_claude-rust_6845144/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_192923Z_claude-rust_6845144</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_193243Z_claude-rust_6845144/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_193243Z_claude-rust_6845144</code></a></td>
+</tr>
+<tr>
+<td>Tauri shell: end-to-end runs that could not start because the test passed on the caller's environment (kept as fail, with a note)</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_191323Z_claude-rust_4eeb097/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_191323Z_claude-rust_4eeb097</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_192033Z_claude-rust_4eeb097/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_192033Z_claude-rust_4eeb097</code></a></td>
+</tr>
+<tr>
+<td>Windows PC at 4eeb097: shared interface 88 of 88 and Electron shell 96 passed, 4 skipped (written report); Tauri shell rustfmt and release build pass, 1 test, clippy and the fixtures check fail (portability faults, fixed in 6845144)</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_190617Z_claude-ui_4eeb097/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_190617Z_claude-ui_4eeb097</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_190617Z_claude-electron_4eeb097/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_190617Z_claude-electron_4eeb097</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_190617Z_claude-rust_4eeb097/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_190617Z_claude-rust_4eeb097</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_190617Z_claude-rust_4eeb097-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_190617Z_claude-rust_4eeb097-2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_190617Z_claude-rust_4eeb097-3/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_190617Z_claude-rust_4eeb097-3</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_190617Z_claude-rust_4eeb097-4/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_190617Z_claude-rust_4eeb097-4</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_190617Z_claude-rust_4eeb097-5/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_190617Z_claude-rust_4eeb097-5</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_190617Z_claude-rust_4eeb097-6/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_190617Z_claude-rust_4eeb097-6</code></a></td>
+</tr>
+<tr>
+<td>Windows PC at 6845144: Tauri shell 112 of 112 unit and parity tests, clippy, rustfmt, release build, fixtures kept at LF and up to date, test archive intact (34 runs)</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_193003Z_claude-ui_6845144/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_193003Z_claude-ui_6845144</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_193003Z_claude-rust_6845144/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_193003Z_claude-rust_6845144</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_193003Z_claude-rust_6845144-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_193003Z_claude-rust_6845144-2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_193003Z_claude-rust_6845144-3/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_193003Z_claude-rust_6845144-3</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_193003Z_claude-rust_6845144-4/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_193003Z_claude-rust_6845144-4</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_193003Z_claude-rust_6845144-5/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_193003Z_claude-rust_6845144-5</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_193003Z_history-test_6845144/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_193003Z_history-test_6845144</code></a></td>
+</tr>
+<tr>
+<td>Tauri shell: osv-scanner on <code>Cargo.lock</code> (partial: 6 accepted advisories), gitleaks over the branch, hidden Unicode scan (folders only: it skipped six files named one by one, see its note)</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_192234Z_security-scan_4eeb097/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_192234Z_security-scan_4eeb097</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_192235Z_security-scan_4eeb097/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_192235Z_security-scan_4eeb097</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_192239Z_security-scan_4eeb097/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_192239Z_security-scan_4eeb097</code></a></td>
+</tr>
+<tr>
+<td>Final scans at 0a5d877 before the push: osv-scanner over the three desktop lock files (only the 6 accepted advisories), gitleaks over the branch's 20 commits (no leaks), the ignore list in the commits and in the parity folder (it hides only the reviewed finding), hidden characters in 826 text files (none apart from four archived scanner copies), test archive intact</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_200013Z_security-scan_0a5d877/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_200013Z_security-scan_0a5d877</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_200014Z_security-scan_0a5d877/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_200014Z_security-scan_0a5d877</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_201231Z_security-scan_0a5d877/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_201231Z_security-scan_0a5d877</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_200151Z_security-scan_0a5d877-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_200151Z_security-scan_0a5d877-2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_200152Z_security-scan_0a5d877/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_200152Z_security-scan_0a5d877</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_200818Z_security-scan_0a5d877/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_200818Z_security-scan_0a5d877</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_200023Z_history-test_0a5d877/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_200023Z_history-test_0a5d877</code></a></td>
+</tr>
+<tr>
+<td>Final-scan checks that failed through faults of their own (kept as fail, with notes): the ignore list was not turned off in the scan of commits; scanner copies held the characters they look for</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_200018Z_security-scan_0a5d877/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_200018Z_security-scan_0a5d877</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_200022Z_security-scan_0a5d877/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_200022Z_security-scan_0a5d877</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_200151Z_security-scan_0a5d877/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_200151Z_security-scan_0a5d877</code></a></td>
+</tr>
+<tr>
+<td>Development checks not archived when they ran (proxy probe, early smoke attempts; kept as invalid)</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_153552Z_claude-electron_7071daf/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_153552Z_claude-electron_7071daf</code></a></td>
+</tr>
+<tr>
+<td>MCP gateway at 1a29e77: the bundle build (18 locked packages; <code>gateway.js</code> SHA-256 <code>9d127de1…</code> in both builds)</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_204357Z_claude-rust_1a29e77/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_204357Z_claude-rust_1a29e77</code></a>; inside the Electron build: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_204801Z_claude-electron_1a29e77/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_204801Z_claude-electron_1a29e77</code></a></td>
+</tr>
+<tr>
+<td>MCP gateway at 1a29e77: osv-scanner over the root lock file and the desktop lock files (no advisory on a bundled package; only the 6 accepted Rust advisories), and the npm registry lookup (none deprecated)</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_204358Z_security-scan_1a29e77/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_204358Z_security-scan_1a29e77</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_205302Z_security-scan_1a29e77/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_205302Z_security-scan_1a29e77</code></a>; the first lookup attempt crashed and is kept as invalid: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_205220Z_security-scan_1a29e77/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_205220Z_security-scan_1a29e77</code></a></td>
+</tr>
+<tr>
+<td>MCP gateway at 1a29e77, Tauri shell: rustfmt, clippy, core unit tests 101 of 101 (with the Node.js gate), parity 10 of 10, app 11 of 11, release build, end-to-end test 27 of 27 with the gateway</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_204359Z_claude-rust_1a29e77/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_204359Z_claude-rust_1a29e77</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_204400Z_claude-rust_1a29e77/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_204400Z_claude-rust_1a29e77</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_204403Z_claude-rust_1a29e77/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_204403Z_claude-rust_1a29e77</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_204404Z_claude-rust_1a29e77/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_204404Z_claude-rust_1a29e77</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_204409Z_claude-rust_1a29e77/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_204409Z_claude-rust_1a29e77</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_204417Z_claude-rust_1a29e77/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_204417Z_claude-rust_1a29e77</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_204738Z_claude-rust_1a29e77/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_204738Z_claude-rust_1a29e77</code></a></td>
+</tr>
+<tr>
+<td>MCP gateway at 1a29e77, Electron shell: type check, unit tests 102 of 102, build, smoke test 20 of 20 with the gateway</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_204758Z_claude-electron_1a29e77/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_204758Z_claude-electron_1a29e77</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_204759Z_claude-electron_1a29e77/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_204759Z_claude-electron_1a29e77</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_204801Z_claude-electron_1a29e77/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_204801Z_claude-electron_1a29e77</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_204801Z_claude-electron_1a29e77-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_204801Z_claude-electron_1a29e77-2</code></a></td>
+</tr>
+<tr>
+<td>MCP gateway at ec6d3e1 (hardened build scripts): bundle script tests 9 of 9, Electron type check, unit tests 104 of 104, build (same 26 file digests as the build the smoke test ran, see its note)</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_205847Z_gateway-bundle_ec6d3e1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_205847Z_gateway-bundle_ec6d3e1</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_205859Z_claude-electron_ec6d3e1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_205859Z_claude-electron_ec6d3e1</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_205900Z_claude-electron_ec6d3e1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_205900Z_claude-electron_ec6d3e1</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_205902Z_claude-electron_ec6d3e1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_205902Z_claude-electron_ec6d3e1</code></a></td>
+</tr>
+<tr>
+<td>Scans at ec6d3e1 before the push: hidden characters in 1,064 text files (none apart from the four archived scanner copies), gitleaks over the branch's 24 commits (no leaks), the ignore list hides only the reviewed finding, test archive intact (116 runs)</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_205903Z_security-scan_ec6d3e1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_205903Z_security-scan_ec6d3e1</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_205903Z_security-scan_ec6d3e1-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_205903Z_security-scan_ec6d3e1-2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_205908Z_security-scan_ec6d3e1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_205908Z_security-scan_ec6d3e1</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_205920Z_history-test_ec6d3e1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_205920Z_history-test_ec6d3e1</code></a></td>
+</tr>
+<tr>
+<td>MCP gateway development runs before the commits (uncommitted changes): Electron smoke 19 of 20 (gateway PID missing, fixed), then 20 of 20; supervisor tests 18 of 18; bundle script tests 9 of 9; build script tests 2 of 2; checks whose output was not kept (invalid)</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_203100Z_claude-electron_a3e23c3/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_203100Z_claude-electron_a3e23c3</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_203256Z_claude-electron_a3e23c3/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_203256Z_claude-electron_a3e23c3</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_204054Z_claude-electron_a3e23c3/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_204054Z_claude-electron_a3e23c3</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_205120Z_gateway-bundle_1a29e77/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_205120Z_gateway-bundle_1a29e77</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_205138Z_claude-electron_1a29e77/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_205138Z_claude-electron_1a29e77</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_200000Z_gateway-bundle_1a29e77/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_200000Z_gateway-bundle_1a29e77</code></a></td>
+</tr>
+<tr>
+<td>First-run setup at 7ceaacf: UI unit 117 of 117, build, contrast, UI smoke 149 of 149; Electron type check, unit 125 of 125, build, smoke 23 of 23; Rust rustfmt, clippy, core 129 of 129, parity 12 of 12, fixtures, app 11 of 11, release build</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_231053Z_claude-ui_7ceaacf/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_231053Z_claude-ui_7ceaacf</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_231056Z_claude-ui_7ceaacf/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_231056Z_claude-ui_7ceaacf</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_231057Z_claude-ui_7ceaacf/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_231057Z_claude-ui_7ceaacf</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_231058Z_claude-ui_7ceaacf/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_231058Z_claude-ui_7ceaacf</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_231152Z_claude-electron_7ceaacf/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_231152Z_claude-electron_7ceaacf</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_231153Z_claude-electron_7ceaacf/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_231153Z_claude-electron_7ceaacf</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_231158Z_claude-electron_7ceaacf/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_231158Z_claude-electron_7ceaacf</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_231158Z_claude-electron_7ceaacf-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_231158Z_claude-electron_7ceaacf-2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_231207Z_claude-rust_7ceaacf/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_231207Z_claude-rust_7ceaacf</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_231207Z_claude-rust_7ceaacf-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_231207Z_claude-rust_7ceaacf-2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_231211Z_claude-rust_7ceaacf/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_231211Z_claude-rust_7ceaacf</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_231214Z_claude-rust_7ceaacf/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_231214Z_claude-rust_7ceaacf</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_231215Z_claude-rust_7ceaacf/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_231215Z_claude-rust_7ceaacf</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_231215Z_claude-rust_7ceaacf-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_231215Z_claude-rust_7ceaacf-2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_231218Z_claude-rust_7ceaacf/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_231218Z_claude-rust_7ceaacf</code></a></td>
+</tr>
+<tr>
+<td>First-run setup at 7ceaacf: Tauri end-to-end test, failed 27 of 30 through the test's port choice (kept as fail, with a note naming the reruns)</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_231524Z_claude-rust_7ceaacf/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_231524Z_claude-rust_7ceaacf</code></a></td>
+</tr>
+<tr>
+<td>Scans at 7ceaacf: hidden characters, osv-scanner (only the 6 accepted advisories, none on a bundled gateway package), gitleaks over the branch, the ignore-list check, archive check</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_232224Z_security-scan_7ceaacf/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_232224Z_security-scan_7ceaacf</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_232225Z_security-scan_7ceaacf/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_232225Z_security-scan_7ceaacf</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_232226Z_security-scan_7ceaacf/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_232226Z_security-scan_7ceaacf</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_232231Z_security-scan_7ceaacf/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_232231Z_security-scan_7ceaacf</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_232244Z_history-test_7ceaacf/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_232244Z_history-test_7ceaacf</code></a></td>
+</tr>
+<tr>
+<td>Review fixes at 14fc234: UI unit 118 of 118, build, contrast, UI smoke 149 of 149; Electron type check, unit 126 of 126, build, smoke 23 of 23; Rust rustfmt, clippy, parity 12 of 12, fixtures, app 11 of 11, release build; Tauri end-to-end 30 of 30 twice</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_033548Z_claude-ui_14fc234/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_033548Z_claude-ui_14fc234</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_033551Z_claude-ui_14fc234/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_033551Z_claude-ui_14fc234</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_033552Z_claude-ui_14fc234/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_033552Z_claude-ui_14fc234</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_033552Z_claude-ui_14fc234-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_033552Z_claude-ui_14fc234-2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_033644Z_claude-electron_14fc234/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_033644Z_claude-electron_14fc234</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_033644Z_claude-electron_14fc234-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_033644Z_claude-electron_14fc234-2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_033650Z_claude-electron_14fc234/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_033650Z_claude-electron_14fc234</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_033650Z_claude-electron_14fc234-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_033650Z_claude-electron_14fc234-2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_033658Z_claude-rust_14fc234/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_033658Z_claude-rust_14fc234</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_033659Z_claude-rust_14fc234/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_033659Z_claude-rust_14fc234</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_033701Z_claude-rust_14fc234/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_033701Z_claude-rust_14fc234</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_033702Z_claude-rust_14fc234/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_033702Z_claude-rust_14fc234</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_033702Z_claude-rust_14fc234-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_033702Z_claude-rust_14fc234-2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_033704Z_claude-rust_14fc234/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_033704Z_claude-rust_14fc234</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_033935Z_claude-rust_14fc234/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_033935Z_claude-rust_14fc234</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_033958Z_claude-rust_14fc234/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_033958Z_claude-rust_14fc234</code></a></td>
+</tr>
+<tr>
+<td>PR 4c at 2257ac1 (full confirmations, approvals inbox, left-running offer): UI unit 122 of 122, build, contrast, UI smoke 167 of 167; Electron type check, unit 132 of 132, build, smoke 23 of 23; Rust rustfmt, clippy, core 134 of 134, parity 12 of 12, fixtures, app 11 of 11, release build; Tauri end-to-end 30 of 30 twice. Development runs: UI smoke 165 of 167 (test fault in the allow-button check, fixed), then 167 of 167; unlogged runs kept as invalid</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_041521Z_claude-ui_2257ac1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_041521Z_claude-ui_2257ac1</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_041523Z_claude-ui_2257ac1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_041523Z_claude-ui_2257ac1</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_041524Z_claude-ui_2257ac1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_041524Z_claude-ui_2257ac1</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_041524Z_claude-ui_2257ac1-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_041524Z_claude-ui_2257ac1-2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_041619Z_claude-electron_2257ac1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_041619Z_claude-electron_2257ac1</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_041620Z_claude-electron_2257ac1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_041620Z_claude-electron_2257ac1</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_041625Z_claude-electron_2257ac1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_041625Z_claude-electron_2257ac1</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_041625Z_claude-electron_2257ac1-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_041625Z_claude-electron_2257ac1-2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_041634Z_claude-rust_2257ac1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_041634Z_claude-rust_2257ac1</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_041634Z_claude-rust_2257ac1-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_041634Z_claude-rust_2257ac1-2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_041635Z_claude-rust_2257ac1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_041635Z_claude-rust_2257ac1</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_041639Z_claude-rust_2257ac1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_041639Z_claude-rust_2257ac1</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_041639Z_claude-rust_2257ac1-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_041639Z_claude-rust_2257ac1-2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_041640Z_claude-rust_2257ac1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_041640Z_claude-rust_2257ac1</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_041642Z_claude-rust_2257ac1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_041642Z_claude-rust_2257ac1</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_041927Z_claude-rust_2257ac1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_041927Z_claude-rust_2257ac1</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_041950Z_claude-rust_2257ac1/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_041950Z_claude-rust_2257ac1</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_040500Z_claude-rust_7e0b559/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_040500Z_claude-rust_7e0b559</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_040900Z_claude-ui_7e0b559/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_040900Z_claude-ui_7e0b559</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_041030Z_claude-ui_7e0b559/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_041030Z_claude-ui_7e0b559</code></a></td>
+</tr>
+<tr>
+<td>Windows checks of PR 4 on the owner's PC (Windows 11, <code>--machine pc</code>): at 0974e6a UI 121 of 122 (1 order skip), Electron 127 of 132 (1 test fault), Rust 2 test faults and clippy dead code, builds, fixtures and verify pass; at 6daaa21 (Windows engine state rule) UI 122 of 122, Electron 129 of 133 (4 POSIX-only skips, junction test passes), Rust 140 of 141 (1 test fault), clippy clean, release build; at 2678caa Rust 141 of 141 and clippy clean. Cloud runs at 6daaa21 and 2678caa pass</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_051600Z_claude-electron_0974e6a/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_051600Z_claude-electron_0974e6a</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_051600Z_claude-rust_0974e6a/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_051600Z_claude-rust_0974e6a</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_051600Z_claude-ui_0974e6a/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_051600Z_claude-ui_0974e6a</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_051600Z_history-test_0974e6a/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_051600Z_history-test_0974e6a</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_053352Z_claude-electron_6daaa21/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_053352Z_claude-electron_6daaa21</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_053357Z_claude-electron_6daaa21/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_053357Z_claude-electron_6daaa21</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_053358Z_claude-rust_6daaa21/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_053358Z_claude-rust_6daaa21</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_053359Z_claude-rust_6daaa21/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_053359Z_claude-rust_6daaa21</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_053402Z_claude-rust_6daaa21/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_053402Z_claude-rust_6daaa21</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_053600Z_claude-electron_6daaa21/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_053600Z_claude-electron_6daaa21</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_053600Z_claude-rust_6daaa21/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_053600Z_claude-rust_6daaa21</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_053600Z_claude-ui_6daaa21/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_053600Z_claude-ui_6daaa21</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_053600Z_history-test_6daaa21/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_053600Z_history-test_6daaa21</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_054400Z_claude-rust_2678caa/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_054400Z_claude-rust_2678caa</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_054420Z_claude-rust_2678caa/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_054420Z_claude-rust_2678caa</code></a></td>
+</tr>
+<tr>
+<td>Review fixes at 14fc234: Rust core unit tests failed 129 of 130 through a race between two tests (kept as fail, with a note)</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_033700Z_claude-rust_14fc234/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_033700Z_claude-rust_14fc234</code></a></td>
+</tr>
+<tr>
+<td>Race fix at 582c3d0 (test code only): rustfmt, clippy, core 130 of 130 three times, parity 12 of 12, app 11 of 11, core suite 40 runs in a row</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_034619Z_claude-rust_582c3d0/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_034619Z_claude-rust_582c3d0</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_034620Z_claude-rust_582c3d0/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_034620Z_claude-rust_582c3d0</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_034620Z_claude-rust_582c3d0-2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_034620Z_claude-rust_582c3d0-2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_034624Z_claude-rust_582c3d0/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_034624Z_claude-rust_582c3d0</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_034627Z_claude-rust_582c3d0/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_034627Z_claude-rust_582c3d0</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_034631Z_claude-rust_582c3d0/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_034631Z_claude-rust_582c3d0</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_034633Z_claude-rust_582c3d0/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_034633Z_claude-rust_582c3d0</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_034654Z_claude-rust_582c3d0/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_034654Z_claude-rust_582c3d0</code></a></td>
+</tr>
+<tr>
+<td>First-run setup development runs on uncommitted code (failures kept as fail; runs without kept output as invalid)</td>
+<td><a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_221416Z_claude-electron_9e3fbe2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_221416Z_claude-electron_9e3fbe2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_222125Z_claude-electron_9e3fbe2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_222125Z_claude-electron_9e3fbe2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_224406Z_claude-ui_9e3fbe2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_224406Z_claude-ui_9e3fbe2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_224608Z_claude-ui_9e3fbe2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_224608Z_claude-ui_9e3fbe2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_225003Z_claude-electron_9e3fbe2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_225003Z_claude-electron_9e3fbe2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_225520Z_claude-rust_9e3fbe2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_225520Z_claude-rust_9e3fbe2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-23_225654Z_claude-rust_9e3fbe2/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-23_225654Z_claude-rust_9e3fbe2</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_030500Z_claude-rust_7ceaacf/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_030500Z_claude-rust_7ceaacf</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_032130Z_claude-rust_7ceaacf/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_032130Z_claude-rust_7ceaacf</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_032603Z_claude-rust_7ceaacf/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_032603Z_claude-rust_7ceaacf</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_032846Z_claude-rust_7ceaacf/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_032846Z_claude-rust_7ceaacf</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_034132Z_claude-rust_14fc234/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_034132Z_claude-rust_14fc234</code></a>, <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-24_034235Z_claude-rust_14fc234/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-24_034235Z_claude-rust_14fc234</code></a></td>
+</tr>
+<tr>
+<td>Scans at the records commit before the push: hidden characters, gitleaks over the branch, the ignore-list check, archive check</td>
+<td>the four security-scan and history-test runs named after the records commit of PR 4b in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/INDEX.csv" rel="noopener noreferrer" class="src-link"><code>HistoryTest/INDEX.csv</code></a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="screenshots">Screenshots</h2>
+<p><strong>Note (2026-11-26):</strong> the public site's product tour now uses design-accurate mock-up captures of NEXUS Desktop's real views (<code>site/screenshots/nexus_desktop_01_home.png</code> … <code>nexus_desktop_06_settings.png</code>), rendered in the app's actual tokens. They depict the interface; the data shown is illustrative. Legacy Studio and Electron captures live in <code>docs/features/desktop-app.md</code>.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/claude-desktop.md"><code>docs/features/claude-desktop.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/desktop-model-intake.html"><span>Previous</span>NEXUS Desktop</a><a class="pager-next" href="../../reference/features/desktop-native-runtime.html"><span>Next</span>NEXUS Desktop on the native NEXUS runtime</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l3"><a href="#live-screenshots-1312816-viewport-refreshed-2026-11-28">Live Screenshots (1312×816 viewport, refreshed 2026-11-28)</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l3"><a href="#electron-shell-removed">Electron shell (removed)</a></li><li class="toc-l3"><a href="#tauri-shell-claude-rust">Tauri shell (claude-rust/)</a></li><li class="toc-l3"><a href="#api-playground-and-chat-workspace-desktop-phase-7-2026-11-24">API playground and chat Workspace (desktop phase 7, 2026-11-24)</a></li><li class="toc-l3"><a href="#connections-and-the-p2p-ai-node-helper-desktop-phase-8-2026-11-24">Connections and the P2P-AI node helper (desktop phase 8, 2026-11-24)</a></li><li class="toc-l3"><a href="#missions-sandboxed-runs-and-tool-sharing-desktop-phases-9-and-10-2026-11-24">Missions, sandboxed runs and tool sharing (desktop phases 9 and 10, 2026-11-24)</a></li><li class="toc-l3"><a href="#model-workshop-intake-and-real-chat-pictures-2026-11-30">Model Workshop intake and real chat pictures (2026-11-30)</a></li><li class="toc-l3"><a href="#first-run-setup-and-import-both-shells-plan-sections-55-and-56">First-run setup and import (both shells, plan sections 5.5 and 5.6)</a></li><li class="toc-l3"><a href="#join-file-helper-help-classify-offline-mode-surfacing--string-catalog-2026-11-26">Join file helper, Help classify, Offline Mode surfacing &amp; string catalog (2026-11-26)</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l3"><a href="#making-installers-plan-pr-5">Making installers (plan PR 5)</a></li><li class="toc-l3"><a href="#tests-and-ci">Tests and CI</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li><li class="toc-l2"><a href="#screenshots">Screenshots</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

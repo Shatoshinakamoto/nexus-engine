@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>W5 real-run results: production, media safeguards, Fourth Mode profiles · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="W5 real-run results: production, media safeguards, Fourth Mode profiles">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../assets/site.css">
+<script src="../../../assets/theme.js"></script>
+</head>
+<body data-root="../../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../../learn/index.html">Learn</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Examples</a><a href="../../../lab/index.html">Visual Lab</a><a href="../../../api/index.html">API</a><a href="../../../reference/index.html" aria-current="true">Reference</a><a href="../../../roadmap/index.html">Roadmap</a><a href="../../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<details class="side-group" open><summary>Real-run evidence <span class="count">5</span></summary><ul><li><a href="../../../reference/qa/index.html">Real-run evidence: overview</a></li><li><a href="../../../reference/qa/advisory-scan-log.html">advisory-scan-log</a></li><li><a href="../../../reference/qa/unx-sec03-escape-review.html">Converter sandbox escape review</a></li><li><a href="../../../reference/qa/unx-det03-table-confirmations.html">Table confirmations for the four remaining fingerprint families</a></li><li><a href="../../../reference/qa/unx-tagger-accuracy.html">Tagger accuracy on the pinned corpus (page 04 section 12, UNX-Q…</a></li></ul></details>
+<details class="side-group" open><summary>Real-run evidence / real run <span class="count">10</span></summary><ul><li><a href="../../../reference/qa/real-run/w8-600b.html">Real run W8</a></li><li><a href="../../../reference/qa/real-run/readme.html">Real-run verification</a></li><li><a href="../../../reference/qa/real-run/w1-runtime.html">W1 results: runtime with real models</a></li><li><a href="../../../reference/qa/real-run/w2-formats.html">W2 results: formats, detection and conversion (real runs)</a></li><li><a href="../../../reference/qa/real-run/w3-merge.html">W3 real-run results: merge, fuse, quantize, train</a></li><li><a href="../../../reference/qa/real-run/w4-middleware.html">W4 real-run results: proxy, MCP gateway, CLI, end-to-end</a></li><li><a href="../../../reference/qa/real-run/w5-production.html" aria-current="page">W5 real-run results</a></li><li><a href="../../../reference/qa/real-run/w6-desktop-chat.html">W6 — Desktop chat with a real model (2026-11-28)</a></li><li><a href="../../../reference/qa/real-run/w6-desktop.html">W6 — Desktop real-desktop and safeguard-friction results (2026-…</a></li><li><a href="../../../reference/qa/real-run/w7-windows.html">W7: Windows and hardware results (2026-11-28)</a></li></ul></details>
+<a class="side-link" href="../../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../../reference/qa/index.html">Real-run evidence</a><span class="sep">/</span><span>W5 real-run results: production, media safeguards, Fourth Mode profiles</span></p>
+<article class="content prose">
+<h1 id="w5-real-run-results-production-media-safeguards-fourth-mode-profiles">W5 real-run results: production, media safeguards, Fourth Mode profiles</h1>
+<p>Workstream W5 of <code>docs/qa/real-run-test-plan.md</code> (PR #247). Run on 2026-11-28 in the cloud container (Linux, CPU only), commit <code>6e3f172</code>. Every number below comes from an archived run; the folders are linked in section 3.</p>
+<h2 id="1-headline">1. Headline</h2>
+<ul>
+<li><strong>No production job, and no speech, image, video or audio route, makes real output in this build.</strong> All of them validate the request and then end with the honest refusal &quot;no reviewed production backend is available&quot; (or a backend-unavailable answer). That refusal is correct and is now tested; it also means W5 could not run text, speech, image or video production with a model. What does run for real: text generation from a compiled tiny GGUF (deterministic, bound to a generation record), WER/CER scoring, and all the safeguard, consent and record logic. Nothing here counts a scaffold or a constant as evidence.</li>
+<li><strong>Safeguards are logic without content hooks.</strong> The locked child-safety rule cannot be switched off (tested through the toggle, all three presets and raw JSON edge cases), but no route passes content to it, so no deny case for the child-safety or intimate-content rules can exist yet (finding W5-F6).</li>
+<li><strong>Seven defects were found and fixed</strong> in the W5 files (plus small edits in <code>server.rs</code>), each with a regression test; <strong>eight findings are still open</strong>, mostly in files other workstreams own.</li>
+<li>D10 (only child safety locked, the other eight rules switchable with a warning) holds on every route that reads the registry.</li>
+</ul>
+<h2 id="2-results">2. Results</h2>
+<p>Counts: 232 live checks in four scripts, all pass after the fixes; 969 Rust tests in the full workspace run, 0 failed.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Ids</th>
+<th>What</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RR-W5-001..004</td>
+<td>management token on 11 POST routes, 4 GET routes, cross-origin call</td>
+<td>pass after F1</td>
+</tr>
+<tr>
+<td>RR-W5-010..037</td>
+<td>generic production job: 20 refusals (confirmation, unreviewed tool, digests, names, device, caps, pickle and foreign checkpoints), accepted job ends <code>failed</code> with the honest reason, no artefact or record, cancel, traversal</td>
+<td>pass</td>
+</tr>
+<tr>
+<td>RR-W5-040..057</td>
+<td>text-adapter, media-adapter, merge routes; voice fine-tune consent deny, allow, revoked, wrong scope, rule off</td>
+<td>pass after F2</td>
+</tr>
+<tr>
+<td>RR-W5-060..069</td>
+<td>image, video, audio, speech, realtime, transcription upload hostile inputs</td>
+<td>pass (all refuse; none produces output)</td>
+</tr>
+<tr>
+<td>RR-W5-100..137</td>
+<td>nine media rules: 8 switch off and on with the warning, locked rule refuses, presets keep it, malformed toggles</td>
+<td>pass</td>
+</tr>
+<tr>
+<td>RR-W5-140..212</td>
+<td>consent records (valid, verbal, malformed, duplicate), job gate allow and deny, scope mismatch, revocation, D10 rule off and on, production consent check for voice, face, text, image, video</td>
+<td>pass after F4, F5</td>
+</tr>
+<tr>
+<td>RR-W5-190</td>
+<td>record cap (256)</td>
+<td>pass</td>
+</tr>
+<tr>
+<td>RR-W5-300..394</td>
+<td>four profiles, 12 toggles, 13 safeguards x 4 profiles x confirmed or not against an independent oracle (104 evaluations), locked core under every profile, scope allow-list, receipts recomputed, restart, tampered and garbage state file</td>
+<td>pass after F7, F9</td>
+</tr>
+<tr>
+<td>RR-W5-500..503</td>
+<td>compiled <code>stories260K</code> (q8_0) served; greedy completion repeated twice is identical; generation record accepted, verified against the real bytes, refused on altered bytes</td>
+<td>pass</td>
+</tr>
+<tr>
+<td>RR-W5-510..515</td>
+<td>real 1 s WAV with whisper-tiny present: honest refusal, no invented text; truncated, zero, executable and 30 MB uploads refused</td>
+<td>pass</td>
+</tr>
+<tr>
+<td>RR-W5-520..526</td>
+<td>WER and CER on hand-computed pairs (identical 0, one substitution in six 0.1667, kitten to sitting CER 0.5)</td>
+<td>pass</td>
+</tr>
+<tr>
+<td>RR-W5-530..541</td>
+<td>tool review: allow, duplicate, copyleft bundle, missing or bad hash, telemetry on, unpinned installer, not-used tool, LLaMA-Factory gate, licence before install</td>
+<td>pass after F10</td>
+</tr>
+<tr>
+<td>RR-W5-550..576</td>
+<td>metadata hygiene, modification record, evaluation gate</td>
+<td>pass (F13, F15 fixed in follow-up)</td>
+</tr>
+<tr>
+<td>RR-W5-600..605</td>
+<td>capability trace, section 4</td>
+<td>see below</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="3-archived-runs">3. Archived runs</h2>
+<p><code>HistoryTest/runs/2026-11-28_132210Z_w5-production_6e3f172</code>, <code>..._132212Z_w5-media-consent_6e3f172</code>, <code>..._132212Z_w5-fourth-mode_6e3f172</code>, <code>..._132213Z_w5-real-models_6e3f172</code>, <code>..._132214Z_w5-cap-trace_6e3f172</code>, <code>..._132309Z_w5-workspace_6e3f172</code>. Models: <code>ggml-org/tiny-llamas@99dd1a73db</code> (MIT), <code>openai/whisper-tiny@169d4a4341</code> (Apache-2.0), fetched with <code>scripts/real/fetch_models.py</code>.</p>
+<h2 id="4-capability-trace-16860-entries">4. Capability trace (16,860 entries)</h2>
+<p>Sample, seeded (20261128): all CAP-361..400 (40), every core and extended entry of the security-sensitive domains VI, VIII, X, XIV (427), 10 percent of their deep-expansion entries (500), 2 percent of the rest (317): 1,284 entries, table in <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/qa/real-run/w5-cap-trace.csv" rel="noopener noreferrer" class="src-link"><code>w5-cap-trace.csv</code></a>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Result</th>
+<th>Entries</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a symbol, route or id of the entry is referenced by a Rust test that passed in the archived run</td>
+<td>418</td>
+</tr>
+<tr>
+<td>code exists, no test references it</td>
+<td>108</td>
+</tr>
+<tr>
+<td>no resolvable symbol, route or id in the entry text (no code trace; cannot be tied to a test)</td>
+<td>758</td>
+</tr>
+</tbody>
+</table></div>
+<p>Reading it honestly: 15,000 of the 16,860 catalog entries are generated from a template (<code>topic #k × facet</code>); only 169 distinct CAP ids appear anywhere in Rust source. The first tier is a symbol-level link (a test exercises a function the entry names), not proof that the entry's whole mechanism works. CAP-361..400: 9 linked to a passing test, 8 code only, 23 no trace.
+The shared receipt check does not count. <code>POST /v1/nexus/capabilities/execute</code> answers <code>verified</code> for all 1,284 sampled ids, but runs one fixed self-test per domain (for the safeguards domain, a trojan-unicode check), and 261 of the 1,284 ids map to a different domain than the catalog section that lists them; <code>GET /v1/nexus/capabilities/checklist</code> returns a constant 100 percent (W5-F14).</p>
+<h2 id="5-findings">5. Findings</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Id</th>
+<th>Severity</th>
+<th>Status</th>
+<th>Finding</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>W5-F1</td>
+<td>high</td>
+<td><strong>fixed</strong></td>
+<td><code>/v1/nexus/safeguards/profile</code> and <code>/evaluate</code> needed no management token (only <code>/toggle</code> did). Whole <code>/v1/nexus/safeguards/</code> POST family now guarded (<code>server.rs</code>). The desktop apps send no management token at all today, so with a token configured they cannot toggle either; W6 should confirm.</td>
+</tr>
+<tr>
+<td>W5-F2</td>
+<td>high</td>
+<td><strong>fixed</strong></td>
+<td>Voice fine-tune accepted any <code>consent-</code> string (never recorded, revoked, face scope). New <code>submit_voice_fine_tune_job_checked</code> reads the records; honours the D10 switch.</td>
+</tr>
+<tr>
+<td>W5-F3</td>
+<td>high</td>
+<td>open</td>
+<td>Revoking a consent never quarantines anything: no code calls <code>QuarantineRegistry::record_output</code>; the route answers <code>ok:false no-outputs-to-quarantine</code> though the revocation took effect (<code>unx_routes.rs</code>, W2 file). Needs a real producing backend to register outputs.</td>
+</tr>
+<tr>
+<td>W5-F4</td>
+<td>low</td>
+<td><strong>fixed</strong></td>
+<td>Consent date <code>2026-13-45</code> was accepted. Calendar check added.</td>
+</tr>
+<tr>
+<td>W5-F5</td>
+<td>medium</td>
+<td><strong>fixed</strong></td>
+<td>Job gate matched exact kind strings; <code>Voice_Cloning</code> and similar skipped consent. Names normalised.</td>
+</tr>
+<tr>
+<td>W5-F6</td>
+<td>high</td>
+<td>open</td>
+<td>Child-safety and intimate-content rules block nothing: no gate takes content, no generation route calls the gate. Needs a content hook (a classifier trait with synthetic-label tests). Not tested with prohibited content, deliberately.</td>
+</tr>
+<tr>
+<td>W5-F7</td>
+<td>high</td>
+<td><strong>fixed</strong></td>
+<td>Scope matcher compared text: <code>127.attacker.example</code> matched <code>127.0.0.1/8</code>, <code>./lab-evil</code> matched <code>./lab</code>. Parsed addresses and path segments now.</td>
+</tr>
+<tr>
+<td>W5-F8</td>
+<td>medium</td>
+<td>fixed (third PR)</td>
+<td><code>nxguard_</code> receipts are unkeyed, truncated SHA-256 over readable fields, unchained: they detect accident, not forgery. Needs an HMAC or signed chain (decision for the owner).</td>
+</tr>
+<tr>
+<td>W5-F9</td>
+<td>high</td>
+<td><strong>fixed</strong></td>
+<td>A tampered state file switched the non-disableable core off, or removed it. Core re-imposed on load, repair audited.</td>
+</tr>
+<tr>
+<td>W5-F10</td>
+<td>medium</td>
+<td><strong>fixed</strong></td>
+<td>A tool review with telemetry on or an unpinned installer was recorded and offered.</td>
+</tr>
+<tr>
+<td>W5-F11</td>
+<td>medium</td>
+<td>fixed (follow-up PR)</td>
+<td>Production jobs are accepted for a pinned tool with no recorded <code>UNX-SEC-19</code> review (<code>production_job.rs</code>/<code>server.rs</code> check only the compiled list).</td>
+</tr>
+<tr>
+<td>W5-F12</td>
+<td>info</td>
+<td>open</td>
+<td>No speech, image, video, audio or text production backend exists (see headline).</td>
+</tr>
+<tr>
+<td>W5-F13</td>
+<td>medium</td>
+<td>fixed (follow-up PR)</td>
+<td>Metadata sanitiser matches exact keys: <code>general.author</code>, <code>general.url</code>, <code>Author</code>, <code>ss_output_name</code> keep names, URLs and a Windows user path while the report says <code>no_local_detail</code> (<code>metadata_hygiene.rs</code>, W2 file).</td>
+</tr>
+<tr>
+<td>W5-F14</td>
+<td>high</td>
+<td>fixed (third PR)</td>
+<td>Shared capability receipts and the constant 100 percent checklist are not evidence (section 4). Documentation that cites them as &quot;verified&quot; should say so.</td>
+</tr>
+<tr>
+<td>W5-F15</td>
+<td>medium</td>
+<td>fixed (follow-up PR)</td>
+<td>The <code>UNX-QA-10</code> gate trusts <code>passed_threshold</code> from the request: a model three times worse than its base becomes <code>available</code> (<code>qa_eval_gate.rs</code>, W3 file).</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="6-rows-w5-believes-w8-can-review">6. Rows W5 believes W8 can review</h2>
+<p><code>UNX-SEC-07</code> (media rules, presets, locked rule, consent records), <code>UNX-D10</code> (the switch on the production check and the voice job), <code>UNX-SEC-19</code> (review gate, after F10), and CAP-361..400 only for the parts listed as executed in the CSV. Not reviewable: <code>UNX-SEC-18</code> (quarantine, F3), <code>UNX-SEC-15</code> content refusal (F6), every production row that needs a backend.</p>
+<h2 id="7-reproduce">7. Reproduce</h2>
+<p>See <a href="../../commands/real-run-production-tests.html"><code>docs/commands/real-run-production-tests.md</code></a>.</p>
+<h2 id="follow-up-2026-11-28-second-pull-request">Follow-up (2026-11-28, second pull request)</h2>
+<p>F11, F13 and F15 are fixed. F11: <code>submit_production_job_reviewed</code> refuses <code>tool-review-not-recorded</code> unless the registry holds an offered review (<code>ToolLicence</code> gained <code>Apache-2.0</code> and <code>MIT</code>, otherwise permissive pinned tools could never be reviewed). F13: key match is case-insensitive, the GGUF <code>general.*</code> and <code>ss_output_name</code> keys are listed, and any value that looks like a local path or URL is hashed whatever its key. F15: <code>passed_threshold</code> is honoured only when the output is within 5 % of the base score (all four metrics are lower-is-better), unless a person accepted it. Still open: F3, F6, F8, F12, F14 (need a producing backend, a content classifier, a key policy).</p>
+<h2 id="third-pass-2026-11-28">Third pass (2026-11-28)</h2>
+<p>F8: <code>nxguard_</code> receipts are now HMAC-SHA-256 over event, decision material, sequence number and the previous receipt, with a 32-byte key from the OS random source stored in <code>&lt;state file&gt;.receipt-key</code> (mode 0600, never inside the state file). A removed, reordered or forged record fails <code>verify_audit_chain</code>. The key is a file, not yet in the operating-system keystore (TODO(security)); <code>hmac</code> 0.12 and <code>getrandom</code> 0.2 were added (both RustCrypto/rust-random, already in the lock graph for getrandom; no live advisory check was possible here, run <code>cargo audit</code>). Old unkeyed records (seq 0) are skipped on verify.</p>
+<p>F14: <code>GET /v1/nexus/capabilities/checklist</code> no longer claims 100 percent; it reports the catalogue size, 14 domain self-tests and <code>individually_verified: null</code>. Receipts from <code>POST /v1/nexus/capabilities/execute</code> now carry status <code>DOMAIN_SELF_TEST_PASSED</code> and a <code>scope</code> line saying the check is shared by the whole domain. Writing a real per-capability check is not done: F14's evidence gap remains, only the false claim is gone.</p>
+<p>Still open: F3 (nothing produces outputs to quarantine), F6 (no content classifier to hook), F12 (no real speech, image, video or text production backend).</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/qa/real-run/w5-production.md"><code>docs/qa/real-run/w5-production.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../../reference/qa/real-run/w4-middleware.html"><span>Previous</span>W4 real-run results: proxy, MCP gateway, CLI, end-to-end</a><a class="pager-next" href="../../../reference/qa/real-run/w6-desktop-chat.html"><span>Next</span>W6 — Desktop chat with a real model (2026-11-28)</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-headline">1. Headline</a></li><li class="toc-l2"><a href="#2-results">2. Results</a></li><li class="toc-l2"><a href="#3-archived-runs">3. Archived runs</a></li><li class="toc-l2"><a href="#4-capability-trace-16860-entries">4. Capability trace (16,860 entries)</a></li><li class="toc-l2"><a href="#5-findings">5. Findings</a></li><li class="toc-l2"><a href="#6-rows-w5-believes-w8-can-review">6. Rows W5 believes W8 can review</a></li><li class="toc-l2"><a href="#7-reproduce">7. Reproduce</a></li><li class="toc-l2"><a href="#follow-up-2026-11-28-second-pull-request">Follow-up (2026-11-28, second pull request)</a></li><li class="toc-l2"><a href="#third-pass-2026-11-28">Third pass (2026-11-28)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../../learn/index.html">Guides</a><a href="../../../tutorials/index.html">Tutorials</a><a href="../../../examples/index.html">Example apps</a><a href="../../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../../api/index.html">HTTP API</a><a href="../../../reference/index.html">Documentation</a><a href="../../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../../roadmap/index.html">Roadmap and status</a><a href="../../../reference/project/changelog.html">Changelog</a><a href="../../../gallery/index.html">Screenshots</a><a href="../../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../../assets/site.js"></script>
+</body>
+</html>

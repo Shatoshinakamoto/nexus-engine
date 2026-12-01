@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>nexus-ollama slice-plan, slice-run, slice-fuse and --root · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="nexus-ollama slice-plan, slice-run, slice-fuse and --root">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<details class="side-group" open><summary>Commands <span class="count">48</span></summary><ul><li><a href="../../reference/commands/index.html">Commands: overview</a></li><li><a href="../../reference/commands/advisory-scan.html">advisory-scan.py — lockfile advisory, KEV and secret scan</a></li><li><a href="../../reference/commands/build-gateway-bundle.html">build-gateway-bundle - bundle the MCP gateway for the desktop apps</a></li><li><a href="../../reference/commands/claude-rust.html">claude-rust - build, test and start NEXUS Desktop (Rust and Tau…</a></li><li><a href="../../reference/commands/fido-signing-key.html">claude-rust/scripts/fido-signing-key.py</a></li><li><a href="../../reference/commands/claude-rust-package.html">claude-rust/scripts/package.mjs - make the Tauri variant's inst…</a></li><li><a href="../../reference/commands/claude-ui.html">claude-ui - build and test the shared NEXUS Desktop interface</a></li><li><a href="../../reference/commands/p2p-runtime-parity-gate.html">Command Reference</a></li><li><a href="../../reference/commands/benchmark-http.html">Command reference: local HTTP inference measurements</a></li><li><a href="../../reference/commands/benchmark-native.html">Command reference: native CPU measurements</a></li><li><a href="../../reference/commands/baseline-runner.html">Command Reference: nexus-benchmark (baseline-runner)</a></li><li><a href="../../reference/commands/nexus-cli.html">Command Reference: nexus-cli</a></li><li><a href="../../reference/commands/nexus-ir.html">Command Reference: nexus-ir</a></li><li><a href="../../reference/commands/nexus-proxy.html">Command Reference: nexus-proxy</a></li><li><a href="../../reference/commands/nexus-ternary.html">Command Reference: nexus-ternary</a></li><li><a href="../../reference/commands/conformance-suite.html">conformance-suite.py</a></li><li><a href="../../reference/commands/external-signing.html">external-signing.mjs - check installers signed by SignPath</a></li><li><a href="../../reference/commands/nexus-ollama-big-model.html" aria-current="page">nexus-ollama slice-plan, slice-run, slice-fuse and --root</a></li><li><a href="../../reference/commands/grow.html">nexus-runtime grow and nexus-runtime grow-scan</a></li><li><a href="../../reference/commands/growth-limits.html">nexus-runtime growth-limits</a></li><li><a href="../../reference/commands/nxn.html">nexus-runtime nxn</a></li><li><a href="../../reference/commands/passive.html">nexus-runtime passive: passive (background) training</a></li><li><a href="../../reference/commands/retrieval-defaults.html">nexus-runtime retrieval-defaults</a></li><li><a href="../../reference/commands/retrieval-settings.html">nexus-runtime retrieval-settings</a></li><li><a href="../../reference/commands/swarm.html">nexus-runtime swarm</a></li><li><a href="../../reference/commands/sweep.html">nexus-runtime sweep</a></li><li><a href="../../reference/commands/train-lora.html">nexus-runtime train-lora and run --adapter</a></li><li><a href="../../reference/commands/update.html">nexus-runtime update</a></li><li><a href="../../reference/commands/desktop-scripts.html">Root desktop commands - npm run desktop:test, make desktop and …</a></li><li><a href="../../reference/commands/build-all.html">scripts/build-all.py - build every binary and the desktop insta…</a></li><li><a href="../../reference/commands/desktop-sbom.html">scripts/desktop-sbom.mjs - SBOM for a NEXUS Desktop installer</a></li><li><a href="../../reference/commands/docs-tests.html">scripts/docs-tests.py - run the documentation tests directly</a></li><li><a href="../../reference/commands/gen-container-token.html">scripts/gen-container-token.sh</a></li><li><a href="../../reference/commands/history-test.html">scripts/historytest.py - record and check test runs in HistoryT…</a></li><li><a href="../../reference/commands/fetch-models.html">scripts/real/fetchmodels.py</a></li><li><a href="../../reference/commands/fetch-wikitext-eval.html">scripts/real/fetchwikitexteval.py</a></li><li><a href="../../reference/commands/script-sweep.html">scripts/script-sweep.py - run every offline-safe script and che…</a></li><li><a href="../../reference/commands/unx-fetch-headers.html">scripts/unx-fetch-headers.py - header-only fixtures for the str…</a></li><li><a href="../../reference/commands/unx-plan-check.html">scripts/unx-plan-check.py - consistency check for the unified .…</a></li><li><a href="../../reference/commands/unx-qa02-evaluate.html">scripts/unx-qa02-evaluate.py - tagger accuracy report over the …</a></li><li><a href="../../reference/commands/verify-registry-attestations.html">scripts/verify-registry-attestations.py - cryptographic attesta…</a></li><li><a href="../../reference/commands/win-real-run.html">scripts/win/: Windows real-run test commands</a></li><li><a href="../../reference/commands/real-run-production-tests.html">tests/real/production/.py - real-run checks for production, med…</a></li><li><a href="../../reference/commands/verify-api15-decision.html">verify-api15-decision.py</a></li><li><a href="../../reference/commands/verify-con08-matrix.html">verify-con08-matrix.py</a></li><li><a href="../../reference/commands/verify-dsk08-requirements.html">verify-dsk08-requirements</a></li><li><a href="../../reference/commands/verify-qa01-corpus.html">verify-qa01-corpus.py</a></li><li><a href="../../reference/commands/voice-clone-worker.html">Voice-cloning worker scripts (scripts/workers/voiceclone/)</a></li></ul></details>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/commands/index.html">Commands</a><span class="sep">/</span><span>nexus-ollama slice-plan, slice-run, slice-fuse and --root</span></p>
+<article class="content prose">
+<h1 id="nexus-ollama-slice-plan-slice-run-slice-fuse-and---root"><code>nexus-ollama slice-plan</code>, <code>slice-run</code>, <code>slice-fuse</code> and <code>--root</code></h1>
+<p>Commands for models far larger than RAM (added 2026-11-29 for the 600B-class <code>.nxm</code> run). Feature page:
+<a href="../features/big-model-slicing.html"><code>features/big-model-slicing.md</code></a>. Run record:
+<a href="../qa/real-run/w8-600b.html"><code>qa/real-run/w8-600b.md</code></a>.</p>
+<p><strong>Privileges:</strong> none. Every command runs as a normal user. They read model files and write only to paths you give
+(<code>--out</code>, <code>--report</code>, <code>--out-dir</code>), which must not exist yet.</p>
+<h2 id="slice-plan"><code>slice-plan</code></h2>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-ollama slice-plan --model &lt;PATH&gt; [--max-slice-mib N] [--store DIR] [--component ID] [--root ALIAS=DIR ...] [--out FILE]</code></pre></div>
+<p>Reads the tensor index of a model and prints how it would be cut into forward-order slices: <code>head</code> (embeddings),
+per layer a <code>core</code> slice (attention, norms, router, shared expert) and MoE <code>experts[a..b)</code> groups that hold the
+gate, up and down weights of the same experts, then <code>tail</code> (output norm and head). Tensors larger than the cap are
+cut on row (or expert) boundaries, so every piece stays decodable. Only headers are read.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Type</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--model</code></td>
+<td>path</td>
+<td>required</td>
+<td>A single <code>.gguf</code>, the first shard of a split GGUF (<code>*-00001-of-0000N.gguf</code>; every sibling must exist and declare matching <code>split.no</code> / <code>split.count</code>), or a <code>.nxm</code> v2.1 composite whose component is a linked GGUF</td>
+</tr>
+<tr>
+<td><code>--max-slice-mib</code></td>
+<td>integer</td>
+<td><code>2048</code></td>
+<td>Slice cap in MiB; at least 1 MiB</td>
+</tr>
+<tr>
+<td><code>--store</code></td>
+<td>path</td>
+<td>the <code>.nxm</code>'s folder</td>
+<td>Composite store root (<code>.nxm</code> only)</td>
+</tr>
+<tr>
+<td><code>--component</code></td>
+<td>string</td>
+<td>first GGUF <code>backbone</code></td>
+<td>Which component of a composite to plan</td>
+</tr>
+<tr>
+<td><code>--root</code></td>
+<td><code>ALIAS=DIR</code></td>
+<td>none</td>
+<td>Approved root for the composite's linked files (repeatable)</td>
+</tr>
+<tr>
+<td><code>--out</code></td>
+<td>path</td>
+<td>none</td>
+<td>Write the full plan JSON (refuses an existing file)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Output: a JSON summary (architecture, shards, tensors, layers, total parameters and bytes, slice count, expert-group
+slices, largest slice). Exit 0 on success, 1 on any refusal.</p>
+<h2 id="slice-run"><code>slice-run</code></h2>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-ollama slice-run --model &lt;PATH&gt; [--budget auto|MiB] [--auto-fraction F] [--workers N] [--sweeps N]
+                       [--min-free-mib N] [--spot-elements N] [--max-slice-mib N] [--limit-slices N] [--pressure-wait-s N]
+                       [--store DIR] [--component ID] [--root ALIAS=DIR ...] [--out FILE]</code></pre></div>
+<p>Loads every slice into owned buffers with positional reads (not a memory map, so the measured private memory is
+what the loader really holds), SHA-256s each slice, decodes weights, and checks that every value is finite. A byte
+gate keeps the bytes in flight under the budget; before each admission the budget is re-derived from measured free
+RAM (<code>min(budget, in-flight + free - min_free)</code>). When a slice does not fit and nothing else is in flight it is cut
+in two and re-queued (<strong>dynamic slicing</strong>, recorded as a <code>re-slice</code> event). Slices are not split below 1 MiB: at that
+size the worker waits up to <code>--pressure-wait-s</code> for memory (a <code>pressure-wait</code> event) and then fails the run rather
+than over-allocating.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Type</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--budget</code></td>
+<td><code>auto</code> or MiB</td>
+<td><code>auto</code></td>
+<td>Fixed RAM budget, or a fraction of measured free RAM at start</td>
+</tr>
+<tr>
+<td><code>--auto-fraction</code></td>
+<td>float 0.01..=0.95</td>
+<td><code>0.5</code></td>
+<td>Fraction used by <code>--budget auto</code></td>
+</tr>
+<tr>
+<td><code>--workers</code></td>
+<td>integer 1..=64</td>
+<td><code>4</code></td>
+<td>Concurrent slice loaders</td>
+</tr>
+<tr>
+<td><code>--sweeps</code></td>
+<td>integer 1..=16</td>
+<td><code>2</code></td>
+<td>Passes over the whole model; 2 or more compare digests across passes (determinism)</td>
+</tr>
+<tr>
+<td><code>--min-free-mib</code></td>
+<td>integer</td>
+<td><code>4096</code></td>
+<td>RAM to leave free; below it slices shrink at run time</td>
+</tr>
+<tr>
+<td><code>--spot-elements</code></td>
+<td>integer</td>
+<td><code>65536</code></td>
+<td>Elements decoded per tensor part; <code>0</code> decodes every weight</td>
+</tr>
+<tr>
+<td><code>--max-slice-mib</code></td>
+<td>integer</td>
+<td>budget / (workers + 1)</td>
+<td>Planned slice cap</td>
+</tr>
+<tr>
+<td><code>--limit-slices</code></td>
+<td>integer</td>
+<td>none</td>
+<td>Stop each sweep after N slices (quick checks; coverage is then judged on those N)</td>
+</tr>
+<tr>
+<td><code>--pressure-wait-s</code></td>
+<td>integer 0..=3600</td>
+<td><code>30</code></td>
+<td>When a slice is already at its smallest useful size (1 MiB) and free RAM is below <code>--min-free-mib</code>, wait this long for memory before failing</td>
+</tr>
+<tr>
+<td><code>--store</code>, <code>--component</code>, <code>--root</code></td>
+<td></td>
+<td></td>
+<td>As for <code>slice-plan</code></td>
+</tr>
+<tr>
+<td><code>--out</code></td>
+<td>path</td>
+<td>none</td>
+<td>Write the full report JSON (every slice: digest, timings, RMS, worker, finish order)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Exit codes: 0 when the budget was never exceeded, every sweep covered every planned byte, no slice decoded a
+non-finite value and every repeated slice hashed the same; 1 otherwise (<code>CWE-754</code>: a failed check is never exit 0).</p>
+<h2 id="slice-fuse"><code>slice-fuse</code></h2>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">nexus-ollama slice-fuse --a &lt;PATH&gt; --b &lt;PATH&gt; --out-dir &lt;NEW DIR&gt; [--method linear|slerp] [--t F]
+                        [--out-type q8_0|q4_0|f16] [--workers N] [--chunk-elements N] [--limit-tensors N] [--report FILE]</code></pre></div>
+<p>Streams a weight merge of two same-architecture GGUF shard sets. Both must hold the same tensor names with the same
+dimensions (refused as <code>architecture-mismatch</code> otherwise), with one exact exception: DeepSeek MLA <code>attn_kv_b</code> in A is
+rebuilt from B's <code>attn_k_b</code> + <code>attn_v_b</code> when B was written by a newer llama.cpp converter (geometry checked; the
+report counts these as <code>adapted_tensors</code>). Each tensor is decoded in row chunks from both parents,
+merged in f64, re-quantized and written, so memory stays near <code>workers x chunk-elements x ~20 bytes</code> whatever the
+model size. The output keeps A's shard layout and A's metadata verbatim, plus <code>nexus.fuse.method</code> and
+<code>nexus.fuse.out_type</code>. Per tensor it measures cosine to each parent, between the parents, and between the f32 merge
+and its re-quantized form.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Type</th>
+<th>Default</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--a</code>, <code>--b</code></td>
+<td>path</td>
+<td>required</td>
+<td>Parents (single <code>.gguf</code> or first shard)</td>
+</tr>
+<tr>
+<td><code>--out-dir</code></td>
+<td>path</td>
+<td>required</td>
+<td>New directory; refused if it exists, files are created with <code>create_new</code></td>
+</tr>
+<tr>
+<td><code>--method</code></td>
+<td><code>linear</code> or <code>slerp</code></td>
+<td><code>linear</code></td>
+<td><code>(1-t)a + tb</code>, or mergekit-style SLERP per tensor (linear when <code>abs(cos) &gt; 0.9995</code>)</td>
+</tr>
+<tr>
+<td><code>--t</code></td>
+<td>float 0..=1</td>
+<td><code>0.5</code></td>
+<td>Weight toward B</td>
+</tr>
+<tr>
+<td><code>--out-type</code></td>
+<td><code>q8_0</code>, <code>q4_0</code>, <code>f16</code></td>
+<td><code>q8_0</code></td>
+<td>Type for matrices with rows divisible by 32; 1-D tensors stay F32, other matrices F16</td>
+</tr>
+<tr>
+<td><code>--workers</code></td>
+<td>integer 1..=64</td>
+<td><code>8</code></td>
+<td>Threads per chunk group</td>
+</tr>
+<tr>
+<td><code>--chunk-elements</code></td>
+<td>integer 4096..=64Mi</td>
+<td><code>4194304</code></td>
+<td>Elements per worker chunk</td>
+</tr>
+<tr>
+<td><code>--limit-tensors</code></td>
+<td>integer</td>
+<td>none</td>
+<td>Stop after N tensors; files are named <code>partial-*</code> so they are never taken for a model</td>
+</tr>
+<tr>
+<td><code>--report</code></td>
+<td>path</td>
+<td>none</td>
+<td>Full per-tensor report JSON</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="--root-aliasdir-on-composite-create-composite-add-composite-verify"><code>--root ALIAS=DIR</code> on <code>composite-create</code>, <code>composite-add</code>, <code>composite-verify</code></h2>
+<p>Registers an approved root so <code>linked-file</code> and <code>linked-file-set</code> components can be created and verified from the
+CLI. Before this flag the CLI never registered a root, so every linked component was refused (&quot;unregistered root_alias&quot;)
+and a composite could not reference a 400 GB model without copying it. Aliases must be lowercase letters, digits,
+<code>.</code>, <code>_</code> or <code>-</code> (at most 64); directories are canonicalised; linked paths resolve only inside them and symlink escapes
+are refused (<code>UNX-SEC-02</code>, <code>CWE-22</code>). Pass the same roots to <code>composite-verify</code> that were used to create it.</p>
+<h2 id="examples">Examples</h2>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"># plan a 9-shard model with 2 GiB slices
+nexus-ollama slice-plan --model A:\nexus-600b\sources\m\Q4_K_M\M-Q4_K_M-00001-of-00009.gguf --max-slice-mib 2048
+
+# wrap it as a linked .nxm (no copy), verify every byte, then load it sliced
+nexus-ollama composite-create -o A:\nexus-600b\m.nxm --uuid &lt;uuid&gt; --components comps.json --store A:\nexus-600b\store --root src=A:\nexus-600b\sources\m
+nexus-ollama composite-verify A:\nexus-600b\m.nxm --store A:\nexus-600b\store --root src=A:\nexus-600b\sources\m
+nexus-ollama slice-run --model A:\nexus-600b\m.nxm --store A:\nexus-600b\store --root src=A:\nexus-600b\sources\m --budget 32768 --workers 8 --sweeps 2 --out run.json
+
+# SLERP two same-architecture models into Q4_0
+nexus-ollama slice-fuse --a a-00001-of-00009.gguf --b b-00001-of-00009.gguf --out-dir fused --method slerp --t 0.5 --out-type q4_0 --workers 12</code></pre></div>
+<p>Security notes: none of these flags weakens a control. <code>--budget</code> far above free RAM is still bounded at run time
+by <code>--min-free-mib</code>; <code>--min-free-mib 0</code> lets the loader use all free RAM, which can make the PC page heavily.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/commands/nexus-ollama-big-model.md"><code>docs/commands/nexus-ollama-big-model.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/commands/external-signing.html"><span>Previous</span>external-signing.mjs - check installers signed by SignPath</a><a class="pager-next" href="../../reference/commands/grow.html"><span>Next</span>nexus-runtime grow and nexus-runtime grow-scan</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#slice-plan">slice-plan</a></li><li class="toc-l2"><a href="#slice-run">slice-run</a></li><li class="toc-l2"><a href="#slice-fuse">slice-fuse</a></li><li class="toc-l2"><a href="#--root-aliasdir-on-composite-create-composite-add-composite-verify">--root ALIAS=DIR on composite-create, composite-add, composite-verify</a></li><li class="toc-l2"><a href="#examples">Examples</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

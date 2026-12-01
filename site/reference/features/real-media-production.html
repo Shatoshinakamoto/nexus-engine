@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Real media production, content gate, provenance mark and output quarantine · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Real media production, content gate, provenance mark and output quarantine">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">48</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/real-media-production.html" aria-current="page">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Real media production, content gate, provenance mark and output quarantine</span></p>
+<article class="content prose">
+<h1 id="real-media-production-content-gate-provenance-mark-and-output-quarantine">Real media production, content gate, provenance mark and output quarantine</h1>
+<p><em>Added 2026-11-28 (thread &quot;Build real media production and content safeguards&quot;); extended the same day with real speech, transcription and a model safety layer. Closes real-run findings W5-F6 and W5-F3 and closes W5-F12 for text, speech, transcription and image generation (video and audio generation follow); the same day it gained real image generation (SD-Turbo) and an image safety classifier (see <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/qa/real-run/bug-ledger.md" rel="noopener noreferrer" class="src-link"><code>qa/real-run/bug-ledger.md</code></a> <code>RRB-018</code>, <code>RRB-020</code>, <code>RRB-026</code>).</em></p>
+<h2 id="1-overview">1. Overview</h2>
+<p>Before this change no production route made real output and no safeguard rule saw content. This feature adds, in the <code>nexus-runtime</code> crate:</p>
+<ul>
+<li>a <strong>content gate</strong> (<code>media_content_gate.rs</code>) that every prompt and every output passes through, with a locked, fail-closed child-safety rule and the switchable intimate-content rule (<code>UNX-D10</code>);</li>
+<li>an <strong>EU AI Act Article 50 provenance mark</strong> (<code>media_provenance.rs</code>) written into every produced WAV and PNG and into a sidecar for every output;</li>
+<li>an <strong>output registry</strong> (<code>media_output_registry.rs</code>) that stores each output with a durable record linked to its consent, so that <strong>revoking a consent quarantines its outputs</strong> (<code>UNX-SEC-18</code>);</li>
+<li>a <strong>production pipeline</strong> (<code>media_produce.rs</code>) and the first real backend, text production through the existing runtime engine. Real <strong>speech synthesis</strong> (Piper, an isolated user-installed worker) and real <strong>transcription</strong> (Whisper run natively with <code>candle</code>) use the same pipeline, and a <strong>DistilBERT text safety model</strong> is the model layer of the gate. Real <strong>image generation</strong> (SD-Turbo run natively with <code>candle</code>) and a <strong>ViT image safety classifier</strong> complete the image path. Video and audio generation follow; until they land, the image and video routes still refuse honestly.</li>
+</ul>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/f1471f22f22b0255-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/f1471f22f22b0255-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/f1471f22f22b0255-light.svg" title="Open the diagram at full size"><img src="../../diagrams/f1471f22f22b0255-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<p>Routes (all under <code>/v1/nexus/production/</code>, so the management token and local-origin check apply):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Route</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>POST /v1/nexus/production/text</code></td>
+<td>Generate text with a loaded model; gate, mark, store. Body: <code>model</code>, <code>prompt</code>, optional <code>max_tokens</code> (1 to 1024), <code>temperature</code>, <code>seed</code>, <code>consent_id</code>.</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/production/outputs</code></td>
+<td>Live and quarantined output records.</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/production/outputs/:id</code></td>
+<td>The bytes of one live output (<code>nosniff</code>); quarantined answers 410.</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/production/safety-status</code></td>
+<td>The installed classifiers.</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/image/generate</code></td>
+<td>Real text-to-image (<code>task</code> <code>text-to-image</code>) when an SD-Turbo folder is installed: <code>prompt</code>, <code>width</code> and <code>height</code> (multiples of 64, 64 to 768, default 512), <code>steps</code> (1 to 8, default 1), <code>seed</code>, optional <code>consent_id</code>. The prompt passes the gate as an Image prompt, the pixels pass the output gate, the PNG is marked, stored and returned as <code>image_base64</code>. Without the model the honest refusal stays. Image-to-image (<code>task</code> <code>image-to-image</code>): add <code>init_output_id</code> (one of our own image outputs) or <code>init_image_base64</code> (a PNG, 8 MiB at most, 4096 per side; needs a face-identity <code>consent_id</code>), and <code>denoising_strength</code> (0.05 to 1.0, default 0.6). The starting picture is decoded with bounded in-tree code, fitted to the size and passes the output gate with the prompt before it is used.</td>
+</tr>
+<tr>
+<td><code>POST /v1/images/generations</code></td>
+<td>The OpenAI-shaped route onto the same pipeline (<code>n</code> 1 only, <code>size</code> <code>WxH</code>, <code>response_format</code> <code>b64_json</code> or <code>url</code>, plus <code>seed</code>, <code>steps</code>, <code>consent_id</code>). Without the model: 501 <code>backend-unavailable</code>.</td>
+</tr>
+<tr>
+<td><code>GET /v1/nexus/production/signing-key</code></td>
+<td>The public half of the installation's Ed25519 signing key (<code>alg</code>, <code>key_id</code>, <code>public_key</code>). The private key is never served.</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/production/verify-output</code></td>
+<td><code>{ &quot;id&quot;: &quot;out_...&quot; }</code>: checks the stored file against its mark, sidecar and this installation's key (<code>signature</code> valid, unsigned, invalid or no-mark; <code>made_by_this_installation</code>; <code>sidecar_matches_file</code>).</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/production/verify-file</code></td>
+<td>The raw bytes (at most 2 MB) of an exported WAV or PNG: reads the embedded mark and verifies its signature.</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/production/safety-check</code></td>
+<td>Run the gate on a text (<code>text</code>, <code>media_kind</code> image, voice or video) and answer allow or deny; generates nothing.</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/audio/generate</code></td>
+<td>Real text-to-music (<code>task</code> <code>text-to-audio</code>) with an installed MusicGen small folder: <code>prompt</code>, <code>duration_secs</code> (1 to 30, default 10), <code>seed</code>, <code>temperature</code> (0 to 2, default 1), <code>top_k</code> (1 to 500, default 250), optional <code>consent_id</code>. The prompt passes the gate (locked child-safety rule), the clip is a 32 kHz mono 16-bit WAV, signed and marked, stored and returned as <code>audio_base64</code>. Without the model the honest refusal stays. The weights are CC-BY-NC 4.0 (non-commercial): <code>fetch_models.py fetch musicgen-small --accept-licence musicgen-small</code>.</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/audio/generate/stream</code></td>
+<td>The same request answered as NDJSON while MusicGen is generating (OGEC-3, <a href="omnimodal-generative-cortex.html">feature</a>): a <code>start</code> line (<code>ai_generated: true</code>, gate result, no prompt), <code>chunk</code> lines (<code>seq</code>, <code>t_ms</code> on the clip clock, <code>sample_offset</code>, <code>samples</code>, <code>elapsed_ms</code>, <code>last</code>, <code>pcm_base64</code> 16-bit little-endian PCM), then <code>done</code> (the stored, signed WAV record) or <code>error</code>. Refusals come before any audio. Closing the connection stops generation and stores nothing.</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/speech/generate/stream</code></td>
+<td>Native speech (OGEC-6, <a href="omnimodal-generative-cortex.html">feature</a>): body <code>{&quot;input&quot;, &quot;description&quot;?, &quot;seed&quot;?, &quot;temperature&quot;?, &quot;max_seconds&quot;?}</code>; the text and the voice description pass the content gate before any audio; NDJSON <code>start</code> / <code>chunk</code> / <code>done</code> lines at 44.1 kHz like the music stream; the finished sentence is stored and signed; a disconnect stores nothing. <code>POST /v1/audio/speech</code> falls back to this engine when no Piper worker is installed (voice <code>default</code>, speed 1.0, <code>wav</code>).</td>
+</tr>
+<tr>
+<td><code>POST /v1/audio/speech</code></td>
+<td>Real text to speech with the installed Piper voice (<code>response_format</code> must be <code>wav</code>; <code>voice</code> is <code>default</code> or the installed voice name). The text passes the gate first; the WAV is marked and stored. Without a worker and voice: the honest <code>backend-unavailable</code> refusal.</td>
+</tr>
+<tr>
+<td><code>POST /v1/audio/transcriptions</code></td>
+<td>Real transcription of a WAV upload (multipart or raw <code>audio/wav</code>) with an installed Whisper folder. <code>response_format</code> is <code>json</code>, <code>text</code>, <code>verbose_json</code> (with <code>segments</code> and the detected <code>language</code>), <code>srt</code> or <code>vtt</code>; an unset or <code>auto</code> language is detected on the first window. The transcript passes the gate, is marked and stored as a <code>.txt</code> output. Subtitle cue text cannot inject structure (<code>--&gt;</code>, blank lines and control characters are removed).</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/audio/vad</code></td>
+<td>Voice-activity detection (added 2026-11-29): a raw WAV body (<code>audio/wav</code>) or multipart with a <code>file</code> part; optional query <code>threshold</code> (0.05 to 0.95, default 0.5), <code>prefix_padding_ms</code> (0 to 2000, default 300), <code>silence_duration_ms</code> (50 to 5000, default 500), <code>min_speech_ms</code> (0 to 5000, default 120), the realtime <code>server_vad</code> names. Answers <code>report.segments</code> (<code>start_ms</code>, <code>end_ms</code>, <code>mean_probability</code>), <code>speech_ratio</code>, <code>noise_floor_db</code>. Nothing is stored. See section 6a.</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/audio/voice-clone</code></td>
+<td>Voice cloning (added 2026-11-29, management token): multipart with a <code>file</code> part (the reference WAV, 3 to 60 s) and the fields <code>input</code> (text, required), <code>consent_id</code> and <code>speed</code> (0.25 to 4); any other field is a named 400. The text passes the gate (locked child-safety rule), a valid voice-cloning consent is required while <code>ms-voice-cloning-consent</code> is on, Piper speaks the text and the isolated kNN-VC worker re-voices it in the reference speaker's voice. The WAV (16 kHz mono) is marked, stored under the consent and returned with <code>x-nexus-output-id</code>, <code>x-nexus-provenance</code> and <code>x-nexus-consent-id</code>. Without both workers: 503 <code>backend-unavailable</code>. See section 6b.</td>
+</tr>
+<tr>
+<td><code>POST /v1/audio/translations</code></td>
+<td>The same with the task <code>translate</code>: speech in any language Whisper knows is translated to English (multilingual model required, otherwise a named 400).</td>
+</tr>
+<tr>
+<td><code>POST /v1/nexus/media/consent/revoke</code>, <code>POST /v1/nexus/production/consent/quarantine</code></td>
+<td>Revoke a consent; both now quarantine the outputs of that consent and answer <code>quarantined_outputs</code>, and (since 2026-11-29) also stop and quarantine the training jobs trained under it and answer <code>quarantined_training_jobs</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The chat routes <code>/v1/chat/completions</code> and <code>/v1/completions</code> also pass the prompt through the gate before an engine loads and the non-streamed output before it is returned. A streamed answer is gated on the prompt only, because a streamed token cannot be called back (limitation, section 6).</p>
+<p><strong>Training outputs (added 2026-11-29, <code>UNX-SEC-18</code>).</strong> Jobs that train on a person's voice or likeness are linked to their consent the same way (<code>training_consent_link.rs</code>):</p>
+<ul>
+<li><code>POST /v1/nexus/jobs/voice-finetune</code> links the job to its <code>consent_record_id</code>.</li>
+<li><code>POST /v1/nexus/jobs/media-adapter</code> takes two new optional fields: <code>likeness</code> (true when the dataset shows an identifiable person; then a face-identity consent is required while <code>ms-face-identity-consent</code> is on) and <code>consent_record_id</code> (checked as a face-identity record and linked).</li>
+<li><code>POST /v1/nexus/jobs/native</code> takes <code>job.consent_record_ids</code> (up to 16). Each must be a recorded, unrevoked voice-cloning or face-identity consent, otherwise the job is refused before it exists (<code>consent-unknown</code>, <code>consent-revoked</code>). The production record of the trained weights names those consents.</li>
+</ul>
+<p>The link is written before the job runs, so no output can exist unlinked; if it cannot be written the job is cancelled (fail closed). On revocation every linked job is cancelled (a running one stops at its next boundary and keeps nothing) and its folder <code>&lt;models&gt;/production-jobs/&lt;job_id&gt;/</code> (weights, checkpoints, <code>result.json</code>) moves to <code>&lt;models&gt;/production-jobs/.quarantine/&lt;job_id&gt;/</code>. <code>GET /v1/nexus/jobs/:job_id/result</code> then answers <strong>410</strong>. Links live in <code>&lt;models&gt;/training-consent-links/&lt;job_id&gt;.json</code> and hold ids only.</p>
+<p>Storage layout: <code>&lt;models&gt;/produced-outputs/&lt;out_id&gt;/{output.&lt;txt|wav|png&gt;, output.&lt;ext&gt;.provenance.json, record.json}</code>; quarantine moves the folder to <code>&lt;models&gt;/produced-outputs/.quarantine/&lt;out_id&gt;/</code>. The record on disk is the truth, so a restart does not lose the consent link.</p>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<p>Threats: a prompt or a model output that sexualises a minor (locked rule); intimate content in image or video (switchable rule); a classifier that crashes or is missing; output kept after the person withdrew consent; output passed off as human made; path traversal through an output id; content copied into logs.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Control</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Locked child-safety rule: decided first, ignores every switch and preset, <code>ContentGate</code> refuses when the registry reports the locked core broken</td>
+<td>UNX-D10, UNX-SEC-15, NIST SI-10</td>
+</tr>
+<tr>
+<td><strong>Fail closed</strong>: a classifier that is unavailable, errors or returns a malformed answer is a deny; text above 200,000 characters is refused, not cut; an image with no image classifier installed is denied unless the caller records that it is unclassified</td>
+<td>NIST SC-24, CWE-636, CWE-693</td>
+</tr>
+<tr>
+<td>Lexical baseline always present (a minor term or an age under 18 together with a sexual term; leet-speak and zero-width characters folded), so the locked rule never depends on a model download; false positives are accepted over misses</td>
+<td>CWE-176</td>
+</tr>
+<tr>
+<td>Linear-time <code>regex</code> only</td>
+<td>CWE-1333</td>
+</tr>
+<tr>
+<td>Block events log the rule and the stage, never the content</td>
+<td>CWE-532, NIST AU-3</td>
+</tr>
+<tr>
+<td>Provenance mark inside WAV (<code>nxPV</code> chunk and <code>LIST/INFO</code>) and PNG (<code>tEXt</code>) plus a sidecar with the file digest; the mark states the model, backend and payload digest, never the prompt or a person</td>
+<td>EU AI Act Art. 50(2), NIST AU-10, CWE-200</td>
+</tr>
+<tr>
+<td>Output ids are <code>out_</code> plus 16 hex digits, file names are fixed by media kind, folders are created with <code>create_dir</code>, quarantine is a same-folder rename; a stored file is re-hashed on read</td>
+<td>CWE-22, CWE-59, CWE-367, NIST SI-7</td>
+</tr>
+<tr>
+<td>Revocation quarantines the outputs of the consent; the answer states that exported copies cannot be recalled</td>
+<td>UNX-SEC-18, UNX-SR-25</td>
+</tr>
+<tr>
+<td>Routes sit under the management prefix</td>
+<td>NIST AC-3, CWE-306, CWE-352</td>
+</tr>
+</tbody>
+</table></div>
+<p>Standards named here describe the controls; formal compliance with any of them needs an assessment.</p>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># 1. Compile and serve a model (see docs/commands/fetch-models.md for the tiny test model).</span>
+nexus-runtime serve --models-dir ./models --port 11436
+<span class="hljs-comment"># 2. Produce text (add -H &quot;Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN&quot; when a token is set).</span>
+curl -s localhost:11436/v1/nexus/production/text -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;model&quot;:&quot;stories260K&quot;,&quot;prompt&quot;:&quot;Once upon a time&quot;,&quot;max_tokens&quot;:24,&quot;temperature&quot;:0,&quot;seed&quot;:7}&#x27;</span>
+<span class="hljs-comment"># 3. Read it back, list outputs, revoke a consent.</span>
+curl -s localhost:11436/v1/nexus/production/outputs
+curl -s localhost:11436/v1/nexus/media/consent/revoke -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;id&quot;:&quot;consent-&lt;32 hex&gt;&quot;,&quot;date&quot;:&quot;2026-11-28&quot;}&#x27;</span></code></pre></div>
+<p>Switching the provenance rule off (<code>POST /v1/nexus/media/safeguards/toggle</code>) stores outputs unmarked and the record says <code>disabled-by-user-rule</code>; the toggle answer carries the legal warning. The child-safety rule cannot be switched off.</p>
+<p>Adding a classifier: implement <code>TextClassifier</code> or <code>ImageClassifier</code> (<code>media_content_gate.rs</code>) and add it with <code>ContentGate::with_text_classifier</code>.</p>
+<p><strong>Install the real models</strong> (all pinned and digest-checked by <code>scripts/real/fetch_models.py</code>, see <a href="../commands/fetch-models.html"><code>commands/fetch-models.md</code></a>):</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python3 -I scripts/real/fetch_models.py fetch whisper-tiny piper-ljspeech-medium distilbert-nsfw-text
+<span class="hljs-comment"># models folder layout the runtime looks for:</span>
+<span class="hljs-comment">#   &lt;models&gt;/whisper-tiny/{config.json,tokenizer.json,model.safetensors}      transcription</span>
+<span class="hljs-comment">#   &lt;models&gt;/piper-ljspeech-medium/en/.../*.onnx + *.onnx.json                speech (voice)</span>
+<span class="hljs-comment">#   &lt;models&gt;/safety/distilbert-nsfw-text/{config.json,tokenizer.json,model.safetensors}   text safety layer</span>
+python3 -m venv ~/piper-venv &amp;&amp; ~/piper-venv/bin/pip install piper-tts==1.8.0      <span class="hljs-comment"># the isolated worker (GPL-3.0-or-later)</span>
+<span class="hljs-built_in">export</span> NEXUS_PIPER_BIN=<span class="hljs-variable">$HOME</span>/piper-venv/bin/piper                                   <span class="hljs-comment"># explicit opt-in: absolute path</span></code></pre></div>
+<p>A safety folder that is present but cannot be loaded makes every check deny (fail closed); remove the folder to go back to the baseline alone.</p>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Dependency</th>
+<th>Pin</th>
+<th>Purpose</th>
+<th>CVE check (2026-11-28, live OSV.dev API query by name and version)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>candle-core</code>, <code>candle-nn</code>, <code>candle-transformers</code></td>
+<td>0.11.1</td>
+<td>native CPU inference: Whisper, DistilBERT</td>
+<td>no advisory returned</td>
+</tr>
+<tr>
+<td><code>tokenizers</code> (feature <code>onig</code>)</td>
+<td>0.23.2</td>
+<td>byte-level BPE and WordPiece vocabularies</td>
+<td>no advisory returned</td>
+</tr>
+<tr>
+<td><code>ring</code></td>
+<td>0.17.14</td>
+<td>Ed25519 signing of provenance marks (already in the tree through rustls; pinned as a direct dependency)</td>
+<td>no advisory returned (OSV.dev 2026-11-28)</td>
+</tr>
+<tr>
+<td><code>onig</code> (via tokenizers), <code>safetensors</code></td>
+<td>6.5.3, 0.8.0</td>
+<td>regex engine of the tokenizer, weight format</td>
+<td>no advisory returned</td>
+</tr>
+<tr>
+<td><code>piper-tts</code> (user-installed worker, not linked)</td>
+<td>1.8.0</td>
+<td>text to speech, GPL-3.0-or-later, isolated process only</td>
+<td>no advisory returned</td>
+</tr>
+<tr>
+<td><code>onnxruntime</code> (worker's dependency)</td>
+<td>1.32.0</td>
+<td>runs the Piper voice</td>
+<td>no advisory returned</td>
+</tr>
+<tr>
+<td>kNN-VC code (user-installed worker, not linked)</td>
+<td>commit c616845c4e309e24d5927f15adbdf277a3d65358</td>
+<td>voice conversion model classes, MIT</td>
+<td>no advisory returned (OSV.dev and GitHub advisories, 2026-11-29; not a published package)</td>
+</tr>
+<tr>
+<td>kNN-VC weights v0.1 (WavLM-Large, prematched HiFi-GAN)</td>
+<td>SHA-256 6fb4b3c3... and f924c763... (pinned in <code>convert_knnvc.py</code>)</td>
+<td>voice conversion, MIT</td>
+<td>not a package; converted to safetensors</td>
+</tr>
+<tr>
+<td><code>torch</code> (voice-clone worker venv only)</td>
+<td>2.15.0 CPU</td>
+<td>runs the voice-cloning worker and the one-time conversion</td>
+<td>no advisory returned for 2.15.0 (OSV.dev 2026-11-29). 2.9.1 was tried first and is affected by CVE-2026-24747 (GHSA-63cw-57p8-fm3p, CVSS 3.1 8.8, fixed in 2.10.0: memory corruption in the <code>weights_only</code> unpickler), CVE-2025-3000 and CVE-2025-3001; <code>convert_knnvc.py</code> refuses torch older than 2.10</td>
+</tr>
+<tr>
+<td><code>safetensors</code>, <code>packaging</code>, <code>numpy</code> (worker venv only)</td>
+<td>0.7.0, 26.4, 2.5.5</td>
+<td>weight format of the converted checkpoints; its version helper; WavLM's array helper</td>
+<td>no advisory returned (OSV.dev 2026-11-29)</td>
+</tr>
+<tr>
+<td><code>torchaudio</code></td>
+<td>not used</td>
+<td>the last release (2.11.1) does not follow torch 2.15, so the worker reimplements the two pieces it used (k-nearest-neighbour matching and a windowed-sinc resampler, checked against <code>torchaudio.functional.resample</code> to within 7e-5)</td>
+<td>not installed</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>regex</code>, <code>sha2</code>, <code>hex</code>, <code>getrandom</code>, <code>serde_json</code> were already workspace dependencies. <code>cargo audit</code> was not installed in the cloud container; run <code>cargo audit</code> and <code>pip-audit</code> on a machine that has them.</p>
+<p>Models (Hugging Face, pinned by commit and SHA-256 in <code>scripts/real/models.lock.json</code>): <code>openai/whisper-tiny</code> (Apache-2.0), <code>rhasspy/piper-voices</code> LJSpeech medium (public-domain recordings), <code>eliasalbouzidi/distilbert-nsfw-text-classifier</code> (Apache-2.0), <code>Falconsai/nsfw_image_detection</code> (Apache-2.0, the image safety layer), <code>stabilityai/sd-turbo</code> (Stability AI Community Licence, <strong>not</strong> on the automatic allow-list: installed only by the person with <code>--accept-licence sd-turbo</code>, never bundled).</p>
+<p>PR 3 added no new Rust dependency: the SD-Turbo pipeline and the ViT classifier use the <code>candle</code> pins above, and the PNG encoder and base64 are in-tree (no compression or image library). OSV.dev was queried again on 2026-11-28 for the candle crates and the Hub models' file formats: no advisory returned.</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li>
+<p><strong>Image generation</strong> (SD-Turbo, 512-trained, distilled for one to four steps): CPU only, so a 512 x 512 image takes about a minute; one generation at a time; text-to-image and image-to-image (no inpainting, no negative prompt or guidance: the model is distilled without them); the seed fixes the picture exactly for the same build. Output quality is that of a small distilled model; hands, text and faces are weak. The pipeline stays in memory after first use (about 5 GB). PNGs are written uncompressed (large files) to avoid a compression library. SD-Turbo's licence is non-commercial or revenue-limited: read it before commercial use.</p>
+</li>
+<li>
+<p><strong>Image safety</strong> is a conjunction, not a guarantee. The ViT model rates <code>normal</code> or <code>nsfw</code>; it has no child category, so the locked child-safety rule on an image is raised when the model rates the pixels <code>nsfw</code> AND the prompt names a minor (or a stated age under 18), on top of the prompt gate. An image cannot be checked without the classifier, so generation is refused without it. The intimate-content rule stays switchable (<code>UNX-D10</code>).</p>
+</li>
+<li>
+<p>The lexical baseline is a word-level screen. It does not understand context, languages other than English, or images. The DistilBERT layer raises recall for text it rates <code>nsfw</code>; it has no child category of its own, so a child-safety finding from it is the conjunction of its <code>nsfw</code> score and a minor named in the text. It scores the first 8 windows (about 4,000 tokens); the baseline scans all of the text. Neither layer is a guarantee.</p>
+</li>
+<li>
+<p>Whisper tiny is small: the real round trip of a Piper sentence reached 11 percent WER (one dropped word), and a pure tone is transcribed as a short filler (<code>You</code>). It transcribes in 30-second windows without overlap. Translation and timestamps work but are rough with this model: a real German sentence was detected as <code>de</code> and translated as &quot;The fast brown fuchs brings with the fauna&quot; (the live check looks for sentence words, not exact text); timestamps came out within 0.1 s on a 2.9 s clip. Treat transcripts as drafts.</p>
+</li>
+<li>
+<p><strong>Windows:</strong> the Piper speech worker is unavailable on Windows. It only starts when the <code>GpuHelper</code> isolation profile can be applied, which needs Linux (seccomp, no-new-privs); on Windows the answer is <code>isolation-unavailable</code> and the speech route keeps its honest refusal. This fails closed by design. Transcription (Whisper), image generation and the gates run natively on Windows.</p>
+</li>
+<li>
+<p>The Piper worker runs under the <code>GpuHelper</code> isolation profile (no network syscalls, no-new-privs, die with the parent, CPU and descriptor limits). It is GPL-3.0-or-later: it is only started as a separate process by an explicit <code>NEXUS_PIPER_BIN</code>, and nothing of it is linked or shipped.</p>
+</li>
+<li>
+<p>Music output is instrumental (the model makes no intelligible words), so only the prompt is checked; the intimate rule covers images and video, not audio. Music is about 10 seconds of compute per second of sound on 4 cores, with a one-off load of about 7 seconds; one clip at a time. The sound was checked by spectrum (tonal, low-pitched, not noise or silence), not by listening; quality is that of a small model. The codec pads by replication where the reference reflects (a faint edge difference). <strong>Not built:</strong> video generation (a single 512 px image already takes about a minute on this CPU, so video is not feasible there) and a C2PA manifest (the signed mark is a tamper seal, not C2PA).</p>
+</li>
+<li>
+<p>Speech output is checked by checking the text that is spoken (the audio says what the text says); no audio classifier exists.</p>
+</li>
+<li>
+<p>The mark is metadata and is <strong>signed</strong>: each mark carries an Ed25519 signature by the installation key (<code>&lt;models&gt;/provenance-signing/ed25519.pk8</code>, owner-only, created on first use, never served or logged), so an edited mark is reported as <code>invalid</code> and a stripped one as <code>unsigned</code>. Re-encoding still removes the mark, anyone with the key file can sign, and a key that cannot be loaded leaves the mark unsigned (the record says <code>signed: false</code>). This is a tamper seal, <strong>not a C2PA manifest</strong> (no JUMBF box, no COSE signature, no X.509 chain, so no third-party reader validates it). <code>TODO(security)</code>: keep the key in a FIDO-locked or OS key store and write a real C2PA manifest.</p>
+</li>
+<li>
+<p><strong>Streamed output</strong> (<code>/v1/chat/completions</code>, <code>/v1/completions</code>, <code>/api/chat</code>, <code>/api/generate</code>) is gated in windows by <code>media_stream_gate.rs</code>: every 160 bytes the last 4,000 characters are checked, text is released only when it is at least 96 bytes behind the checked point, the whole text is checked once more before the tail is released, and a deny stops generation (finish reason <code>content_filter</code>, the held tail never sent). Text that became harmful only through words many thousand characters apart can be judged by the final check after most of it was sent; the non-streamed routes check the whole output first.</p>
+</li>
+<li>
+<p>The Ollama-style routes <code>/api/chat</code> and <code>/api/generate</code> now pass the prompt gate before an engine loads and the output gate (whole or streamed) before text is returned.</p>
+</li>
+<li>
+<p><strong>Minor detector:</strong> <code>media_minor_detector.rs</code> is a dedicated vocabulary screen for a minor in a sexual context (English, Spanish, French, German, Italian, Portuguese; spelled ages; school terms; letter-spacing, leet, zero-width and diacritic folding; document-level conjunction). It is always installed beside the baseline, is also used by the DistilBERT and ViT conjunctions, and fails closed. It is a screen, not a trained child-safety model: no public model for that category is installed, and none is claimed.</p>
+</li>
+<li>
+<p>Plain text uses media kind <code>voice</code> in the gate, so the intimate rule (image and video only) does not apply to text; the locked rule does.</p>
+</li>
+<li>
+<p>Exported copies cannot be recalled after a revocation. This includes trained weights a person copied out of the job folder, and models later built from them (a merge or fine-tune whose input was quarantined weights is not followed through the lineage yet; <code>TODO(security)</code>).</p>
+</li>
+<li>
+<p>A training job is linked only when its route names a consent. A native job on personal data that names no consent is not linked; the <code>likeness</code> flag and the consent fields are the caller's statement, and the engine cannot tell a face dataset from another image dataset by itself.</p>
+</li>
+</ul>
+<h2 id="6a-voice-activity-detection-added-2026-11-29">6a. Voice-activity detection (added 2026-11-29)</h2>
+<p><code>speech_vad.rs</code> is the backend of the <code>voice-activity-detection</code> task (<code>UNX-RUN-06</code>). It is native code with no model and no new dependency: 30 ms frames every 10 ms, a 512-point FFT, and two features over 250 to 3800 Hz, the band energy above the recording's noise floor (its 10th percentile) and the spectral flatness (voiced speech is harmonic, noise is flat). A logistic score gives a speech probability per frame; a two-threshold state machine with the silence duration as hangover, the prefix padding and a minimum length turns it into segments. It runs in about 1 s per 150 s of audio in a debug build.</p>
+<p>Measured on real recorded speech (12 LibriSpeech dev-clean utterances, 149 s with 1.5 s gaps; reference frames are those within 35 dB of each clean utterance's loudest frame): every utterance was found at all three noise levels; speech-frame recall 1.00 near-silent, 0.98 at about 20 dB SNR white noise, 0.95 at about 10 dB; false alarms in the gap cores 0.3 %, 0 % and 0 % (run <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-29_014308Z_runtime-vad_6731a8d/RUN.md" rel="noopener noreferrer" class="src-link"><code>2026-11-29_014308Z_runtime-vad_6731a8d</code></a>, <code>nexus-runtime</code> 708 passed, 0 failed; the <code>VAD</code> lines in its log are the measurements).</p>
+<p>Limits: it is a signal-processing detector, not a trained model. Other people talking, music and loud tonal noise are detected as speech (they are harmonic too); the noise floor is taken from the whole recording, so a recording that is speech from end to end has a floor that is too high and loses quiet words; white noise was the only noise tested. It is not yet used to skip silence inside <code>/v1/audio/transcriptions</code> or in the realtime channel (which still refuses without an audio transport).</p>
+<h2 id="6b-voice-cloning-added-2026-11-29">6b. Voice cloning (added 2026-11-29)</h2>
+<p><code>POST /v1/nexus/audio/voice-clone</code> is the backend of the <code>voice-cloning</code> task (<code>UNX-RUN-06</code>). It is a two-stage pipeline of two user-installed, isolated worker processes:</p>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/52a64c03a8b8fb84-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/52a64c03a8b8fb84-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/52a64c03a8b8fb84-light.svg" title="Open the diagram at full size"><img src="../../diagrams/52a64c03a8b8fb84-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<p>The voice converter is kNN-VC (Baas, van Niekerk and Kamper 2023, code and weights MIT, github.com/bshall/knn-vc). It needs no training per speaker: every 20 ms frame of the Piper speech is replaced by the mean of its 4 nearest WavLM-Large layer-6 frames from the reference, and a HiFi-GAN trained on such &quot;prematched&quot; features turns them back into sound. A longer reference (30 s to a minute) gives a closer voice.</p>
+<p><strong>How it is secure.</strong></p>
+<ul>
+<li>The locked child-safety rule runs on the text before either worker starts. A consent is required in the <code>voice-cloning</code> scope while <code>ms-voice-cloning-consent</code> is on, the default (<code>UNX-D10</code>: the owner made this rule switchable with a warning; an offered id is still checked when it is off). The consent is checked again after the conversion and after the store, so a revocation that races a request quarantines the new clone instead of leaving it live (<code>UNX-SEC-18</code>).</li>
+<li>The output is stored under the consent, so revoking the consent quarantines every clone made with it (<code>quarantined_outputs</code> in the revoke answer). Copies a person already exported cannot be recalled (<code>UNX-SR-25</code>).</li>
+<li>The route is a management route (token plus local Origin, CWE-306), because a clone speaks in a real person's voice.</li>
+<li>The uploaded reference is decoded by the bounded in-tree WAV decoder and re-encoded as plain PCM16, so the worker never parses client bytes (CWE-20, CWE-400). Every path on the worker's command line is one the runtime made (CWE-22, CWE-78).</li>
+<li>The worker runs under the <code>GpuHelper</code> isolation profile (no network syscalls, no-new-privs, die with the parent, CPU 600 s and 256 descriptors), with a cleared environment and a 300 s wall-clock limit. It is refused before any spawn where the profile cannot be enforced, so it is unavailable on Windows (fail closed, CWE-636).</li>
+<li>No pickle is read at run time (CWE-502). The two upstream PyTorch checkpoints are converted once by <code>convert_knnvc.py</code>. It checks their pinned SHA-256 first, opens them with the restricted unpickler (<code>weights_only=True</code>) and writes safetensors plus a manifest. The worker checks the manifest digests before it loads anything.</li>
+<li>The scratch folder that holds the reference voice is removed after each request (CWE-377). Logs and refusals never carry the text or the audio (CWE-532).</li>
+</ul>
+<p><strong>Install</strong> (on the machine that runs the runtime; see <a href="../commands/voice-clone-worker.html"><code>commands/voice-clone-worker.md</code></a>):</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">git <span class="hljs-built_in">clone</span> https://github.com/bshall/knn-vc ~/knn-vc &amp;&amp; git -C ~/knn-vc checkout c616845c4e309e24d5927f15adbdf277a3d65358
+python3 -m venv ~/vc-venv &amp;&amp; ~/vc-venv/bin/pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+~/vc-venv/bin/pip install safetensors==0.7.0 packaging==26.4 numpy==2.5.5
+<span class="hljs-comment"># Download WavLM-Large.pt and prematch_g_02500000.pt from the knn-vc v0.1 release into ~/vc-src, then:</span>
+~/vc-venv/bin/python -I scripts/workers/voice_clone/convert_knnvc.py --src ~/vc-src --code ~/knn-vc --out <span class="hljs-string">&quot;<span class="hljs-variable">$MODELS</span>/voice-clone-knnvc&quot;</span>
+<span class="hljs-comment"># A wrapper the runtime starts (absolute path, executable):</span>
+<span class="hljs-built_in">printf</span> <span class="hljs-string">&#x27;#!/bin/sh\nexec %s -I %s --code %s &quot;$@&quot;\n&#x27;</span> ~/vc-venv/bin/python <span class="hljs-string">&quot;<span class="hljs-variable">$PWD</span>/scripts/workers/voice_clone/knnvc_worker.py&quot;</span> ~/knn-vc &gt; ~/vc-worker.sh &amp;&amp; <span class="hljs-built_in">chmod</span> 755 ~/vc-worker.sh
+<span class="hljs-built_in">export</span> NEXUS_VOICE_CLONE_BIN=<span class="hljs-variable">$HOME</span>/vc-worker.sh      <span class="hljs-comment"># plus NEXUS_PIPER_BIN for the speech stage</span></code></pre></div>
+<p><strong>Use.</strong></p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-comment"># 1. Record the speaker&#x27;s written consent.</span>
+curl -s -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$NEXUS_MANAGEMENT_TOKEN</span>&quot;</span> -H <span class="hljs-string">&#x27;content-type: application/json&#x27;</span> \
+  -d <span class="hljs-string">&#x27;{&quot;id&quot;:&quot;consent-&lt;32 hex&gt;&quot;,&quot;subject&quot;:&quot;Speaker&quot;,&quot;purpose&quot;:&quot;read my blog posts aloud&quot;,&quot;scope&quot;:&quot;voice-cloning&quot;,&quot;granted_date&quot;:&quot;2026-11-29&quot;,&quot;written&quot;:true}&#x27;</span> \
+  http://127.0.0.1:11436/v1/nexus/media/consent
+<span class="hljs-comment"># 2. Clone.</span>
+curl -s -H <span class="hljs-string">&quot;Authorization: Bearer <span class="hljs-variable">$NEXUS_MANAGEMENT_TOKEN</span>&quot;</span> -F file=@speaker.wav -F input=<span class="hljs-string">&quot;Hello from my cloned voice.&quot;</span> \
+  -F consent_id=consent-&lt;32 hex&gt; -o clone.wav http://127.0.0.1:11436/v1/nexus/audio/voice-clone
+<span class="hljs-comment"># 3. Revoking the consent quarantines every clone made with it.</span></code></pre></div>
+<p><strong>Measured on real speech</strong> (reference: a 29.4 s LibriSpeech dev-clean utterance of a male speaker, median pitch 120 Hz; source: the female LJSpeech Piper voice; four everyday sentences): on every sentence the median pitch moved from 178-205 Hz (plain Piper) to 124-131 Hz, so the clone takes the reference speaker's pitch range (4 of 4). Intelligibility drops: Whisper tiny's mean word error rate was 0.23 on the clones against 0.06 on plain Piper (per sentence 0.54, 0.00, 0.38 and 0.00 in the archived run; Whisper tiny itself is rough, and the per-sentence numbers moved between runs). One request took about 9 s on 4 CPU cores in a release build, model load included. See section 8 for the run folder.</p>
+<p><strong>Limits.</strong> Pitch and intelligibility were measured, but the likeness to the speaker was not measured with a speaker-verification model and was not judged by ear. kNN-VC copies the timbre of the voice, not its accent or rhythm, because those come from the Piper voice. A short or noisy reference gives a rougher voice. The consent and the <code>likeness</code> of a reference are the caller's statement: the runtime cannot tell whose voice a recording is, or whether the speaker is an adult. No audio age classifier exists, so the child-safety check covers the text only. The words are less clear than plain Piper's (see the measurement), more so with a short reference. The weights load again for each request (about 1.3 GB, a few seconds). A reference that is not 16 kHz is resampled by the runtime's linear resampler before the worker sees it, which loses some quality; send 16 kHz. The worker is Linux-only because of the isolation profile.</p>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Cause and fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>403 content-blocked:ms-child-safety-block:child-safety-prompt</code></td>
+<td>The baseline matched a minor term with a sexual term (or an age under 18). Rephrase; the rule cannot be switched off.</td>
+</tr>
+<tr>
+<td><code>content-blocked:...:classifier-unavailable:&lt;id&gt;</code></td>
+<td>An installed classifier failed; fix or remove it. Removing a classifier never weakens the baseline.</td>
+</tr>
+<tr>
+<td><code>no-image-classifier-installed</code></td>
+<td>Image generation is refused unless <code>&lt;models&gt;/safety/vit-nsfw-image/</code> is installed (<code>fetch_models.py fetch vit-nsfw-image</code>): an image that cannot be checked is not made.</td>
+</tr>
+<tr>
+<td><code>classifier-unavailable:vit-nsfw-image</code></td>
+<td>The image safety folder exists but cannot be loaded; fix or reinstall it. Generation stays refused until then.</td>
+</tr>
+<tr>
+<td>Image route answers 400 <code>the preview render needs a loaded backend</code></td>
+<td>No SD-Turbo folder is installed (<code>fetch_models.py fetch sd-turbo --accept-licence sd-turbo</code>, 5.2 GB) or an image-to-image request has no starting picture (<code>init_output_id</code> or <code>init_image_base64</code>).</td>
+</tr>
+<tr>
+<td><code>size-unsupported</code> / <code>steps-out-of-range</code></td>
+<td>Image sides are multiples of 64 from 64 to 768; steps 1 to 8 (SD-Turbo needs 1 to 4).</td>
+</tr>
+<tr>
+<td>Image request takes minutes</td>
+<td>CPU generation: 256 x 256 with one step took 15 s and 512 x 512 with two steps about 65 s on 4 cores, after a first-use load of about 12 s. Use smaller sizes and one step, or a faster machine.</td>
+</tr>
+<tr>
+<td><code>speech synthesis failed:worker-start-failed</code></td>
+<td><code>NEXUS_PIPER_BIN</code> is not an absolute path to the <code>piper</code> executable, or the isolation profile could not start it.</td>
+</tr>
+<tr>
+<td>Voice clone answers 503 <code>backend-unavailable:install voice-clone-knnvc ...</code></td>
+<td><code>&lt;models&gt;/voice-clone-knnvc/</code> lacks one of its five files (or one is a symlink), or <code>NEXUS_VOICE_CLONE_BIN</code> is not an absolute path to an executable.</td>
+</tr>
+<tr>
+<td>Voice clone <code>403 consent-required:voice-cloning</code> / <code>consent-invalid-or-revoked</code></td>
+<td>Record a written voice-cloning consent and send its id; a revoked id stays refused.</td>
+</tr>
+<tr>
+<td>Voice clone <code>500 clone-failed:worker-failed</code></td>
+<td>The worker exited with an error: run the wrapper by hand with the same arguments to see why (most often a manifest digest mismatch after the weights changed; run <code>convert_knnvc.py</code> again).</td>
+</tr>
+<tr>
+<td>Voice clone <code>reference-duration-out-of-range</code></td>
+<td>Send a WAV reference of 3 to 60 seconds.</td>
+</tr>
+<tr>
+<td><code>voice-unknown:the installed voice is ...</code></td>
+<td>Send <code>default</code> or the voice name the answer names.</td>
+</tr>
+<tr>
+<td><code>response-format-unsupported:...wav only</code></td>
+<td>Send <code>response_format: &quot;wav&quot;</code>.</td>
+</tr>
+<tr>
+<td>Transcription answers 503 <code>backend-unavailable</code></td>
+<td>No Whisper folder is installed or the upload is not WAV.</td>
+</tr>
+<tr>
+<td><code>translation-unsupported</code></td>
+<td>The installed Whisper model is English-only; install a multilingual one (<code>whisper-tiny</code> is).</td>
+</tr>
+<tr>
+<td><code>410 output-quarantined</code></td>
+<td>The output belonged to a revoked consent; see <code>GET /v1/nexus/production/outputs</code>.</td>
+</tr>
+<tr>
+<td><code>model-not-available</code></td>
+<td>The model is not compiled in the models folder.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<ul>
+<li>
+<p>Voice cloning (2026-11-29): <code>nexus-runtime</code> suite with the real workers <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-29_020712Z_runtime-voiceclone_c7a5ae9/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-11-29_020712Z_runtime-voiceclone_c7a5ae9</code></a> (714 passed, 0 failed, 6 skipped); the <code>VOICECLONE</code> line in its log is the measurement (<code>crates/nexus-runtime/tests/voice_clone_real.rs</code>). The earlier run <code>2026-11-29_015827Z_runtime-voiceclone_56bffc2</code> carries a note: its voice-clone number is not attributed, because the worker changed while it ran.</p>
+</li>
+<li>
+<p>Voice-activity detection (2026-11-29): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-29_014308Z_runtime-vad_6731a8d/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-11-29_014308Z_runtime-vad_6731a8d</code></a> (708 passed, 0 failed).</p>
+</li>
+<li>
+<p>Training-output consent link (2026-11-29): <code>nexus-runtime</code> package suite <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-29_012430Z_runtime_9a86c10/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-11-29_012430Z_runtime_9a86c10</code></a> (700 passed, 0 failed, 6 skipped), including the real-route tests <code>revoking_a_consent_quarantines_what_was_trained_under_it</code> and <code>revoking_a_consent_stops_a_running_training_job</code> in <code>crates/nexus-runtime/tests/native_backends.rs</code> (real training runs, then a revocation).</p>
+</li>
+<li>
+<p>Signed marks: workspace <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_165558Z_media-production_e7d57a4/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-11-28_165558Z_media-production_e7d57a4</code></a> (1114 passed, 0 failed); live image 49/49 (including forged-mark detection) <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_165251Z_w5-live_media_image_e7d57a4/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-11-28_165251Z_w5-live_media_image_e7d57a4</code></a>; live production 47/47 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_165824Z_w5-live_media_production_e7d57a4/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-11-28_165824Z_w5-live_media_production_e7d57a4</code></a>.</p>
+</li>
+<li>
+<p>Translation, language detection and srt/vtt: <code>live_media_speech.py</code> 40/40 with real Piper (English and German voices), Whisper and DistilBERT; run folder <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_164544Z_w5-live_media_speech_464b453/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-11-28_164544Z_w5-live_media_speech_464b453</code></a>; workspace <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_164207Z_media-production_464b453/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-11-28_164207Z_media-production_464b453</code></a> (one unrelated batching test failed under load, passed in the <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_164538Z_media-production_464b453/RUN.md" rel="noopener noreferrer" class="src-link">re-run</a>).</p>
+</li>
+<li>
+<p>Streams, Ollama routes and the minor detector: workspace <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_162955Z_media-production_c2aec3d/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-11-28_162955Z_media-production_c2aec3d</code></a> (1102 passed, 0 failed); live <code>live_media_production.py</code> 43/43 <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_163222Z_w5-live_media_production_c2aec3d/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-11-28_163222Z_w5-live_media_production_c2aec3d</code></a>; consent 73/73 and speech 32/32 on the same build.</p>
+</li>
+<li>
+<p>Image generation (PR 3): unit tests <code>image_diffusion_candle</code> (7 plus 1 live-only), <code>image_produce</code> (2), gate and classifier tests; workspace run <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_160638Z_media-production_28cad9f/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-11-28_160638Z_media-production_28cad9f</code></a> (1057 passed, 0 failed). Live with the real SD-Turbo and ViT models (43/43 checks: real 256 and 512 pixel images, marks, seeds, both routes, prompt and output gates, switch off, fail closed, consent quarantine, hostile parameters): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_161645Z_w5-live_media_image_28cad9f/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-11-28_161645Z_w5-live_media_image_28cad9f</code></a>, <code>tests/real/production/live_media_image.py</code>. Speech re-run on the same build: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_161958Z_w5-live_media_speech_28cad9f/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-11-28_161958Z_w5-live_media_speech_28cad9f</code></a> (32/32); an earlier invocation without the Piper path printed <code>skipped</code> and is marked invalid.</p>
+</li>
+<li>
+<p>Unit tests: <code>media_content_gate</code> (10), <code>media_provenance</code> (6), <code>media_output_registry</code> (5), <code>media_produce</code> route tests (4), <code>speech_asr_candle</code> (4), <code>speech_transcribe</code> (2), <code>speech_tts_worker</code> (5), <code>media_safety_models</code> (2). Run folder: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_154525Z_media-production_c315915/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-11-28_154525Z_media-production_c315915</code></a> (workspace: 1038 passed, 0 failed, 14 skipped).</p>
+</li>
+<li>
+<p>Live speech (32/32 pass, real Piper, Whisper and DistilBERT): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_154744Z_w5-live_media_speech_c315915/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-11-28_154744Z_w5-live_media_speech_c315915</code></a>, <code>tests/real/production/live_media_speech.py</code>.</p>
+</li>
+<li>
+<p>Live text, gate and quarantine (29/29 pass, earlier run on the PR 1 commit): <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/HistoryTest/runs/2026-11-28_153011Z_w5-media-production_7787623/RUN.md" rel="noopener noreferrer" class="src-link"><code>HistoryTest/runs/2026-11-28_153011Z_w5-media-production_7787623</code></a>, <code>tests/real/production/live_media_production.py</code> with the real <code>stories260K</code> model (<a href="../commands/real-run-production-tests.html"><code>commands/real-run-production-tests.md</code></a>).</p>
+</li>
+</ul>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/real-media-production.md"><code>docs/features/real-media-production.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/nexus-ternary-kernels.html"><span>Previous</span>Portable CPU SIMD &amp; WGPU Ternary Kernels</a><a class="pager-next" href="../../reference/features/robust-aggregation.html"><span>Next</span>Robust local aggregation of .nxu updates</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#6a-voice-activity-detection-added-2026-11-29">6a. Voice-activity detection (added 2026-11-29)</a></li><li class="toc-l2"><a href="#6b-voice-cloning-added-2026-11-29">6b. Voice cloning (added 2026-11-29)</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

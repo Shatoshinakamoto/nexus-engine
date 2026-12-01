@@ -1,0 +1,746 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>claude-desktop.json: NEXUS Desktop (redesign) settings · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="claude-desktop.json: NEXUS Desktop (redesign) settings">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<details class="side-group" open><summary>Configuration <span class="count">12</span></summary><ul><li><a href="../../reference/configuration/index.html">Configuration: overview</a></li><li><a href="../../reference/configuration/ci-workflow.html">.github/workflows/ci.yml - continuous integration for the engin…</a></li><li><a href="../../reference/configuration/claude-desktop-workflow.html">.github/workflows/claude-desktop.yml - installer builds of the …</a></li><li><a href="../../reference/configuration/claude-desktop-json.html" aria-current="page">claude-desktop.json: NEXUS Desktop (redesign) settings</a></li><li><a href="../../reference/configuration/mcp-servers.html">Configuration Reference</a></li><li><a href="../../reference/configuration/environment-variables.html">Configuration Reference: Environment Variables</a></li><li><a href="../../reference/configuration/direct-load-json.html">direct-load.json (direct model loading setting)</a></li><li><a href="../../reference/configuration/growth-limits.html">growth-limits.json</a></li><li><a href="../../reference/configuration/passive-training.html">passive-training.json</a></li><li><a href="../../reference/configuration/retrieval-settings.html">retrieval-settings.json</a></li><li><a href="../../reference/configuration/swarm-json.html">swarm.json</a></li><li><a href="../../reference/configuration/claude-rust-tauri-conf.html">tauri.conf.json: claude-rust window and security settings</a></li></ul></details>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/configuration/index.html">Configuration</a><span class="sep">/</span><span>claude-desktop.json: NEXUS Desktop (redesign) settings</span></p>
+<article class="content prose">
+<h1 id="claude-desktopjson-nexus-desktop-redesign-settings"><code>claude-desktop.json</code>: NEXUS Desktop (redesign) settings</h1>
+<blockquote>
+<p><strong>2026-11-24:</strong> the Electron shell (<code>claude-electron/</code>) was removed in plan section 11.2 step N5. Its rows below
+are kept because its data folder may still exist on test machines and NEXUS Desktop imports its settings file;
+the app in use is the Tauri one.</p>
+</blockquote>
+<h2 id="location-format-and-loading">Location, format and loading</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Shell</th>
+<th>Default location</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>claude-electron</td>
+<td><code>&lt;app data&gt;/dev.nexusengine.claude-electron/claude-desktop.json</code> (Linux <code>~/.config/…</code>, macOS <code>~/Library/Application Support/…</code>, Windows <code>%APPDATA%\…</code>), or <code>&lt;folder&gt;/claude-desktop.json</code> with <code>--nexus-data-dir=&lt;absolute folder&gt;</code></td>
+</tr>
+<tr>
+<td>claude-rust (universal NEXUS Desktop)</td>
+<td><code>&lt;app data&gt;/dev.nexusengine.nexus-desktop/claude-desktop.json</code> (Linux <code>~/.local/share/…</code> or <code>$XDG_DATA_HOME/…</code>, macOS <code>~/Library/Application Support/…</code>, Windows <code>%APPDATA%\…</code>), or <code>&lt;folder&gt;/claude-desktop.json</code> with <code>--nexus-data-dir=&lt;absolute folder&gt;</code>; the format and the validator are the same (ported to <code>claude-rust/core/src/config.rs</code>, parity-tested)</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>Format: one JSON object, at most 64 KiB, UTF-8. Comments are not allowed (JSON), so every key is described here.</li>
+<li>Validation: <code>claude-ui/src/shared/config.ts</code> (<code>validateConfig</code>), used by the interface and the Electron main
+process, and its Rust port <code>claude-rust/core/src/config.rs</code> (<code>claude-rust/core/tests/parity.rs</code> checks that both
+give the same answers). Every key is checked for type, range, length and format; unknown keys are dropped; a
+missing key takes its default. The first bad key is named in the error.</li>
+<li>Loading: read once at start-up with a size cap and without following symbolic links. A damaged or invalid file
+is kept as <code>claude-desktop.invalid-&lt;time&gt;.json</code> and the defaults are used (the app says so). A file written by a
+newer version (<code>version</code> greater than 1) is left untouched: the app runs with defaults and refuses to save until
+it is updated.</li>
+<li>Changes: made in Settings (draft, review, save). Each save is atomic (temporary file, flush, rename), mode 0600,
+and the previous 10 versions are kept in <code>config-history/</code>. The shortcut applies at once; service settings,
+ports included, apply the next time the service starts (restart a running service to use them). Editing the
+file by hand while the app runs is not supported: the next save overwrites it.</li>
+<li>Sensitive changes need a native confirmation (see &quot;Security impact&quot;); importing a file or resetting always asks
+when anything changes. Each decision is in the audit log.</li>
+<li>Secrets never go in this file. API keys and tokens live in the OS key store (Settings › Keys) and are referenced
+as <code>${secret:NAME}</code> in MCP server environments.</li>
+</ul>
+<h2 id="keys">Keys</h2>
+<h3 id="top-level">Top level</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>version</code></td>
+<td>integer</td>
+<td><code>1</code></td>
+<td><code>1</code></td>
+<td>no</td>
+<td>Format version.</td>
+</tr>
+<tr>
+<td><code>services</code></td>
+<td>object</td>
+<td>see below</td>
+<td></td>
+<td>no</td>
+<td>The local services the app runs.</td>
+</tr>
+<tr>
+<td><code>mockUpstream</code></td>
+<td>boolean</td>
+<td><code>true</code></td>
+<td></td>
+<td>no</td>
+<td>Starts nexus-proxy with <code>--mock-ollama</code>: answers come from a built-in deterministic mock, so the app works without a model. Turn off to use Ollama.</td>
+</tr>
+<tr>
+<td><code>engineStatePath</code></td>
+<td>string or null</td>
+<td><code>null</code></td>
+<td>null (or empty), or an absolute path to a <code>.db</code>, <code>.sqlite</code> or <code>.sqlite3</code> file, at most 1,024 characters, without <code>..</code> and without control, bidirectional or zero-width characters</td>
+<td>no</td>
+<td>The proxy's engine state file (<code>--db-path</code>: memories, tool cards, artifacts). <code>null</code> means the app's own <code>&lt;data folder&gt;/services/nexus_state.db</code>. Set by &quot;Keep using your existing engine state&quot; when importing NEXUS Studio's settings, or in Settings › Services › Engine state. Before every proxy start the shell checks the file again (see &quot;Security impact&quot;) and refuses to start the proxy if the check fails.</td>
+</tr>
+<tr>
+<td><code>setupDone</code></td>
+<td>boolean</td>
+<td><code>false</code></td>
+<td></td>
+<td>no</td>
+<td><code>true</code> once the first-run setup was finished or skipped. Until then the setup wizard opens at every start and <strong>no service starts by itself</strong>. A settings file written before this key existed has no <code>setupDone</code>, so the wizard opens once. Settings › Advanced › &quot;Run setup again&quot; opens the wizard without changing this key.</td>
+</tr>
+<tr>
+<td><code>modelRoots</code></td>
+<td>string[]</td>
+<td><code>[]</code></td>
+<td>at most 16 absolute paths (or <code>~/…</code>), 1,024 characters each</td>
+<td>no</td>
+<td>Extra folders for Models › On this computer. The usual folders (<code>~/models</code>, <code>~/.cache/nexus/models</code>, the Hugging Face cache, Ollama's and LM Studio's model folders) are always scanned. The first folder listed is also the runtime's models folder (<code>--models-dir</code>); with none, the runtime uses <code>models/</code> in the data folder.</td>
+</tr>
+<tr>
+<td><code>appearance</code></td>
+<td>object</td>
+<td></td>
+<td></td>
+<td>no</td>
+<td>Look of the interface.</td>
+</tr>
+<tr>
+<td><code>chat</code></td>
+<td>object</td>
+<td></td>
+<td></td>
+<td>no</td>
+<td>Chat defaults.</td>
+</tr>
+<tr>
+<td><code>privacy</code></td>
+<td>object</td>
+<td></td>
+<td></td>
+<td>no</td>
+<td>What may use the internet.</td>
+</tr>
+<tr>
+<td><code>shortcuts</code></td>
+<td>object</td>
+<td></td>
+<td></td>
+<td>no</td>
+<td>Global keyboard shortcut.</td>
+</tr>
+<tr>
+<td><code>mcp</code></td>
+<td>object</td>
+<td></td>
+<td></td>
+<td>no</td>
+<td>MCP servers, allowed tools and their risk levels.</td>
+</tr>
+<tr>
+<td><code>tuning</code></td>
+<td>object</td>
+<td><code>{}</code></td>
+<td></td>
+<td>no</td>
+<td>Saved live tuning for nexus-proxy, re-applied when the proxy starts.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="servicesproxy-servicesruntime-servicesgateway"><code>services.proxy</code>, <code>services.runtime</code>, <code>services.gateway</code></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default (proxy / runtime / gateway)</th>
+<th>Allowed</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>enabled</code></td>
+<td>boolean</td>
+<td><code>true</code> / <code>true</code> / <code>false</code></td>
+<td></td>
+<td>The app may start this service.</td>
+</tr>
+<tr>
+<td><code>autoStart</code></td>
+<td>boolean</td>
+<td><code>true</code> / <code>false</code> / <code>false</code></td>
+<td></td>
+<td>Started with the app.</td>
+</tr>
+<tr>
+<td><code>binary</code></td>
+<td>string</td>
+<td><code>nexus-proxy</code> / <code>nexus-runtime</code> / <code>node</code></td>
+<td>a bare program name (letters, digits, <code>._-</code>, at most 64) or an absolute path without shell characters or <code>..</code></td>
+<td>Program to run. Bare names are looked up in the bundled <code>bin/</code> (packaged) or <code>target/release/</code> (development), then in absolute <code>PATH</code> entries. The Electron shell runs the gateway with its own Node.js and ignores <code>binary</code> for it. For the gateway the Tauri shell needs Node.js 22.13 or newer (23.4+ or 24+ also work): it asks <code>&lt;binary&gt; --version</code> at every start of the gateway and refuses an older or unreadable one (state Unavailable, with the next step), because the gateway keeps its state with <code>node:sqlite</code>.</td>
+</tr>
+<tr>
+<td><code>port</code></td>
+<td>integer</td>
+<td><code>11435</code> / <code>11436</code> / <code>11437</code></td>
+<td>1024–65535, different for every service</td>
+<td>Loopback port.</td>
+</tr>
+<tr>
+<td><code>args</code></td>
+<td>string[]</td>
+<td><code>[]</code></td>
+<td>at most 32, 512 characters each, no control characters; reserved flags refused</td>
+<td>Extra arguments, passed as a list (never through a shell). For the runtime, Settings › Services › NEXUS runtime › &quot;Memory budget for model layers&quot; writes <code>--ram-budget-mb N</code> here (256 to 16,777,216 MiB; added 2026-11-30).</td>
+</tr>
+</tbody>
+</table></div>
+<p>Reserved flags (the app sets them itself and refuses them in <code>args</code>): proxy <code>--host</code>, <code>--port</code>, <code>--db-path</code>,
+<code>--ollama-url</code>, <code>--runtime-url</code> (added 2026-11-30; set to the runtime's loopback port while <code>services.runtime.enabled</code>),
+<code>--mock-ollama</code>; runtime <code>--host</code>, <code>--port</code>, <code>--models-dir</code>.</p>
+<h3 id="servicesollama"><code>services.ollama</code></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>port</code></td>
+<td>integer</td>
+<td><code>11434</code></td>
+<td>1024–65535</td>
+<td>Where the person's Ollama listens (the app never starts or stops Ollama).</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="appearance"><code>appearance</code></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>theme</code></td>
+<td>string</td>
+<td><code>system</code></td>
+<td><code>system</code>, <code>light</code>, <code>dark</code></td>
+<td>Colour theme.</td>
+</tr>
+<tr>
+<td><code>density</code></td>
+<td>string</td>
+<td><code>comfortable</code></td>
+<td><code>comfortable</code>, <code>compact</code></td>
+<td>Spacing.</td>
+</tr>
+<tr>
+<td><code>reduceMotion</code></td>
+<td>boolean</td>
+<td><code>false</code></td>
+<td></td>
+<td>Turns off animations (the system setting is honoured too).</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="chat"><code>chat</code></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>defaultModel</code></td>
+<td>string</td>
+<td><code>&quot;&quot;</code></td>
+<td>up to 256 of <code>A-Z a-z 0-9 . _ : / @ -</code></td>
+<td>Model chosen for new chats.</td>
+</tr>
+<tr>
+<td><code>temperature</code></td>
+<td>number</td>
+<td><code>0.7</code></td>
+<td>0–2</td>
+<td>Default sampling temperature.</td>
+</tr>
+<tr>
+<td><code>showReceipts</code></td>
+<td>boolean</td>
+<td><code>true</code></td>
+<td></td>
+<td>Shows the per-reply receipt (tokens saved, prefix hash, mode).</td>
+</tr>
+<tr>
+<td><code>keepHistory</code></td>
+<td>boolean</td>
+<td><code>true</code></td>
+<td></td>
+<td>Saves conversations in the encrypted vault. When <code>false</code>, the shell also refuses vault writes of conversations.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="privacy"><code>privacy</code></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>allowCatalogSearch</code></td>
+<td>boolean</td>
+<td><code>false</code> (was <code>true</code> before 2026-11-23)</td>
+<td></td>
+<td>Models › Get models may search huggingface.co when you type a search. This is the only internet request the app makes on its own. Off by default, so a fresh install sends nothing until the person turns it on (in the setup wizard's Privacy step or in Settings › Privacy). Existing settings files keep their value.</td>
+</tr>
+<tr>
+<td><code>allowUpdateChecks</code></td>
+<td>boolean</td>
+<td><code>false</code></td>
+<td></td>
+<td>Settings › Privacy › Check for updates. When on, Settings › Privacy › Check now asks the app's update feed once (no background checks); the app asks again before it downloads or installs anything. Off: <code>updates.check</code> and <code>updates.install</code> are refused and nothing is contacted. A build made without <code>--update-pubkey</code> has no feed and refuses both either way. Secure value: <code>false</code> unless the person wants in-app updates (NIST AC-21).</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="shortcuts"><code>shortcuts</code></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>quickAsk</code></td>
+<td>string or null</td>
+<td><code>null</code></td>
+<td>1–3 modifiers (<code>CommandOrControl</code>, <code>Control</code>, <code>Alt</code>, <code>Shift</code>, <code>Super</code>, …) plus a letter, digit, <code>Space</code> or <code>F1</code>–<code>F12</code></td>
+<td>Global shortcut that shows the window on Chat.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="mcp"><code>mcp</code></h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Default</th>
+<th>Allowed</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>servers</code></td>
+<td>array</td>
+<td><code>[]</code></td>
+<td>at most 32, unique names</td>
+<td>MCP servers the gateway connects to.</td>
+</tr>
+<tr>
+<td><code>servers[].name</code></td>
+<td>string</td>
+<td></td>
+<td>1–64 of <code>A-Z a-z 0-9 _ -</code></td>
+<td>Server name, also the prefix of its tool ids.</td>
+</tr>
+<tr>
+<td><code>servers[].type</code></td>
+<td>string</td>
+<td></td>
+<td><code>stdio</code>, <code>sse</code></td>
+<td>How to reach the server.</td>
+</tr>
+<tr>
+<td><code>servers[].command</code></td>
+<td>string</td>
+<td></td>
+<td>stdio: 1–2,048 characters</td>
+<td>Program to start.</td>
+</tr>
+<tr>
+<td><code>servers[].args</code></td>
+<td>string[]</td>
+<td><code>[]</code></td>
+<td>stdio: at most 32, 512 characters each</td>
+<td>Its arguments (a list, no shell).</td>
+</tr>
+<tr>
+<td><code>servers[].env</code></td>
+<td>object</td>
+<td><code>{}</code></td>
+<td>stdio: at most 64 names matching <code>[A-Za-z_][A-Za-z0-9_]*</code>, values up to 4,096 characters</td>
+<td>Environment for the server. Names that look like credentials (<code>token</code>, <code>secret</code>, <code>password</code>, <code>api_key</code>, <code>auth</code>, <code>credential</code>, <code>private_key</code>) must hold a <code>${secret:NAME}</code> reference.</td>
+</tr>
+<tr>
+<td><code>servers[].url</code></td>
+<td>string</td>
+<td></td>
+<td>sse: http(s) URL without user name or password</td>
+<td>Server address. The gateway accepts loopback addresses only unless it is configured otherwise.</td>
+</tr>
+<tr>
+<td><code>allowedTools</code></td>
+<td>string[]</td>
+<td><code>[]</code></td>
+<td>at most 512 unique <code>server:tool</code> ids of configured servers</td>
+<td>Tools the model may call. Nothing is allowed by default.</td>
+</tr>
+<tr>
+<td><code>toolPolicies</code></td>
+<td>object</td>
+<td><code>{}</code></td>
+<td><code>readonly</code>, <code>write</code>, <code>destructive</code> per allowed tool; missing means <code>destructive</code></td>
+<td>Risk level per tool, passed to the proxy and the gateway (<code>NEXUS_MCP_TOOL_POLICIES</code>) for their workflow policy. A tool run started from the app always asks first, and the dialog states the risk level.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="tuning-nexus-proxy-live-tuning"><code>tuning</code> (nexus-proxy live tuning)</h3>
+<p>Ranges match <code>crates/nexus-proxy/src/routes/state.rs</code>. Only keys you set are stored and re-applied.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Type</th>
+<th>Allowed</th>
+<th>Proxy default</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>token_budget</code></td>
+<td>integer</td>
+<td>64–32,768</td>
+<td>2,048</td>
+<td>Tokens the packed prompt may use.</td>
+</tr>
+<tr>
+<td><code>airlock_threshold</code></td>
+<td>integer</td>
+<td>50–8,192</td>
+<td>250</td>
+<td>Tool output larger than this goes to the Airlock as a bookmark.</td>
+</tr>
+<tr>
+<td><code>top_k_tools</code></td>
+<td>integer</td>
+<td>1–50</td>
+<td>5</td>
+<td>Routed tools offered per prompt.</td>
+</tr>
+<tr>
+<td><code>working_memory_max_words</code></td>
+<td>integer</td>
+<td>100–4,096</td>
+<td>650</td>
+<td>Recent conversation kept verbatim.</td>
+</tr>
+<tr>
+<td><code>episodic_recall_budget_tokens</code></td>
+<td>integer</td>
+<td>32–8,192</td>
+<td>256</td>
+<td>Space for recalled memories.</td>
+</tr>
+<tr>
+<td><code>semantic_cache_enabled</code></td>
+<td>boolean</td>
+<td></td>
+<td></td>
+<td>Reuse answers for near-identical read-only tool calls.</td>
+</tr>
+<tr>
+<td><code>semantic_cache_threshold</code></td>
+<td>number</td>
+<td>0.5–1.0</td>
+<td>0.85</td>
+<td>Similarity needed to share a cached answer.</td>
+</tr>
+<tr>
+<td><code>readonly_cache_ttl_ms</code></td>
+<td>integer</td>
+<td>0–86,400,000</td>
+<td>60,000</td>
+<td>Lifetime of cached read-only results.</td>
+</tr>
+<tr>
+<td><code>failure_loop_guard</code></td>
+<td>boolean</td>
+<td></td>
+<td>on</td>
+<td>Stops repeating a tool call that already failed.</td>
+</tr>
+<tr>
+<td><code>strict_schema_validation</code></td>
+<td>boolean</td>
+<td></td>
+<td>on</td>
+<td>Rejects tool arguments that do not match the schema.</td>
+</tr>
+<tr>
+<td><code>require_fact_provenance</code></td>
+<td>boolean</td>
+<td></td>
+<td>on</td>
+<td>Keeps only facts that point back to their source.</td>
+</tr>
+<tr>
+<td><code>vision_dedup_enabled</code></td>
+<td>boolean</td>
+<td></td>
+<td>on</td>
+<td>Sends an identical image once per conversation.</td>
+</tr>
+<tr>
+<td><code>active_model_mode</code></td>
+<td>string</td>
+<td><code>standard_proxy</code>, <code>native_nexus</code>, <code>mamba_hybrid</code>, <code>fourth_mode</code></td>
+<td><code>standard_proxy</code></td>
+<td>Model mode; the last three are experimental.</td>
+</tr>
+<tr>
+<td><code>quality_tier</code></td>
+<td>string</td>
+<td><code>low</code>, <code>medium</code>, <code>high</code>, <code>ultra</code>, <code>custom</code></td>
+<td></td>
+<td>Preset for budgets and thresholds.</td>
+</tr>
+<tr>
+<td><code>system_instructions_override</code></td>
+<td>string or null</td>
+<td>up to 16,384 characters, no control characters except tab and newline; empty means null</td>
+<td>null</td>
+<td>Replaces the engine's system instructions.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="security-impact">Security impact</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Risk</th>
+<th>Secure recommendation</th>
+<th>Confirmation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>services.*.binary</code></td>
+<td>Runs a program as you</td>
+<td>Keep the bare default names, or an absolute path you control</td>
+<td>Yes (dialog shows the new command line and the old one)</td>
+</tr>
+<tr>
+<td><code>services.*.args</code></td>
+<td>Changes service behaviour</td>
+<td>Leave empty; reserved flags keep services on 127.0.0.1 with the app's own ports and databases (NIST SC-7, CWE-15)</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>services.*.port</code></td>
+<td>None beyond a clash</td>
+<td>Unprivileged ports only (1024+), enforced</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>mockUpstream</code></td>
+<td>Off: chats go to your Ollama</td>
+<td>Either is safe; mock is for trying the app</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>engineStatePath</code></td>
+<td>Another file decides what the proxy remembers and which tools it offers; a file others can change could feed it planted memories or tool cards</td>
+<td>Keep <code>null</code> (the app's own file) unless you want Studio's memories. The shells start the proxy with a chosen file only when it is a regular file (not a symbolic link) that is a SQLite database: on Linux and macOS given by its real path (starting with <code>/</code>, no symbolic link on the way), owned by you, not writable by group or others, and with every folder from its own up to <code>/</code> owned by you or root and not writable by group or others unless the folder is sticky (like <code>/tmp</code>); on Windows inside your own user folder (CWE-59, CWE-73, CWE-367, CWE-732)</td>
+<td>Yes for a new file; going back to the app's own file does not ask</td>
+</tr>
+<tr>
+<td><code>setupDone</code></td>
+<td><code>false</code>: nothing starts by itself, so a program found on <code>PATH</code> that you have not seen is never run unasked (CWE-427, CWE-829)</td>
+<td>Let the wizard set it</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>privacy.allowCatalogSearch</code></td>
+<td>On: your search text goes to huggingface.co</td>
+<td>Off (the default) for offline or private use (CWE-359)</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>mcp.servers</code></td>
+<td>Runs programs or connects to servers with access to your data</td>
+<td>Only servers you trust; credentials as <code>${secret:NAME}</code> (CWE-798, CWE-312)</td>
+<td>Yes for an added or changed server; removing one does not ask</td>
+</tr>
+<tr>
+<td><code>mcp.allowedTools</code>, <code>mcp.toolPolicies</code></td>
+<td>Lets the model call tools; lower risk levels skip per-run questions</td>
+<td>Allow few tools; keep <code>destructive</code> unless sure</td>
+<td>Yes for a newly allowed tool or a lowered risk level</td>
+</tr>
+<tr>
+<td><code>tuning.system_instructions_override</code></td>
+<td>Replaces the engine's safety-relevant instructions</td>
+<td>Leave null</td>
+<td>Yes for new text</td>
+</tr>
+<tr>
+<td><code>tuning.failure_loop_guard</code>, <code>strict_schema_validation</code>, <code>require_fact_provenance</code></td>
+<td>Off weakens guards</td>
+<td>Keep on</td>
+<td>Yes when switched off</td>
+</tr>
+<tr>
+<td><code>chat.keepHistory</code></td>
+<td>On: conversations are kept (encrypted)</td>
+<td>Off on shared computers</td>
+<td>No</td>
+</tr>
+<tr>
+<td><code>shortcuts.quickAsk</code></td>
+<td>Shows the window from anywhere</td>
+<td>Any</td>
+<td>No</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="example-placeholder-values-no-secrets">Example (placeholder values, no secrets)</h2>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;version&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;services&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">&quot;proxy&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;enabled&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;autoStart&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;binary&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;nexus-proxy&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;port&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">11435</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;args&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;runtime&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;enabled&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;autoStart&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;binary&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;nexus-runtime&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;port&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">11436</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;args&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;gateway&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;enabled&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;autoStart&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;binary&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;node&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;port&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">11437</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;args&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-punctuation">]</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;ollama&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;port&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">11434</span> <span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;mockUpstream&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;engineStatePath&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;setupDone&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;modelRoots&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;~/models&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;/data/models&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;appearance&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;theme&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;system&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;density&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;comfortable&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;reduceMotion&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;chat&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;defaultModel&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;llama3.2&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;temperature&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">0.7</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;showReceipts&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;keepHistory&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;privacy&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;allowCatalogSearch&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;allowUpdateChecks&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;shortcuts&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;quickAsk&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;CommandOrControl+Shift+Space&quot;</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;mcp&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">&quot;servers&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span>
+      <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;files&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;type&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;stdio&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;command&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;/usr/local/bin/mcp-files&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;args&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;--root&quot;</span><span class="hljs-punctuation">,</span> <span class="hljs-string">&quot;/data/shared&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;env&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;FILES_TOKEN&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;${secret:files-token}&quot;</span> <span class="hljs-punctuation">}</span> <span class="hljs-punctuation">}</span>
+    <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;allowedTools&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-string">&quot;files:read_file&quot;</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;toolPolicies&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;files:read_file&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;readonly&quot;</span> <span class="hljs-punctuation">}</span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;tuning&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-attr">&quot;token_budget&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">4096</span><span class="hljs-punctuation">,</span> <span class="hljs-attr">&quot;failure_loop_guard&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span> <span class="hljs-punctuation">}</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<p><code>${secret:files-token}</code> names a key saved in Settings › Keys; the shell resolves it only when it starts the server
+and never writes the value to disk or logs.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/configuration/claude-desktop-json.md"><code>docs/configuration/claude-desktop-json.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/configuration/claude-desktop-workflow.html"><span>Previous</span>.github/workflows/claude-desktop.yml - installer builds of the …</a><a class="pager-next" href="../../reference/configuration/mcp-servers.html"><span>Next</span>Configuration Reference</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#location-format-and-loading">Location, format and loading</a></li><li class="toc-l2"><a href="#keys">Keys</a></li><li class="toc-l3"><a href="#top-level">Top level</a></li><li class="toc-l3"><a href="#servicesproxy-servicesruntime-servicesgateway">services.proxy, services.runtime, services.gateway</a></li><li class="toc-l3"><a href="#servicesollama">services.ollama</a></li><li class="toc-l3"><a href="#appearance">appearance</a></li><li class="toc-l3"><a href="#chat">chat</a></li><li class="toc-l3"><a href="#privacy">privacy</a></li><li class="toc-l3"><a href="#shortcuts">shortcuts</a></li><li class="toc-l3"><a href="#mcp">mcp</a></li><li class="toc-l3"><a href="#tuning-nexus-proxy-live-tuning">tuning (nexus-proxy live tuning)</a></li><li class="toc-l2"><a href="#security-impact">Security impact</a></li><li class="toc-l2"><a href="#example-placeholder-values-no-secrets">Example (placeholder values, no secrets)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

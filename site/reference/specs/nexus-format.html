@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>.nexus v1 Binary Model Container Specification · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content=".nexus v1 Binary Model Container Specification">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (47)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<details class="side-group" open><summary>Specifications <span class="count">9</span></summary><ul><li><a href="../../reference/specs/index.html">Specifications: overview</a></li><li><a href="../../reference/specs/nexus-format.html" aria-current="page">.nexus v1 Binary Model Container Specification</a></li><li><a href="../../reference/specs/01-nexus-architecture-and-tech-stack-spec.html">NEXUS Engine</a></li><li><a href="../../reference/specs/00-nexus-master-context-and-handoff-guide.html">NEXUS Engine: Master Context &amp; AI Handoff Guide</a></li><li><a href="../../reference/specs/02-nexus-roadmap-and-task-backlog.html">NEXUS Engine: Master Roadmap &amp; Actionable Task Backlog</a></li><li><a href="../../reference/specs/unx-composite-container-v2-1.html">UNX Composite .nxm v2.1 Container Specification</a></li><li><a href="../../reference/specs/unx-backend-protocol-and-isolation.html">UNX Isolated Backend Protocol &amp; Platform Isolation Spike</a></li><li><a href="../../reference/specs/unx-model-production.html">UNX Model Production, Canonical Dataset &amp; Modification Record S…</a></li><li><a href="../../reference/specs/unx-tag-record.html">UNX Tag Record &amp; Taxonomy Versioning Specification</a></li></ul></details>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/specs/index.html">Specifications</a><span class="sep">/</span><span>.nexus v1 Binary Model Container Specification</span></p>
+<article class="content prose">
+<h1 id="nexus-v1-binary-model-container-specification"><code>.nexus</code> v1 Binary Model Container Specification</h1>
+<p><strong>Feature ID:</strong> F-22 (native <code>.nexus</code> format and compiler)</p>
+<p><strong>Status:</strong> Implemented (<code>crates/nexus-ollama</code>, <code>crates/nexus-ternary-kernels</code>)
+<strong>Version:</strong> <code>1</code> (<code>NEXUS_FORMAT_VERSION = 1</code>)
+<strong>Magic:</strong> <code>NEXUS\x00\x01\x00</code> (8 bytes: <code>0x4E 0x45 0x58 0x55 0x53 0x00 0x01 0x00</code>)
+<strong>Byte Order:</strong> Little-Endian across all binary headers and tensor payloads
+<strong>Payload Alignment:</strong> <code>64</code> bytes (CPU cache-line and AVX2/AVX-512 SIMD aligned)</p>
+<blockquote>
+<p><strong>Validation and safety notice:</strong> This document describes the v1 layout and
+design goals, not blanket model-family support. The reader verifies the
+manifest hash, not tensor-payload authenticity. The current writer can
+overwrite an existing target and does not atomically publish it. Use a new,
+separate output path and keep backups. See the <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261120-validation-audit.md" rel="noopener noreferrer" class="src-link">validation audit</a>
+and <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/reports/20261120-deep-source-followup.md" rel="noopener noreferrer" class="src-link">source follow-up</a>.</p>
+</blockquote>
+<hr>
+<h2 id="1-design-goals">1. Design Goals</h2>
+<p>The <code>.nexus</code> v1 binary container is the unified Track 2 execution format for NEXUS Engine. It compiles heterogeneous model sources—local Ollama OCI stores (<code>~/.ollama/models</code>), standalone GGUF v2/v3 binaries, and single or sharded HuggingFace <code>.safetensors</code> checkpoints—into a single <code>memmap2</code>-mappable file with a SHA-256-checked manifest (not a payload signature), with the following design goals:</p>
+<ol>
+<li><strong>Multi-Architecture Native Execution</strong>: Dense Transformers (<code>llama</code>, <code>qwen2</code>, <code>mistral</code>, <code>gemma</code>, <code>phi3</code>), Sparse Mixture-of-Experts (<code>mixtral</code>, <code>deepseek</code>, <code>qwen2_moe</code>), Selective State-Space Models (<code>mamba</code>, <code>mamba2</code>), and Hybrid Attention + SSM graphs (<code>jamba</code>).</li>
+<li><strong>Mixed-Precision / Sensitive-Layer Preservation</strong>: Bulk 2D linear projections can be packed into 1.58-bit grouped ternary (<code>Ternary2BitGrouped</code>) while embeddings, RMSNorm vectors, <code>lm_head</code>, MoE router gates, biases, and SSM state/conv/time-step parameters (<code>a_log</code>, <code>d_skip</code>, <code>conv1d</code>, <code>dt_proj</code>, <code>x_proj</code>) remain in <code>F16</code>/<code>F32</code>.</li>
+<li><strong>Zero-Copy Streaming Execution</strong>: Every tensor begins on a 64-byte boundary so <code>memmap2</code> slices can be passed directly into AVX2/NEON SIMD matvec kernels without intermediate heap allocation.</li>
+<li><strong>Embedded Tokenizer &amp; Honest Telemetry</strong>: Vocabulary, BPE merges, SentencePiece scores, chat templates, hardware residency hints, and real per-layer cosine similarity / MSE conversion metrics are bundled inside the integrity-protected manifest.</li>
+</ol>
+<hr>
+<h2 id="2-file-layout-overview">2. File Layout Overview</h2>
+<div class="code" data-lang="text" data-title="text"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">+-----------------------------------------------------------------------+ offset 0
+| 64-byte Binary Header (NexusHeader)                                   |
++-----------------------------------------------------------------------+ offset 64 (manifest_offset)
+| UTF-8 JSON Manifest (NexusManifest, manifest_len bytes, &lt;= 64 MiB)    |
++-----------------------------------------------------------------------+ offset 64 + manifest_len
+| Zero-fill Alignment Padding (0..63 bytes -&gt; next 64-byte boundary)    |
++-----------------------------------------------------------------------+ offset payload_offset (% 64 == 0)
+| Tensor 0 Payload (64-byte aligned start)                              |
+| Zero-fill Padding -&gt; 64-byte boundary                                 |
+| Tensor 1 Payload (64-byte aligned start)                              |
+| ...                                                                   |
+| Tensor N-1 Payload                                                    |
++-----------------------------------------------------------------------+ EOF (payload_offset + payload_len)</code></pre></div>
+<hr>
+<h2 id="3-binary-header-nexusheader-64-bytes">3. Binary Header (<code>NexusHeader</code>, 64 Bytes)</h2>
+<p>All integer fields are <strong>little-endian</strong>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Byte Range</th>
+<th>Size</th>
+<th>Field</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0..8</code></td>
+<td>8</td>
+<td><code>magic</code></td>
+<td><code>[u8; 8]</code></td>
+<td>Must equal <code>b&quot;NEXUS\x00\x01\x00&quot;</code>.</td>
+</tr>
+<tr>
+<td><code>8..10</code></td>
+<td>2</td>
+<td><code>flags</code></td>
+<td><code>u16</code></td>
+<td>Feature bitmask (see §3.1).</td>
+</tr>
+<tr>
+<td><code>10..12</code></td>
+<td>2</td>
+<td><code>alignment</code></td>
+<td><code>u16</code></td>
+<td>Payload alignment in bytes. Must be a non-zero power of two (<code>64</code> in v1).</td>
+</tr>
+<tr>
+<td><code>12..16</code></td>
+<td>4</td>
+<td><code>manifest_offset</code></td>
+<td><code>u32</code></td>
+<td>Absolute byte offset of UTF-8 JSON manifest (<code>64</code> in v1).</td>
+</tr>
+<tr>
+<td><code>16..20</code></td>
+<td>4</td>
+<td><code>manifest_len</code></td>
+<td><code>u32</code></td>
+<td>Exact byte length of JSON manifest (<code>1 &lt;= manifest_len &lt;= 67,108,864</code>).</td>
+</tr>
+<tr>
+<td><code>20..24</code></td>
+<td>4</td>
+<td><code>payload_offset</code></td>
+<td><code>u32</code></td>
+<td>Absolute byte offset of payload section (<code>align_up(manifest_offset + manifest_len, alignment)</code>).</td>
+</tr>
+<tr>
+<td><code>24..32</code></td>
+<td>8</td>
+<td><code>payload_len</code></td>
+<td><code>u64</code></td>
+<td>Total byte length of aligned tensor payload section (supports multi-terabyte models).</td>
+</tr>
+<tr>
+<td><code>32..64</code></td>
+<td>32</td>
+<td><code>manifest_sha256</code></td>
+<td><code>[u8; 32]</code></td>
+<td>Full FIPS 180-4 SHA-256 digest of bytes <code>[manifest_offset .. manifest_offset + manifest_len]</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="31-header-flag-bitmask">3.1 Header Flag Bitmask</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Bit</th>
+<th>Mask</th>
+<th>Constant</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td><code>0x0001</code></td>
+<td><code>FLAG_HAS_TOKENIZER</code></td>
+<td>Embedded tokenizer contains a non-empty vocabulary.</td>
+</tr>
+<tr>
+<td>1</td>
+<td><code>0x0002</code></td>
+<td><code>FLAG_HAS_MOE</code></td>
+<td>Model contains one or more Sparse MoE layers.</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>0x0004</code></td>
+<td><code>FLAG_HAS_SSM</code></td>
+<td>Model contains one or more Mamba/SSM layers.</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>0x0008</code></td>
+<td><code>FLAG_HAS_TERNARY</code></td>
+<td>Payload contains at least one <code>Ternary2BitGrouped</code> tensor.</td>
+</tr>
+<tr>
+<td>4..15</td>
+<td>—</td>
+<td>Reserved</td>
+<td>Must be <code>0</code> in v1.</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="4-json-manifest-schema-nexusmanifest">4. JSON Manifest Schema (<code>NexusManifest</code>)</h2>
+<p>The UTF-8 JSON object located at <code>[manifest_offset .. manifest_offset + manifest_len]</code> is cryptographically bound to <code>header.manifest_sha256</code>. Readers <strong>must</strong> verify the SHA-256 digest before parsing JSON.</p>
+<h3 id="top-level-fields">Top-Level Fields</h3>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;format_version&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;source&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">&quot;format&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;ollama | gguf | safetensors&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;origin&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;nexus-tiny:latest&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;digest&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;sha256:&lt;64 lowercase hex&gt;&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;quant_policy&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;ternary-hybrid | ternary-all | q8_0 | q4_0 | f16&quot;</span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;architecture&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span>
+    <span class="hljs-attr">&quot;kind&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;dense_transformer | sparse_moe | mamba_ssm | hybrid_attention_ssm&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;family&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;llama | qwen2 | mistral | gemma | phi3 | mixtral | deepseek | qwen2_moe | mamba | mamba2 | jamba&quot;</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;vocab_size&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">128</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;hidden_size&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">64</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;num_layers&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">2</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;num_attention_heads&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">4</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;num_kv_heads&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">2</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;head_dim&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">16</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;intermediate_size&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">128</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;max_seq_len&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">512</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;rms_norm_eps&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1e-5</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;rope_theta&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">10000.0</span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;rope_interleaved&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">true</span></span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;tie_word_embeddings&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">false</span></span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;num_experts&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;num_experts_per_tok&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;ssm_d_inner&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;ssm_d_conv&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;ssm_d_state&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span><span class="hljs-punctuation">,</span>
+    <span class="hljs-attr">&quot;ssm_dt_rank&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-literal"><span class="hljs-keyword">null</span></span>
+  <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;layers&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span> <span class="hljs-comment">/* Vec&lt;LayerDescriptor&gt; */</span> <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;tokenizer&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-comment">/* NexusTokenizer */</span> <span class="hljs-punctuation">}</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;tensors&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span> <span class="hljs-comment">/* Vec&lt;NexusTensorEntry&gt; */</span> <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;hardware_profiles&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span> <span class="hljs-comment">/* Vec&lt;HardwareProfileHint&gt; */</span> <span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;conversion_report&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">{</span> <span class="hljs-comment">/* ConversionReport */</span> <span class="hljs-punctuation">}</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<h3 id="41-layer-graph-descriptors-layerdescriptor">4.1 Layer Graph Descriptors (<code>LayerDescriptor</code>)</h3>
+<p>Each entry in <code>layers</code> describes one decoder layer in execution order, allowing heterogeneous hybrid graphs (e.g., Jamba interleaving Attention and Mamba/SSM layers):</p>
+<ul>
+<li><code>kind: &quot;attention_mlp&quot;</code> — Grouped-Query Attention (RMSNorm -&gt; Q/K/V proj -&gt; RoPE -&gt; GQA KV-cache -&gt; O proj -&gt; residual) + SwiGLU MLP (RMSNorm -&gt; Gate/Up proj -&gt; <code>silu(gate) * up</code> -&gt; Down proj -&gt; residual).
+<ul>
+<li>Canonical <code>tensors</code> roles: <code>attn_norm</code>, <code>q_proj</code>, <code>k_proj</code>, <code>v_proj</code>, <code>o_proj</code>, <code>ffn_norm</code>, <code>gate_proj</code>, <code>up_proj</code>, <code>down_proj</code>.</li>
+</ul>
+</li>
+<li><code>kind: &quot;attention_moe&quot;</code> — Grouped-Query Attention + Sparse Top-k MoE FFN (<code>num_experts</code>, <code>top_k</code>).
+<ul>
+<li>Canonical <code>tensors</code> roles: <code>attn_norm</code>, <code>q_proj</code>, <code>k_proj</code>, <code>v_proj</code>, <code>o_proj</code>, <code>ffn_norm</code>, <code>router</code>, <code>expert.{e}.gate_proj</code>, <code>expert.{e}.up_proj</code>, <code>expert.{e}.down_proj</code>.</li>
+</ul>
+</li>
+<li><code>kind: &quot;mamba_ssm&quot;</code> — Mamba Selective State-Space Model (<code>ssm_d_inner</code>, <code>ssm_d_conv</code>, <code>ssm_d_state</code>, <code>ssm_dt_rank</code>) maintaining <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(1)</annotation></semantics></math></span> per-layer recurrent state (<code>conv_state</code>, <code>ssm_state</code>).
+<ul>
+<li>Canonical <code>tensors</code> roles: <code>ssm_norm</code>, <code>in_proj</code>, <code>conv1d_weight</code>, <code>conv1d_bias</code>, <code>x_proj</code>, <code>dt_proj_weight</code>, <code>dt_proj_bias</code>, <code>a_log</code>, <code>d_skip</code>, <code>out_proj</code>.</li>
+</ul>
+</li>
+</ul>
+<p>Top-level canonical tensor names: <code>token_embd.weight</code>, <code>output_norm.weight</code>, <code>output.weight</code> (optional when <code>tie_word_embeddings == true</code>).</p>
+<h3 id="42-tensor-index-entries-nexustensorentry">4.2 Tensor Index Entries (<code>NexusTensorEntry</code>)</h3>
+<div class="code" data-lang="json" data-title="json"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-punctuation">{</span>
+  <span class="hljs-attr">&quot;name&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;layers.0.attn.q_proj.weight&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;shape&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-punctuation">[</span><span class="hljs-number">64</span><span class="hljs-punctuation">,</span> <span class="hljs-number">64</span><span class="hljs-punctuation">]</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;dtype&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-string">&quot;Ternary2BitGrouped&quot;</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;byte_offset&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">16384</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;byte_len&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">1536</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;group_size&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">32</span><span class="hljs-punctuation">,</span>
+  <span class="hljs-attr">&quot;scales_byte_len&quot;</span><span class="hljs-punctuation">:</span> <span class="hljs-number">512</span>
+<span class="hljs-punctuation">}</span></code></pre></div>
+<ul>
+<li><code>shape</code> is always <strong>row-major</strong> (<code>[rows, cols]</code> for 2D matrices). GGUF innermost-first <code>[ne0, ne1]</code> dimensions are reversed at compile time so runtimes operate on a single uniform layout.</li>
+<li><code>byte_offset</code> is relative to <code>header.payload_offset</code> and is always a multiple of <code>header.alignment</code> (<code>64</code>).</li>
+</ul>
+<hr>
+<h2 id="5-tensor-binary-encodings-nexustensordtype">5. Tensor Binary Encodings (<code>NexusTensorDtype</code>)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Dtype</th>
+<th>Block / Element Geometry</th>
+<th>Binary Layout</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>F32</code></td>
+<td>1 elem = 4 bytes</td>
+<td>Contiguous little-endian IEEE 754 <code>f32</code>.</td>
+</tr>
+<tr>
+<td><code>F16</code></td>
+<td>1 elem = 2 bytes</td>
+<td>Contiguous little-endian IEEE 754 binary16 <code>u16</code>.</td>
+</tr>
+<tr>
+<td><code>Q8_0</code></td>
+<td>32 elems = 34 bytes</td>
+<td>GGML <code>Q8_0</code> blocks: <code>[f16 scale (2B), 32 × i8 quants (32B)]</code>. Value: <code>q_i * d</code>.</td>
+</tr>
+<tr>
+<td><code>Q4_0</code></td>
+<td>32 elems = 18 bytes</td>
+<td>GGML <code>Q4_0</code> blocks: <code>[f16 scale (2B), 16 nibble bytes]</code>. Low nibbles = elems <code>0..16</code>, high nibbles = elems <code>16..32</code>; value: <code>(nibble - 8) * d</code>.</td>
+</tr>
+<tr>
+<td><code>Ternary2BitGrouped</code></td>
+<td>Row-aligned 2-bit packed + <code>f32</code> group scales</td>
+<td>See §5.1 below.</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="51-ternary2bitgrouped-binary-layout">5.1 <code>Ternary2BitGrouped</code> Binary Layout</h3>
+<p>For a 2D matrix of row-major shape <code>[rows, cols]</code> with column group size <code>G = group_size &gt; 0</code>:</p>
+<ul>
+<li><code>groups_per_row = ceil(cols / G)</code></li>
+<li><code>row_packed_bytes = ceil(cols / 4)</code></li>
+<li><code>scales_byte_len = rows * groups_per_row * 4</code></li>
+<li><code>packed_byte_len = rows * row_packed_bytes</code></li>
+<li><code>total_byte_len = scales_byte_len + packed_byte_len</code></li>
+</ul>
+<p>Payload bytes <code>[0 .. scales_byte_len]</code> store <code>rows * groups_per_row</code> little-endian <code>f32</code> Absmean scales <code>alpha[r, g] = mean(|W[r, g*G .. min((g+1)*G, cols)]|)</code>. Because every tensor starts on a 64-byte boundary, the scale slice is naturally 4-byte aligned for zero-copy <code>bytemuck::try_cast_slice::&lt;u8, f32&gt;</code> on little-endian hosts.</p>
+<p>Payload bytes <code>[scales_byte_len .. total_byte_len]</code> store <code>rows</code> contiguous row-aligned 2-bit packed weight rows (<code>row_packed_bytes</code> bytes per row, 4 weights per byte, LSB-first):</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>2-Bit Code</th>
+<th>Ternary Weight</th>
+<th>Arithmetic Effect in Matvec</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0b00</code></td>
+<td><code>0</code></td>
+<td>Skipped (zero-skipping)</td>
+</tr>
+<tr>
+<td><code>0b01</code></td>
+<td><code>+1</code></td>
+<td><code>+ x[c]</code></td>
+</tr>
+<tr>
+<td><code>0b10</code></td>
+<td><code>-1</code></td>
+<td><code>- x[c]</code></td>
+</tr>
+<tr>
+<td><code>0b11</code></td>
+<td>Reserved (<code>0</code>)</td>
+<td><strong>Must</strong> safely evaluate to <code>0</code> (<code>CWE-20</code> invariant across scalar, AVX2, NEON, and WGPU)</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="6-hardware-adaptive-profiles--conversion-metrics">6. Hardware-Adaptive Profiles &amp; Conversion Metrics</h2>
+<ul>
+<li><code>hardware_profiles</code> embeds three sizing hints (<code>edge_streamed</code>, <code>desktop_balanced</code>, <code>workstation_pinned</code>) derived directly from compiled payload size and MoE active-expert ratio, informing the runtime whether to stream layers via <code>memmap2</code> or pin weights in RAM.</li>
+<li><code>conversion_report</code> records exact source vs. target byte counts, <code>compression_ratio</code>, <code>ternary_tensor_count</code>, <code>preserved_tensor_count</code>, and genuine per-tensor <code>cosine_similarity</code> and <code>mse</code> computed between the dequantized source tensor and the reconstructed <code>.nexus</code> tensor.</li>
+</ul>
+<hr>
+<h2 id="7-security-invariants">7. Security Invariants</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Standard / CWE</th>
+<th>Enforcement in <code>.nexus</code> v1 &amp; <code>nexus-ollama</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>FIPS 180-4 / NIST SP 800-53 SC-13</strong></td>
+<td>Header bytes <code>[32..64]</code> store the SHA-256 digest of the JSON manifest, verified on every <code>NexusFile::open</code>. Ollama blob ingestion supports <code>--verify-digest</code> streaming SHA-256 checks.</td>
+</tr>
+<tr>
+<td><strong>CWE-22 / OWASP ASVS L2 V12.3</strong></td>
+<td>Ollama blob digests must strictly match <code>^sha256:[0-9a-f]{64}$</code>; model references and sharded <code>.safetensors</code> <code>weight_map</code> filenames reject <code>..</code>, <code>/</code>, <code>\</code>, and null bytes.</td>
+</tr>
+<tr>
+<td><strong>CWE-125 / CWE-787</strong></td>
+<td>Every GGUF, safetensors, and <code>.nexus</code> header/tensor slice is bounds-checked against mapped file length before creating slices or invoking SIMD kernels.</td>
+</tr>
+<tr>
+<td><strong>CWE-190</strong></td>
+<td>All element counts, block counts, alignment paddings, and offsets use checked arithmetic.</td>
+</tr>
+<tr>
+<td><strong>CWE-400</strong></td>
+<td>Hard caps enforced on manifest JSON (<code>64 MiB</code>), safetensors headers (<code>100 MiB</code>), GGUF KV/tensor counts (<code>1,000,000</code>), and GGUF array lengths (<code>16,777,216</code>).</td>
+</tr>
+<tr>
+<td><strong>CWE-20 / CWE-369</strong></td>
+<td>Reserved ternary code <code>0b11</code> always maps to <code>0</code>; zero-norm / zero-scale groups avoid division by zero.</td>
+</tr>
+</tbody>
+</table></div>
+<hr>
+<h2 id="8-engineering-reality-check-verified-capabilities-vs-research-frontier-limits">8. Engineering Reality Check: Verified Capabilities vs. Research-Frontier Limits</h2>
+<p>NEXUS Engine adheres to strict scientific and engineering honesty. This section distinguishes what <code>.nexus</code> v1 and its Track 2 compiler/kernels <strong>genuinely implement and verify today</strong> from open machine-learning research problems that <strong>cannot</strong> be solved by file-format conversion alone.</p>
+<h3 id="implemented--verified-today">Implemented &amp; Verified Today</h3>
+<ul>
+<li><strong>Unified Multi-Source Ingestion</strong>: Local Ollama OCI store discovery + SHA-256 verification, zero-copy GGUF v2/v3 parsing across all 31 GGML tensor types with 21 real block dequantizers, and single/sharded HuggingFace <code>.safetensors</code> + <code>config.json</code> + <code>tokenizer.json</code> loading.</li>
+<li><strong>Native Multi-Architecture Representation &amp; Kernels</strong>: Genuine inference kernels and <code>.nexus</code> v1 layer-graph compilation for Dense Transformers (GQA + RoPE + SwiGLU), Sparse MoE (softmax Top-k routing + selective expert execution), Mamba/SSM (causal depthwise conv1d + ZOH selective scan with <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(1)</annotation></semantics></math></span> recurrent state), and Hybrid Attention+SSM models.</li>
+<li><strong>Zero-Copy 64B-Aligned Binary Container &amp; SIMD</strong>: <code>memmap2</code>-backed <code>.nexus</code> v1 reader with FIPS 180-4 manifest verification and branchless AVX2/NEON grouped 1.58-bit ternary, <code>Q8_0</code>, and <code>F16</code> matvec kernels verified against scalar references.</li>
+<li><strong>Honest Fidelity Telemetry</strong>: Every compilation measures and reports real per-layer cosine similarity and MSE without fabricated metrics.</li>
+</ul>
+<h3 id="research-frontier-challenges-explicitly-scoped">Research-Frontier Challenges (Explicitly Scoped)</h3>
+<ol>
+<li><strong>Post-Training Quantization (PTQ) of Dense Models to 1.58-Bit Ternary</strong>: Converting a pretrained FP16/BF16 dense LLM directly into 1.58-bit ternary via Absmean PTQ (without BitNet b1.58 Quantization-Aware Training or post-quantization fine-tuning) introduces substantial quantization noise (typically ~0.78–0.85 cosine similarity per weight matrix and significant perplexity increase on real LLMs). <code>QuantPolicy::TernaryHybrid</code> protects sensitive layers (embeddings, norms, <code>lm_head</code>, routers, SSM state parameters) to prevent numerical collapse, while production quality on non-BitNet pretrained checkpoints requires <code>q8_0</code>, <code>q4_0</code>, or <code>f16</code> policies unless QAT weights are supplied.</li>
+<li><strong>Cross-Architecture Distillation (Transformer Attention -&gt; Mamba/SSM)</strong>: <code>.nexus</code> v1 executes Attention, MoE, Mamba/SSM, and Hybrid architectures natively according to each model's true weight graph. Converting an existing Attention-only Transformer into a linear-time Mamba/SSM architecture is <strong>not</strong> a weight-repacking step—it requires gradient-based cross-architecture distillation (e.g., MOHAWK / MambaInLlama) over large training corpora.</li>
+<li><strong>2%–15% Active Parameter Sparsity on Dense FFNs</strong>: Sparse MoE architectures (e.g., Mixtral, DeepSeek-V3) natively activate only their routed top-k experts per token. Achieving comparable 2%–15% active compute on <em>dense</em> SwiGLU models without accuracy degradation requires trained activation sparsity (e.g., ReLU-fication / ProSparse / online predictor heads trained on activation traces), not static compile-time weight pruning.</li>
+<li><strong>Single-Host NVMe Streaming of 600B-Parameter Checkpoints</strong>: Even packed at 1.58-bit (~120 GB), streaming a 600B dense model from PCIe Gen4/Gen5 NVMe (~5–12 GB/s sequential bandwidth) is bounded by I/O physics (~0.04–0.10 tok/s if all weights are touched per token). Practical interactive throughput on massive models requires combining <code>.nexus</code> v1 zero-copy alignment and quantization with native Sparse MoE architectures (where only a small fraction of experts are fetched per token) and RAM pinning of hot layers.</li>
+</ol>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/specs/nexus-format.md"><code>docs/specs/nexus-format.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/specs/index.html"><span>Previous</span>Specifications: overview</a><a class="pager-next" href="../../reference/specs/01-nexus-architecture-and-tech-stack-spec.html"><span>Next</span>NEXUS Engine</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-design-goals">1. Design Goals</a></li><li class="toc-l2"><a href="#2-file-layout-overview">2. File Layout Overview</a></li><li class="toc-l2"><a href="#3-binary-header-nexusheader-64-bytes">3. Binary Header (NexusHeader, 64 Bytes)</a></li><li class="toc-l3"><a href="#31-header-flag-bitmask">3.1 Header Flag Bitmask</a></li><li class="toc-l2"><a href="#4-json-manifest-schema-nexusmanifest">4. JSON Manifest Schema (NexusManifest)</a></li><li class="toc-l3"><a href="#top-level-fields">Top-Level Fields</a></li><li class="toc-l3"><a href="#41-layer-graph-descriptors-layerdescriptor">4.1 Layer Graph Descriptors (LayerDescriptor)</a></li><li class="toc-l3"><a href="#42-tensor-index-entries-nexustensorentry">4.2 Tensor Index Entries (NexusTensorEntry)</a></li><li class="toc-l2"><a href="#5-tensor-binary-encodings-nexustensordtype">5. Tensor Binary Encodings (NexusTensorDtype)</a></li><li class="toc-l3"><a href="#51-ternary2bitgrouped-binary-layout">5.1 Ternary2BitGrouped Binary Layout</a></li><li class="toc-l2"><a href="#6-hardware-adaptive-profiles--conversion-metrics">6. Hardware-Adaptive Profiles &amp; Conversion Metrics</a></li><li class="toc-l2"><a href="#7-security-invariants">7. Security Invariants</a></li><li class="toc-l2"><a href="#8-engineering-reality-check-verified-capabilities-vs-research-frontier-limits">8. Engineering Reality Check: Verified Capabilities vs. Research-Frontier Limits</a></li><li class="toc-l3"><a href="#implemented--verified-today">Implemented &amp; Verified Today</a></li><li class="toc-l3"><a href="#research-frontier-challenges-explicitly-scoped">Research-Frontier Challenges (Explicitly Scoped)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

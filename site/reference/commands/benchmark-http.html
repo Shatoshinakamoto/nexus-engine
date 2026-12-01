@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Command reference: local HTTP inference measurements · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Command reference: local HTTP inference measurements">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (47)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<details class="side-group" open><summary>Commands <span class="count">48</span></summary><ul><li><a href="../../reference/commands/index.html">Commands: overview</a></li><li><a href="../../reference/commands/advisory-scan.html">advisory-scan.py — lockfile advisory, KEV and secret scan</a></li><li><a href="../../reference/commands/build-gateway-bundle.html">build-gateway-bundle - bundle the MCP gateway for the desktop apps</a></li><li><a href="../../reference/commands/claude-rust.html">claude-rust - build, test and start NEXUS Desktop (Rust and Tau…</a></li><li><a href="../../reference/commands/fido-signing-key.html">claude-rust/scripts/fido-signing-key.py</a></li><li><a href="../../reference/commands/claude-rust-package.html">claude-rust/scripts/package.mjs - make the Tauri variant's inst…</a></li><li><a href="../../reference/commands/claude-ui.html">claude-ui - build and test the shared NEXUS Desktop interface</a></li><li><a href="../../reference/commands/p2p-runtime-parity-gate.html">Command Reference</a></li><li><a href="../../reference/commands/benchmark-http.html" aria-current="page">Command reference: local HTTP inference measurements</a></li><li><a href="../../reference/commands/benchmark-native.html">Command reference: native CPU measurements</a></li><li><a href="../../reference/commands/baseline-runner.html">Command Reference: nexus-benchmark (baseline-runner)</a></li><li><a href="../../reference/commands/nexus-cli.html">Command Reference: nexus-cli</a></li><li><a href="../../reference/commands/nexus-ir.html">Command Reference: nexus-ir</a></li><li><a href="../../reference/commands/nexus-proxy.html">Command Reference: nexus-proxy</a></li><li><a href="../../reference/commands/nexus-ternary.html">Command Reference: nexus-ternary</a></li><li><a href="../../reference/commands/conformance-suite.html">conformance-suite.py</a></li><li><a href="../../reference/commands/external-signing.html">external-signing.mjs - check installers signed by SignPath</a></li><li><a href="../../reference/commands/nexus-ollama-big-model.html">nexus-ollama slice-plan, slice-run, slice-fuse and --root</a></li><li><a href="../../reference/commands/grow.html">nexus-runtime grow and nexus-runtime grow-scan</a></li><li><a href="../../reference/commands/growth-limits.html">nexus-runtime growth-limits</a></li><li><a href="../../reference/commands/nxn.html">nexus-runtime nxn</a></li><li><a href="../../reference/commands/passive.html">nexus-runtime passive: passive (background) training</a></li><li><a href="../../reference/commands/retrieval-defaults.html">nexus-runtime retrieval-defaults</a></li><li><a href="../../reference/commands/retrieval-settings.html">nexus-runtime retrieval-settings</a></li><li><a href="../../reference/commands/swarm.html">nexus-runtime swarm</a></li><li><a href="../../reference/commands/sweep.html">nexus-runtime sweep</a></li><li><a href="../../reference/commands/train-lora.html">nexus-runtime train-lora and run --adapter</a></li><li><a href="../../reference/commands/update.html">nexus-runtime update</a></li><li><a href="../../reference/commands/desktop-scripts.html">Root desktop commands - npm run desktop:test, make desktop and …</a></li><li><a href="../../reference/commands/build-all.html">scripts/build-all.py - build every binary and the desktop insta…</a></li><li><a href="../../reference/commands/desktop-sbom.html">scripts/desktop-sbom.mjs - SBOM for a NEXUS Desktop installer</a></li><li><a href="../../reference/commands/docs-tests.html">scripts/docs-tests.py - run the documentation tests directly</a></li><li><a href="../../reference/commands/gen-container-token.html">scripts/gen-container-token.sh</a></li><li><a href="../../reference/commands/history-test.html">scripts/historytest.py - record and check test runs in HistoryT…</a></li><li><a href="../../reference/commands/fetch-models.html">scripts/real/fetchmodels.py</a></li><li><a href="../../reference/commands/fetch-wikitext-eval.html">scripts/real/fetchwikitexteval.py</a></li><li><a href="../../reference/commands/script-sweep.html">scripts/script-sweep.py - run every offline-safe script and che…</a></li><li><a href="../../reference/commands/unx-fetch-headers.html">scripts/unx-fetch-headers.py - header-only fixtures for the str…</a></li><li><a href="../../reference/commands/unx-plan-check.html">scripts/unx-plan-check.py - consistency check for the unified .…</a></li><li><a href="../../reference/commands/unx-qa02-evaluate.html">scripts/unx-qa02-evaluate.py - tagger accuracy report over the …</a></li><li><a href="../../reference/commands/verify-registry-attestations.html">scripts/verify-registry-attestations.py - cryptographic attesta…</a></li><li><a href="../../reference/commands/win-real-run.html">scripts/win/: Windows real-run test commands</a></li><li><a href="../../reference/commands/real-run-production-tests.html">tests/real/production/.py - real-run checks for production, med…</a></li><li><a href="../../reference/commands/verify-api15-decision.html">verify-api15-decision.py</a></li><li><a href="../../reference/commands/verify-con08-matrix.html">verify-con08-matrix.py</a></li><li><a href="../../reference/commands/verify-dsk08-requirements.html">verify-dsk08-requirements</a></li><li><a href="../../reference/commands/verify-qa01-corpus.html">verify-qa01-corpus.py</a></li><li><a href="../../reference/commands/voice-clone-worker.html">Voice-cloning worker scripts (scripts/workers/voiceclone/)</a></li></ul></details>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (20)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/commands/index.html">Commands</a><span class="sep">/</span><span>Command reference: local HTTP inference measurements</span></p>
+<article class="content prose">
+<h1 id="command-reference-local-http-inference-measurements">Command reference: local HTTP inference measurements</h1>
+<p><code>scripts/benchmark-http.py</code> makes opt-in, sequential streaming <code>POST /api/chat</code>
+requests to existing local Ollama-compatible services. It starts no servers,
+downloads no models and performs no conversion. This is a separate tool from
+<code>nexus-benchmark</code>'s synthetic MCP demonstration. The latter's <code>--mode live</code>
+remains unsupported; this command does not implement the planned live MCP/tool,
+Airlock or Track 2 comparative benchmark.</p>
+<h2 id="example">Example</h2>
+<p>First start Ollama, the live (not <code>--mock-ollama</code>) NEXUS proxy and, optionally,
+the native runtime with models already installed. Use the model identifier
+configured on each endpoint. For example, on Windows or Linux:</p>
+<div class="code" data-lang="bash" data-title="bash"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs">python scripts/benchmark-http.py \
+  --endpoint ollama http://127.0.0.1:11434 llama3.2:1b \
+  --endpoint proxy http://127.0.0.1:11435 llama3.2:1b \
+  --endpoint native http://127.0.0.1:11436 my-native-model \
+  --prompt <span class="hljs-string">&quot;Explain why the sky appears blue in one sentence.&quot;</span> \
+  --tokens 64 --warmups 1 --repetitions 3 --<span class="hljs-built_in">timeout</span> 300 \
+  --output ./local-reports/http-benchmark.json</code></pre></div>
+<p>Omit any unavailable endpoint. The native port and registered model name above
+are examples, not automatic configuration. <code>--endpoint NAME ORIGIN MODEL</code> may
+be repeated up to eight times. Only explicit loopback origins are accepted; URLs
+cannot contain credentials, paths, queries or fragments, and redirects are not
+followed. <code>--expected 'answer'</code> adds a trimmed exact-match check, which is useful
+for a narrowly defined test but is not general quality validation. <code>--seed</code>,
+<code>--tokens</code>, <code>--warmups</code>, <code>--repetitions</code> and <code>--timeout</code> control the workload;
+run <code>--help</code> for bounds and defaults. The socket timeout limits individual
+operations, not total wall-clock time. A server that continually sends data can
+run longer unless the optional per-request deadline below is enabled.</p>
+<h2 id="what-is-measured">What is measured</h2>
+<p>Every request and response travels over HTTP. A monotonic client clock records
+wall time through the final stream event and time to the first <strong>visible content</strong>
+(not necessarily the first generated token). A completed trial reports the
+server's <code>eval_count</code> and <code>prompt_eval_count</code> when present, and computes
+<code>output_tokens_per_wall_second = server_reported_eval_count / client_wall_seconds</code>.
+This includes loading, prompt processing, transport and generation; it is not
+pure decoding throughput. A missing count yields <code>null</code>, not an estimate. Warmups
+and trials are retained separately; summaries include median, minimum, maximum,
+completed/failed counts, and optional exact matches. Endpoint order rotates
+between rounds; requests do not run in parallel.</p>
+<p>Successful HTTP events do <strong>not</strong> establish that inference actually occurred,
+that endpoints used identical weights, hardware or generation settings, or
+that generated text is correct. Servers can ignore requested options or report
+incorrect counts. Current proxy mock chat is labeled and rejected by this tool,
+but older or third-party mocks may not be identifiable. The proxy changes the
+prompt via context packing; tokenizers, templates, generation lengths and models
+can differ. Results should not be treated as equivalent workloads, GPU proof,
+a performance improvement claim, or a substitute for independent output-quality
+and identity checks. No GPU utilization, memory or energy is measured.</p>
+<p>Non-2xx responses, invalid/truncated streams, server-reported errors and labeled
+mock responses are failures, never replaced by simulated data. The command exits
+nonzero if any request fails or any expected answer mismatches. A JSON report
+with <code>status: running</code> is atomically updated after each call; on normal completion
+its status becomes <code>completed</code> or <code>incomplete_or_failed</code>. An interrupted or
+incomplete report is not a successful benchmark.</p>
+<h2 id="optional-per-request-deadline">Optional per-request deadline</h2>
+<p>Use <code>--request-deadline SECONDS</code> (0.1–3600) on the script or <code>nexus-cli benchmark</code> to run each chat request and optional catalog request in a separate
+Python worker. The parent terminates and waits for that worker when the deadline
+expires; a timed-out chat is recorded as <code>request_deadline_exceeded</code>, and a
+catalog timeout fails its check. The parent may continue to later requested
+samples, so this is <strong>not</strong> a deadline for the entire benchmark. Without this
+option, only the socket-operation timeout applies.</p>
+<p>The deadline supervises the worker communication after process creation; process
+creation, scheduling, cleanup, report writes, hashing, and the rest of the run
+are not strictly bounded. A successful trial's normal client timings still start
+inside the worker immediately before the HTTP request. <code>supervisor_wall_seconds</code>
+includes worker startup and IPC; for a timed-out trial, <code>wall_seconds</code> has that
+supervisor scope and is labeled <code>timing_scope: worker_supervisor</code>. The worker
+receives its request through stdin, not command-line arguments. A normal Unix
+SIGTERM received by the parent while waiting is handled so that its worker is
+terminated; abrupt kills and some platform termination mechanisms may not allow
+cleanup. The HTTP connection is closed, but the upstream server may continue
+inference or other work after the client stops; no remote cancellation or
+rollback is guaranteed. Studio exposes this as an optional per-request deadline;
+its separate overall 30-minute subprocess timeout still applies.</p>
+<h2 id="optional-response-model-check">Optional response-model check</h2>
+<p>Pass <code>--require-response-model</code> to the script or <code>nexus-cli benchmark</code>, or
+select it in Studio. For every warmup and trial, every parsed stream event that
+contains a <code>model</code> must report the exact requested model string, and the final
+<code>done</code> event must contain that string. A missing intermediate <code>model</code> is allowed;
+a missing, invalid or different final value, or a different intermediate value,
+fails the call and the overall run. Aliases are not resolved. The failed call is
+recorded without its untrusted mismatching name or performance metrics.</p>
+<p>The workload records the option. Completed calls report <code>matched_reported</code>;
+mismatches report <code>mismatch_or_missing</code>, and a request that cannot complete its
+check is not a pass. The endpoint summary's <code>response_model_check_passed</code> is
+true only when all requested warmups and trials completed the check. Partial
+<code>running</code> reports may have no summary. The option is off by default for services
+that omit response model metadata. A matching name is a server assertion, not
+proof of model bytes, execution, endpoint identity, workload equivalence or quality.
+It can be used independently of the catalog check below.</p>
+<h2 id="optional-catalog-consistency-check">Optional catalog consistency check</h2>
+<p>Pass <code>--require-stable-catalog</code> to the script or <code>nexus-cli benchmark</code> to query
+<code>GET /api/tags</code> on each endpoint before warmups and after all trials. This is
+off by default and can also be selected in Studio. Each catalog
+must contain exactly one entry whose <code>name</code> or <code>model</code> exactly matches the
+requested identifier. If both are present they must agree. Aliases are not
+resolved: specify the exact catalog identifier. The entry must contain a
+64-hex-digit SHA-256-looking <code>digest</code> (optionally prefixed by <code>sha256:</code>).
+The check also records reported size, format, family and quantization when
+provided. At most 2 MiB and 2,048 entries are accepted, and explicitly marked
+mock catalogs are rejected.</p>
+<p>The report includes <code>catalog_check.before</code>, <code>catalog_check.after</code>, and a state:
+<code>pending_after</code>, <code>stable_reported</code>, <code>changed_reported</code> or <code>check_failed</code>. A
+failed initial check skips chat requests for that endpoint, while other endpoints
+can continue. If the after check fails or the reported fields change, existing
+trial records are retained for diagnosis but the run is <code>incomplete_or_failed</code>
+and exits nonzero. In a partial report, <code>pending_after</code> is not a passed check.
+Catalog queries share the same per-socket-operation timeout and optional
+per-request deadline as chat. Their time is excluded from trial timings; catalog
+discovery may still warm caches or change server load. Other clients may change the server
+between observations.</p>
+<p>These are <strong>server-reported metadata</strong>, not independent identity verification.
+A server can lie, change temporarily, or ignore the requested model. Equal
+digests across endpoints do not establish equal weights or workloads: their
+meaning may differ. For example, the native runtime's catalog currently reports
+its <code>.nexus</code> manifest hash, not a full model-file hash. Proxy catalog pass-through
+also does not prove which model bytes produced a given response. Catalog checks
+cannot establish inference, output quality, authorization, GPU execution or
+performance improvement.</p>
+<h2 id="privacy-and-operational-notes">Privacy and operational notes</h2>
+<p>Reports remain local. By default the requested prompt and generated content are
+stored as SHA-256 hashes, not as raw text; hashes of predictable text can still
+reveal information through guessing. Reports also retain server-reported model,
+completion-reason and optional catalog fields, which are untrusted metadata and
+may themselves contain sensitive text. <code>--include-text</code> explicitly saves the prompt and outputs. The
+<code>--prompt</code> and <code>--expected</code> values may appear in shell history or process
+listings; <code>--prompt-stdin</code> reads the prompt from standard input instead. Avoid
+secrets, which are still sent to each selected service. The report also includes endpoint
+origins, model identifiers, platform, Python version and repository HEAD/dirty
+status. The dirty flag covers tracked files only and does not identify the code
+actually running at each endpoint. No authentication or remote endpoint support
+is provided. The parallel Studio UI can run the same benchmark using configured
+loopback services and sends the prompt to the subprocess via stdin; see the
+<a href="../features/desktop-app.html">Studio documentation</a>. Save reports outside source control and treat them as potentially
+sensitive. Report output is replaced atomically; choose a dedicated file path.
+The script's <code>--no-clobber</code> option atomically refuses an existing output path
+using a hard link, and fails if the filesystem does not support hard links. The
+<a href="nexus-cli.html#benchmark"><code>nexus-cli benchmark</code></a> wrapper exposes the same HTTP
+measurement and defaults to no-clobber; <code>--overwrite</code> opts into replacement.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/commands/benchmark-http.md"><code>docs/commands/benchmark-http.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/commands/p2p-runtime-parity-gate.html"><span>Previous</span>Command Reference</a><a class="pager-next" href="../../reference/commands/benchmark-native.html"><span>Next</span>Command reference: native CPU measurements</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#example">Example</a></li><li class="toc-l2"><a href="#what-is-measured">What is measured</a></li><li class="toc-l2"><a href="#optional-per-request-deadline">Optional per-request deadline</a></li><li class="toc-l2"><a href="#optional-response-model-check">Optional response-model check</a></li><li class="toc-l2"><a href="#optional-catalog-consistency-check">Optional catalog consistency check</a></li><li class="toc-l2"><a href="#privacy-and-operational-notes">Privacy and operational notes</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>
