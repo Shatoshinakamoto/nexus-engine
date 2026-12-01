@@ -893,3 +893,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_101920Z_runtime_ab7940a,2026-12-01T10:19:20Z,runtime,ab7940a,claude/project-thread-ys5ujq,cloud container,pass,819,0,3,Full nexus-runtime lib and bin tests with NT-06
 2026-12-01_102438Z_desktop-e2e_f03d9a0,2026-12-01T10:24:38Z,desktop-e2e,f03d9a0,claude/project-thread-7r2735,cloud container,fail,12,2,,"Real-window desktop click-through with the new screens (run 2 of the day, before the last test fixes)"
 2026-12-01_102451Z_desktop-e2e_aa089f2,2026-12-01T10:24:51Z,desktop-e2e,aa089f2,claude/project-thread-7r2735,cloud container,pass,14,0,0,Real-window desktop click-through with the new screens (final cloud run)
+2026-12-01_103224Z_runtime_131dc3c,2026-12-01T10:32:24Z,runtime,131dc3c,#417,cloud container,fail,,,,"After merging main: runtime desktop task tests, nexus-ollama big_model, clippy-free build of the merge"
+2026-12-01_103523Z_runtime_18b4a02,2026-12-01T10:35:23Z,runtime,18b4a02,#417,cloud container,pass,16,0,0,"After merging main: runtime desktop task tests, swarm routes, nexus-ollama big_model"
