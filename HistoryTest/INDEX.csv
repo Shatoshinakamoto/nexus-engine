@@ -914,3 +914,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_111133Z_runtime-mpi-regress_062489a,2026-12-01T11:11:33Z,runtime-mpi-regress,062489a,claude/project-thread-i2euww,cloud container,pass,17,0,0,Injection regression tests after the picture mailbox change
 2026-12-01_112040Z_desktop-mpi-window_4488bba,2026-12-01T11:20:40Z,desktop-mpi-window,4488bba,,user PC (Windows),fail,2,1,0,MPI-12 Add to answer in the real NEXUS Desktop window on Windows (--mpi-only)
 2026-12-01_144751Z_desktop-mpi-window_a1e7081,2026-12-01T14:47:51Z,desktop-mpi-window,a1e7081,,user PC (Windows),fail,2,1,0,"MPI-12 Add to answer in the real NEXUS Desktop window on Windows, re-run with the hardened check"
+2026-12-01_145533Z_proxy-mpi-stream_353a60d,2026-12-01T14:55:33Z,proxy-mpi-stream,353a60d,,cloud container,pass,60,0,0,nexus-proxy library tests after the injectable-stream timeout fix
+2026-12-01_145726Z_proxy-mpi-stream-real_353a60d,2026-12-01T14:57:26Z,proxy-mpi-stream-real,353a60d,,cloud container,pass,1,0,0,Real proxy + native runtime: an injected reply runs past the 30 s upstream timeout

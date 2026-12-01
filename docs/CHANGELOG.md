@@ -9,7 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## 2026-12-01 - Long desktop replies no longer cut at 30 s (MPI-12)
 
 ### Fixed
-- `crates/nexus-proxy/src/routes/inject.rs`: injectable streams (every desktop chat reply) used the proxy client's whole-request upstream timeout (`NEXUS_UPSTREAM_TIMEOUT_SECS`, default 30 s, not set by the desktop app), so any reply longer than 30 s ended with "upstream stream failed". Found by the real-window run on Windows ([run](../HistoryTest/runs/2026-12-01_144751Z_desktop-mpi-window_a1e7081/RUN.md)). These streams now run up to 4 h and end after 300 s without a chunk; regression test `inject_stream_outlives_the_whole_request_upstream_timeout`.
+- `crates/nexus-proxy/src/routes/inject.rs`: injectable streams (every desktop chat reply) used the proxy client's whole-request upstream timeout (`NEXUS_UPSTREAM_TIMEOUT_SECS`, default 30 s, not set by the desktop app), so any reply longer than 30 s ended with "upstream stream failed". Found by the real-window run on Windows ([run](../HistoryTest/runs/2026-12-01_144751Z_desktop-mpi-window_a1e7081/RUN.md)). These streams now run up to 4 h and end after 300 s without a chunk; regression test `inject_stream_outlives_the_whole_request_upstream_timeout`. Verified: [2026-12-01_145533Z_proxy-mpi-stream_353a60d](../HistoryTest/runs/2026-12-01_145533Z_proxy-mpi-stream_353a60d/RUN.md), [2026-12-01_145726Z_proxy-mpi-stream-real_353a60d](../HistoryTest/runs/2026-12-01_145726Z_proxy-mpi-stream-real_353a60d/RUN.md) (proxy tests 60 passed; a real 40 s injected reply through the proxy at its default timeout ends with BANANA).
 
 ## 2026-12-01 - Add to answer click-through hardened after the first Windows run (MPI-12)
 
