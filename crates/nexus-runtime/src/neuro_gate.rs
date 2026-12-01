@@ -61,6 +61,14 @@ pub enum GateMode {
     /// NNS-1c calibration pass: runs dense and records, per layer, the keep fraction that retains `1 - eps` of the
     /// activation energy. Set only by `NexusEngine::calibrate_gate`.
     Calibrate(f32),
+    /// NNS-5 gate-guided neurons (CATS-style): `gate_proj` runs in full, its activation magnitude ranks the FFN
+    /// neurons, and only the `ceil(keep * n)` strongest neurons' rows of `up_proj` and columns of `down_proj` (from its
+    /// input-major copy) are computed. Dense FFN layers only; MoE experts run unchanged.
+    Predict(f32),
+    /// NNS-5 research mode: as `Predict`, but a training-free rank-64 copy of `gate_proj` and `up_proj`
+    /// (`neuro_predictor.rs`) ranks the neurons, so `gate_proj` also runs only on the selected rows. Measured much
+    /// worse than `Predict` (plan section 7.11); kept for comparison.
+    LowRankPredict(f32),
 }
 
 impl GateMode {
@@ -76,6 +84,8 @@ impl GateMode {
             GateMode::SparseFfn(v) => format!("sffn={v}"),
             GateMode::Profile => "profile".into(),
             GateMode::Calibrate(v) => format!("calibrate={v}"),
+            GateMode::Predict(v) => format!("pred={v}"),
+            GateMode::LowRankPredict(v) => format!("lpred={v}"),
         }
     }
 }
@@ -99,12 +109,12 @@ impl Default for ActivationGate {
 }
 
 impl ActivationGate {
-    /// Parses a gate setting: `off`, `keep=<fraction>`, `tau=<ratio>`, `ekeep=<fraction>`, `sdown=<fraction>` or
-    /// `sffn=<fraction>`.
+    /// Parses a gate setting: `off`, `profile`, `keep=<fraction>`, `tau=<ratio>`, `ekeep=<fraction>`,
+    /// `sdown=<fraction>`, `sffn=<fraction>`, `pred=<fraction>` or `lpred=<fraction>` (NNS-5).
     ///
     /// # Errors
     /// [`RuntimeError::InvalidInput`] for any other text, a non-finite number, or a value out of range
-    /// (`keep` / `ekeep` / `sdown` / `sffn` in `0.05..=1`, `tau` in `0..=4`).
+    /// (`keep` / `ekeep` / `sdown` / `sffn` / `pred` / `lpred` in `0.05..=1`, `tau` in `0..=4`).
     ///
     /// # Security
     /// Allow-list grammar with range checks (CWE-20, NNS-SR-2); input longer than 32 bytes is refused (CWE-400).
@@ -141,8 +151,10 @@ impl ActivationGate {
             "ekeep" if (MIN_KEEP..=1.0).contains(&v) => Ok(GateMode::KeepElements(v)),
             "sdown" if (MIN_KEEP..=1.0).contains(&v) => Ok(GateMode::SparseDown(v)),
             "sffn" if (MIN_KEEP..=1.0).contains(&v) => Ok(GateMode::SparseFfn(v)),
-            "sdown" | "sffn" => Err(RuntimeError::InvalidInput(format!(
-                "activation gate sdown / sffn must be between {MIN_KEEP} and 1"
+            "pred" if (MIN_KEEP..=1.0).contains(&v) => Ok(GateMode::Predict(v)),
+            "lpred" if (MIN_KEEP..=1.0).contains(&v) => Ok(GateMode::LowRankPredict(v)),
+            "sdown" | "sffn" | "pred" | "lpred" => Err(RuntimeError::InvalidInput(format!(
+                "activation gate sdown / sffn / pred / lpred must be between {MIN_KEEP} and 1"
             ))),
             "ekeep" => Err(RuntimeError::InvalidInput(format!(
                 "activation gate ekeep must be between {MIN_KEEP} and 1"
@@ -194,6 +206,8 @@ impl ActivationGate {
                 | GateMode::SparseFfn(_)
                 | GateMode::Profile
                 | GateMode::Calibrate(_)
+                | GateMode::Predict(_)
+                | GateMode::LowRankPredict(_)
         ) {
             return false; // element modes never use the block kernel
         }
@@ -208,7 +222,9 @@ impl ActivationGate {
             | GateMode::SparseDown(_)
             | GateMode::SparseFfn(_)
             | GateMode::Profile
-            | GateMode::Calibrate(_) => {
+            | GateMode::Calibrate(_)
+            | GateMode::Predict(_)
+            | GateMode::LowRankPredict(_) => {
                 return false
             }
             GateMode::Keep(f) => {

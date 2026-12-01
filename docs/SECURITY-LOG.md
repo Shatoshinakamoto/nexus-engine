@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Predicted-neuron FFN modes with bounded predictor memory (NNS-5)
+- **Type:** hardening (new code designed fail-closed)
+- **CVE / CWE / advisory:** none; CWE-400, CWE-190, CWE-125, CWE-362, CWE-20
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/neuro_predictor.rs` (new), `neuro_gate.rs` (`pred`, `lpred`), `engine.rs` (dense FFN path)
+- **What changed:** two opt-in gate modes compute only selected FFN neurons. Predictors are built from the verified, loaded weights with checked sizes, a per-matrix element cap and a 1 GiB cap for all of a model's predictors (past it the layer runs dense); non-finite weights are refused; row indices are checked against the row count and byte length before any slice; threads write disjoint outputs. The modes run dense when a LoRA adapter is active or the projections are not Q8_0. The random projection uses a fixed-seed non-cryptographic generator on purpose (no secret involved; reproducible output).
+- **Why it is secure now:** bounded resources (NIST SC-5, CWE-400, CWE-190), bounds checks (CWE-125), off by default (`NNS-SR-1`), strict setting grammar (`NNS-SR-2`, CWE-20).
+- **Verification:** `neuro_predictor` unit tests and `tests/nns_gate.rs` (`pred=1` stays close to dense, off restores dense bit for bit, bad values refused); see the PR's test archive.
+
+
 ## 2026-12-01 — Desktop click-through harness and capped injection announcements (MPI-12)
 - **Type:** hardening + accepted risk (test-only harness)
 - **CVE / CWE / advisory:** none (no new dependencies). CWE-400, CWE-639, CWE-306

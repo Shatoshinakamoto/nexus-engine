@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1288bd68f313bb86bdc718706a88423dcbe4c6f877b85816f6dc2341bfd051fb",
+   "size": 2225
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "4c7a0514b48e72b3602ad1818058d259fe8f2a9c8370261051d03ec027be22c0",
+   "size": 140
+  },
+  "logs/pred-qwen05.log": {
+   "sha256": "277902471060a11dc510ed45d7bb447ecaad12d45ab87c1b960b4f978c33d416",
+   "size": 2678
+  },
+  "results/summary.txt": {
+   "sha256": "30623942eef61328bf3792d33d4f5f2443bb925df469aaadd6577503c3dbeec6",
+   "size": 276
+  }
+ },
+ "previous": {
+  "manifest_sha256": "29afd6454553cc6c70ac5841443b1fa77401a08c4f00119557f08e1b76010033",
+  "run_id": "2026-12-01_101500Z_runtime-nns-moe-pc_babcc61"
+ },
+ "run": {
+  "area": "runtime-nns-pred-real",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "collected_utc": "2026-12-01T10:14:12Z",
+  "commit": "c4943953e159379e8aa30e096e41e7856bf3eb67",
+  "count_unit": "",
+  "date_utc": "2026-12-01T10:14:11Z",
+  "dirty": true,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_101411Z_runtime-nns-pred-real_c494395",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "NNS-5 predictor",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-5 low-rank neuron predictor on Qwen2.5 0.5B (negative)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
