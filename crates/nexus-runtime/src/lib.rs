@@ -40,9 +40,13 @@ pub mod connector_native;
 // Rubik's Cube runtime: layer-slice lattice and tiles (RCR-1, docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md).
 pub mod cube;
 // Cube scheduler: ring (mode A) and work-stealing (mode B) over layer slices (RCR-2).
-pub mod cube_sched;
+pub mod aggregate;
+/// Shared verify-combine-sign path of `update aggregate` and the aggregate job (NT-04, desktop 2026-11-30).
+pub mod aggregate_job;
+pub mod auto_tune;
 pub mod connector_training;
 pub mod conversion_lineage;
+pub mod cube_sched;
 pub mod dataset_formats;
 pub mod dataset_intake;
 pub mod dataset_ledger_export;
@@ -57,11 +61,16 @@ pub mod fidelity_gate;
 pub mod fourth_mode;
 pub mod fourth_mode_domains;
 pub mod fourth_mode_safeguards;
+pub mod fuse_native;
 pub mod generation_record;
 pub mod generation_schema;
 pub mod gpu_diagnostic;
 mod gpu_inference;
 pub mod gpu_model_check;
+pub mod grow_native;
+pub mod grow_nxm;
+/// User-settable growth caps: parameters, storage and a free-disk floor (owner 2026-11-30).
+pub mod growth_limits;
 pub mod handoff;
 pub mod hardware;
 pub mod helper_lifetime;
@@ -71,9 +80,14 @@ pub mod image_codec;
 pub mod image_diffusion_candle;
 pub mod image_produce;
 pub mod image_video_production_backend;
+pub mod inject_routes;
 pub mod isolation;
 pub mod jobs;
+pub mod lora_job;
 pub mod lora_native;
+pub mod lora_overlay;
+pub mod lora_train;
+pub mod lora_tune;
 pub mod media_content_gate;
 pub mod media_minor_detector;
 pub mod media_output_registry;
@@ -85,40 +99,25 @@ pub mod media_signing;
 pub mod media_stream_gate;
 pub mod memory_arbiter;
 pub mod merge_backend;
-pub mod fuse_native;
-pub mod grow_native;
-pub mod grow_nxm;
-/// User-settable growth caps: parameters, storage and a free-disk floor (owner 2026-11-30).
-pub mod growth_limits;
-pub mod torch_convert;
-#[cfg(windows)]
-pub mod sandbox_windows;
 pub mod merge_native;
 pub mod metadata_hygiene;
+pub mod mid_prompt;
 pub mod modification_record;
-pub mod lora_overlay;
-pub mod lora_job;
-pub mod lora_train;
-pub mod lora_tune;
 pub mod native_io;
 pub mod native_work;
 pub mod neuro_gate;
+pub mod nxn;
+pub mod nxu;
+pub mod nxu_wire;
 pub mod ogec_decode;
 pub mod ogec_output;
 pub mod ogec_sampler;
-pub mod nxn;
-pub mod reuse_cache;
-pub mod aggregate;
-/// Shared verify-combine-sign path of `update aggregate` and the aggregate job (NT-04, desktop 2026-11-30).
-pub mod aggregate_job;
-pub mod auto_tune;
-pub mod nxu;
-pub mod nxu_wire;
+pub mod ogec_tts;
 pub mod paged_attention;
-pub mod passive_scheduler;
-pub mod passive_train;
 pub mod paged_attention_kernel;
 pub mod paged_kv;
+pub mod passive_scheduler;
+pub mod passive_train;
 pub mod produced_component;
 pub mod production;
 pub mod production_consent;
@@ -130,12 +129,14 @@ pub mod quant_convert_backend;
 pub mod quantize_native;
 pub mod realtime;
 pub mod remote_records;
+pub mod retrieval_settings;
+pub mod reuse_cache;
 pub mod sampler;
+#[cfg(windows)]
+pub mod sandbox_windows;
 pub mod sandboxed_converter;
 pub mod security_events;
 pub mod server;
-pub mod inject_routes;
-pub mod mid_prompt;
 pub mod serving;
 mod shard_buffer;
 pub mod sharding;
@@ -149,12 +150,11 @@ pub mod speech_transcribe;
 pub mod speech_tts_worker;
 pub mod speech_vad;
 pub mod speech_voice_clone;
-pub mod retrieval_settings;
-pub mod sweep_exec;
 mod stream;
 pub mod structured_ffn;
 pub mod supervised_service;
 pub mod supervisor;
+pub mod sweep_exec;
 pub mod tags;
 pub mod task_contract;
 pub mod tensor_shards;
@@ -162,6 +162,7 @@ pub mod text_production_backend;
 pub mod tokenizer;
 pub mod tool_calls;
 pub mod tool_review;
+pub mod torch_convert;
 pub mod train_native;
 pub mod training_consent_link;
 pub mod unx_routes;
@@ -172,14 +173,15 @@ pub mod vision_input;
 pub mod voice_cascade;
 pub mod voice_clone_worker;
 
+pub use cube::{plan_layer_slices, CubeTile, LayerSlice, MAX_LAYER_SLICES};
+pub use cube_sched::{CubeConfig, CubeMode, CubeOutcome, CubeScheduler, CubeStats, SliceWork};
 pub use engine::{
     batched_forward_enabled, embed_lookup, matvec_tensor, matvec_tensor_batch,
     matvec_tensor_threads, sharded_matvec_count, BatchToken, GenSession, GenerationResult,
-    InferenceState, KvLayerCache, NexusEngine, PrefixCacheStats, SpecOptions, SpecReport, StepPlan,
-    ImageSpan, KV_PAGE_TOKENS, MAX_CHAT_IMAGES, MAX_EMBED_BLOCK, MAX_INJECT_TOKENS, MAX_PROMPT_BYTES,
+    ImageSpan, InferenceState, KvLayerCache, NexusEngine, PrefixCacheStats, SpecOptions,
+    SpecReport, StepPlan, KV_PAGE_TOKENS, MAX_CHAT_IMAGES, MAX_EMBED_BLOCK, MAX_INJECT_TOKENS,
+    MAX_PROMPT_BYTES,
 };
-pub use cube::{plan_layer_slices, CubeTile, LayerSlice, MAX_LAYER_SLICES};
-pub use cube_sched::{CubeConfig, CubeMode, CubeOutcome, CubeScheduler, CubeStats, SliceWork};
 pub use error::{Result, RuntimeError};
 pub use fourth_mode::{
     calculate_determined_model_capacity, eval_deterministic_compute_trap, scrub_secrets_for_mesh,
