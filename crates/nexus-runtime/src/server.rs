@@ -794,6 +794,8 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/jobs",
     "/v1/nexus/supervisor",
     "/v1/nexus/adapters",
+    // RCR-5 part 2: the adapter library listing reveals which updates are installed.
+    "/v1/nexus/adapters/library",
     // SECURITY: the listing scans the Ollama and LM Studio folders of this machine (CWE-200).
     "/v1/nexus/direct-load/models",
 ];
@@ -1588,6 +1590,16 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/adapters",
             get(desktop_routes::handle_adapters_get).post(desktop_routes::handle_adapters_post),
         )
+        // RCR-5 part 2: per-request adapters (verified updates a chat request can name with `nexus_adapter`).
+        .route(
+            "/v1/nexus/adapters/library",
+            get(desktop_routes::handle_adapter_library_get)
+                .post(desktop_routes::handle_adapter_library_post),
+        )
+        .route(
+            "/v1/nexus/adapters/library/remove",
+            post(desktop_routes::handle_adapter_library_remove),
+        )
         .route("/v1/nexus/updates/inspect", post(desktop_routes::handle_updates_inspect_post))
         .route("/v1/nexus/grow/scan", post(desktop_routes::handle_grow_scan_post))
         .route("/v1/nexus/jobs/grow", post(desktop_routes::handle_jobs_grow_post))
@@ -2190,6 +2202,9 @@ pub(crate) struct OpenAiChatRequest {
     /// RCR-4 part 3: open this streamed chat for injection; the first chunk carries `nexus_session`.
     #[serde(default)]
     nexus_inject: bool,
+    /// RCR-5 part 2: run this request with a library adapter of the model (its update digest).
+    #[serde(default)]
+    nexus_adapter: Option<String>,
     /// Unknown fields beyond the stated subset, captured by `serde(flatten)`
     /// and validated against the neutral schema's named reasons (`UNX-API-13`).
     #[serde(flatten)]
@@ -2266,6 +2281,16 @@ pub(crate) async fn handle_v1_chat_completions(
         gate_chat_text(&state, &m.content, crate::media_content_gate::Stage::Prompt).await?;
     }
     let engine = state.get_or_load_engine(&clean_model).await?;
+    // RCR-5 part 2: `nexus_adapter` names a verified adapter in this model's library; the request runs with it as
+    // its own session adapter (other requests are unaffected). Unknown ids are refused, never ignored (CWE-20).
+    let request_adapter = match req.nexus_adapter.as_deref() {
+        None => None,
+        Some(id) => Some(engine.library_adapter(id.trim()).ok_or_else(|| {
+            ApiError(RuntimeError::InvalidInput(
+                "nexus_adapter is not in this model's adapter library (POST /v1/nexus/adapters/library)".into(),
+            ))
+        })?),
+    };
     // NRT-1: a model with a native vision encoder SEES the pictures. Remote URLs are never fetched (CWE-918), so a
     // vision request must carry its pictures inline. Models without an encoder keep the received-not-grounded report.
     let pictures = if engine.supports_vision() && vision.image_parts > 0 {
@@ -2367,6 +2392,8 @@ pub(crate) async fn handle_v1_chat_completions(
         let mut sg = crate::media_stream_gate::StreamGate::new(&state, "chat-stream").await;
 
         tokio::task::spawn_blocking(move || {
+            // Scoped to this worker thread for this request only; restored when the closure ends.
+            let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
             if !tools.is_empty() && tool_choice != crate::tool_calls::NormalizedToolChoice::None {
                 // When tools are active, buffer the assistant turn so `<tool_call>` JSON blocks
                 // are emitted as clean OpenAI `delta.tool_calls` SSE chunks (`NX-P8`).
@@ -2580,7 +2607,10 @@ pub(crate) async fn handle_v1_chat_completions(
     }
 
     let res =
-        tokio::task::spawn_blocking(move || engine.generate_chat_images(&messages, &pictures, &params, |_, _| true))
+        tokio::task::spawn_blocking(move || {
+            let _adapter = crate::adapter_library::RequestAdapterGuard::set(request_adapter);
+            engine.generate_chat_images(&messages, &pictures, &params, |_, _| true)
+        })
             .await
             .map_err(|e| RuntimeError::InvalidInput(format!("inference task failed: {e}")))??;
     // W5-F6: the output passes the content gate before it is returned.

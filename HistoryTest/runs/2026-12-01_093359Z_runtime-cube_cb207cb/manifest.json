@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "03df5b4c1e2d9b141b1c99c12575fa41351ce26a2dd7c8353b40c42d9a7c1a28",
+   "size": 2175
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "50c7e74e28b6f525323a5d2afa356021683df86e33728bb30ace8beff2025336",
+   "size": 180
+  },
+  "results/results.jsonl": {
+   "sha256": "c66e2433a316322ce43ea5702a6a326e133f65e8896c8d151449467f0324674b",
+   "size": 6903
+  },
+  "results/summary.txt": {
+   "sha256": "705c8b307c645546f8343f8ae4683bd4dd6b705fd85ad2f10f25b9fb09e96f96",
+   "size": 265
+  }
+ },
+ "previous": {
+  "manifest_sha256": "29afd6454553cc6c70ac5841443b1fa77401a08c4f00119557f08e1b76010033",
+  "run_id": "2026-12-01_101500Z_runtime-nns-moe-pc_babcc61"
+ },
+ "run": {
+  "area": "runtime-cube",
+  "branch_or_pr": "main",
+  "collected_utc": "2026-12-01T10:02:04Z",
+  "commit": "cb207cb4b8e7f7b4f411ff5c98585f7145473a99",
+  "count_unit": "",
+  "date_utc": "2026-12-01T09:33:59Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_093359Z_runtime-cube_cb207cb",
+  "kind": "eval",
+  "machine": "pc",
+  "passed": 33,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Claude (Remote Control on owner PC)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RCR-10 slice pipeline re-measured on a 12-core PC",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

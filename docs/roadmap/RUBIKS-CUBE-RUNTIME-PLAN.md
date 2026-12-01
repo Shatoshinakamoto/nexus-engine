@@ -84,7 +84,7 @@ first after local tests, and closes only with test evidence in `HistoryTest/runs
 | `RCR-2` | **Cube scheduler.** Mode A deterministic ring and mode B work-stealing over `CubeTile`s inside the serving scheduler; sessions at the same slice share one batched pass; per-slice duty cycle telemetry; `NEXUS_CUBE_SLICES`, `NEXUS_CUBE_MODE`. | Step 3, Step 6 | `serving.rs` `scheduler_thread`, new `cube_sched.rs`, `/api/ps` stats | Output equals serial runs (seeded); measured against today's batching on Qwen 2.5 0.5B with 1/4/8/12 sessions, cloud and PC. | part 1 done (#361); benchmark done (section 3a): no single-socket speed gain, so serving wiring is folded into RCR-4 (mutation windows) |
 | `RCR-3` | **Batched path breadth.** Layer-range form of `forward_embeddings_block` (image blocks), batched MoE (expert-major: sessions routed to one expert share its read), batched Gemma / Phi variants (shared with `NRT-4`). | Step 1 | `engine.rs` `forward_embeddings_block`, `run_sparse_moe_block`, `forward_batch` | Bit-identity tests per family; tokens/s for MoE with 4+ sessions. | planned |
 | `RCR-4` | **Safe Mutation Windows.** `GenSession::inject(tokens or chat turn)` applied at the next step boundary as a delta prefill at positions `cursor..cursor+k` (RoPE continues, no recompute); mailbox per session; route `POST /v1/nexus/sessions/{id}/inject`; streamed clients see an `injected` event. | Step 4 | `engine.rs` `GenSession` (new `inject`, `pending_delta`), `serving.rs` intake, `server.rs` route | Real model follows an injected instruction mid-answer; other sessions unchanged (bit-identical). | done: session API (#365), batched serving mailbox (#366), HTTP route `POST /v1/nexus/sessions/{id}/inject` (part 3); other chat templates open |
-| `RCR-5` | **Per-session adapters.** Move the adapter from `NexusEngine` to the session (`Arc<LoraOverlay>` on `InferenceState`); batched pass applies each item's own adapter; adapter cache by `.nxu` digest. | Step 5, phase 3 | `engine.rs` `apply_adapter`, `linear_batch`; `lora_overlay.rs`; `serving.rs` request field | Mixed-adapter batch equals separate runs; per-adapter RAM reported. | part 1 done (session adapter on `InferenceState`, mixed batches, scheduler); adapter cache by digest, RAM report and HTTP selection next |
+| `RCR-5` | **Per-session adapters.** Move the adapter from `NexusEngine` to the session (`Arc<LoraOverlay>` on `InferenceState`); batched pass applies each item's own adapter; adapter cache by `.nxu` digest. | Step 5, phase 3 | `engine.rs` `apply_adapter`, `linear_batch`; `lora_overlay.rs`; `serving.rs` request field | Mixed-adapter batch equals separate runs; per-adapter RAM reported. | parts 1 and 2 done (#371, this PR): session adapters, mixed batches, library by digest, `nexus_adapter`; `/api/chat` and MLA cache open |
 | `RCR-6` | **Rollback checkpoints.** Undo an injection or a drafted branch: KV truncate (exists) plus SSM state snapshots at slice boundaries. | phase 2 | `engine.rs` `KvLayerCache::truncate`, `InferenceState` snapshot | Rollback restores bit-identical continuation for attention and SSM models. | planned |
 | `RCR-7` | **Slice-swept serving for models larger than RAM.** Tiles of all waiting sessions cross each slice while it is resident; slices paged in and out with the `big_model` sliced loads and `madvise` hints; RAM budget from the memory arbiter. | phase 1 + hardware notes | `cube.rs`, `nexus-ollama/src/big_model.rs`, `memory_arbiter.rs`, `hardware.rs` `TierPlanner` | DeepSeek V2-Lite under a RAM cap below its size, N sessions; disk bytes per token per session fall about N times; then the 671B on the PC (A:). | planned |
 | `RCR-8` | **Cube folding (self-speculative).** Draft with an early exit after slice k (LM head on the partial residual) and verify with the full depth in one batched pass; reuse `verify_greedy_speculative_step`. | phase 4 | `speculative.rs`, `cube.rs`, `GenSession` spec path | Greedy output identical; acceptance and tokens/s measured on two real models. | planned |
@@ -94,7 +94,7 @@ first after local tests, and closes only with test evidence in `HistoryTest/runs
 | `RCR-12` | **Whisper and MusicGen decoders.** Ring of decoder sessions over one loaded model; streaming audio windows appended at step boundaries (Whisper); text-condition change mid-piece (MusicGen). | modality | `speech_asr_candle.rs` `decode_window`, `audio_musicgen_candle.rs` `step` | Concurrent transcriptions equal serial ones; throughput measured. | planned |
 | `RCR-13` | **Desktop surface.** Execution-mode settings (slice count, ring mode, session cap), live session lanes and slice duty cycle, an "inject" box on a running chat. The format and runtime selector next to the middleware proxy option is built by the formats thread; this adds the cube settings to it. | Step 6 | `claude-rust` / `claude-ui` settings and chat views, `server/desktop_routes.rs` | Click-through test on Windows and cloud. | planned |
 | `RCR-14` | **Benchmarks and telemetry.** tokens/s, tokens/s per GB, latency, KV fragmentation, injection latency for 1/4/8/12 sessions and slice counts 1/2/4/8; auto-tune the slice count. | Step 6 | `benchmarks/`, `serving.rs` stats | Report in `docs/reports/`, runs on cloud and PC. | planned |
-| `RCR-15` | **Hand-offs.** `.nxn` columns name `LayerSlice` ranges (Neuro-Synaptic thread); direct GGUF / safetensors engines expose the same layer-range entry points (formats thread). | - | section 6 and 7 | Both threads confirm the interface. | next |
+| `RCR-15` | **Hand-offs.** `.nxn` columns name `LayerSlice` ranges (Neuro-Synaptic thread); direct GGUF / safetensors engines expose the same layer-range entry points (formats thread). | - | section 6 and 7 | Both threads confirm the interface. | **done** (2026-12-01): formats proven by test, NNS confirmed |
 
 ### Todos for the next PRs (RCR-2 first)
 
@@ -102,14 +102,16 @@ first after local tests, and closes only with test evidence in `HistoryTest/runs
 - [x] RCR-2: write `cube_sched.rs` (ring + work-stealing) as a pure scheduler with unit tests, like `batch.rs`.
 - [x] RCR-2: benchmark decided against wiring the ring into serving for speed (section 3a); slice boundaries enter serving with RCR-4.
 - [x] RCR-2: benchmark on a real Qwen 2.5 0.5B `.nexus` in the cloud (section 3a).
-- [ ] RCR-10: same matrix on the owner's PC (A:), more cores.
+- [x] RCR-10: same matrix on the owner's PC (A:), 12 cores: batched pass still fastest (section 3a).
+- [ ] RCR-10: measure on a 2-socket, GPU or multi-peer setup where slices own separate memory.
 - [x] RCR-4: `GenSession::inject_tokens` / `inject_text` / `inject_user_turn` + tests with a real model.
 - [x] RCR-4 part 2: injection mailbox in the batching scheduler (`submit_batched`, `Injector`), replay after preemption.
 - [x] RCR-4 part 3: route `POST /v1/nexus/sessions/{id}/inject`; streamed chats opt in with `nexus_inject` and get a CSPRNG session id in their first frame.
 - [ ] RCR-4: turn markers for Gemma, Granite, GLM, Phi, Harmony, Mistral templates (ChatML and Llama 3 done).
 - [x] RCR-5 part 1: per-session adapter in `InferenceState`; mixed-adapter batch and scheduler tests (dense, DeepSeek MLA).
-- [ ] RCR-5 part 2: adapter cache keyed by `.nxu` digest, per-adapter RAM in `/api/ps`, adapter choice per HTTP request.
-- [ ] RCR-15: send the interface note to the formats and Neuro-Synaptic threads (done in thread messages 2026-11-30).
+- [x] RCR-5 part 2: adapter library keyed by `.nxu` digest with sizes (`GET /v1/nexus/adapters/library`), adapter choice per request (`nexus_adapter`).
+- [ ] RCR-5 part 3: `nexus_adapter` on `/api/chat` (with the mid-prompt-injection thread), per-adapter MLA `kv_b_proj` cache.
+- [x] RCR-15: formats side proven by `directly_loaded_models_slice_like_compiled_ones` (GGUF and safetensors loaded directly slice bit-identically); Neuro-Synaptic thread confirmed 2026-12-01 that `.nxn` columns name half-open `[layer_start, layer_end)` ranges like `LayerSlice`, and its NNS-5 predicted mode falls back to dense for states with an adapter.
 
 ### Decisions taken (owner prefers auto-decide; each can be changed)
 
@@ -141,6 +143,23 @@ with one worker per slice comes close at 16 sessions (34.5 vs 37.4) but does not
 switched on in serving for speed. The ring's value on one machine is mutation windows (RCR-4), per-session
 adapters (RCR-5) and models larger than RAM (RCR-7). Pipeline speed is re-measured on the owner's PC (more cores,
 A:) and on multi-socket or GPU hardware under RCR-10.
+
+### Re-measured on the owner's PC (2026-12-01, RCR-10)
+
+AMD Ryzen 9 5900X (12 cores, 24 threads), 96 GiB RAM, Windows, model Llama 3.2 1B q8_0 `.nexus` on the A: drive,
+16 tokens per session, 33 runs. All modes produced the same ids per session count. Run: [`2026-12-01_093359Z_runtime-cube_cb207cb`](../../HistoryTest/runs/2026-12-01_093359Z_runtime-cube_cb207cb/RUN.md).
+
+| Sessions | Serial | Whole batched pass (8 thr) | Best pipeline (slices x thr/stage) |
+|---|---|---|---|
+| 4 | 9.95 | **25.74** | 24.84 (8 x 2) |
+| 8 | 9.81 | **39.42** | 20.52 (4 x 2) |
+| 16 | 8.08 | **30.15** | 26.68 (8 x 2) |
+| 32 | 9.76 | **52.47** | 35.02 (4 x 2) |
+
+At 32 sessions the whole pass with 12 threads gave 42.53, below 8 threads (memory bandwidth, not cores, is the
+limit). **Reading:** with 3x the cores the batched pass still wins on one socket, so the decision above stands.
+A pipeline gain is expected only where slices sit on separate memory (NUMA nodes, GPU, peers), which stays open
+under RCR-10.
 
 ## 4. Per-architecture plan
 
@@ -317,3 +336,4 @@ Features: **Z** depth slices (RCR-1/2/7), **T** session ring (RCR-2), **M** muta
 | 2026-11-30 | RCR-4 part 3 | HTTP route `POST /v1/nexus/sessions/{id}/inject`: streamed chats opt in with `nexus_inject`, get a CSPRNG session id in the first frame, and list applied points in the final frame; `generate_chat_injectable` gives the same output with batching on or off. | [`2026-11-30_234000Z_runtime-cube_898c007`](../../HistoryTest/runs/2026-11-30_234000Z_runtime-cube_898c007/RUN.md) (905 passed, 0 failed) |
 | 2026-12-01 | RCR-5 part 1 | Per-session LoRA adapters: `InferenceState::set_adapter`, `begin_session_with_adapter`, `submit_batched_with_adapter`. A session with its own adapter equals an engine with that adapter installed (dense and DeepSeek MLA); one batched pass serves mixed adapters; the batching scheduler serves them too. | [`2026-11-30_235636Z_runtime-cube_d816b3c`](../../HistoryTest/runs/2026-11-30_235636Z_runtime-cube_d816b3c/RUN.md) (914 passed, 0 failed) |
 | 2026-12-01 | RCR-4 cancel | `RunningRequest::cancel`, `Canceller`, `GenSession::cancel`: the scheduler ends a cancelled request at its next step boundary (asked for by the omnimodal barge-in and mid-prompt injection threads). | [`2026-12-01_020223Z_runtime-cube_89b4a7b`](../../HistoryTest/runs/2026-12-01_020223Z_runtime-cube_89b4a7b/RUN.md) (831 passed, 0 failed) |
+| 2026-12-01 | RCR-5 part 2, RCR-15 | Adapter library per model keyed by update digest, management routes `/v1/nexus/adapters/library`, `nexus_adapter` on `/v1/chat/completions` (equals the same update installed engine-wide; no leak into later requests). Directly loaded GGUF / safetensors models slice bit-identically; NNS confirmed the `.nxn` column range shape. | [`2026-12-01_094858Z_runtime-cube_bb23805`](../../HistoryTest/runs/2026-12-01_094858Z_runtime-cube_bb23805/RUN.md) (1010 passed, 0 failed); after rebase on MPI-4 [`2026-12-01_095357Z_runtime-cube_8cbbcb2`](../../HistoryTest/runs/2026-12-01_095357Z_runtime-cube_8cbbcb2/RUN.md) (1011 passed, 0 failed); PC benchmark [`2026-12-01_093359Z_runtime-cube_cb207cb`](../../HistoryTest/runs/2026-12-01_093359Z_runtime-cube_cb207cb/RUN.md) |
