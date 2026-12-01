@@ -890,3 +890,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_101759Z_runtime-nns_c494395,2026-12-01T10:17:59Z,runtime-nns,c494395,claude/project-thread-d4u7oq,cloud container,pass,1099,0,7,"NNS-5 predicted-neuron modes: runtime lib, NNS, integration and claude-ui tests"
 2026-12-01_102231Z_runtime-nns_c199842,2026-12-01T10:22:31Z,runtime-nns,c199842,claude/project-thread-d4u7oq,cloud container,pass,895,0,6,NNS-5 runtime tests after merging main
 2026-12-01_102722Z_runtime-nns_ffbafc3,2026-12-01T10:27:22Z,runtime-nns,ffbafc3,414,cloud container,pass,895,0,6,NNS-5 runtime tests after merging main again (merge time)
+2026-12-01_103155Z_runtime-nns_cad580d,2026-12-01T10:31:55Z,runtime-nns,cad580d,414,cloud container,pass,901,0,6,NNS-5 runtime tests on main with PR #415 (batched gated FFN)
