@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "09b0d6ccd3d6bf916e5a42263710a846774c0e243247f604173d3cd2afd50d3a",
+   "size": 2238
+  },
+  "command.txt": {
+   "sha256": "0b9d9b1380a88ed1d81a525d9f3def9e552ae591da9b549131f24e83d2b1aee7",
+   "size": 44
+  },
+  "environment.md": {
+   "sha256": "8fd28dfe30d9787bc5eb52f37be841be5ba855263b276f2a63d825bc14efcc55",
+   "size": 131
+  },
+  "results/live/ps-live-1796141711463831170.json": {
+   "sha256": "874a427a66b7374ce75d5818aaafde4c4cdd6f0ebe922ca6b594947f50cb499f",
+   "size": 691
+  },
+  "results/live/ps-live-1796141713474178505.json": {
+   "sha256": "e460db4214db4675c653c73025d82fb6d9c864b6a338003c41c798c5c19966a0",
+   "size": 694
+  },
+  "results/live/ps-live-1796141715486910892.json": {
+   "sha256": "8e41023badb00bc245aa8d69e086df9e64fbf0f74f767758abd5e4b0c274a92f",
+   "size": 694
+  },
+  "results/live/ps-live-1796141717497921507.json": {
+   "sha256": "f338252b12bc01058b105acd310ae4fae8e343513a954103cf72cb58f4976b74",
+   "size": 694
+  },
+  "results/live/serve.log": {
+   "sha256": "998c4fd15ffc64e6ca97b9e8148d3802c95afefa75692af4ba04f6f0463d9a49",
+   "size": 87
+  },
+  "results/summary.txt": {
+   "sha256": "718893ab4046a3a9553144529bde428ba25a0dc27d877f9b01f44497f1e1ee84",
+   "size": 267
+  }
+ },
+ "previous": {
+  "manifest_sha256": "60a024e5cd52bd034abd7e057f1cbe330ff241883b17c43d666238300a04cb7f",
+  "run_id": "2026-12-01_161614Z_claude-ui_76f0b7d"
+ },
+ "run": {
+  "area": "runtime-cube",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-01T16:16:37Z",
+  "commit": "76f0b7ddaf8a488e678db5cb145a5bbe1694a968",
+  "count_unit": "",
+  "date_utc": "2026-12-01T16:16:37Z",
+  "dirty": true,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_161637Z_runtime-cube_76f0b7d",
+  "kind": "manual",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RCR-13 live /api/ps capture from nexus-runtime serve",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Desktop Sessions tab reads runtime counters defensively (RCR-13)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-400, CWE-915, CWE-79
+- **Severity:** not applicable
+- **Affected:** `claude-ui/src/lib/sessions.ts`, `claude-ui/src/views/RuntimeSessions.tsx`, `crates/nexus-runtime/src/serving.rs` (two read-only gauges)
+- **What changed:** the desktop parses `/api/ps` through an allow-list of numeric fields: anything that is not a finite non-negative number becomes 0, unknown keys are ignored, the model list is capped at 64 rows and names at 200 characters, and text is rendered by React (escaped), never as HTML. The runtime adds counters only, no request content. While capturing the fixture, a symlinked model in the models folder was refused (`resolved model path escapes models_dir`), as designed.
+- **Why it is secure now:** input validation at the bridge boundary (CWE-20), bounded rendering (CWE-400), no mass assignment from replies (CWE-915), output encoding (CWE-79); symlink escape stays blocked (CWE-59).
+- **Verification:** `claude-ui/tests/sessions.test.ts` (hostile and real replies) in [`2026-12-01_161614Z_claude-ui_76f0b7d`](../HistoryTest/runs/2026-12-01_161614Z_claude-ui_76f0b7d/RUN.md); live capture [`2026-12-01_161637Z_runtime-cube_76f0b7d`](../HistoryTest/runs/2026-12-01_161637Z_runtime-cube_76f0b7d/RUN.md); full runtime suite [`2026-12-01_161610Z_runtime-cube_76f0b7d`](../HistoryTest/runs/2026-12-01_161610Z_runtime-cube_76f0b7d/RUN.md) (1097 passed, 0 failed).
+
 ## 2026-12-01 — Parallel MoE experts with a bounded thread count
 - **Type:** hardening (performance change with bounds)
 - **CVE / CWE / advisory:** none (no new dependencies). CWE-400, CWE-362
