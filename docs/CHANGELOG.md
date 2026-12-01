@@ -15,6 +15,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - Partial result on Qwen2.5 0.5B at `sffn=0.5`: distillation took held-out perplexity from 29.50 / 39.48 to 25.29 / 37.47 (dense 19.65 / 28.90); cross-entropy on the same 3,260 tokens overfit. Plan section 7.6. Runs [`2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-3`](../HistoryTest/runs/2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-3/RUN.md), [`2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-2`](../HistoryTest/runs/2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-2/RUN.md), [`2026-12-01_034049Z_runtime-nns-recover-real_80ca98d`](../HistoryTest/runs/2026-12-01_034049Z_runtime-nns-recover-real_80ca98d/RUN.md); tests [`2026-12-01_034018Z_runtime-nns-recover_ad68407`](../HistoryTest/runs/2026-12-01_034018Z_runtime-nns-recover_ad68407/RUN.md), [`2026-12-01_033751Z_runtime-nns-recover_80ca98d`](../HistoryTest/runs/2026-12-01_033751Z_runtime-nns-recover_80ca98d/RUN.md).
+## 2026-12-01 - Streamed music over HTTP with clip-clock timestamps (OGEC-3)
+
+### Added
+- `POST /v1/nexus/audio/generate/stream`: NDJSON `start` / `chunk` / `done` | `error` lines while MusicGen generates; same consent check, prompt gate, provenance mark and output registry as `/v1/nexus/audio/generate`; closing the connection stops generation and stores nothing.
+- `ogec_output.rs`: chunk envelope (`seq`, `t_ms` on the clip clock, `sample_offset`, base64 16-bit PCM), `check_audio_chunks` contract checker. `audio_produce::produce_audio_stream`, `STREAM_PLAN` (25 / 100 / 5 frames).
+- `tests/real/production/live_ogec_audio_stream.py`.
+
+### Changed
+- `audio_produce.rs`: the whole-clip route's checks moved into a shared `precheck` (same behaviour).
+
+### Evidence
+- [`2026-12-01_033838Z_runtime-ogec_af30849`](../HistoryTest/runs/2026-12-01_033838Z_runtime-ogec_af30849/RUN.md): 15 of 15 live checks with real MusicGen small.
 
 ## 2026-12-01 - Streaming MusicGen audio (OGEC-4)
 

@@ -11,6 +11,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** input validation (NIST SI-10), fail-safe defaults and bounded work (SC-5); an adapter is still a separate, removable overlay (removal restores the base exactly, tested).
 - **Verification:** malformed-row refusals and adapter-removal checks in [`2026-12-01_034018Z_runtime-nns-recover_ad68407`](../HistoryTest/runs/2026-12-01_034018Z_runtime-nns-recover_ad68407/RUN.md) and [`2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-3`](../HistoryTest/runs/2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-3/RUN.md).
 
+## 2026-12-01 — Streamed music route (OGEC-3)
+- **Type:** hardening; accepted risk
+- **CVE / CWE / advisory:** none; CWE-400, CWE-116, CWE-532, CWE-20
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/ogec_output.rs` (new), `audio_produce.rs` (`precheck`, `produce_audio_stream`), `server.rs` (`/v1/nexus/audio/generate/stream`)
+- **What changed:** the stream route runs the same limits, consent check and prompt gate as the whole-clip route before any byte is sent (OGEC-SR-1); lines are built with serde_json (no hand-made JSON, CWE-116) and never contain the prompt (CWE-532); the channel holds at most 8 lines and one generation runs at a time (CWE-400); a closed connection cancels generation at the next chunk and nothing is stored (OGEC-SR-4); a finished stream is stored and signed like the whole-clip route.
+- **Accepted risk:** raw PCM chunks carry no embedded provenance mark while streaming; the `start` line labels the stream `ai_generated` and the stored WAV is signed. A listener who records only the raw chunks gets unmarked audio, as with any audio played through a speaker. Generation routes, including this one, are not management routes (UNX-API-06): on the loopback server they do not need the management token, the same posture as the existing whole-clip route.
+- **Why it is secure now:** no new way around the gate, the consent rules or the size limits (NIST SI-10, SC-5); work stops when the client leaves.
+- **Verification:** `ogec_output::tests` (escaping, contract checker, AI label, no prompt); live run [`2026-12-01_033838Z_runtime-ogec_af30849`](../HistoryTest/runs/2026-12-01_033838Z_runtime-ogec_af30849/RUN.md) (refusals before audio, signed output, disconnect stores nothing).
 ## 2026-12-01 — Bounded MusicGen streaming plans (OGEC-4)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-400

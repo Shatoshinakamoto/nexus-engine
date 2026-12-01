@@ -168,7 +168,7 @@ Numbers only, validated like `GateProfile` (version, ranges, unknown keys refuse
 | `OGEC-1` | Tiled decoding with feathered overlap (any latent decoder) and the TAESD tiny decoder on candle; measurement harness. | `ogec_decode.rs` (`decode_tiled`, `TinyDecoder`), `examples/ogec_decode_bench.rs`, `tests/real/runtime/ogec_decode_measure.py` | none | Time, peak RSS and PSNR for full / tiled / tiny on real photos and MIT weights, archived. | **done** 2026-12-01 (section 9.1) |
 | `OGEC-1b` | Make tiling closer to lossless: global group-norm statistics shared by all tiles (two passes), larger overlap where it pays; then wire a decode choice into SD-Turbo (`full` / `tiled` / `tiny-preview`) as a small hook. | `ogec_decode.rs`, small hook in `image_diffusion_candle.rs` (agreed with `NRT`) | `OGEC-1` | Tiled PSNR vs full above 35 dB at lower peak memory than full, archived. | todo |
 | `OGEC-2` | Per-patch convergence profiler for SD-Turbo: per-step, per-patch update norms; fraction under `τ_vis`; picture change if frozen. | sampler-loop hook in `image_diffusion_candle.rs`, `ogec_sampler.rs` | none (SD-Turbo fetched by opt-in) | Table on a fixed prompt set, archived; decides whether `OGEC-M4` is worth building for U-Nets. | **done, mostly negative** 2026-12-01 (section 9.2): no early convergence; not worth building for U-Nets; re-test on DiTs in `OGEC-8` |
-| `OGEC-3` | Output chunk envelope: one session clock, timestamps on text tokens (from `applied_at()`), audio sample offsets and picture / frame ids; JSON stream fields. | `stream.rs`, new `ogec_output.rs` | `RCR-4` (merged) | Streamed responses carry monotonic timestamps; test checks ordering and offsets. | todo |
+| `OGEC-3` | Output chunk envelope: one session clock, timestamps on text tokens (from `applied_at()`), audio sample offsets and picture / frame ids; JSON stream fields. | `stream.rs`, new `ogec_output.rs` | `RCR-4` (merged) | Streamed responses carry monotonic timestamps; test checks ordering and offsets. | **partial** 2026-12-01: audio done (`ogec_output.rs`, `POST /v1/nexus/audio/generate/stream`, section 9.4); text-token timestamps from `applied_at()` still todo |
 | `OGEC-4` | MusicGen streaming decode: decode EnCodec frames in groups while the LM generates; stream PCM chunks; cancel between groups. | `audio_musicgen_candle.rs` (generate loop), `audio_produce.rs` | `OGEC-3` | First-audio latency vs whole-clip latency and the difference of the joined stream vs one-shot decode, archived. | **done** 2026-12-01 (section 9.3); HTTP streaming route still to add with `OGEC-3` |
 | `OGEC-5` | Barge-in end to end: VAD speech start cancels the running response and drops queued audio chunks. | `realtime.rs`, `serving.rs` (`RunningRequest::cancel`, offered by `RCR`) | `OGEC-3`, `OGEC-4` or `OGEC-6` | Speech-start to silence time over 20 trials, archived. | todo |
 | `OGEC-6` | Native streaming TTS (Kokoro-82M class, Apache-2.0) on candle, sentence-chunked, through the text gate and provenance mark. | new `ogec_tts.rs`, `speech_synthesize.rs` route option | `OGEC-3`; converter for `.pth` | Word error rate with Whisper vs Piper, first-audio latency, real-time factor, archived. | todo |
@@ -291,6 +291,20 @@ Plans are in 20 ms codec frames: chunk / already-sent frames decoded again on th
   (the four-codebook delay plus the chunk), each about 130 ms here. On this machine MusicGen is about 9x slower than
   real time, so playback would still pause between chunks; continuous playback needs a faster machine (owner's PC
   run, later) or a smaller model.
+
+### 9.4 `OGEC-3`: streamed music over HTTP with clip-clock timestamps
+
+Run: [`2026-12-01_033838Z_runtime-ogec_af30849`](../../HistoryTest/runs/2026-12-01_033838Z_runtime-ogec_af30849/RUN.md),
+15 of 15 checks passed against the release server with the real MusicGen small and the real text safety classifier.
+
+- `POST /v1/nexus/audio/generate/stream` answers NDJSON: `start` (labelled `ai_generated`, gate result, no prompt),
+  `chunk` lines (`seq`, `t_ms` on the clip clock, `sample_offset`, `pcm_base64`), then `done` with the stored,
+  signed WAV record. Chunks were contiguous; the joined stream was 31.95 dB from the whole-clip route (same tokens).
+- First chunk after 10.0 s for a 3 s clip, including about 6 s of loading MusicGen on the first request; the stream
+  ended at 30.8 s.
+- Gate and parameter refusals came back before any audio. Closing the connection after the first chunk of a 20 s
+  clip freed the engine: the next request had its first chunk 9.0 s later instead of waiting about 3 minutes, and the
+  abandoned clip stored nothing.
 
 ---
 
