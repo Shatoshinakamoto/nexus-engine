@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f6ad26e125e76070f12d8a4bdc7e25007a427a08168b92160ad1799d31cb4704",
+   "size": 1589
+  },
+  "command.txt": {
+   "sha256": "ad03b6ad404d180eae1374e301f447e6a5d4f2307b8d7fcf263acb3ef15ee4e0",
+   "size": 110
+  },
+  "environment.md": {
+   "sha256": "b8d8ae16cc4c0e0823e3503bb095ccd5e0b9701154665dd72f22dd2b2c2fd5c3",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "87af7957131d2c40a5a2c5022967dab55efd886c90c0c3b79e370c554037a95f",
+   "size": 1023
+  },
+  "results/summary.txt": {
+   "sha256": "f72d182396dec9c16ae2811d7ebcb87d3e0efceb52676cddee871ea13e947184",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "567dbe930d14535fbf012f2934b45b2624d3e538d413ce9c8e827b5bd9a38a69",
+  "run_id": "2026-12-01_110749Z_runtime-mpi-image-http_062489a"
+ },
+ "run": {
+  "area": "runtime-lib",
+  "branch_or_pr": "claude/project-thread-i2euww",
+  "collected_utc": "",
+  "commit": "062489a2fba1be040812ec2b3aaa006e570682ce",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T11:11:13Z",
+  "dirty": false,
+  "duration_s": 16.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_111113Z_runtime-lib_062489a",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 822,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Mid-prompt injection thread, MPI-2/MPI-3",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime library tests after DeepSeek-V2 chat format and picture mailbox",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

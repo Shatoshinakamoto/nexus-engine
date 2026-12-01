@@ -1,0 +1,11 @@
+id: 2026-12-01_111133Z_runtime-mpi-regress_062489a
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 17
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 2.3
+commit: 062489a2fba1be040812ec2b3aaa006e570682ce
+machine: cloud
