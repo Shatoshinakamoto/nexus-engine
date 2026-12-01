@@ -1,0 +1,11 @@
+id: 2026-12-01_105410Z_runtime-mpi-real-mamba_4488bba
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 2.8
+commit: 4488bba6753511f35709cf651cd23eb4b3483ede
+machine: cloud
