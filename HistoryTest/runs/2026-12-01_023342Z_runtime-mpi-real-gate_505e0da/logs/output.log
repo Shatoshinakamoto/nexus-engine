@@ -1,0 +1,17 @@
+    Finished `release` profile [optimized] target(s) in 0.24s
+     Running tests/mpi_inject_real.rs (target/release/deps/mpi_inject_real-c7f3313370f91f83)
+
+running 1 test
+[nexus-runtime] loaded 'qwen2.5-0.5b-instruct-q8_0.gguf' directly (gguf-direct): 291 of 291 tensors used in place, 0 MiB transcoded into RAM
+MPI-REAL-GATE skipped_blocks=0 of 0 zeroed_elements=8622430 of 21565440
+MPI-REAL model=qwen2.5-0.5b-instruct-q8_0.gguf gate=Some("sffn=0.6") followed=true before="1,2,3,4,5,6,7," after="DONE"
+[nexus-runtime] loaded 'granite-4.0-h-350m-Q8_0.gguf' directly (gguf-direct): 402 of 402 tensors used in place, 0 MiB transcoded into RAM
+MPI-REAL-GATE skipped_blocks=0 of 0 zeroed_elements=4035584 of 10092544
+MPI-REAL model=granite-4.0-h-350m-Q8_0.gguf gate=Some("sffn=0.6") followed=true before="1, 2, 3, 4, 5," after="DONE"
+[nexus-runtime] loaded 'gemma-3-270m-it-Q8_0.gguf' directly (gguf-direct): 236 of 236 tensors used in place, 0 MiB transcoded into RAM
+MPI-REAL-GATE skipped_blocks=0 of 0 zeroed_elements=2244600 of 5612544
+MPI-REAL model=gemma-3-270m-it-Q8_0.gguf gate=Some("sffn=0.6") followed=true before="Okay, I am ready to count from 1 to 40" after="Done"
+test injected_user_turn_redirects_real_models_of_every_template ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 31.25s
+

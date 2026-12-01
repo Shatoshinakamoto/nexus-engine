@@ -811,3 +811,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_022516Z_proxy_8ac6673,2026-12-01T02:25:16Z,proxy,8ac6673,claude/project-thread-i2euww,cloud container,pass,66,0,0,nexus-proxy full suite with mid-prompt injection (MPI-11)
 2026-12-01_022523Z_runtime-mpi_8ac6673,2026-12-01T02:25:23Z,runtime-mpi,8ac6673,claude/project-thread-i2euww,cloud container,pass,1,0,0,Real models follow an injected user turn (MPI-1/MPI-2)
 2026-12-01_023030Z_runtime-mpi-families_e8cca59,2026-12-01T02:30:30Z,runtime-mpi-families,e8cca59,claude/project-thread-i2euww,cloud container,pass,1,0,0,"Mid-prompt injection equals a longer prompt for every native family, with the Neuro-Synaptic gate off and on"
+2026-12-01_023321Z_runtime-mpi-real-gate_505e0da,2026-12-01T02:33:21Z,runtime-mpi-real-gate,505e0da,claude/project-thread-i2euww,cloud container,pass,1,0,0,Real models: injected user turn equals a longer prompt (gate: off)
+2026-12-01_023342Z_runtime-mpi-real-gate_505e0da,2026-12-01T02:33:42Z,runtime-mpi-real-gate,505e0da,claude/project-thread-i2euww,cloud container,pass,1,0,0,Real models: injected user turn equals a longer prompt (gate: sffn=0.6)
