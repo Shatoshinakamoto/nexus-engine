@@ -158,8 +158,10 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-01 15:15:01 | runtime | `c035108` | pass | [Regression after merging main again (RCR-8, NT-08, MPI-12): nexus-ollama all tests, nexus-runtime lib + related integrat](runs/2026-12-01_151501Z_runtime_c035108/RUN.md) |
+| 2026-12-01 15:12:52 | proxy-mpi-ready | `b89eeab` | pass | [nexus-proxy library tests after the native-ready wait](runs/2026-12-01_151252Z_proxy-mpi-ready_b89eeab/RUN.md) |
 | 2026-12-01 15:08:18 | runtime | `e9d03c0` | pass | [Regression after merging main: nexus-ollama all tests, nexus-runtime lib + related integration tests](runs/2026-12-01_150818Z_runtime_e9d03c0/RUN.md) |
 | 2026-12-01 15:05:37 | runtime-mpi-http | `cf02f87` | pass | [mpi_inject_http after the stable picture-refusal test](runs/2026-12-01_150537Z_runtime-mpi-http_cf02f87/RUN.md) |
+| 2026-12-01 15:01:02 | desktop-mpi-window | `cf02f87` | fail | [MPI-12 Add to answer in the real NEXUS Desktop window on Windows, run 3 (after the proxy stream-timeout fix)](runs/2026-12-01_150102Z_desktop-mpi-window_cf02f87/RUN.md) |
 | 2026-12-01 14:57:39 | runtime-diffusion | `632b2e8` | pass | [Diffusion pre-step skip hook on real SD 2.1-base, plus image library tests (rerun after compile fix)](runs/2026-12-01_145739Z_runtime-diffusion_632b2e8/RUN.md) |
 | 2026-12-01 14:57:26 | proxy-mpi-stream-real | `353a60d` | pass | [Real proxy + native runtime: an injected reply runs past the 30 s upstream timeout](runs/2026-12-01_145726Z_proxy-mpi-stream-real_353a60d/RUN.md) |
 | 2026-12-01 14:55:33 | proxy-mpi-stream | `353a60d` | pass | [nexus-proxy library tests after the injectable-stream timeout fix](runs/2026-12-01_145533Z_proxy-mpi-stream_353a60d/RUN.md) |

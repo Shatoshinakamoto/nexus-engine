@@ -46,6 +46,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - [`2026-12-01_100500Z_runtime-diffusion_ebd4065`](../HistoryTest/runs/2026-12-01_100500Z_runtime-diffusion_ebd4065/RUN.md): real SD 2.1-base, both schedulers, determinism, step hook, four 512 x 512 pictures.
 - [`2026-12-01_105434Z_runtime-diffusion_169dfa6`](../HistoryTest/runs/2026-12-01_105434Z_runtime-diffusion_169dfa6/RUN.md): 7 of 7, including a real guided 12-step DDIM request through the image pipeline.
 
+## 2026-12-01 - Add to answer works before the first token (MPI-12)
+
+### Fixed
+- `crates/nexus-proxy/src/routes/inject.rs`: the desktop shows **Add to answer** as soon as the proxy's first line arrives, before the native runtime has sent its session line. A message added in that gap got `409 not_ready`, and the desktop showed a short refusal toast and kept the message in the box (third Windows run, [run](../HistoryTest/runs/2026-12-01_150102Z_desktop-mpi-window_cf02f87/RUN.md)). A native injection now waits up to 60 s (`NATIVE_READY_WAIT`) for the runtime's side and is then relayed; regression test `inject_before_the_runtime_session_line_waits_and_is_relayed` ([run](../HistoryTest/runs/2026-12-01_151252Z_proxy-mpi-ready_b89eeab/RUN.md), 61 passed).
+- `claude-rust/tests/e2e/tauri-native-clickthrough.mjs` reads toasts right after the click as well as at the end.
+
 ## 2026-12-01 - Stable picture-refusal injection test (MPI-3)
 
 ### Fixed

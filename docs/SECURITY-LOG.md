@@ -29,6 +29,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** input validation and resource limits (CWE-20, CWE-400, ASVS V5.1, NIST SC-5); safe deserialisation (CWE-502); integrity-pinned download (CWE-494, NIST SI-7); fail closed on unknown configs and without an image classifier (CWE-754, NIST SC-24); no prompt logging (CWE-532, NIST AU-9).
 - **Verification:** `cargo test -p nexus-runtime --lib image_produce` with real SD 2.1-base: 7 passed; [`2026-12-01_105434Z_runtime-diffusion_169dfa6`](../HistoryTest/runs/2026-12-01_105434Z_runtime-diffusion_169dfa6/RUN.md); `tests/sd_multistep_real.rs`: [`2026-12-01_100500Z_runtime-diffusion_ebd4065`](../HistoryTest/runs/2026-12-01_100500Z_runtime-diffusion_ebd4065/RUN.md).
 
+## 2026-12-01 — Native injections wait a bounded time for the runtime session (MPI-12)
+- **Type:** patch (availability)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-400
+- **Severity:** not applicable (functional failure: early messages refused)
+- **Affected:** `crates/nexus-proxy/src/routes/inject.rs` (`inject_handler`, `wait_native_ready`)
+- **What changed:** when a native stream's runtime session is not known yet, the inject route polls in-process state every 50 ms for up to 60 s and stops at once if the stream ends (then `404`, as for any ended stream). Before, it answered `409 not_ready` immediately.
+- **Why it is secure now:** the wait is bounded in time and only reads proxy memory (CWE-400, NIST SC-5); ids, size and count checks still run first; the runtime URL is still the proxy's own upstream (CWE-918).
+- **Verification:** [`2026-12-01_151252Z_proxy-mpi-ready_b89eeab`](../HistoryTest/runs/2026-12-01_151252Z_proxy-mpi-ready_b89eeab/RUN.md) (61 passed); failing PC run [`2026-12-01_150102Z_desktop-mpi-window_cf02f87`](../HistoryTest/runs/2026-12-01_150102Z_desktop-mpi-window_cf02f87/RUN.md).
+
 ## 2026-12-01 — Network training inbox: quarantine, verdicts, robust rounds (NT-08)
 - **Type:** hardening (new network input path, off by default)
 - **CVE / CWE / advisory:** none (no new dependencies). CWE-345, CWE-347, CWE-409, CWE-400, CWE-770, CWE-294, CWE-502, CWE-359, CWE-22, CWE-59, CWE-306, CWE-117, CWE-532
