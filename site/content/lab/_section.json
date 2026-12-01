@@ -1,5 +1,12 @@
 {
   "title": "Visual Lab",
   "layout": "wide",
-  "groups": ["Running big models", "New execution methods", "Inside the engine", "Routing, tools and the sandbox", "Model files", "The peer network", "Training and growth"]
+  "groups": [
+    "Running big models",
+    "New execution methods",
+    "Routing, tools and the sandbox",
+    "Formats and loading",
+    "Networks and training",
+    "Inside the engine"
+  ]
 }

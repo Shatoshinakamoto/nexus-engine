@@ -360,5 +360,6 @@ export function transcriptBlock(t) {
   return `<div class="transcript"><p class="transcript-head"><span class="verb verb-${escAttr(t.method.toLowerCase())}">${esc(t.method)}</span> <code>${esc(t.path)}</code> ` +
     `<span class="chip chip-real">recorded from a real run</span></p>${req}` +
     `<p class="live-meta">Response: HTTP ${esc(String(t.status))} in ${esc(String(t.ms))} ms${t.model ? ` · model <code>${esc(t.model)}</code>` : ''} · recorded ${esc(t.recorded_at)} at commit <code>${esc(t.commit)}</code></p>` +
+    (t.note ? `<p class="live-meta">${esc(t.note)}</p>` : '') +
     `<pre><code class="hljs">${highlight(t.body_text, t.stream ? 'plaintext' : 'json')}</code></pre></div>\n`;
 }

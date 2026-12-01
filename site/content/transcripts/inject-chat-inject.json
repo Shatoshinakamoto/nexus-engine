@@ -1,0 +1,16 @@
+{
+ "id": "inject-chat-inject",
+ "target": "runtime",
+ "method": "POST",
+ "path": "/v1/nexus/sessions/<id>/inject",
+ "route": "/v1/nexus/sessions/:id/inject",
+ "model": "qwen2.5-0.5b-instruct-q4_k_m",
+ "recorded_at": "2026-12-01T15:21:49Z",
+ "commit": "0b7c3a04",
+ "request_body": "{\n  \"content\": \"Stop counting. Say DONE.\"\n}",
+ "status": 202,
+ "ms": 4,
+ "stream": false,
+ "body_text": "{\n  \"queued_tokens\": 16\n}",
+ "note": "Sent 3000 ms after the stream opened (3007 ms after the request)."
+}

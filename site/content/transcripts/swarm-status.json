@@ -1,0 +1,15 @@
+{
+ "id": "swarm-status",
+ "target": "runtime",
+ "method": "GET",
+ "path": "/v1/nexus/swarm/status",
+ "route": "/v1/nexus/swarm/status",
+ "model": null,
+ "recorded_at": "2026-12-01T15:21:11Z",
+ "commit": "0b7c3a04",
+ "request_body": null,
+ "status": 200,
+ "ms": 1,
+ "stream": false,
+ "body_text": "{\n  \"error\": null,\n  \"kill_engaged\": false,\n  \"lan_listen\": true,\n  \"last_event\": null,\n  \"networking\": \"not running\",\n  \"node_id\": null,\n  \"ok\": true,\n  \"peers\": 0,\n  \"public_address\": null,\n  \"state\": \"off\",\n  \"swarms\": []\n}"
+}

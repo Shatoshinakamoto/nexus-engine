@@ -1,0 +1,15 @@
+{
+ "id": "runtime-tags",
+ "target": "runtime",
+ "method": "GET",
+ "path": "/api/tags",
+ "route": "/api/tags",
+ "model": null,
+ "recorded_at": "2026-12-01T15:20:30Z",
+ "commit": "0b7c3a04",
+ "request_body": null,
+ "status": 200,
+ "ms": 4,
+ "stream": false,
+ "body_text": "{\n  \"models\": [\n    {\n      \"details\": {\n        \"family\": \"\",\n        \"format\": \"gguf-direct\",\n        \"nexus_direct_label\": \"qwen2.5-0.5b-instruct-q4_k_m.gguf\",\n        \"quantization_level\": \"source\"\n      },\n      \"digest\": \"\",\n      \"model\": \"qwen2.5-0.5b-instruct-q4_k_m\",\n      \"name\": \"qwen2.5-0.5b-instruct-q4_k_m\",\n      \"size\": 491400032\n    },\n    {\n      \"details\": {\n        \"family\": \"\",\n        \"format\": \"gguf-direct\",\n        \"nexus_direct_label\": \"qwen2.5-0.5b-instruct-q8_0.gguf\",\n        \"quantization_level\": \"source\"\n      },\n      \"digest\": \"\",\n      \"model\": \"qwen2.5-0.5b-instruct-q8_0\",\n      \"name\": \"qwen2.5-0.5b-instruct-q8_0\",\n      \"size\": 675710816\n    }\n  ],\n  \"offline\": true,\n  \"provider_declared_hidden_offline\": 0\n}"
+}

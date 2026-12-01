@@ -389,7 +389,7 @@ export function renderLive(spec, rec) {
   let recorded = '';
   if (rec) {
     const meta = `Recorded ${esc(rec.recorded_at)} · engine commit ${esc(rec.commit)}${rec.model ? ` · model ${esc(rec.model)}` : ''} · HTTP ${esc(String(rec.status))} in ${esc(String(rec.ms))} ms`;
-    recorded = `<div class="live-pane" data-live-pane="recorded"><p class="live-meta">${meta}</p>` +
+    recorded = `<div class="live-pane" data-live-pane="recorded"><p class="live-meta">${meta}</p>${rec.note ? `<p class="live-meta">${esc(rec.note)}</p>` : ''}` +
       `<pre><code class="hljs">${highlight(rec.body_text, rec.stream ? 'plaintext' : 'json')}</code></pre></div>`;
   }
   const bodyHtml = spec.body

@@ -1,0 +1,15 @@
+{
+ "id": "chat-basic",
+ "target": "runtime",
+ "method": "POST",
+ "path": "/v1/chat/completions",
+ "route": "/v1/chat/completions",
+ "model": "qwen2.5-0.5b-instruct-q4_k_m",
+ "recorded_at": "2026-12-01T15:20:30Z",
+ "commit": "0b7c3a04",
+ "request_body": "{\n  \"model\": \"qwen2.5-0.5b-instruct-q4_k_m\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"In one sentence, what is a context window?\"\n    }\n  ],\n  \"max_tokens\": 64,\n  \"temperature\": 0\n}",
+ "status": 200,
+ "ms": 3186,
+ "stream": false,
+ "body_text": "{\n  \"choices\": [\n    {\n      \"finish_reason\": \"stop\",\n      \"index\": 0,\n      \"message\": {\n        \"content\": \"A context window is a small area within a larger window that displays information related to the current focus or query.\",\n        \"role\": \"assistant\"\n      }\n    }\n  ],\n  \"created\": 1796138430,\n  \"id\": \"chatcmpl-nexus-1796138430\",\n  \"model\": \"qwen2.5-0.5b-instruct-q4_k_m\",\n  \"nexus_telemetry\": {\n    \"active_param_ratio\": 1,\n    \"experts_evaluated\": 0,\n    \"experts_skipped\": 0,\n    \"kv_cache_bytes\": 1499136,\n    \"ssm_state_bytes\": 0,\n    \"tokens_per_sec\": 6.916542463719943,\n    \"total_ms\": 3180.7800089999996,\n    \"ttft_ms\": 1109.010804\n  },\n  \"object\": \"chat.completion\",\n  \"usage\": {\n    \"completion_tokens\": 22,\n    \"prompt_tokens\": 39,\n    \"total_tokens\": 61\n  }\n}"
+}
