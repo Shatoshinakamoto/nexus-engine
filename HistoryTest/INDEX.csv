@@ -925,3 +925,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_111133Z_runtime-mpi-regress_062489a,2026-12-01T11:11:33Z,runtime-mpi-regress,062489a,claude/project-thread-i2euww,cloud container,pass,17,0,0,Injection regression tests after the picture mailbox change
 2026-12-01_112040Z_desktop-mpi-window_4488bba,2026-12-01T11:20:40Z,desktop-mpi-window,4488bba,,user PC (Windows),fail,2,1,0,MPI-12 Add to answer in the real NEXUS Desktop window on Windows (--mpi-only)
 2026-12-01_145226Z_desktop-e2e_aaa1e45,2026-12-01T14:52:26Z,desktop-e2e,aaa1e45,#417,cloud container,pass,14,0,,"Real-window desktop click-through with GPU safety (List GPUs runs nothing, Test GPUs confirmed)"
+2026-12-01_150143Z_desktop-parity-merge_d0a297e,2026-12-01T15:01:43Z,desktop-parity-merge,d0a297e,,cloud container,pass,403,0,,"Re-test after merging main (MPI-12, RCR-6, NT-05) into desktop parity part 2"
