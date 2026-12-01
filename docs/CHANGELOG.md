@@ -15,6 +15,33 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   may not offer federation or client access). `VerifiedP2pAdvert` gains `sandbox_os` and `dev_orchestrator`; callers
   that join gateways must skip `dev_orchestrator` records unless their owner opted in.
 - `tests/vectors/p2p-ai-advert-fields.json` refreshed with P2P-AI's ADR-039 vectors (21 new cases).
+## 2026-12-01 - NEXUS STUN stack for peer swarms (SWM-1)
+
+### Added
+- New crate `crates/nexus-swarm` (peer swarm plan `SWM-1`): RFC 8489 Binding codec (`stun`), STUN client with NAT mapping classification (`client`), rate-limited, anti-amplification STUN responder (`responder`), public-address rules (`addr`) and the default NEXUS STUN list (`servers`). No P2P-AI code or data is used.
+- Example `stun_probe`; fuzz target `fuzz_stun` with 11 seeds in `fuzz/gen_corpus.py`.
+- Docs: `docs/features/peer-swarm.md`, `docs/files/nexus-stun-servers.md`.
+
+### Changed
+- `docs/roadmap/PEER-SWARM-PLAN.md`: owner requests of 2026-12-01: every peer message compressed then encrypted (`SWM-D11`); distributed inference peer scope `trusted` or `all` (trust every authenticated peer, `SWM-D7`); section 6.1 covers every runtime (native engines, direct loading, Rubik's Cube across peers, NNSR and `.nxn`, OGEC, `.nxu` and swarmed sliced training) with tasks `SWM-15`..`SWM-19`.
+
+### Evidence
+- [`2026-12-01_063747Z_swarm_b6f3af3`](../HistoryTest/runs/2026-12-01_063747Z_swarm_b6f3af3/RUN.md): 20 of 20 tests pass.
+- [`2026-12-01_063755Z_swarm_b6f3af3`](../HistoryTest/runs/2026-12-01_063755Z_swarm_b6f3af3/RUN.md): real public STUN from the cloud fails because the container blocks UDP.
+- [`2026-12-01_064334Z_swarm_3cf2674`](../HistoryTest/runs/2026-12-01_064334Z_swarm_3cf2674/RUN.md): owner's PC: 20 of 20 tests, 3 of 3 public STUN servers answered, NAT mapping endpoint-independent.
+- [`2026-12-01_065210Z_swarm_3cf2674`](../HistoryTest/runs/2026-12-01_065210Z_swarm_3cf2674/RUN.md): `fuzz_stun` 300 s, 42.2 million inputs, clean.
+
+### Fixed
+- `stun_probe` printed the public /24 of the tester's address; it now keeps only the port (`addr::redact_for_log`, CWE-532).
+
+## 2026-12-01 - Adaptive expert count for MoE models (NNS-3)
+
+### Added
+- `NEXUS_NNS_EXPERTS=mass=<f>` and `NexusEngine::set_expert_mass` / `expert_mass`: keep the strongest routed experts until they hold `f` of the router weight; off by default, `mass=1` bit-identical. `neuro_gate::parse_expert_mass`, `trim_experts`, `MIN_EXPERT_MASS`.
+- Tests in `tests/nns_moe.rs` and `neuro_gate` unit tests.
+
+### Evidence
+- Granite 4.0 H Tiny: `mass=0.8` skips 25 % of experts for +5.8 % perplexity; `mass=0.7` skips 39 % for +11.7 % and about 10 % speed [`2026-12-01_065134Z_runtime-nns-moe-real_3f9161d`](../HistoryTest/runs/2026-12-01_065134Z_runtime-nns-moe-real_3f9161d/RUN.md). Tests [`2026-12-01_065134Z_runtime-nns_3f9161d`](../HistoryTest/runs/2026-12-01_065134Z_runtime-nns_3f9161d/RUN.md).
 
 ## 2026-12-01 - Neuro-Synaptic gate in MoE experts, `.nxn` auto-loading, recovery at scale (NNS-2, NNS-6, NNS-1e)
 

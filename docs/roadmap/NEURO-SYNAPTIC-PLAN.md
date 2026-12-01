@@ -211,7 +211,7 @@ native run. "Depends" lists other tasks, `RCR-*` (Rubik's Cube plan) and `NRT-*`
 | `NNS-1d` | Sparsity-aware recovery: a short LoRA fine-tune (native trainer, `NRT-9`) with the gate on, so the model learns to work with sparse activations; published work recovers most of the loss this way. Then re-measure `sdown` / `sffn`. | `lora_train.rs` with the gate active, `neuro_gate.rs` | `NNS-1b`, `NRT-9` | Perplexity within 2 % of the base at 50 % with the measured speed gain, archived. | partial (2026-12-01): trainer support done; recovers 19 to 43 % of the gap on Qwen2.5 0.5B, target not met (section 7.6) |
 | `NNS-1e` | Recovery at scale: distil the dense model over a real corpus (one pass, batched teacher) and track held-out perplexity against training tokens. | `tests/nns_recover.rs` (`real_model_corpus_recovery`) | `NNS-1d` | Same target as `NNS-1d`. | done (2026-12-01, negative: recovery plateaus at a third to a half of the gap, section 7.7) |
 | `NNS-2` | Same gate inside MoE experts and the shared expert. | `run_sparse_moe_block` | `NNS-1` | Table on Qwen3-MoE / DeepSeek-V2-Lite. | done (2026-12-01, measured on Granite 4.0 H Tiny instead, section 7.8) |
-| `NNS-3` | Adaptive top-k experts (drop weak experts below a router-weight threshold). | `route_experts` | `NNS-2` | Expert reads per token and quality, archived. | todo |
+| `NNS-3` | Adaptive top-k experts (drop weak experts below a router-weight threshold). | `route_experts` | `NNS-2` | Expert reads per token and quality, archived. | done (2026-12-01, section 7.9: modest trade-off, off by default) |
 | `NNS-4` | Exact reuse caches: image embeddings by SHA-256, document embeddings by content hash, Whisper skipping non-voiced windows. | `vision_gemma3.rs`, `embed_rerank.rs`, `speech_asr_candle.rs`, `speech_vad.rs` | none | Hit rate and saved time; outputs bit-identical on a hit. | done (2026-12-01, section 7.4) |
 | `NNS-5` | Predictor-based neuron skipping for `gate/up_proj` rows (Deja Vu style), predictor trained from `NNS-0` profiles. | `engine.rs`, new `neuro_predictor.rs` | `NNS-1`, `NNS-6` | Better speed than `NNS-1` at equal perplexity, archived. | todo |
 | `NNS-6` | `.nxn` v1 profile container: writer, fuzzed reader, signature, base-digest check, `nexus-runtime nxn profile` command that measures and writes safe thresholds. | new `crates/nexus-runtime/src/nxn.rs`, `fuzz/` | `NNS-1` | Round trip + fuzz + tampered-file refusal tests; a real profile for Qwen2.5 0.5B. | done (2026-12-01, section 7.5; auto-loading added 2026-12-01 with `NEXUS_NNS_NXN`; cargo-fuzz target still open) |
@@ -409,6 +409,25 @@ Quality holds better than on the dense models (+2 to +6 % at keep 0.5 to 0.6), b
 one pass each) and the copies cost about 5 GiB of RAM: the experts are small and this hybrid spends most of its time
 outside the FFNs. Verdict: supported, off by default, not worth turning on for this model; `NNS-3` (adaptive top-k
 experts) targets expert reads directly and is the better next lever for MoE.
+
+### 7.9 `NNS-3` adaptive expert count (2026-12-01, Granite 4.0 H Tiny Q8_0)
+
+`NEXUS_NNS_EXPERTS=mass=<f>` (or `NexusEngine::set_expert_mass`) keeps the strongest routed experts of each token until
+they hold `f` of the selected router weight, at least one; the skipped experts' contributions are dropped, the rest
+are not renormalised. Off by default; `mass=1` is bit-identical to off. Run [`2026-12-01_065134Z_runtime-nns-moe-real_3f9161d`](../../HistoryTest/runs/2026-12-01_065134Z_runtime-nns-moe-real_3f9161d/RUN.md), same passage as 7.8.
+
+| Expert mass | Perplexity | ms / token | Experts run (of 64) |
+|---|---|---|---|
+| off (top-6) | 10.79 | 307 | 9.4 % |
+| 0.95 | 10.78 | 327 | 9.3 % |
+| 0.9 | 11.23 | 333 | 8.5 % |
+| 0.8 | 11.42 | 291 | 7.0 % |
+| 0.7 | 12.06 | 275 | 5.7 % |
+
+Skipping a quarter of the experts costs +5.8 % perplexity; 0.7 skips 39 % of them for +11.7 % and about 10 % speed.
+Single-pass times vary by 5 to 10 %, so only the 0.7 gain is clearly above noise. The expert FFNs are a small share
+of this hybrid's time; models whose time is dominated by experts (Qwen3-30B-A3B, DeepSeek) should gain more and are
+the next measurement when a machine with enough RAM is available (the owner's PC).
 
 ## 8. Coordination
 

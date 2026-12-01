@@ -1,0 +1,33 @@
+    Finished `release` profile [optimized] target(s) in 0.23s
+     Running tests/nns_moe.rs (target/release/deps/nns_moe-64664e46861b5a7c)
+
+running 4 tests
+SKIPPED: NEXUS_NNS_MOE_MODEL is not set
+test real_moe_model_gate_table ... ok
+experts evaluated: all 32, mass 0.5 16; rel diff 0.4800
+moe-safetensors SparseFfn(0.5): rel diff 0.2548, copies 91392 bytes
+moe-safetensors SparseDown(0.5): rel diff 0.0591, copies 91392 bytes
+test expert_mass_runs_fewer_experts_and_full_mass_changes_nothing ... ok
+test sffn_and_sdown_gate_moe_experts_with_separate_expert_tensors ... ok
+packed-moe SparseFfn(0.5): rel diff 0.4752, copies 156672 bytes
+packed-moe SparseDown(0.5): rel diff 0.3095, copies 156672 bytes
+test sffn_and_sdown_gate_packed_moe_experts ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+    Finished `release` profile [optimized] target(s) in 0.21s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-9e0689cbd27f0f18)
+
+running 9 tests
+test neuro_gate::tests::element_mode_keeps_the_largest_magnitudes ... ok
+test neuro_gate::tests::keep_selects_the_strongest_blocks_in_ascending_order ... ok
+test neuro_gate::tests::expert_mass_parsing_is_strict ... ok
+test neuro_gate::tests::needed_keep_and_profile_validation ... ok
+test neuro_gate::tests::parse_accepts_the_grammar_and_refuses_everything_else ... ok
+test neuro_gate::tests::threshold_keeps_at_least_one_block_and_reports_dense_when_nothing_is_skipped ... ok
+test neuro_gate::tests::trim_experts_keeps_the_strongest_until_the_mass_is_reached ... ok
+test neuro_gate::tests::sparse_modes_parse_and_report_their_keep_fractions ... ok
+test neuro_gate::tests::profile_counts_every_block ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 796 filtered out; finished in 0.00s
+

@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+cat /tmp/claude-0/pc_probe.log

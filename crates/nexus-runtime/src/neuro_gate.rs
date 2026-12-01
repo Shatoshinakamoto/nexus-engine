@@ -759,6 +759,71 @@ pub fn matvec_tensor_active_blocks(
     Ok(true)
 }
 
+// -----------------------------------------------------------------------------
+// NNS-3: adaptive expert count. After the router picks its top-k experts, keep only the strongest ones that together
+// hold `mass` of the selected router weight; the rest are skipped for this token. Off by default (NNS-SR-1).
+// -----------------------------------------------------------------------------
+
+/// Smallest expert mass accepted: below it most tokens would run a single expert, which no model was trained for.
+pub const MIN_EXPERT_MASS: f32 = 0.5;
+
+/// Parses an expert-mass setting: `off` / empty = `None`; `mass=<f>` with `f` in [`MIN_EXPERT_MASS`]..=1.
+///
+/// # Errors
+/// Any other text, a non-finite number or a value out of range (NNS-SR-2: refused, never clamped; CWE-20).
+pub fn parse_expert_mass(text: &str) -> Result<Option<f32>> {
+    let t = text.trim();
+    if t.len() > 32 {
+        return Err(RuntimeError::InvalidInput("expert setting is too long".into()));
+    }
+    if t.is_empty() || t.eq_ignore_ascii_case("off") {
+        return Ok(None);
+    }
+    let v = t
+        .strip_prefix("mass=")
+        .ok_or_else(|| RuntimeError::InvalidInput("expert setting must be off or mass=<f>".into()))?
+        .parse::<f32>()
+        .map_err(|_| RuntimeError::InvalidInput("expert mass is not a number".into()))?;
+    if v.is_finite() && (MIN_EXPERT_MASS..=1.0).contains(&v) {
+        Ok(Some(v))
+    } else {
+        Err(RuntimeError::InvalidInput(format!("expert mass must be between {MIN_EXPERT_MASS} and 1")))
+    }
+}
+
+/// `NEXUS_NNS_EXPERTS` at model load: an invalid value prints one warning and leaves the setting off (fail safe).
+pub fn expert_mass_from_env() -> Option<f32> {
+    match std::env::var("NEXUS_NNS_EXPERTS") {
+        Ok(v) => parse_expert_mass(&v).unwrap_or_else(|e| {
+            eprintln!("[nexus-runtime] NEXUS_NNS_EXPERTS ignored, all routed experts run: {e}");
+            None
+        }),
+        Err(_) => None,
+    }
+}
+
+/// Keeps the strongest experts of `selected` (router weight, any order) until their weights reach `mass` of the
+/// total selected weight; always keeps at least one. The kept weights are not renormalised, so the layer output is
+/// the full top-k output minus the skipped experts' contributions. Returns how many experts were dropped.
+pub fn trim_experts(selected: &mut Vec<(usize, f32)>, mass: f32) -> usize {
+    let total: f32 = selected.iter().map(|e| e.1.max(0.0)).sum();
+    if selected.len() <= 1 || !(total > 0.0 && total.is_finite()) || mass >= 1.0 {
+        return 0;
+    }
+    selected.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+    let (mut acc, mut keep) = (0.0f32, 0usize);
+    for e in selected.iter() {
+        acc += e.1.max(0.0);
+        keep += 1;
+        if acc >= mass * total {
+            break;
+        }
+    }
+    let dropped = selected.len() - keep;
+    selected.truncate(keep);
+    dropped
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -898,4 +963,29 @@ mod tests {
         let after: u64 = stats().profile_bins.iter().sum();
         assert!(after >= before + 3);
     }
+
+    #[test]
+    fn expert_mass_parsing_is_strict() {
+        assert_eq!(parse_expert_mass("off").unwrap(), None);
+        assert_eq!(parse_expert_mass("").unwrap(), None);
+        assert_eq!(parse_expert_mass("mass=0.8").unwrap(), Some(0.8));
+        for bad in ["mass=0.4", "mass=1.1", "mass=NaN", "mass=inf", "0.8", "keep=0.8", "mass="] {
+            assert!(parse_expert_mass(bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn trim_experts_keeps_the_strongest_until_the_mass_is_reached() {
+        let mut s = vec![(3, 0.1f32), (1, 0.5), (7, 0.3), (2, 0.1)];
+        assert_eq!(trim_experts(&mut s, 0.8), 2);
+        assert_eq!(s, vec![(1, 0.5), (7, 0.3)]);
+        let mut s = vec![(3, 0.1f32), (1, 0.5)];
+        assert_eq!(trim_experts(&mut s, 1.0), 0, "full mass keeps every expert");
+        let mut s = vec![(1, 0.9f32), (2, 0.1)];
+        assert_eq!(trim_experts(&mut s, 0.5), 1);
+        assert_eq!(s.len(), 1, "at least one expert stays");
+        let mut s = vec![(1, 0.0f32), (2, 0.0)];
+        assert_eq!(trim_experts(&mut s, 0.5), 0, "no usable weights: unchanged");
+    }
+
 }

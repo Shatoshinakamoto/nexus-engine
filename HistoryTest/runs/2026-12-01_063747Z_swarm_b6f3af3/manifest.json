@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c4020dc914523502e7c93734234a804b9b38c94a99690b03d7c8a9ce73071763",
+   "size": 1503
+  },
+  "command.txt": {
+   "sha256": "ac780c6e7d83e0ec4ef6b758184c560d981615bbad351e49fd0bd33c2a202c18",
+   "size": 89
+  },
+  "environment.md": {
+   "sha256": "3c470d6bf8412e2f9c8efb9b6facd38ae73421fce5446b3278737109c79069b2",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "2fdc61ccf27f8dae8c63f2e07b12cd3d7421c4dd534ce81d2cf7f7a67f4419d9",
+   "size": 1755
+  },
+  "results/summary.txt": {
+   "sha256": "370b239d4fe9c0327e430aaaf134b06fde1cff2ee76fc957289391491a18271d",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f8abec25cb14295417c0f26536128e5ac0aabdae334cd6220c3f586f8a63afaa",
+  "run_id": "2026-12-01_053313Z_p2p-profile_e697b99"
+ },
+ "run": {
+  "area": "swarm",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "b6f3af3a03406fda25a8942d910cad71cc30e42f",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T06:37:47Z",
+  "dirty": false,
+  "duration_s": 1.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_063747Z_swarm_b6f3af3",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 20,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SWM-1 NEXUS STUN codec, client and responder: unit + loopback integration tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

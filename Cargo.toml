@@ -24,6 +24,7 @@ members = [
     "crates/nexus-runtime",
     "crates/nexus-p2p-profile",
     "crates/nexus-detect",
+    "crates/nexus-swarm",
 ]
 
 [workspace.package]
@@ -45,6 +46,7 @@ nexus-ternary-kernels = { path = "crates/nexus-ternary-kernels" }
 nexus-ollama = { path = "crates/nexus-ollama" }
 nexus-p2p-profile = { path = "crates/nexus-p2p-profile" }
 nexus-detect = { path = "crates/nexus-detect" }
+nexus-swarm = { path = "crates/nexus-swarm" }
 
 # SECURITY: rusqlite bundled compiles SQLite C amalgamation with FTS5 enabled and memory-safe parameterized bindings (CWE-89).
 # 0.43.0 bundles SQLite 3.54.1, which fixes CVE-2026-119375 / RUSTSEC-2026-0459 (stale page-cache memory with a
