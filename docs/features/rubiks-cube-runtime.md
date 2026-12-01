@@ -174,6 +174,19 @@ curl http://127.0.0.1:11434/v1/chat/completions -d '{"model": "qwen2.5-0.5b", "n
 - **Gate.** With the activation gate or adaptive expert count on, the FFN of each item runs the token block, so
   gated results no longer depend on whether a token arrived in a batch (before, batched prefill ignored the gate).
 
+**Image blocks in slices (part 2).** `embeddings_block_layers(hidden, start_pos, state, bidirectional, range)`
+runs an embedding block (an image's soft tokens) through one layer range, and `finish_embeddings_block` returns
+the logits after the last range. Consecutive ranges equal one `forward_embeddings_block`, causal or bidirectional,
+and leave the same state for the next token. Run: [`2026-12-01_102740Z_runtime-cube_3eebedb`](../../HistoryTest/runs/2026-12-01_102740Z_runtime-cube_3eebedb/RUN.md) (1028 passed, 0 failed).
+
+```rust
+let mut hidden = soft_tokens.clone();
+for s in &plan_layer_slices(&engine, 4)? {
+    engine.embeddings_block_layers(&mut hidden, pos, &mut state, true, s.layer_start..s.layer_end)?;
+}
+let logits = engine.finish_embeddings_block(&hidden, &mut state)?;
+```
+
 Real weights: Granite 3 MoE 1B, Gemma 2 2B and Qwen 2.5 0.5B give bit-identical logits batched and token by token.
 Granite 3 MoE on 4 vCPU, serial vs batched pass: 7.0 vs 12.6 tok/s at 4 sessions, 7.3 vs 22.0 at 16 (3.0x).
 Run: [`2026-12-01_101200Z_runtime-cube_de9d944`](../../HistoryTest/runs/2026-12-01_101200Z_runtime-cube_de9d944/RUN.md); full suite [`2026-12-01_101714Z_runtime-cube_de9d944`](../../HistoryTest/runs/2026-12-01_101714Z_runtime-cube_de9d944/RUN.md) (1017 passed, 0 failed).
@@ -262,7 +275,9 @@ unchanged by this feature.
   (loopback by default, the P2P profile's allow-list, which does not include this route) still apply.
 - Batched injection lands at the request's next step boundary as seen by the scheduler, which runs ahead of the
   caller's token callback; read `applied_at()` for the exact point.
-- Image-embedding blocks (`forward_embeddings_block`, vision prompts) do not have a layer-range form yet (RCR-3).
+- Expert-major MoE batching was measured in RAM. On a model mapped from disk and far larger than RAM (671B on
+  96 GB), batched prefill was slower than token by token in the native-runtime thread's run; set
+  `NEXUS_BATCHED_FORWARD=0` for such models until the profile is understood.
 - DeepSeek MLA models, SSM / hybrid models and GPU offload still run multi-item tiles item by item (no shared weight
   read). Dense, MoE, Gemma, Phi and Granite models batch (RCR-3).
 - With the Neuro-Synaptic gate on, batched prefill runs the FFN token by token (each token picks its own kept
