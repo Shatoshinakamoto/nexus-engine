@@ -89,7 +89,8 @@ The rule lives in `is_allowed_localhost_origin` in `crates/nexus-runtime/src/ser
 :::secure What this protects
 Any website you visit could try `fetch("http://127.0.0.1:11436/...")`. Because only localhost origins get the allow
 header, such a site cannot read your models' answers or anything else the runtime returns (NIST SC-7, OWASP A05).
-Management routes (settings, downloads, training) additionally need the management token.
+Management routes (settings, downloads, training) also refuse any request whose `Origin` is not local, and need
+the management token when you set `NEXUS_MANAGEMENT_TOKEN`.
 :::
 
 Next: [Stream answers into a web page](streaming-chat.html).

@@ -173,7 +173,8 @@ set <code>max_transcoded_mb</code> to refuse a load that would exceed your RAM.<
 </tr>
 </tbody>
 </table></div>
-<p>Changing them is <code>POST /v1/nexus/direct-load</code> with the management token; the desktop asks you to confirm.</p>
+<p>Changing them is <code>POST /v1/nexus/direct-load</code>, a management route (local origins only, plus the token when
+<code>NEXUS_MANAGEMENT_TOKEN</code> is set); the desktop asks you to confirm.</p>
 <h2 id="how-it-is-secure">How it is secure</h2>
 <div class="table-wrap"><table>
 <thead>

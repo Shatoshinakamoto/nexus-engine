@@ -1,0 +1,109 @@
+# Public website (`site/`)
+
+*Added 2026-12-01. Code: `site/` (content in `site/content/`, tools in `site/tools/`, example apps in
+`site/examples/`). Commands: [`commands/site-tools.md`](../commands/site-tools.md). Publication rules:
+[`files/site-publication-rules.md`](../files/site-publication-rules.md).*
+
+## 1. Overview
+
+The public NEXUS website is a static site, built from this repository and served by Vercel without a build step. It
+is written for two readers at once: people who want to use NEXUS (plain-English explanations, tutorials, copyable
+example pages) and engineers who build on it (route tables, request fields and limits read from the Rust source,
+the math, and the security controls).
+
+| Section | What it holds |
+|---|---|
+| Learn | Guides to each part of NEXUS, each with a plain-English box and full technical detail |
+| Tutorials | Follow-along steps; each request has a "Run against my engine" panel and a recorded real response |
+| Examples | Working web pages (`site/examples/apps/*`) and scripts (`site/examples/scripts/*`), shown with their full source |
+| Visual Lab | Interactive three.js scenes (slicing, swarms, Rubik's Cube runtime, formats, router, tool sandbox ...) |
+| HTTP API | Every runtime and proxy route, generated from the routers |
+| Reference | Allow-listed repository documents |
+| Roadmap | Status counts from the plans and the `HistoryTest/` archive |
+
+"Real, not mock" is the rule for every example: the example apps and scripts call a running NEXUS runtime, and every
+response shown as "recorded from a real run" was written by `site/tools/capture.mjs` from a real runtime.
+
+## 2. How it works
+
+```mermaid
+flowchart LR
+    C[site/content/*.page] --> B[build.mjs]
+    D[docs/** allow-listed] --> B
+    R[Rust routers and constants] --> B
+    T[content/transcripts/*.json] --> B
+    X[site/examples/** source] --> B
+    B --> H[site/**.html + diagrams + search index]
+    H --> K[check.mjs: links, CSP policy, privacy, structure, headers]
+    K --> V[Vercel serves site/ as static files]
+    RT[(nexus-runtime on 127.0.0.1:11436)] --> CAP[capture.mjs] --> T
+    H -.served from localhost.-> P[Live panels and example apps] -.fetch.-> RT
+```
+
+- **Generators** (`gen` blocks in pages) read facts from the source at build time: constants, request structs, enums,
+  route lists, real files (`gen source`) and recorded transcripts (`gen transcript`). A generator that cannot find
+  its input fails the build.
+- **Live panels** (` ```live ` blocks, `assets/live.js`) send the shown request to the reader's own engine when the
+  page is served from localhost, next to the recorded response.
+- **Example apps** are plain `index.html` + `app.js` + `style.css` folders with no dependencies.
+
+## 3. How it is secure
+
+| Threat | Control | Standard |
+|---|---|---|
+| Script injection through page content or model output | No inline script or style anywhere (checked); CSP `script-src 'self'; style-src 'self'`; example apps render model output with `textContent` only | CWE-79, OWASP A03, ASVS V14.4 |
+| A public page using a visitor's local engine | The runtime's CORS allow-list answers only `localhost` / `127.0.0.1` origins; the site's CSP `connect-src` allows only `'self'` and loopback | NIST SC-7 |
+| An example sending prompts to another host | Every example validates the engine address against loopback http before any request | CWE-918 |
+| Private material published | Allow-list publishing with a deny-list and redactions (`lib/docs.mjs`); `check.mjs` privacy scan of every output file | CWE-200, CWE-532 |
+| Secrets in recorded transcripts | The capture plan has no management route and sends no `Authorization` header; local paths are redacted | CWE-200, CWE-798 |
+| Third-party code at run time | No CDN; three.js is vendored at a pinned version with SHA-256 sums; no analytics | SLSA, NIST SP 800-161 |
+| Clickjacking | `X-Frame-Options: DENY` (example apps: `SAMEORIGIN`), `frame-ancestors` | CWE-1021 |
+| Resource exhaustion in examples | Timeouts on every request, Stop buttons, length caps | CWE-400 |
+
+## 4. How to use it
+
+```sh
+cd site/tools && npm ci                       # once: pinned build dependencies
+node site/tools/build.mjs                     # build
+node site/tools/check.mjs                     # must print 0 problems
+node site/tools/serve.mjs --port 8080         # preview with production headers
+```
+
+To refresh the recordings, start a runtime and run `node site/tools/capture.mjs --model <name>`, then rebuild. To add
+a tutorial, write `site/content/tutorials/<name>.page` with front matter `title`, `description`, `group`, `order`.
+
+## 5. Dependencies
+
+| Package | Version | Purpose | CVE check |
+|---|---|---|---|
+| markdown-it | 15.0.3 | Markdown rendering (build time) | `npm audit` 2026-12-01: 0 vulnerabilities |
+| markdown-it-container | 4.0.0 | `:::` blocks (build time) | same |
+| highlight.js | 11.12.0 | Code highlighting at build time | same |
+| katex | 0.19.1 | Math rendered to HTML at build time | same |
+| mermaid | 12.4.0 | Diagrams rendered to SVG at build time | same |
+| three | 0.187.0 | Visual Lab (the only code shipped to browsers; vendored) | same |
+
+The example apps and scripts have no dependencies (browser `fetch`, Python standard library, bash + curl).
+
+## 6. Limitations and known risks
+
+- Live panels and example apps cannot reach an engine from the public site (by design); readers must serve the site
+  or the example folder from localhost.
+- Recorded transcripts are from a 0.5B model on a 4-core cloud CPU: answers are sometimes wrong and timings are slow.
+  They are kept as recorded; re-run `capture.mjs` with a larger model to refresh them.
+- Source line ranges in `gen source` blocks are fixed numbers; a change to a shown file can shift them (the build
+  still succeeds). Review the tutorial pages after editing an example file.
+- Visual Lab scenes are JavaScript simulations that follow the cited Rust code; they are not the engine running.
+
+## 7. Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| `transcript <id> not recorded` warning | Run `capture.mjs` against a runtime, or remove the block |
+| A live panel says "public copy of this site" | Serve the site locally with `serve.mjs` |
+| An example says "Could not reach the runtime" | Start the runtime, and open the example from `http://127.0.0.1:<port>/` |
+| `check.mjs` reports `javascript: URL` | A page's visible text contains "JavaScript:" followed by a colon; reword it |
+
+## 8. Test evidence
+
+Runs are listed in [`CHANGELOG.md`](../CHANGELOG.md) under 2026-12-01 "Public website rebuilt".

@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Public website (site/) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Public website (site/)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<details class="side-group" open><summary>Features <span class="count">51</span></summary><ul><li><a href="../../reference/features/index.html">Features: overview</a></li><li><a href="../../reference/features/unx-composite-and-production.html">.nxm v2.1 Composite Containers, Isolated Helper Backends &amp; Mode…</a></li><li><a href="../../reference/features/nxu-updates.html">.nxu model updates: signed, data-only LoRA deltas</a></li><li><a href="../../reference/features/adapter-generations.html">Adapter generations</a></li><li><a href="../../reference/features/peer-swarm.html">Automatic peering and model slice swarms</a></li><li><a href="../../reference/features/big-model-slicing.html">Big-model slicing, dynamic slicing and sliced fusing</a></li><li><a href="../../reference/features/nexus-cogentic.html">Cogentic-Style Proof-Discovery Harness</a></li><li><a href="../../reference/features/baseline-runner.html">Comparative Benchmark Runner</a></li><li><a href="../../reference/features/compressed-updates.html">Compressed .nxu transport and round deltas</a></li><li><a href="../../reference/features/nexus-packer.html">Context Packer, KV-Prefix Stabilizer &amp; Working Memory Scrubber</a></li><li><a href="../../reference/features/nexus-airlock.html">Data Airlock Interceptor &amp; Query Engine</a></li><li><a href="../../reference/features/desktop-app.html">Desktop Command Center (deprecated/)</a></li><li><a href="../../reference/features/nexus-cli.html">Developer CLI</a></li><li><a href="../../reference/features/differential-privacy.html">Differential privacy for training</a></li><li><a href="../../reference/features/direct-model-loading.html">Direct model loading (GGUF, safetensors, Ollama, LM Studio)</a></li><li><a href="../../reference/features/growth-limits.html">Growth limits (maximum model size)</a></li><li><a href="../../reference/features/mid-prompt-injection.html">Mid-prompt injection on every runtime</a></li><li><a href="../../reference/features/model-growth.html">Model growth</a></li><li><a href="../../reference/features/nexus-runtime.html">Native .nexus Inference Runtime</a></li><li><a href="../../reference/features/native-deepseek.html">Native DeepSeek</a></li><li><a href="../../reference/features/native-embeddings.html">Native embeddings: real embedding models inside NEXUS</a></li><li><a href="../../reference/features/nexus-ollama.html">Native Ollama / GGUF / SafeTensors Ingestion and Compiler</a></li><li><a href="../../reference/features/native-production-backends.html">Native production backends</a></li><li><a href="../../reference/features/native-training.html">Native training: LoRA adapters trained inside NEXUS</a></li><li><a href="../../reference/features/native-vision.html">Native vision: Gemma 3 sees pictures inside NEXUS</a></li><li><a href="../../reference/features/neuro-synaptic-nxn.html">Neuro-Synaptic .nxn profiles</a></li><li><a href="../../reference/features/neuro-synaptic-gate.html">Neuro-Synaptic activation gate</a></li><li><a href="../../reference/features/neuro-synaptic-reuse-cache.html">Neuro-Synaptic exact reuse caches</a></li><li><a href="../../reference/features/desktop-model-intake.html">NEXUS Desktop</a></li><li><a href="../../reference/features/claude-desktop.html">NEXUS Desktop (redesign): the Tauri app and its interface</a></li><li><a href="../../reference/features/desktop-native-runtime.html">NEXUS Desktop on the native NEXUS runtime</a></li><li><a href="../../reference/features/nexus-detect.html">nexus-detect</a></li><li><a href="../../reference/features/nexus-proxy.html">Ollama HTTP/SSE Reverse Proxy &amp; Verifier</a></li><li><a href="../../reference/features/omnimodal-generative-cortex.html">Omnimodal generative cortex</a></li><li><a href="../../reference/features/p2p-flows-and-tool-calling.html">P2P-AI Flow Core, Multi-Copy Trace Viewer, OpenAI Tool Calling …</a></li><li><a href="../../reference/features/p2p-ai-profile.html">P2P-AI profile of nexus-proxy and nexus-runtime</a></li><li><a href="../../reference/features/passive-training.html">Passive (background) training</a></li><li><a href="../../reference/features/auto-tuning.html">Per-model automatic training settings</a></li><li><a href="../../reference/features/nexus-ternary-kernels.html">Portable CPU SIMD &amp; WGPU Ternary Kernels</a></li><li><a href="../../reference/features/public-website.html" aria-current="page">Public website (site/)</a></li><li><a href="../../reference/features/real-media-production.html">Real media production, content gate, provenance mark and output…</a></li><li><a href="../../reference/features/robust-aggregation.html">Robust local aggregation of .nxu updates</a></li><li><a href="../../reference/features/rubiks-cube-runtime.html">Rubik's Cube runtime: layer-slice lattice</a></li><li><a href="../../reference/features/serving-runtime.html">Serving runtime</a></li><li><a href="../../reference/features/signpath-signing.html">SignPath signing of the Windows installer</a></li><li><a href="../../reference/features/sweep-modes.html">Sweep modes and configurable retrieval</a></li><li><a href="../../reference/features/unx-tag-routes.html">Tag routes of the runtime</a></li><li><a href="../../reference/features/mcp-gateway.html">TypeScript MCP Gateway</a></li><li><a href="../../reference/features/unified-container-loader.html">Unified container loader (.nexus v1 and .nxm v2)</a></li><li><a href="../../reference/features/nexus-store.html">Unified State &amp; Hybrid Retrieval Store</a></li><li><a href="../../reference/features/nexus-ir.html">Zero-Copy Universal IR Inspector</a></li></ul></details>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (50)</a>
+<a class="side-link" href="../../reference/files/index.html">Files and formats (22)</a>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/features/index.html">Features</a><span class="sep">/</span><span>Public website (site/)</span></p>
+<article class="content prose">
+<h1 id="public-website-site">Public website (<code>site/</code>)</h1>
+<p><em>Added 2026-12-01. Code: <code>site/</code> (content in <code>site/content/</code>, tools in <code>site/tools/</code>, example apps in
+<code>site/examples/</code>). Commands: <a href="../commands/site-tools.html"><code>commands/site-tools.md</code></a>. Publication rules:
+<a href="../files/site-publication-rules.html"><code>files/site-publication-rules.md</code></a>.</em></p>
+<h2 id="1-overview">1. Overview</h2>
+<p>The public NEXUS website is a static site, built from this repository and served by Vercel without a build step. It
+is written for two readers at once: people who want to use NEXUS (plain-English explanations, tutorials, copyable
+example pages) and engineers who build on it (route tables, request fields and limits read from the Rust source,
+the math, and the security controls).</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Section</th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Learn</td>
+<td>Guides to each part of NEXUS, each with a plain-English box and full technical detail</td>
+</tr>
+<tr>
+<td>Tutorials</td>
+<td>Follow-along steps; each request has a &quot;Run against my engine&quot; panel and a recorded real response</td>
+</tr>
+<tr>
+<td>Examples</td>
+<td>Working web pages (<code>site/examples/apps/*</code>) and scripts (<code>site/examples/scripts/*</code>), shown with their full source</td>
+</tr>
+<tr>
+<td>Visual Lab</td>
+<td>Interactive three.js scenes (slicing, swarms, Rubik's Cube runtime, formats, router, tool sandbox ...)</td>
+</tr>
+<tr>
+<td>HTTP API</td>
+<td>Every runtime and proxy route, generated from the routers</td>
+</tr>
+<tr>
+<td>Reference</td>
+<td>Allow-listed repository documents</td>
+</tr>
+<tr>
+<td>Roadmap</td>
+<td>Status counts from the plans and the <code>HistoryTest/</code> archive</td>
+</tr>
+</tbody>
+</table></div>
+<p>&quot;Real, not mock&quot; is the rule for every example: the example apps and scripts call a running NEXUS runtime, and every
+response shown as &quot;recorded from a real run&quot; was written by <code>site/tools/capture.mjs</code> from a real runtime.</p>
+<h2 id="2-how-it-works">2. How it works</h2>
+<figure class="diagram"><a class="only-dark" href="../../diagrams/9c8619585670e00e-dark.svg" title="Open the diagram at full size"><img src="../../diagrams/9c8619585670e00e-dark.svg" alt="Diagram" loading="lazy"></a><a class="only-light" href="../../diagrams/9c8619585670e00e-light.svg" title="Open the diagram at full size"><img src="../../diagrams/9c8619585670e00e-light.svg" alt="Diagram" loading="lazy"></a></figure>
+<ul>
+<li><strong>Generators</strong> (<code>gen</code> blocks in pages) read facts from the source at build time: constants, request structs, enums,
+route lists, real files (<code>gen source</code>) and recorded transcripts (<code>gen transcript</code>). A generator that cannot find
+its input fails the build.</li>
+<li><strong>Live panels</strong> (<code>```live</code> blocks, <code>assets/live.js</code>) send the shown request to the reader's own engine when the
+page is served from localhost, next to the recorded response.</li>
+<li><strong>Example apps</strong> are plain <code>index.html</code> + <code>app.js</code> + <code>style.css</code> folders with no dependencies.</li>
+</ul>
+<h2 id="3-how-it-is-secure">3. How it is secure</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Threat</th>
+<th>Control</th>
+<th>Standard</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Script injection through page content or model output</td>
+<td>No inline script or style anywhere (checked); CSP <code>script-src 'self'; style-src 'self'</code>; example apps render model output with <code>textContent</code> only</td>
+<td>CWE-79, OWASP A03, ASVS V14.4</td>
+</tr>
+<tr>
+<td>A public page using a visitor's local engine</td>
+<td>The runtime's CORS allow-list answers only <code>localhost</code> / <code>127.0.0.1</code> origins; the site's CSP <code>connect-src</code> allows only <code>'self'</code> and loopback</td>
+<td>NIST SC-7</td>
+</tr>
+<tr>
+<td>An example sending prompts to another host</td>
+<td>Every example validates the engine address against loopback http before any request</td>
+<td>CWE-918</td>
+</tr>
+<tr>
+<td>Private material published</td>
+<td>Allow-list publishing with a deny-list and redactions (<code>lib/docs.mjs</code>); <code>check.mjs</code> privacy scan of every output file</td>
+<td>CWE-200, CWE-532</td>
+</tr>
+<tr>
+<td>Secrets in recorded transcripts</td>
+<td>The capture plan has no management route and sends no <code>Authorization</code> header; local paths are redacted</td>
+<td>CWE-200, CWE-798</td>
+</tr>
+<tr>
+<td>Third-party code at run time</td>
+<td>No CDN; three.js is vendored at a pinned version with SHA-256 sums; no analytics</td>
+<td>SLSA, NIST SP 800-161</td>
+</tr>
+<tr>
+<td>Clickjacking</td>
+<td><code>X-Frame-Options: DENY</code> (example apps: <code>SAMEORIGIN</code>), <code>frame-ancestors</code></td>
+<td>CWE-1021</td>
+</tr>
+<tr>
+<td>Resource exhaustion in examples</td>
+<td>Timeouts on every request, Stop buttons, length caps</td>
+<td>CWE-400</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="4-how-to-use-it">4. How to use it</h2>
+<div class="code" data-lang="sh" data-title="sh"><button class="copy" type="button" data-copy aria-label="Copy code">Copy</button><pre><code class="hljs"><span class="hljs-built_in">cd</span> site/tools &amp;&amp; npm ci                       <span class="hljs-comment"># once: pinned build dependencies</span>
+node site/tools/build.mjs                     <span class="hljs-comment"># build</span>
+node site/tools/check.mjs                     <span class="hljs-comment"># must print 0 problems</span>
+node site/tools/serve.mjs --port 8080         <span class="hljs-comment"># preview with production headers</span></code></pre></div>
+<p>To refresh the recordings, start a runtime and run <code>node site/tools/capture.mjs --model &lt;name&gt;</code>, then rebuild. To add
+a tutorial, write <code>site/content/tutorials/&lt;name&gt;.page</code> with front matter <code>title</code>, <code>description</code>, <code>group</code>, <code>order</code>.</p>
+<h2 id="5-dependencies">5. Dependencies</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Package</th>
+<th>Version</th>
+<th>Purpose</th>
+<th>CVE check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>markdown-it</td>
+<td>15.0.3</td>
+<td>Markdown rendering (build time)</td>
+<td><code>npm audit</code> 2026-12-01: 0 vulnerabilities</td>
+</tr>
+<tr>
+<td>markdown-it-container</td>
+<td>4.0.0</td>
+<td><code>:::</code> blocks (build time)</td>
+<td>same</td>
+</tr>
+<tr>
+<td>highlight.js</td>
+<td>11.12.0</td>
+<td>Code highlighting at build time</td>
+<td>same</td>
+</tr>
+<tr>
+<td>katex</td>
+<td>0.19.1</td>
+<td>Math rendered to HTML at build time</td>
+<td>same</td>
+</tr>
+<tr>
+<td>mermaid</td>
+<td>12.4.0</td>
+<td>Diagrams rendered to SVG at build time</td>
+<td>same</td>
+</tr>
+<tr>
+<td>three</td>
+<td>0.187.0</td>
+<td>Visual Lab (the only code shipped to browsers; vendored)</td>
+<td>same</td>
+</tr>
+</tbody>
+</table></div>
+<p>The example apps and scripts have no dependencies (browser <code>fetch</code>, Python standard library, bash + curl).</p>
+<h2 id="6-limitations-and-known-risks">6. Limitations and known risks</h2>
+<ul>
+<li>Live panels and example apps cannot reach an engine from the public site (by design); readers must serve the site
+or the example folder from localhost.</li>
+<li>Recorded transcripts are from a 0.5B model on a 4-core cloud CPU: answers are sometimes wrong and timings are slow.
+They are kept as recorded; re-run <code>capture.mjs</code> with a larger model to refresh them.</li>
+<li>Source line ranges in <code>gen source</code> blocks are fixed numbers; a change to a shown file can shift them (the build
+still succeeds). Review the tutorial pages after editing an example file.</li>
+<li>Visual Lab scenes are JavaScript simulations that follow the cited Rust code; they are not the engine running.</li>
+</ul>
+<h2 id="7-troubleshooting">7. Troubleshooting</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>transcript &lt;id&gt; not recorded</code> warning</td>
+<td>Run <code>capture.mjs</code> against a runtime, or remove the block</td>
+</tr>
+<tr>
+<td>A live panel says &quot;public copy of this site&quot;</td>
+<td>Serve the site locally with <code>serve.mjs</code></td>
+</tr>
+<tr>
+<td>An example says &quot;Could not reach the runtime&quot;</td>
+<td>Start the runtime, and open the example from <code>http://127.0.0.1:&lt;port&gt;/</code></td>
+</tr>
+<tr>
+<td><code>check.mjs</code> reports <code>javascript: URL</code></td>
+<td>A page's visible text contains &quot;JavaScript:&quot; followed by a colon; reword it</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="8-test-evidence">8. Test evidence</h2>
+<p>Runs are listed in <a href="../project/changelog.html"><code>CHANGELOG.md</code></a> under 2026-12-01 &quot;Public website rebuilt&quot;.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/features/public-website.md"><code>docs/features/public-website.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/features/nexus-ternary-kernels.html"><span>Previous</span>Portable CPU SIMD &amp; WGPU Ternary Kernels</a><a class="pager-next" href="../../reference/features/real-media-production.html"><span>Next</span>Real media production, content gate, provenance mark and output…</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-overview">1. Overview</a></li><li class="toc-l2"><a href="#2-how-it-works">2. How it works</a></li><li class="toc-l2"><a href="#3-how-it-is-secure">3. How it is secure</a></li><li class="toc-l2"><a href="#4-how-to-use-it">4. How to use it</a></li><li class="toc-l2"><a href="#5-dependencies">5. Dependencies</a></li><li class="toc-l2"><a href="#6-limitations-and-known-risks">6. Limitations and known risks</a></li><li class="toc-l2"><a href="#7-troubleshooting">7. Troubleshooting</a></li><li class="toc-l2"><a href="#8-test-evidence">8. Test evidence</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

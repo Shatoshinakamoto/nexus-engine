@@ -93,6 +93,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/p2p-flows-and-tool-calling</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/passive-training</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/peer-swarm</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/public-website</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/real-media-production</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/robust-aggregation</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/features/rubiks-cube-runtime</loc></url>
@@ -148,6 +149,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/retrieval-defaults</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/retrieval-settings</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/script-sweep</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/site-tools</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/swarm</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/sweep</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/commands/train-lora</loc></url>
@@ -177,6 +179,7 @@
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/files/nxz-format</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/files/registry-manifest</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/files/signpath-artifact-configuration</loc></url>
+  <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/files/site-publication-rules</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/files/sqlite-schema</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/files/tool-card-schema</loc></url>
   <url><loc>https://nexus-engine-docs-sigma.vercel.app/reference/files/unx-header-fixtures</loc></url>

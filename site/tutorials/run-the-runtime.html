@@ -160,7 +160,7 @@ through direct loading.</p>
 <span class="hljs-punctuation">}</span></code></pre></div><div class="live-pane" data-live-pane="yours" hidden><p class="live-meta">Your engine answered:</p><pre><code class="hljs"></code></pre></div></div></div>
 <p><code>transcode: &quot;q8_0&quot;</code> means tensor types the native kernels do not run directly (such as q4_k) are converted to q8_0
 in RAM when the model loads; the file on disk is never changed. Changing these settings is a management route
-(<code>POST</code>, needs the management token).</p>
+(<code>POST</code>; refused from other origins, and it needs the token when <code>NEXUS_MANAGEMENT_TOKEN</code> is set).</p>
 </div></section>
 <h2 id="troubleshooting">Troubleshooting</h2>
 <div class="table-wrap"><table>

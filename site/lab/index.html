@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>lab · NEXUS Engine</title>
-<meta name="description" content="stub">
+<title>Visual Lab · NEXUS Engine</title>
+<meta name="description" content="Interactive 3D scenes that step through how NEXUS works - slicing, swarms, the Rubik&#39;s Cube runtime, file formats, routing and the tool sandbox - with the real numbers and limits.">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#0b0f17">
-<meta property="og:title" content="lab">
-<meta property="og:description" content="stub">
+<meta property="og:title" content="Visual Lab">
+<meta property="og:description" content="Interactive 3D scenes that step through how NEXUS works - slicing, swarms, the Rubik&#39;s Cube runtime, file formats, routing and the tool sandbox - with the real numbers and limits.">
 <meta property="og:type" content="website">
 <link rel="icon" href="../favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../assets/site.css">
@@ -34,8 +34,24 @@
 
 <p class="crumbs"><a href="../lab/index.html">Visual Lab</a></p>
 <article class="content prose">
-<h1 id="lab">lab</h1>
-<p>stub</p>
+<h1 id="visual-lab">Visual Lab</h1>
+<p>Each scene is a small simulation you can step through: press <strong>Play</strong> or use the step buttons, change the controls,
+and read the panel on the right for exactly what the code does at that step. Scenes use the real constants from the
+source (read at build time) and say plainly when a number is an example rather than a measurement.</p>
+<aside class="callout plain"><p class="callout-title">How to use a scene</p><div class="callout-body">
+<p>Drag to turn the view, scroll to zoom. <strong>Play</strong> runs the steps in order; the arrows step one at a time. The controls
+under the scene change the inputs (a RAM budget, a mode, a number of peers) and the whole run is recomputed.</p>
+</div></aside>
+<h2 id="running-big-models">Running big models</h2>
+<div class="cards lab-cards"><a class="card card-lab" href="dynamic-slicing.html" data-scene-thumb="dynamic-slicing"><span class="card-kicker">Running big models</span><span class="card-title">Dynamic slicing under a RAM budget</span><span class="card-text">Watch a model far larger than memory being loaded slice by slice, with the byte gate, verification, and re-slicing when another program takes RAM.</span></a><a class="card card-lab" href="sliced-execution.html" data-scene-thumb="sliced-execution"><span class="card-kicker">Running big models</span><span class="card-title">Layer-sliced execution</span><span class="card-text">Follow a prompt through a model cut into layer slices, see the KV cache fill page by page and the weight pages in RAM change with every slice.</span></a></div><h2 id="new-execution-methods">New execution methods</h2>
+<div class="cards lab-cards"><a class="card card-lab" href="rubiks-cube.html" data-scene-thumb="rubiks-cube"><span class="card-kicker">New execution methods</span><span class="card-title">Rubik's Cube runtime scheduler</span><span class="card-text">Sessions rotate through stationary layer slices; compare Ring (predictable latency) with WorkStealing (throughput) on the same arrivals.</span></a><a class="card card-lab" href="mid-prompt-injection.html" data-scene-thumb="mid-prompt-injection"><span class="card-kicker">New execution methods</span><span class="card-title">Mid-prompt injection</span><span class="card-text">Add a new instruction to a reply while it is being generated; see the mailbox, the step boundary and the delta prefill at the next positions.</span></a><a class="card card-lab" href="sweep-modes.html" data-scene-thumb="sweep-modes"><span class="card-kicker">New execution methods</span><span class="card-title">Sweep and cycle modes</span><span class="card-text">A model reads a large document a window at a time. Compare full, cycles, until_answered and incremental sweeps, three visit orders and the grounded stop rule.</span></a><a class="card card-lab" href="neuro-synaptic.html" data-scene-thumb="neuro-synaptic"><span class="card-kicker">New execution methods</span><span class="card-title">Neuro-Synaptic activation gate</span><span class="card-text">Inside one feed-forward block - how the gate keeps only the strongest activations, how much of down_proj it then skips, and what that cost in perplexity on real models.</span></a></div><h2 id="routing-tools-and-the-sandbox">Routing, tools and the sandbox</h2>
+<div class="cards lab-cards"><a class="card card-lab" href="capability-router.html" data-scene-thumb="capability-router"><span class="card-kicker">Routing, tools and the sandbox</span><span class="card-title">Capability router</span><span class="card-text">Requests name a task and media kinds; the router picks the component, plans loads and evicts under lru, largest-first or priority-then-lru within a byte budget.</span></a><a class="card card-lab" href="tool-pipeline.html" data-scene-thumb="tool-pipeline"><span class="card-kicker">Routing, tools and the sandbox</span><span class="card-title">Tool calls, MCP gateway and the sandbox</span><span class="card-text">Follow a tool call from the model's output through the verifier, failure memory, cache, MCP gateway approvals, the servers and the airlock, and see which code runs in which sandbox.</span></a></div><h2 id="formats-and-loading">Formats and loading</h2>
+<div class="cards lab-cards"><a class="card card-lab" href="file-formats.html" data-scene-thumb="file-formats"><span class="card-kicker">Formats and loading</span><span class="card-title">NEXUS file formats</span><span class="card-text">Byte-level tour of .nexus, .nxm v2, the .nxm v2.1 composite, .nxu, .nxz, .nxn, the swarm manifest, .nexus-ir and .umf, with the checks each reader makes.</span></a><a class="card card-lab" href="direct-loading.html" data-scene-thumb="direct-loading"><span class="card-kicker">Formats and loading</span><span class="card-title">Direct loading of foreign model files</span><span class="card-text">Watch a GGUF, Ollama, LM Studio or safetensors model load natively without conversion - zero-copy where the engine has a kernel, transcoded once into RAM where it does not, refused where it cannot be decoded.</span></a></div><h2 id="networks-and-training">Networks and training</h2>
+<div class="cards lab-cards"><a class="card card-lab" href="peer-swarm.html" data-scene-thumb="peer-swarm"><span class="card-kicker">Networks and training</span><span class="card-title">"Peer swarm: discovery, NAT and slice exchange"</span><span class="card-text">How NEXUS nodes find each other after consent, learn their public address with NEXUS's own STUN, open authenticated QUIC sessions and swap verified model slices rarest first.</span></a><a class="card card-lab" href="network-training.html" data-scene-thumb="network-training"><span class="card-kicker">Networks and training</span><span class="card-title">Robust aggregation of shared updates</span><span class="card-text">See how NEXUS combines many peers' .nxu updates so a minority of broken or poisoned ones cannot steer the result - verifier, one vote per key, median clipping, trust weights and trimmed mean, median or Multi-Krum.</span></a></div><aside class="callout honest"><p class="callout-title">What the scenes are</p><div class="callout-body">
+<p>The scenes are simulations of the algorithms written in JavaScript for teaching. Their logic follows the Rust code
+they cite, and their limits and constants come from it, but a scene running in your browser is not the engine
+running. Measured numbers in the panels come from archived test runs, which each page links.</p>
+</div></aside>
 
 </article>
 

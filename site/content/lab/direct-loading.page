@@ -62,7 +62,7 @@ curl -s -H "Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" -H 'content-type: app
 curl -s localhost:11436/api/tags     # direct models carry "format": "gguf-direct", "ollama-direct", ...
 ```
 
-`POST /v1/nexus/direct-load` is a management route: it needs the management token and a local origin, rejects
+`POST /v1/nexus/direct-load` is a management route: it refuses any foreign origin, needs the management token when one is set, rejects
 unknown fields and records a security event, because it changes which files the server may open.
 
 ```gen routes prefix=/v1/nexus/direct-load

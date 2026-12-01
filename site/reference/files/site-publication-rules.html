@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="doc">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Site publication rules (site/tools/lib/docs.mjs, site/.vercelignore, site/vercel.json) · NEXUS Engine</title>
+<meta name="description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Site publication rules (site/tools/lib/docs.mjs, site/.vercelignore, site/vercel.json)">
+<meta property="og:description" content="NEXUS Engine: local-first AI infrastructure. Agent middleware, a native model runtime, its own model formats and a peer network, documented from the source code.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/theme.js"></script>
+</head>
+<body data-root="../../" data-section="reference">
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../../learn/index.html">Learn</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Examples</a><a href="../../lab/index.html">Visual Lab</a><a href="../../api/index.html">API</a><a href="../../reference/index.html" aria-current="true">Reference</a><a href="../../roadmap/index.html">Roadmap</a><a href="../../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+<nav class="side" id="side" aria-label="Section"><details class="side-group" open><summary>Reference <span class="count">1</span></summary><ul><li><a href="../../reference/index.html">All groups</a></li></ul></details>
+<a class="side-link" href="../../reference/features/index.html">Features (50)</a>
+<a class="side-link" href="../../reference/configuration/index.html">Configuration (11)</a>
+<a class="side-link" href="../../reference/commands/index.html">Commands (50)</a>
+<details class="side-group" open><summary>Files and formats <span class="count">23</span></summary><ul><li><a href="../../reference/files/index.html">Files and formats: overview</a></li><li><a href="../../reference/files/nxn-format.html">.nxn file format (v1)</a></li><li><a href="../../reference/files/nxu-format.html">.nxu file format (v1)</a></li><li><a href="../../reference/files/nxz-format.html">.nxz compressed update format (v1, magic NXZ1)</a></li><li><a href="../../reference/files/adapter-generations-store.html">Adapter generations store (.nexus-generations/)</a></li><li><a href="../../reference/files/claude-rust-capabilities.html">claude-rust window capability (capabilities/main.json)</a></li><li><a href="../../reference/files/credits-and-citations.html">Credits, notices and citations (CREDITS.md, NOTICE, thirdparty/…</a></li><li><a href="../../reference/files/gitattributes.html">Line-ending rules (.gitattributes)</a></li><li><a href="../../reference/files/claude-desktop-entitlements.html">macOS entitlements of NEXUS Desktop</a></li><li><a href="../../reference/files/claude-desktop-allowlists.html">NEXUS Desktop (redesign): allow-lists and deny-lists</a></li><li><a href="../../reference/files/claude-desktop-data-folder.html">NEXUS Desktop (redesign): the data folder</a></li><li><a href="../../reference/files/nexus-stun-servers.html">NEXUS STUN server list</a></li><li><a href="../../reference/files/registry-manifest.html">Public Registry Attestation Manifest (registry/REGISTRYMANIFEST…</a></li><li><a href="../../reference/files/unx-registries-and-corpora.html">registry/unx-.json</a></li><li><a href="../../reference/files/unx-taxonomy-and-format-registries.html">registry/unx-.json &amp; registry/schemas/.schema.json</a></li><li><a href="../../reference/files/gitleaks-ignore.html">Secret-scan ignore list (.gitleaksignore)</a></li><li><a href="../../reference/files/signpath-artifact-configuration.html">SignPath artifact configuration (claude-rust/signpath/artifact-…</a></li><li><a href="../../reference/files/site-publication-rules.html" aria-current="page">Site publication rules (site/tools/lib/docs.mjs, site/.vercelig…</a></li><li><a href="../../reference/files/sqlite-schema.html">Supporting File Specification</a></li><li><a href="../../reference/files/nexus-ir-manifest.html">Supporting File Specification: .nexus-ir Manifest Schema</a></li><li><a href="../../reference/files/tool-card-schema.html">Supporting File Specification: ToolCard Schema</a></li><li><a href="../../reference/files/unx-header-fixtures.html">tests/fixtures/unx-headers/ - real-file header fixtures</a></li><li><a href="../../reference/files/unx-license-flag-table.html">The licence flag table and the licence summary</a></li></ul></details>
+<a class="side-link" href="../../reference/architecture/index.html">Architecture (13)</a>
+<a class="side-link" href="../../reference/specs/index.html">Specifications (8)</a>
+<a class="side-link" href="../../reference/roadmap/index.html">Roadmap and plans (25)</a>
+<a class="side-link" href="../../reference/research/index.html">Research (9)</a>
+<a class="side-link" href="../../reference/track2/index.html">Fourth mode and next-generation format (18)</a>
+<a class="side-link" href="../../reference/qa/index.html">Real-run evidence (14)</a>
+<a class="side-link" href="../../reference/security/index.html">Security (1)</a>
+<a class="side-link" href="../../reference/user-guide/index.html">User guide (3)</a>
+<a class="side-link" href="../../reference/release/index.html">Release (2)</a>
+<a class="side-link" href="../../reference/project/index.html">Project (16)</a></nav>
+<main id="main" class="main">
+<button class="btn side-toggle" type="button" aria-expanded="false" aria-controls="side">Pages in this section</button>
+<p class="crumbs"><a href="../../reference/index.html">Reference</a><span class="sep">/</span><a href="../../reference/files/index.html">Files and formats</a><span class="sep">/</span><span>Site publication rules (site/tools/lib/docs.mjs, site/.vercelignore, site/vercel.json)</span></p>
+<article class="content prose">
+<h1 id="site-publication-rules-sitetoolslibdocsmjs-sitevercelignore-siteverceljson">Site publication rules (<code>site/tools/lib/docs.mjs</code>, <code>site/.vercelignore</code>, <code>site/vercel.json</code>)</h1>
+<p><em>Added 2026-12-01. Feature: <a href="../features/public-website.html"><code>features/public-website.md</code></a>.</em></p>
+<p>The repository is private; the website is public. Three files decide what crosses that line. Changes to any of them
+need a review by the repository owner.</p>
+<h2 id="1-document-allow-list-sitetoolslibdocsmjs">1. Document allow-list (<code>site/tools/lib/docs.mjs</code>)</h2>
+<p><strong>Format:</strong> JavaScript constants. <strong>Read by:</strong> <code>build.mjs</code> (what to publish) and indirectly <code>check.mjs</code>.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Constant</th>
+<th>Entries</th>
+<th>Why</th>
+<th>Added</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>PUBLISHED_DOC_DIRS</code></td>
+<td><code>features</code>, <code>configuration</code>, <code>commands</code>, <code>files</code>, <code>architecture</code>, <code>specs</code>, <code>roadmap</code>, <code>research</code>, <code>track2</code>, <code>qa</code>, <code>security</code>, <code>user-guide</code>, <code>release</code> under <code>docs/</code></td>
+<td>documentation written for users and reviewers</td>
+<td>carried over from the earlier site branch; documented 2026-12-01</td>
+</tr>
+<tr>
+<td><code>DENY</code></td>
+<td><code>docs/roadmap/universal-nxm/review/</code></td>
+<td>internal review working papers with unresolved findings</td>
+<td>carried over; documented 2026-12-01</td>
+</tr>
+<tr>
+<td></td>
+<td><code>docs/qa/real-run-test-plan.md</code></td>
+<td>names the owner's test machine</td>
+<td>carried over; documented 2026-12-01</td>
+</tr>
+<tr>
+<td></td>
+<td><code>docs/qa/real-run/bug-ledger.md</code></td>
+<td>open defect ledger</td>
+<td>carried over; documented 2026-12-01</td>
+</tr>
+<tr>
+<td></td>
+<td><code>docs/qa/mock-audit-2026-11-29.md</code></td>
+<td>internal audit working paper</td>
+<td>carried over; documented 2026-12-01</td>
+</tr>
+<tr>
+<td></td>
+<td><code>docs/track2/fourth-mode-500-plus-capabilities-encyclopedia.md</code></td>
+<td>9.5 MB generated catalogue; linked instead</td>
+<td>carried over; documented 2026-12-01</td>
+</tr>
+<tr>
+<td><code>PROJECT_DOCS</code></td>
+<td>top-level readme, project definition, changelog, credits, contributing, security policy, code of conduct, release checklist, test infrastructure, test-history rules, third-party readme</td>
+<td>project documents a reader expects</td>
+<td>carried over; documented 2026-12-01</td>
+</tr>
+<tr>
+<td><code>REDACTIONS</code></td>
+<td>vendor support ticket ids; <code>file:///home/&lt;user&gt;/...</code> tool paths; one local tool's user name in example paths</td>
+<td>identifiers useless to readers and personal to the owner</td>
+<td>carried over; documented 2026-12-01</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Safe change:</strong> add a folder or file only after reading every file it covers; add a <code>DENY</code> entry for anything that
+names machines, people or open security findings. <strong>Risk:</strong> an over-broad entry publishes private notes (CWE-200);
+<code>check.mjs</code> scans for e-mail addresses, private network addresses, user-name paths and credential shapes as a second
+gate, but it cannot recognise every sensitive sentence.</p>
+<h2 id="2-upload-exclusions-sitevercelignore">2. Upload exclusions (<code>site/.vercelignore</code>)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Entry</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tools</code></td>
+<td>build-time code and <code>node_modules</code></td>
+</tr>
+<tr>
+<td><code>content</code></td>
+<td>page sources and transcripts (already rendered into HTML)</td>
+</tr>
+<tr>
+<td><code>.generated.json</code>, <code>README.md</code>, <code>diagrams/*.failed</code>, <code>diagrams/.style-version</code></td>
+<td>build aids</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>site/examples/</code> <strong>is</strong> uploaded on purpose: the example apps and scripts are meant to be opened and downloaded.</p>
+<h2 id="3-response-headers-siteverceljson">3. Response headers (<code>site/vercel.json</code>)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Header</th>
+<th>Value and reason</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>all</td>
+<td><code>Content-Security-Policy</code></td>
+<td><code>default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' http://127.0.0.1:* http://localhost:*; object-src 'none'; frame-ancestors 'none'; form-action 'none'</code> - no inline code, no third-party loads; live panels may call a local engine only</td>
+</tr>
+<tr>
+<td>all</td>
+<td><code>X-Frame-Options: DENY</code>, <code>X-Content-Type-Options: nosniff</code>, <code>Referrer-Policy</code>, <code>Cross-Origin-Opener-Policy</code>, <code>Permissions-Policy</code>, <code>Strict-Transport-Security</code></td>
+<td>standard hardening (OWASP secure headers)</td>
+</tr>
+<tr>
+<td><code>/examples/apps/*</code></td>
+<td>CSP with <code>frame-ancestors 'self'</code>, <code>X-Frame-Options: SAMEORIGIN</code>, <code>img-src</code> adds <code>blob:</code></td>
+<td>example apps may be framed by the site itself</td>
+</tr>
+<tr>
+<td><code>/diagrams/*</code></td>
+<td><code>default-src 'none'; style-src 'unsafe-inline'</code></td>
+<td>pre-rendered Mermaid SVGs carry inline styles; no script can run in them</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Risk:</strong> widening <code>connect-src</code> or <code>script-src</code> would let a compromised page talk to other hosts; keep loopback
+only. <code>check.mjs</code> fails if <code>vercel.json</code> stops restricting <code>connect-src</code> to loopback.</p>
+<h2 id="4-example-app-trust-rules-siteexamplesappsappjs">4. Example app trust rules (<code>site/examples/apps/*/app.js</code>)</h2>
+<p>Not a configuration file, but a rule every example follows and reviewers should check: the engine address must match
+<code>http://127.0.0.1:&lt;port&gt;</code> or <code>http://localhost:&lt;port&gt;</code>; output is written with <code>textContent</code>; every request has a
+timeout. A new example that breaks one of these must not be merged.</p>
+
+</article>
+<p class="page-source">Rendered from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/files/site-publication-rules.md"><code>docs/files/site-publication-rules.md</code></a> in the repository. The repository is private at the moment, so that link needs access.</p>
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../../reference/files/signpath-artifact-configuration.html"><span>Previous</span>SignPath artifact configuration (claude-rust/signpath/artifact-…</a><a class="pager-next" href="../../reference/files/sqlite-schema.html"><span>Next</span>Supporting File Specification</a></nav>
+</main>
+<nav class="toc" aria-label="On this page"><p class="toc-title">On this page</p><ul><li class="toc-l2"><a href="#1-document-allow-list-sitetoolslibdocsmjs">1. Document allow-list (site/tools/lib/docs.mjs)</a></li><li class="toc-l2"><a href="#2-upload-exclusions-sitevercelignore">2. Upload exclusions (site/.vercelignore)</a></li><li class="toc-l2"><a href="#3-response-headers-siteverceljson">3. Response headers (site/vercel.json)</a></li><li class="toc-l2"><a href="#4-example-app-trust-rules-siteexamplesappsappjs">4. Example app trust rules (site/examples/apps/*/app.js)</a></li></ul></nav>
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../../learn/index.html">Guides</a><a href="../../tutorials/index.html">Tutorials</a><a href="../../examples/index.html">Example apps</a><a href="../../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../../api/index.html">HTTP API</a><a href="../../reference/index.html">Documentation</a><a href="../../reference/configuration/environment-variables.html">Environment variables</a><a href="../../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../../roadmap/index.html">Roadmap and status</a><a href="../../reference/project/changelog.html">Changelog</a><a href="../../gallery/index.html">Screenshots</a><a href="../../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../../assets/site.js"></script>
+</body>
+</html>

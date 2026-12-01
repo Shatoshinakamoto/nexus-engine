@@ -21,7 +21,7 @@ order: 90
 | Injection | Adding a message to an answer that is still being written | [Mid-prompt injection](mid-prompt-injection.html) |
 | KV cache | The memory of keys and values for every token a model has read, so it never reads them twice | [Mid-prompt injection](mid-prompt-injection.html) |
 | LoRA | A small add-on that changes a model's behaviour by adding a low-rank matrix to some weights | [Network training](network-training.html) |
-| Management token | A secret the runtime requires for routes that change settings or read job records | [How NEXUS fits together](engine.html) |
+| Management token | An optional secret (`NEXUS_MANAGEMENT_TOKEN`); when set, routes that change settings or read job records require it | [How NEXUS fits together](engine.html) |
 | Memory map | Letting the operating system load parts of a file into memory only when they are touched | [Big models](big-models.html) |
 | MoE (mixture of experts) | A model where each token uses only a few of many "expert" sub-networks | [Big models](big-models.html) |
 | NDJSON | One JSON object per line; the Ollama streaming format | [Injection tutorial](../tutorials/mid-prompt-injection.html) |

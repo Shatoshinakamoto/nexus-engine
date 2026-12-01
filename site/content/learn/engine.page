@@ -78,7 +78,7 @@ flowchart TB
 | Boundary | Control | Standard |
 |---|---|---|
 | Other websites → runtime | CORS allow-list: only `http://localhost:*` and `http://127.0.0.1:*` origins can read answers | NIST SC-7 |
-| Anyone on this machine → settings | Management routes need a token (`POST` on policy routes, `GET` on job and production records) | CWE-306, NIST AC-3 |
+| Web pages and other programs → settings | Management routes (`POST` on policy routes, `GET` on job and production records) refuse foreign origins (403) and, when `NEXUS_MANAGEMENT_TOKEN` is set, calls without it (401, constant-time compare) | CWE-306, NIST AC-3 |
 | Model → tools | Policy levels, operator allow-lists, owner approval, sandboxed helpers where the OS supports it | NIST AC-6, OWASP LLM07 |
 | Model output → user | Content gate on prompts and output, streamed output checked before release | OWASP LLM02 |
 | Downloads and peers → model files | SHA-256 manifests, signatures (Ed25519 / ECDSA P-256), verified slices, strikes for bad peers | NIST SI-7 |

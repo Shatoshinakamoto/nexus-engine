@@ -327,7 +327,8 @@ $(<span class="hljs-string">&#x27;ask&#x27;</span>).<span class="hljs-title func
 <aside class="callout secure"><p class="callout-title">What this protects</p><div class="callout-body">
 <p>Any website you visit could try <code>fetch(&quot;http://127.0.0.1:11436/...&quot;)</code>. Because only localhost origins get the allow
 header, such a site cannot read your models' answers or anything else the runtime returns (NIST SC-7, OWASP A05).
-Management routes (settings, downloads, training) additionally need the management token.</p>
+Management routes (settings, downloads, training) also refuse any request whose <code>Origin</code> is not local, and need
+the management token when you set <code>NEXUS_MANAGEMENT_TOKEN</code>.</p>
 </div></aside>
 <p>Next: <a href="streaming-chat.html">Stream answers into a web page</a>.</p>
 

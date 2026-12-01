@@ -8,6 +8,7 @@ Welcome to the living documentation and security compliance suite for **NEXUS En
 
 | Document | One-Line Description |
 |---|---|
+| [`docs/features/public-website.md`](./features/public-website.md) | The public website (`site/`): sections, generators, live panels, real-stack example apps, security controls, dependencies. Commands: [`commands/site-tools.md`](./commands/site-tools.md) (build, check, serve, vendor, capture). Publication rules: [`files/site-publication-rules.md`](./files/site-publication-rules.md). |
 | [`docs/user-guide/getting-started.md`](./user-guide/getting-started.md) | Step-by-step tutorial: install, build, run the proxy (mock + real Ollama), and basic usage. |
 | [`docs/user-guide/using-with-clients.md`](./user-guide/using-with-clients.md) | How to connect Continue.dev, Open WebUI, curl, and Python clients to NEXUS. |
 | [`docs/user-guide/deployment-and-security.md`](./user-guide/deployment-and-security.md) | Local Docker deployment, mock versus real Ollama, persisted state, backups, and network security boundaries. |

@@ -71,7 +71,8 @@ set `max_transcoded_mb` to refuse a load that would exceed your RAM.
 | `ollama`, `lmstudio` | on | List models from those folders |
 | `verify_ollama_digest` | off | Check an Ollama blob's SHA-256 against its content address before loading |
 
-Changing them is `POST /v1/nexus/direct-load` with the management token; the desktop asks you to confirm.
+Changing them is `POST /v1/nexus/direct-load`, a management route (local origins only, plus the token when
+`NEXUS_MANAGEMENT_TOKEN` is set); the desktop asks you to confirm.
 
 ## How it is secure
 

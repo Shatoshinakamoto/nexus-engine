@@ -144,8 +144,8 @@ the same OpenAI and Ollama shapes.</p>
 <td>NIST SC-7</td>
 </tr>
 <tr>
-<td>Anyone on this machine → settings</td>
-<td>Management routes need a token (<code>POST</code> on policy routes, <code>GET</code> on job and production records)</td>
+<td>Web pages and other programs → settings</td>
+<td>Management routes (<code>POST</code> on policy routes, <code>GET</code> on job and production records) refuse foreign origins (403) and, when <code>NEXUS_MANAGEMENT_TOKEN</code> is set, calls without it (401, constant-time compare)</td>
 <td>CWE-306, NIST AC-3</td>
 </tr>
 <tr>

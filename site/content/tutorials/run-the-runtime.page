@@ -82,7 +82,7 @@ through direct loading.
 
 `transcode: "q8_0"` means tensor types the native kernels do not run directly (such as q4_k) are converted to q8_0
 in RAM when the model loads; the file on disk is never changed. Changing these settings is a management route
-(`POST`, needs the management token).
+(`POST`; refused from other origins, and it needs the token when `NEXUS_MANAGEMENT_TOKEN` is set).
 ::::
 
 ## Troubleshooting
