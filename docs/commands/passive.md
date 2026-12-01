@@ -5,7 +5,7 @@ Feature: [`features/passive-training.md`](../features/passive-training.md). Conf
 
 ```text
 nexus-runtime passive [--policy FILE] [--state DIR] status
-nexus-runtime passive [--policy FILE] [--state DIR] enable ID --base BASE.safetensors --dataset DATA.jsonl [--rank N] [--alpha A] [--epochs N] [--lr R] [--batch N] [--auto-tune]
+nexus-runtime passive [--policy FILE] [--state DIR] enable ID --base BASE.safetensors --dataset DATA.jsonl [--rank N] [--alpha A] [--epochs N] [--lr R] [--batch N] [--auto-tune] [--dp-noise S [--dp-clip C] [--dp-delta D] [--dp-max-epsilon E]]
 nexus-runtime passive [--policy FILE] [--state DIR] tune ID [--reset]
 nexus-runtime passive [--policy FILE] [--state DIR] disable ID
 nexus-runtime passive [--policy FILE] [--state DIR] run-once ID [--growth-limits FILE] [--key FILE]
@@ -45,6 +45,10 @@ no symlink, extension and size cap; CWE-22, CWE-59).
 | `--lr` | number | 0.05 | (0, 10] |
 | `--batch` | integer | 32 | 1-4096 |
 | `--auto-tune` | flag | off | Let the runtime choose and keep improving the learning rate, rank and alpha for this model ([feature](../features/auto-tuning.md)). `--lr`, `--rank` and `--alpha` are then ignored; `--epochs` and `--batch` still apply. |
+| `--dp-noise` | number | off | 0.3 to 20. Turns on differential privacy (DP-SGD) for this model with this noise multiplier ([feature](../features/differential-privacy.md)). Without it no DP is used and kept generations carry no DP claim, so a network that requires DP will refuse them. |
+| `--dp-clip` | number | 1.0 | (0, 100]. Per-row gradient clip norm; only with `--dp-noise`. |
+| `--dp-delta` | number | 1e-5 | (0, 0.001]. Target δ; keep it below 1 / rows. Only with `--dp-noise`. |
+| `--dp-max-epsilon` | number | 10.0 | 0.1 to 100. Privacy budget for all runs on this model's data together; only with `--dp-noise`. |
 
 ## `tune ID`
 
