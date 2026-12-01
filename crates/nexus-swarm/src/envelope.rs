@@ -46,6 +46,8 @@ pub const MAX_STRING: usize = 256;
 pub enum MessageType {
     /// A node's signed advert ([`crate::advert`]).
     Advert,
+    /// A signed list of NEXUS STUN and rendezvous servers ([`crate::servers::verify_list`], `SWM-2`).
+    ServerList,
 }
 
 impl MessageType {
@@ -53,12 +55,14 @@ impl MessageType {
     pub fn as_str(self) -> &'static str {
         match self {
             MessageType::Advert => "advert",
+            MessageType::ServerList => "server-list",
         }
     }
 
     fn parse(s: &str) -> Option<Self> {
         match s {
             "advert" => Some(MessageType::Advert),
+            "server-list" => Some(MessageType::ServerList),
             _ => None,
         }
     }

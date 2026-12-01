@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b92ff21fa232b0dfe299d6fd090e50108723ac30015b776a1441ae4e6cf7c841",
+   "size": 2442
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "519a82c28219294b4bf183121a8033270a4dc1c83fed98ff392583230293efb3",
+   "size": 131
+  },
+  "logs/real_ident.log": {
+   "sha256": "f83a306f9620331a016f04b4d85adcba9fe843d2d33a345d77829d5022eec780",
+   "size": 293
+  },
+  "results/moe_bench.jsonl": {
+   "sha256": "2ed378432b40adc5b490e3b88a371444fd74dcd67c4d7feacd8dc6c7b5b8bc75",
+   "size": 1241
+  },
+  "results/summary.txt": {
+   "sha256": "8a4fddc2fbacd660a6fe7c634f016b6bbbe19ec81bc8cae0b40024a42241122f",
+   "size": 267
+  }
+ },
+ "previous": {
+  "manifest_sha256": "29afd6454553cc6c70ac5841443b1fa77401a08c4f00119557f08e1b76010033",
+  "run_id": "2026-12-01_101500Z_runtime-nns-moe-pc_babcc61"
+ },
+ "run": {
+  "area": "runtime-cube",
+  "branch_or_pr": "claude/project-thread-60hfpv",
+  "collected_utc": "2026-12-01T10:17:23Z",
+  "commit": "de9d9445b928398eeafd37a9ac27f14f879a5db6",
+  "count_unit": "",
+  "date_utc": "2026-12-01T10:12:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_101200Z_runtime-cube_de9d944",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 7,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RCR-3 real models: batched pass bit-identical, MoE tokens/s",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

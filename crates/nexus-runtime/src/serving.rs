@@ -389,6 +389,9 @@ impl BatchHandle {
         let (etx, erx): (Sender<Event>, Receiver<Event>) = channel();
         let cancel = Arc::new(AtomicBool::new(false));
         let mailbox = Arc::clone(&injector.mailbox);
+        // RCR-5 part 2: an adapter scoped to the calling request (`RequestAdapterGuard`) travels with it to the
+        // scheduler thread, where the session is created.
+        let adapter = adapter.or_else(crate::adapter_library::request_adapter);
         // SECURITY: ids are generated, never taken from request text (CWE-20); they are unique per process.
         let id = format!("r{}", self.next_id.fetch_add(1, Ordering::Relaxed));
         self.tx
@@ -527,6 +530,42 @@ impl NexusEngine {
             })?;
         }
         Ok(session.finish(&mut on_token))
+    }
+
+    /// Adds a verified adapter to this model's library so requests can name it (RCR-5 part 2); returns its id
+    /// (the update digest).
+    ///
+    /// # Errors
+    /// The overlay did not come from a verified `.nxu`, or the library is full.
+    pub fn register_library_adapter(&self, overlay: crate::lora_overlay::LoraOverlay) -> Result<String> {
+        self.adapter_library
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .insert(overlay)
+    }
+
+    /// The library adapter with this id, if registered.
+    pub fn library_adapter(&self, id: &str) -> Option<Arc<crate::lora_overlay::LoraOverlay>> {
+        self.adapter_library
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .get(id)
+    }
+
+    /// Removes a library adapter; running requests keep their handle until they end.
+    pub fn remove_library_adapter(&self, id: &str) -> bool {
+        self.adapter_library
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .remove(id)
+    }
+
+    /// `(id, projections, bytes)` of every library adapter.
+    pub fn library_adapters(&self) -> Vec<(String, usize, usize)> {
+        self.adapter_library
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .list()
     }
 
     /// Attaches a continuous-batching scheduler to this engine. Afterwards `generate`/`generate_chat` are served

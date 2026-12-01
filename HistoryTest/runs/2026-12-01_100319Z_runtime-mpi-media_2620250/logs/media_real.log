@@ -1,0 +1,12 @@
+test media_inject_route_refuses_unknown_ids_and_bad_bodies ... ok
+test musicgen_prompt_switch_keeps_the_clip_before_it ... MPI-MEDIA musicgen switch_frame=150 chunks=12 identical_before_switch=5 changed_after=7
+ok
+test sd_turbo_prompt_switch_mid_sampling ... MPI-MEDIA sd-turbo switch_at=2/4 diff_vs_first=19.47 diff_vs_second=69.69 (0..255 per channel)
+ok
+test speech_stream_speaks_an_appended_sentence ... MPI-MEDIA parler plain_samples=182784 with_append_samples=291840 applied=[Object {"kind": String("append"), "sample": Number(182784)}] (44.1 kHz)
+ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 559.00s
+
+
+[exited with code 0]

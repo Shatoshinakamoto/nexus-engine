@@ -1,0 +1,18 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.17s
+     Running tests/cube_inject_http.rs (target/debug/deps/cube_inject_http-7c787a7d646e745f)
+
+running 2 tests
+test injection_misuse_is_refused ... ok
+test streamed_chat_takes_an_injection_and_closes_its_session ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
+
+     Running tests/mpi_inject_http.rs (target/debug/deps/mpi_inject_http-49cd5c5e84ae909f)
+
+running 3 tests
+test raw_prompt_injection_equals_a_longer_prompt ... ok
+test ollama_chat_and_generate_streams_take_injections ... ok
+test tool_enabled_stream_takes_injections ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.84s
+

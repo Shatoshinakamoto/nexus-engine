@@ -30,6 +30,100 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - [`2026-12-01_102451Z_desktop-e2e_aa089f2`](../HistoryTest/runs/2026-12-01_102451Z_desktop-e2e_aa089f2/RUN.md): real-window click-through, 14 of 14 (Linux, Qwen2.5 0.5B Q8_0, MusicGen small, Parler-TTS tiny). Earlier run [`2026-12-01_102438Z_desktop-e2e_f03d9a0`](../HistoryTest/runs/2026-12-01_102438Z_desktop-e2e_f03d9a0/RUN.md) failed 2 of 14 (disk floor, a test waiting for an invisible label) after a first run found two UI bugs, fixed here.
 - [`2026-12-01_100007Z_claude-ui_f03d9a0`](../HistoryTest/runs/2026-12-01_100007Z_claude-ui_f03d9a0/RUN.md): UI 217 of 217, i18n and build. [`2026-12-01_100824Z_claude-rust_f03d9a0`](../HistoryTest/runs/2026-12-01_100824Z_claude-rust_f03d9a0/RUN.md): shell core 184 of 184. [`2026-12-01_100210Z_runtime_f03d9a0`](../HistoryTest/runs/2026-12-01_100210Z_runtime_f03d9a0/RUN.md): runtime task registry, task routes over HTTP, nexus-ollama big_model 11 of 11.
 
+## 2026-12-01 - Differential privacy for training (NT-06)
+
+### Added
+- `crates/nexus-runtime/src/dp.rs`: RDP accountant for the Poisson-sampled Gaussian mechanism (orders 2 to 256, Balle et al. 2020 conversion), equal to Google `dp-accounting` 0.4.4 on fixed inputs; composition across runs; CSPRNG Gaussian noise and Poisson sampling; per-example clipping.
+- DP-SGD in the native trainer (`TrainParams.dp`, `fit_dp`); `TrainReport.dp` gives (ε, δ, steps).
+- Passive training: per-model `dp` setting (`noise_multiplier`, `clip_norm`, `delta`, `max_epsilon`), CLI `passive enable --dp-noise / --dp-clip / --dp-delta / --dp-max-epsilon`, privacy budget across runs (decision `dp_budget_spent`, then refusal), ε reported per run and signed into kept generations (`stats.dp_epsilon_milli`, `clip_norm_milli`).
+- `.nxu` verifier: `VerifyPolicy.max_dp_epsilon` and refusal code `dp_required`.
+- Docs: [`features/differential-privacy.md`](features/differential-privacy.md) ([runs](../HistoryTest/runs/2026-12-01_101919Z_dp_ab7940a/RUN.md), [reference](../HistoryTest/runs/2026-12-01_101309Z_dp-accountant_04453c8/RUN.md)).
+
+### Changed
+- Roadmap: NT-01, NT-03, NT-06 and NT-07 status brought up to date.
+## 2026-12-01 - `nexus-stuns`: NEXUS STUN server, rendezvous directory, signed server list (SWM-2)
+
+### Added
+- `nexus-stuns` binary (crate `nexus-swarm`): `serve` (public STUN with rate limits; `--rendezvous-listen` for the
+  rendezvous directory), `identity`, `list sign`, `list verify`. Command page
+  [`commands/nexus-stuns.md`](commands/nexus-stuns.md).
+- `nexus_swarm::servers::{sign_list, verify_list, ServerList}` and the `server-list` envelope type.
+- `deploy/nexus-stuns/Containerfile`: UBI 9 micro (digest-pinned), static musl build, UID 10001, UDP 3478.
+- `docs/files/nexus-stun-servers.md`: the signed list format and rules.
+
+### Evidence
+- [`2026-12-01_100710Z_swarm_b4a28eb`](../HistoryTest/runs/2026-12-01_100710Z_swarm_b4a28eb/RUN.md): 86 of 86 tests, clippy clean.
+- [`2026-12-01_100744Z_swarm_b4a28eb`](../HistoryTest/runs/2026-12-01_100744Z_swarm_b4a28eb/RUN.md): static build runs unprivileged with no capabilities.
+
+## 2026-12-01 - Peer swarm plan: mid-answer injection on swarm stages (SWM-11, SWM-18)
+
+### Changed
+- `SWM-11` now states how mid-answer injection works across peers (delta prefill through the same stages, injector
+  and injection id stay on the requesting node) and adds a same-tokens-as-local test for an injection; `SWM-18` keeps
+  media edits on the requesting node. Agreed with the mid-prompt injection thread.
+
+## 2026-12-01 - Pictures injected mid-answer (MPI-3)
+
+### Added
+- `GenSession::inject_tokens_with_images` and `GenSession::inject_image`: a picture (with text) enters a running session at the next step, through the vision encoder and the template's image markers, exactly like a picture in the prompt ([run](../HistoryTest/runs/2026-12-01_101545Z_runtime-mpi-image_74f67ae/RUN.md)).
+- `tests/mpi_inject_image.rs`.
+
+## 2026-12-01 - Edits to running media generators (MPI-7, MPI-8, MPI-9)
+
+### Added
+- `crates/nexus-runtime/src/media_inject.rs`: bounded edit mailbox per streamed music or speech request and `POST /v1/nexus/media/{id}/inject` (`prompt`, `append`, `describe`); `"nexus_inject": true` on `/v1/nexus/audio/generate/stream` and `/v1/nexus/speech/generate/stream` puts the id on the start line; the done line lists `nexus_edits_applied`.
+- `MusicGen::generate_streaming_with_edits` (prompt switch between decoder steps) and `SdTurbo::generate_with_prompt_edits` (prompt switch between sampler steps).
+- Speech streams speak appended sentences in the same stream and can change the voice description between sentences.
+- `tests/mpi_media_real.rs` ([run](../HistoryTest/runs/2026-12-01_100319Z_runtime-mpi-media_2620250/RUN.md)).
+
+### Changed
+- `/v1/nexus/audio/generate` refuses `nexus_inject` (edits need the streamed route).
+
+### Fixed
+- `speech_asr_candle` test `only_quiet_windows_without_speech_count_as_silent` overflowed `i32` in debug builds (`i * 7919` for `i` up to 480000); it now multiplies in `u64`. Test-only change.
+
+## 2026-12-01 - Rubik's Cube runtime: batched MoE and model variants (RCR-3 part 1)
+
+### Added
+- Expert-major batched MoE block: the batched pass (serving, chunked prefill, cube tiles) groups items by routed expert and reads each chosen expert once for its group. Granite 3 MoE 1B, 16 sessions: 21.98 tok/s vs 7.33 serial (3.0x), before this MoE models ran item by item.
+- `nexus_ollama::build_synthetic_variant_gguf` (`gemma2`, `granite`, `granitemoe` fixtures).
+
+### Changed
+- `batched_forward_supported` is true for Gemma 2/3/4, Phi, Granite and biased-MLP models: the batched layers run sandwich norms, GeGLU, soft-caps, sliding windows, embedding / residual / logit scales and the Gemma 4 layer scale exactly as the token path. MLA, SSM and GPU-offload models still run item by item.
+
+### Fixed
+- With the Neuro-Synaptic activation gate on, batched prefill of dense models ignored the gate (logits differed from token-by-token decoding by up to 0.63 on the synthetic model); gated FFNs now run per item, equal to the token path.
+- Evidence: real models bit-identical (Granite 3 MoE, Gemma 2 2B, Qwen 2.5 0.5B) and MoE tokens/s, [`2026-12-01_101200Z_runtime-cube_de9d944`](../HistoryTest/runs/2026-12-01_101200Z_runtime-cube_de9d944/RUN.md); full suite [`2026-12-01_101714Z_runtime-cube_de9d944`](../HistoryTest/runs/2026-12-01_101714Z_runtime-cube_de9d944/RUN.md) (1017 passed, 0 failed). See [Rubik's Cube runtime](features/rubiks-cube-runtime.md).
+
+## 2026-12-01 - Mid-prompt injection on tool-enabled chats (MPI-4)
+
+### Changed
+- `/v1/chat/completions`: `"nexus_inject": true` is accepted on streamed requests with tools (before: refused). The tool turn stays buffered; the session id comes in the first chunk and `nexus_injections_applied` on the last ([run](../HistoryTest/runs/2026-12-01_093858Z_runtime-mpi-tools_6e833a9/RUN.md)).
+
+## 2026-12-01 - Blob topics for training updates over the swarm (SWM-14, transport)
+
+### Added
+- `nexus_swarm::topic`: topic per base model (`topic_id`), `TopicServer` (`have` / `get`, request types 32 and 33),
+  `have_list`, `get_blob` (4 MiB chunks, SHA-256 over the whole blob, at most 256 MiB).
+- `SwarmManager::publish_blob`, `subscribe_blobs`, `report_bad_blob`; held topics are advertised with `share.nxu`
+  and looked up at rendezvous servers; `discovery::serve_node_session_with_topics`.
+
+### Evidence
+- [`2026-12-01_093818Z_swarm_062173e`](../HistoryTest/runs/2026-12-01_093818Z_swarm_062173e/RUN.md): 79 of 79 `nexus-swarm` tests, clippy clean.
+
+## 2026-12-01 - Mid-prompt injection re-checked with the gate in MoE experts (MPI-6)
+
+### Changed
+- `tests/mpi_inject_families.rs` also runs with the NNS-3 adaptive expert count; with NNS-2 the gate now acts inside MoE experts and injection still equals a longer prompt ([run](../HistoryTest/runs/2026-12-01_093636Z_runtime-mpi-families_d168672/RUN.md)).
+## 2026-12-01 - Rubik's Cube runtime: adapter per request (RCR-5 part 2) and format hand-off (RCR-15)
+
+### Added
+- Adapter library per loaded model, keyed by the `.nxu` digest: `POST /v1/nexus/adapters/library` (verify and add, by `path` or `job_id`), `GET /v1/nexus/adapters/library` (adapters and sizes), `POST /v1/nexus/adapters/library/remove`. Management routes.
+- `nexus_adapter` on `/v1/chat/completions`: the request runs with that library adapter; other requests are unaffected. Rust: `NexusEngine::register_library_adapter`, `library_adapter`, `remove_library_adapter`, `library_adapters`, `adapter_library::RequestAdapterGuard`, `LoraOverlay::bytes`.
+- Test that GGUF and safetensors models loaded directly (no compile) slice bit-identically through the cube entry points.
+- RCR-10: slice pipeline re-measured on the owner's 12-core PC; the batched pass stays fastest (52.5 vs 35.0 tok/s at 32 sessions), [`2026-12-01_093359Z_runtime-cube_cb207cb`](../HistoryTest/runs/2026-12-01_093359Z_runtime-cube_cb207cb/RUN.md).
+- Evidence: [`2026-12-01_094858Z_runtime-cube_bb23805`](../HistoryTest/runs/2026-12-01_094858Z_runtime-cube_bb23805/RUN.md) (1010 passed, 0 failed); after rebase [`2026-12-01_095357Z_runtime-cube_8cbbcb2`](../HistoryTest/runs/2026-12-01_095357Z_runtime-cube_8cbbcb2/RUN.md) (1011 passed, 0 failed). See [Rubik's Cube runtime](features/rubiks-cube-runtime.md).
+
 ## 2026-12-01 - Swarm manager runs inside `serve` (SWM-9)
 
 ### Added

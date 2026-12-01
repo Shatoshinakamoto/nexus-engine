@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e4c8d1d27b3fdebb105bd367c01a8d7f7444829a52d03487e6acfb8bdb03c7a5",
+   "size": 1401
+  },
+  "command.txt": {
+   "sha256": "3abc1787384da78e90e4a838525eebb7c31abef7c95f6d782c089cad7b599c0b",
+   "size": 163
+  },
+  "environment.md": {
+   "sha256": "3501e5b8a36e59ea5f115c4ffdf2c15605a761558e4aeee45ab4c86c76e4b800",
+   "size": 192
+  },
+  "logs/output.log": {
+   "sha256": "7e4baec0859a9f92db9e63e0ee812ecf940ab6afbf375d69032c7eaa93e55512",
+   "size": 4532
+  },
+  "results/summary.txt": {
+   "sha256": "70b3ea6dc4afbe01eeb854a6619ba66afa7d59e726a9d3bde4a459e28e4d7505",
+   "size": 211
+  }
+ },
+ "previous": {
+  "manifest_sha256": "29afd6454553cc6c70ac5841443b1fa77401a08c4f00119557f08e1b76010033",
+  "run_id": "2026-12-01_101500Z_runtime-nns-moe-pc_babcc61"
+ },
+ "run": {
+  "area": "dp",
+  "branch_or_pr": "claude/project-thread-ys5ujq",
+  "collected_utc": "",
+  "commit": "ab7940a5",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T10:19:19Z",
+  "dirty": false,
+  "duration_s": 0.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_101919Z_dp_ab7940a",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 34,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NT-06 DP tests, rerun after the test fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
