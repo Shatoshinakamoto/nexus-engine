@@ -1015,3 +1015,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_224126Z_runtime-ogec_f6a7b3b,2026-12-01T22:41:26Z,runtime-ogec,f6a7b3b,,cloud container,pass,2,0,0,"OGEC-1b: SD-Turbo 512 px, full vs banded VAE decode give byte-identical PNGs"
 2026-12-01_224817Z_runtime-ogec_f6a7b3b,2026-12-01T22:48:17Z,runtime-ogec,f6a7b3b,,cloud container,pass,1107,0,7,OGEC-1b: full nexus-runtime test suite before PR
 2026-12-01_225436Z_runtime-ogec_96c53f9,2026-12-01T22:54:36Z,runtime-ogec,96c53f9,,cloud container,pass,1111,0,7,OGEC-1b after merging main: full nexus-runtime suite
+2026-12-01_231734Z_runtime-ogec_36bf007,2026-12-01T23:17:34Z,runtime-ogec,36bf007,,cloud container,fail,,,,"OGEC-7: generator engines released when idle or short of memory (real speech, music, SD-Turbo)"
+2026-12-01_232648Z_runtime-ogec_36bf007,2026-12-01T23:26:48Z,runtime-ogec,36bf007,,cloud container,pass,,,,"OGEC-7 rerun: status route token, seeded speech, settle before memory reading"
+2026-12-01_233336Z_runtime-ogec_4cbc22a,2026-12-01T23:33:36Z,runtime-ogec,4cbc22a,,cloud container,pass,1114,0,7,OGEC-7: full nexus-runtime suite before PR

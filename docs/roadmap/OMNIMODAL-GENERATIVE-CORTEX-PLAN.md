@@ -174,7 +174,7 @@ Numbers only, validated like `GateProfile` (version, ranges, unknown keys refuse
 | `OGEC-6` | Native streaming TTS (Parler-TTS tiny v1, Apache-2.0) on candle, chunked like the music stream, through the text gate (text and voice description) and provenance mark; `/v1/audio/speech` uses it when no Piper worker is installed. | `ogec_tts.rs`, `ogec_speech.rs`, `server.rs` / `unx_routes.rs` routes | `OGEC-3` | Word error rate with Whisper tiny, first-audio latency, real-time factor, archived (section 9.5); comparison with Piper on the owner's PC still to do. | done (2026-12-01) |
 | `OGEC-6b` | Speed up native speech: description attention computed once per request; optional Q8_0 decoder layers (output heads f32); smaller codec context for streaming. | `ogec_tts.rs` (`FastDecoder`, `Precision`), `ogec_speech.rs` | `OGEC-6` | Real-time factor, first audio and Whisper WER before/after, archived (section 9.6). | done (2026-12-01); Piper comparison on the owner's PC done (section 9.8) |
 | `OGEC-6c` | Native fast voice: a non-autoregressive VITS / Piper-class model on candle inside NEXUS, so speech is faster than real time on CPU without an external process. | new `ogec_vits.rs` | `OGEC-6` | Real-time factor below 1 on 4 vCPU and Whisper WER no worse than Parler on the 9.5 sentences, archived. | todo |
-| `OGEC-7` | Lazy generator components: load on first request, release under `memory_arbiter.rs` pressure or idle timeout; text sessions never wait. | `image_produce.rs`, `audio_produce.rs`, `memory_arbiter.rs` | none | Idle RSS, first vs second request time, archived (claim `OGEC-C1`). | todo |
+| `OGEC-7` | Lazy generator components: load on first request, release under `memory_arbiter.rs` pressure or idle timeout; text sessions never wait. | `image_produce.rs`, `audio_produce.rs`, `memory_arbiter.rs` | none | Idle RSS, first vs second request time, archived (claim `OGEC-C1`). | done 2026-12-01: release on idle timer or low free memory, status route; section 9.11 |
 | `OGEC-8` | Flow-matching samplers and DiT token skipping (`OGEC-M4` for transformers) on FLUX.1-schnell / SD3-class models. | `ogec_sampler.rs` | `NRT-7` (DiT engine) | Fixed-seed quality vs speed table, archived. | todo (blocked on `NRT-7`) |
 | `OGEC-9` | Video frame loop: keyframe + warped image-to-image frames with masked refinement at low resolution; temporal consistency and fps measured. | new `ogec_video.rs` | `OGEC-2`, SD-Turbo img2img (exists) | fps, refined-patch fraction (claim `OGEC-C7`), frame-to-frame consistency on fixed clips; PC run on A: as well. | todo |
 | `OGEC-10` | Research: one backbone driving an image generator (MetaQuery-style connector from an LLM hidden state to the U-Net text conditioning, trained with native LoRA). | `lora_train.rs`, `ogec_connector.rs` | `NRT-9`, `OGEC-1b` | CLIP score vs the plain text encoder on a fixed prompt set; adopted only if it is not worse. | research |
@@ -444,6 +444,29 @@ memory = peak RSS during decode minus RSS after load):
   25-30 dB.
 - Not done here: a `tiny-preview` decode choice for SD-Turbo (TAESD exists in `ogec_decode.rs`); it is wired when the
   video loop (`OGEC-9`) or the desktop (`OGEC-14`) needs previews.
+
+### 9.11 `OGEC-7`: generator engines load on first use and are released when idle
+
+`ogec_lazy.rs`: the image, music and speech engines already loaded on first use; now a loop every 10 s releases an
+engine idle longer than `NEXUS_GEN_IDLE_SECS` (default 600 s), or idle at least 30 s while available memory is below
+`NEXUS_GEN_FREE_FLOOR_MB` (default 1024). It only `try_lock`s generator slots (a busy one is skipped), drops engines
+on a blocking thread and trims the heap. `GET /v1/nexus/generators` (token) shows loaded / idle / releases.
+
+Run [`232648Z`](../../HistoryTest/runs/2026-12-01_232648Z_runtime-ogec_36bf007/RUN.md) (4 vCPU, idle timer 20 s, 17 of 17):
+
+| Engine | First request (loads) | Second request | Resident while loaded | After release |
+|---|---|---|---|---|
+| (idle server, all three installed) | | | 613 MB | |
+| Speech (Parler tiny, seeded stream) | 17.5 s | 13.9 s | 1768 MB | 678 MB after 27 s |
+| Music (MusicGen small, 2 s) | 20.5 s | 14.4 s | 3076 MB | 682 MB after 23 s |
+| Image (SD-Turbo, 64 px, 1 step) | 15.4 s | 3.8 s | 5761 MB | 662 MB after 29 s |
+
+- `/health` answered in 3-6 ms at worst during every release (goal `OGEC-G4`, text sessions never wait).
+- The memory-pressure rule alone released speech after 32 s, never before 30 s idle.
+- Claim `OGEC-C1` ("0 bytes active RAM" idle): an idle modality costs nothing beyond the server itself (613 MB with
+  the safety classifiers); the price is the reload, 1-12 s here (more on a cold disk: music took 82 s in the first
+  run [`231734Z`](../../HistoryTest/runs/2026-12-01_231734Z_runtime-ogec_36bf007/RUN.md), which also found the status route open without the token,
+  fixed).
 
 ---
 

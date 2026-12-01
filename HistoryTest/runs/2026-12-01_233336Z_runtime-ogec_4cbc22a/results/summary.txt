@@ -1,0 +1,11 @@
+id: 2026-12-01_233336Z_runtime-ogec_4cbc22a
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1114
+failed: 0
+skipped: 7
+count_unit: tests
+exit_code: 0
+duration_s: 571.2
+commit: 4cbc22afd5a2936a07f65403208a9e890f6564f9
+machine: cloud

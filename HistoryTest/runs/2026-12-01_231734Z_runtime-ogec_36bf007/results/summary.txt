@@ -1,0 +1,11 @@
+id: 2026-12-01_231734Z_runtime-ogec_36bf007
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 1
+duration_s: 394.8
+commit: 36bf007b473446527fc77ede1916068ea77af2f3
+machine: cloud

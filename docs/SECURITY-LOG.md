@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Idle generator engines are released (OGEC-7)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-362, CWE-833, CWE-200, CWE-20, CWE-117
+- **Severity:** not scored; KEV no
+- **Affected:** new `ogec_lazy.rs`; `server.rs` (`generator_use`, release loop, `GET /v1/nexus/generators` in `MANAGEMENT_READ_EXACT`); `image_produce.rs`, `audio_produce.rs`, `ogec_speech.rs` (use timestamps); `hardware.rs` (`probe_system_ram` visible in the crate)
+- **What changed:** image, music and speech engines (up to about 5 GB each) no longer stay resident forever: they are released after an idle time or, under low free memory, after 30 s idle. The loop only `try_lock`s generator slots and drops engines on a blocking thread. The first live run found the new status route answering without the management token (it had been put in the POST list); moved to the read list and re-verified (401 without token).
+- **Why it is secure now:** bounded long-term memory use (NIST SC-5, CWE-400); no request ever sees a half-released engine (CWE-362); the loop never waits on a lock (CWE-833); the status route needs the token (NIST AC-3, CWE-200); environment values are bounded and not echoed (CWE-20, CWE-117). No unsafe code beyond one `malloc_trim(0)` call on Linux/glibc.
+- **Dependencies:** none added (`libc` 0.2.191 already pinned).
+- **Verification:** `ogec_lazy::tests` (3 pass); live [`2026-12-01_232648Z_runtime-ogec_36bf007`](../HistoryTest/runs/2026-12-01_232648Z_runtime-ogec_36bf007/RUN.md) 17 of 17.
+
 ## 2026-12-01 — Banded VAE decode lowers image memory (OGEC-1b)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400, CWE-20, CWE-502, CWE-833
