@@ -505,6 +505,18 @@ enum PassiveAction {
         lr: f32,
         #[arg(long, default_value_t = 32)]
         batch: usize,
+        /// Let the runtime choose and keep improving the learning rate, rank
+        /// and alpha for this model (then --lr, --rank and --alpha are ignored).
+        #[arg(long)]
+        auto_tune: bool,
+    },
+    /// Show a model's automatic-tuning profile and the setting its next run
+    /// will use, or start the profile over with --reset.
+    Tune {
+        id: String,
+        /// Delete the profile; the next auto-tuned run probes again.
+        #[arg(long)]
+        reset: bool,
     },
     /// Turn passive training off for a model (keeps its entry and generations).
     Disable {
@@ -554,17 +566,39 @@ fn run_passive(policy: Option<PathBuf>, state: Option<PathBuf>, action: PassiveA
                 "policy": pol, "models": models,
             })
         }
-        PassiveAction::Enable { id, base, dataset, rank, alpha, epochs, lr, batch } => {
+        PassiveAction::Enable { id, base, dataset, rank, alpha, epochs, lr, batch, auto_tune } => {
             // SECURITY: check the files now too, so a typo is caught at enable time (CWE-22, CWE-59).
             nexus_runtime::native_io::validate_input_file(&base, "safetensors", 2 * 1024 * 1024 * 1024)?;
             nexus_runtime::native_io::validate_input_file(&dataset, "jsonl", nexus_runtime::train_native::MAX_DATASET_BYTES)?;
-            let entry = pt::PassiveModel { id: id.clone(), enabled: true, kind: "mlp_lora".into(), base, dataset, rank, alpha, epochs, lr, batch };
+            let entry = pt::PassiveModel { id: id.clone(), enabled: true, kind: "mlp_lora".into(), base, dataset, rank, alpha, epochs, lr, batch, auto_tune };
             match pol.models.iter_mut().find(|m| m.id == id) {
                 Some(m) => *m = entry,
                 None => pol.models.push(entry),
             }
             pt::save_policy(&path, &pol)?;
             serde_json::json!({"saved": true, "policy_file": path.display().to_string(), "model": id, "enabled": true})
+        }
+        PassiveAction::Tune { id, reset } => {
+            let m = pol.model(&id).ok_or("this model is not listed")?;
+            if reset {
+                let removed = pt::reset_profile(&state_root, &id)?;
+                serde_json::json!({"model": id, "reset": removed})
+            } else {
+                // SECURITY: same path checks as a run before hashing the base (CWE-22, CWE-59).
+                let base = nexus_runtime::native_io::validate_input_file(&m.base, "safetensors", 2 * 1024 * 1024 * 1024)?;
+                let sha = nexus_runtime::native_io::sha256_file(&base)?;
+                let prof = pt::load_profile(&state_root, &id, &sha)?;
+                let cap = pol.local_max_rel_norm_milli as f64 / 1000.0;
+                let steps = prof.trials.last().map(|t| t.steps);
+                serde_json::json!({
+                    "model": id,
+                    "auto_tune": m.auto_tune,
+                    "next": prof.next(steps, cap),
+                    "best": prof.best(prof.lr_limit(steps, cap)).map(|(lr, rank, gain)| serde_json::json!({"lr": lr, "rank": rank, "heldout_gain": gain})),
+                    "lr_limit": prof.lr_limit(steps, cap),
+                    "profile": prof,
+                })
+            }
         }
         PassiveAction::Disable { id } => {
             let m = pol.models.iter_mut().find(|m| m.id == id).ok_or("this model is not listed")?;

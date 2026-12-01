@@ -2,6 +2,14 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Tuning profiles cannot widen the training search space
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400, CWE-22
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/auto_tune.rs` (new), `passive_train.rs`, `main.rs` (`passive tune`)
+- **What changed:** the per-model `tune.json` is parsed with unknown fields refused; the search space is always rebuilt from the built-in prior, so a stored file cannot ask for a rate or rank outside it; out-of-space trials are dropped; history is capped at 64; the file path comes from the allow-listed model id. A broken profile fails the run closed until `passive tune --reset`.
+- **Why it is secure now:** the tuner only chooses settings inside a fixed safe range (NIST SI-10); the norm cap, keep rule, growth limits and budget still decide every run (NTD-07).
+- **Verification:** [`2026-12-01_002031Z_auto-tune_953dbaa`](../HistoryTest/runs/2026-12-01_002031Z_auto-tune_953dbaa/RUN.md) (tampered-profile test), [`2026-12-01_002329Z_runtime_953dbaa`](../HistoryTest/runs/2026-12-01_002329Z_runtime_953dbaa/RUN.md) full suite passed.
 ## 2026-12-01 — Per-session adapters (Rubik's Cube RCR-5 part 1)
 - **Type:** hardening (adapters scoped to one session instead of the whole engine)
 - **CVE / CWE / advisory:** none; CWE-129, CWE-668, CWE-787

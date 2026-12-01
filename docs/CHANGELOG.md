@@ -15,6 +15,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Evidence
 - Negative result, archived: per-layer calibration is no better than one level for all layers at equal sparsity on Qwen2.5 0.5B ([run](../HistoryTest/runs/2026-12-01_002651Z_runtime_81f05db/RUN.md)) and Phi-4-mini ([run](../HistoryTest/runs/2026-12-01_002930Z_runtime_81f05db/RUN.md)). Plan: `NNS-1d` (sparsity-aware fine-tune) added; next task `NNS-4` (exact reuse caches).
 
+## 2026-12-01 - Per-model automatic training settings
+
+### Added
+- `auto_tune.rs`: each model keeps a tuning profile; a learning-rate sweep (low to high, stops at the first diverging or over-cap rate), half-step refinement, then the best setting with a neighbour tried every 4 runs; a norm-growth estimate keeps the rate under the norm cap for the planned steps ([feature](features/auto-tuning.md)).
+- Passive training: `auto_tune` per model (`passive enable --auto-tune`), `passive tune ID [--reset]`, and a `tune` field in run reports.
+- Evidence: [`2026-12-01_002031Z_auto-tune_953dbaa`](../HistoryTest/runs/2026-12-01_002031Z_auto-tune_953dbaa/RUN.md), [`2026-12-01_002329Z_runtime_953dbaa`](../HistoryTest/runs/2026-12-01_002329Z_runtime_953dbaa/RUN.md) (753 passed).
+
+## 2026-12-01 - The 671B DeepSeek runs natively
+
+### Added
+- Evidence: the 671B DeepSeek-V3 answers natively in `nexus-runtime` on the owner's PC from the fused Q4_0 split GGUF, loaded directly with every tensor in place ([`2026-12-01_001000Z_runtime-deepseek-671b_d7a2639`](../HistoryTest/runs/2026-12-01_001000Z_runtime-deepseek-671b_d7a2639/RUN.md); [native DeepSeek](features/native-deepseek.md)). No code change.
+
 ## 2026-11-30 - Input-major sparse FFN (NNS-1b)
 
 ### Added

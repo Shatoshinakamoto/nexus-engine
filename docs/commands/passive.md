@@ -5,7 +5,8 @@ Feature: [`features/passive-training.md`](../features/passive-training.md). Conf
 
 ```text
 nexus-runtime passive [--policy FILE] [--state DIR] status
-nexus-runtime passive [--policy FILE] [--state DIR] enable ID --base BASE.safetensors --dataset DATA.jsonl [--rank N] [--alpha A] [--epochs N] [--lr R] [--batch N]
+nexus-runtime passive [--policy FILE] [--state DIR] enable ID --base BASE.safetensors --dataset DATA.jsonl [--rank N] [--alpha A] [--epochs N] [--lr R] [--batch N] [--auto-tune]
+nexus-runtime passive [--policy FILE] [--state DIR] tune ID [--reset]
 nexus-runtime passive [--policy FILE] [--state DIR] disable ID
 nexus-runtime passive [--policy FILE] [--state DIR] run-once ID [--growth-limits FILE] [--key FILE]
 ```
@@ -43,6 +44,17 @@ no symlink, extension and size cap; CWE-22, CWE-59).
 | `--epochs` | integer | 20 | 1-2000 |
 | `--lr` | number | 0.05 | (0, 10] |
 | `--batch` | integer | 32 | 1-4096 |
+| `--auto-tune` | flag | off | Let the runtime choose and keep improving the learning rate, rank and alpha for this model ([feature](../features/auto-tuning.md)). `--lr`, `--rank` and `--alpha` are then ignored; `--epochs` and `--batch` still apply. |
+
+## `tune ID`
+
+Shows the model's tuning profile: every trial (rate, rank, steps, held-out loss before and after, largest relative
+weight change, outcome), the best setting, the current rate limit and the setting the next run will use. Reads only;
+it hashes the base to find the profile that belongs to it.
+
+| Option | Type | Default | What it does |
+|---|---|---|---|
+| `--reset` | flag | off | Deletes `tune.json`; the next auto-tuned run starts the sweep again. Use it after changing the dataset a lot, or if the profile file is reported invalid. |
 
 ## `disable ID`
 
@@ -72,6 +84,11 @@ nexus-runtime passive enable classifier --base /models/classifier.safetensors --
   --alpha 4 --epochs 4 --lr 0.005
 nexus-runtime passive run-once classifier
 nexus-runtime update inspect ~/.config/nexus/passive-training/classifier/gen-0001.nxu
+
+# Common: let the runtime pick and refine the settings, then look at what it learned
+nexus-runtime passive enable toy --base /data/toy.safetensors --dataset /data/toy.jsonl --auto-tune
+nexus-runtime passive run-once toy
+nexus-runtime passive tune toy
 
 # Advanced: a lab policy and state folder, a tight storage cap for this run
 nexus-runtime passive --policy lab/passive.json --state lab/state run-once classifier --growth-limits lab/limits.json
