@@ -1,0 +1,1315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tutorials — NEXUS Engine</title>
+  <meta name="description" content="Interactive, follow-along guides across the full NEXUS Engine stack: proxy, web clients, streaming chat, tools and gating, the airlock, models, the desktop, jobs, sweeps, direct-load, supervisor, training, production, the swarm/P2P peering layer and the complete API surface." />
+  <meta name="theme-color" content="#0b1020" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="nav" id="top">
+  <div class="wrap nav-inner">
+    <a class="brand" href="index.html" aria-label="NEXUS Engine home">
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 32 32" width="26" height="26" role="presentation"><path d="M6 25V7l20 18V7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span class="brand-text">NEXUS <span class="dim">Engine</span></span>
+    </a>
+    <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navLinks"><span class="sr">Menu</span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <nav class="links" id="navLinks" aria-label="Primary">
+      <a href="index.html">Home</a>
+      <a href="whitepaper.html">Whitepaper</a>
+      <a href="architecture.html">Architecture</a>
+      <a href="api.html">API</a>
+      <a href="wiki.html">Wiki</a>
+      <a href="tutorials.html">Tutorials</a>
+      <a href="examples.html">Examples</a>
+      <a href="visuals.html">Visuals</a>
+      <a href="screenshots.html">Screenshots</a>
+      <a href="status.html">Status</a>
+      <a class="btn ghost small" href="https://github.com/Shatoshinakamoto/nexus-engine" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>
+  <main id="main">
+    <section class="page-hero">
+      <div class="wrap">
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span class="sep">/</span><span>Tutorials</span></nav>
+        <h1>Tutorials</h1>
+        <p class="lede">Professional, interactive, follow-along guides for the full NEXUS Engine stack: running the proxy, connecting from a web app, wiring MCP tools, the Data Airlock, model inspection and conversion, the desktop, jobs, benchmarking and production safeguards. Mark steps complete to track your progress — your checklist is saved in this browser. Each tutorial states what is proven and what still needs a real backend or hardware.</p>
+        <div class="tagline-row"><span class="tag ">34 tutorials</span><span class="tag subtle">interactive</span><span class="tag subtle">progress saved</span></div>
+      </div>
+    </section>
+    <section class="section">
+      <div class="wrap" data-tutorial="nexus-tutorials">
+        <div class="tut-progress">
+          <div class="tp-label"><span>Your progress</span><span class="tp-count">0 / 0</span></div>
+          <div class="tp-bar"><div class="tp-fill"></div></div>
+        </div>
+
+        <div class="section-head"><p class="eyebrow">GET STARTED</p><h2>Choose a path</h2>
+          <p>Work top to bottom for full-stack coverage, or jump to the surface you need. Every step has a checkbox; tick the ones you complete to track progress. Interactive panels replay real response shapes — click <strong>Run</strong> to see them.</p></div>
+        <div class="grid three">
+          <a class="doc-card" href="#t-proxy"><span>01 / MIDDLEWARE</span><strong>Run the proxy</strong><small>Start the mock or real upstream and exercise the middleware →</small></a>
+          <a class="doc-card" href="#t-connect"><span>02 / WEB</span><strong>Connect from a web app</strong><small>Build a browser client against the engine API →</small></a>
+          <a class="doc-card" href="#t-mcp"><span>03 / TOOLS</span><strong>Wire MCP tools</strong><small>Register tools, route them, query the airlock →</small></a>
+          <a class="doc-card" href="#t-airlock"><span>04 / AIRLOCK</span><strong>Use the Data Airlock</strong><small>Archive large outputs and query them →</small></a>
+          <a class="doc-card" href="#t-models"><span>05 / MODELS</span><strong>Inspect &amp; convert</strong><small>Read a model, quantise, compile to <code>.nexus</code>/<code>.nxm</code> →</small></a>
+          <a class="doc-card" href="#t-desktop"><span>06 / DESKTOP</span><strong>Use NEXUS Desktop</strong><small>First run, chat, models, tools and approvals →</small></a>
+          <a class="doc-card" href="#t-jobs"><span>07 / JOBS</span><strong>Jobs &amp; async work</strong><small>Track, cancel and resume long-running jobs →</small></a>
+          <a class="doc-card" href="#t-measure"><span>08 / MEASURE</span><strong>Benchmark</strong><small>HTTP and native measurement with honest limits →</small></a>
+          <a class="doc-card" href="#t-safeguards"><span>09 / SAFEGUARDS</span><strong>Safeguards &amp; provenance</strong><small>Consent, records and production provenance →</small></a>
+          <a class="doc-card" href="#t-directload"><span>10 / LOADING</span><strong>Direct-load &amp; retrieval</strong><small>Load local models directly; tune retrieval →</small></a>
+          <a class="doc-card" href="#t-supervisor"><span>11 / SUPERVISOR</span><strong>Supervisor &amp; backends</strong><small>Start, stop and sweep helper processes →</small></a>
+          <a class="doc-card" href="#t-training"><span>12 / TRAINING</span><strong>Passive training &amp; growth</strong><small>Schedule background model improvement →</small></a>
+          <a class="doc-card" href="#t-sweep"><span>13 / SWEEP</span><strong>Sweeps &amp; answers</strong><small>Run slice sweeps and resolve retrieval →</small></a>
+          <a class="doc-card" href="#t-production"><span>14 / PRODUCTION</span><strong>Production &amp; EU export</strong><small>Generate, verify and export records →</small></a>
+          <a class="doc-card" href="#t-stun"><span>15 / SWARM</span><strong>Discover with STUN</strong><small>Learn your public address through NAT →</small></a>
+          <a class="doc-card" href="#t-advert"><span>16 / SWARM</span><strong>Signed adverts</strong><small>Publish &amp; verify what you offer →</small></a>
+          <a class="doc-card" href="#t-p2p"><span>17 / P2P</span><strong>P2P-AI backend</strong><small>Serve a P2P-AI node safely →</small></a>
+          <a class="doc-card" href="#t-stream"><span>18 / WEB</span><strong>Streaming chat client</strong><small>Read SSE token-by-token →</small></a>
+          <a class="doc-card" href="#t-jobs-tut"><span>19 / JOBS</span><strong>Async jobs</strong><small>Submit, track, cancel →</small></a>
+          <a class="doc-card" href="#t-sweep-tut"><span>20 / SWEEP</span><strong>Coverage-certified sweep</strong><small>Cut a corpus, prove coverage →</small></a>
+          <a class="doc-card" href="#t-tools-tut"><span>21 / TOOLS</span><strong>Tool execution &amp; gating</strong><small>Run a routed tool safely →</small></a>
+          <a class="doc-card" href="#t-api-walk"><span>22 / API</span><strong>Full API walkthrough</strong><small>Drive the playground →</small></a>
+          <a class="doc-card" href="#t-nns"><span>23 / SCIENCE</span><strong>Neuro-Synaptic gate</strong><small>Make activations sparse →</small></a>
+          <a class="doc-card" href="#t-vision"><span>24 / SCIENCE</span><strong>Native vision &amp; embeddings</strong><small>See &amp; embed in-process →</small></a>
+          <a class="doc-card" href="#t-slicing"><span>25 / SCIENCE</span><strong>Big-model slicing &amp; growth</strong><small>Run &amp; grow huge models →</small></a>
+          <a class="doc-card" href="#t-sweepmodes"><span>26 / SCIENCE</span><strong>Sweep modes &amp; retrieval</strong><small>Configure sweep strategies →</small></a>
+          <a class="doc-card" href="#t-cogentic"><span>27 / SCIENCE</span><strong>Cogentic proofs</strong><small>Orchestrate proof discovery →</small></a>
+          <a class="doc-card" href="#t-aggregate"><span>28 / SCIENCE</span><strong>Robust aggregation</strong><small>Merge shared updates safely →</small></a>
+          <a class="doc-card" href="#t-swarmset"><span>29 / SWARM</span><strong>Configure the swarm</strong><small>Settings, consent &amp; kill switch →</small></a>
+          <a class="doc-card" href="#t-sandbox"><span>30 / SANDBOX</span><strong>OS sandbox copies</strong><small>Flow stages &amp; safe tool calls →</small></a>
+          <a class="doc-card" href="#t-swarmsessions"><span>31 / SWARM</span><strong>Swarm sessions &amp; exchange</strong><small>QUIC, discovery &amp; slice downloads →</small></a>
+          <a class="doc-card" href="#t-ogec"><span>32 / SCIENCE</span><strong>Omnimodal cortex</strong><small>Predictive coding across modalities →</small></a>
+          <a class="doc-card" href="#t-nnsruntime"><span>33 / SCIENCE</span><strong>Runtime gate control</strong><small>NNS-13 over HTTP &amp; desktop →</small></a>
+          <a class="doc-card" href="#t-swarmmgr"><span>34 / SWARM</span><strong>Swarm manager</strong><small>SWM-9 lifecycle &amp; kill switch →</small></a>
+        </div>
+
+        <div class="prose">
+        <h2 id="t-proxy">Tutorial 01 — Run the proxy</h2>
+        <p>The proxy is the entry point for agent middleware. The fastest path uses a deterministic mock upstream so
+        you can exercise every middleware route without a model. Mark each step as you go.</p>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Start the mock proxy</h3><p>Build and run the proxy with a mock upstream on <code>127.0.0.1:11435</code>.</p>
+            <pre><code>cargo build --release --workspace
+make mock-proxy
+# or, with Docker:
+# docker compose up --build</code></pre>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Proxy is running</span></label></div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Check health</h3><p>Confirm the proxy and its middleware are up. Try the interactive panel — it replays the exact response shape.</p>
+            <pre><code>curl -s localhost:11435/health
+# {"status":"ok","service":"nexus-proxy"}</code></pre>
+            <div class="tryit" data-tryit="health">
+              <div class="tryit-head"><span class="ti-label">GET /health · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Health verified</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Send a chat request</h3><p>The Ollama-shaped <code>/api/chat</code> route is forwarded. In mock mode the OpenAI-shaped route returns a synthetic fixture.</p>
+            <pre><code>curl -s localhost:11435/api/chat -d '{"model":"m","messages":[{"role":"user","content":"hi"}]}'</code></pre>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Chat request succeeded</span></label></div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Use a real upstream</h3><p>Point the proxy at a real Ollama by running <code>make proxy</code> (or the <code>ollama</code> Docker profile). Live forwarding to an external daemon is hardware-dependent.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Real upstream configured</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">For the full route list and request shapes, see the <a class="link" href="api.html">developer API reference</a>. Continue to <a class="link" href="#t-connect">connect from a web app →</a></p>
+
+        <h2 id="t-connect">Tutorial 02 — Connect from a web app</h2>
+        <p>NEXUS Engine is a plain HTTP API on the loopback. Any web page can call it with <code>fetch</code>. This is the
+        pattern behind the <a class="link" href="examples.html">interactive example client</a>. The try-it below simulates a
+        state-summary call so you can see the request and response without a running engine.</p>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Call a GET route</h3><p>Build a <code>fetch</code> against the proxy and parse JSON. Errors are caught so the UI never crashes on a network failure.</p>
+            <div class="codetabs lang-tabs">
+              <div class="ctablist" role="tablist"><button class="ctab active" type="button" role="tab" aria-selected="true" aria-controls="c-js" id="ct-js">JavaScript</button><button class="ctab" type="button" role="tab" aria-selected="false" aria-controls="c-curl" id="ct-curl">curl</button></div>
+              <div class="cpanel active" role="tabpanel" id="c-js" aria-labelledby="ct-js"><pre><code>async function getState(base = 'http://127.0.0.1:11435') {
+  try {
+    const r = await fetch(base + '/nexus/state/summary');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return await r.json();
+  } catch (err) {
+    console.warn('engine unreachable, using fallback', err);
+    return fallbackState(); // demo data
+  }
+}</code></pre></div>
+              <div class="cpanel" role="tabpanel" id="c-curl" aria-labelledby="ct-curl" hidden><pre><code>curl -s http://127.0.0.1:11435/nexus/state/summary | jq</code></pre></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Send a POST with a body</h3><p>POST routes take a JSON body and <code>Content-Type: application/json</code>. The chat route returns a streamed or complete response.</p>
+            <pre><code>await fetch(base + '/api/chat', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ model: 'm', messages: [{ role: 'user', content: 'hi' }] })
+});</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Try it — state summary</h3><p>Click Run to see the simulated <code>GET /nexus/state/summary</code> request and response.</p>
+            <div class="tryit" data-tryit="state">
+              <div class="tryit-head"><span class="ti-label">GET /nexus/state/summary · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Web client pattern works</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Handle loopback limits</h3><p>The engine binds <code>127.0.0.1</code>. A page served from the same machine reaches it; a hosted page cannot. For server-side apps, put an authenticated backend in front. See <a class="link" href="examples.html#patterns">the connection patterns</a>.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Loopback constraint understood</span></label></div>
+          </div></div>
+        </div>
+
+        <h2 id="t-mcp">Tutorial 03 — Wire MCP tools</h2>
+        <p>The MCP gateway connects external tool servers and compiles their tools into compact ToolCards that the
+        proxy routes. Schemas are validated and pinned; calls are allow-listed and permission-checked.</p>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Register tools</h3><p>Load tool definitions from a JSON file into the <code>tool_cards</code> table.</p>
+            <pre><code>nexus-cli tools register --file my-tools.json</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Route a query (try it)</h3><p>Hybrid search fuses FTS5 BM25 and vector cosine over capability tags. Type a query and Run to see the top ToolCards.</p>
+            <div class="tryit" data-tryit="route">
+              <div class="tryit-head"><span class="ti-label">GET /nexus/tools/route · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body">
+                <input type="text" data-ti-input value="read a pdf" placeholder="natural-language query">
+                <div class="ti-out" data-tryit-out>Response will appear here.</div>
+              </div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Tools routed</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Browse &amp; add the public catalog</h3><p>Inspect the multi-runtime registry (npx/uvx/npm/python/docker/binary) and add a preset.</p>
+            <pre><code>nexus-cli tools catalog
+nexus-cli tools add --preset fetch-uvx --register-sqlite</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Execute a tool</h3><p>Routed tools are executed through the middleware with side-effect gating. <code>readonly</code> tools pass freely; <code>write</code> and <code>destructive</code> levels are gated.</p>
+            <pre><code>curl -s localhost:11435/nexus/tools/execute \
+  -d '{"tool":"fs:read_file","args":{"path":"notes.txt"}}'</code></pre>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>MCP tools wired</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">Tool schemas are validated and pinned; calls are allow-listed and permission-checked. See <a class="link" href="architecture.html#security">the security model</a>.</p>
+
+        <h2 id="t-airlock">Tutorial 04 — Use the Data Airlock</h2>
+        <p>The Data Airlock intercepts tool outputs over 250 tokens, archives them losslessly, and returns a compact
+        ~30-token structural concept map so the context stays small. The raw payload stays queryable.</p>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Ingest a large output</h3><p>Archive a large tool output. The route stores a SHA-256 artifact and returns its id plus the concept map.</p>
+            <div class="tryit" data-tryit="airlock">
+              <div class="tryit-head"><span class="ti-label">POST /nexus/airlock/ingest · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Output ingested</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Query the archived artifact</h3><p>Extract a structural excerpt using <code>lines:A-B</code>, <code>jsonpath:$.path</code>, <code>section:hdr</code> or <code>regex:pat</code>.</p>
+            <pre><code>curl -s localhost:11435/nexus/airlock/query \
+  -d '{"artifact_id":"sha256:…","query":"lines:1-40"}'</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>List archived artifacts</h3><p>Browse what has been archived, with metadata, without pulling the raw payload into context.</p>
+            <pre><code>curl -s "localhost:11435/nexus/artifacts?limit=10" | jq</code></pre>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Airlock queried</span></label></div>
+          </div></div>
+        </div>
+
+        <h2 id="t-models">Tutorial 05 — Inspect &amp; convert a model</h2>
+        <p>Track 2 reads model files, classifies their architecture and can compile them into project containers.
+        Conversion fidelity is reported honestly — measured or not-measured.</p>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Inspect a model</h3><p>Read a model's metadata and architecture without loading the tensors.</p>
+            <pre><code>./target/release/nexus-ir inspect model.safetensors --output model.nexus-ir.json</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Quantise (research path)</h3><p>The Python weight-compiler runs report-only SVD and Absmean 1.58-bit ternary quantisation.</p>
+            <pre><code>python research/weight-compiler/compile_weights.py \
+  --input model.safetensors --output compiled/ --calibrate</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Compile to a container (try it)</h3><p>Convert into the <code>.nexus</code>/<code>.nxm</code> format and verify integrity. The try-it replays the response shape.</p>
+            <div class="tryit" data-tryit="convert">
+              <div class="tryit-head"><span class="ti-label">POST /nexus/models/convert · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Model converted</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Check fit before running</h3><p>Evaluate whether a model fits a device profile before committing to a run.</p>
+            <pre><code>curl -s localhost:11436/nexus/models/fit -d '{"model":".nxm","profile":"local"}'</code></pre>
+            <p class="note">A file transformation alone does not create a faithful MoE or SSM — see the <a class="link" href="whitepaper.html#research">research scope</a>.</p>
+          </div></div>
+        </div>
+
+        <h2 id="t-desktop">Tutorial 06 — Use NEXUS Desktop</h2>
+        <p>NEXUS Desktop is the shipped Tauri 2 + React app. It starts and watches the loopback services for you, so
+        you do not run them manually.</p>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>First run</h3><p>The setup wizard imports an existing NEXUS Studio, finds a local Ollama, and lets you pull models. Nothing starts before setup is finished or skipped.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>First-run wizard done</span></label></div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Chat</h3><p>The Chat view streams turns through the proxy. Conversations persist locally in the encrypted vault.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Chat used</span></label></div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Models &amp; tools</h3><p>The Models view manages installs, links and conversion; the Tools view shows allow-once tools, the MCP gateway and the approvals inbox.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Models &amp; tools explored</span></label></div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Approve sensitive actions</h3><p>The 23 sensitive actions (8 proxy + 15 runtime) show a native allow-once dialog whose digest binds the decision to the exact call. The approvals inbox lists what is waiting.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Approvals flow understood</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">See the <a class="link" href="screenshots.html">screenshot gallery</a> for the 16 views, and <a class="link" href="architecture.html#desktop">the architecture</a> for the bridge model.</p>
+
+        <h2 id="t-jobs">Tutorial 07 — Jobs &amp; async work</h2>
+        <p>Long-running work — scans, conversions, downloads, generations — is tracked as job records with progress
+        events, cancellation and resume after restart. Jobs are bounded and in-memory, with a bounded event ring.</p>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>List jobs</h3><p>Inspect the job registry and their states.</p>
+            <pre><code>curl -s localhost:11436/v1/nexus/jobs | jq</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Watch progress events</h3><p>Jobs emit a bounded event ring you can stream.</p>
+            <pre><code>curl -s localhost:11436/v1/nexus/jobs/events | jq</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Cancel a running job</h3><p>Cancellation is cooperative — the job stops at its next checkpoint.</p>
+            <pre><code>curl -s -X POST localhost:11436/v1/nexus/jobs/&lt;job_id&gt;/cancel</code></pre>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Jobs API used</span></label></div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Resume after restart</h3><p>Job records persist a snapshot so interrupted work can resume. Bounded, in-memory registry — restart-safety depends on the configured persistence path.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Resume understood</span></label></div>
+          </div></div>
+        </div>
+
+        <h2 id="t-measure">Tutorial 08 — Benchmark</h2>
+        <p>Two opt-in measurement paths exist. Both separate an analytic bound from a measured result.</p>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>HTTP benchmark</h3><p>Measure a local inference endpoint with real requests and checks.</p>
+            <pre><code>python scripts/benchmark-http.py --url http://127.0.0.1:11436/v1/chat/completions</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Native benchmark</h3><p>Run repeated CPU trials with input-integrity checks.</p>
+            <pre><code>python scripts/benchmark-native.py --model compiled/model.nexus --rounds 5</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Device preflight</h3><p>The N9/M9 roofline estimator evaluates all 16 (mode, tier) candidates and rejects oversized targets honestly with <code>NOT_FEASIBLE_ON_THIS_PROFILE</code>.</p>
+            <pre><code>curl -s localhost:11436/v1/nexus/tune-for-device \
+  -d '{"target_tokens":100,"mode":"ternary-hybrid"}'</code></pre>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Benchmark run</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">Measured repeated multi-round live-checkpoint tok/s calibration across real GPU/edge devices remains an open hardware gate. <code>NOT_FEASIBLE_ON_THIS_PROFILE</code> is a current result, not a permanent conclusion.</p>
+
+        <h2 id="t-safeguards">Tutorial 09 — Safeguards &amp; provenance</h2>
+        <p>Production media and model outputs are governed by a locked safeguard core: written consent records,
+        provenance marks, modification records and evaluation gates. The locked core cannot be switched off.</p>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Read the safeguard registry</h3><p>Inspect the media-safeguard profiles. The locked immutable core is always present.</p>
+            <pre><code>curl -s localhost:11436/v1/nexus/media/safeguards | jq</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Record written consent</h3><p>Voice cloning and identifiable-face work require a written, per-person, per-purpose, dated consent record.</p>
+            <pre><code>curl -s -X POST localhost:11436/v1/nexus/media/consent \
+  -d '{"subject":"person","purpose":"voice","scope":"…","date":"2026-11-26"}'</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Write a modification record</h3><p>Every export of a produced model carries an EU AI Act–aligned modification record (one per output digest).</p>
+            <pre><code>curl -s -X POST localhost:11436/v1/nexus/production/modification-record \
+  -d '{"output_digest":"sha256:…","changes":["…"]}'</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Quarantine on revoked consent</h3><p>If consent is revoked, the tied outputs are quarantined automatically.</p>
+            <pre><code>curl -s -X POST localhost:11436/v1/nexus/production/consent/quarantine \
+  -d '{"consent_id":"…"}'</code></pre>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Safeguards &amp; provenance understood</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">These routes are implemented in source and gated in CI. Verified behaviour on real production outputs depends on the production-provenance phase exit gate. See the <a class="link" href="status.html">status ledger</a>.</p>
+
+        <h2 id="t-directload">Tutorial 10 — Direct-load &amp; retrieval</h2>
+        <p>Instead of only pulling from an Ollama daemon, the runtime can load local model files directly
+        (<code>NFL-1</code>), and it ships a hybrid retrieval layer that fuses full-text and vector search. Both are
+        plain HTTP routes on the loopback.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p><strong>Direct-load</strong> means pointing the engine at model files already on your disk — a GGUF from
+          LM Studio, an Ollama blob, a <code>.safetensors</code> — and skipping the daemon entirely. <strong>Retrieval</strong>
+          is how the engine finds the right passage or fact: it blends keyword matching (fast, exact) with vector
+          similarity (fuzzy, semantic) so a question like "how do I cancel a job" matches even when the words differ.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Read the direct-load setting</h3><p>Check whether direct loading is enabled and what it would open.</p>
+            <pre><code>curl -s localhost:11436/v1/nexus/direct-load | jq</code></pre>
+            <div class="tryit" data-tryit="directload">
+              <div class="tryit-head"><span class="ti-label">GET /v1/nexus/direct-load · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Direct-load setting read</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>List eligible local models</h3><p>See which files on disk are eligible for direct load. This is a management read that scans local model folders.</p>
+            <pre><code>curl -s localhost:11436/v1/nexus/direct-load/models | jq</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Read the retrieval settings</h3><p>Inspect how retrieval blends sources and how many results it keeps.</p>
+            <div class="tryit" data-tryit="retrieval">
+              <div class="tryit-head"><span class="ti-label">GET /v1/nexus/retrieval/settings · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Retrieval settings read</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Toggle direct-load safely</h3><p>Changing direct-load is a policy change: it decides which local files the server opens, so it needs the management token. Turn it on only for folders you control.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Direct-load &amp; retrieval understood</span></label></div>
+          </div></div>
+        </div>
+
+        <h2 id="t-supervisor">Tutorial 11 — Supervisor &amp; helper backends</h2>
+        <p>The runtime does not run everything in one process. Long-running helpers (conversion workers, backends,
+        connectors) are supervised: the runtime starts, watches, stops and sweeps them as separate processes.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Think of the <strong>supervisor</strong> as a process manager. Instead of one big program doing everything,
+          the engine spawns small worker programs for specific jobs (like converting a model) and keeps an eye on them.
+          If a worker hangs or finishes, the supervisor knows and can clean up. The routes below are how you ask the
+          supervisor to <em>list</em>, <em>start</em>, <em>stop</em> and <em>sweep</em> (tidy up) those workers.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>List supervised processes</h3><p>See which helper processes are running and their state.</p>
+            <pre><code>curl -s localhost:11436/v1/nexus/supervisor | jq</code></pre>
+            <div class="tryit" data-tryit="supervisor">
+              <div class="tryit-head"><span class="ti-label">GET /v1/nexus/supervisor · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Supervisor listed</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Start and stop a helper</h3><p>Starting and stopping helper processes is a management action (<code>RRW1-09</code>).</p>
+            <pre><code>curl -s -X POST localhost:11436/v1/nexus/supervisor/start -d '{"name":"converter-helper"}'
+curl -s -X POST localhost:11436/v1/nexus/supervisor/stop  -d '{"name":"converter-helper"}'</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Sweep helpers</h3><p>A sweep walks the supervised processes and reclaims or reports on finished ones.</p>
+            <pre><code>curl -s -X POST localhost:11436/v1/nexus/supervisor/sweep -d '{}'</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Inspect backends &amp; dialects</h3><p>The backend protocol is how helpers are described and installed. Inspect the catalog and conformance.</p>
+            <pre><code>curl -s localhost:11436/v1/nexus/backends | jq
+curl -s localhost:11436/v1/nexus/backends/conformance | jq</code></pre>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Supervisor &amp; backends understood</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">Supervisor actions are gated by the management token and, for process control, run on the loopback. The Linux isolation path (seccomp/namespace) is implemented; Windows and macOS isolation layers are not yet executed.</p>
+
+        <h2 id="t-training">Tutorial 12 — Passive training &amp; growth</h2>
+        <p>Beyond serving, the runtime can improve a model in the background with <strong>passive training</strong> and
+        <strong>growth</strong>. These are policy-gated: turning them on or off changes what the engine does, so they need
+        the management token.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p><strong>Passive training</strong> is like letting a model quietly practice on its own time, using idle
+          cycles, and recording what it learned. <strong>Growth</strong> is letting a model get bigger or change shape
+          (adding depth, widening, or mixing experts). Both are switched off by default — you opt in, and the engine
+          records every outcome so you can see what actually happened.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Read the training schedule</h3><p>Inspect the scheduler, the current policy and the listed models.</p>
+            <pre><code>curl -s localhost:11436/v1/nexus/training/passive | jq</code></pre>
+            <div class="tryit" data-tryit="training">
+              <div class="tryit-head"><span class="ti-label">GET /v1/nexus/training/passive · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Training schedule read</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Review past runs</h3><p>The runtime keeps the last 32 passive-training outcomes with their results.</p>
+            <pre><code>curl -s localhost:11436/v1/nexus/training/runs | jq</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Set growth limits</h3><p>Growth is bounded by explicit limits. Reading is open; setting them is a policy change.</p>
+            <pre><code>curl -s localhost:11436/v1/nexus/growth/limits | jq</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Submit a grow job</h3><p>Grow a GGUF model (depth, widen, MoE) as a tracked runtime job rather than a blocking call.</p>
+            <pre><code>curl -s -X POST localhost:11436/v1/nexus/jobs/grow -d '{"plan":"…"}'</code></pre>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Training &amp; growth understood</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">Passive training and growth are implemented in source and gated in CI. Measured convergence on real checkpoints is reported per run; it is not a guaranteed outcome.</p>
+
+        <h2 id="t-sweep">Tutorial 13 — Sweeps &amp; answer resolution</h2>
+        <p>A <strong>sweep</strong> cuts a corpus into slices and works through them to answer a question, with a
+        certificate proving how much was covered. Retrieval resolution turns a question into the best sources to cite.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Imagine you have a big document and one question. A <strong>sweep</strong> chops the document into manageable
+          pieces, works through each piece, and keeps track of how much it covered — ending with a certificate that says
+          "I answered 18 of 18 slices." <strong>Resolution</strong> is the opposite direction: given a question, it finds
+          the specific pieces most likely to contain the answer so you can cite them.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Run a sweep (try it)</h3><p>Run a sweep over slices in one of four modes: <code>full</code>, <code>cycles</code>, <code>until_answered</code>, <code>incremental</code>.</p>
+            <div class="tryit" data-tryit="sweep">
+              <div class="tryit-head"><span class="ti-label">POST /v1/nexus/sweep/run · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Sweep run</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Read sweep certificates</h3><p>After a sweep, read the coverage certificates that record how much was answered.</p>
+            <pre><code>curl -s localhost:11436/v1/nexus/sweeps/certificates | jq</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Resolve a retrieval query</h3><p>Turn a question into the best sources and citations.</p>
+            <pre><code>curl -s -X POST localhost:11436/v1/nexus/retrieval/resolve \
+  -d '{"question":"how do I cancel a job","top_k":5}'</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Configure slices</h3><p>Slices can be pre-cut or given as raw text to be cut into <code>slice_chars</code>-sized pieces.</p>
+            <pre><code>curl -s -X POST localhost:11436/v1/nexus/slices/configure -d '{"slice_chars":2000}'</code></pre>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Sweeps &amp; resolution understood</span></label></div>
+          </div></div>
+        </div>
+
+        <h2 id="t-production">Tutorial 14 — Production, verification &amp; EU export</h2>
+        <p>The production surface turns model outputs into governed, verifiable records. Every produced output carries
+        a provenance mark, can be verified against its bytes, and can be exported as an EU AI Act–aligned record.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>When the engine produces something — text, audio, an image — it does not just hand you the file. It writes a
+          <strong>record</strong> tied to that file's fingerprint, checks the file still matches (verification), and can
+          produce an <strong>EU AI Act export</strong>: a document describing what the model is, how it was modified, and
+          what safeguards applied. If consent for a person is revoked, the tied outputs are <strong>quarantined</strong>
+          automatically rather than quietly left in circulation.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>List production records</h3><p>See live and quarantined outputs with their consent status.</p>
+            <pre><code>curl -s localhost:11436/v1/nexus/production/records | jq</code></pre>
+            <div class="tryit" data-tryit="production">
+              <div class="tryit-head"><span class="ti-label">GET /v1/nexus/production/records · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Records listed</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Generate &amp; verify an output</h3><p>Generate text with the runtime, then verify the stored file against its integrity mark.</p>
+            <pre><code>curl -s -X POST localhost:11436/v1/nexus/production/text -d '{"prompt":"…"}'
+curl -s -X POST localhost:11436/v1/nexus/production/verify-output -d '{"id":"out_…"}'</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Inspect the signing key</h3><p>Read the public half of the installation signing key used to mark outputs.</p>
+            <pre><code>curl -s localhost:11436/v1/nexus/production/signing-key | jq</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Export the EU AI Act record</h3><p>Produce the modification record required for EU AI Act traceability, one per output digest.</p>
+            <pre><code>curl -s -X POST localhost:11436/v1/nexus/production/eu-ai-act-export \
+  -d '{"output_digest":"sha256:…"}'</code></pre>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Production &amp; EU export understood</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">These routes are implemented in source and gated in CI. Real production on small models is not yet executed — see the <a class="link" href="status.html">status ledger</a> for the open exit gate.</p>
+
+        <h2 id="t-stun">Tutorial 15 — Discover your address with STUN</h2>
+        <p>Before two NEXUS nodes can share anything, each must learn its own public address — the address the
+        outside world sees through its router's NAT. NEXUS built its own STUN stack (<code>nexus-swarm</code>) to do
+        this, with no dependence on any other project's network code.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Every device behind a home router has a <strong>private</strong> address (like <code>192.168.x.x</code>)
+          that only works inside the home, and a <strong>public</strong> address that the router shows to the
+          internet. A device cannot see its own public address directly. <strong>STUN</strong> (Simple Traversal of
+          UDP through NAT) is the standard trick: the device asks a public server "what address did you see me
+          come from?", and the server answers with the public address it observed. NEXUS implements this from
+          scratch in <code>nexus-swarm</code> so it is self-contained and the keys stay NEXUS-owned.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Probe the STUN servers</h3><p>Run the built-in probe against the default NEXUS STUN list. It prints only the port of the public address unless you opt in to showing the IP.</p>
+            <pre><code>cargo run -p nexus-swarm --example stun_probe
+# or pass specific servers:
+cargo run -p nexus-swarm --example stun_probe -- stun.cloudflare.com:3478 stun.l.google.com:19302</code></pre>
+            <div class="tryit" data-tryit="stun">
+              <div class="tryit-head"><span class="ti-label">STUN binding result · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>STUN probe understood</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Read the binding codec</h3><p>The <code>stun</code> module is a full RFC 8489 Binding codec: it parses and builds XOR-MAPPED-ADDRESS, MAPPED-ADDRESS, ERROR-CODE, SOFTWARE and FINGERPRINT, enforcing a 1280-byte cap and at most 32 attributes before any allocation.</p>
+            <pre><code>use nexus_swarm::stun;
+// parse a Binding request; lengths and counts are checked before allocating</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Check the NAT mapping</h3><p>The client queries two servers. If both report the same mapping, the node is <strong>hole-punchable</strong> (peers can reach it directly); if they differ, a relay will be needed later.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>NAT mapping classified</span></label></div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Run your own STUN responder</h3><p>The <code>responder</code> answers Binding requests for peers, or can run as a public NEXUS STUN server. It never echoes more than the request plus one address attribute and rate-limits per source prefix.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>STUN discovery complete</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">STUN is unauthenticated by design; NEXUS trusts an answer only as "this is what the server saw." Real hole punching and QUIC peer sessions arrive in later SWM tasks.</p>
+
+        <h2 id="t-advert">Tutorial 16 — Publish &amp; verify a signed advert</h2>
+        <p>Once a node knows its address, it tells the swarm what it can offer — a <strong>signed advert</strong>.
+        Adverts are short-lived, replay-protected, and domain-separated so no other NEXUS or P2P-AI signature can
+        forge one.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>An <strong>advert</strong> is a node's public "business card": here is my address, and here is what I can
+          do — I can share model slices, or run a dense model, or train LoRA slices. The card is <strong>signed</strong>
+          with the node's own key, so anyone can verify it really came from that node and was not tampered with. It
+          is also <strong>short-lived</strong> (a few minutes) and <strong>replay-protected</strong> (each new advert
+          must have a higher sequence number), so a stolen old card grants nothing. A node only advertises what its
+          owner has explicitly switched on.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Create the node identity</h3><p>Each installation gets one Ed25519 swarm key, stored in <code>&lt;config&gt;/nexus/swarm/identity.pk8</code> with 0700 folder / 0600 file permissions, never replaced or printed.</p>
+            <pre><code>use nexus_swarm::identity::NodeIdentity;
+let id = NodeIdentity::load_or_create(&config_dir.join("nexus/swarm/identity.pk8"))?;</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Set the capability switches</h3><p>Choose what the node offers. Every capability is off by default; you opt in explicitly.</p>
+            <pre><code>use nexus_swarm::capability::*;
+let switches = CapabilitySwitches { enabled: true, seed: true, ..Default::default() };</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Build &amp; seal the advert (try it)</h3><p>The advert is sealed into a <code>NEXUS-SWARM-V1</code> domain-separated signed envelope over canonical JSON, valid for at most 600 seconds.</p>
+            <div class="tryit" data-tryit="advert">
+              <div class="tryit-head"><span class="ti-label">advert::build + AdvertBook::accept · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Advert built &amp; verified</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Verify on arrival</h3><p>A receiver checks network, node, time and capabilities, then accepts only a newer sequence number into the capped <code>AdvertBook</code>. Every request is re-checked against the current switches, so a stale advert grants nothing.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Signed adverts understood</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">The closed capability set covers share.slices, share.nxn, share.nxu, run.engine.*, run.direct, run.cube.stage, run.nnsr.stage, run.ogec.*, train.lora.slice and train.aggregate — each with a Trusted / All peer scope.</p>
+
+        <h2 id="t-p2p">Tutorial 17 — Run a P2P-AI profile backend</h2>
+        <p>A separate, opt-in switch turns a NEXUS service into a <strong>model backend for a P2P-AI node</strong>.
+        Remote callers reach the service through the node, so the profile keeps their data apart and checks every
+        call. It is off by default and changes nothing when disabled.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Imagine your NEXUS machine is a kitchen, and a P2P-AI node is a waiter taking orders from many
+          customers. Without the profile, the kitchen might mix up which customer's order is whose. The
+          <strong>P2P-AI profile</strong> is the kitchen's rule book: every order gets a fresh, random
+          <code>session_id</code> made by the server (so orders can never be confused), the kitchen only cooks the
+          dishes on its allowed menu (everything else is a 404), it never runs tools itself (the waiter does that),
+          and it demands a <strong>bearer token</strong> — a password read from a file, never typed on the command
+          line where it could be seen — before serving anyone.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Start with the profile on</h3><p>Launch the proxy or runtime with <code>--profile p2p-ai</code> (or <code>NEXUS_PROFILE=p2p-ai</code>) and a token file. A non-loopback bind is refused unless the profile and its token are on.</p>
+            <pre><code>NEXUS_PROFILE=p2p-ai NEXUS_P2P_TOKEN_FILE=/etc/nexus/p2p-token make proxy</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Handshake with the node</h3><p>The node checks <code>GET /nexus/p2p/profile</code> to confirm the service is a P2P-AI backend and see its features.</p>
+            <div class="tryit" data-tryit="p2pprofile">
+              <div class="tryit-head"><span class="ti-label">GET /nexus/p2p/profile · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Handshake verified</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Send a stateless call</h3><p>Every chat body gets a fresh 128-bit server-made <code>session_id</code>; the caller's own id is replaced. State, memory and config routes answer 404, so one caller's data never touches another's.</p>
+            <pre><code>curl -s localhost:11435/v1/chat/completions   -H "Authorization: Bearer $(cat /etc/nexus/p2p-token)"   -d '{"model":"m","messages":[{"role":"user","content":"hi"}]}'</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Respect the limits</h3><p>The profile caps the body size, the max token counts and the concurrent requests, refusing overload with 413/400/503 rather than degrading silently.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>P2P-AI backend understood</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">The profile is implemented in source and gated by conformance tests. Real multi-node P2P-AI traffic depends on the P2P-AI network and is not exercised in the local suite.</p>
+
+        <h2 id="t-stream">Tutorial 18 — Build a streaming chat web client</h2>
+        <p>Most production chat UIs stream tokens as they arrive rather than waiting for the full reply. This
+        tutorial builds that client from scratch against the engine's streaming endpoint, reading the response
+        body token-by-token.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>When you stream a chat reply, the engine doesn't wait until it has the whole answer. It sends it
+          piece by piece — like a sentence arriving one word at a time — and your page reads each piece and prints
+          it immediately. The browser exposes these pieces as a <strong>stream</strong> you can read chunk by
+          chunk. This tutorial wires up exactly that reader against <code>POST /v1/chat/completions</code> with
+          <code>stream: true</code>, so the user sees text appear as the model generates it.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Request streaming</h3><p>Set <code>stream: true</code> and <code>Accept: text/event-stream</code>. The engine answers with Server-Sent Events: one <code>data:</code> line per chunk, ending with <code>data: [DONE]</code>.</p>
+            <pre><code>const res = await fetch(base + '/v1/chat/completions', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+  body: JSON.stringify({ model: 'm', messages: [{ role: 'user', content: 'hi' }], stream: true }),
+});</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Read the response stream</h3><p>The response has a <code>ReadableStream</code> body. Use a <code>TextDecoder</code> and a reader loop to pull chunks as they arrive.</p>
+            <pre><code>const reader = res.body.getReader();
+const decoder = new TextDecoder();
+let buf = '';
+while (true) {
+  const { value, done } = await reader.read();
+  if (done) break;
+  buf += decoder.decode(value, { stream: true });</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Parse SSE lines &amp; render deltas</h3><p>Split on newlines, keep the trailing partial line in the buffer, and extract each <code>delta.content</code> to print immediately.</p>
+            <pre><code>for (const line of buf.split('
+')) {
+  if (!line.startsWith('data:')) continue;
+  const payload = line.slice(5).trim();
+  if (payload === '[DONE]') continue;
+  const json = JSON.parse(payload);
+  if (json.choices?.[0]?.delta?.content) append(json.choices[0].delta.content);
+}</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Try the stream (try it)</h3><p>The panel below replays the exact SSE frame sequence the engine returns for a streaming turn.</p>
+            <div class="tryit" data-tryit="chatstream">
+              <div class="tryit-head"><span class="ti-label">POST /v1/chat/completions · SSE frames · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Streaming client built</span></label></div>
+            </div>
+          </div></div>
+        </div>
+        <p class="section-note">This is the real streaming path used by the example web client's chat panel. A real upstream (Ollama) produces the tokens; mock mode replays them. The reader loop is identical either way.</p>
+
+        <h2 id="t-jobs-tut">Tutorial 19 — Submit &amp; track async jobs</h2>
+        <p>Long-running work — conversions, growth runs, sweeps — should not block a request. The runtime exposes a
+        job-record API so a web app can submit work, get a job id, and poll for its outcome.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Think of a job like a pizza order: you place the order (submit), you get a receipt number (the job id),
+          and instead of standing in the shop waiting, you go away and periodically check "is my pizza ready?"
+          (poll the job status). The engine works the same way — you <code>POST</code> the work, it returns a job id
+          immediately, and you <code>GET</code> that id to see whether it's still running, done, or failed. This keeps
+          your page responsive and lets many jobs run at once.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Submit a job</h3><p>POST the work description to <code>/v1/nexus/jobs</code>. The runtime accepts it, returns a job id, and works in the background.</p>
+            <pre><code>const r = await fetch(base + '/v1/nexus/jobs', {
+  method: 'POST', headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ type: 'convert', model: 'llama-3-8b' }),
+});
+const { id } = await r.json();   // "job_42"</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Poll the job</h3><p>GET the job record by id. Read <code>state</code>; when it reaches a terminal state (<code>done</code>, <code>failed</code>) stop polling.</p>
+            <pre><code>async function poll(id) {
+  const r = await fetch(`${base}/v1/nexus/jobs/${id}`);
+  const job = await r.json();
+  if (['done', 'failed', 'canceled'].includes(job.state)) return job;
+  await new Promise((res) => setTimeout(res, 1000));
+  return poll(id);
+}</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>List &amp; cancel</h3><p>GET <code>/v1/nexus/jobs</code> lists every job; POST to the cancel route to stop a running one. Both are real runtime routes.</p>
+            <div class="tryit" data-tryit="job">
+              <div class="tryit-head"><span class="ti-label">POST /v1/nexus/jobs · job record · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Async jobs wired</span></label></div>
+            </div>
+          </div></div>
+        </div>
+        <p class="section-note">The job API is implemented and gated in CI. Real completion of conversion/growth jobs depends on the model and hardware; the route reports honest state, never a fabricated result.</p>
+
+        <h2 id="t-sweep-tut">Tutorial 20 — Run a coverage-certified sweep</h2>
+        <p>A sweep answers a question by cutting a corpus into slices and working through them, producing a
+        <strong>coverage certificate</strong> that proves how much of the corpus was actually read before answering.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Imagine you have a 100-page book and a question. Instead of reading every page, you cut the book into
+          small sections, read each one, and keep notes on what each section says about the question. When you're
+          done, you can state exactly which pages you read — say, 90 out of 100 — and attach a signed
+          <strong>certificate</strong> proving that claim. A <strong>sweep</strong> does this for a document corpus:
+          it slices the corpus, processes the slices, and hands you a certificate recording the coverage, so you
+          know the answer was grounded in real, enumerated content rather than guessed.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Submit a question</h3><p>POST the question and corpus to <code>/v1/nexus/sweep/run</code>. The runtime accepts and returns a job reference for the sweep.</p>
+            <pre><code>await fetch(base + '/v1/nexus/sweep/run', {
+  method: 'POST', headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ question: 'What is the engine?', corpus: 'docs' }),
+});</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Read the coverage certificate</h3><p>When the sweep completes, the status route returns the number of slices, how many were covered, and a signed certificate (<code>nxcert_</code>) you can verify independently.</p>
+            <div class="tryit" data-tryit="sweeprun">
+              <div class="tryit-head"><span class="ti-label">GET /v1/nexus/sweep/status · coverage certificate · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Coverage-certified sweep understood</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Ground the answer in coverage</h3><p>Never present a sweep answer without its certificate. If coverage is incomplete, the honest move is to state the gap rather than imply full coverage.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Sweep &amp; certificate understood</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">The sweep surface is implemented and gated in CI. Actual coverage depends on the corpus being indexed; the certificate reflects what was truly processed.</p>
+
+        <h2 id="t-tools-tut">Tutorial 21 — Tool execution &amp; side-effect gating</h2>
+        <p>Tools routed by the middleware are executed through <code>POST /nexus/tools/execute</code>, but not
+        freely — every tool has a capability level, and <code>write</code>/<code>destructive</code> calls are gated
+        behind an approval.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>A tool is like a door with a security level. A <strong>readonly</strong> tool — reading a file — is a
+          door anyone in the room can walk through: it just runs. A <strong>write</strong> tool — editing a file —
+          is a door that locks until someone with authority unlocks it. A <strong>destructive</strong> tool — deleting
+          data — needs an explicit, one-time approval. The engine checks the tool's level before it runs: readonly
+          passes freely, write and destructive wait for a grant. This is how the middleware keeps an agent from
+          doing damage without asking first.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Call a readonly tool</h3><p>POST the tool name and arguments. A readonly tool executes and returns its result directly.</p>
+            <pre><code>await fetch(base + '/nexus/tools/execute', {
+  method: 'POST', headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ tool: 'fs:read_file', args: { path: 'notes.txt' } }),
+});</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Understand the gating</h3><p>The tool's capability tag determines the path: <code>readonly</code> runs; <code>write</code>/<code>destructive</code> require an allow-once approval (DR-48–DR-52) before the middleware forwards the call.</p>
+            <div class="tryit" data-tryit="toolexec">
+              <div class="tryit-head"><span class="ti-label">POST /nexus/tools/execute · readonly tool · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Tool execution &amp; gating understood</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Verify the result</h3><p>The response carries the tool's result plus an <code>ok</code> flag. If gating denied the call, the response is an honest refusal with a reason — never a fabricated success.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Side-effect gating understood</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">Tool execution is implemented and gated in CI. Real tool behavior depends on the registered toolkit; the middleware's gating and redaction are the enforced contract.</p>
+
+        <h2 id="t-api-walk">Tutorial 22 — The full API walkthrough</h2>
+        <p>The <a class="link" href="api.html">API reference</a> documents 276 routes across the proxy and runtime.
+        This tutorial shows how to drive any route from a web app using the same pattern, and how to use the
+        interactive playground to explore the surface before you code.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Every capability on this site — chat, models, jobs, sweeps, training, production — is just an HTTP
+          request to a documented path. The API reference is the complete menu of those paths. This tutorial shows
+          the one pattern that works for all of them: pick a method and a path, send the right JSON body if it's a
+          POST, and read the JSON back. The playground lets you try any route live so you can see the exact
+          request and response before writing code against it.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>The universal call helper</h3><p>A single helper covers GET and POST for every route. Build the URL, set the method and body, and parse the response.</p>
+            <pre><code>async function call(base, path, { method = 'GET', body } = {}) {
+  const res = await fetch(base + path, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  return { ok: res.ok, status: res.status, data: await res.json().catch(() => null) };
+}</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Call across families</h3><p>Same helper, different paths: models, state, tools, jobs, sweeps, training, production — 276 routes, one pattern.</p>
+            <pre><code>call(proxy, '/nexus/state/summary');
+call(runtime, '/v1/models');
+call(runtime, '/v1/nexus/jobs');
+call(runtime, '/v1/nexus/sweep/run', { method: 'POST',
+  body: { question: 'What is the engine?', corpus: 'docs' } });</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Explore in the playground (try it)</h3><p>The playground lets you pick a route and fire a real request, showing the exact method, path and response. This is the fastest way to learn a route's shape.</p>
+            <div class="tryit" data-tryit="playground">
+              <div class="tryit-head"><span class="ti-label">API playground · any route · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>API walkthrough complete</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Handle errors honestly</h3><p>A route that depends on a real backend or hardware refuses with a named reason and a non-2xx status. Your client should surface that reason rather than pretending success.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Full API pattern understood</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">276 routes (37 proxy + 239 runtime) are documented with real descriptions. The playground's route picker lets you exercise any of them against a running engine.</p>
+
+        <h2 id="t-nns">Tutorial 23 — Use the Neuro-Synaptic activation gate</h2>
+        <p>The gate makes a feed-forward block do less work by dropping the weakest activations before the down
+        projection. It is an opt-in trade-off: measurably faster, with a measurable quality cost.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>A neural layer computes a big list of numbers (activations). Most of them are small and contribute
+          little. The <strong>activation gate</strong> is a filter that throws away the smallest ones before the
+          next multiplication, so the layer does far fewer operations. The catch: throwing away information has a
+          small cost in accuracy. So the gate is off by default, and you turn it on only when the speed win matters
+          more than the small quality loss — and the <code>.nxn</code> profile records the calibrated threshold that
+          keeps the loss acceptable.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Understand the two mechanisms</h3><p><strong>Threshold firing</strong> keeps an activation only if <code>|h_i| &gt; τ</code>; <strong>lateral inhibition</strong> lets a strong activation suppress weak neighbours, sharpening what survives.</p>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Profile the model</h3><p>The energy histogram measures how sparse the model's activations actually are, so <em>τ</em> is chosen from measurement, not guessed.</p>
+            <div class="tryit" data-tryit="nnsgate">
+              <div class="tryit-head"><span class="ti-label">Neuro-Synaptic gate · profile + block-sparse down · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Activation gate understood</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Choose a mode &amp; pay the cost</h3><p>Block-structured (32-wide blocks) or element-level (<code>ekeep</code>). Measured on Phi-4-mini: ~2× faster gated projections and 8–15% faster tokens at a 7–15% perplexity cost.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Trade-off understood</span></label></div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Load a calibrated .nxn profile</h3><p><code>nexus-runtime nxn profile</code> measures a model and writes a signed <code>.nxn</code> sidecar; <code>nxn inspect</code> verifies it. Loading installs the keeps but the gate stays off until you turn it on.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Neuro-Synaptic gate complete</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">Implemented in source with the numbers above measured on Phi-4-mini. Per-layer calibration automation is the next step.</p>
+
+        <h2 id="t-vision">Tutorial 24 — Run native vision &amp; embeddings</h2>
+        <p>NEXUS runs real specialised models in-process: a vision model that reads pictures and an embedding model
+        that turns text into vectors — no Ollama, llama.cpp or Python involved.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Usually, to let a program "see" an image or turn words into searchable numbers, you'd call a separate
+          tool like Ollama. NEXUS does it <strong>inside its own engine</strong>: the vision encoder and the text
+          model run in the same process, and the picture's "meaning" is converted into special tokens that flow
+          straight into the text engine. For embeddings, the same idea turns a sentence into a vector you can
+          compare for similarity — all computed natively, so there's no external dependency to install or keep
+          running.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Send a picture to native vision</h3><p>A Gemma 3 model with its vision projector reads a PNG: SigLIP encodes it, the projector turns it into soft tokens, and they enter the text engine.</p>
+            <div class="tryit" data-tryit="vision">
+              <div class="tryit-head"><span class="ti-label">Native vision · SigLIP + Gemma 3 projector · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Native vision understood</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Embed text natively</h3><p><code>POST /v1/embeddings</code> runs EmbeddingGemma or Qwen3-Embedding through the full forward pass, then pools, projects and normalises — real layers, not a mean of token rows.</p>
+            <pre><code>curl -s localhost:11436/v1/embeddings   -d '{"model":"qwen3-embedding","input":"local-first AI"}'</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Use the vectors</h3><p>The returned vectors feed the hybrid retrieval system (FTS5 + cosine), so native embeddings power the engine's own search.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Native vision &amp; embeddings complete</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">Embeddings and vision are implemented in source. BERT-family embedders and other vision families are the next stages.</p>
+
+        <h2 id="t-slicing">Tutorial 25 — Slice &amp; grow huge models</h2>
+        <p>Models far larger than RAM are loaded in slices, and models can be grown larger using three published
+        techniques. This tutorial walks both.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>A 600-billion-parameter model won't fit in your computer's memory all at once.
+          <strong>Slicing</strong> opens it as one logical model but loads it in pieces (slices), reading each into
+          memory under a budget, checking it, and freeing it before loading the next. <strong>Growth</strong> does
+          the opposite of fusing: instead of blending two same-size models into one same-size model, it builds a
+          <em>bigger</em> model — by stacking extra layers (depth), widening the FFN (widen), or adding expert
+          networks (MoE).</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Build a slice plan</h3><p>Tensors are grouped in forward order: head, then per layer a core slice and MoE expert groups, then tail. Oversized tensors are cut on row or expert boundaries.</p>
+            <div class="tryit" data-tryit="slicing">
+              <div class="tryit-head"><span class="ti-label">Big-model slicing · slice plan + dynamic load · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Big-model slicing understood</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Dynamic slicing under a RAM budget</h3><p>The budget is re-derived from measured free RAM before every admission; a slice that no longer fits is cut in two at run time (down to 1 MiB) and waits for memory to return.</p>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Grow a model</h3><p>Three methods: <strong>depth</strong> (stack layer ranges, SOLAR/Kim 2023), <strong>widen</strong> (concat FFNs with weights <code>Σ w_s·FFN_s(x)</code>, Net2Net/Chen 2016), <strong>moe</strong> (replace FFN with experts + router, sparse up-cycling/Komatsuzaki 2023).</p>
+            <pre><code>nexus-runtime grow --method widen --sources a.nxm b.nxm --out grown.nxm</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Know what is preserved</h3><p>Widen is function-preserving when sources are repeats with weights summing to 1; MoE is preserved when every expert is the base. Depth never preserves the function — it needs continued pre-training.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Slicing &amp; growth complete</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">Slicing is implemented with a documented real run on a 671B model. Growth methods are implemented; whether a grown model retains quality is a measured research question.</p>
+
+        <h2 id="t-sweepmodes">Tutorial 26 — Configure sweep modes &amp; retrieval</h2>
+        <p>A sweep answers a question over text too big for one prompt by cutting it into slices and working through
+        them. Sweep modes let you choose the strategy, and retrieval settings tune the search.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Imagine reading a 500-page report to answer one question. <strong>Sweep-till-answered</strong> keeps
+          feeding the model windows of pages until it gives a confident answer; <strong>cycle-bounded</strong> reads
+          exactly N cycles and stops; <strong>incremental</strong> reads a bit, re-decides, and reads a bit more.
+          You pick the strategy based on whether you want speed or thoroughness, and you tune how the model searches
+          its memory (retrieval) to decide which slices matter most.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Pick a sweep mode</h3><p>Choose sweep-till-answered, cycle-bounded, or incremental. Each controls how the runtime decides to stop.</p>
+            <div class="tryit" data-tryit="sweepmodes">
+              <div class="tryit-head"><span class="ti-label">Sweep modes · strategy + certificate · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Sweep modes understood</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Configure retrieval</h3><p>Set sources (FTS5, vector), hybrid mode and top-k for models, the <code>.nxm</code> model and the runtime, via retrieval-settings routes or the desktop.</p>
+            <pre><code>curl -s localhost:11436/v1/nexus/retrieval/settings   -d '{"sources":["fts5","vector"],"top_k":8,"hybrid":true}'</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Read the coverage certificate</h3><p>Whatever mode you choose, the answer carries an <code>nxcert_</code> coverage certificate recording how much of the corpus was processed.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Sweep modes &amp; retrieval complete</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">Sweep modes and configurable retrieval are implemented in source. Coverage depends on the indexed corpus.</p>
+
+        <h2 id="t-cogentic">Tutorial 27 — Orchestrate proof discovery with Cogentic</h2>
+        <p>Cogentic is a deterministic orchestration kernel for automated proof discovery: it runs rounds of provers
+        and verifiers, but never does the maths itself. It supplies the discipline: dual verification, a verified
+        ledger, and receipts.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Imagine a team trying to prove a hard theorem. Several people (provers) write candidate proofs; two
+          independent critics (verifiers) each check every draft, and a draft only counts if <strong>both</strong>
+          critics agree. A librarian (the auditor) files only the fragments that survived isolated re-checking into a
+          permanent ledger, each with a tamper-proof receipt. Dead ends are recorded so nobody wastes time retrying
+          them. NEXUS's Cogentic kernel is that organiser — it runs the rounds and enforces the rules; the actual
+          thinking is done by your own agents.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Create a session</h3><p>POST a bounded problem statement, a round budget (1–64), prover slots per round (1–16) and 1–16 research directions to <code>POST /v1/nexus/cogentic</code>.</p>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Run a round with dual verification</h3><p>Each prover attempt gets one adversarial verdict plus a side-by-side cross-draft verdict. A draft is accepted only when both pass.</p>
+            <div class="tryit" data-tryit="cogentic">
+              <div class="tryit-head"><span class="ti-label">POST /v1/nexus/cogentic · dual verify + ledger · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Cogentic orchestration understood</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Read the ledger &amp; receipts</h3><p>Only fragments that survive isolated re-checking are promoted, deduplicated by normalised statement, each with a <code>cgl_&lt;24 hex&gt;</code> receipt. Verified counterexamples become exclusions.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Cogentic complete</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">Implemented in source with unit tests; the browser Research view mirrors the rules offline. The proofs come from your agents — the kernel is the honest discipline.</p>
+
+        <h2 id="t-aggregate">Tutorial 28 — Aggregate shared model updates safely</h2>
+        <p>When many people share model updates, some may be broken or harmful. The robust aggregator combines a
+        folder of updates into one for your own copy, so a minority of bad updates cannot pull the result far.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Imagine ten people each hand you a small suggested change to a model. One or two might be wrong or
+          sneaky. Rather than taking any single suggestion, you <strong>combine all ten</strong> and lean on the
+          majority: you trim any single change that's too large (clip to the median), and you trust a change more
+          when it points the same way as a reference you trust. The result is one conservative update that a minority
+          of bad suggestions can't drag off course. NEXUS does this for each of your copies — there's no central
+          server and no single global model.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Verify every update</h3><p>Each <code>.nxu</code> is checked for signature, base, shapes and a norm cap before use; refused files are recorded with a reason code.</p>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Aggregate with median clipping &amp; trust</h3><p>Expand each to a dense delta, clip each target to the median norm across holders, and weight by <code>max(0, cosine(own, reference))</code> (or equal weights without a reference).</p>
+            <div class="tryit" data-tryit="aggregate">
+              <div class="tryit-head"><span class="ti-label">update aggregate · median clip + trust weights · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Robust aggregation understood</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Send it compactly</h3><p>Combine the result with <code>.nxz</code> compression and round-delta sending so a 600B-class update fits a home connection without losing a bit.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Aggregation &amp; compression complete</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">The aggregator and <code>.nxz</code> codec are implemented in source with fuzzing. The network that carries the updates is the next network-training task.</p>
+
+        <h2 id="t-swarmset">Tutorial 29 — Configure the peer swarm (SWM-5)</h2>
+        <p>The peer swarm's behaviour is governed by <code>swarm.json</code> and the <code>nexus-runtime swarm</code>
+        command. This tutorial walks the settings, the consent gate and the kill switch — the SWM-5 surface that
+        decides what a node shares and how it can be shut off instantly.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Think of the swarm like a shared workshop you can join. Before anything is shared, you read and accept
+          a consent notice. Then you decide exactly what to share — with whom, and how much (disk and bandwidth).
+          There is a master switch that's off until you opt in, separate toggles for sharing models, running
+          inference and running training, and a big red kill button that instantly shuts the whole thing down in
+          this process and locks it off. Nothing is sent until you've accepted consent and flipped the right
+          switches.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Check status &amp; consent</h3><p>Read the effective state, the file location, the node id and the
+            current consent text and version. <code>swarm status</code> reports <code>on</code>, <code>off</code> or
+            <code>killed</code>; <code>swarm consent</code> prints the text you must accept before enabling.</p>
+            <pre class="code"><code>nexus-runtime swarm status
+nexus-runtime swarm consent</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Enable with consent &amp; set switches</h3><p>Turn the swarm on by accepting the current consent
+            version, then set the switches you want. <code>--accept</code> records acceptance; without it the command
+            fails and nothing turns on. Switches cover <code>lan_listen</code>, <code>seed</code>,
+            <code>share_nxn</code>, <code>share_nxu</code>, <code>inference</code>, <code>training</code> and the peer
+            scopes.</p>
+            <pre class="code"><code>nexus-runtime swarm enable --accept
+nexus-runtime swarm set inference on
+nexus-runtime swarm set inference_peers trusted</code></pre>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Consent &amp; switches configured</span></label></div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Trust peers &amp; fire the kill switch</h3><p>Add node ids from other users with
+            <code>swarm trust add</code> (64-char lowercase hex, at most 256). The kill switch stops all swarm
+            activity in this process at once and saves <code>enabled: false</code> — if the file can't be written,
+            the in-process stop still holds (fail safe).</p>
+            <pre class="code"><code>nexus-runtime swarm trust add &lt;node-id&gt;
+nexus-runtime swarm kill
+curl -X POST localhost:11436/v1/nexus/swarm/kill</code></pre>
+            <div class="tryit" data-tryit="swarmkill">
+              <div class="tryit-head"><span class="ti-label">swarm kill switch · process-wide stop · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Kill switch understood</span></label></div>
+            </div>
+          </div></div>
+        </div>
+        <p class="section-note">SWM-5 is implemented in source (<code>crates/nexus-swarm/src/settings.rs</code>,
+        <code>crates/nexus-runtime/src/swarm_api.rs</code>) with the settings file, consent, kill switch, routes and
+        CLI. Peer networking itself (QUIC + TLS) arrives in SWM-6/SWM-7 — turning the swarm on today records the
+        choice but sends no outbound traffic.</p>
+
+        <h2 id="t-sandbox">Tutorial 30 — Use the OS sandbox copies</h2>
+        <p>The universal-sandbox plan gives every setup a set of per-OS project copies — <code>universal</code>,
+        <code>linux</code>, <code>windows</code>, <code>macos</code> — driven by a flow file. This tutorial shows how
+        a model proposes tool calls across the copies while the gateway keeps them safe.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Imagine one project that must work on four different operating systems. Instead of one codebase that
+          might break on one OS, you keep four copies — a universal one and one per OS — and move work between them
+          in stages: edit the universal copy, test on Linux and Windows, then fix the copy that failed. The NEXUS
+          model suggests which file to read or which build to run, but it never runs them itself — the gateway
+          checks and executes, so a model can't act with your permissions by mistake.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Read the flow file</h3><p>A <code>P2P-AI.md</code> flow file sets the stages and, per stage, which
+            copy-prefixed tools are available — <code>universal.*</code>, <code>linux.*</code>,
+            <code>windows.*</code>, <code>macos.*</code> — plus the required test targets.</p>
+            <pre class="code"><code># stage "edit":    tools universal.*, p2p.stage
+# stage "test":    tools linux.*, windows.*
+# stage "debug":   tools windows.*   (the failing copy)</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Compile ToolCards per stage</h3><p>NEXUS compiles ToolCards for only the current stage's tools and
+            returns tool calls — it never runs them. OS-prefixed names pass through byte-identical, so
+            <code>windows.filesystem.write_file</code> is never stripped or renamed.</p>
+            <div class="tryit" data-tryit="sandbox">
+              <div class="tryit-head"><span class="ti-label">flow stage tool routing · returned, never run · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Stage routing understood</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Keep build &amp; test logs honest</h3><p>The Data Airlock keeps compiler and test error lines verbatim
+            (file, line, code) while summarising the rest, and marks the output untrusted — so a summary can never
+            hide an error the gateway needs to act on.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Sandbox flow &amp; airlock complete</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">The sandbox flow is a plan with tasks NX-P1…NX-P11; the P2P-AI profile, OS-prefixed
+        names, stage hints and the airlock behaviour are implemented in source. The full multi-copy flow engine
+        lives in P2P-AI's gateway, not in this repository.</p>
+
+        <h2 id="t-swarmsessions">Tutorial 31 — Run swarm sessions &amp; exchange slices (SWM-6/7/8)</h2>
+        <p>With consent granted, the swarm moves from "records the choice" to a real peer network. This tutorial
+        walks the three new layers: QUIC + TLS 1.3 sessions with hole punching (SWM-6), LAN/rendezvous discovery
+        (SWM-7) and verified, resumable slice exchange (SWM-8).</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Once you've opted in, your machine can talk to other NEXUS machines directly — no central server. They
+          find each other on the local network (or through a rendezvous server), establish a secure, certificate-free
+          connection by swapping and pinning each other's public keys, punch through the NAT between them, and then
+          trade pieces of large models. Each piece is checked as it arrives, you can grab different pieces from
+          different friends at once, and if you stop and restart you don't lose your progress.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Discover peers (SWM-7)</h3><p>LAN discovery listens on multicast and, after consent, announces a
+            signed advert every 30 s. A <code>PeerTable</code> holds verified adverts; a <code>Directory</code>
+            answers <code>lookup</code> and, on a rendezvous, <code>register</code> — a node registers only its own
+            advert and learns the public address the rendezvous saw.</p>
+            <pre class="code"><code>multicast 239.255.78.83:37478 (TTL 1) · advert every 30 s (post-consent)
+directory: lookup (peer exchange) · register (own advert only)</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Punch a QUIC session (SWM-6)</h3><p>Both peers race dials to every candidate address of the other
+            over QUIC + TLS 1.3. Authentication uses the swarm <strong>node keys as raw public keys</strong>
+            (RFC 7250) — no certificates. When both dial at once, the packets open each side's NAT and the session
+            establishes through the punched path. Messages are compressed then encrypted.</p>
+            <pre class="code"><code>punch_connect: race dials to every candidate addr
+auth: node public key pinned from the signed advert (RFC 7250)
+frame: DEFLATE (if smaller) → encrypt; inflate capped at declared size</code></pre>
+            <div class="tryit" data-tryit="quicsession">
+              <div class="tryit-head"><span class="ti-label">QUIC hole-punch handshake · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>QUIC session understood</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Exchange slices (SWM-8)</h3><p>A peer holding a model becomes a <strong>SliceServer</strong>; a
+            <strong>Download</strong> fetches missing slices <strong>rarest-first from several peers at once</strong>,
+            each slice from one peer and hashed on arrival, into a private partial folder. Progress survives
+            restarts; a bad slice bans that peer for the run.</p>
+            <pre class="code"><code>manifest / have / chunk over a QUIC session
+rarest_first · each slice one peer · SHA-256 on arrival
+full-file hash → move to final name (never overwrite)</code></pre>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Slice exchange complete</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">SWM-6/7/8 are implemented in source (<code>nexus_swarm::transport</code>,
+        <code>discovery</code>, <code>exchange</code>) and gated in CI. The swarm manager that starts them after
+        consent arrives with SWM-9, so a default install still sends nothing until consent is accepted.</p>
+
+        <h2 id="t-ogec">Tutorial 32 — Run the omnimodal generative cortex</h2>
+        <p>The <strong>omnimodal generative cortex</strong> (OGEC) unifies text, vision, audio, video and tools into
+        one runtime. This tutorial shows how the thalamic router and predictive coding make it do less work.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Instead of five separate engines (one for text, one for images, one for sound, and so on), NEXUS has a
+          single "brain" that handles everything. When input arrives, it first asks: "do I already expect this?" If
+          the input matches the prediction, nothing happens — zero compute. Only the surprise, the difference
+          between what came in and what was expected, gets routed to the part of the brain that handles it. So
+          repetitive or predictable input costs almost nothing.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Normalise every modality to spike packets</h3><p>Text, vision, audio, video and tool signals are
+            transduced at the sensory boundary into a <strong>universal spatio-temporal spike/latent bus</strong>,
+            so one resident weight lattice serves every modality.</p>
+            <pre class="code"><code>text/vision/audio/video/tools → sensory spike packets → thalamic hub</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Compute the prediction error</h3><p>The thalamic router computes
+            <code>ε = ||incoming − top-down prediction||</code>. If <code>ε &lt; θ</code> the packet is suppressed
+            (0 FLOPs, 0 memory reads); otherwise only the delta ε is routed to the matching cortical column.</p>
+            <pre class="code"><code>ε = || sensory_packet − prediction ||
+if ε < θ: suppress → 0 compute
+else:     route delta ε to the cortical column</code></pre>
+            <div class="tryit" data-tryit="ogec">
+              <div class="tryit-head"><span class="ti-label">predictive-coding gate · ε threshold · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Predictive coding understood</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Route to cortical columns</h3><p>The delta is dispatched to the matching cortical column built atop
+            the Rubik's Cube weight lattice — linguistic, visuo-spatial/diffusion, or acoustic/temporal — so streaming
+            video, audio and multi-turn chat skip deep recomputation when the prediction holds.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Omnimodal cortex complete</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">OGEC is a specification (<code>docs/architecture/rubiks-cube-runtime/</code>) built on
+        the Rubik's Cube lattice and the Neuro-Synaptic runtime; the predictive-coding gate is the same
+        <code>ε</code>-threshold principle the activation gate uses, applied at the sensory boundary.</p>
+
+        <h2 id="t-nnsruntime">Tutorial 33 — Control the Neuro-Synaptic gate at runtime (NNS-13)</h2>
+        <p><strong>NNS-13</strong> makes the activation gate operable at runtime instead of only at build time.
+        You can read every loaded model's gate state over HTTP and change a model's gate mode and expert mass
+        without restarting — mirrored in the desktop's Runtime → Speed tab.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Think of the gate as a throttle on how much of the model's internal math actually runs. Instead of
+          rebuilding the model to change the throttle, you can now ask the running engine "what's the throttle
+          on right now?" and "set it to this level" over the network, or click it in the desktop's Speed tab. The
+          change applies to the loaded model immediately.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Read the neuro state</h3><p><code>GET /v1/nexus/neuro</code> reports, for every loaded model,
+            the current <strong>gate mode</strong> (<code>off</code>, <code>keep=</code>, <code>tau=</code>,
+            <code>ekeep=</code>, <code>sdown=</code>, <code>sffn=</code>), the <strong>expert mass</strong>, the
+            <code>.nxn</code> profile summary and the sparse-copy bytes used.</p>
+            <pre class="code"><code>GET /v1/nexus/neuro
+→ [ { model, gate, expert_mass, nxn_profile, sparse_bytes }, ... ]</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Change a model's gate &amp; mass</h3><p><code>POST /v1/nexus/neuro/set</code> (management token
+            required) changes one loaded model's gate mode and expert mass at runtime. On the desktop this is the
+            Runtime → <strong>Speed</strong> tab, and <code>neuroSet</code> is a <strong>sensitive action</strong>
+            that asks for native confirmation before it applies.</p>
+            <pre class="code"><code>POST /v1/nexus/neuro/set  (management token)
+{ model: "qwen3-coder", gate: "tau=0.1", expert_mass: 0.8 }</code></pre>
+            <div class="tryit" data-tryit="neuro">
+              <div class="tryit-head"><span class="ti-label">NNS-13 gate control · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>NNS-13 gate control understood</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Measure the trade-off</h3><p>The expert mass is tuned against long-text evaluation: on Granite 4.0 H
+            Tiny over 1,024 WikiText-2 tokens, <code>mass=0.8</code> cost only <strong>+2.6% perplexity</strong> while
+            running <strong>12% faster</strong>. Sparse projection copies are capped at 6 GiB per engine
+            (CWE-400); anything past the cap falls back to the dense kernel on the sparsified input — same output,
+            no speed-up.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>NNS-13 complete</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">Implemented in source (<code>crates/nexus-runtime/src/server.rs</code>,
+        <code>neuro_gate.rs</code>) with route tests and a desktop Speed tab; the numbers above are measured on
+        real models. See <a class="link" href="visuals.html">3D visualizations</a> for the gate.</p>
+
+        <h2 id="t-swarmmgr">Tutorial 34 — Run the swarm manager (SWM-9)</h2>
+        <p>The <strong>swarm manager</strong> is the service that actually runs the peer swarm inside
+        <code>serve</code>. This tutorial walks enabling it, joining your models, fetching a model from peers and
+        firing the kill switch.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>This is the real "on" button for sharing. Once you've given consent, the server watches your models
+          folder, finds other NEXUS machines, keeps secure connections and downloads going, checks every piece as
+          it lands, and stops everything instantly when you hit the kill switch. You don't run the discovery,
+          punching or download commands yourself — the manager does it and reports its state.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Turn networking on</h3><p>Set <code>enabled: true</code> and accept consent in
+            <code>swarm.json</code>, then the manager starts (one UDP socket for STUN + QUIC, LAN announce,
+            rendezvous registration, slice server and directory). It joins the swarm of every
+            <code>*.gguf</code> in the models folder, building the manifest with the <code>SWM-4</code> builder and
+            a 64 MiB slice size so peers holding the same files derive the same swarm id.</p>
+            <pre class="code"><code>swarm.json: { "enabled": true, "consent_version": ... }
+NEXUS_SWARM_NETWORK=0 forces networking off whatever the settings say</code></pre>
+            <div class="tryit" data-tryit="swarmmgr">
+              <div class="tryit-head"><span class="ti-label">SWM-9 manager lifecycle · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>SWM-9 manager understood</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Fetch a model from peers</h3><p><code>POST /v1/nexus/swarm/fetch</code> (management token) looks
+            the swarm up at a rendezvous, dials up to <strong>8 offering peers</strong> and downloads within the
+            disk cap, counting every model it downloads in the run against <code>max_disk_mb</code>.</p>
+            <pre class="code"><code>POST /v1/nexus/swarm/fetch  (management token)
+{ "swarm": "&lt;swarm id&gt;" }  →  dials ≤ 8 peers, Download within disk room</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Watch status &amp; fire the kill switch</h3><p><code>GET /v1/nexus/swarm/status</code> reports the
+            running manager's networking, peers, swarms, public address (port only), banned peers and bytes
+            downloaded. <code>POST /v1/nexus/swarm/kill</code> aborts the manager's tasks, closes the endpoint and
+            drops it at once, saving <code>enabled: false</code>.</p>
+            <pre class="code"><code>GET  /v1/nexus/swarm/status   → networking · peers · swarms · banned · bytes
+POST /v1/nexus/swarm/kill    → abort tasks, close endpoint, drop manager</code></pre>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>SWM-9 manager complete</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">Implemented in source (<code>nexus_swarm::manager::SwarmManager</code>, owned by
+        <code>nexus-runtime serve</code> via <code>swarm_node.rs</code>); manager labs and runtime end-to-end tests
+        are gated in CI (81 of 81 swarm tests). See the <a class="link" href="visuals.html">3D visualizations</a>
+        for the manager scene.</p>
+
+        <div class="callout info"><div><h3>You finished the tutorials</h3>
+          <p>You have walked the full stack: middleware, web integration, streaming chat, tools and their gating, the airlock, model conversion, the desktop, jobs, measurement, sweeps, direct-load, the supervisor, training, production, the swarm/P2P peering layer, the complete API surface, the native model science (Neuro-Synaptic gate, native vision/embeddings, big-model slicing, growth, Cogentic and robust aggregation), swarm settings and consent, the OS sandbox copies, swarm QUIC sessions and slice exchange, the omnimodal
+        generative cortex, runtime Neuro-Synaptic gate control and the swarm manager. For the complete route-by-route reference, see the <a class="link" href="api.html">developer API</a>, and for a working client to copy, see the <a class="link" href="examples.html">interactive example</a>.</p></div></div>
+        </div>
+      </div>
+    </section>
+
+<section class="section alt"><div class="wrap"><nav class="page-nav"><a href="wiki.html"><span>← Previous</span><strong>Wiki</strong></a><a class="next" href="examples.html"><span>Next →</span><strong>Examples</strong></a></nav></div></section>
+  </main>
+  <footer class="footer">
+  <div class="wrap footer-inner">
+    <div class="footer-brand"><span class="brand-text">NEXUS <span class="dim">Engine</span></span><p>Local-first AI infrastructure &amp; model research.</p></div>
+    <div class="footer-links">
+      <a href="https://github.com/Shatoshinakamoto/nexus-engine" rel="noopener">GitHub</a>
+      <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/README.md" rel="noopener">README</a>
+      <a href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/docs" rel="noopener">Docs</a>
+      <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/LICENSE-MIT" rel="noopener">License</a>
+    </div>
+    <p class="copyright">© 2026 NEXUS Engine Contributors · MIT OR Apache-2.0</p>
+  </div>
+</footer>
+  <script src="main.js" defer></script>
+</body>
+</html>

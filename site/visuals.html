@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>3D visualizations — NEXUS Engine</title>
+  <meta name="description" content="Interactive Three.js renders of the NEXUS Engine runtime: the Rubik's Cube tensor lattice, Neuro-Synaptic gate, big-model slicing, peer swarm, tool routing, OS sandbox copies, model formats, speculative decoding, network aggregation and Cogentic proofs — with the underlying math beside each." />
+  <meta name="theme-color" content="#0b1020" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="nav" id="top">
+  <div class="wrap nav-inner">
+    <a class="brand" href="index.html" aria-label="NEXUS Engine home">
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 32 32" width="26" height="26" role="presentation"><path d="M6 25V7l20 18V7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span class="brand-text">NEXUS <span class="dim">Engine</span></span>
+    </a>
+    <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navLinks"><span class="sr">Menu</span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <nav class="links" id="navLinks" aria-label="Primary">
+      <a href="index.html">Home</a>
+      <a href="whitepaper.html">Whitepaper</a>
+      <a href="architecture.html">Architecture</a>
+      <a href="api.html">API</a>
+      <a href="wiki.html">Wiki</a>
+      <a href="tutorials.html">Tutorials</a>
+      <a href="examples.html">Examples</a>
+      <a href="visuals.html">Visuals</a>
+      <a href="screenshots.html">Screenshots</a>
+      <a href="status.html">Status</a>
+      <a class="btn ghost small" href="https://github.com/Shatoshinakamoto/nexus-engine" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>
+  <main id="main">
+<section class="section">
+  <div class="wrap">
+    <div class="hero-sm">
+      <span class="eyebrow">VISUAL RUNTIME</span>
+      <h1>3D visualizations of the runtime</h1>
+      <p>Every capability this engine implements runs on real mathematics. This page turns that math into
+      interactive 3D renders you can rotate, zoom and watch run — the Rubik's Cube tensor lattice, the
+      Neuro-Synaptic activation gate, big-model slicing (with the executed slice and its changing resident
+      RAM object shown), the peer swarm, tool routing, the OS sandbox copies, the model formats,
+      speculative decoding, network aggregation, the Cogentic proof ring, the swarm's QUIC sessions and
+      hole punching, slice exchange across peers, the omnimodal cortex, model growth, the supervisor and
+      the <strong>SWM-9 swarm manager</strong>. Each scene is a live WebGL render driven by Three.js, with
+      displayed 3D labels, the underlying formula, and a live readout beside it.
+      These are visual representations of the runtime's behaviour, not the engine itself — they are built
+      to make the science legible, and every one corresponds to code and specification in the tree.</p>
+    </div>
+    <div class="callout tip"><div><h3>How to read these</h3>
+      <p>Click a scene tab to load it. Drag to orbit, scroll to zoom, and use the controls under each
+      canvas. Colours are consistent across scenes: <span style="color:var(--teal)">teal</span> marks
+      active/running work, <span style="color:var(--violet)">violet</span> marks a resident resource or
+      stationary weight, <span style="color:var(--amber)">amber</span> marks a gate, threshold or decision
+      point, and <span style="color:var(--dim)">muted</span> marks idle or queued work. The readout under
+      each scene updates live from the simulation.</p></div></div>
+
+    <div class="viz-tabs" id="vizTabs">
+      <button class="viz-tab active" data-viz="rubik">1 · Rubik's Cube lattice</button>
+      <button class="viz-tab" data-viz="gate">2 · Neuro-Synaptic gate</button>
+      <button class="viz-tab" data-viz="slicing">3 · Big-model slicing</button>
+      <button class="viz-tab" data-viz="swarm">4 · Swarm topology</button>
+      <button class="viz-tab" data-viz="router">5 · Tool routing</button>
+      <button class="viz-tab" data-viz="sandbox">6 · OS sandbox copies</button>
+      <button class="viz-tab" data-viz="formats">7 · Model formats</button>
+      <button class="viz-tab" data-viz="spec">8 · Speculative decoding</button>
+      <button class="viz-tab" data-viz="agg">9 · Network aggregation</button>
+      <button class="viz-tab" data-viz="cogentic">10 · Cogentic proofs</button>
+      <button class="viz-tab" data-viz="quic">11 · Swarm QUIC sessions</button>
+      <button class="viz-tab" data-viz="exchange">12 · Slice exchange</button>
+      <button class="viz-tab" data-viz="ogec">13 · Omnimodal cortex</button>
+      <button class="viz-tab" data-viz="growth">14 · Model growth</button>
+      <button class="viz-tab" data-viz="supervisor">15 · Supervisor &amp; backends</button>
+      <button class="viz-tab" data-viz="swarmmgr">16 · Swarm manager (SWM-9)</button>
+    </div>
+
+    <!-- 1 RUBIK -->
+    <div class="viz-panel active" id="viz-rubik">
+      <div class="viz-stage" data-viz-canvas="rubik">
+        <div class="viz-hud"><span class="hud-tag">RUBIK'S CUBE · DYNAMIC TENSOR LATTICE</span><span class="hud-stat" id="hs-rubik">—</span></div>
+        <div class="viz-ctrl">
+          <button class="viz-btn on" data-viz-toggle="rubik" data-viz-act="play">Play</button>
+          <button class="viz-btn" data-viz-toggle="rubik" data-viz-act="speed">Speed</button>
+          <button class="viz-btn" data-viz-toggle="rubik" data-viz-act="rotate">Auto-rotate</button>
+        </div>
+      </div>
+      <p>The <strong>Rubik's Cube Execution Model</strong> turns a monolithic one-shot forward pass into a
+      <strong>3-dimensional stationary tensor lattice</strong>. Instead of locking the whole weight matrix
+      <code>W ∈ ℝ^(d_model × d_ffn)</code> for a single prompt, the resident weights are partitioned along three
+      axes and virtual sessions sweep through the sub-cubes:</p>
+      <ul>
+        <li><strong>Depth axis (Z)</strong> — the transformer stack split into contiguous layer blocks
+          <code>L_0 … L_(k-1)</code>.</li>
+        <li><strong>Width axis (X)</strong> — attention heads and FFN projections split into orthogonal
+          sub-slices <code>S_0 … S_(m-1)</code> via zero-copy stride views (no weight duplication in RAM).</li>
+        <li><strong>Temporal axis (Y)</strong> — concurrent virtual sessions <code>V_0 … V_(n-1)</code>
+          interleaved across time, each claiming a free <code>(Z, X)</code> sub-cube as prior slices finish.</li>
+      </ul>
+      <p>The resident weight pool is <strong>1× RAM/VRAM</strong>, yet virtualises into <strong>4, 8, 12 or K
+      concurrent virtual models</strong>. When a session finishes a slice, the scheduler reclaims its slot for a
+      new session — the cycle ring in the render. The runtime exposes <strong>safe mutation windows</strong>
+      between slice transitions, so mid-prompt steering and context appends touch one isolated session's KV ring
+      without tearing down siblings.</p>
+      <pre class="code"><code>Σ_i = ⟨ ℓ_cursor, [h_start : h_end], K_i, τ_phase ⟩
+scores_slice = einsum(q_slice, K_cache[v, z, x], 'b t d, b s d -> b t s') / √d_slice
+τ_phase ∈ { PREFILL, DECODE, MUTATE, YIELD }</code></pre>
+      <div class="viz-readout" id="ro-rubik">Live readout: —</div>
+    </div>
+
+    <!-- 2 GATE -->
+    <div class="viz-panel" id="viz-gate">
+      <div class="viz-stage" data-viz-canvas="gate">
+        <div class="viz-hud"><span class="hud-tag">NEURO-SYNAPTIC ACTIVATION GATE</span><span class="hud-stat" id="hs-gate">—</span></div>
+        <div class="viz-ctrl">
+          <button class="viz-btn on" data-viz-toggle="gate" data-viz-act="play">Play</button>
+          <button class="viz-btn" data-viz-toggle="gate" data-viz-act="tau">Threshold τ</button>
+          <button class="viz-btn" data-viz-toggle="gate" data-viz-act="rotate">Auto-rotate</button>
+        </div>
+      </div>
+      <p>The <strong>Neuro-Synaptic activation gate</strong> (NNS-*) makes the dense feed-forward block do less
+      work. After a block computes its SwiGLU/GeGLU intermediate activation <em>h</em>, the gate drops the weakest
+      parts before the down projection, so the next matmul touches fewer values. Two mechanisms drive it:</p>
+      <ul>
+        <li><strong>Threshold firing</strong> — an element <em>h_i</em> is kept only if <code>keep_i = |h_i| &gt; τ</code>;
+          everything below the energy threshold τ is zeroed.</li>
+        <li><strong>Lateral inhibition</strong> — within a group, a strong activation suppresses its weaker
+          neighbours, sharpening the surviving signal so the dropped mass carries the least information.</li>
+      </ul>
+      <p>The block-structured form selects whole 32-wide blocks (kept or zeroed); the element-level form (NNS-1b)
+      zeros the smallest individual elements. An energy-histogram profiler measures how sparse a real model's
+      activations actually are, so the threshold is chosen from measurement. Block-sparse kernels (Q8_0, Q4_0,
+      F16, F32) read only the active blocks, so the savings are real in the matmul.</p>
+      <pre class="code"><code>keep_i = |h_i| &gt; τ        (threshold firing)
+h' = h · mask,   mask_i = keep_i
+measured on Phi-4-mini: ~2× faster gated projections,
+8–15% faster tokens, at 7–15% perplexity cost → opt-in</code></pre>
+      <p>The calibration and suggested gate level are recorded in a signed <code>.nxn</code> sidecar — it
+      <em>suggests</em> but never forces the gate on.</p>
+      <div class="viz-readout" id="ro-gate">Live readout: —</div>
+    </div>
+
+    <!-- 3 SLICING -->
+    <div class="viz-panel" id="viz-slicing">
+      <div class="viz-stage" data-viz-canvas="slicing">
+        <div class="viz-hud"><span class="hud-tag">BIG-MODEL SLICING · RAM-BUDGETED SHARDS</span><span class="hud-stat" id="hs-slicing">—</span></div>
+        <div class="viz-ctrl">
+          <button class="viz-btn on" data-viz-toggle="slicing" data-viz-act="play">Play</button>
+          <button class="viz-btn" data-viz-toggle="slicing" data-viz-act="budget">RAM budget</button>
+          <button class="viz-btn" data-viz-toggle="slicing" data-viz-act="rotate">Auto-rotate</button>
+        </div>
+      </div>
+      <p>The <strong>big-model slicing</strong> engine loads models far larger than available RAM by cutting the
+      shard set into <strong>forward-ordered slice plans</strong> that fit a budget. Each slice is a byte range
+      with a SHA-256 digest; the loader walks the plan, mapping slices with <code>memmap2</code> as it goes. If a
+      slice still won't fit, the <strong>dynamic slicer</strong> splits it to a 1 MiB floor. The render shows the
+      model split into its <strong>head · core · experts · tail</strong> slices, each labelled with its byte range;
+      a bright <strong>executor cursor</strong> sweeps the model left-to-right marking which slice is
+      <strong>currently being executed</strong>, and the <strong>resident RAM object</strong> beside it changes
+      with the slice — filling to that slice's resident bytes, with the previous slice's resident block fading
+      away as it is freed. The inset shows the over-budget slice being split into 1 MiB sub-chunks streaming in,
+      and every slice is verified byte-identical against its SHA-256 as it is consumed.</p>
+      <pre class="code"><code>swarm_id = SHA-256("NEXUS-SWARM-V1
+swarm
+" + model_identity + manifest_digest)
+plan = [head · core · experts · tail]   (forward-ordered)
+coverage: every slice verified byte-identical against its SHA-256</code></pre>
+      <p>Sliced fusing then merges multiple DeepSeek-MLA models whose GGUF layouts differ, and MXFP4 (gpt-oss
+      type-39) weights decode through the shared quantisation path.</p>
+      <div class="viz-readout" id="ro-slicing">Live readout: —</div>
+    </div>
+
+    <!-- 4 SWARM -->
+    <div class="viz-panel" id="viz-swarm">
+      <div class="viz-stage" data-viz-canvas="swarm">
+        <div class="viz-hud"><span class="hud-tag">PEER SWARM · STUN + SIGNED ADVERTS</span><span class="hud-stat" id="hs-swarm">—</span></div>
+        <div class="viz-ctrl">
+          <button class="viz-btn on" data-viz-toggle="swarm" data-viz-act="play">Play</button>
+          <button class="viz-btn" data-viz-toggle="swarm" data-viz-act="caps">Capability</button>
+          <button class="viz-btn" data-viz-toggle="swarm" data-viz-act="rotate">Auto-rotate</button>
+        </div>
+      </div>
+      <p>The <strong>peer swarm</strong> lets NEXUS nodes find each other and share model slices — on NEXUS's
+      <em>own</em> STUN stack, deliberately separate from P2P-AI. <strong>STUN</strong> learns a node's public
+      address through NAT (the XOR-MAPPED-ADDRESS attribute), classifying the mapping as hole-punchable or
+      relay-needed. Each node publishes <strong>signed adverts</strong> (Ed25519, ≤ 600 s, replay-protected by a
+      per-key counter, domain-separated as <code>NEXUS-SWARM-V1</code>) listing its addresses and the
+      capabilities it offers.</p>
+      <p>The closed capability set — <code>share.slices</code>, <code>share.nxn</code>, <code>share.nxu</code>,
+      <code>run.engine.*</code>, <code>run.direct</code>, <code>run.cube.stage</code>, <code>run.nnsr.stage</code>,
+      <code>run.ogec.*</code>, <code>train.lora.slice</code>, <code>train.aggregate</code> — is gated by
+      <strong>opt-in switches</strong>, a peer scope (<code>Trusted</code> or <code>All</code>), and the OGEC gate.
+      <strong>SWM-5</strong> adds the settings file, consent, and a process-wide <strong>kill switch</strong>:
+      <code>swarm.json</code> is read at every command, every switch is off until consent is accepted, and
+      <code>swarm kill</code> stops activity at once and saves <code>enabled: false</code>.</p>
+      <pre class="code"><code>mapped_addr = attribute_value XOR transaction_id
+advert = sign(Ed25519, "NEXUS-SWARM-V1
+advert
+" + node + ...)
+capability gate: every request re-checked on arrival (stale advert grants nothing)</code></pre>
+      <div class="viz-readout" id="ro-swarm">Live readout: —</div>
+    </div>
+
+    <!-- 5 ROUTER -->
+    <div class="viz-panel" id="viz-router">
+      <div class="viz-stage" data-viz-canvas="router">
+        <div class="viz-hud"><span class="hud-tag">TOOL ROUTING · HYBRID CAPABLE ROUTER</span><span class="hud-stat" id="hs-router">—</span></div>
+        <div class="viz-ctrl">
+          <button class="viz-btn on" data-viz-toggle="router" data-viz-act="play">Play</button>
+          <button class="viz-btn" data-viz-toggle="router" data-viz-act="topk">Top-k</button>
+          <button class="viz-btn" data-viz-toggle="router" data-viz-act="rotate">Auto-rotate</button>
+        </div>
+      </div>
+      <p>The <strong>capability router</strong> plans and dispatches a request across registered tools. Each tool
+      is compiled into a compact, capability-tagged <strong>ToolCard</strong>. The router scores every card with a
+      <strong>hybrid</strong> function — FTS5 <strong>BM25</strong> keyword relevance plus <strong>cosine
+      similarity</strong> of the query's capability vector against the card's tags — and injects the top 1–5 into
+      the prompt, often cutting tokens by ~90%. The <strong>Data Airlock</strong> then archives any tool output
+      over 250 tokens and returns a compact structural concept map.</p>
+      <pre class="code"><code>score = BM25(q, D) + cos(q̂, c)
+cos(a, b) = a·b / (|a| · |b|)
+top-k ToolCards injected → Airlock archives outputs &gt; 250 tokens</code></pre>
+      <p>For P2P-AI, ToolCards are compiled <strong>per flow stage</strong> and OS-prefixed names
+      (<code>linux.filesystem.read_file</code>, <code>windows.build.run</code>) are returned byte-identical —
+      never stripped, renamed or merged.</p>
+      <div class="viz-readout" id="ro-router">Live readout: —</div>
+    </div>
+
+    <!-- 6 SANDBOX -->
+    <div class="viz-panel" id="viz-sandbox">
+      <div class="viz-stage" data-viz-canvas="sandbox">
+        <div class="viz-hud"><span class="hud-tag">OS SANDBOX COPIES · PER-OS FLOW STAGES</span><span class="hud-stat" id="hs-sandbox">—</span></div>
+        <div class="viz-ctrl">
+          <button class="viz-btn on" data-viz-toggle="sandbox" data-viz-act="play">Play</button>
+          <button class="viz-btn" data-viz-toggle="sandbox" data-viz-act="stage">Stage</button>
+          <button class="viz-btn" data-viz-toggle="sandbox" data-viz-act="rotate">Auto-rotate</button>
+        </div>
+      </div>
+      <p>The <strong>universal sandbox</strong> plan (NX-P1…NX-P11) gives every volunteer setup a
+      <strong>OS-neutral toolkit</strong> plus <strong>one project copy per kind</strong> — <code>universal</code>,
+      <code>linux</code>, <code>windows</code>, <code>macos</code> — synced through signed draft versions on the
+      P2P-AI gateway. Tools are named by copy and passed through unchanged: <code>universal.filesystem.read_file</code>,
+      <code>linux.build.run</code>, <code>windows.filesystem.write_file</code>.</p>
+      <p>A <code>P2P-AI.md</code> <strong>flow file</strong> sets the stages — e.g. "edit in universal, then test
+      on Linux and Windows, then fix in the failing OS copy". The gateway always runs the tool loop; the NEXUS
+      model proposes tool calls, which are <strong>returned, never run</strong> — the gateway checks, routes and
+      executes them under its own approval rules. This keeps NEXUS a stateless backend and prevents the
+      confused-deputy problem.</p>
+      <pre class="code"><code>stage "edit":    tools = universal.*, p2p.stage
+stage "test":    tools = linux.*, windows.*
+stage "debug":   tools = windows.*   (the failing copy)
+NEXUS returns tool_calls; the gateway runs them (confused-deputy safe)</code></pre>
+      <div class="viz-readout" id="ro-sandbox">Live readout: —</div>
+    </div>
+
+    <!-- 7 FORMATS -->
+    <div class="viz-panel" id="viz-formats">
+      <div class="viz-stage" data-viz-canvas="formats">
+        <div class="viz-hud"><span class="hud-tag">MODEL FORMATS · CONTAINERS &amp; UPDATES</span><span class="hud-stat" id="hs-formats">—</span></div>
+        <div class="viz-ctrl">
+          <button class="viz-btn on" data-viz-toggle="formats" data-viz-act="play">Play</button>
+          <button class="viz-btn" data-viz-toggle="formats" data-viz-act="cycle">Cycle</button>
+          <button class="viz-btn" data-viz-toggle="formats" data-viz-act="rotate">Auto-rotate</button>
+        </div>
+      </div>
+      <p>NEXUS ships a family of container and update formats. Each is a signed, integrity-checked artefact with
+      a distinct job in the pipeline. The render cycles through them, each drawn as a distinct 3D structure:</p>
+      <div class="grid two">
+        <div class="card"><h3><code>.nexus</code> — v1 binary container</h3>
+          <p>64-byte-aligned, <code>memmap2</code>-mapped. Holds per-row/group-128 1.58-bit ternary weights,
+          preserved F16/Q8/Q4 sensitive layers, MoE routing and Mamba/SSM graphs, with an embedded tokenizer and
+          hardware profiles.</p></div>
+        <div class="card"><h3><code>.nxm</code> — unified multi-modal container</h3>
+          <p>v2 / v2.1 composite: text, image, voice and video components, tags itself as it grows, and carries
+          signed integrity, a ledger and a production record.</p></div>
+        <div class="card"><h3><code>.nxu</code> — signed model update</h3>
+          <p>A verified low-rank adapter delta (the LoRA correction) that can be applied to a base model or
+          shared across the network.</p></div>
+        <div class="card"><h3><code>.nxz</code> — compressed transport</h3>
+          <p>Bit-exact compressed form of <code>.nxu</code> with round-delta sending, so only the difference from
+          the previous round travels the wire.</p></div>
+        <div class="card"><h3><code>.nxn</code> — neuro-synaptic sidecar</h3>
+          <p>A signed profile recording calibrated per-layer keep fractions and a suggested gate level, plus the
+          perplexities it was measured at. Suggests; never forces.</p></div>
+        <div class="card"><h3>SafeTensors-NX &amp; GGUF</h3>
+          <p>SafeTensors-derived primitive layout for the fourth-mode cell format; GGUF TQ1_0/TQ2_0 ternary
+          block types bridged losslessly into <code>Ternary2BitGrouped</code>.</p></div>
+      </div>
+      <div class="viz-readout" id="ro-formats">Live readout: —</div>
+    </div>
+
+    <!-- 8 SPEC -->
+    <div class="viz-panel" id="viz-spec">
+      <div class="viz-stage" data-viz-canvas="spec">
+        <div class="viz-hud"><span class="hud-tag">SPECULATIVE DECODING · DRAFT &amp; VERIFY</span><span class="hud-stat" id="hs-spec">—</span></div>
+        <div class="viz-ctrl">
+          <button class="viz-btn on" data-viz-toggle="spec" data-viz-act="play">Play</button>
+          <button class="viz-btn" data-viz-toggle="spec" data-viz-act="ratio">Accept ratio</button>
+          <button class="viz-btn" data-viz-toggle="spec" data-viz-act="rotate">Auto-rotate</button>
+        </div>
+      </div>
+      <p><strong>Speculative decoding</strong> uses a fast draft model to propose several tokens, then a slower
+      target model verifies them in one pass. A draft token is <strong>accepted</strong> with probability that
+      provably preserves the exact target distribution; rejected tokens are resampled from the residual, so no
+      quality is lost while the accepted prefix is skipped. The render shows the draft chain, the verify pass,
+      and the accept/reject decisions flowing through.</p>
+      <pre class="code"><code>accept   = min(1, p_target / p_draft)
+residual = (p_target − p_draft)₊
+Expected speedup ∝ (1 − α) · d + 1, where α = reject rate, d = draft length</code></pre>
+      <p>Because acceptance is a ratio of probabilities, the output distribution is <em>identical</em> to the
+      target model's — speculative decoding trades compute, never quality.</p>
+      <div class="viz-readout" id="ro-spec">Live readout: —</div>
+    </div>
+
+    <!-- 9 AGG -->
+    <div class="viz-panel" id="viz-agg">
+      <div class="viz-stage" data-viz-canvas="agg">
+        <div class="viz-hud"><span class="hud-tag">NETWORK AGGREGATION · ROBUST MERGE</span><span class="hud-stat" id="hs-agg">—</span></div>
+        <div class="viz-ctrl">
+          <button class="viz-btn on" data-viz-toggle="agg" data-viz-act="play">Play</button>
+          <button class="viz-btn" data-viz-toggle="agg" data-viz-act="clip">Clip</button>
+          <button class="viz-btn" data-viz-toggle="agg" data-viz-act="rotate">Auto-rotate</button>
+        </div>
+      </div>
+      <p>Distributed training shares <code>.nxu</code> updates across a swarm, where some peers may be slow or
+      wrong. <strong>Robust aggregation</strong> (NT-04) merges them so a minority cannot pull the result far:
+      each update is verified (signature, base, shapes, norm), converted to its dense low-rank delta, then
+      clipped to the <strong>median norm</strong> of the group per target and weighted by a <strong>cosine trust</strong>
+      against a reference direction.</p>
+      <pre class="code"><code>dense delta = (α / r) · B·A
+clip(x)  = x · min(1, median_norm / |x|)
+trust   = max(0, cos(own_dir, reference_dir))
+merged  = Σ trust_i · clip(update_i)   (newest wins per key)</code></pre>
+      <p>The <code>.nxz</code> transport then compresses the round's update bit-exactly, sending only the delta
+      from the previous round.</p>
+      <div class="viz-readout" id="ro-agg">Live readout: —</div>
+    </div>
+
+    <!-- 10 COGENTIC -->
+    <div class="viz-panel" id="viz-cogentic">
+      <div class="viz-stage" data-viz-canvas="cogentic">
+        <div class="viz-hud"><span class="hud-tag">COGENTIC · PROOF-DISCOVERY RING</span><span class="hud-stat" id="hs-cogentic">—</span></div>
+        <div class="viz-ctrl">
+          <button class="viz-btn on" data-viz-toggle="cogentic" data-viz-act="play">Play</button>
+          <button class="viz-btn" data-viz-toggle="cogentic" data-viz-act="rounds">Rounds</button>
+          <button class="viz-btn" data-viz-toggle="cogentic" data-viz-act="rotate">Auto-rotate</button>
+        </div>
+      </div>
+      <p>The <strong>Cogentic</strong> kernel (CG-01) is a deterministic <strong>proof-discovery
+      orchestrator</strong>. It runs prover/verifier rounds where a draft is accepted only when
+      <strong>two independent adversarial verdicts both pass</strong> — a dual-verify design that makes a bad
+      proof expensive to slip through. Every accepted proof is recorded in a verified ledger and emitted as a
+      <code>cgl_</code> receipt, so a claim is auditable after the fact.</p>
+      <pre class="code"><code>accept(draft) = verdict_A(draft) ∧ verdict_B(draft)
+ledger += receipt(draft, both_verdicts, round)
+caps: rounds ∈ [1,64], prover slots ∈ [1,16], fail-closed</code></pre>
+      <p>The render shows the ring of prover/verifier rounds, with drafts passing only through the dual-verify
+      gate before landing in the ledger.</p>
+      <div class="viz-readout" id="ro-cogentic">Live readout: —</div>
+    </div>
+
+    <!-- 11 QUIC -->
+    <div class="viz-panel" id="viz-quic">
+      <div class="viz-stage" data-viz-canvas="quic">
+        <div class="viz-hud"><span class="hud-tag">SWARM SESSIONS · QUIC + TLS 1.3 · HOLE PUNCH</span><span class="hud-stat" id="hs-quic">—</span></div>
+        <div class="viz-ctrl">
+          <button class="viz-btn on" data-viz-toggle="quic" data-viz-act="play">Play</button>
+          <button class="viz-btn" data-viz-toggle="quic" data-viz-act="rotate">Auto-rotate</button>
+        </div>
+      </div>
+      <p><strong>SWM-6</strong> wires real peer sessions over <strong>QUIC with TLS 1.3</strong> (quinn + rustls,
+      ring provider) on the very socket the STUN client used. There are <strong>no certificates and no
+      certificate authority</strong>: both ends authenticate with their swarm <strong>node keys as raw public
+      keys</strong> (RFC 7250). The dialer pins the key from the peer's signed advert; the listener learns the
+      caller's node id from the handshake and can restrict to trusted peers. Request/response messages ride
+      bidirectional streams, and every message is compressed (DEFLATE, only when smaller) then encrypted by the
+      session, with inflate capped at the declared size.</p>
+      <p><strong>Hole punching</strong> works because both peers race dials to every candidate address of the other
+      at once — when both do it simultaneously, each side's packets open its own NAT mapping, and the QUIC session
+      establishes through the punched path. The render shows the two peers behind their NAT walls, the STUN
+      mapping, and the racing dial packets closing the path.</p>
+      <pre class="code"><code>punch_connect: race dials to every candidate addr of the peer
+auth: node public key (RFC 7250), pinned from the signed advert
+frame: DEFLATE (if smaller) → encrypt → send; inflate capped at declared size</code></pre>
+      <div class="viz-readout" id="ro-quic">Live readout: —</div>
+    </div>
+
+    <!-- 12 EXCHANGE -->
+    <div class="viz-panel" id="viz-exchange">
+      <div class="viz-stage" data-viz-canvas="exchange">
+        <div class="viz-hud"><span class="hud-tag">SLICE EXCHANGE · SWM-8 · RESUMABLE MULTI-PEER</span><span class="hud-stat" id="hs-exchange">—</span></div>
+        <div class="viz-ctrl">
+          <button class="viz-btn on" data-viz-toggle="exchange" data-viz-act="play">Play</button>
+          <button class="viz-btn" data-viz-toggle="exchange" data-viz-act="rotate">Auto-rotate</button>
+        </div>
+      </div>
+      <p><strong>SWM-8</strong> turns the swarm into a real model-sharing network. A peer that has a complete (or
+      partly downloaded) model becomes a <strong>SliceServer</strong>; anyone who needs it runs a
+      <strong>Download</strong> that fetches the missing slices <strong>rarest-first, from several peers at
+      once</strong> — each slice from one peer, hashed as it arrives, into a private
+      <code>.nexus-swarm-partial/&lt;swarm id&gt;/</code> folder. Progress <strong>survives restarts</strong>; when
+      every slice is held, each file is hashed in full and only then moved to its final name (never
+      overwriting). A peer whose slice does not match is <strong>banned for the run</strong> and its slices go to
+      other peers, and a peer's manifest is accepted only if it hashes to the swarm id the user asked for.</p>
+      <pre class="code"><code>requests: manifest / have / chunk over a QUIC session
+rarest_first: order missing slices by how few peers hold them
+verify: SHA-256 on arrival + full-file hash before final move</code></pre>
+      <p class="plain"><strong>In plain terms:</strong> imagine several friends each holding different pages of a
+      huge book. You ask each of them for the pages they have that nobody else has, take each page from one person,
+      and check it's the real page as it arrives. If someone hands you a wrong page, you stop using them for this
+      round and get that page from someone else. You can stop and restart and you won't lose what you've already
+      collected.</p>
+      <div class="viz-readout" id="ro-exchange">Live readout: —</div>
+    </div>
+
+    <!-- 13 OGEC -->
+    <div class="viz-panel" id="viz-ogec">
+      <div class="viz-stage" data-viz-canvas="ogec">
+        <div class="viz-hud"><span class="hud-tag">OMNIMODAL CORTEX · OGEC · PREDICTIVE CODING</span><span class="hud-stat" id="hs-ogec">—</span></div>
+        <div class="viz-ctrl">
+          <button class="viz-btn on" data-viz-toggle="ogec" data-viz-act="play">Play</button>
+          <button class="viz-btn" data-viz-toggle="ogec" data-viz-act="rotate">Auto-rotate</button>
+        </div>
+      </div>
+      <p>The <strong>omnimodal generative cortex</strong> (OGEC) unifies every modality into one runtime instead of
+      separate text, vision, audio, video and tool pipelines. Every modality is normalised at the sensory boundary
+      into <strong>spatio-temporal spike/latent packets</strong> entering a single <strong>thalamic router</strong>,
+      which computes a <strong>prediction error</strong> <code>ε = ||incoming − top-down prediction||</code>. If
+      ε is below threshold (a redundant frame, silence, boilerplate) the packet is <strong>suppressed — 0 compute
+      cycles</strong>. Only the delta error is routed to the relevant <strong>cortical columns</strong> built atop
+      the Rubik's Cube weight lattice.</p>
+      <pre class="code"><code>ε = || sensory_packet − top_down_prediction ||
+if ε < θ:  suppress → 0 FLOPs, 0 memory reads
+else:       route delta ε to the matching cortical column</code></pre>
+      <p>This is the <strong>predictive-coding</strong> principle (Friston / Rao-Ballard) mapped onto the runtime:
+      higher areas predict, lower areas send only the error, and streaming video, audio and multi-turn chat skip
+      deep recomputation when the prediction holds.</p>
+      <div class="viz-readout" id="ro-ogec">Live readout: —</div>
+    </div>
+
+    <!-- 14 GROWTH -->
+    <div class="viz-panel" id="viz-growth">
+      <div class="viz-stage" data-viz-canvas="growth">
+        <div class="viz-hud"><span class="hud-tag">MODEL GROWTH · DEPTH / WIDEN / MoE</span><span class="hud-stat" id="hs-growth">—</span></div>
+        <div class="viz-ctrl">
+          <button class="viz-btn on" data-viz-toggle="growth" data-viz-act="play">Play</button>
+          <button class="viz-btn" data-viz-toggle="growth" data-viz-act="rotate">Auto-rotate</button>
+        </div>
+      </div>
+      <p><strong>Model growth</strong> makes a model larger from existing same-architecture weights, in three
+      methods. <strong>Depth growth</strong> (SOLAR / Kim 2023) stacks layer ranges from one or more models —
+      not function-preserving without continued pre-training. <strong>Widen growth</strong> (Net2Net / Chen 2016)
+      concatenates FFN neurons with per-source weights so the new FFN computes
+      <code>Σ_s w_s · FFN_s(x)</code>, which is function-preserving for repeats with weights summing to 1.
+      <strong>MoE growth</strong> (Komatsuzaki 2023, sparse up-cycling) replaces a dense FFN with expert FFNs plus
+      a router.</p>
+      <pre class="code"><code>depth:  stack layer ranges L_0..L_k        (SOLAR / Kim 2023)
+widen:  FFN'(x) = Σ_s w_s · FFN_s(x)      (Net2Net / Chen 2016)
+moe:    dense FFN → E experts + top-k router (Komatsuzaki 2023)</code></pre>
+      <p>The render shows a base model on the left growing into a larger model on the right as the three methods
+      add layers, width and experts — all from one resident weight pool.</p>
+      <div class="viz-readout" id="ro-growth">Live readout: —</div>
+    </div>
+
+    <!-- 15 SUPERVISOR -->
+    <div class="viz-panel" id="viz-supervisor">
+      <div class="viz-stage" data-viz-canvas="supervisor">
+        <div class="viz-hud"><span class="hud-tag">SUPERVISOR · HELPER PROCESSES · CONFORMANCE</span><span class="hud-stat" id="hs-supervisor">—</span></div>
+        <div class="viz-ctrl">
+          <button class="viz-btn on" data-viz-toggle="supervisor" data-viz-act="play">Play</button>
+          <button class="viz-btn" data-viz-toggle="supervisor" data-viz-act="rotate">Auto-rotate</button>
+        </div>
+      </div>
+      <p>The <strong>supervisor</strong> does not run everything in one process. It starts, watches, stops and
+      <strong>sweeps</strong> long-running helpers — conversion workers, model backends, connectors — as separate
+      processes, exposed through <code>/v1/nexus/supervisor</code> (list, start, stop, sweep). The
+      <strong>backend protocol</strong> and the <code>/v1/nexus/backends/*</code> catalog describe how helpers are
+      installed and checked for conformance, so a helper is verified before it is used.</p>
+      <pre class="code"><code>GET  /v1/nexus/supervisor           list supervised helpers &amp; state
+POST /v1/nexus/supervisor/start     start a helper
+POST /v1/nexus/supervisor/stop      stop a helper
+POST /v1/nexus/supervisor/sweep     sweep helpers (reclaim, restart policy)</code></pre>
+      <p class="plain"><strong>In plain terms:</strong> the supervisor is like a process manager for the engine's
+      background workers. Instead of one giant program doing everything, it keeps a set of small helper programs
+      running, can start or stop any of them, periodically sweeps them to keep things tidy, and checks each helper
+      conforms to the rules before letting it do work.</p>
+      <div class="viz-readout" id="ro-supervisor">Live readout: —</div>
+    </div>
+
+    <div class="viz-panel" id="viz-swarmmgr">
+      <div class="viz-stage" data-viz-canvas="swarmmgr">
+        <div class="viz-hud"><span class="hud-tag">SWARM MANAGER · SWM-9 · ONE SERVICE</span><span class="hud-stat" id="hs-swarmmgr">—</span></div>
+        <div class="viz-ctrl">
+          <button class="viz-btn on" data-viz-toggle="swarmmgr" data-viz-act="play">Play</button>
+          <button class="viz-btn" data-viz-toggle="swarmmgr" data-viz-act="net">Networking</button>
+          <button class="viz-btn" data-viz-toggle="swarmmgr" data-viz-act="kill">Kill switch</button>
+          <button class="viz-btn" data-viz-toggle="swarmmgr" data-viz-act="rotate">Auto-rotate</button>
+        </div>
+      </div>
+      <p>The <strong>swarm manager (SWM-9)</strong> is the piece that makes the peer swarm actually run.
+      <code>nexus_swarm::manager::SwarmManager</code> runs the whole stack — STUN, QUIC + TLS 1.3 endpoint, LAN
+      announce, rendezvous, slice server and directory — as <strong>one service</strong> owned by
+      <code>nexus-runtime serve</code>. It is reconciled with <code>swarm.json</code> every minute and right after
+      every settings change: it starts only when <code>enabled</code> + consent are on and the kill switch is
+      released, and stops at once when the swarm is turned off or the kill switch fires. <code>serve</code> joins
+      the swarm of every <code>*.gguf</code> in the models folder (split sets by their first file), building the
+      manifest with the <code>SWM-4</code> builder and one swarm-wide slice size (<code>SWARM_SLICE_BYTES</code>,
+      64 MiB) so every node holding the same files derives the same swarm id; manifests are cached in
+      <code>swarm/manifests/</code> and rescanned each minute. <code>POST /v1/nexus/swarm/fetch</code> looks a
+      swarm up at a rendezvous, dials up to 8 offering peers and downloads within the disk cap; a peer that sends
+      a bad slice is banned for the manager's life after three strikes.</p>
+      <pre class="code"><code>serve owns one SwarmManager → reconcile with swarm.json (60 s + on change)
+models/*.gguf → manifest (cached) → share = join swarm, seed
+POST /v1/nexus/swarm/fetch → rendezvous lookup → dial ≤ 8 peers → Download → share
+kill switch → abort tasks, close endpoint, drop manager
+NEXUS_SWARM_NETWORK=0 → networking off whatever the settings say</code></pre>
+      <p class="plain"><strong>In plain terms:</strong> this is the "on" button wired up. Instead of you running
+      several commands and remembering which peers to talk to, the server watches your models folder, finds other
+      NEXUS machines on the LAN or through a rendezvous, keeps the secure connections and downloads going, checks
+      every piece as it lands, and stops the entire thing instantly the moment you flip the kill switch.</p>
+      <div class="viz-readout" id="ro-swarmmgr">Live readout: —</div>
+    </div>
+
+    <h2 id="viz-science">The science behind each scene</h2>
+    <p>These renders are visualisations of documented behaviour, not the engine running. Every formula shown
+    corresponds to a specification or source module in the tree — the Rubik's Cube lattice to
+    <code>docs/architecture/rubiks-cube-runtime/</code>, the gate to <code>crates/nexus-runtime/src/neuro_gate.rs</code>,
+    slicing to <code>crates/nexus-ollama/src/big_model.rs</code>, the swarm to <code>crates/nexus-swarm/</code> and
+    <code>crates/nexus-p2p-profile/</code>, routing to the proxy and <code>nexus-store</code> ToolCards, the
+    sandbox to the P2P-AI integration plan, and aggregation to the network-training design. Where a technique is
+    measured, the number is labelled; where it is a research direction, that is stated too. The deeper written
+    treatment is in the <a class="link" href="architecture.html#science">architecture science section</a> and the
+    <a class="link" href="whitepaper.html#formulas">key formulas card</a>.</p>
+    <p class="section-note">The 3D engine (Three.js, MIT-licensed) is vendored locally under
+    <code>vendor/three/</code> so the site stays fully self-contained and CSP-conformant — no external CDN
+    request is made.</p>
+  </div>
+</section>
+<script type="module" src="visuals.js"></script>
+
+<section class="section alt"><div class="wrap"><nav class="page-nav"><a href="examples.html"><span>← Previous</span><strong>Examples</strong></a><a class="next" href="screenshots.html"><span>Next →</span><strong>Screenshots</strong></a></nav></div></section>
+  </main>
+  <footer class="footer">
+  <div class="wrap footer-inner">
+    <div class="footer-brand"><span class="brand-text">NEXUS <span class="dim">Engine</span></span><p>Local-first AI infrastructure &amp; model research.</p></div>
+    <div class="footer-links">
+      <a href="https://github.com/Shatoshinakamoto/nexus-engine" rel="noopener">GitHub</a>
+      <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/README.md" rel="noopener">README</a>
+      <a href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/docs" rel="noopener">Docs</a>
+      <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/LICENSE-MIT" rel="noopener">License</a>
+    </div>
+    <p class="copyright">© 2026 NEXUS Engine Contributors · MIT OR Apache-2.0</p>
+  </div>
+</footer>
+  <script src="main.js" defer></script>
+</body>
+</html>

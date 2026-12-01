@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Developer API reference — NEXUS Engine</title>
+  <meta name="description" content="Complete NEXUS Engine developer API reference: every proxy and native-runtime HTTP route, the developer CLI, the MCP gateway and the desktop bridge." />
+  <meta name="theme-color" content="#0b1020" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="nav" id="top">
+  <div class="wrap nav-inner">
+    <a class="brand" href="index.html" aria-label="NEXUS Engine home">
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 32 32" width="26" height="26" role="presentation"><path d="M6 25V7l20 18V7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span class="brand-text">NEXUS <span class="dim">Engine</span></span>
+    </a>
+    <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navLinks"><span class="sr">Menu</span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <nav class="links" id="navLinks" aria-label="Primary">
+      <a href="index.html">Home</a>
+      <a href="whitepaper.html">Whitepaper</a>
+      <a href="architecture.html">Architecture</a>
+      <a href="api.html">API</a>
+      <a href="wiki.html">Wiki</a>
+      <a href="tutorials.html">Tutorials</a>
+      <a href="examples.html">Examples</a>
+      <a href="screenshots.html">Screenshots</a>
+      <a href="status.html">Status</a>
+      <a class="btn ghost small" href="https://github.com/Shatoshinakamoto/nexus-engine" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>
+  <main id="main">
+    <section class="page-hero">
+      <div class="wrap">
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span class="sep">/</span><span>Developer API</span></nav>
+        <h1>Developer API reference</h1>
+        <p class="lede">Every HTTP route the project exposes, the developer CLI, the MCP gateway surface
+        and the desktop bridge — catalogued from the live source. The proxy speaks Ollama/OpenAI-shaped
+        requests plus NEXUS middleware routes; the native runtime adds model, job, media, production and
+        research endpoints.</p>
+        <div class="tagline-row">
+          <span class="tag">37 proxy routes</span>
+          <span class="tag subtle">239 runtime routes</span>
+          <span class="tag subtle">13 CLI commands</span>
+          <span class="tag subtle">MCP gateway + desktop bridge</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap docs-layout">
+        <aside class="docs-toc" aria-label="API contents">
+          <h4>Contents</h4>
+          <ul>
+            <li><a href="#overview">Overview</a></li>
+            <li><a href="#playground">Interactive playground</a></li>
+            <li><a href="#proxy">Proxy routes</a></li>
+            <li><a href="#runtime">Runtime routes</a></li>
+            <li><a href="#cli">Developer CLI</a></li>
+            <li><a href="#mcp">MCP gateway</a></li>
+            <li><a href="#desktop">Desktop bridge</a></li>
+            <li><a href="#conventions">Conventions</a></li>
+          </ul>
+        </aside>
+
+        <div class="prose">
+          <h2 id="overview">Overview</h2>
+          <p>NEXUS Engine exposes two HTTP surfaces on the loopback interface. The <strong>proxy</strong>
+          (<code>nexus-proxy</code>, <code>127.0.0.1:11435</code>) is the agent-facing middleware: it forwards
+          Ollama/OpenAI-shaped requests to a real or mock upstream while adding context packing, tool routing,
+          the Data Airlock, caching, failure memory and the task-state graph. The <strong>native runtime</strong>
+          (<code>nexus-runtime</code>, <code>127.0.0.1:11436</code>) is the model-facing surface: model inspection,
+          conversion, job records, media contracts, production provenance and the research endpoints.</p>
+          <p>Both surfaces are <strong>loopback-only</strong> by default and carry strict security headers.
+          Routes that depend on an external service (a real Ollama daemon, an isolated helper backend, a model
+          download) declare that dependency honestly and refuse the request with a named reason rather than
+          pretending to serve it.</p>
+
+          <h2 id="playground">Interactive playground</h2>
+          <p>Try any route below. The playground builds the request exactly as a real client would and replays a
+          realistic response shape for that route — so you can see the request/response contract without a running
+          engine. Pick a method and route, edit the JSON body, then send. Responses are simulated; a live engine
+          returns real data.</p>
+          <div class="playground" data-playground>
+            <div class="pg-head">
+              <div><h3>Build &amp; send a request</h3><p>Simulated responses — see the exact contract.</p></div>
+            </div>
+            <div class="pg-body">
+              <div class="pg-col">
+                <div class="pg-field">
+                  <label for="pg-method">Method</label>
+                  <select data-pg-method>
+                    <option>GET</option><option>POST</option><option>PUT</option><option>DELETE</option>
+                  </select>
+                </div>
+                <div class="pg-field">
+                  <label for="pg-route">Route</label>
+                  <select data-pg-route>
+                    <option>/health</option>
+                    <option>/v1/models</option>
+                    <option>/nexus/state/summary</option>
+                    <option>/nexus/tools</option>
+                    <option>/nexus/config</option>
+                    <option>/api/chat</option>
+                    <option>/nexus/models/fit</option>
+                    <option>/nexus/models/inspect</option>
+                    <option>/v1/nexus/jobs</option>
+                    <option>/v1/nexus/supervisor</option>
+                    <option>/v1/nexus/direct-load</option>
+                    <option>/v1/nexus/direct-load/models</option>
+                    <option>/v1/nexus/retrieval/settings</option>
+                    <option>/v1/nexus/training/passive</option>
+                    <option>/v1/nexus/training/runs</option>
+                    <option>/v1/nexus/sweep/run</option>
+                    <option>/v1/nexus/updates/verify</option>
+                    <option>/v1/nexus/production/records</option>
+                    <option>/v1/nexus/adapters</option>
+                    <option>/v1/images/generations</option>
+                  </select>
+                </div>
+                <div class="pg-field">
+                  <label for="pg-body">Request body (JSON)</label>
+                  <textarea data-pg-body rows="5">{&nbsp;&nbsp;}</textarea>
+                </div>
+                <button class="btn primary" data-pg-run>Send request</button>
+              </div>
+              <div class="pg-col">
+                <div class="pg-field">
+                  <label>Request</label>
+                  <div class="pg-req" data-pg-req>—</div>
+                </div>
+                <div class="pg-field">
+                  <label>Response</label>
+                  <div class="pg-out" data-pg-out>Send a request to see the response.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="section-note">The playground replays the documented response shapes. For the real, live
+          behaviour of each route — including honest refusals for backend-dependent contracts — run the engine
+          and call it as shown in the <a class="link" href="tutorials.html">tutorials</a>.</p>
+
+          <h2 id="proxy">Proxy routes — <code>nexus-proxy</code> :11435</h2>
+          <p class="group-note">Ollama/OpenAI-compatible routes are forwarded to the upstream (real or mock).
+          The <code>/nexus/*</code> routes are the NEXUS middleware surface.</p>
+          <div class="group-title"><h3>Ollama / OpenAI compatibility & health</h3><span class="count">12</span></div>
+<table class="route-table"><thead><tr><th style="width:44%">Route</th><th>Purpose</th></tr></thead><tbody>
+<tr><td class="path"><span class="method get">GET</span> /api/ps</td><td class="desc">List the models currently loaded in the native runtime process.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /api/tags</td><td class="desc">List models known to the native runtime.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /api/version</td><td class="desc">Report the native runtime service name and version.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /health</td><td class="desc">Liveness probe for the native runtime.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/models</td><td class="desc">OpenAI-shaped list of models the runtime can serve.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /api/chat</td><td class="desc">Ollama-shaped chat completion on the native runtime.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /api/embed</td><td class="desc">Compute embeddings on the native runtime.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /api/generate</td><td class="desc">Native text generation.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /api/nexus/sessions/:id/inject</td><td class="desc">Inject a message/state into a proxy session by id.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /api/pull</td><td class="desc">Stage a model for the native runtime.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /api/show</td><td class="desc">Show metadata for a native model.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/chat/completions</td><td class="desc">OpenAI chat completions on the native runtime.</td></tr>
+</tbody></table>
+<div class="group-title"><h3>NEXUS middleware</h3><span class="count">25</span></div>
+<table class="route-table"><thead><tr><th style="width:44%">Route</th><th>Purpose</th></tr></thead><tbody>
+<tr><td class="path"><span class="method get">GET</span> /nexus/artifacts</td><td class="desc">List archived Data Airlock artifacts with metadata.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /nexus/config</td><td class="desc">Read the current proxy configuration (tuning, policies).</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /nexus/events</td><td class="desc">Live server event stream (turns, cache hits, failures).</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /nexus/failures</td><td class="desc">List failure-memory entries that block repeated broken calls.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /nexus/graph</td><td class="desc">Read the task state graph (nodes, edges, facts).</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /nexus/memories</td><td class="desc">List episodic memories from the state store.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /nexus/metrics/tokens</td><td class="desc">Cumulative token-usage metrics for the proxy.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /nexus/offline</td><td class="desc">Read the proxy Offline Mode state.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /nexus/p2p/profile</td><td class="desc">Read the runtime P2P-AI node profile.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /nexus/sessions/fs-root</td><td class="desc">Read the filesystem root bound to a session.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /nexus/state/details</td><td class="desc">Detailed task-state snapshot (active, completed, failed).</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /nexus/state/summary</td><td class="desc">Compact task-state summary for the context packer.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /nexus/tools</td><td class="desc">List registered MCP ToolCards with capability tags.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /nexus/tools/route</td><td class="desc">Hybrid tool routing query (FTS5 BM25 + vector cosine).</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /nexus/airlock/ingest</td><td class="desc">Archive a large tool output into the Data Airlock.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /nexus/airlock/query</td><td class="desc">Extract a structural excerpt from an archived artifact.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /nexus/config/reset</td><td class="desc">Reset proxy configuration to its defaults.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /nexus/failures/clear</td><td class="desc">Clear failure-memory entries.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /nexus/memories/delete</td><td class="desc">Delete an episodic memory by id.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /nexus/packer/preview</td><td class="desc">Preview the token-budgeted context prefix before a turn.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /nexus/shutdown</td><td class="desc">Process-wide graceful stop for the supervisor.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /nexus/state/prune</td><td class="desc">Prune completed/superseded task state.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /nexus/tools/execute</td><td class="desc">Execute a routed tool call through the middleware.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /nexus/workflows/execute</td><td class="desc">Run a declarative multi-step tool workflow in one turn.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/sessions/:id/inject</td><td class="desc">Inject a message/state into a running session by id.</td></tr>
+</tbody></table>
+
+          <h2 id="runtime">Runtime routes — <code>nexus-runtime</code> :11436</h2>
+          <p class="group-note">The native runtime surface. Routes marked <em>contract</em> declare a backend
+          protocol and refuse the actual work until an isolated worker is installed and running.</p>
+          <div class="group-title"><h3>OpenAI / Ollama & generation compatibility</h3><span class="count">20</span></div>
+<table class="route-table"><thead><tr><th style="width:44%">Route</th><th>Purpose</th></tr></thead><tbody>
+<tr><td class="path"><span class="method get">GET</span> /api/ps</td><td class="desc">List the models currently loaded in the native runtime process.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /api/tags</td><td class="desc">List models known to the native runtime.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /api/version</td><td class="desc">Report the native runtime service name and version.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /health</td><td class="desc">Liveness probe for the native runtime.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/models</td><td class="desc">OpenAI-shaped list of models the runtime can serve.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /api/chat</td><td class="desc">Ollama-shaped chat completion on the native runtime.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /api/embed</td><td class="desc">Compute embeddings on the native runtime.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /api/generate</td><td class="desc">Native text generation.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /api/pull</td><td class="desc">Stage a model for the native runtime.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /api/show</td><td class="desc">Show metadata for a native model.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /sdapi/v1/txt2img</td><td class="desc">Stable-Diffusion-WebUI txt2img compatibility route.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/audio/speech</td><td class="desc">OpenAI audio speech synthesis (backend-contract route).</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/audio/transcriptions</td><td class="desc">OpenAI audio transcription (backend-contract route).</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/audio/translations</td><td class="desc">OpenAI audio translation (backend-contract route).</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/chat/completions</td><td class="desc">OpenAI chat completions on the native runtime.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/completions</td><td class="desc">OpenAI text completions on the native runtime.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/embeddings</td><td class="desc">Compute embeddings on the native runtime.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/messages</td><td class="desc">Anthropic-messages-shaped completion on the native runtime.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/rerank</td><td class="desc">Re-rank documents with the runtime's rerank path.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/responses</td><td class="desc">OpenAI responses-shaped completion on the native runtime.</td></tr>
+</tbody></table>
+<div class="group-title"><h3>Models, backends, adapters & conversion</h3><span class="count">29</span></div>
+<table class="route-table"><thead><tr><th style="width:44%">Route</th><th>Purpose</th></tr></thead><tbody>
+<tr><td class="path"><span class="method get">GET</span> /nexus/generation/schema</td><td class="desc">Schema for the generation record format.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /nexus/hardware/profile</td><td class="desc">Read the runtime's hardware profile.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /nexus/models/explain</td><td class="desc">Explain a model's architecture and routing plan.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /nexus/models/fit</td><td class="desc">Evaluate whether a model fits a device profile.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /nexus/models/inspect</td><td class="desc">Inspect a model's metadata (headers, topology).</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /nexus/models/list</td><td class="desc">List models available to the runtime.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /nexus/models/stores</td><td class="desc">List read-only store layouts discovered on disk.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /nexus/p2p/profile</td><td class="desc">Read the runtime P2P-AI node profile.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/adapters</td><td class="desc">List installed chat adapters and their bindings.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/backends</td><td class="desc">List configured helper backends.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/backends/catalog</td><td class="desc">Catalog of installable backends.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/backends/conformance</td><td class="desc">Conformance status for installed backends.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/backends/installed</td><td class="desc">List installed backends with their state.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/dialects</td><td class="desc">List worker dialects the backend protocol speaks.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/direct-load</td><td class="desc">Read the direct-loading setting (NFL-1).</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/direct-load/models</td><td class="desc">List local models eligible for direct load (management read).</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/retrieval/settings</td><td class="desc">Read the machine-wide retrieval settings and whether they are saved.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /nexus/models/convert</td><td class="desc">Convert a model into a NEXUS container format.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /nexus/models/label</td><td class="desc">Apply a capability/label pass to a model record.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/adapters/bind</td><td class="desc">Bind a validated adapter to its base model.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/adapters/bindings/remove</td><td class="desc">Remove a bound adapter.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/adapters/merge</td><td class="desc">Merge adapter deltas into a base model.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/adapters/validate</td><td class="desc">Validate a LoRA adapter's fit against its base.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/backends/install-plan</td><td class="desc">Plan the install of a backend.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/backends/load-plan</td><td class="desc">Plan loading a backend into isolation.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/cogentic</td><td class="desc">Run the Cogentic proof-discovery orchestration kernel.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/converter/sandboxed</td><td class="desc">Run a conversion in a sandboxed helper process.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/dialects</td><td class="desc">Register/declare a worker dialect.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/retrieval/resolve</td><td class="desc">Resolve a retrieval query to the best sources/citations.</td></tr>
+</tbody></table>
+<div class="group-title"><h3>Jobs</h3><span class="count">28</span></div>
+<table class="route-table"><thead><tr><th style="width:44%">Route</th><th>Purpose</th></tr></thead><tbody>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/jobs</td><td class="desc">List job records with their state.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/jobs/:job_id</td><td class="desc">Fetch a single job record by id.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/jobs/:job_id/result</td><td class="desc">Fetch the recorded result of a completed job.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/jobs/events</td><td class="desc">Event stream for job progress.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/jobs/:job_id/cancel</td><td class="desc">Cooperatively cancel a running job.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/jobs/:job_id/limits/check</td><td class="desc">Check a job's limits before it runs.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/jobs/:job_id/resume</td><td class="desc">Resume an interrupted job under the same id.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/jobs/aggregate</td><td class="desc">Combine received `.nxu` updates into one signed `.nxu`.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/jobs/array</td><td class="desc">Create a batched array-generation job.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/jobs/audio</td><td class="desc">Create an audio-generation job.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/jobs/connector</td><td class="desc">Create a connector-training job.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/jobs/convert</td><td class="desc">Create a conversion job.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/jobs/download</td><td class="desc">Create a verified, resumable download job.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/jobs/fuse</td><td class="desc">Desktop 'Fuse & merge' step as a runtime job.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/jobs/grow</td><td class="desc">Grow a GGUF model (depth, widen, MoE) as a runtime job.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/jobs/image</td><td class="desc">Create an image-generation job.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/jobs/lora-train</td><td class="desc">Native LoRA training of a `.nexus` model as a runtime job.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/jobs/media-adapter</td><td class="desc">Create a media-adapter job.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/jobs/merge</td><td class="desc">Create a model-merge job.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/jobs/native</td><td class="desc">Submit a native compute job (merge, LoRA, grow, quant-convert).</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/jobs/preview</td><td class="desc">Preview what a job would do before it runs.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/jobs/production</td><td class="desc">Create a model-production job.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/jobs/quant-convert</td><td class="desc">Create a quantisation/conversion job.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/jobs/queue/policy</td><td class="desc">Set the queue policy for job admission.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/jobs/scan</td><td class="desc">Create a bounded local-store scan job.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/jobs/text-adapter</td><td class="desc">Create a text-adapter job.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/jobs/video</td><td class="desc">Create a video-generation job.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/jobs/voice-finetune</td><td class="desc">Create a voice-finetune job.</td></tr>
+</tbody></table>
+<div class="group-title"><h3>Media, safeguards, consent & provenance</h3><span class="count">12</span></div>
+<table class="route-table"><thead><tr><th style="width:44%">Route</th><th>Purpose</th></tr></thead><tbody>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/media/consent</td><td class="desc">List consent records (ids only, never secret).</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/media/fetch</td><td class="desc">Fetch a generated-media artefact by digest.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/media/generation-record</td><td class="desc">Read a generation/provenance record.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/media/safeguards</td><td class="desc">Read the media safeguard registry and locked core.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/media/consent</td><td class="desc">Create a written, per-person, per-purpose consent record.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/media/consent/revoke</td><td class="desc">Revoke a consent record.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/media/generation-record</td><td class="desc">Attach a generation record to an output.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/media/generation-record/verify</td><td class="desc">Verify a record's digest against its output.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/media/job-check</td><td class="desc">Run the media job gate (consent/face/voice checks).</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/media/safeguards/preset</td><td class="desc">Apply a media safeguard preset (core re-enforced).</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/media/safeguards/toggle</td><td class="desc">Toggle a configurable media rule (never the core).</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/media/upload</td><td class="desc">Upload a generated-media artefact for recording.</td></tr>
+</tbody></table>
+<div class="group-title"><h3>Modality contracts (speech · image · video · vision · audio · av · realtime)</h3><span class="count">24</span></div>
+<table class="route-table"><thead><tr><th style="width:44%">Route</th><th>Purpose</th></tr></thead><tbody>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/audio/contract</td><td class="desc">Speech-to-text / TTS backend contract.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/av/contract</td><td class="desc">Audio+video generation backend contract.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/image/contract</td><td class="desc">Image-generation backend contract (A1111 sampler set).</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/realtime/contract</td><td class="desc">Realtime voice transport contract.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/speech/contract</td><td class="desc">Speech backend contract (whisper/piper dialect).</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/speech/protocol</td><td class="desc">Speech worker protocol descriptors.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/speech/reports</td><td class="desc">List published speech metrics reports (WER/CER/RTF).</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/video/contract</td><td class="desc">Video-generation backend contract.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/vision/contract</td><td class="desc">Vision/zero-shot backend contract.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/voice/cascade</td><td class="desc">Voice-cascade orchestration plan (transcribe→generate→synthesize).</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/images/generations</td><td class="desc">OpenAI-shaped image generation onto the SD-Turbo backend.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/audio/generate</td><td class="desc">Create an audio-generation request (refuses without backend).</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/audio/generate/stream</td><td class="desc">Streaming audio generation (realtime `OGEC-3`).</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/audio/vad</td><td class="desc">Voice-activity detection over a WAV (`UNX-RUN-06`).</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/audio/voice-clone</td><td class="desc">Consent-gated voice cloning (management token).</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/av/plan</td><td class="desc">Plan an audio+video generation run.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/image/generate</td><td class="desc">Create an image-generation request (refuses without backend).</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/realtime/channel</td><td class="desc">Open a realtime voice channel (barge-in state machine).</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/speech/generate/stream</td><td class="desc">Native streaming text-to-speech (`OGEC-6`).</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/speech/reports</td><td class="desc">Publish a speech metrics report (WER/CER/RTF).</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/speech/score</td><td class="desc">Score a speech output against a reference.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/video/generate</td><td class="desc">Create a video-generation request (refuses without backend).</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/vision/zero-shot</td><td class="desc">Run a vision zero-shot classification request.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/voice/cascade</td><td class="desc">Execute a voice-cascade stage plan.</td></tr>
+</tbody></table>
+<div class="group-title"><h3>Supervisor, updates, shutdown & session injection</h3><span class="count">8</span></div>
+<table class="route-table"><thead><tr><th style="width:44%">Route</th><th>Purpose</th></tr></thead><tbody>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/supervisor</td><td class="desc">List supervised helper processes and their state.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/sessions/:id/inject</td><td class="desc">Inject a message/state into a running session by id.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/shutdown</td><td class="desc">Process-wide graceful-stop latch (needs management token + local Origin).</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/supervisor/start</td><td class="desc">Start a supervised helper process.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/supervisor/stop</td><td class="desc">Stop a supervised helper process.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/supervisor/sweep</td><td class="desc">Run a sweep over supervised helper processes.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/updates/inspect</td><td class="desc">Inspect a pending update bundle (reads local files; management token).</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/updates/verify</td><td class="desc">Verify a `.nxu` update against a `.nexus` model (management token).</td></tr>
+</tbody></table>
+<div class="group-title"><h3>Passive training & growth</h3><span class="count">2</span></div>
+<table class="route-table"><thead><tr><th style="width:44%">Route</th><th>Purpose</th></tr></thead><tbody>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/training/passive</td><td class="desc">Read the passive-training scheduler, policy and listed models.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/training/runs</td><td class="desc">List the last 32 passive-training outcomes.</td></tr>
+</tbody></table>
+<div class="group-title"><h3>Documents & memory</h3><span class="count">11</span></div>
+<table class="route-table"><thead><tr><th style="width:44%">Route</th><th>Purpose</th></tr></thead><tbody>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/documents/search</td><td class="desc">Full-text search over the ingested document index.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/documents/stats</td><td class="desc">Statistics for the ingested document index.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/memory/state</td><td class="desc">Read the memory arbiter's current state.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/documents/attach</td><td class="desc">Attach embeddings to a document chunk.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/documents/ingest</td><td class="desc">Ingest a document into the bounded index.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/documents/remember</td><td class="desc">Add a memory record to the document index.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/documents/vector-search</td><td class="desc">Cosine top-k vector search over attached embeddings.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/memory/plan</td><td class="desc">Plan a memory operation.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/memory/policy</td><td class="desc">Set the memory retention/policy.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/memory/release</td><td class="desc">Release reserved memory.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/memory/reserve</td><td class="desc">Reserve memory for a job.</td></tr>
+</tbody></table>
+<div class="group-title"><h3>State, router, sweeps, slices & tuner</h3><span class="count">18</span></div>
+<table class="route-table"><thead><tr><th style="width:44%">Route</th><th>Purpose</th></tr></thead><tbody>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/router/state</td><td class="desc">Read the capability router's state.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/state/commits</td><td class="desc">List cognitive-git commits on the state tree.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/sweeps/certificates</td><td class="desc">Read sweep coverage certificates.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/router/components</td><td class="desc">Register router components.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/router/plan</td><td class="desc">Plan a routing decision across components.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/router/policy</td><td class="desc">Set the router policy.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/router/surface</td><td class="desc">Declare/inspect the router's API surface.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/slices/configure</td><td class="desc">Configure M × #B slice allocation.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/state/diff</td><td class="desc">Diff the current state tree against a commit.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/state/fork</td><td class="desc">Fork the state tree for a branch of work.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/state/merge</td><td class="desc">Merge a forked state tree back.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/state/persist</td><td class="desc">Persist the current state tree.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/state/revert</td><td class="desc">Revert the state tree to a commit.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/sweep/run</td><td class="desc">Run a sweep over data slices (full, cycles, until_answered, incremental).</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/sweeps/start</td><td class="desc">Start a slice sweep run.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/sweeps/step</td><td class="desc">Advance a sweep by one step.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/tune-for-device</td><td class="desc">N9/M9 analytic device-fit preflight (roofline).</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/tuner/sla</td><td class="desc">Set/check an SLA target for the tuner.</td></tr>
+</tbody></table>
+<div class="group-title"><h3>Production, provenance & evaluation</h3><span class="count">19</span></div>
+<table class="route-table"><thead><tr><th style="width:44%">Route</th><th>Purpose</th></tr></thead><tbody>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/production/eval-report/:output_digest</td><td class="desc">Fetch an eval report by output digest.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/production/modification-record</td><td class="desc">Read the EU AI Act modification record.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/production/outputs</td><td class="desc">List live and quarantined production output records.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/production/outputs/:id</td><td class="desc">Fetch the bytes of one live output, with its mark.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/production/records</td><td class="desc">List production records.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/production/safety-status</td><td class="desc">Which production safety classifiers are installed.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/production/signing-key</td><td class="desc">Public half of the installation signing key.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/metadata/sanitize</td><td class="desc">Sanitize metadata before it enters a record.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/production/components</td><td class="desc">Register production components.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/production/components/decision</td><td class="desc">Record a production-component decision.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/production/consent-check</td><td class="desc">Run a production consent gate check.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/production/consent/quarantine</td><td class="desc">Quarantine outputs tied to a revoked consent.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/production/datasets/import</td><td class="desc">Import a production dataset.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/production/eu-ai-act-export</td><td class="desc">Export the EU AI Act modification record.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/production/eval-report</td><td class="desc">Publish a production eval report.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/production/safety-check</td><td class="desc">Run the production safety gate on text and return the decision.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/production/text</td><td class="desc">Generate text with the loaded runtime.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/production/verify-file</td><td class="desc">Verify raw bytes of an exported WAV, PNG or text file.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/production/verify-output</td><td class="desc">Verify a stored output file against its integrity mark.</td></tr>
+</tbody></table>
+<div class="group-title"><h3>Datasets, growth & unlearn</h3><span class="count">11</span></div>
+<table class="route-table"><thead><tr><th style="width:44%">Route</th><th>Purpose</th></tr></thead><tbody>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/datasets/ledger</td><td class="desc">Read the dataset ledger (UNX-D17).</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/growth/limits</td><td class="desc">Read the current growth limits.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/datasets/append</td><td class="desc">Append rows to a ledger-bound dataset.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/datasets/import</td><td class="desc">Import a dataset into the ledger.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/datasets/ledger-export</td><td class="desc">Export selected ledger rows as a dataset.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/datasets/ledger-export/output</td><td class="desc">Read an exported dataset's artefact.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/datasets/ledger-export/withdraw</td><td class="desc">Withdraw a previously exported dataset.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/datasets/unlearn</td><td class="desc">Record/request an unlearn operation on a dataset.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/grow/determined-size</td><td class="desc">Determine a growth target size.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/grow/scan</td><td class="desc">Scan local folders named by the caller to plan a grow (management token).</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/growth/unlearn</td><td class="desc">Record a growth-stage unlearn operation.</td></tr>
+</tbody></table>
+<div class="group-title"><h3>Composites</h3><span class="count">9</span></div>
+<table class="route-table"><thead><tr><th style="width:44%">Route</th><th>Purpose</th></tr></thead><tbody>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/composites/add-component</td><td class="desc">Add a component to a composite.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/composites/compact</td><td class="desc">Compact a composite's store.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/composites/create</td><td class="desc">Create a signed .nxm composite container.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/composites/operate</td><td class="desc">Operate a composite (add/remove/replace components).</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/composites/prompt-help/plan</td><td class="desc">Plan a prompt-help action for a composite.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/composites/relink</td><td class="desc">Re-link a composite's components.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/composites/remove-component</td><td class="desc">Remove a component from a composite.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/composites/rollback</td><td class="desc">Roll a composite back to a prior generation.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/composites/verify</td><td class="desc">Verify a composite's integrity and digests.</td></tr>
+</tbody></table>
+<div class="group-title"><h3>Distributed swarm, quorums, governor & graphs</h3><span class="count">17</span></div>
+<table class="route-table"><thead><tr><th style="width:44%">Route</th><th>Purpose</th></tr></thead><tbody>
+<tr><td class="path"><span class="method delete">DELETE</span> /v1/nexus/distributed/sweep/peers/:peer_id</td><td class="desc">Remove a peer from a distributed sweep.</td></tr>
+<tr><td class="path"><span class="method delete">DELETE</span> /v1/nexus/quorums/:quorum_id</td><td class="desc">Delete a quorum definition.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/distributed/clusters</td><td class="desc">List distributed swarm clusters.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/distributed/sweep/peers</td><td class="desc">List peers in a distributed sweep.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/governor/config</td><td class="desc">Read the governor's configuration.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/quorums</td><td class="desc">List quorum definitions.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/distributed/cluster/configure</td><td class="desc">Configure a distributed cluster.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/distributed/grow</td><td class="desc">Grow a distributed cluster.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/distributed/nodes/register</td><td class="desc">Register a node in the distributed swarm.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/distributed/prompt/execute</td><td class="desc">Execute a distributed prompt step.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/distributed/schedule</td><td class="desc">Schedule distributed slice work.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/distributed/sweep/plan</td><td class="desc">Plan a distributed sweep.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/governor/evaluate</td><td class="desc">Evaluate a governor decision.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/graphs/import</td><td class="desc">Import a graph definition.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/graphs/run</td><td class="desc">Run a graph execution.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/ports/evaluate</td><td class="desc">Evaluate a port/backbone experiment.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/quorums/evaluate</td><td class="desc">Evaluate a quorum's vote/attestation.</td></tr>
+</tbody></table>
+<div class="group-title"><h3>Peer swarm settings, manager, consent & kill switch (SWM-5/SWM-9)</h3><span class="count">4</span></div>
+<table class="route-table"><thead><tr><th style="width:44%">Route</th><th>Purpose</th></tr></thead><tbody>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/swarm/settings</td><td class="desc">Read the effective swarm.json settings and switches.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/swarm/status</td><td class="desc">Read the running swarm manager's live state: networking, peers, swarms, public address, banned peers and bytes downloaded.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/swarm/fetch</td><td class="desc">Look up a swarm at a rendezvous and download a model from up to 8 offering peers into the models folder (SWM-9).</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/swarm/kill</td><td class="desc">Fire the process-wide swarm kill switch; stops the manager and activity and saves enabled:false.</td></tr>
+</tbody></table>
+<div class="group-title"><h3>Neuro-Synaptic gate & expert mass (NNS-13)</h3><span class="count">2</span></div>
+<table class="route-table"><thead><tr><th style="width:44%">Route</th><th>Purpose</th></tr></thead><tbody>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/neuro</td><td class="desc">Read the gate mode, expert mass, .nxn profile summary and sparse-copy bytes of every loaded model.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/neuro/set</td><td class="desc">Change one loaded model's gate mode and expert mass (management token required; NNS-13).</td></tr>
+</tbody></table>
+<div class="group-title"><h3>Capabilities, safeguards, isolation, hub & records</h3><span class="count">14</span></div>
+<table class="route-table"><thead><tr><th style="width:44%">Route</th><th>Purpose</th></tr></thead><tbody>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/capabilities/checklist</td><td class="desc">Read the capability checklist (16,860-entry register).</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/handoff/plan</td><td class="desc">Plan a handoff between backends/stages.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/helpers</td><td class="desc">List installed helper backends.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/isolation</td><td class="desc">Read the helper isolation profile.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/offline</td><td class="desc">Read the runtime Offline Mode state.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/p2p/flows/traces</td><td class="desc">Read P2P flow traces.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/records/remote</td><td class="desc">List provider-declared remote-model records.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/safeguards</td><td class="desc">Read the safeguard registry and locked core.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/capabilities/execute</td><td class="desc">Execute a capability-contract dispatch.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/hub/lookup</td><td class="desc">Consent-gated, allow-listed Hub model lookup.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/p2p/flows/validate</td><td class="desc">Validate a P2P flow definition.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/safeguards/evaluate</td><td class="desc">Run a safeguard dry-run evaluation.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/safeguards/profile</td><td class="desc">Apply/read a safeguard profile.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/safeguards/toggle</td><td class="desc">Toggle a configurable safeguard (never the core).</td></tr>
+</tbody></table>
+<div class="group-title"><h3>API surface, taxonomy, tools, dispatch & lineage</h3><span class="count">11</span></div>
+<table class="route-table"><thead><tr><th style="width:44%">Route</th><th>Purpose</th></tr></thead><tbody>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/api/surface</td><td class="desc">Read the runtime's declared API surface.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/conversions/lineage</td><td class="desc">Read conversion lineage entries and fidelity reports.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/runtime/config</td><td class="desc">Read the runtime configuration.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/taxonomy</td><td class="desc">Read the capability & role taxonomy registry.</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/tools/review</td><td class="desc">Review tool records (risk, licence, schema).</td></tr>
+<tr><td class="path"><span class="method get">GET</span> /v1/nexus/tools/review/licence/:tool_id</td><td class="desc">Licence detail for a reviewed tool.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/auto-configure</td><td class="desc">Auto-configure the runtime from a device profile.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/dispatch</td><td class="desc">Dispatch a request across the capability router.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/format/verify</td><td class="desc">Verify a .nxm/.nexus format's integrity.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/runtime/config/reset</td><td class="desc">Reset the runtime configuration to defaults.</td></tr>
+<tr><td class="path"><span class="method post">POST</span> /v1/nexus/speculative/preview</td><td class="desc">Model-free prompt-lookup drafter preview (AG-01).</td></tr>
+</tbody></table>
+
+          <h2 id="cli">Developer CLI — <code>nexus-cli</code></h2>
+          <p>The TypeScript CLI inspects the persistent SQLite state, manages MCP tool cards, queries the
+          Data Airlock, inspects the task graph and runs benchmarks. It talks to the same loopback surfaces.</p>
+          <table class="route-table">
+            <thead><tr><th style="width:28%">Command</th><th>Purpose</th></tr></thead>
+            <tbody>
+              <tr><td class="path"><code>nexus-cli status</code></td><td class="desc">Inspect persistent SQLite database counts and proxy health.</td></tr>
+              <tr><td class="path"><code>nexus-cli tools register</code></td><td class="desc">Register MCP tool definitions from a JSON file into <code>tool_cards</code>.</td></tr>
+              <tr><td class="path"><code>nexus-cli tools route</code></td><td class="desc">Route tools via hybrid FTS5 BM25 + vector cosine similarity search.</td></tr>
+              <tr><td class="path"><code>nexus-cli tools catalog</code></td><td class="desc">Browse popular npx/uvx/npm/python/docker/binary MCP toolkits in the public registry.</td></tr>
+              <tr><td class="path"><code>nexus-cli tools add</code></td><td class="desc">Add a popular preset or custom multi-runtime MCP toolkit.</td></tr>
+              <tr><td class="path"><code>nexus-cli registry generate</code></td><td class="desc">Validate schemas and regenerate the GitHub MCP/Quorum registry files.</td></tr>
+              <tr><td class="path"><code>nexus-cli graph inspect</code></td><td class="desc">Inspect task nodes, subgoals, facts and directed edges.</td></tr>
+              <tr><td class="path"><code>nexus-cli airlock query</code></td><td class="desc">Execute structural slice queries (<code>lines:A-B</code>, <code>jsonpath:$.path</code>, <code>section:hdr</code>, <code>regex:pat</code>).</td></tr>
+              <tr><td class="path"><code>nexus-cli benchmark</code></td><td class="desc">Measure local HTTP inference endpoints, or explicitly run a synthetic demo.</td></tr>
+            </tbody>
+          </table>
+
+          <h2 id="mcp">MCP gateway</h2>
+          <p>The TypeScript <code>mcp-gateway</code> (<code>packages/mcp-gateway</code>) connects to stdio and
+          SSE MCP servers, validates their schemas with <code>zod</code>, enforces operator permissions,
+          rate-limits and secret redaction, and compiles each tool into a compact <code>ToolCard</code> record
+          in the SQLite store. A loopback HTTP bridge exposes the pool to the proxy, guarded by a static
+          server/tool allow-list and bearer auth. Tool names are qualified <code>server:tool</code> and checked
+          against both the bare name and the qualified form (CWE-863). The gateway passes
+          <code>96/96</code> Gateway (15 Tier-5) suites.</p>
+
+          <h2 id="desktop">Desktop bridge</h2>
+          <p>NEXUS Desktop (<code>claude-rust/</code> + <code>claude-ui/</code>) does not call the HTTP
+          surfaces directly from the web view. Instead the Tauri shell exposes a single <code>bridge_call</code>
+          command that forwards a validated <code>(method, path, body)</code> to the loopback services. The
+          core registers <strong>45 runtime actions</strong>, of which <strong>15 are confirmed sensitive</strong>
+          and require a native allow-once confirmation dialog whose digest is taken over the exact HTTP call
+          that will be sent (so a granted decision cannot be reused for a different request). The approvals
+          inbox, the offline mode and the management-token guard all build on this bridge.</p>
+
+          <h2 id="conventions">Conventions</h2>
+          <ul>
+            <li><strong>Loopback by default.</strong> Both surfaces bind <code>127.0.0.1</code>; the desktop adds a loopback raw-authority SSRF check (CWE-918).</li>
+            <li><strong>Named refusals.</strong> A request that cannot be served (missing backend, consent not held, oversized target) returns a structured refusal naming the reason, never a silent failure.</li>
+            <li><strong>Honest contract routes.</strong> Backend-dependent routes declare the contract and refuse the render until the isolated worker runs.</li>
+            <li><strong>Bounded inputs.</strong> Every parse path is bounded (sizes, counts, field lengths); nine libFuzzer targets replay an 87-seed hostile corpus in CI.</li>
+            <li><strong>Provenance.</strong> Composites, conversions and generated media carry digest-verified records; provenance survives copying.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section alt">
+      <div class="wrap">
+        <nav class="page-nav">
+          <a href="architecture.html"><span>← Previous</span><strong>Architecture</strong></a>
+          <a class="next" href="wiki.html"><span>Next →</span><strong>Wiki</strong></a>
+        </nav>
+      </div>
+    </section>
+  </main>
+  <footer class="footer">
+  <div class="wrap footer-inner">
+    <div class="footer-brand"><span class="brand-text">NEXUS <span class="dim">Engine</span></span><p>Local-first AI infrastructure &amp; model research.</p></div>
+    <div class="footer-links">
+      <a href="https://github.com/Shatoshinakamoto/nexus-engine" rel="noopener">GitHub</a>
+      <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/README.md" rel="noopener">README</a>
+      <a href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/docs" rel="noopener">Docs</a>
+      <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/LICENSE-MIT" rel="noopener">License</a>
+    </div>
+    <p class="copyright">© 2026 NEXUS Engine Contributors · MIT OR Apache-2.0</p>
+  </div>
+</footer>
+  <script src="main.js" defer></script>
+</body>
+</html>

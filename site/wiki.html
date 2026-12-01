@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Wiki & concepts — NEXUS Engine</title>
+  <meta name="description" content="A reference for every term, component and capability in NEXUS Engine — components, formats, phases, desktop concepts and a glossary." />
+  <meta name="theme-color" content="#0b1020" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="nav" id="top">
+  <div class="wrap nav-inner">
+    <a class="brand" href="index.html" aria-label="NEXUS Engine home">
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 32 32" width="26" height="26" role="presentation"><path d="M6 25V7l20 18V7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span class="brand-text">NEXUS <span class="dim">Engine</span></span>
+    </a>
+    <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navLinks"><span class="sr">Menu</span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <nav class="links" id="navLinks" aria-label="Primary">
+      <a href="index.html">Home</a>
+      <a href="whitepaper.html">Whitepaper</a>
+      <a href="architecture.html">Architecture</a>
+      <a href="api.html">API</a>
+      <a href="wiki.html">Wiki</a>
+      <a href="tutorials.html">Tutorials</a>
+      <a href="examples.html">Examples</a>
+      <a href="visuals.html">Visuals</a>
+      <a href="screenshots.html">Screenshots</a>
+      <a href="status.html">Status</a>
+      <a class="btn ghost small" href="https://github.com/Shatoshinakamoto/nexus-engine" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>
+  <main id="main">
+    <section class="page-hero">
+      <div class="wrap">
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span class="sep">/</span><span>Wiki</span></nav>
+        <h1>Wiki & concepts</h1>
+        <p class="lede">A reference for every term, component and capability in the project — from the middleware crates to the format primitives, the roadmap phases and the desktop surfaces. Big or small, explained.</p>
+        <div class="tagline-row"><span class="tag ">glossary</span><span class="tag subtle">capability index</span><span class="tag subtle">formats & phases</span></div>
+      </div>
+    </section>
+    <section class="section">
+      <div class="wrap docs-layout">
+        <aside class="docs-toc" aria-label="Wiki contents"><h4>Contents</h4><ul>
+          <li><a href="#components">Components</a></li>
+          <li><a href="#capabilities">Capability index</a></li>
+          <li><a href="#matrix">Full-stack capability matrix</a></li>
+          <li><a href="#config">Configuration reference</a></li>
+          <li><a href="#formats">Formats &amp; containers</a></li>
+          <li><a href="#phases">Roadmap phases</a></li>
+          <li><a href="#desktop">Desktop concepts</a></li>
+          <li><a href="#glossary">Glossary A–Z</a></li>
+        </ul></aside>
+        <div class="prose">
+          <h2 id="components">Components</h2>
+          <p>The building blocks of the repository, each a crate or package with a defined role.</p>
+          <div class="grid two">
+            <div class="inventory-card"><h3>Agent middleware</h3><ul>
+              <li><strong>nexus-proxy</strong> — the HTTP/SSE reverse proxy and middleware host.</li>
+              <li><strong>nexus-store</strong> — the transactional SQLite state database.</li>
+              <li><strong>nexus-airlock</strong> — the large-output interceptor and artifact store.</li>
+              <li><strong>nexus-packer</strong> — the token-budgeted context packer and virtual tools.</li>
+              <li><strong>mcp-gateway</strong> — the TypeScript MCP host pool and ToolCard compiler.</li>
+              <li><strong>nexus-cli</strong> — the developer command-line tool.</li>
+            </ul></div>
+            <div class="inventory-card"><h3>Model research</h3><ul>
+              <li><strong>nexus-ir</strong> — zero-copy IR inspector and block streamer.</li>
+              <li><strong>nexus-ollama</strong> — Ollama/GGUF/SafeTensors readers and the <code>.nexus</code>/<code>.nxm</code> compiler.</li>
+              <li><strong>nexus-ternary-kernels</strong> — CPU SIMD and WGPU ternary kernels.</li>
+              <li><strong>nexus-runtime</strong> — the native inference runtime and server.</li>
+              <li><strong>nexus-detect</strong> — the inspect-and-tag pipeline (sniff, fingerprint, Tag Records).</li>
+              <li><strong>weight-compiler</strong> — the Python quantisation and fidelity research.</li>
+              <li><strong>nexus-swarm</strong> — the STUN peering stack, node identity, signed adverts and the capability gate.</li>
+              <li><strong>nexus-p2p-profile</strong> — the opt-in P2P-AI backend gate (tokens, fresh sessions, deny-by-default).</li>
+            </ul></div>
+          </div>
+
+          <h2 id="capabilities">Capability index</h2>
+          <p>What the project can do, grouped by domain. Each is a source-level capability; whether it is
+          measured on real hardware is a separate question recorded on the status page.</p>
+          <div class="grid three small-gap">
+            <div class="mini"><h4>Context &amp; tools</h4><p>Hybrid tool routing, ToolCards, context packing, virtual tools (capability.find, artifact.query, memory.recall, task.update).</p></div>
+            <div class="mini"><h4>State &amp; memory</h4><p>SQLite state, task graph, episodic memory, cognitive-git state trees, memory arbiter.</p></div>
+            <div class="mini"><h4>Inspection &amp; tagging</h4><p>Format sniffing, GGUF/SafeTensors header reads, rule-pack fingerprints, schema-validated Tag Records.</p></div>
+            <div class="mini"><h4>Composites &amp; provenance</h4><p>Signed <code>.nxm</code> containers, ledger, rollback, verified digests, lineage and fidelity reports.</p></div>
+            <div class="mini"><h4>Jobs &amp; downloads</h4><p>Job records with progress, cancel and resume; verified, resumable downloads.</p></div>
+            <div class="mini"><h4>Media &amp; safeguards</h4><p>Per-modality contracts, locked safeguard core, written consent records, generation/provenance records.</p></div>
+            <div class="mini"><h4>Model tooling</h4><p>GGUF/SafeTensors readers, ternary quantisation, <code>.nexus</code>/<code>.nxm</code> containers, native runtime.</p></div>
+            <div class="mini"><h4>Device tuning</h4><p>N9/M9 analytic roofline preflight, 16-candidate evaluation, honest infeasibility verdicts.</p></div>
+            <div class="mini"><h4>Supervisor &amp; backends</h4><p>Process supervisor for helpers, backend protocol, install/load plans, conformance checks.</p></div>
+            <div class="mini"><h4>Direct load &amp; retrieval</h4><p>Load local model files directly (NFL-1); hybrid FTS5 + vector retrieval with settings and resolution.</p></div>
+            <div class="mini"><h4>Training &amp; growth</h4><p>Passive training schedule and outcome log, bounded growth limits, grow jobs.</p></div>
+            <div class="mini"><h4>Sweeps &amp; production</h4><p>Slice sweeps with coverage certificates; governed production records, verification and EU export.</p></div>
+            <div class="mini"><h4>Swarm &amp; STUN</h4><p>NEXUS's own STUN stack, node identity, signed adverts and a capability gate for automatic peering and model-slice swarms.</p></div>
+            <div class="mini"><h4>P2P-AI profile</h4><p>An opt-in gate that makes a service a model backend for a P2P-AI node: bearer tokens, fresh sessions, deny-by-default routes.</p></div>
+            <div class="mini"><h4>Flow traces &amp; tool calling</h4><p>OpenAI tool calling on the runtime, deterministic flow orchestration, multi-copy trace viewing and speculative decoding.</p></div>
+            <div class="mini"><h4>Neuro-Synaptic gate</h4><p>Threshold firing and lateral inhibition drop the weakest activations before the down projection; block-sparse kernels read only active blocks; calibration lives in a signed <code>.nxn</code> sidecar.</p></div>
+            <div class="mini"><h4>Native DeepSeek</h4><p>Multi-head latent attention (MLA) and mixture-of-experts run natively, covering the DeepSeek-V2/V3/R1 layouts with a real forward pass.</p></div>
+            <div class="mini"><h4>Native embeddings, vision &amp; training</h4><p>Real embedding, SigLIP vision and LoRA-trained models run in-process; adapters are signed <code>.nxu</code> updates applied at inference.</p></div>
+            <div class="mini"><h4>Big-model slicing</h4><p>Shard sets, forward-ordered slice plans, dynamic RAM-budgeted slicing and chunk-by-chunk sliced fusing for models far larger than RAM.</p></div>
+            <div class="mini"><h4>Model growth</h4><p>Depth up-scaling, Net2Net widening and sparse MoE up-cycling grow a model's parameter count using three published techniques.</p></div>
+            <div class="mini"><h4>Omnimodal cortex</h4><p>Tiled and tiny VAE decoding, a patch-convergence profiler, and streaming music/speech generation from one resident model.</p></div>
+            <div class="mini"><h4>Cogentic</h4><p>A deterministic proof-discovery orchestrator: dual adversarial verification, a verified ledger, exclusions and content-derived receipts.</p></div>
+            <div class="mini"><h4>Robust aggregation</h4><p>Combines many <code>.nxu</code> updates into one with median-norm clipping and cosine trust weights, so bad updates cannot dominate.</p></div>
+            <div class="mini"><h4>Compressed updates</h4><p>Bit-exact <code>.nxz</code> transport and round-delta sending so 600B-class updates fit home connections.</p></div>
+            <div class="mini"><h4>Sweep modes &amp; retrieval</h4><p>Configurable sweep strategies (sweep-till-answered, cycle-bounded, incremental) and retrieval settings for models and runtimes.</p></div>
+            <div class="mini"><h4>Mid-prompt injection</h4><p>Add a message while the model is still writing; it reads it at the next step and continues without discarding what was written.</p></div>
+            <div class="mini"><h4>Growth limits</h4><p>User-settable maximum parameter count, disk usage and free-space floor that refuse growth before anything is written.</p></div>
+            <div class="mini"><h4>Desktop</h4><p>16-view Tauri 2 + React app, first-run wizard, approvals inbox, offline mode, installers.</p></div>
+          </div>
+
+          <h2 id="matrix">Full-stack capability matrix</h2>
+          <p>Every documented feature (<code>F-01</code>–<code>F-38</code>) in the project ledger, with where it
+          lives and its maturity. <strong>Implemented</strong> = source code in the tree;
+          <strong>Contract</strong> = declared and gated, awaiting an isolated backend or hardware;
+          <strong>Plan</strong> = planning, deprecated, or long-horizon. This is source-level status, not a measured result.</p>
+          <table class="matrix"><thead><tr><th>Feature</th><th>What it does</th><th>Where</th><th>Status</th></tr></thead><tbody>
+            <tr><td>F-01 Monorepo layout</td><td>Unified Cargo + Node + Python workspace with docs mirror.</td><td><code>crates/*</code>, <code>packages/*</code>, <code>research/</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-02 Baseline runner &amp; benchmarks</td><td>Vanilla Ollama <code>/api/chat</code> comparison; M9 analytic device preflight over 16 candidates.</td><td><code>benchmarks/baseline-runner</code></td><td><span class="pill-sm impl">implemented</span> <span class="pill-sm contract">hardware</span></td></tr>
+            <tr><td>F-03 SQLite state DB</td><td>Transactional store: artifacts, memories, task graph, tool cards (FTS5 + vectors).</td><td><code>crates/nexus-store</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-04 Ollama/OpenAI proxy</td><td>Reverse proxy with middleware: 37 routes, live tuning, mock upstream.</td><td><code>crates/nexus-proxy</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-05 Data Airlock</td><td>Intercepts outputs &gt; 250 tokens, archives losslessly, returns ~30-token concept map.</td><td><code>crates/nexus-airlock</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-06 Context packer</td><td>~500-word working memory, deterministic six-section prefix.</td><td><code>crates/nexus-packer</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-07 capability.find</td><td>Virtual tool: dynamically mounts full tool schemas on demand.</td><td><code>nexus-packer</code>, <code>nexus-proxy</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-08 artifact.query</td><td>Virtual tool: structural extraction (lines, JSONPath, sections, regex) from archived payloads.</td><td><code>nexus-airlock</code>, <code>nexus-packer</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-09 memory.recall</td><td>Virtual tool: hybrid search over episodic memories.</td><td><code>nexus-store</code>, <code>nexus-packer</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-10 task.update</td><td>Virtual tool: updates task nodes, scrubs working memory into verified facts.</td><td><code>nexus-packer</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-11 MCP host pool &amp; compiler</td><td>Connects stdio/SSE MCP servers, validates schemas, compiles ToolCards.</td><td><code>packages/mcp-gateway</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-12 Hybrid tool router</td><td>FTS5 BM25 + vector cosine; injects top 1–5 ToolCards (~90% token reduction).</td><td><code>nexus-store</code>, <code>nexus-proxy</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-13 Cache &amp; failure memory</td><td>Exact + semantic cache for readonly tools; idempotency for writes; failure blocking.</td><td><code>crates/nexus-proxy</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-14 Task graph &amp; provenance</td><td>Validates calls, links graph edges, rejects unproven facts.</td><td><code>nexus-proxy</code>, <code>nexus-packer</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-15 Workflow executor</td><td>Declarative multi-step tool workflows in one turn.</td><td><code>crates/nexus-proxy</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-16 Developer CLI</td><td>Inspect state, manage tools, query airlock, benchmark.</td><td><code>packages/nexus-cli</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-17 IR inspector</td><td>Zero-copy GGUF/SafeTensors parser, paged block streamer, lookahead router.</td><td><code>crates/nexus-ir</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-18 Ternary quantisation</td><td>SVD analysis + Absmean 1.58-bit ternary pipeline.</td><td><code>research/weight-compiler</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-19 Ternary kernels</td><td>2-bit packed ternary zero-skipping kernels (AVX2/NEON + WGPU).</td><td><code>crates/nexus-ternary-kernels</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-20 Security controls &amp; docs</td><td>NIST/OWASP/CWE headers, security comments, CVE audit, docs suite.</td><td><code>CLAUDE.md</code>, <code>docs/</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-21 Store ingestion &amp; classifier</td><td>Ollama/GGUF/SafeTensors readers; Dense/MoE/SSM classification.</td><td><code>nexus-ollama</code>, <code>nexus-ir</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-22 .nexus container &amp; compiler</td><td>64B-aligned memmap2 container, grouped ternary/SSM kernels, streaming compiler.</td><td><code>nexus-ollama</code>, <code>nexus-ternary-kernels</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-23 Native inference runtime</td><td>Zero-copy forward passes, generation, tier planner, OpenAI/Ollama server.</td><td><code>crates/nexus-runtime</code></td><td><span class="pill-sm impl">implemented</span> <span class="pill-sm contract">hardware</span></td></tr>
+            <tr><td>F-24 Middleware parity &amp; vision</td><td>Live forwarding, multimodal messages, image extraction, CORS.</td><td><code>nexus-proxy</code>, <code>nexus-airlock</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-25 SQLite efficiency &amp; gateway bridge</td><td>Cached queries, streamed slicing, authenticated MCP HTTP bridge (96/96).</td><td><code>nexus-store</code>, <code>mcp-gateway</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-26 Reproducible benchmarks</td><td>Viewable comparative benchmarks with JSON/MD/HTML reports.</td><td><code>benchmarks/</code>, <code>nexus-cli</code></td><td><span class="pill-sm impl">implemented</span> <span class="pill-sm contract">hardware</span></td></tr>
+            <tr><td>F-27 Desktop foundation</td><td>Loopback Studio UI, 8 views, command palette, Tauri (deprecated).</td><td><code>deprecated/nexus-desktop</code></td><td><span class="pill-sm plan">deprecated</span></td></tr>
+            <tr><td>F-28 Roadmap &amp; runbook docs</td><td>Verified builds, E2E results, open items, living docs sync.</td><td><code>docs/</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-29 Electron Command Center</td><td>Sandboxed Electron control surface, IPC, auto-configurator (deprecated).</td><td><code>deprecated/desktop-electron</code></td><td><span class="pill-sm plan">deprecated</span></td></tr>
+            <tr><td>F-30 Model discovery &amp; catalog</td><td>Bounded read-only scans of local model roots, catalog search.</td><td><code>deprecated/desktop-electron</code></td><td><span class="pill-sm plan">deprecated</span></td></tr>
+            <tr><td>F-31 Swarm topology editor</td><td>Editable graph editor with validation and cycle rejection.</td><td><code>deprecated/desktop-electron</code>, <code>nexus-runtime</code></td><td><span class="pill-sm plan">deprecated</span></td></tr>
+            <tr><td>F-32 <code>.nxm</code> format readers &amp; registry</td><td>Universal format readers (safetensors, GGUF, Ollama, folder, archive) and the format registry.</td><td><code>nexus-ollama</code>, <code>nexus-ir</code>, <code>registry/</code></td><td><span class="pill-sm contract">code merged</span></td></tr>
+            <tr><td>F-33 Model detection &amp; capability tags</td><td>Recognition rules, tag records, folder scans and the tag routes.</td><td><code>crates/nexus-detect</code>, <code>/v1/nexus/tags</code></td><td><span class="pill-sm contract">code merged</span></td></tr>
+            <tr><td>F-34 Composite <code>.nxm</code> v2.1 &amp; unified loader</td><td>Composite container with directory superblock, per-component integrity, selective loading.</td><td><code>nexus-runtime</code>, <code>nexus-store</code></td><td><span class="pill-sm contract">code merged</span></td></tr>
+            <tr><td>F-35 Isolated backends &amp; sandboxed conversion</td><td>Backend protocol, seccomp/namespace isolation, sandboxed conversion, supervisor, Hub lookup.</td><td><code>crates/nexus-runtime</code></td><td><span class="pill-sm contract">code merged</span></td></tr>
+            <tr><td>F-36 Production, dataset ledger &amp; consent</td><td><code>.nxdataset</code>, production records, speaker/face consent, EU record export.</td><td><code>crates/nexus-runtime</code></td><td><span class="pill-sm contract">code merged</span></td></tr>
+            <tr><td>F-37 Merge, fuse &amp; quantize tooling</td><td>Merge backend, quantisation conversion, fidelity gate, lineage.</td><td><code>nexus-runtime</code>, <code>research/</code></td><td><span class="pill-sm contract">code merged</span></td></tr>
+            <tr><td>F-38 UNX desktop hand-over surfaces</td><td>Desktop detection, tags, composite and production views in the NEXUS Desktop.</td><td><code>claude-ui</code>, <code>claude-rust</code></td><td><span class="pill-sm contract">code merged</span></td></tr>
+          </tbody></table>
+          <p class="section-note">The shipped NEXUS Desktop (<code>claude-ui/</code> + <code>claude-rust/</code>) is the
+          current replacement for the deprecated F-27/F-29/F-30/F-31 surfaces — it ports their capabilities into a
+          single 16-view Tauri 2 + React app. See the <a class="link" href="screenshots.html">screenshot gallery</a>.</p>
+
+          <h2 id="config">Configuration reference</h2>
+          <p>Every capability has knobs. This is the configuration surface for each feature area — what you can
+          set, where you set it (policy file, environment variable, CLI flag, or desktop), and the default. Setting
+          a value that would violate a cap is refused <em>before</em> anything is written, so the engine never
+          silently overruns a limit.</p>
+          <div class="callout tip"><div><h3>In plain terms</h3>
+            <p>This is the "settings panel" for the whole engine, collected in one place. Each row is a feature and
+            the knobs you can turn for it — like telling the engine "cap my model at 600 billion parameters" or
+            "use the sweep-till-answered strategy" or "turn the activation gate on with this calibrated profile."
+            You can set each knob in a config file, an environment variable, a command-line flag, or the desktop app,
+            and the engine checks every limit up front so it can't quietly break a rule.</p></div></div>
+          <table class="table"><thead><tr><th>Feature</th><th>Configuration</th><th>Where you set it</th><th>Default</th></tr></thead><tbody>
+            <tr><td>Proxy middleware</td><td>upstream mode (mock/real), top-k tools, airlock token budget, cache &amp; failure memory toggles, live tuning.</td><td>policy file, env vars, <code>/nexus/config</code></td><td>mock upstream, top_k 5, airlock 250 tokens</td></tr>
+            <tr><td>Tool routing</td><td>top-k injection count, capability tags, hybrid weighting, allow-lists, permission levels.</td><td>policy file, MCP gateway config</td><td>top 1–5 ToolCards</td></tr>
+            <tr><td>Sweep</td><td>mode (sweep-till-answered / cycle-bounded / incremental), slice window, stop criteria, coverage threshold.</td><td><code>sweep</code> command, retrieval-settings, desktop</td><td>sweep-till-answered</td></tr>
+            <tr><td>Retrieval</td><td>sources (FTS5 / vector), hybrid toggle, top-k, per-model and per-runtime defaults.</td><td><code>retrieval-settings</code> / <code>retrieval-defaults</code>, desktop</td><td>fts5 + vector, top_k 5</td></tr>
+            <tr><td>Direct-load (NFL-1)</td><td>enable/disable, allowed file types, management token.</td><td>management token, runtime flags</td><td>off</td></tr>
+            <tr><td>Supervisor</td><td>which helpers to supervise, start/stop/sweep policy, conformance checks.</td><td><code>/v1/nexus/supervisor</code>, backend catalog</td><td>per helper</td></tr>
+            <tr><td>Passive training</td><td>scheduler (idle), policy on/off, which models, growth submission.</td><td><code>/v1/nexus/training/passive</code>, desktop</td><td>idle, off</td></tr>
+            <tr><td>Growth limits</td><td>max_parameters, max_storage_bytes, min_free_disk_bytes.</td><td>policy file, env vars, CLI flags, desktop (Model Workshop)</td><td>no cap, no cap, 10 GiB free</td></tr>
+            <tr><td>Neuro-Synaptic gate</td><td>gate mode (off / keep / tau / ekeep), block width, threshold τ, per-layer keeps from a <code>.nxn</code> profile.</td><td><code>nxn profile</code>, runtime flags</td><td>off (opt-in)</td></tr>
+            <tr><td>Big-model slicing</td><td>RAM budget, slice cut floor, dynamic-slicing toggle, fusing method (linear / SLERP).</td><td><code>slices/configure</code>, CLI flags</td><td>budget from free RAM, 1 MiB floor</td></tr>
+            <tr><td>Model growth</td><td>method (depth / widen / moe), sources, output architecture, expert count.</td><td><code>grow</code> command, <code>/v1/nexus/grow/*</code></td><td>per method</td></tr>
+            <tr><td>Model merging</td><td>merge/fuse method (linear / slerp / ties / dare), base, weights.</td><td><code>nexus-native merge/fuse</code>, <code>/v1/nexus/jobs/fuse</code></td><td>per method</td></tr>
+            <tr><td>Quantisation</td><td>target (f16 / q8_0 / q4_0 / ternary-hybrid / ternary-all), fidelity gate.</td><td>compiler flags, <code>quantize</code></td><td>per target</td></tr>
+            <tr><td>Swarm peering</td><td>capability switches (share.slices, run.engine.*, train.*, …), peer scope (Trusted / All), STUN server list.</td><td>capability switches, config</td><td>all off (opt-in)</td></tr>
+            <tr><td>P2P-AI profile</td><td>enable <code>--profile p2p-ai</code>, token file, body/token/concurrent caps, allowed routes.</td><td>env vars, CLI flags</td><td>off</td></tr>
+            <tr><td>Peer swarm (SWM-1–SWM-9)</td><td>enabled, consent_version, lan_listen, seed, share_nxn, share_nxu, inference/training (enabled + peers), stun_servers, rendezvous (`&lt;node id&gt;@host:port`, key pinned), trusted_peers, port, max_disk_mb (across the whole run), max_upload_kbps — every switch off until consent accepted; process-wide kill switch; QUIC/TLS sessions, LAN/rendezvous discovery, slice exchange and the SWM-9 swarm manager all governed by the same switches and peer scope; `NEXUS_SWARM_NETWORK=0` keeps networking off.</td><td><code>swarm.json</code>, <code>nexus-runtime swarm</code> CLI, <code>/v1/nexus/swarm/*</code></td><td>all off (fail-closed)</td></tr>
+            <tr><td>Robust aggregation</td><td>min-updates threshold, median-norm clip, trust reference, per-key newest-wins.</td><td><code>update aggregate</code>, policy</td><td>median clip, equal weights</td></tr>
+            <tr><td>Compressed updates</td><td>pack/unpack, round-delta vs full, previous-round selection.</td><td><code>update pack</code> / <code>update unpack</code></td><td>round-delta</td></tr>
+            <tr><td>Cogentic</td><td>round budget (1–64), prover slots (1–16), directions (1–16), caps on ledger/records/notes.</td><td><code>POST /v1/nexus/cogentic</code></td><td>bounded, fail-closed</td></tr>
+            <tr><td>Mid-prompt injection</td><td>enable <code>nexus_inject</code>, supported chat templates.</td><td>runtime flags, request flag</td><td>template-dependent</td></tr>
+            <tr><td>Production &amp; safeguards</td><td>consent policy, provenance marks, EU export format, locked core.</td><td>policy, <code>/v1/nexus/safeguards</code></td><td>locked core on</td></tr>
+          </tbody></table>
+          <p class="section-note">Each knob is enforced at the point of use: a value that would exceed a cap, bind a
+          non-loopback address without the required profile, or enable a capability without its opt-in is refused
+          with a named reason. The full per-route contract is in the <a class="link" href="api.html">API reference</a>.</p>
+
+          <h2 id="formats">Formats &amp; containers</h2>
+          <dl class="glossary">
+            <div class="gloss-item"><dt><code>.nexus</code></dt><dd>The project-native v1 binary container format: 64-byte-aligned, <code>memmap2</code>-mapped, holding per-row/group-128 1.58-bit ternary weights, preserved F16/Q8/Q4 sensitive layers, MoE routing and Mamba/SSM graphs, with an embedded tokenizer and hardware profiles.</dd></div>
+            <div class="gloss-item"><dt><code>.nxm</code></dt><dd>The unified multi-modal container (v2 / v2.1): a composite that holds text, image, voice and video components, tags itself as it grows, and carries signed integrity, a ledger and a production record.</dd></div>
+            <div class="gloss-item"><dt>SafeTensors-NX</dt><dd>The SafeTensors-derived primitive layout used by the fourth-mode cell/container format.</dd></div>
+            <div class="gloss-item"><dt>GGUF (TQ1_0 / TQ2_0)</dt><dd>The GGML ternary quantisation block types bridged losslessly into NEXUS <code>Ternary2BitGrouped</code> (bit-exact at groups 128 and 256).</dd></div>
+            <div class="gloss-item"><dt>Tag Record</dt><dd>The schema-validated record the inspect-and-tag pipeline writes beside a file: task tags, roles, features, provenance and licence flags.</dd></div>
+            <div class="gloss-item"><dt>.nxdataset</dt><dd>The production dataset format (UNX-P9) that binds selected ledger rows by digest.</dd></div>
+          </dl>
+
+          <h2 id="phases">Roadmap phases</h2>
+          <p>The Universal NXM plan organises work into ten phases. Each has an exit gate; a phase is not
+          “done” until its gate is met.</p>
+          <table class="table"><thead><tr><th>Phase</th><th>Focus</th><th>Exit gate</th></tr></thead><tbody>
+            <tr><td>UNX-P0</td><td>Specifications, schemas, registries, owner decisions</td><td>Every parser-relied fact verified or removed</td></tr>
+            <tr><td>UNX-P1</td><td>Inspect-and-tag (read-only)</td><td>Corpus accuracy, clean fuzzing, no model content executed</td></tr>
+            <tr><td>UNX-P2</td><td>Composite <code>.nxm</code> containers</td><td>Composite created, grown, rolled back, verified, unpacked</td></tr>
+            <tr><td>UNX-P3–P8</td><td>Backends, modalities, encoding studies, parity</td><td>Conformance suites and per-modality capability</td></tr>
+            <tr><td>UNX-P9</td><td>Model production</td><td>Production jobs, dataset format, consent gates, provenance</td></tr>
+          </tbody></table>
+
+          <h2 id="desktop">Desktop concepts</h2>
+          <dl class="glossary">
+            <div class="gloss-item"><dt>NEXUS Desktop</dt><dd>The shipped Tauri 2 + React app (<code>claude-ui/</code> + <code>claude-rust/</code>), the default desktop surface.</dd></div>
+            <div class="gloss-item"><dt>bridge_call</dt><dd>The single Tauri command the renderer uses to forward a validated HTTP call to the loopback services; sensitive actions are confirmed natively.</dd></div>
+            <div class="gloss-item"><dt>Approvals inbox</dt><dd>The Activity view that lists waiting native confirmations without their content; they can only be declined by a shell-made UUID.</dd></div>
+            <div class="gloss-item"><dt>Offline Mode</dt><dd>A runtime switch that hides provider-declared remote-model records on every list route while never filtering local scan results.</dd></div>
+            <div class="gloss-item"><dt>Studio</dt><dd>The deprecated Control Plane (<code>deprecated/nexus-desktop</code>, <code>:11438</code>), an older 8-view loopback web UI.</dd></div>
+            <div class="gloss-item"><dt>Command Center</dt><dd>The deprecated Electron shell (<code>deprecated/desktop-electron</code>), an older control surface for the proxy.</dd></div>
+          </dl>
+
+          <h2 id="glossary">Glossary A–Z</h2>
+          <dl class="glossary">
+            <div class="gloss-item"><dt>Airlock</dt><dd>The component that archives tool outputs over 250 tokens and returns a compact structural concept map.</dd></div>
+            <div class="gloss-item"><dt>Capability router</dt><dd>The runtime component that plans and dispatches requests across registered components and policies.</dd></div>
+            <div class="gloss-item"><dt>Cognitive Git</dt><dd>The state-tree fork/diff/merge/revert mechanism for task state and evidence.</dd></div>
+            <div class="gloss-item"><dt>Data Airlock</dt><dd>See <em>Airlock</em>.</dd></div>
+            <div class="gloss-item"><dt>Direct load</dt><dd>Loading local model files (GGUF, SafeTensors, Ollama blobs) directly into the runtime without a daemon (NFL-1).</dd></div>
+            <div class="gloss-item"><dt>Fourth mode</dt><dd>The collection of format, slice, swarm, state and safeguard primitives in <code>nexus-runtime</code> and <code>nexus-ollama</code>.</dd></div>
+            <div class="gloss-item"><dt>Hybrid router</dt><dd>The tool routing that fuses FTS5 BM25 and vector cosine similarity over capability tags.</dd></div>
+            <div class="gloss-item"><dt>Job record</dt><dd>A persisted, resumable record of a scan, conversion, download or generation job with a bounded event ring.</dd></div>
+            <div class="gloss-item"><dt>Modification record</dt><dd>The EU AI Act–aligned record written on every export of a produced model (UNX-D16).</dd></div>
+            <div class="gloss-item"><dt>N9 / M9</dt><dd>The adaptive device-tuning goal: an analytic roofline estimator plus repeated candidate trials.</dd></div>
+            <div class="gloss-item"><dt>Passive training</dt><dd>Background model improvement scheduled on idle cycles, with outcomes recorded per run.</dd></div>
+            <div class="gloss-item"><dt>Production record</dt><dd>The provenance record (<code>ProductionRecordV1</code>) written for produced models and artefacts.</dd></div>
+            <div class="gloss-item"><dt>Safeguard core</dt><dd>The set of media rules that must never be switchable — provenance marks, written consent, safety blocks.</dd></div>
+            <div class="gloss-item"><dt>Supervisor</dt><dd>The runtime component that starts, watches, stops and sweeps long-running helper processes.</dd></div>
+            <div class="gloss-item"><dt>STUN</dt><dd>The protocol a node uses to learn its own public address through a NAT; NEXUS implements its own RFC 8489 STUN stack in <code>nexus-swarm</code>.</dd></div>
+            <div class="gloss-item"><dt>Swarm</dt><dd>A group of NEXUS nodes that have found each other and agreed, opt-in, to share model slices and run sliced inference or training across peers.</dd></div>
+            <div class="gloss-item"><dt>Sweep</dt><dd>Cutting a corpus into slices and working through them to answer a question, with a coverage certificate.</dd></div>
+            <div class="gloss-item"><dt>P2P-AI profile</dt><dd>An opt-in gate that turns a NEXUS service into a model backend for a P2P-AI node, keeping each caller's data apart.</dd></div>
+            <div class="gloss-item"><dt>Speculative decoding</dt><dd>A draft-and-verify sampling scheme that provably preserves the exact target distribution while skipping rejected tokens.</dd></div>
+            <div class="gloss-item"><dt>Ternary quantisation</dt><dd>1.58-bit (−1, 0, +1) weight packing, with Absmean round-to-nearest and zero-skipping kernels.</dd></div>
+            <div class="gloss-item"><dt>ToolCard</dt><dd>The compact, capability-tagged record a tool is compiled into for routing and injection.</dd></div>
+            <div class="gloss-item"><dt>Working memory</dt><dd>The ~500-word budgeted context the packer maintains, with a deterministic six-section prefix.</dd></div>
+            <div class="gloss-item"><dt>.nxn</dt><dd>A signed sidecar profile recording the calibrated per-layer keep fractions and suggested gate level of a model's activation gate, plus the perplexities it was measured at. It suggests; it never forces the gate on.</dd></div>
+            <div class="gloss-item"><dt>.nxu</dt><dd>A signed, verified model update (a low-rank adapter delta) that can be applied to a base model or shared across a network.</dd></div>
+            <div class="gloss-item"><dt>.nxz</dt><dd>The bit-exact compressed transport format for <code>.nxu</code> updates, with round-delta sending so only the difference from the previous round travels.</dd></div>
+            <div class="gloss-item"><dt>Absmean</dt><dd>The absolute mean of a weight block, <code>mean(|W|)</code>; the scale factor <em>α</em> for ternary quantisation to {−α, 0, +α}.</dd></div>
+            <div class="gloss-item"><dt>BM25</dt><dd>A keyword-relevance ranking function used in hybrid tool routing; scores a term by frequency, document length and an inverse-document-frequency weight.</dd></div>
+            <div class="gloss-item"><dt>Cogentic</dt><dd>A deterministic proof-discovery orchestrator that runs prover/verifier rounds, accepting a draft only when two independent adversarial verdicts both pass.</dd></div>
+            <div class="gloss-item"><dt>DARE</dt><dd>A model-merge method: drop some weights and rescale the survivors to keep the total magnitude.</dd></div>
+            <div class="gloss-item"><dt>Depth growth</dt><dd>Growing a model by stacking layer ranges from one or more same-architecture models (SOLAR/Kim 2023); not function-preserving without continued pre-training.</dd></div>
+            <div class="gloss-item"><dt>Lateral inhibition</dt><dd>A gate mechanism where a strong activation suppresses its weaker neighbours, sharpening the surviving signal.</dd></div>
+            <div class="gloss-item"><dt>LoRA</dt><dd>Low-rank adaptation: a trainable correction <code>W' = W + scale·(α/r)·B·A</code> added to a frozen weight matrix, with only <em>A</em> and <em>B</em> trained.</dd></div>
+            <div class="gloss-item"><dt>MLA</dt><dd>Multi-head latent attention: DeepSeek's compression of the per-head key/value pair into a single low-rank latent, cutting the KV cache.</dd></div>
+            <div class="gloss-item"><dt>MoE</dt><dd>Mixture-of-Experts: each layer's FFN becomes <em>E</em> expert networks plus a router selecting the top-<em>k</em> per token.</dd></div>
+            <div class="gloss-item"><dt>Net2Net</dt><dd>Width-growth technique (Chen et al. 2016): concatenate FFN neurons with per-source weights so the new FFN computes <code>Σ w_s·FFN_s(x)</code>.</dd></div>
+            <div class="gloss-item"><dt>Neuro-Synaptic gate</dt><dd>The opt-in activation filter that drops weak activations before the down projection via threshold firing and lateral inhibition, with block-sparse kernels.</dd></div>
+            <div class="gloss-item"><dt>Mid-prompt injection</dt><dd>Adding a message while a model is still generating; it reads the new message at its next step and continues without discarding what was written.</dd></div>
+            <div class="gloss-item"><dt>Patch freezing</dt><dd>In few-step samplers, skipping work on output patches that have stopped changing; measured by the patch-convergence profiler.</dd></div>
+            <div class="gloss-item"><dt>SLERP</dt><dd>Spherical linear interpolation: a model-merge method that interpolates between two weight directions on the unit sphere.</dd></div>
+            <div class="gloss-item"><dt>SigLIP</dt><dd>The vision encoder run in-process by native vision, producing the image embeddings fed into a multimodal text engine.</dd></div>
+            <div class="gloss-item"><dt>Slice plan</dt><dd>The forward-ordered grouping of a large model's tensors (head, core, experts, tail) into slices that fit a RAM budget.</dd></div>
+            <div class="gloss-item"><dt>Sparse up-cycling</dt><dd>MoE growth technique (Komatsuzaki et al. 2023): replace a dense FFN with expert FFNs plus a router.</dd></div>
+            <div class="gloss-item"><dt>TIES</dt><dd>A model-merge method: combine sign-weighted weights and renormalise, keeping the merged magnitude bounded.</dd></div>
+            <div class="gloss-item"><dt>Threshold firing</dt><dd>The gate mechanism that keeps an activation only if <code>|h_i| &gt; τ</code>, zeroing everything below the energy threshold.</dd></div>
+            <div class="gloss-item"><dt>Trust weight</dt><dd>In robust aggregation, <code>max(0, cosine(own direction, reference))</code>; how much an update is trusted based on how it aligns with a reference direction.</dd></div>
+            <div class="gloss-item"><dt>Widen growth</dt><dd>Growing a model by widening each layer's FFN via Net2Net concatenation; function-preserving for repeats with weights summing to 1.</dd></div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+<section class="section alt"><div class="wrap"><nav class="page-nav"><a href="api.html"><span>← Previous</span><strong>API</strong></a><a class="next" href="tutorials.html"><span>Next →</span><strong>Tutorials</strong></a></nav></div></section>
+  </main>
+  <footer class="footer">
+  <div class="wrap footer-inner">
+    <div class="footer-brand"><span class="brand-text">NEXUS <span class="dim">Engine</span></span><p>Local-first AI infrastructure &amp; model research.</p></div>
+    <div class="footer-links">
+      <a href="https://github.com/Shatoshinakamoto/nexus-engine" rel="noopener">GitHub</a>
+      <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/README.md" rel="noopener">README</a>
+      <a href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/docs" rel="noopener">Docs</a>
+      <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/LICENSE-MIT" rel="noopener">License</a>
+    </div>
+    <p class="copyright">© 2026 NEXUS Engine Contributors · MIT OR Apache-2.0</p>
+  </div>
+</footer>
+  <script src="main.js" defer></script>
+</body>
+</html>

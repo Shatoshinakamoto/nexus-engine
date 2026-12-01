@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Research whitepaper — NEXUS Engine</title>
+  <meta name="description" content="The full scope, capabilities and research done across both tracks and the unified roadmap of NEXUS Engine." />
+  <meta name="theme-color" content="#0b1020" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="nav" id="top">
+  <div class="wrap nav-inner">
+    <a class="brand" href="index.html" aria-label="NEXUS Engine home">
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 32 32" width="26" height="26" role="presentation"><path d="M6 25V7l20 18V7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span class="brand-text">NEXUS <span class="dim">Engine</span></span>
+    </a>
+    <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navLinks"><span class="sr">Menu</span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <nav class="links" id="navLinks" aria-label="Primary">
+      <a href="index.html">Home</a>
+      <a href="whitepaper.html">Whitepaper</a>
+      <a href="architecture.html">Architecture</a>
+      <a href="api.html">API</a>
+      <a href="wiki.html">Wiki</a>
+      <a href="tutorials.html">Tutorials</a>
+      <a href="examples.html">Examples</a>
+      <a href="visuals.html">Visuals</a>
+      <a href="screenshots.html">Screenshots</a>
+      <a href="status.html">Status</a>
+      <a class="btn ghost small" href="https://github.com/Shatoshinakamoto/nexus-engine" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>
+  <main id="main">
+    <section class="page-hero">
+      <div class="wrap">
+        <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span class="sep">/</span><span>Whitepaper</span></nav>
+        <h1>Research whitepaper: scope, capabilities & the work done</h1>
+        <p class="lede">A complete account of what NEXUS Engine is, what it can do today, and the research it pursues — across agent middleware, model tooling, the unified .nxm roadmap and the long-horizon NXLLM goals. Every claim is labelled as implemented code, a declared contract, planning, or a measured outcome.</p>
+        <div class="tagline-row"><span class="tag ">47 feature specs</span><span class="tag subtle">276 routes</span><span class="tag subtle">158 task IDs</span><span class="tag subtle">2 tracks + unified plan</span></div>
+      </div>
+    </section>
+    <section class="section">
+      <div class="wrap docs-layout">
+        <aside class="docs-toc" aria-label="Whitepaper contents"><h4>Contents</h4><ul>
+          <li><a href="#scope">Scope &amp; vision</a></li>
+          <li><a href="#track1">Track 1: agent middleware</a></li>
+          <li><a href="#track2">Track 2: model research</a></li>
+          <li><a href="#unx">The unified .nxm plan</a></li>
+          <li><a href="#fourth">Fourth mode &amp; swarms</a></li>
+          <li><a href="#desktop">Desktop &amp; interfaces</a></li>
+          <li><a href="#capmap">The complete capability map</a></li>
+          <li><a href="#formulas">Key formulas at a glance</a></li>
+          <li><a href="#research">Research &amp; long horizon</a></li>
+          <li><a href="#evidence">Evidence philosophy</a></li>
+        </ul></aside>
+        <div class="prose">
+          <h2 id="scope">Scope &amp; vision</h2>
+          <p class="lead">NEXUS Engine is a local-first project that builds two things at once: the
+          <strong>infrastructure that makes local AI agents more capable</strong>, and a <strong>research path toward
+          storing and running models in a project-native format</strong>. It is not a single product but a
+          monorepo of crates, packages and research code, unified by one roadmap.</p>
+          <p>The long-term vision is to reduce context bloat, make tool use smarter, and explore ternary-sparse
+          model execution — while keeping every piece honest about whether it is implemented, a contract waiting
+          for a backend, or still planning. The unified <code>.nxm</code> roadmap ties every workstream (inspection,
+          composites, capability status, job records, production provenance) to a single, CI-checked task
+          register so the build and the plan cannot drift apart.</p>
+
+          <h2 id="track1">Track 1 — agent middleware</h2>
+          <p>Track 1 makes context work harder. A Rust proxy (<code>nexus-proxy</code>) sits between an agent and
+          an upstream model service (Ollama, real or mocked) and adds the building blocks a tool-using agent
+          needs:</p>
+          <ul>
+            <li><strong>ToolCard routing</strong> — a hybrid index (FTS5 BM25 + float32 vector cosine) injects only the top 1–5 compact tool summaries per turn (~90%+ schema token reduction), expanding the full schema on selection.</li>
+            <li><strong>Data Airlock</strong> — tool outputs over 250 tokens are archived losslessly and returned as a ~30-token structural concept map; <code>artifact.query</code> extracts line slices, JSONPath, sections and regex from the raw payload.</li>
+            <li><strong>Context packer</strong> — a ~500-word working-memory budget with a deterministic six-section prefix (System → Goal → Task graph → Episodic concepts → Tool cards → Working memory).</li>
+            <li><strong>State &amp; provenance</strong> — a transactional SQLite store (FTS5 + vectors) holds artifacts, memories, task nodes/edges and tool cards; a verifier enforces provenance and rejects summarized facts without a source.</li>
+            <li><strong>Caching &amp; failure memory</strong> — exact and semantic caching for read-only tools, idempotency keys for writes, and a failure memory that blocks repeated broken calls.</li>
+            <li><strong>MCP gateway &amp; CLI</strong> — a TypeScript host pool connects stdio/SSE MCP servers, validates schemas, enforces operator policies and secret redaction, and compiles tools into ToolCards.</li>
+          </ul>
+          <p>These are implemented code paths with fixture, security and end-to-end coverage. Live forwarding to a
+          real external Ollama daemon remains hardware-dependent.</p>
+
+          <h2 id="track2">Track 2 — model research</h2>
+          <p>Track 2 rethinks how models are stored and run. It spans inspection, conversion, quantisation and a
+          native runtime:</p>
+          <ul>
+            <li><strong>Readers &amp; inspection</strong> — GGUF v2/v3 (21 GGML block dequantizers) and SafeTensors/config parsing, Ollama manifest/blob discovery with SHA-256 verification, and architecture classification (Dense Transformer, Sparse MoE, Mamba/SSM &amp; Hybrid).</li>
+            <li><strong>Quantisation &amp; compiler</strong> — a Python pipeline doing report-only SVD analysis and Absmean 1.58-bit ternary quantisation, plus a streaming compiler and the <code>.nexus</code> v1 / <code>.nxm</code> v2 container formats.</li>
+            <li><strong>Kernels</strong> — 2-bit packed ternary (−1, 0, +1) zero-skipping matrix kernels with CPU SIMD (AVX2/NEON) and a WGPU compute pipeline with automatic CPU fallback.</li>
+            <li><strong>Native runtime</strong> — a zero-copy <code>memmap2</code> inference engine executing real forward passes and autoregressive generation (Dense attention + RoPE + GQA + SwiGLU, sparse top-k MoE, Mamba/SSM selective scan, hybrid), with a hardware-adaptive tier planner and OpenAI/Ollama-shaped HTTP/SSE server.</li>
+            <li><strong>Ternary bridge</strong> — a lossless GGML <code>TQ1_0</code>/<code>TQ2_0</code> → NEXUS <code>Ternary2BitGrouped</code> → GGML bridge measured bit-exact (0.0 dequantised deviation) at group sizes 128 and 256.</li>
+          </ul>
+          <p>The native runtime is source-complete through the decode-loop rehearsal (paged KV, continuous
+          batching, attention over page tables). Engine wiring to real weights and measured tokens/second on
+          hardware remain the open gates.</p>
+
+          <h2 id="unx">The unified <code>.nxm</code> plan</h2>
+          <p>The Universal NXM plan is the register every side roadmap hands requirements to. It has goals
+          <code>UNX-G1</code>–<code>G11</code>, phases <code>UNX-P0</code>–<code>P9</code>, and <strong>191 task rows</strong>
+          across 12 workstreams, with all 18 owner decisions (<code>UNX-D1</code>–<code>D18</code>) answered. Every
+          implemented row carries an evidence marker naming its modules, routes and tests, and CI fails the
+          change if a row, marker, route or document link goes missing.</p>
+          <p>The phase flow runs from <strong>P0 specifications</strong> (schemas, registries, owner decisions) through
+          <strong>P1 inspect-and-tag</strong> (read-only detection, Tag Records, fit and licence labels),
+          <strong>P2 composites</strong> (signed <code>.nxm</code> containers with ledger, rollback and verified digests),
+          <strong>P3–P8</strong> (isolated backends, per-modality contracts, encoding studies, parity) to
+          <strong>P9 model production</strong> (jobs, dataset format, consent gates, provenance). The shipped
+          inspect-and-tag pipeline sniffs magic bytes, reads bounded GGUF/SafeTensors headers, applies rule-pack
+          fingerprints and writes schema-validated Tag Records beside a machine-local status overlay — never
+          executing model content.</p>
+
+          <h2 id="fourth">Fourth mode &amp; swarms</h2>
+          <p>The “fourth mode” is a real collection of types, algorithms and API handlers in the tree, not just a
+          future idea. It includes the <code>.nxm</code>/SafeTensors-NX format primitives, configurable M × #B slice
+          allocation, incremental and exhaustive cycle bookkeeping, Cognitive Git (fork/diff/merge/revert) for
+          the state tree, a dataset ledger, typed output and compute-trap helpers, and a configurable safeguard
+          registry with a locked immutable core. A distributed coordinator registers nodes and schedules slices;
+          its prompt-execution method uses a prompt-derived signal and is <em>not</em> evidence of real networked
+          model-weight inference.</p>
+          <p>The broader adaptive-intelligence vision — a 16,860-entry capability-contract checklist, an
+          autonomous 1B-token governor, P2P audit sweeps and community quorums — is active in the repository as
+          deterministic orchestration and configuration, with the empirical multi-host validation still open.</p>
+
+          <h2 id="desktop">Desktop &amp; interfaces</h2>
+          <p><strong>NEXUS Desktop</strong> (<code>claude-ui/</code> + <code>claude-rust/</code>) is the shipped default:
+          a Tauri 2 shell with a Rust core and a React interface. It starts and watches the proxy, runtime and
+          MCP gateway (each loopback-only), offers 16 views (Home, Chat, Models, Tools, Runtime, Swarm, Activity,
+          API, Connections, Memory, Workflows, Router, FourthMode, Research, Help, Settings, Setup), a first-run
+          wizard, an approvals inbox for the 15 sensitive actions, and installers with SBOMs. The legacy Studio
+          (<code>:11438</code>) and Electron Command Center moved to <code>deprecated/</code> — they build and test in
+          CI but are not shipped.</p>
+
+          <h2 id="capmap">The complete capability map</h2>
+          <p class="lead">The sections above explain each track on its own. This map ties the whole project together:
+          every capability the engine offers today, grouped into the layers a developer actually interacts with,
+          from the HTTP surface a web app calls down to the native model path underneath. It is deliberately
+          exhaustive — the point is full-stack coverage, not a summary. Each entry states plainly what it is, what
+          it does, and where it lives. For an interactive 3D view of the runtime underneath these layers, see the
+          <a class="link" href="visuals.html">3D visualizations</a>.</p>
+          <div class="callout tip"><div><h3>How to read this map</h3>
+            <p>The layers run top to bottom: a web app or agent talks HTTP to the <strong>surface layer</strong>; the
+            <strong>middleware layer</strong> shapes and governs each request; the <strong>platform layer</strong> runs
+            long-lived work and stores state; the <strong>model layer</strong> inspects, converts and serves models;
+            and the <strong>peering layer</strong> lets separate machines share the work. Read across a row to see how
+            one capability touches several layers, and read down a column to see one layer's full surface.</p></div></div>
+
+          <h3>1 · The surface layer — what a client actually calls</h3>
+          <p>This is the HTTP surface documented in the <a class="link" href="api.html">API reference</a>: 276 routes
+          (37 on the proxy, 239 on the runtime) plus the CLI and the desktop bridge. Everything a web app, script or
+          desktop tool touches lives here.</p>
+          <ul>
+            <li><strong>Ollama/OpenAI-shaped endpoints</strong> — <code>/api/chat</code>, <code>/api/generate</code>,
+              <code>/api/embed</code>, <code>/v1/chat/completions</code>, <code>/v1/models</code>. The proxy forwards
+              these to a real or mock upstream; the runtime serves them natively. This is the single most common
+              entry point for any client.</li>
+            <li><strong>Agent state routes</strong> — <code>/nexus/state/*</code> for session, task graph, memory and
+              metrics. A client reads and updates the engine's working state here.</li>
+            <li><strong>Tool routes</strong> — <code>/nexus/tools</code> (list), <code>/nexus/tools/route</code>
+              (hybrid search) and <code>/nexus/tools/execute</code> (gated execution).</li>
+            <li><strong>Config &amp; tuning</strong> — <code>/nexus/config</code> for live middleware settings, and
+              device-tuning preflight routes for honest feasibility verdicts.</li>
+            <li><strong>Media, safeguards &amp; production</strong> — per-modality contracts, consent and provenance
+              records, and the governed production/export surface.</li>
+            <li><strong>The developer CLI</strong> — 13 commands that wrap the same routes for scripts and terminals,
+              plus the interactive playground for exploring any route live.</li>
+          </ul>
+
+          <h3>2 · The middleware layer — what shapes and governs each request</h3>
+          <p>The proxy does not just forward. As a request passes through, five middleware steps run in order, and
+          they are the reason the engine is more than a thin proxy.</p>
+          <ul>
+            <li><strong>Tool routing</strong> — hybrid FTS5 BM25 + vector cosine search over capability tags injects
+              the top 1–5 ToolCards into context, often cutting token use by ~90% versus listing every tool.</li>
+            <li><strong>Data Airlock</strong> — outputs over ~250 tokens are archived losslessly as SHA-256
+              artifacts with a ~30-token structural concept map, so large content never bloats the prompt.</li>
+            <li><strong>Context packing</strong> — a token-budgeted, deterministic six-section prefix with a
+              <code>memory.recall</code> channel and virtual tools (capability.find, artifact.query, memory.recall,
+              task.update).</li>
+            <li><strong>Provenance &amp; task graph</strong> — calls are validated, linked into the task graph, and
+              unproven facts are rejected rather than passed through.</li>
+            <li><strong>Cache &amp; failure memory</strong> — exact and semantic caching for readonly tools,
+              idempotency for writes, and failure blocking so known-bad calls are not repeated.</li>
+          </ul>
+          <p>Every step is governed by the security model: schema validation, server/tool allow-lists, permission
+          levels, rate limits and secret redaction — never a free pass for a request.</p>
+
+          <h3>3 · The platform layer — long-lived work and state</h3>
+          <p>Below the per-request middleware sits the platform that keeps the engine running over time.</p>
+          <ul>
+            <li><strong>Supervisor</strong> — starts, watches, stops and sweeps long-running helper processes
+              (conversion workers, backends, connectors) as separate processes, exposed via <code>/v1/nexus/supervisor</code>.</li>
+            <li><strong>Job records</strong> — conversion, growth and sweep work is submitted as tracked jobs
+              (<code>/v1/nexus/jobs</code>) that can be listed, polled, cancelled and resumed without blocking.</li>
+            <li><strong>SQLite state store</strong> — the transactional backbone: artifacts, memories, the task
+              graph, tool cards, FTS5 and vectors, all with WAL and parameterized queries.</li>
+            <li><strong>Retrieval</strong> — hybrid FTS5 + vector search configured and resolved over your sources,
+              with settings and query routes.</li>
+            <li><strong>Direct-load (NFL-1)</strong> — loads local model files (GGUF, Ollama blobs,
+              <code>.safetensors</code>) directly, without a daemon.</li>
+            <li><strong>Passive training</strong> — schedules background model improvement bounded by explicit
+              limits, logging outcomes to the training-runs record.</li>
+            <li><strong>Sweeps</strong> — cuts a corpus into slices and answers a question with a coverage
+              certificate, so an answer is always grounded in enumerated, provable coverage.</li>
+          </ul>
+
+          <h3>4 · The model layer — inspect, convert, quantise, serve</h3>
+          <p>The Track 2 model path is decoupled from the middleware and runs on its own native stack.</p>
+          <ul>
+            <li><strong>Inspection</strong> — zero-copy GGUF and SafeTensors header reads; architecture
+              classification into Dense / MoE / SSM; rule-pack fingerprints and schema-validated Tag Records.</li>
+            <li><strong>Conversion</strong> — the <code>.nexus</code> and <code>.nxm</code> containers (64B-aligned
+              memmap2, grouped ternary/SSM kernels) produced by the compiler tooling.</li>
+            <li><strong>Quantisation</strong> — ternary (1.58-bit Absmean) and Q8 pipelines with SVD analysis and
+              fidelity studies in the Python research path.</li>
+            <li><strong>Native runtime</strong> — the <code>nexus-runtime</code> serves converted models via
+              OpenAI/Ollama-shaped APIs with a native forward pass, OpenAI tool calling, and speculative decoding.</li>
+            <li><strong>Device tuning</strong> — the N9/M9 analytic roofline preflight evaluates 16 (mode, tier)
+              candidates and rejects oversized targets with an honest <code>NOT_FEASIBLE_ON_THIS_PROFILE</code>.</li>
+          </ul>
+
+          <h3>5 · The peering layer — machines that find each other</h3>
+          <p>The newest layer lets separate NEXUS machines form a swarm and share the work, on the engine's own
+          network stack.</p>
+          <ul>
+            <li><strong>STUN discovery</strong> — the self-contained RFC 8489 STUN stack (<code>nexus-swarm</code>)
+              learns each node's public address through NAT, with a client, responder and address classifier.</li>
+            <li><strong>Node identity</strong> — each installation holds its own Ed25519 swarm key, separate from
+              every other NEXUS or P2P-AI key.</li>
+            <li><strong>Signed adverts</strong> — short-lived, replay-protected, domain-separated
+              (<code>NEXUS-SWARM-V1</code>) adverts listing what each node offers.</li>
+            <li><strong>Capability gate</strong> — an opt-in, re-checked switch set (share.slices, run.engine.*,
+              train.lora.slice, and more) with <code>Trusted</code>/<code>All</code> peer scopes.</li>
+            <li><strong>P2P-AI backend</strong> — the opt-in <code>nexus-p2p-profile</code> gate that makes a service
+              a bearer-token-authenticated, deny-by-default model backend for a P2P-AI node, with fresh per-call
+              session ids and body/token caps.</li>
+            <li><strong>Flow traces &amp; tool calling</strong> — OpenAI tool calling on the runtime, deterministic
+              flow orchestration, read-only multi-copy trace viewing, and exact speculative draft-verify decoding.</li>
+          </ul>
+
+          <h3>6 · The desktop layer — the human control surface</h3>
+          <p>NEXUS Desktop (Tauri 2 + React) is the shipped interface that brings all of the above to a person. It
+          starts and watches the proxy, runtime and MCP gateway, exposes 16 views (Home, Chat, Models, Tools,
+          Runtime, Swarm, Activity, API, Connections, Memory, Workflows, Router, FourthMode, Research, Help,
+          Settings, Setup), runs a first-run wizard, and gates the 15 sensitive actions behind an approvals
+          inbox. The deprecated Studio and Electron shells are preserved for reference but are not shipped.</p>
+
+          <div class="callout"><div><h3>What this map is not</h3>
+            <p>It is a source-level capability map, not a measured-performance claim. Some entries are implemented
+            code, some are contracts awaiting an isolated backend or hardware, and some are research directions.
+            The <a class="link" href="status.html">status ledger</a> labels every capability with its evidence
+            level so you never mistake a code path for a proven outcome.</p></div></div>
+
+          <h2 id="formulas">Key formulas at a glance</h2>
+          <p>The capability map above names the techniques; this is the mathematics behind the most important of
+          them, collected for reference. Each formula is implemented in the tree and gated in CI; where a technique
+          is a research direction the entry says so.</p>
+          <div class="grid two">
+            <div class="card"><h3>Ternary quantisation</h3>
+              <p>Weights collapse to a ternary set scaled by the block's absolute mean:</p>
+              <pre><code>q(w) = clamp(round(w / α), {-1, 0, +1}) · α,   α = mean(|W|)</code></pre>
+              <p>1.58 bits per weight; zero-skipping kernels skip the stored zeros.</p></div>
+            <div class="card"><h3>Hybrid routing score</h3>
+              <p>A ToolCard's score is BM25 keyword relevance plus cosine similarity of its capability vector:</p>
+              <pre><code>score = BM25(q, D) + cos(q̂, c)
+cos(a, b) = a·b / (|a| · |b|)</code></pre>
+              <p>The top 1–5 cards are injected, often cutting tokens ~90%.</p></div>
+            <div class="card"><h3>LoRA adaptation</h3>
+              <p>A low-rank correction added to a frozen weight matrix:</p>
+              <pre><code>W' = W + scale · (α / r) · B · A
+A ∈ ℝ^(r×k),  B ∈ ℝ^(v×r)</code></pre>
+              <p>Only <em>A</em> and <em>B</em> are trained; removing the adapter restores <em>W</em> exactly.</p></div>
+            <div class="card"><h3>Speculative decoding acceptance</h3>
+              <p>A draft token is accepted with probability that preserves the exact target distribution:</p>
+              <pre><code>accept  = min(1, p_target / p_draft)
+residual = (p_target − p_draft)₊</code></pre>
+              <p>Rejected tokens are resampled from the residual, so no quality is lost.</p></div>
+            <div class="card"><h3>Model merging</h3>
+              <p>Four blending methods for same-architecture weights:</p>
+              <pre><code>linear : w₁·W₁ + w₂·W₂
+slerp  : spherical interpolation
+ties   : sign-weighted, renormalised
+dare   : drop + rescale survivors</code></pre>
+              <p>TIES and DARE take a base as a third input.</p></div>
+            <div class="card"><h3>Robust aggregation</h3>
+              <p>Per-target clipping to the median norm and cosine trust weighting:</p>
+              <pre><code>clip(x) = x · min(1, median_norm / |x|)
+trust = max(0, cos(own_dir, reference_dir))</code></pre>
+              <p>A minority of bad updates cannot pull the merged result far.</p></div>
+            <div class="card"><h3>STUN mapped address</h3>
+              <p>The server echoes the observed address XORed with the transaction id:</p>
+              <pre><code>mapped = attribute_value XOR transaction_id</code></pre>
+              <p>The client recovers its public address from the XOR-MAPPED-ADDRESS attribute.</p></div>
+            <div class="card"><h3>Activation gate</h3>
+              <p>Threshold firing keeps an activation only above the energy threshold; widening sums scaled FFNs:</p>
+              <pre><code>keep_i = |h_i| &gt; τ
+wide FFN(x) = Σ_s w_s · FFN_s(x)</code></pre>
+              <p>Block-sparse kernels read only the kept blocks.</p></div>
+          </div>
+          <p class="section-note">These are the equations the engine implements. The full derivations, trade-offs and
+          measured numbers are in the <a class="link" href="architecture.html#science">architecture's science section</a>.</p>
+
+          <h2 id="research">Research &amp; the long horizon</h2>
+          <p>The NXLLM roadmap sets the long-horizon goals that the code and roadmap overlap with:</p>
+          <ul>
+            <li><strong>N1 measurement</strong> — reproducible model evidence (quality, identity, latency, throughput, resources).</li>
+            <li><strong>N2 ingestion</strong> — real-checkpoint Ollama/GGUF/SafeTensors conversion and fidelity.</li>
+            <li><strong>N3 execution</strong> — efficient runtime and kernels with like-for-like hardware comparison.</li>
+            <li><strong>N4 cluster</strong> — multi-host model execution and end-to-end target-host evidence.</li>
+            <li><strong>N5 learning</strong> — distillation and conversion under explicit quality budgets.</li>
+            <li><strong>N6 product</strong> — complete user workflows, packaging and target-platform behaviour.</li>
+            <li><strong>N9/M9</strong> — adaptive device tuning: an analytic roofline estimator that evaluates all 16 (mode, tier) candidates and rejects oversized targets with <code>NOT_FEASIBLE_ON_THIS_PROFILE</code>.</li>
+            <li><strong>N10/M10</strong> — a living feasibility notebook reassessed each release cycle as methods and hardware change.</li>
+          </ul>
+          <p>Research code in <code>research/weight-compiler/</code> includes the ternary-bridge fidelity harness and
+          low-bit studies (ASR, DiT, FFN tiling, outside-engine comparison, QAT) that record honest results —
+          including ternary failures on state-trajectory fidelity where they occur.</p>
+
+          <h2 id="evidence">Evidence philosophy</h2>
+          <p>This project distinguishes four levels of evidence, and the documentation never collapses them:</p>
+          <ul>
+            <li><strong>Code in the repository</strong> — a path, a route, a handler that exists and is wired.</li>
+            <li><strong>A passing synthetic fixture</strong> — a test that proves the code behaves against a fixed input.</li>
+            <li><strong>An analytic hardware roofline bound</strong> — a theoretical limit, separated from measurement.</li>
+            <li><strong>A measured real-model result</strong> — quality, identity and speed on actual hardware.</li>
+          </ul>
+          <p>A checklist, a receipt or a planning screen is not a demonstration of general capability. Where a
+          contract awaits a backend, the route declares it and refuses the work honestly rather than simulating
+          a result. No arbitrary model-size or tokens-per-second claim follows from any planning surface.</p>
+        </div>
+      </div>
+    </section>
+
+<section class="section alt"><div class="wrap"><nav class="page-nav"><span></span><a class="next" href="architecture.html"><span>Next →</span><strong>Architecture</strong></a></nav></div></section>
+  </main>
+  <footer class="footer">
+  <div class="wrap footer-inner">
+    <div class="footer-brand"><span class="brand-text">NEXUS <span class="dim">Engine</span></span><p>Local-first AI infrastructure &amp; model research.</p></div>
+    <div class="footer-links">
+      <a href="https://github.com/Shatoshinakamoto/nexus-engine" rel="noopener">GitHub</a>
+      <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/README.md" rel="noopener">README</a>
+      <a href="https://github.com/Shatoshinakamoto/nexus-engine/tree/main/docs" rel="noopener">Docs</a>
+      <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/LICENSE-MIT" rel="noopener">License</a>
+    </div>
+    <p class="copyright">© 2026 NEXUS Engine Contributors · MIT OR Apache-2.0</p>
+  </div>
+</footer>
+  <script src="main.js" defer></script>
+</body>
+</html>
