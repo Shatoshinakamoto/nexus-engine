@@ -1,0 +1,22 @@
+# =============================================================================
+# File: crates/nexus-swarm/Cargo.toml
+# Purpose: NEXUS-owned peering layer (docs/roadmap/PEER-SWARM-PLAN.md, SWM-1 onward): STUN client and responder
+#          today; identity, swarm ids, QUIC sessions and slice exchange in later SWM tasks. It has no dependency on
+#          the P2P-AI network or its code (decision SWM-D1).
+# Security Controls: NIST SP 800-218 PW.4 (only dependencies already pinned in the workspace: tokio for sockets and
+#          timers, ring for the CSPRNG; no new crate), CWE-1104 (no unmaintained third-party STUN stack).
+# =============================================================================
+
+[package]
+name = "nexus-swarm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+# Async UDP sockets and timers for the STUN client and responder loop.
+tokio.workspace = true
+# SECURITY: OS CSPRNG (ring::rand::SystemRandom) for STUN transaction ids (CWE-330, NIST SC-13).
+ring.workspace = true
+thiserror.workspace = true

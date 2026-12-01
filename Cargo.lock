@@ -2008,6 +2008,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "nexus-swarm"
+version = "0.1.0"
+dependencies = [
+ "ring",
+ "thiserror 1.0.69",
+ "tokio",
+]
+
+[[package]]
 name = "nexus-ternary-kernels"
 version = "0.1.0"
 dependencies = [
