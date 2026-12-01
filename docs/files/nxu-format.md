@@ -66,7 +66,8 @@ On the network an `.nxu` may travel compressed inside a `.nxz` wrapper: [`nxz-fo
 `too_large`, `header_too_large`, `malformed`, `not_canonical`, `manifest_missing`, `manifest_invalid`,
 `unsupported_version`, `bad_signature`, `not_yet_valid`, `expired`, `peer_banned`, `peer_not_trusted`,
 `body_hash_mismatch`, `wrong_base`, `target_not_allowed`, `tensor_set_mismatch`, `shape_mismatch`, `dtype_not_allowed`,
-`non_finite`, `value_too_large`, `norm_too_large`, `base_unreadable`.
+`non_finite`, `value_too_large`, `norm_too_large`, `base_unreadable`, `dp_required` (only when the verify policy sets
+`max_dp_epsilon`: the update must claim `dp_epsilon_milli` at or below it and a non-zero `clip_norm_milli`; NT-06).
 
 ## Example manifest (placeholders)
 

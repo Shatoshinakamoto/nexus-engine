@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Differential privacy for training and DP-required update checks (NT-06)
+- **Type:** hardening (privacy control)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-359, CWE-330, CWE-338, CWE-636, CWE-20
+- **Severity:** not applicable (new control)
+- **Affected:** `crates/nexus-runtime/src/dp.rs` (new), `train_native.rs`, `passive_train.rs`, `nxu.rs`, `main.rs`
+- **What changed:** training can use DP-SGD (per-row clipping, Gaussian noise, Poisson sampling) with noise and sampling from the OS CSPRNG (`ring` `SystemRandom`). An RDP accountant reports ε; it matches Google `dp-accounting` 0.4.4 exactly on fixed inputs. Passive training adds ε across all runs on a model and stops at `max_epsilon`; kept generations sign ε (rounded up) and the clip norm into the manifest. The `.nxu` verifier can require a DP claim at or below a limit (`dp_required`). All DP inputs are range-checked and any accountant error stops the run.
+- **Why it is secure now:** bounded per-row influence with a measured, budgeted ε (NIST SP 800-53 PT-2, SI-12; NIST SP 800-226); unpredictable noise (CWE-330, CWE-338, NIST SC-13); fail closed on bad settings (CWE-636, CWE-20, ASVS V5.1); deny-by-default check for shared updates (NIST AC-3).
+- **Accepted risk:** the budget lives in local state and resets if the state folder is deleted; a peer's ε is a signed claim the verifier cannot prove. `TODO(security)`: sign the run history; discrete Gaussian sampler.
+- **Verification:** live OSV.dev query 2026-12-01 for `ring` 0.17.14 (no known vulnerabilities). `cargo test --release -p nexus-runtime --lib -- dp passive_train nxu::tests train_native` 34 passed ([`2026-12-01_101919Z_dp_ab7940a`](../HistoryTest/runs/2026-12-01_101919Z_dp_ab7940a/RUN.md)); full lib and bins 818 passed ([`2026-12-01_101920Z_runtime_ab7940a`](../HistoryTest/runs/2026-12-01_101920Z_runtime_ab7940a/RUN.md)); reference values [`2026-12-01_101309Z_dp-accountant_04453c8`](../HistoryTest/runs/2026-12-01_101309Z_dp-accountant_04453c8/RUN.md); an earlier failing run (test assumption) is kept in [`2026-12-01_101327Z_dp_04453c8`](../HistoryTest/runs/2026-12-01_101327Z_dp_04453c8/RUN.md).
 ## 2026-12-01 — Bounds-checked picture injection (MPI-3)
 - **Type:** hardening (new engine input path)
 - **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-200, CWE-400
