@@ -144,3 +144,70 @@ fn injected_user_turn_redirects_real_models_of_every_template() {
         assert!(failed.is_empty(), "models that did not follow the injection: {failed:?}");
     }
 }
+
+/// MPI-2 on base (non-chat) models such as pure Mamba: NEXUS_REAL_INJECT_BASE_MODELS (comma-separated paths or
+/// safetensors folders) get raw text injected mid-continuation (what `"as": "text"` does over HTTP). The injected run
+/// must equal a run whose prompt already held the same tokens, token for token, and the text after the injection
+/// is printed (a base model has no instruction to follow, so only equality is asserted).
+#[test]
+fn raw_text_injection_equals_a_longer_prompt_on_real_base_models() {
+    let Ok(list) = std::env::var("NEXUS_REAL_INJECT_BASE_MODELS") else {
+        eprintln!("SKIP: NEXUS_REAL_INJECT_BASE_MODELS not set");
+        return;
+    };
+    for path in list.split(',').map(str::trim).filter(|p| !p.is_empty()) {
+        let engine = NexusEngine::load_universal(path, None).expect("load model");
+        let tok = engine.tokenizer();
+        let prompt = engine.prompt_token_ids("The capital of France is").unwrap();
+        let inj = tok.encode(". Now a new topic. The largest planet in the solar system is", false);
+        let params = GenParams { max_tokens: 40, temperature: 0.0, ..GenParams::default() };
+        let mut s = engine.begin_session(prompt.clone(), &params, SpecOptions::off()).unwrap();
+        while s.needs_prefill() {
+            s.prefill(64).unwrap();
+        }
+        let (mut before, mut before_ids) = (String::new(), Vec::new());
+        for _ in 0..6 {
+            if s.is_done() {
+                break;
+            }
+            s.step(&mut |t: u32, p: &str| {
+                before.push_str(p);
+                before_ids.push(t);
+                true
+            })
+            .unwrap();
+        }
+        s.inject_tokens(&inj).unwrap();
+        let (mut after, mut after_ids) = (String::new(), Vec::new());
+        for _ in 0..12 {
+            if s.is_done() {
+                break;
+            }
+            s.step(&mut |t: u32, p: &str| {
+                after.push_str(p);
+                after_ids.push(t);
+                true
+            })
+            .unwrap();
+        }
+        let mut long = prompt;
+        long.extend_from_slice(&before_ids);
+        long.extend_from_slice(&inj);
+        let mut b = engine.begin_session(long, &params, SpecOptions::off()).unwrap();
+        while b.needs_prefill() {
+            b.prefill(64).unwrap();
+        }
+        let mut long_ids = Vec::new();
+        while long_ids.len() < after_ids.len() && !b.is_done() {
+            b.step(&mut |t: u32, _: &str| {
+                long_ids.push(t);
+                true
+            })
+            .unwrap();
+        }
+        let name = std::path::Path::new(path).file_name().unwrap().to_string_lossy().to_string();
+        eprintln!("MPI-REAL-BASE model={name} before={before:?} after={after:?} equal={}", after_ids == long_ids);
+        assert!(!after_ids.is_empty(), "{path}: nothing generated after the injection");
+        assert_eq!(after_ids, long_ids, "{path}: injected run differs from the longer-prompt run");
+    }
+}
