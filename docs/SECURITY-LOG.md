@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Per-session adapters (Rubik's Cube RCR-5 part 1)
+- **Type:** hardening (adapters scoped to one session instead of the whole engine)
+- **CVE / CWE / advisory:** none; CWE-129, CWE-668, CWE-787
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/engine.rs` (`InferenceState::adapter`, `linear`, `linear_batch`, `mla_kv_b`, prefix cache), `serving.rs`
+- **What changed:** a session's adapter lives on its own state as a read-only `Arc` and is applied only to that session's items, also inside shared batched passes; the batched kernel checks one adapter slot per item; the MLA merge checks lengths; sessions with an adapter skip the shared prompt prefix cache so KV never crosses between adapters. Overlays still come only from `from_nxu` (signature and base binding) or `from_tensors` (shape checks, size cap).
+- **Why it is secure now:** NIST SC-4 (no information in shared resources across sessions), SI-10 input validation.
+- **Verification:** `tests/cube_adapters.rs` (3 tests); run [`2026-11-30_235636Z_runtime-cube_d816b3c`](../HistoryTest/runs/2026-11-30_235636Z_runtime-cube_d816b3c/RUN.md) (914 passed, 0 failed).
+
 ## 2026-11-30 — HTTP inject route (Rubik's Cube RCR-4 part 3)
 - **Type:** hardening (new HTTP route that changes a running generation)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-74, CWE-204, CWE-330, CWE-400, CWE-613, CWE-639; OWASP LLM01

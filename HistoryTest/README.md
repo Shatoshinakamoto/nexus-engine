@@ -159,6 +159,7 @@ runs.
 |---|---|---|---|---|
 | 2026-11-30 23:59:31 | runtime | `f9599a1` | pass | [Split GGUF sets after rebase on main (ed5151c)](runs/2026-11-30_235931Z_runtime_f9599a1/RUN.md) |
 | 2026-11-30 23:57:27 | runtime | `80b9b6c` | pass | [runtime_integration after split GGUF support](runs/2026-11-30_235727Z_runtime_80b9b6c/RUN.md) |
+| 2026-11-30 23:56:36 | runtime-cube | `d816b3c` | pass | [RCR-5: per-session adapters](runs/2026-11-30_235636Z_runtime-cube_d816b3c/RUN.md) |
 | 2026-11-30 23:55:09 | runtime | `80b9b6c` | pass | [Split GGUF sets in the direct loader and converter](runs/2026-11-30_235509Z_runtime_80b9b6c/RUN.md) |
 | 2026-11-30 23:46:03 | runtime-cube | `ad9a327` | pass | [RCR-4 part 3 after rebase on main (NRT-3b merged)](runs/2026-11-30_234603Z_runtime-cube_ad9a327/RUN.md) |
 | 2026-11-30 23:41:07 | runtime-deepseek-train | `2a1424b` | pass | [Trainer tests after merging main (PR #366) into the NRT-3b branch](runs/2026-11-30_234107Z_runtime-deepseek-train_2a1424b/RUN.md) |

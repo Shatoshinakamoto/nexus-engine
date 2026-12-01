@@ -149,6 +149,8 @@ struct Submission {
     tx: Sender<Event>,
     cancel: Arc<AtomicBool>,
     mailbox: Arc<Mailbox>,
+    /// RCR-5: this request's own LoRA adapter, if any.
+    adapter: Option<Arc<crate::lora_overlay::LoraOverlay>>,
 }
 
 /// Most injections one request may queue between two scheduler ticks (`CWE-400`, RCR-4).
@@ -339,7 +341,7 @@ impl BatchHandle {
         params: &GenParams,
         vocab_size: usize,
     ) -> Result<RunningRequest> {
-        self.submit_with(prompt_ids, params, Injector::new(vocab_size))
+        self.submit_with(prompt_ids, params, Injector::new(vocab_size), None)
     }
 
     /// [`Self::submit`] with a caller-made injector (the server registers it before the request starts).
@@ -348,6 +350,7 @@ impl BatchHandle {
         prompt_ids: Vec<u32>,
         params: &GenParams,
         injector: Injector,
+        adapter: Option<Arc<crate::lora_overlay::LoraOverlay>>,
     ) -> Result<RunningRequest> {
         let (etx, erx): (Sender<Event>, Receiver<Event>) = channel();
         let cancel = Arc::new(AtomicBool::new(false));
@@ -362,6 +365,7 @@ impl BatchHandle {
                 tx: etx,
                 cancel: Arc::clone(&cancel),
                 mailbox: Arc::clone(&mailbox),
+                adapter,
             })
             .map_err(|_| RuntimeError::InvalidInput("batching scheduler is not running".into()))?;
         Ok(RunningRequest {
@@ -384,6 +388,8 @@ struct Pending {
     /// Applied injections as (emitted-token count, ids): replayed at the same point after a recompute
     /// preemption, so the recomputed output equals the original one.
     injections: Vec<(usize, Vec<u32>)>,
+    /// RCR-5: this request's own LoRA adapter (re-attached on every admission, including after preemption).
+    adapter: Option<Arc<crate::lora_overlay::LoraOverlay>>,
 }
 
 struct Active<'e> {
@@ -420,6 +426,24 @@ impl NexusEngine {
         batch.submit(prompt_ids, params, self.manifest().architecture.vocab_size)
     }
 
+    /// [`Self::submit_batched`] for a request with its own LoRA adapter (RCR-5): it shares each batched pass over
+    /// the base weights with requests that use other adapters or none, and gets only its own correction.
+    ///
+    /// # Errors
+    /// As [`Self::submit_batched`].
+    pub fn submit_batched_with_adapter(
+        &self,
+        prompt_ids: Vec<u32>,
+        params: &GenParams,
+        adapter: Arc<crate::lora_overlay::LoraOverlay>,
+    ) -> Result<RunningRequest> {
+        let batch = self.batcher.get().ok_or_else(|| {
+            RuntimeError::InvalidInput("batching is not enabled for this engine".into())
+        })?;
+        params.validate()?;
+        batch.submit_with(prompt_ids, params, self.new_injector(), Some(adapter))
+    }
+
     /// A new injector bound to this model's vocabulary, for [`Self::generate_chat_injectable`].
     pub fn new_injector(&self) -> Injector {
         Injector::new(self.manifest().architecture.vocab_size)
@@ -448,7 +472,9 @@ impl NexusEngine {
         params.validate()?;
         let prompt_ids = self.chat_prompt_token_ids(messages)?;
         if let Some(batch) = self.batcher.get() {
-            return batch.submit_with(prompt_ids, params, injector.clone())?.wait(on_token);
+            return batch
+                .submit_with(prompt_ids, params, injector.clone(), None)?
+                .wait(on_token);
         }
         let mut session = self.begin_session(prompt_ids, params, SpecOptions::off())?;
         session.prefill(usize::MAX)?;
@@ -565,7 +591,16 @@ fn scheduler_thread(
                     continue;
                 }
                 let Some(p) = pending.get(id) else { continue };
-                match engine.begin_session(p.prompt_ids.clone(), &p.params, SpecOptions::off()) {
+                let started = match &p.adapter {
+                    Some(ad) => engine.begin_session_with_adapter(
+                        p.prompt_ids.clone(),
+                        &p.params,
+                        SpecOptions::off(),
+                        Arc::clone(ad),
+                    ),
+                    None => engine.begin_session(p.prompt_ids.clone(), &p.params, SpecOptions::off()),
+                };
+                match started {
                     Ok(session) => {
                         active.push((
                             id.clone(),
@@ -893,6 +928,7 @@ fn intake(
                     delivered: 0,
                     mailbox: s.mailbox,
                     injections: Vec::new(),
+                    adapter: s.adapter,
                 },
             );
         }
