@@ -849,7 +849,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:173 | source-unchecked | independently-verified=no | status=todo
 [x] OGEC-6 | Native streaming TTS (Parler-TTS tiny v1, Apache-2.0) on candle, chunked like the music stream, through the text gate (text and voice description) and provenance mark; `/v1/audio/speech` uses it when no Piper worker is installed.
     source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:174 | source-claims-done | independently-verified=no | status=done (2026-12-01)
-[ ] OGEC-7 | Lazy generator components: load on first request, release under `memory_arbiter.rs` pressure or idle timeout; text sessions never wait.
+[x] OGEC-7 | Lazy generator components: load on first request, release under `memory_arbiter.rs` pressure or idle timeout; text sessions never wait.
     source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:175 | source-unchecked | independently-verified=no | status=todo
 [ ] OGEC-8 | Flow-matching samplers and DiT token skipping (`OGEC-M4` for transformers) on FLUX.1-schnell / SD3-class models.
     source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:176 | source-unchecked | independently-verified=no | status=todo (blocked on `NRT-7`)

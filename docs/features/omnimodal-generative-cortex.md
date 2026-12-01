@@ -94,6 +94,11 @@ flowchart LR
   layer). `SdTurbo` uses the banded decoder unless `NEXUS_SD_DECODE=full`; img2img encoding still loads candle's
   autoencoder, lazily.
 
+- `OGEC-7` release: `ogec_lazy::UseClock` records when each generator slot was last used (`touch_guard` at the start
+  and end of every request); `run_loop` every 10 s calls `release_pass`, which `try_lock`s each slot and empties it
+  when `ReleasePolicy::should_release(idle, available memory)` says so, then trims the heap. The next request loads
+  the engine again.
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
@@ -111,6 +116,10 @@ flowchart LR
 | Race between the barge-in thread and the engine | one `AtomicBool` with release / acquire ordering; the engine only reads it; each run installs its own flag, so a stale flag never stops a later request | CWE-362 |
 | Huge latents or a hostile VAE file in the banded / shared decoders | VAE file capped at 1 GiB and safetensors only; latents side capped (`MAX_LATENT_SIDE`); `StatsSource::validate` (refine 0..=3, side 8..=128, at most 256 synced tiles); band height derived from a fixed 64 MiB budget with checked sizes | CWE-400, CWE-20, CWE-502 |
 | Synced tile threads hanging after one fails | `SyncHub::abort` wakes every waiting thread with an error; all threads are joined before returning | CWE-833, CWE-400 |
+| Idle generator engines holding gigabytes forever | `ogec_lazy` releases an engine after `NEXUS_GEN_IDLE_SECS` (default 600 s) or, when available memory is under `NEXUS_GEN_FREE_FLOOR_MB` (default 1024), after 30 s idle; heap pages are returned to the OS | CWE-400, NIST SC-5 |
+| Release loop stalling requests or text sessions | only `try_lock` on generator slots (busy = in use, skipped); engines dropped on a blocking thread; text model locks never touched | OGEC-G4, CWE-833 |
+| A request seeing a half-released engine | the slot is emptied while its own mutex is held | CWE-362 |
+| Generator status leaking machine details | `GET /v1/nexus/generators` needs the management token; shows only kinds, idle seconds, counts and free memory | CWE-200 |
 | Leaking prompts | nothing in these modules logs prompts or pixels | CWE-532 |
 | Licence misuse | SD-Turbo and MusicGen fetched only with `--accept-licence` (owner OK 2026-12-01 for cloud tests), never bundled; SD VAE and TAESD are MIT | UNX-LEG |
 
@@ -143,6 +152,10 @@ curl -X POST http://127.0.0.1:11436/v1/audio/speech -H 'content-type: applicatio
 cargo build --release -p nexus-runtime --example ogec_tts_stream --example ogec_barge_in
 OGEC_TTS_PRECISION=q8 target/release/examples/ogec_tts_stream ~/models/parler-tts-tiny ~/models/whisper-tiny /tmp/ogec6 42 20:10:3,43:20:3 -- "Hello there."
 
+# OGEC-7: engines load on first use; release after 5 idle minutes, or after 30 s idle when under 2 GB free
+NEXUS_GEN_IDLE_SECS=300 NEXUS_GEN_FREE_FLOOR_MB=2048 target/release/nexus-runtime serve --models-dir ~/models
+curl -H "authorization: Bearer $NEXUS_MANAGEMENT_TOKEN" http://127.0.0.1:11436/v1/nexus/generators
+
 # OGEC-5: 20 barge-in trials (step = shipped cancel, chunk = old behaviour for comparison)
 target/release/examples/ogec_barge_in ~/models/parler-tts-tiny step 20 42
 
@@ -170,6 +183,9 @@ are unchanged (candle 0.11.1 status in `docs/SECURITY-LOG.md`).
   (25-30 dB). Shared statistics only help when exact, which needs every tile alive (`synced`, memory at or above a
   full decode). For exact output with less memory use the banded decoder (default for SD-Turbo); it still needs
   about 0.66 GB at 512 px and 1.35 GB at 768 px and is 11-15% slower than candle's decode.
+- A released engine reloads on the next request: 1-12 s on a warm disk in the measurement, longer on a cold one.
+  Raise `NEXUS_GEN_IDLE_SECS` (or set it to 0) on machines with spare memory. Text models and the Whisper input
+  engines are not managed by this loop.
 - SD-Turbo has no `tiny-preview` decode choice yet (planned with `OGEC-9` / `OGEC-14`).
 - Tiled decoding is slower than a full decode because overlaps are decoded twice.
 - The tiny decoder is lower quality than the full VAE; it is meant for previews and streaming.
@@ -206,6 +222,10 @@ are unchanged (candle 0.11.1 status in `docs/SECURITY-LOG.md`).
 | `step-hook-shape` / `profiler-shape` | A hook returned a tensor of another shape, or the size changed between steps. |
 
 ## 8. Test evidence
+
+- `OGEC-7` release of idle engines: [`2026-12-01_232648Z_runtime-ogec_36bf007`](../../HistoryTest/runs/2026-12-01_232648Z_runtime-ogec_36bf007/RUN.md) (17 of 17; idle 613 MB, loaded up to
+  5.8 GB, released back to about 0.67 GB, `/health` under 6 ms) and the first run
+  [`2026-12-01_231734Z_runtime-ogec_36bf007`](../../HistoryTest/runs/2026-12-01_231734Z_runtime-ogec_36bf007/RUN.md) (15 of 17, the status-route token gap it found is fixed). Plan 9.11.
 
 - `OGEC-1b` lower-memory decoding: [`203817Z`](../../HistoryTest/runs/2026-12-01_203817Z_runtime-ogec_125c731/RUN.md)
   (shared statistics, 768 px), [`221048Z`](../../HistoryTest/runs/2026-12-01_221048Z_runtime-ogec_f6a7b3b/RUN.md)

@@ -891,6 +891,8 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     // SECURITY: the listing scans the Ollama and LM Studio folders of this machine (CWE-200).
     "/v1/nexus/direct-load/models",
     "/v1/nexus/tasks",
+    // SECURITY: OGEC-7 generator status shows free memory and usage times; owner's app only (CWE-200).
+    "/v1/nexus/generators",
 ];
 
 /// The POST management route families (`UNX-API-06`).
@@ -953,8 +955,6 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/nexus/models/convert",
     "/v1/nexus/media/",
     "/v1/nexus/memory/",
-    // SECURITY: OGEC-7 generator status shows free memory and usage times; owner's app only (CWE-200).
-    "/v1/nexus/generators",
     "/v1/nexus/adapters/",
     "/v1/nexus/tools/",
     "/v1/nexus/metadata/",

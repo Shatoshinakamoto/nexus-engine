@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Idle generator engines are released (OGEC-7)
+
+### Added
+- `ogec_lazy.rs`: release loop for the SD-Turbo, SD 2, MusicGen and Parler engines (idle timer `NEXUS_GEN_IDLE_SECS`, default 600 s; low-memory floor `NEXUS_GEN_FREE_FLOOR_MB`, default 1024, after 30 s idle).
+- `GET /v1/nexus/generators` (management token): loaded, idle seconds, releases, policy, free memory.
+- `tests/real/production/live_ogec_lazy.py`.
+
+### Evidence
+- [`2026-12-01_232648Z_runtime-ogec_36bf007`](../HistoryTest/runs/2026-12-01_232648Z_runtime-ogec_36bf007/RUN.md) (17 of 17), [`2026-12-01_231734Z_runtime-ogec_36bf007`](../HistoryTest/runs/2026-12-01_231734Z_runtime-ogec_36bf007/RUN.md) (first run, 15 of 17, fixed).
+
 ## 2026-12-01 - Lower-memory image decoding (OGEC-1b)
 
 ### Added

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9fad4b7d1bdd927735269e3b9b7d413731f2d0f7e5d728f19c1c221e33c8a46a",
+   "size": 1431
+  },
+  "command.txt": {
+   "sha256": "81d3e9f651e991357523cd2631ed9566e3e0d7590d69594586630402f44350f5",
+   "size": 143
+  },
+  "environment.md": {
+   "sha256": "620a4517a423ca86e14808c111e4525e2dfc20a41231867bbd300cee20d3967f",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "2a54d2f50316374d37e914a0e81f3578e5192f495a1e4903a22be1e27843709a",
+   "size": 5830
+  },
+  "results/summary.txt": {
+   "sha256": "b95f207338ce0f9aff0d692e25d3da4ed1b8dd3040cde6612fa78c797f90fa63",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "30d15dfc1c08d359cd6d20ea763e7333f2548e4050bada07c7e94f13fcecc55e",
+  "run_id": "2026-12-01_231734Z_runtime-ogec_36bf007"
+ },
+ "run": {
+  "area": "runtime-ogec",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "36bf007b473446527fc77ede1916068ea77af2f3",
+  "count_unit": "",
+  "date_utc": "2026-12-01T23:26:48Z",
+  "dirty": true,
+  "duration_s": 367.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_232648Z_runtime-ogec_36bf007",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "OGEC-7 rerun: status route token, seeded speech, settle before memory reading",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

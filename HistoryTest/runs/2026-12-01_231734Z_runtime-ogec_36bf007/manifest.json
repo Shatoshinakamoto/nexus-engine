@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c95e083c0e27eb7e79af1c8fbc479aa70ea2d255d7f5d027373f04c26ffb9016",
+   "size": 1476
+  },
+  "command.txt": {
+   "sha256": "81d3e9f651e991357523cd2631ed9566e3e0d7590d69594586630402f44350f5",
+   "size": 143
+  },
+  "environment.md": {
+   "sha256": "16a7d30d86719938ac41f44d019af3a4a35e3cee78edfb8ed7a8f1774c12d12e",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "db93036404b55b3e624d3d1f4678122ded6569cf3cc0caf6d4fe60ea7ff4b49a",
+   "size": 5827
+  },
+  "results/summary.txt": {
+   "sha256": "41f33e0dd232507507182cf57dd19b828043bf6141e40d5faf92f93666ae4e08",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "75a156c27ae41c3fb08257d63cc1ae162b54f45ad86dfe5be621c88cd53ef6e6",
+  "run_id": "2026-12-01_225436Z_runtime-ogec_96c53f9"
+ },
+ "run": {
+  "area": "runtime-ogec",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "36bf007b473446527fc77ede1916068ea77af2f3",
+  "count_unit": "",
+  "date_utc": "2026-12-01T23:17:34Z",
+  "dirty": true,
+  "duration_s": 394.8,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_231734Z_runtime-ogec_36bf007",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "OGEC-7: generator engines released when idle or short of memory (real speech, music, SD-Turbo)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}
