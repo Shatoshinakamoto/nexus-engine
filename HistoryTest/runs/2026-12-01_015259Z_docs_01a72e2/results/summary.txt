@@ -1,0 +1,11 @@
+id: 2026-12-01_015259Z_docs_01a72e2
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 0
+failed: 1
+skipped: 0
+count_unit: packages
+exit_code: 1
+duration_s: 0.7
+commit: 01a72e2fac95434686e0a979d664d9b1486286da
+machine: cloud

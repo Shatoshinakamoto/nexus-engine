@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bf730c23f20409a60bcc49ef2386244f7a0b8eee5276b2ccadf339d7d7e89281",
+   "size": 1547
+  },
+  "artifacts/input-digests.sha256": {
+   "sha256": "ec61c3ec13830f1469e8b2b7131f60bdb68b7dbd86151e83e43ae9b86c62459f",
+   "size": 717
+  },
+  "command.txt": {
+   "sha256": "bdb8ba0c3d90de0df1457656fcaa220b9fc15f08a07c9cc1567aa5c35bd2999f",
+   "size": 150
+  },
+  "environment.md": {
+   "sha256": "9e48cfa1b371cf0f3015ed7ab0560cd71c4791644de641d7ed09b60b850fdcce",
+   "size": 907
+  },
+  "logs/output.log": {
+   "sha256": "de7d55bf5cf50f2a692e6e5e764702750723f05befb45bbb8ea07773c8984d42",
+   "size": 1238
+  },
+  "results/summary.txt": {
+   "sha256": "34cd73b91ebc869f19b290270489b3423628b262049e5e05fb20897764731c87",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ea9ea12c2f3f915e0bd69bc212c73e85c48105f985cfff8affa76490f8b45d5b",
+  "run_id": "2026-12-01_005033Z_runtime_1534f71"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "collected_utc": "",
+  "commit": "70135ed7c1925390a83e936526359afcfd6b87d4",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T01:47:14Z",
+  "dirty": false,
+  "duration_s": 250.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_014714Z_runtime_70135ed",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-4 exact reuse caches on real models",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

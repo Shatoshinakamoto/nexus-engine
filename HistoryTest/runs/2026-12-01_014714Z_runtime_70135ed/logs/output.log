@@ -1,0 +1,13 @@
+    Finished `release` profile [optimized] target(s) in 0.17s
+     Running tests/nns_reuse.rs (target/release/deps/nns_reuse-00e04ba266f59833)
+
+running 3 tests
+test real_image_embedding_reuse_is_exact ... NNS_REUSE_RESULT {"kind":"image","tokens":256,"miss_ms":59471.8,"hit_ms":1.335,"one_pixel_changed_ms":55629.5,"speedup":44553,"bytes":10510432,"bit_identical":true}
+ok
+test real_text_embedding_reuse_is_exact ... NNS_REUSE_RESULT {"kind":"text","inputs":8,"miss_ms":2374.4,"hit_ms":0.011,"speedup":218132,"bytes":33024,"bit_identical":true}
+ok
+test real_whisper_skips_silent_windows ... NNS_REUSE_RESULT {"kind":"asr","windows":4,"skipped":2,"full_ms":4333,"skip_ms":3067,"full_text":"And so my fellow Americans ask not what your country can do for you ask what you can do for your country. you And so my fellow Americans ask not what your country can do for you ask what you can do for your country. you","skip_text":"And so my fellow Americans ask not what your country can do for you ask what you can do for your country. And so my fellow Americans ask not what your country can do for you ask what you can do for your country."}
+ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 249.68s
+

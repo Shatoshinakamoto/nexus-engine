@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Exact reuse caches: bounded memory, strong keys, timing side channel accepted
+- **Type:** hardening + accepted risk
+- **CVE / CWE / advisory:** none; CWE-400, CWE-328, CWE-672, CWE-362, CWE-200, CWE-208 (accepted), CWE-754
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/reuse_cache.rs` (new), `engine.rs` (`encode_image`, `embed_text`, adapter and gate setters), `speech_asr_candle.rs` (silent-window skipping)
+- **What changed:** caches capped at 128 MiB (images) and 32 MiB (texts) and 65,536 entries with least-recently-used eviction; keys are SHA-256 over every input byte with a domain tag and length prefixes; the text cache is cleared on any adapter or gate change; values are only the engine's own output. Silent-window skipping is opt-in and needs both a -40 dBFS peak limit and the voice detector to agree; non-finite audio is never skipped.
+- **Why it is secure now:** NIST SC-5 / CWE-400 bounded resources; SC-13 approved hash; no stale or client-supplied values. Accepted risk: a hit is faster than a miss, so on a shared server a client could learn whether the same picture or text was sent recently (CWE-208). The runtime is single-user by default; `NEXUS_NNS_REUSE=off` removes the channel for shared deployments.
+- **Verification:** unit tests (caps, eviction, error not cached, disabled mode, NaN audio) and real models [`2026-12-01_014714Z_runtime_70135ed`](../HistoryTest/runs/2026-12-01_014714Z_runtime_70135ed/RUN.md), [`2026-12-01_015131Z_runtime_70135ed`](../HistoryTest/runs/2026-12-01_015131Z_runtime_70135ed/RUN.md).
+
 ## 2026-12-01 — LoRA tuning profile file controls
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-22, CWE-59, CWE-20, CWE-400, CWE-367, CWE-732
