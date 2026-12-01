@@ -315,13 +315,15 @@ pub mod kill {
     /// Stop every swarm activity now. Swarm tasks watch [`subscribe`] and close their sockets.
     pub fn engage() {
         ENGAGED.store(true, Ordering::SeqCst);
-        let _ = channel().send(true);
+        // `send_replace` stores the value even when nobody is subscribed yet; `send` would drop it and a later
+        // subscriber would see a stale state (fixed in SWM-6).
+        channel().send_replace(true);
     }
 
     /// Allow swarm activity again (after the user turns the swarm back on with consent).
     pub fn release() {
         ENGAGED.store(false, Ordering::SeqCst);
-        let _ = channel().send(false);
+        channel().send_replace(false);
     }
 
     /// Whether the kill switch is engaged.
