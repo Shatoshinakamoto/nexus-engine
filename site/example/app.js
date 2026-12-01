@@ -17,6 +17,12 @@
   const stateBox = $('stateBox');
   const toolsBox = $('toolsBox');
   const configBox = $('configBox');
+  const supervisorBox = $('supervisorBox');
+  const directBox = $('directBox');
+  const retrievalBox = $('retrievalBox');
+  const trainingBox = $('trainingBox');
+  const trainingRunsBox = $('trainingRunsBox');
+  const productionBox = $('productionBox');
   const chatLog = $('chatLog');
   const prompt = $('prompt');
 
@@ -64,6 +70,22 @@
       ]},
       '/nexus/config': { mode: 'mock', upstream: '127.0.0.1:11434', top_k: 5,
         cache_read: true, failure_memory: true, airlock_tokens: 250 },
+      '/v1/nexus/supervisor': { count: 2, supervisors: [
+        { name: 'ollama-upstream', state: 'running', pid: 4210 },
+        { name: 'converter-helper', state: 'stopped' },
+      ]},
+      '/v1/nexus/direct-load': { enabled: false, note: 'NFL-1 direct loading is off; toggle via the management token.' },
+      '/v1/nexus/retrieval/settings': { saved: false, sources: ['fts5', 'vector'], top_k: 5, hybrid: true },
+      '/v1/nexus/training/passive': { scheduler: 'idle', policy: 'off',
+        models: [{ name: 'granite-4-tiny', enabled: false }] },
+      '/v1/nexus/training/runs': { count: 2, runs: [
+        { model: 'granite-4-tiny', outcome: 'converged', tokens: 1024 },
+        { model: 'llama-3-8b', outcome: 'skipped', reason: 'policy off' },
+      ]},
+      '/v1/nexus/production/records': { count: 2, records: [
+        { id: 'rec_1', kind: 'text', consent: 'granted', status: 'live' },
+        { id: 'rec_2', kind: 'audio', consent: 'revoked', status: 'quarantined' },
+      ]},
     };
     // /api/chat is POST — synthesise a reply.
     if (path === '/api/chat') {
@@ -152,6 +174,48 @@
     configBox.innerHTML = `<pre style="margin:0;white-space:pre-wrap;">${esc(JSON.stringify(res.data, null, 2))}</pre>`;
   }
 
+  async function loadSupervisor() {
+    const res = await call(runtimeUrl.value, '/v1/nexus/supervisor');
+    if (!res.ok || !res.data?.supervisors) { supervisorBox.textContent = 'No supervisor data.'; return; }
+    supervisorBox.innerHTML = '<table><thead><tr><th>Helper</th><th>State</th></tr></thead><tbody>' +
+      res.data.supervisors.map((s) => `<tr><td>${esc(s.name)}</td><td><span class="pill ${s.state === 'running' ? 'ok' : ''}">${esc(s.state)}</span></td></tr>`).join('') +
+      '</tbody></table>';
+  }
+
+  async function loadDirectLoad() {
+    const res = await call(runtimeUrl.value, '/v1/nexus/direct-load');
+    if (!res.ok || !res.data) { directBox.textContent = 'No direct-load data.'; return; }
+    directBox.innerHTML = `<pre style="margin:0;white-space:pre-wrap;">${esc(JSON.stringify(res.data, null, 2))}</pre>`;
+  }
+
+  async function loadRetrieval() {
+    const res = await call(runtimeUrl.value, '/v1/nexus/retrieval/settings');
+    if (!res.ok || !res.data) { retrievalBox.textContent = 'No retrieval data.'; return; }
+    retrievalBox.innerHTML = `<pre style="margin:0;white-space:pre-wrap;">${esc(JSON.stringify(res.data, null, 2))}</pre>`;
+  }
+
+  async function loadTraining() {
+    const res = await call(runtimeUrl.value, '/v1/nexus/training/passive');
+    if (!res.ok || !res.data) { trainingBox.textContent = 'No training data.'; return; }
+    trainingBox.innerHTML = `<pre style="margin:0;white-space:pre-wrap;">${esc(JSON.stringify(res.data, null, 2))}</pre>`;
+  }
+
+  async function loadTrainingRuns() {
+    const res = await call(runtimeUrl.value, '/v1/nexus/training/runs');
+    if (!res.ok || !res.data?.runs) { trainingRunsBox.textContent = 'No training runs.'; return; }
+    trainingRunsBox.innerHTML = '<table><thead><tr><th>Model</th><th>Outcome</th></tr></thead><tbody>' +
+      res.data.runs.map((r) => `<tr><td>${esc(r.model)}</td><td>${esc(r.outcome)}</td></tr>`).join('') +
+      '</tbody></table>';
+  }
+
+  async function loadProduction() {
+    const res = await call(runtimeUrl.value, '/v1/nexus/production/records');
+    if (!res.ok || !res.data?.records) { productionBox.textContent = 'No production records.'; return; }
+    productionBox.innerHTML = '<table><thead><tr><th>ID</th><th>Kind</th><th>Consent</th><th>Status</th></tr></thead><tbody>' +
+      res.data.records.map((r) => `<tr><td>${esc(r.id)}</td><td>${esc(r.kind)}</td><td>${esc(r.consent)}</td><td><span class="pill ${r.status === 'live' ? 'ok' : ''}">${esc(r.status)}</span></td></tr>`).join('') +
+      '</tbody></table>';
+  }
+
   async function sendChat() {
     const text = prompt.value.trim();
     if (!text) return;
@@ -172,6 +236,12 @@
   $('loadState').addEventListener('click', loadState);
   $('loadTools').addEventListener('click', loadTools);
   $('loadConfig').addEventListener('click', loadConfig);
+  $('loadSupervisor').addEventListener('click', loadSupervisor);
+  $('loadDirectLoad').addEventListener('click', loadDirectLoad);
+  $('loadRetrieval').addEventListener('click', loadRetrieval);
+  $('loadTraining').addEventListener('click', loadTraining);
+  $('loadTrainingRuns').addEventListener('click', loadTrainingRuns);
+  $('loadProduction').addEventListener('click', loadProduction);
   $('sendBtn').addEventListener('click', sendChat);
   $('clearBtn').addEventListener('click', () => { chatLog.innerHTML = ''; });
 

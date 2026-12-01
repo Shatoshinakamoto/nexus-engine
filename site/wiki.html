@@ -86,19 +86,23 @@
             <div class="mini"><h4>Media &amp; safeguards</h4><p>Per-modality contracts, locked safeguard core, written consent records, generation/provenance records.</p></div>
             <div class="mini"><h4>Model tooling</h4><p>GGUF/SafeTensors readers, ternary quantisation, <code>.nexus</code>/<code>.nxm</code> containers, native runtime.</p></div>
             <div class="mini"><h4>Device tuning</h4><p>N9/M9 analytic roofline preflight, 16-candidate evaluation, honest infeasibility verdicts.</p></div>
+            <div class="mini"><h4>Supervisor &amp; backends</h4><p>Process supervisor for helpers, backend protocol, install/load plans, conformance checks.</p></div>
+            <div class="mini"><h4>Direct load &amp; retrieval</h4><p>Load local model files directly (NFL-1); hybrid FTS5 + vector retrieval with settings and resolution.</p></div>
+            <div class="mini"><h4>Training &amp; growth</h4><p>Passive training schedule and outcome log, bounded growth limits, grow jobs.</p></div>
+            <div class="mini"><h4>Sweeps &amp; production</h4><p>Slice sweeps with coverage certificates; governed production records, verification and EU export.</p></div>
             <div class="mini"><h4>Desktop</h4><p>16-view Tauri 2 + React app, first-run wizard, approvals inbox, offline mode, installers.</p></div>
           </div>
 
           <h2 id="matrix">Full-stack capability matrix</h2>
-          <p>Every documented feature (<code>F-01</code>–<code>F-31</code>) in the project ledger, with where it
+          <p>Every documented feature (<code>F-01</code>–<code>F-38</code>) in the project ledger, with where it
           lives and its maturity. <strong>Implemented</strong> = source code in the tree;
-          <strong>Contract</strong> = declared and gated, awaiting an isolated backend;
-          <strong>Plan</strong> = planning or long-horizon. This is source-level status, not a measured result.</p>
+          <strong>Contract</strong> = declared and gated, awaiting an isolated backend or hardware;
+          <strong>Plan</strong> = planning, deprecated, or long-horizon. This is source-level status, not a measured result.</p>
           <table class="matrix"><thead><tr><th>Feature</th><th>What it does</th><th>Where</th><th>Status</th></tr></thead><tbody>
             <tr><td>F-01 Monorepo layout</td><td>Unified Cargo + Node + Python workspace with docs mirror.</td><td><code>crates/*</code>, <code>packages/*</code>, <code>research/</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
             <tr><td>F-02 Baseline runner &amp; benchmarks</td><td>Vanilla Ollama <code>/api/chat</code> comparison; M9 analytic device preflight over 16 candidates.</td><td><code>benchmarks/baseline-runner</code></td><td><span class="pill-sm impl">implemented</span> <span class="pill-sm contract">hardware</span></td></tr>
             <tr><td>F-03 SQLite state DB</td><td>Transactional store: artifacts, memories, task graph, tool cards (FTS5 + vectors).</td><td><code>crates/nexus-store</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
-            <tr><td>F-04 Ollama/OpenAI proxy</td><td>Reverse proxy with middleware: 34 routes, live tuning, mock upstream.</td><td><code>crates/nexus-proxy</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-04 Ollama/OpenAI proxy</td><td>Reverse proxy with middleware: 37 routes, live tuning, mock upstream.</td><td><code>crates/nexus-proxy</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
             <tr><td>F-05 Data Airlock</td><td>Intercepts outputs &gt; 250 tokens, archives losslessly, returns ~30-token concept map.</td><td><code>crates/nexus-airlock</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
             <tr><td>F-06 Context packer</td><td>~500-word working memory, deterministic six-section prefix.</td><td><code>crates/nexus-packer</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
             <tr><td>F-07 capability.find</td><td>Virtual tool: dynamically mounts full tool schemas on demand.</td><td><code>nexus-packer</code>, <code>nexus-proxy</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
@@ -126,6 +130,13 @@
             <tr><td>F-29 Electron Command Center</td><td>Sandboxed Electron control surface, IPC, auto-configurator (deprecated).</td><td><code>deprecated/desktop-electron</code></td><td><span class="pill-sm plan">deprecated</span></td></tr>
             <tr><td>F-30 Model discovery &amp; catalog</td><td>Bounded read-only scans of local model roots, catalog search.</td><td><code>deprecated/desktop-electron</code></td><td><span class="pill-sm plan">deprecated</span></td></tr>
             <tr><td>F-31 Swarm topology editor</td><td>Editable graph editor with validation and cycle rejection.</td><td><code>deprecated/desktop-electron</code>, <code>nexus-runtime</code></td><td><span class="pill-sm plan">deprecated</span></td></tr>
+            <tr><td>F-32 <code>.nxm</code> format readers &amp; registry</td><td>Universal format readers (safetensors, GGUF, Ollama, folder, archive) and the format registry.</td><td><code>nexus-ollama</code>, <code>nexus-ir</code>, <code>registry/</code></td><td><span class="pill-sm contract">code merged</span></td></tr>
+            <tr><td>F-33 Model detection &amp; capability tags</td><td>Recognition rules, tag records, folder scans and the tag routes.</td><td><code>crates/nexus-detect</code>, <code>/v1/nexus/tags</code></td><td><span class="pill-sm contract">code merged</span></td></tr>
+            <tr><td>F-34 Composite <code>.nxm</code> v2.1 &amp; unified loader</td><td>Composite container with directory superblock, per-component integrity, selective loading.</td><td><code>nexus-runtime</code>, <code>nexus-store</code></td><td><span class="pill-sm contract">code merged</span></td></tr>
+            <tr><td>F-35 Isolated backends &amp; sandboxed conversion</td><td>Backend protocol, seccomp/namespace isolation, sandboxed conversion, supervisor, Hub lookup.</td><td><code>crates/nexus-runtime</code></td><td><span class="pill-sm contract">code merged</span></td></tr>
+            <tr><td>F-36 Production, dataset ledger &amp; consent</td><td><code>.nxdataset</code>, production records, speaker/face consent, EU record export.</td><td><code>crates/nexus-runtime</code></td><td><span class="pill-sm contract">code merged</span></td></tr>
+            <tr><td>F-37 Merge, fuse &amp; quantize tooling</td><td>Merge backend, quantisation conversion, fidelity gate, lineage.</td><td><code>nexus-runtime</code>, <code>research/</code></td><td><span class="pill-sm contract">code merged</span></td></tr>
+            <tr><td>F-38 UNX desktop hand-over surfaces</td><td>Desktop detection, tags, composite and production views in the NEXUS Desktop.</td><td><code>claude-ui</code>, <code>claude-rust</code></td><td><span class="pill-sm contract">code merged</span></td></tr>
           </tbody></table>
           <p class="section-note">The shipped NEXUS Desktop (<code>claude-ui/</code> + <code>claude-rust/</code>) is the
           current replacement for the deprecated F-27/F-29/F-30/F-31 surfaces — it ports their capabilities into a
@@ -168,13 +179,17 @@
             <div class="gloss-item"><dt>Capability router</dt><dd>The runtime component that plans and dispatches requests across registered components and policies.</dd></div>
             <div class="gloss-item"><dt>Cognitive Git</dt><dd>The state-tree fork/diff/merge/revert mechanism for task state and evidence.</dd></div>
             <div class="gloss-item"><dt>Data Airlock</dt><dd>See <em>Airlock</em>.</dd></div>
+            <div class="gloss-item"><dt>Direct load</dt><dd>Loading local model files (GGUF, SafeTensors, Ollama blobs) directly into the runtime without a daemon (NFL-1).</dd></div>
             <div class="gloss-item"><dt>Fourth mode</dt><dd>The collection of format, slice, swarm, state and safeguard primitives in <code>nexus-runtime</code> and <code>nexus-ollama</code>.</dd></div>
             <div class="gloss-item"><dt>Hybrid router</dt><dd>The tool routing that fuses FTS5 BM25 and vector cosine similarity over capability tags.</dd></div>
             <div class="gloss-item"><dt>Job record</dt><dd>A persisted, resumable record of a scan, conversion, download or generation job with a bounded event ring.</dd></div>
             <div class="gloss-item"><dt>Modification record</dt><dd>The EU AI Act–aligned record written on every export of a produced model (UNX-D16).</dd></div>
             <div class="gloss-item"><dt>N9 / M9</dt><dd>The adaptive device-tuning goal: an analytic roofline estimator plus repeated candidate trials.</dd></div>
+            <div class="gloss-item"><dt>Passive training</dt><dd>Background model improvement scheduled on idle cycles, with outcomes recorded per run.</dd></div>
             <div class="gloss-item"><dt>Production record</dt><dd>The provenance record (<code>ProductionRecordV1</code>) written for produced models and artefacts.</dd></div>
             <div class="gloss-item"><dt>Safeguard core</dt><dd>The set of media rules that must never be switchable — provenance marks, written consent, safety blocks.</dd></div>
+            <div class="gloss-item"><dt>Supervisor</dt><dd>The runtime component that starts, watches, stops and sweeps long-running helper processes.</dd></div>
+            <div class="gloss-item"><dt>Sweep</dt><dd>Cutting a corpus into slices and working through them to answer a question, with a coverage certificate.</dd></div>
             <div class="gloss-item"><dt>Ternary quantisation</dt><dd>1.58-bit (−1, 0, +1) weight packing, with Absmean round-to-nearest and zero-skipping kernels.</dd></div>
             <div class="gloss-item"><dt>ToolCard</dt><dd>The compact, capability-tagged record a tool is compiled into for routing and injection.</dd></div>
             <div class="gloss-item"><dt>Working memory</dt><dd>The ~500-word budgeted context the packer maintains, with a deterministic six-section prefix.</dd></div>

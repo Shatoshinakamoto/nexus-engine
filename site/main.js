@@ -79,6 +79,68 @@
           '<span class="k">verified</span>: <span class="s">true</span>',
       };
     },
+    // Direct load — GET /v1/nexus/direct-load
+    directload: () => {
+      return {
+        ok: true,
+        body:
+          '<span class="k">enabled</span>: <span class="s">false</span>\n' +
+          '<span class="k">note</span>: <span class="s">"NFL-1 direct loading is off; toggle via the management token."</span>',
+      };
+    },
+    // Retrieval settings — GET /v1/nexus/retrieval/settings
+    retrieval: () => {
+      return {
+        ok: true,
+        body:
+          '<span class="k">saved</span>: <span class="s">false</span>\n' +
+          '<span class="k">sources</span>: [ <span class="s">"fts5"</span>, <span class="s">"vector"</span> ]\n' +
+          '<span class="k">top_k</span>: <span class="s">5</span>\n' +
+          '<span class="k">hybrid</span>: <span class="s">true</span>',
+      };
+    },
+    // Supervisor — GET /v1/nexus/supervisor
+    supervisor: () => {
+      return {
+        ok: true,
+        body:
+          '<span class="k">count</span>: <span class="s">2</span>\n' +
+          '  [ <span class="k">name</span>: <span class="s">"ollama-upstream"</span>, <span class="k">state</span>: <span class="s">"running"</span> ]\n' +
+          '  [ <span class="k">name</span>: <span class="s">"converter-helper"</span>, <span class="k">state</span>: <span class="s">"stopped"</span> ]',
+      };
+    },
+    // Passive training — GET /v1/nexus/training/passive
+    training: () => {
+      return {
+        ok: true,
+        body:
+          '<span class="k">scheduler</span>: <span class="s">"idle"</span>\n' +
+          '<span class="k">policy</span>: <span class="s">"off"</span>\n' +
+          '<span class="k">models</span>: [ { <span class="k">name</span>: <span class="s">"granite-4-tiny"</span>, <span class="k">enabled</span>: <span class="s">false</span> } ]',
+      };
+    },
+    // Sweep run — POST /v1/nexus/sweep/run
+    sweep: () => {
+      return {
+        ok: true,
+        body:
+          '<span class="k">sweep_id</span>: <span class="s">"sw_demo"</span>\n' +
+          '<span class="k">mode</span>: <span class="s">"full"</span>\n' +
+          '<span class="k">answered</span>: <span class="s">18</span>\n' +
+          '<span class="k">remaining</span>: <span class="s">0</span>\n' +
+          '<span class="k">slices</span>: <span class="s">4</span>',
+      };
+    },
+    // Production records — GET /v1/nexus/production/records
+    production: () => {
+      return {
+        ok: true,
+        body:
+          '<span class="k">count</span>: <span class="s">2</span>\n' +
+          '  [ <span class="k">id</span>: <span class="s">"rec_1"</span>, <span class="k">kind</span>: <span class="s">"text"</span>, <span class="k">consent</span>: <span class="s">"granted"</span>, <span class="k">status</span>: <span class="s">"live"</span> ]\n' +
+          '  [ <span class="k">id</span>: <span class="s">"rec_2"</span>, <span class="k">kind</span>: <span class="s">"audio"</span>, <span class="k">consent</span>: <span class="s">"revoked"</span>, <span class="k">status</span>: <span class="s">"quarantined"</span> ]',
+      };
+    },
   };
 
   window.__nexusPlayground = (method, route, body) => {
@@ -117,6 +179,54 @@
         { id: 'job_a1', type: 'convert', state: 'completed' },
         { id: 'job_b2', type: 'scan', state: 'running' },
       ]}) };
+    }
+    if (lower.includes('/nexus/models/inspect')) {
+      return { status: 200, body: jstr({ format: 'gguf', arch: 'dense-transformer', tensors: 142, params: '7B', quant: 'Q4_0' }) };
+    }
+    if (lower.includes('/v1/nexus/supervisor')) {
+      return { status: 200, body: jstr({ count: 2, supervisors: [
+        { name: 'ollama-upstream', state: 'running', pid: 4210 },
+        { name: 'converter-helper', state: 'stopped' },
+      ]}) };
+    }
+    if (lower.includes('/v1/nexus/direct-load/models')) {
+      return { status: 200, body: jstr({ count: 2, models: [
+        { name: 'granite-4-tiny', source: 'ollama', direct_load: true },
+        { name: 'llama-3-8b', source: 'lmstudio', direct_load: false },
+      ]}) };
+    }
+    if (lower.includes('/v1/nexus/direct-load')) {
+      return { status: 200, body: jstr({ enabled: false, note: 'NFL-1 direct loading is off; toggle via the management token.' }) };
+    }
+    if (lower.includes('/v1/nexus/retrieval/settings')) {
+      return { status: 200, body: jstr({ saved: false, sources: ['fts5', 'vector'], top_k: 5, hybrid: true }) };
+    }
+    if (lower.includes('/v1/nexus/training/passive')) {
+      return { status: 200, body: jstr({ scheduler: 'idle', policy: 'off', models: [{ name: 'granite-4-tiny', enabled: false }] }) };
+    }
+    if (lower.includes('/v1/nexus/training/runs')) {
+      return { status: 200, body: jstr({ count: 2, runs: [
+        { model: 'granite-4-tiny', outcome: 'converged', tokens: 1024 },
+        { model: 'llama-3-8b', outcome: 'skipped', reason: 'policy off' },
+      ]}) };
+    }
+    if (lower.includes('/v1/nexus/sweep/run')) {
+      return { status: 200, body: jstr({ sweep_id: 'sw_demo', mode: 'full', answered: 18, remaining: 0, slices: 4 }) };
+    }
+    if (lower.includes('/v1/nexus/updates/verify')) {
+      return { status: 200, body: jstr({ valid: true, model: 'granite-4-tiny', update: 'nxu_demo', checks: { integrity: 'ok', lineage: 'ok' } }) };
+    }
+    if (lower.includes('/v1/nexus/production/records')) {
+      return { status: 200, body: jstr({ count: 2, records: [
+        { id: 'rec_1', kind: 'text', consent: 'granted', status: 'live' },
+        { id: 'rec_2', kind: 'audio', consent: 'revoked', status: 'quarantined' },
+      ]}) };
+    }
+    if (lower.includes('/v1/nexus/adapters')) {
+      return { status: 200, body: jstr({ count: 1, adapters: [{ name: 'chat-style', base: 'granite-4-tiny', bound: true }] }) };
+    }
+    if (lower.includes('/v1/images/generations')) {
+      return { status: 200, body: jstr({ created: 1, data: [{ url: 'data:image/png;base64,<simulated>' }] }) };
     }
     // Unknown route: honest 404 with the route echoed back.
     return { status: 404, body: jstr({ error: 'No simulated response for ' + method + ' ' + route + '. See the API reference for the real shape.' }) };

@@ -139,6 +139,48 @@
       </section>
     </div>
 
+    <div class="row">
+      <section class="card">
+        <h2>Supervisor</h2>
+        <p style="margin:0; color:var(--muted); font-size:13px;">
+          List the helper processes the runtime supervises.
+        </p>
+        <button id="loadSupervisor" class="ghost">GET /v1/nexus/supervisor</button>
+        <div class="status" id="supervisorBox">—</div>
+      </section>
+      <section class="card">
+        <h2>Direct-load &amp; retrieval</h2>
+        <p style="margin:0; color:var(--muted); font-size:13px;">
+          Read the direct-load setting and the retrieval configuration.
+        </p>
+        <button id="loadDirectLoad" class="ghost">GET /v1/nexus/direct-load</button>
+        <div class="status" id="directBox">—</div>
+        <button id="loadRetrieval" class="ghost">GET /v1/nexus/retrieval/settings</button>
+        <div class="status" id="retrievalBox">—</div>
+      </section>
+    </div>
+
+    <div class="row">
+      <section class="card">
+        <h2>Passive training</h2>
+        <p style="margin:0; color:var(--muted); font-size:13px;">
+          Read the training schedule and recent outcomes.
+        </p>
+        <button id="loadTraining" class="ghost">GET /v1/nexus/training/passive</button>
+        <div class="status" id="trainingBox">—</div>
+        <button id="loadTrainingRuns" class="ghost">GET /v1/nexus/training/runs</button>
+        <div class="status" id="trainingRunsBox">—</div>
+      </section>
+      <section class="card">
+        <h2>Production records</h2>
+        <p style="margin:0; color:var(--muted); font-size:13px;">
+          List governed production outputs and their consent status.
+        </p>
+        <button id="loadProduction" class="ghost">GET /v1/nexus/production/records</button>
+        <div class="status" id="productionBox">—</div>
+      </section>
+    </div>
+
     <section class="card">
       <h2>Chat completion</h2>
       <p style="margin:0; color:var(--muted); font-size:13px;">

@@ -229,6 +229,48 @@ make mock-proxy
       &lt;/section&gt;
     &lt;/div&gt;
 
+    &lt;div class="row"&gt;
+      &lt;section class="card"&gt;
+        &lt;h2&gt;Supervisor&lt;/h2&gt;
+        &lt;p style="margin:0; color:var(--muted); font-size:13px;"&gt;
+          List the helper processes the runtime supervises.
+        &lt;/p&gt;
+        &lt;button id="loadSupervisor" class="ghost"&gt;GET /v1/nexus/supervisor&lt;/button&gt;
+        &lt;div class="status" id="supervisorBox"&gt;—&lt;/div&gt;
+      &lt;/section&gt;
+      &lt;section class="card"&gt;
+        &lt;h2&gt;Direct-load &amp;amp; retrieval&lt;/h2&gt;
+        &lt;p style="margin:0; color:var(--muted); font-size:13px;"&gt;
+          Read the direct-load setting and the retrieval configuration.
+        &lt;/p&gt;
+        &lt;button id="loadDirectLoad" class="ghost"&gt;GET /v1/nexus/direct-load&lt;/button&gt;
+        &lt;div class="status" id="directBox"&gt;—&lt;/div&gt;
+        &lt;button id="loadRetrieval" class="ghost"&gt;GET /v1/nexus/retrieval/settings&lt;/button&gt;
+        &lt;div class="status" id="retrievalBox"&gt;—&lt;/div&gt;
+      &lt;/section&gt;
+    &lt;/div&gt;
+
+    &lt;div class="row"&gt;
+      &lt;section class="card"&gt;
+        &lt;h2&gt;Passive training&lt;/h2&gt;
+        &lt;p style="margin:0; color:var(--muted); font-size:13px;"&gt;
+          Read the training schedule and recent outcomes.
+        &lt;/p&gt;
+        &lt;button id="loadTraining" class="ghost"&gt;GET /v1/nexus/training/passive&lt;/button&gt;
+        &lt;div class="status" id="trainingBox"&gt;—&lt;/div&gt;
+        &lt;button id="loadTrainingRuns" class="ghost"&gt;GET /v1/nexus/training/runs&lt;/button&gt;
+        &lt;div class="status" id="trainingRunsBox"&gt;—&lt;/div&gt;
+      &lt;/section&gt;
+      &lt;section class="card"&gt;
+        &lt;h2&gt;Production records&lt;/h2&gt;
+        &lt;p style="margin:0; color:var(--muted); font-size:13px;"&gt;
+          List governed production outputs and their consent status.
+        &lt;/p&gt;
+        &lt;button id="loadProduction" class="ghost"&gt;GET /v1/nexus/production/records&lt;/button&gt;
+        &lt;div class="status" id="productionBox"&gt;—&lt;/div&gt;
+      &lt;/section&gt;
+    &lt;/div&gt;
+
     &lt;section class="card"&gt;
       &lt;h2&gt;Chat completion&lt;/h2&gt;
       &lt;p style="margin:0; color:var(--muted); font-size:13px;"&gt;
@@ -273,6 +315,12 @@ make mock-proxy
   const stateBox = $('stateBox');
   const toolsBox = $('toolsBox');
   const configBox = $('configBox');
+  const supervisorBox = $('supervisorBox');
+  const directBox = $('directBox');
+  const retrievalBox = $('retrievalBox');
+  const trainingBox = $('trainingBox');
+  const trainingRunsBox = $('trainingRunsBox');
+  const productionBox = $('productionBox');
   const chatLog = $('chatLog');
   const prompt = $('prompt');
 
@@ -320,6 +368,22 @@ make mock-proxy
       ]},
       '/nexus/config': { mode: 'mock', upstream: '127.0.0.1:11434', top_k: 5,
         cache_read: true, failure_memory: true, airlock_tokens: 250 },
+      '/v1/nexus/supervisor': { count: 2, supervisors: [
+        { name: 'ollama-upstream', state: 'running', pid: 4210 },
+        { name: 'converter-helper', state: 'stopped' },
+      ]},
+      '/v1/nexus/direct-load': { enabled: false, note: 'NFL-1 direct loading is off; toggle via the management token.' },
+      '/v1/nexus/retrieval/settings': { saved: false, sources: ['fts5', 'vector'], top_k: 5, hybrid: true },
+      '/v1/nexus/training/passive': { scheduler: 'idle', policy: 'off',
+        models: [{ name: 'granite-4-tiny', enabled: false }] },
+      '/v1/nexus/training/runs': { count: 2, runs: [
+        { model: 'granite-4-tiny', outcome: 'converged', tokens: 1024 },
+        { model: 'llama-3-8b', outcome: 'skipped', reason: 'policy off' },
+      ]},
+      '/v1/nexus/production/records': { count: 2, records: [
+        { id: 'rec_1', kind: 'text', consent: 'granted', status: 'live' },
+        { id: 'rec_2', kind: 'audio', consent: 'revoked', status: 'quarantined' },
+      ]},
     };
     // /api/chat is POST — synthesise a reply.
     if (path === '/api/chat') {
@@ -408,6 +472,48 @@ make mock-proxy
     configBox.innerHTML = `&lt;pre style="margin:0;white-space:pre-wrap;"&gt;${esc(JSON.stringify(res.data, null, 2))}&lt;/pre&gt;`;
   }
 
+  async function loadSupervisor() {
+    const res = await call(runtimeUrl.value, '/v1/nexus/supervisor');
+    if (!res.ok || !res.data?.supervisors) { supervisorBox.textContent = 'No supervisor data.'; return; }
+    supervisorBox.innerHTML = '&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Helper&lt;/th&gt;&lt;th&gt;State&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;' +
+      res.data.supervisors.map((s) =&gt; `&lt;tr&gt;&lt;td&gt;${esc(s.name)}&lt;/td&gt;&lt;td&gt;&lt;span class="pill ${s.state === 'running' ? 'ok' : ''}"&gt;${esc(s.state)}&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;`).join('') +
+      '&lt;/tbody&gt;&lt;/table&gt;';
+  }
+
+  async function loadDirectLoad() {
+    const res = await call(runtimeUrl.value, '/v1/nexus/direct-load');
+    if (!res.ok || !res.data) { directBox.textContent = 'No direct-load data.'; return; }
+    directBox.innerHTML = `&lt;pre style="margin:0;white-space:pre-wrap;"&gt;${esc(JSON.stringify(res.data, null, 2))}&lt;/pre&gt;`;
+  }
+
+  async function loadRetrieval() {
+    const res = await call(runtimeUrl.value, '/v1/nexus/retrieval/settings');
+    if (!res.ok || !res.data) { retrievalBox.textContent = 'No retrieval data.'; return; }
+    retrievalBox.innerHTML = `&lt;pre style="margin:0;white-space:pre-wrap;"&gt;${esc(JSON.stringify(res.data, null, 2))}&lt;/pre&gt;`;
+  }
+
+  async function loadTraining() {
+    const res = await call(runtimeUrl.value, '/v1/nexus/training/passive');
+    if (!res.ok || !res.data) { trainingBox.textContent = 'No training data.'; return; }
+    trainingBox.innerHTML = `&lt;pre style="margin:0;white-space:pre-wrap;"&gt;${esc(JSON.stringify(res.data, null, 2))}&lt;/pre&gt;`;
+  }
+
+  async function loadTrainingRuns() {
+    const res = await call(runtimeUrl.value, '/v1/nexus/training/runs');
+    if (!res.ok || !res.data?.runs) { trainingRunsBox.textContent = 'No training runs.'; return; }
+    trainingRunsBox.innerHTML = '&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Model&lt;/th&gt;&lt;th&gt;Outcome&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;' +
+      res.data.runs.map((r) =&gt; `&lt;tr&gt;&lt;td&gt;${esc(r.model)}&lt;/td&gt;&lt;td&gt;${esc(r.outcome)}&lt;/td&gt;&lt;/tr&gt;`).join('') +
+      '&lt;/tbody&gt;&lt;/table&gt;';
+  }
+
+  async function loadProduction() {
+    const res = await call(runtimeUrl.value, '/v1/nexus/production/records');
+    if (!res.ok || !res.data?.records) { productionBox.textContent = 'No production records.'; return; }
+    productionBox.innerHTML = '&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;ID&lt;/th&gt;&lt;th&gt;Kind&lt;/th&gt;&lt;th&gt;Consent&lt;/th&gt;&lt;th&gt;Status&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;' +
+      res.data.records.map((r) =&gt; `&lt;tr&gt;&lt;td&gt;${esc(r.id)}&lt;/td&gt;&lt;td&gt;${esc(r.kind)}&lt;/td&gt;&lt;td&gt;${esc(r.consent)}&lt;/td&gt;&lt;td&gt;&lt;span class="pill ${r.status === 'live' ? 'ok' : ''}"&gt;${esc(r.status)}&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;`).join('') +
+      '&lt;/tbody&gt;&lt;/table&gt;';
+  }
+
   async function sendChat() {
     const text = prompt.value.trim();
     if (!text) return;
@@ -428,6 +534,12 @@ make mock-proxy
   $('loadState').addEventListener('click', loadState);
   $('loadTools').addEventListener('click', loadTools);
   $('loadConfig').addEventListener('click', loadConfig);
+  $('loadSupervisor').addEventListener('click', loadSupervisor);
+  $('loadDirectLoad').addEventListener('click', loadDirectLoad);
+  $('loadRetrieval').addEventListener('click', loadRetrieval);
+  $('loadTraining').addEventListener('click', loadTraining);
+  $('loadTrainingRuns').addEventListener('click', loadTrainingRuns);
+  $('loadProduction').addEventListener('click', loadProduction);
   $('sendBtn').addEventListener('click', sendChat);
   $('clearBtn').addEventListener('click', () =&gt; { chatLog.innerHTML = ''; });
 

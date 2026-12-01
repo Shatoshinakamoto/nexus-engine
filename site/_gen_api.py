@@ -54,12 +54,16 @@ DESC = {
     "POST /nexus/tools/execute": "Execute a routed tool call through the middleware.",
     "POST /nexus/workflows/execute": "Run a declarative multi-step tool workflow in one turn.",
     "POST /v1/chat/completions": "OpenAI chat completions through the proxy middleware.",
+    "POST /nexus/shutdown": "Process-wide graceful stop for the supervisor.",
+    "POST /api/nexus/sessions/:id/inject": "Inject a message/state into a proxy session by id.",
 
     # ---- runtime: compatibility & generation ----
     "GET /api/tags": "List models known to the native runtime.",
     "GET /api/version": "Report the native runtime service name and version.",
     "GET /health": "Liveness probe for the native runtime.",
     "GET /v1/models": "OpenAI-shaped list of models the runtime can serve.",
+    "GET /api/ps": "List the models currently loaded in the native runtime process.",
+    "POST /api/embed": "Compute embeddings on the native runtime.",
     "POST /api/chat": "Ollama-shaped chat completion on the native runtime.",
     "POST /api/generate": "Native text generation.",
     "POST /api/pull": "Stage a model for the native runtime.",
@@ -74,6 +78,10 @@ DESC = {
     "POST /v1/audio/speech": "OpenAI audio speech synthesis (backend-contract route).",
     "POST /v1/audio/transcriptions": "OpenAI audio transcription (backend-contract route).",
     "POST /v1/audio/translations": "OpenAI audio translation (backend-contract route).",
+    "POST /v1/nexus/audio/generate/stream": "Streaming audio generation (realtime `OGEC-3`).",
+    "POST /v1/nexus/audio/vad": "Voice-activity detection over a WAV (`UNX-RUN-06`).",
+    "POST /v1/nexus/audio/voice-clone": "Consent-gated voice cloning (management token).",
+    "POST /v1/nexus/speech/generate/stream": "Native streaming text-to-speech (`OGEC-6`).",
 
     # ---- runtime: models / backends / conversion ----
     "GET /nexus/generation/schema": "Schema for the generation record format.",
@@ -98,8 +106,30 @@ DESC = {
     "POST /v1/nexus/adapters/bind": "Bind a validated adapter to its base model.",
     "POST /v1/nexus/adapters/bindings/remove": "Remove a bound adapter.",
     "POST /v1/nexus/adapters/merge": "Merge adapter deltas into a base model.",
+    "GET /v1/nexus/adapters": "List installed chat adapters and their bindings.",
     "POST /v1/nexus/converter/sandboxed": "Run a conversion in a sandboxed helper process.",
     "POST /v1/nexus/cogentic": "Run the Cogentic proof-discovery orchestration kernel.",
+    # ---- runtime: supervisor & process lifecycle (new in current main) ----
+    "GET /v1/nexus/supervisor": "List supervised helper processes and their state.",
+    "POST /v1/nexus/supervisor/start": "Start a supervised helper process.",
+    "POST /v1/nexus/supervisor/stop": "Stop a supervised helper process.",
+    "POST /v1/nexus/supervisor/sweep": "Run a sweep over supervised helper processes.",
+    "POST /v1/nexus/shutdown": "Process-wide graceful-stop latch (needs management token + local Origin).",
+    "POST /v1/nexus/updates/inspect": "Inspect a pending update bundle (reads local files; management token).",
+    "POST /v1/nexus/updates/verify": "Verify a `.nxu` update against a `.nexus` model (management token).",
+    # ---- runtime: direct load & retrieval (new in current main) ----
+    "GET /v1/nexus/direct-load": "Read the direct-loading setting (NFL-1).",
+    "GET /v1/nexus/direct-load/models": "List local models eligible for direct load (management read).",
+    "GET /v1/nexus/retrieval/settings": "Read the machine-wide retrieval settings and whether they are saved.",
+    "POST /v1/nexus/retrieval/resolve": "Resolve a retrieval query to the best sources/citations.",
+    # ---- runtime: training (new in current main) ----
+    "GET /v1/nexus/training/passive": "Read the passive-training scheduler, policy and listed models.",
+    "POST /v1/nexus/training/passive": "Turn passive training on/off for a listed model (management token).",
+    "GET /v1/nexus/training/runs": "List the last 32 passive-training outcomes.",
+    # ---- runtime: images (new in current main) ----
+    "POST /v1/images/generations": "OpenAI-shaped image generation onto the SD-Turbo backend.",
+    # ---- runtime: session injection (new in current main) ----
+    "POST /v1/nexus/sessions/:id/inject": "Inject a message/state into a running session by id.",
 
     # ---- runtime: jobs ----
     "GET /v1/nexus/jobs": "List job records with their state.",
@@ -118,6 +148,12 @@ DESC = {
     "POST /v1/nexus/jobs/merge": "Create a model-merge job.",
     "POST /v1/nexus/jobs/preview": "Preview what a job would do before it runs.",
     "POST /v1/nexus/jobs/production": "Create a model-production job.",
+    "GET /v1/nexus/jobs/:job_id/result": "Fetch the recorded result of a completed job.",
+    "POST /v1/nexus/jobs/native": "Submit a native compute job (merge, LoRA, grow, quant-convert).",
+    "POST /v1/nexus/jobs/fuse": "Desktop 'Fuse & merge' step as a runtime job.",
+    "POST /v1/nexus/jobs/aggregate": "Combine received `.nxu` updates into one signed `.nxu`.",
+    "POST /v1/nexus/jobs/grow": "Grow a GGUF model (depth, widen, MoE) as a runtime job.",
+    "POST /v1/nexus/jobs/lora-train": "Native LoRA training of a `.nexus` model as a runtime job.",
     "POST /v1/nexus/jobs/quant-convert": "Create a quantisation/conversion job.",
     "POST /v1/nexus/jobs/queue/policy": "Set the queue policy for job admission.",
     "POST /v1/nexus/jobs/scan": "Create a bounded local-store scan job.",
@@ -188,6 +224,7 @@ DESC = {
     "POST /v1/nexus/sweeps/start": "Start a slice sweep run.",
     "POST /v1/nexus/sweeps/step": "Advance a sweep by one step.",
     "GET /v1/nexus/sweeps/certificates": "Read sweep coverage certificates.",
+    "POST /v1/nexus/sweep/run": "Run a sweep over data slices (full, cycles, until_answered, incremental).",
     "POST /v1/nexus/tune-for-device": "N9/M9 analytic device-fit preflight (roofline).",
     "POST /v1/nexus/tuner/sla": "Set/check an SLA target for the tuner.",
     "POST /v1/nexus/slices/configure": "Configure M × #B slice allocation.",
@@ -203,6 +240,14 @@ DESC = {
     "POST /v1/nexus/production/components/decision": "Record a production-component decision.",
     "POST /v1/nexus/production/datasets/import": "Import a production dataset.",
     "POST /v1/nexus/production/eu-ai-act-export": "Export the EU AI Act modification record.",
+    "POST /v1/nexus/production/text": "Generate text with the loaded runtime.",
+    "POST /v1/nexus/production/safety-check": "Run the production safety gate on text and return the decision.",
+    "POST /v1/nexus/production/verify-output": "Verify a stored output file against its integrity mark.",
+    "POST /v1/nexus/production/verify-file": "Verify raw bytes of an exported WAV, PNG or text file.",
+    "GET /v1/nexus/production/outputs": "List live and quarantined production output records.",
+    "GET /v1/nexus/production/outputs/:id": "Fetch the bytes of one live output, with its mark.",
+    "GET /v1/nexus/production/safety-status": "Which production safety classifiers are installed.",
+    "GET /v1/nexus/production/signing-key": "Public half of the installation signing key.",
     "POST /v1/nexus/metadata/sanitize": "Sanitize metadata before it enters a record.",
 
     # ---- runtime: datasets / growth / unlearn ----
@@ -215,6 +260,8 @@ DESC = {
     "POST /v1/nexus/datasets/unlearn": "Record/request an unlearn operation on a dataset.",
     "POST /v1/nexus/grow/determined-size": "Determine a growth target size.",
     "POST /v1/nexus/growth/unlearn": "Record a growth-stage unlearn operation.",
+    "GET /v1/nexus/growth/limits": "Read the current growth limits.",
+    "POST /v1/nexus/grow/scan": "Scan local folders named by the caller to plan a grow (management token).",
 
     # ---- runtime: composites ----
     "POST /v1/nexus/composites/create": "Create a signed .nxm composite container.",
@@ -289,17 +336,19 @@ def table(rows):
 def in_groups(r, prefixes):
     return any(r[1].startswith(p) for p in prefixes)
 
-proxy_compatible = [r for r in proxy if r[1] in ("/api/ps","/api/tags","/api/version","/health","/v1/models","/v1/chat/completions") or r[1].startswith("/api/")]
+proxy_compatible = [r for r in proxy if r[1] in ("/api/ps","/api/tags","/api/version","/api/embed","/health","/v1/models","/v1/chat/completions") or r[1].startswith("/api/")]
 proxy_middleware = [r for r in proxy if r not in proxy_compatible]
 
 rt = runtime
-g_compat = [r for r in rt if r[1] in ("/api/tags","/api/version","/health","/v1/models","/api/chat","/api/generate","/api/pull","/api/show","/v1/chat/completions","/v1/completions","/v1/embeddings","/v1/messages","/v1/responses","/v1/rerank","/sdapi/v1/txt2img","/v1/audio/speech","/v1/audio/transcriptions","/v1/audio/translations")]
-g_models = [r for r in rt if in_groups(r, ("/nexus/models","/nexus/hardware","/nexus/generation","/nexus/p2p/profile","/v1/nexus/backends","/v1/nexus/dialects")) or r[1] in ("/v1/nexus/adapters/validate","/v1/nexus/adapters/bind","/v1/nexus/adapters/bindings/remove","/v1/nexus/adapters/merge","/v1/nexus/converter/sandboxed","/v1/nexus/cogentic")]
+g_compat = [r for r in rt if r[1] in ("/api/tags","/api/version","/health","/v1/models","/api/ps","/api/embed","/api/chat","/api/generate","/api/pull","/api/show","/v1/chat/completions","/v1/completions","/v1/embeddings","/v1/messages","/v1/responses","/v1/rerank","/sdapi/v1/txt2img","/v1/audio/speech","/v1/audio/transcriptions","/v1/audio/translations")]
+g_models = [r for r in rt if in_groups(r, ("/nexus/models","/nexus/hardware","/nexus/generation","/nexus/p2p/profile","/v1/nexus/backends","/v1/nexus/dialects","/v1/nexus/direct-load","/v1/nexus/retrieval")) or r[1] in ("/v1/nexus/adapters/validate","/v1/nexus/adapters/bind","/v1/nexus/adapters/bindings/remove","/v1/nexus/adapters/merge","/v1/nexus/adapters","/v1/nexus/converter/sandboxed","/v1/nexus/cogentic")]
 g_jobs = [r for r in rt if r[1].startswith("/v1/nexus/jobs")]
 g_media = [r for r in rt if r[1].startswith("/v1/nexus/media")]
-g_modality = [r for r in rt if in_groups(r, ("/v1/nexus/audio","/v1/nexus/av","/v1/nexus/image","/v1/nexus/video","/v1/nexus/vision","/v1/nexus/realtime","/v1/nexus/speech","/v1/nexus/voice"))]
+g_modality = [r for r in rt if in_groups(r, ("/v1/nexus/audio","/v1/nexus/av","/v1/nexus/image","/v1/nexus/video","/v1/nexus/vision","/v1/nexus/realtime","/v1/nexus/speech","/v1/nexus/voice")) or r[1] == "/v1/images/generations"]
+g_lifecycle = [r for r in rt if in_groups(r, ("/v1/nexus/supervisor","/v1/nexus/updates","/v1/nexus/shutdown")) or r[1].startswith("/v1/nexus/sessions")]
+g_training = [r for r in rt if in_groups(r, ("/v1/nexus/training",))]
 g_docsmem = [r for r in rt if in_groups(r, ("/v1/nexus/documents","/v1/nexus/memory"))]
-g_state = [r for r in rt if in_groups(r, ("/v1/nexus/state","/v1/nexus/router","/v1/nexus/sweeps","/v1/nexus/slices","/v1/nexus/tune-for-device","/v1/nexus/tuner"))]
+g_state = [r for r in rt if in_groups(r, ("/v1/nexus/state","/v1/nexus/router","/v1/nexus/sweeps","/v1/nexus/sweep","/v1/nexus/slices","/v1/nexus/tune-for-device","/v1/nexus/tuner"))]
 g_prod = [r for r in rt if in_groups(r, ("/v1/nexus/production","/v1/nexus/metadata"))]
 g_datasets = [r for r in rt if in_groups(r, ("/v1/nexus/datasets","/v1/nexus/grow","/v1/nexus/growth"))]
 g_composites = [r for r in rt if r[1].startswith("/v1/nexus/composites")]
@@ -313,6 +362,8 @@ runtime_groups = [
     ("Jobs", g_jobs),
     ("Media, safeguards, consent & provenance", g_media),
     ("Modality contracts (speech · image · video · vision · audio · av · realtime)", g_modality),
+    ("Supervisor, updates, shutdown & session injection", g_lifecycle),
+    ("Passive training & growth", g_training),
     ("Documents & memory", g_docsmem),
     ("State, router, sweeps, slices & tuner", g_state),
     ("Production, provenance & evaluation", g_prod),
@@ -460,7 +511,19 @@ html = f"""<!DOCTYPE html>
                     <option>/nexus/config</option>
                     <option>/api/chat</option>
                     <option>/nexus/models/fit</option>
+                    <option>/nexus/models/inspect</option>
                     <option>/v1/nexus/jobs</option>
+                    <option>/v1/nexus/supervisor</option>
+                    <option>/v1/nexus/direct-load</option>
+                    <option>/v1/nexus/direct-load/models</option>
+                    <option>/v1/nexus/retrieval/settings</option>
+                    <option>/v1/nexus/training/passive</option>
+                    <option>/v1/nexus/training/runs</option>
+                    <option>/v1/nexus/sweep/run</option>
+                    <option>/v1/nexus/updates/verify</option>
+                    <option>/v1/nexus/production/records</option>
+                    <option>/v1/nexus/adapters</option>
+                    <option>/v1/images/generations</option>
                   </select>
                 </div>
                 <div class="pg-field">

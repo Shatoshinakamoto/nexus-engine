@@ -111,6 +111,35 @@
           surface, and the per-modality contract routes. A hardware-adaptive tier planner and the
           <code>/v1/nexus/tune-for-device</code> roofline preflight sit above the engine.</p>
 
+          <h2 id="runtime-surfaces">The runtime's extended surfaces</h2>
+          <p>Beyond model serving, the native runtime (<code>:11436</code>) carries a set of operational
+          surfaces that make it a complete local AI platform rather than a single inference endpoint. Each is a
+          plain HTTP route on the loopback, and each is documented in the <a class="link" href="api.html">API
+          reference</a>:</p>
+          <div class="grid two">
+            <div class="card"><h3>Supervisor &amp; helper backends</h3>
+              <p>The runtime does not run everything in one process. It supervises long-running helpers (conversion
+              workers, backends, connectors) as separate processes and exposes <code>/v1/nexus/supervisor</code>
+              to list, start, stop and sweep them. The backend protocol and <code>/v1/nexus/backends/*</code>
+              catalog describe how helpers are installed and checked for conformance.</p></div>
+            <div class="card"><h3>Direct load &amp; retrieval</h3>
+              <p><code>/v1/nexus/direct-load</code> (<code>NFL-1</code>) lets the engine load local model files
+              directly — GGUF from LM Studio, Ollama blobs, <code>.safetensors</code> — without a daemon.
+              <code>/v1/nexus/retrieval/*</code> configures and resolves a hybrid search that blends FTS5 keyword
+              matching with vector similarity.</p></div>
+            <div class="card"><h3>Passive training &amp; growth</h3>
+              <p><code>/v1/nexus/training/passive</code> schedules background model improvement and records the
+              last outcomes in <code>/v1/nexus/training/runs</code>. Growth is bounded by explicit limits and can
+              be submitted as a tracked job (<code>/v1/nexus/jobs/grow</code>) rather than a blocking call.</p></div>
+            <div class="card"><h3>Sweeps &amp; production</h3>
+              <p><code>/v1/nexus/sweep/run</code> cuts a corpus into slices and answers a question with a coverage
+              certificate. The production surface (<code>/v1/nexus/production/*</code>) turns outputs into
+              verifiable records with provenance marks, integrity checks and EU AI Act–aligned exports.</p></div>
+          </div>
+          <p class="section-note">All of these are implemented in source and gated in CI. Where a surface depends on
+          a real backend, isolated worker or measured run, the route refuses honestly with a named reason rather
+          than pretending to serve it.</p>
+
           <h2 id="desktop">Desktop apps</h2>
           <p><strong>NEXUS Desktop</strong> is a Tauri 2 app: a Rust core (<code>claude-rust/core</code>) that
           supervises the loopback services and a React renderer (<code>claude-ui/</code>) with 16 views. The

@@ -126,9 +126,9 @@ index_body = """
         <div class="grid three">
           <a class="doc-card" href="whitepaper.html"><span>01 / WHITEPAPER</span><strong>Research whitepaper</strong><small>The full scope, capabilities and research done across both tracks and the unified roadmap →</small></a>
           <a class="doc-card" href="architecture.html"><span>02 / ARCHITECTURE</span><strong>Architecture &amp; tech stack</strong><small>Components, data flow, the desktop apps and the security model →</small></a>
-          <a class="doc-card" href="api.html"><span>03 / API</span><strong>Developer API reference</strong><small>All 228 HTTP routes, the CLI, the MCP gateway and the desktop bridge →</small></a>
-          <a class="doc-card" href="wiki.html"><span>04 / WIKI</span><strong>Wiki &amp; concepts</strong><small>Glossary, capability index, formats and terms, big and small →</small></a>
-          <a class="doc-card" href="tutorials.html"><span>05 / TUTORIALS</span><strong>Tutorials</strong><small>Step-by-step: proxy, MCP tools, model conversion, desktop, benchmarking →</small></a>
+          <a class="doc-card" href="api.html"><span>03 / API</span><strong>Developer API reference</strong><small>All 270 HTTP routes, the CLI, the MCP gateway, an interactive playground and the desktop bridge →</small></a>
+          <a class="doc-card" href="wiki.html"><span>04 / WIKI</span><strong>Wiki &amp; concepts</strong><small>Glossary, a 38-feature capability matrix, formats and terms, big and small →</small></a>
+          <a class="doc-card" href="tutorials.html"><span>05 / TUTORIALS</span><strong>Tutorials</strong><small>14 interactive, follow-along guides across the whole stack, with progress tracking →</small></a>
           <a class="doc-card" href="examples.html"><span>06 / EXAMPLES</span><strong>Interactive example</strong><small>A runnable web client that connects to the engine and uses its API →</small></a>
           <a class="doc-card" href="screenshots.html"><span>07 / SCREENSHOTS</span><strong>Screenshot gallery</strong><small>The shipped NEXUS Desktop plus the deprecated Studio &amp; Electron surfaces →</small></a>
           <a class="doc-card" href="status.html"><span>08 / STATUS</span><strong>Project status</strong><small>What exists in source, what still needs proof, and the next priorities →</small></a>
@@ -138,11 +138,11 @@ index_body = """
 
     <section id="status-strip" class="section alt">
       <div class="wrap">
-        <div class="section-head"><p class="eyebrow">CURRENT STATE · 2026-11-28</p><h2>Where the project stands</h2>
-          <p>Reviewed against repository snapshot <code>7a91337</code>. The figures below are source-level facts, not measured production claims.</p></div>
+        <div class="section-head"><p class="eyebrow">CURRENT STATE · 2026-12-01</p><h2>Where the project stands</h2>
+          <p>Reviewed against repository snapshot <code>ef32b84</code> (current <code>main</code>). The figures below are source-level facts, not measured production claims.</p></div>
         <div class="stat-strip">
-          <div class="stat"><strong>228</strong><span>HTTP routes across the proxy (34) and native runtime (194)</span></div>
-          <div class="stat"><strong>31</strong><span>documented features spanning middleware, tools and model research</span></div>
+          <div class="stat"><strong>270</strong><span>HTTP routes across the proxy (37) and native runtime (233)</span></div>
+          <div class="stat"><strong>38</strong><span>documented features spanning middleware, tools and model research</span></div>
           <div class="stat"><strong>191</strong><span>UNX unified-roadmap task rows, every one carrying an evidence marker</span></div>
           <div class="stat"><strong>18</strong><span>owner decisions (UNX-D1..D18) all answered</span></div>
           <div class="stat"><strong>13</strong><span>developer CLI commands</span></div>
@@ -254,7 +254,7 @@ python research/weight-compiler/compile_weights.py \\
           <a class="doc-card" href="tutorials.html"><span>05 / TUTORIALS</span><strong>Tutorials</strong><small>Step-by-step guides →</small></a>
           <a class="doc-card" href="examples.html"><span>06 / EXAMPLES</span><strong>Interactive example</strong><small>Runnable web client + source →</small></a>
           <a class="doc-card" href="status.html"><span>07 / STATUS</span><strong>Project status</strong><small>Evidence and next priorities →</small></a>
-          <a class="doc-card" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/PROJECT.md" rel="noopener"><span>07 / REPO</span><strong>Feature ledger</strong><small>F-01..F-31 in the repository →</small></a>
+          <a class="doc-card" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/PROJECT.md" rel="noopener"><span>07 / REPO</span><strong>Feature ledger</strong><small>F-01..F-38 in the repository →</small></a>
           <a class="doc-card" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/roadmap/MASTER-UNIFIED-ROADMAP.md" rel="noopener"><span>08 / MAP</span><strong>Master unified roadmap</strong><small>Every planning document, indexed →</small></a>
           <a class="doc-card" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/docs/ROADMAP_STATUS.md" rel="noopener"><span>09 / LEDGER</span><strong>Roadmap status</strong><small>Verified builds and open items →</small></a>
         </div>
@@ -471,6 +471,35 @@ arch_body = hero("Architecture", "Architecture & tech stack",
           surface, and the per-modality contract routes. A hardware-adaptive tier planner and the
           <code>/v1/nexus/tune-for-device</code> roofline preflight sit above the engine.</p>
 
+          <h2 id="runtime-surfaces">The runtime's extended surfaces</h2>
+          <p>Beyond model serving, the native runtime (<code>:11436</code>) carries a set of operational
+          surfaces that make it a complete local AI platform rather than a single inference endpoint. Each is a
+          plain HTTP route on the loopback, and each is documented in the <a class="link" href="api.html">API
+          reference</a>:</p>
+          <div class="grid two">
+            <div class="card"><h3>Supervisor &amp; helper backends</h3>
+              <p>The runtime does not run everything in one process. It supervises long-running helpers (conversion
+              workers, backends, connectors) as separate processes and exposes <code>/v1/nexus/supervisor</code>
+              to list, start, stop and sweep them. The backend protocol and <code>/v1/nexus/backends/*</code>
+              catalog describe how helpers are installed and checked for conformance.</p></div>
+            <div class="card"><h3>Direct load &amp; retrieval</h3>
+              <p><code>/v1/nexus/direct-load</code> (<code>NFL-1</code>) lets the engine load local model files
+              directly — GGUF from LM Studio, Ollama blobs, <code>.safetensors</code> — without a daemon.
+              <code>/v1/nexus/retrieval/*</code> configures and resolves a hybrid search that blends FTS5 keyword
+              matching with vector similarity.</p></div>
+            <div class="card"><h3>Passive training &amp; growth</h3>
+              <p><code>/v1/nexus/training/passive</code> schedules background model improvement and records the
+              last outcomes in <code>/v1/nexus/training/runs</code>. Growth is bounded by explicit limits and can
+              be submitted as a tracked job (<code>/v1/nexus/jobs/grow</code>) rather than a blocking call.</p></div>
+            <div class="card"><h3>Sweeps &amp; production</h3>
+              <p><code>/v1/nexus/sweep/run</code> cuts a corpus into slices and answers a question with a coverage
+              certificate. The production surface (<code>/v1/nexus/production/*</code>) turns outputs into
+              verifiable records with provenance marks, integrity checks and EU AI Act–aligned exports.</p></div>
+          </div>
+          <p class="section-note">All of these are implemented in source and gated in CI. Where a surface depends on
+          a real backend, isolated worker or measured run, the route refuses honestly with a named reason rather
+          than pretending to serve it.</p>
+
           <h2 id="desktop">Desktop apps</h2>
           <p><strong>NEXUS Desktop</strong> is a Tauri 2 app: a Rust core (<code>claude-rust/core</code>) that
           supervises the loopback services and a React renderer (<code>claude-ui/</code>) with 16 views. The
@@ -557,19 +586,23 @@ wiki_body = hero("Wiki", "Wiki & concepts",
             <div class="mini"><h4>Media &amp; safeguards</h4><p>Per-modality contracts, locked safeguard core, written consent records, generation/provenance records.</p></div>
             <div class="mini"><h4>Model tooling</h4><p>GGUF/SafeTensors readers, ternary quantisation, <code>.nexus</code>/<code>.nxm</code> containers, native runtime.</p></div>
             <div class="mini"><h4>Device tuning</h4><p>N9/M9 analytic roofline preflight, 16-candidate evaluation, honest infeasibility verdicts.</p></div>
+            <div class="mini"><h4>Supervisor &amp; backends</h4><p>Process supervisor for helpers, backend protocol, install/load plans, conformance checks.</p></div>
+            <div class="mini"><h4>Direct load &amp; retrieval</h4><p>Load local model files directly (NFL-1); hybrid FTS5 + vector retrieval with settings and resolution.</p></div>
+            <div class="mini"><h4>Training &amp; growth</h4><p>Passive training schedule and outcome log, bounded growth limits, grow jobs.</p></div>
+            <div class="mini"><h4>Sweeps &amp; production</h4><p>Slice sweeps with coverage certificates; governed production records, verification and EU export.</p></div>
             <div class="mini"><h4>Desktop</h4><p>16-view Tauri 2 + React app, first-run wizard, approvals inbox, offline mode, installers.</p></div>
           </div>
 
           <h2 id="matrix">Full-stack capability matrix</h2>
-          <p>Every documented feature (<code>F-01</code>–<code>F-31</code>) in the project ledger, with where it
+          <p>Every documented feature (<code>F-01</code>–<code>F-38</code>) in the project ledger, with where it
           lives and its maturity. <strong>Implemented</strong> = source code in the tree;
-          <strong>Contract</strong> = declared and gated, awaiting an isolated backend;
-          <strong>Plan</strong> = planning or long-horizon. This is source-level status, not a measured result.</p>
+          <strong>Contract</strong> = declared and gated, awaiting an isolated backend or hardware;
+          <strong>Plan</strong> = planning, deprecated, or long-horizon. This is source-level status, not a measured result.</p>
           <table class="matrix"><thead><tr><th>Feature</th><th>What it does</th><th>Where</th><th>Status</th></tr></thead><tbody>
             <tr><td>F-01 Monorepo layout</td><td>Unified Cargo + Node + Python workspace with docs mirror.</td><td><code>crates/*</code>, <code>packages/*</code>, <code>research/</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
             <tr><td>F-02 Baseline runner &amp; benchmarks</td><td>Vanilla Ollama <code>/api/chat</code> comparison; M9 analytic device preflight over 16 candidates.</td><td><code>benchmarks/baseline-runner</code></td><td><span class="pill-sm impl">implemented</span> <span class="pill-sm contract">hardware</span></td></tr>
             <tr><td>F-03 SQLite state DB</td><td>Transactional store: artifacts, memories, task graph, tool cards (FTS5 + vectors).</td><td><code>crates/nexus-store</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
-            <tr><td>F-04 Ollama/OpenAI proxy</td><td>Reverse proxy with middleware: 34 routes, live tuning, mock upstream.</td><td><code>crates/nexus-proxy</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
+            <tr><td>F-04 Ollama/OpenAI proxy</td><td>Reverse proxy with middleware: 37 routes, live tuning, mock upstream.</td><td><code>crates/nexus-proxy</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
             <tr><td>F-05 Data Airlock</td><td>Intercepts outputs &gt; 250 tokens, archives losslessly, returns ~30-token concept map.</td><td><code>crates/nexus-airlock</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
             <tr><td>F-06 Context packer</td><td>~500-word working memory, deterministic six-section prefix.</td><td><code>crates/nexus-packer</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
             <tr><td>F-07 capability.find</td><td>Virtual tool: dynamically mounts full tool schemas on demand.</td><td><code>nexus-packer</code>, <code>nexus-proxy</code></td><td><span class="pill-sm impl">implemented</span></td></tr>
@@ -597,6 +630,13 @@ wiki_body = hero("Wiki", "Wiki & concepts",
             <tr><td>F-29 Electron Command Center</td><td>Sandboxed Electron control surface, IPC, auto-configurator (deprecated).</td><td><code>deprecated/desktop-electron</code></td><td><span class="pill-sm plan">deprecated</span></td></tr>
             <tr><td>F-30 Model discovery &amp; catalog</td><td>Bounded read-only scans of local model roots, catalog search.</td><td><code>deprecated/desktop-electron</code></td><td><span class="pill-sm plan">deprecated</span></td></tr>
             <tr><td>F-31 Swarm topology editor</td><td>Editable graph editor with validation and cycle rejection.</td><td><code>deprecated/desktop-electron</code>, <code>nexus-runtime</code></td><td><span class="pill-sm plan">deprecated</span></td></tr>
+            <tr><td>F-32 <code>.nxm</code> format readers &amp; registry</td><td>Universal format readers (safetensors, GGUF, Ollama, folder, archive) and the format registry.</td><td><code>nexus-ollama</code>, <code>nexus-ir</code>, <code>registry/</code></td><td><span class="pill-sm contract">code merged</span></td></tr>
+            <tr><td>F-33 Model detection &amp; capability tags</td><td>Recognition rules, tag records, folder scans and the tag routes.</td><td><code>crates/nexus-detect</code>, <code>/v1/nexus/tags</code></td><td><span class="pill-sm contract">code merged</span></td></tr>
+            <tr><td>F-34 Composite <code>.nxm</code> v2.1 &amp; unified loader</td><td>Composite container with directory superblock, per-component integrity, selective loading.</td><td><code>nexus-runtime</code>, <code>nexus-store</code></td><td><span class="pill-sm contract">code merged</span></td></tr>
+            <tr><td>F-35 Isolated backends &amp; sandboxed conversion</td><td>Backend protocol, seccomp/namespace isolation, sandboxed conversion, supervisor, Hub lookup.</td><td><code>crates/nexus-runtime</code></td><td><span class="pill-sm contract">code merged</span></td></tr>
+            <tr><td>F-36 Production, dataset ledger &amp; consent</td><td><code>.nxdataset</code>, production records, speaker/face consent, EU record export.</td><td><code>crates/nexus-runtime</code></td><td><span class="pill-sm contract">code merged</span></td></tr>
+            <tr><td>F-37 Merge, fuse &amp; quantize tooling</td><td>Merge backend, quantisation conversion, fidelity gate, lineage.</td><td><code>nexus-runtime</code>, <code>research/</code></td><td><span class="pill-sm contract">code merged</span></td></tr>
+            <tr><td>F-38 UNX desktop hand-over surfaces</td><td>Desktop detection, tags, composite and production views in the NEXUS Desktop.</td><td><code>claude-ui</code>, <code>claude-rust</code></td><td><span class="pill-sm contract">code merged</span></td></tr>
           </tbody></table>
           <p class="section-note">The shipped NEXUS Desktop (<code>claude-ui/</code> + <code>claude-rust/</code>) is the
           current replacement for the deprecated F-27/F-29/F-30/F-31 surfaces — it ports their capabilities into a
@@ -639,13 +679,17 @@ wiki_body = hero("Wiki", "Wiki & concepts",
             <div class="gloss-item"><dt>Capability router</dt><dd>The runtime component that plans and dispatches requests across registered components and policies.</dd></div>
             <div class="gloss-item"><dt>Cognitive Git</dt><dd>The state-tree fork/diff/merge/revert mechanism for task state and evidence.</dd></div>
             <div class="gloss-item"><dt>Data Airlock</dt><dd>See <em>Airlock</em>.</dd></div>
+            <div class="gloss-item"><dt>Direct load</dt><dd>Loading local model files (GGUF, SafeTensors, Ollama blobs) directly into the runtime without a daemon (NFL-1).</dd></div>
             <div class="gloss-item"><dt>Fourth mode</dt><dd>The collection of format, slice, swarm, state and safeguard primitives in <code>nexus-runtime</code> and <code>nexus-ollama</code>.</dd></div>
             <div class="gloss-item"><dt>Hybrid router</dt><dd>The tool routing that fuses FTS5 BM25 and vector cosine similarity over capability tags.</dd></div>
             <div class="gloss-item"><dt>Job record</dt><dd>A persisted, resumable record of a scan, conversion, download or generation job with a bounded event ring.</dd></div>
             <div class="gloss-item"><dt>Modification record</dt><dd>The EU AI Act–aligned record written on every export of a produced model (UNX-D16).</dd></div>
             <div class="gloss-item"><dt>N9 / M9</dt><dd>The adaptive device-tuning goal: an analytic roofline estimator plus repeated candidate trials.</dd></div>
+            <div class="gloss-item"><dt>Passive training</dt><dd>Background model improvement scheduled on idle cycles, with outcomes recorded per run.</dd></div>
             <div class="gloss-item"><dt>Production record</dt><dd>The provenance record (<code>ProductionRecordV1</code>) written for produced models and artefacts.</dd></div>
             <div class="gloss-item"><dt>Safeguard core</dt><dd>The set of media rules that must never be switchable — provenance marks, written consent, safety blocks.</dd></div>
+            <div class="gloss-item"><dt>Supervisor</dt><dd>The runtime component that starts, watches, stops and sweeps long-running helper processes.</dd></div>
+            <div class="gloss-item"><dt>Sweep</dt><dd>Cutting a corpus into slices and working through them to answer a question, with a coverage certificate.</dd></div>
             <div class="gloss-item"><dt>Ternary quantisation</dt><dd>1.58-bit (−1, 0, +1) weight packing, with Absmean round-to-nearest and zero-skipping kernels.</dd></div>
             <div class="gloss-item"><dt>ToolCard</dt><dd>The compact, capability-tagged record a tool is compiled into for routing and injection.</dd></div>
             <div class="gloss-item"><dt>Working memory</dt><dd>The ~500-word budgeted context the packer maintains, with a deterministic six-section prefix.</dd></div>
@@ -662,7 +706,7 @@ wiki_body = hero("Wiki", "Wiki & concepts",
 # =====================================================================
 tut_body = hero("Tutorials", "Tutorials",
     "Professional, interactive, follow-along guides for the full NEXUS Engine stack: running the proxy, connecting from a web app, wiring MCP tools, the Data Airlock, model inspection and conversion, the desktop, jobs, benchmarking and production safeguards. Mark steps complete to track your progress — your checklist is saved in this browser. Each tutorial states what is proven and what still needs a real backend or hardware.",
-    [("9 tutorials", ""), ("interactive", "subtle"), ("progress saved", "subtle")]) + """
+    [("14 tutorials", ""), ("interactive", "subtle"), ("progress saved", "subtle")]) + """
     <section class="section">
       <div class="wrap" data-tutorial="nexus-tutorials">
         <div class="tut-progress">
@@ -682,6 +726,11 @@ tut_body = hero("Tutorials", "Tutorials",
           <a class="doc-card" href="#t-jobs"><span>07 / JOBS</span><strong>Jobs &amp; async work</strong><small>Track, cancel and resume long-running jobs →</small></a>
           <a class="doc-card" href="#t-measure"><span>08 / MEASURE</span><strong>Benchmark</strong><small>HTTP and native measurement with honest limits →</small></a>
           <a class="doc-card" href="#t-safeguards"><span>09 / SAFEGUARDS</span><strong>Safeguards &amp; provenance</strong><small>Consent, records and production provenance →</small></a>
+          <a class="doc-card" href="#t-directload"><span>10 / LOADING</span><strong>Direct-load &amp; retrieval</strong><small>Load local models directly; tune retrieval →</small></a>
+          <a class="doc-card" href="#t-supervisor"><span>11 / SUPERVISOR</span><strong>Supervisor &amp; backends</strong><small>Start, stop and sweep helper processes →</small></a>
+          <a class="doc-card" href="#t-training"><span>12 / TRAINING</span><strong>Passive training &amp; growth</strong><small>Schedule background model improvement →</small></a>
+          <a class="doc-card" href="#t-sweep"><span>13 / SWEEP</span><strong>Sweeps &amp; answers</strong><small>Run slice sweeps and resolve retrieval →</small></a>
+          <a class="doc-card" href="#t-production"><span>14 / PRODUCTION</span><strong>Production &amp; EU export</strong><small>Generate, verify and export records →</small></a>
         </div>
 
         <div class="prose">
@@ -941,13 +990,191 @@ nexus-cli tools add --preset fetch-uvx --register-sqlite</code></pre>
         </div>
         <p class="section-note">These routes are implemented in source and gated in CI. Verified behaviour on real production outputs depends on the production-provenance phase exit gate. See the <a class="link" href="status.html">status ledger</a>.</p>
 
+        <h2 id="t-directload">Tutorial 10 — Direct-load &amp; retrieval</h2>
+        <p>Instead of only pulling from an Ollama daemon, the runtime can load local model files directly
+        (<code>NFL-1</code>), and it ships a hybrid retrieval layer that fuses full-text and vector search. Both are
+        plain HTTP routes on the loopback.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p><strong>Direct-load</strong> means pointing the engine at model files already on your disk — a GGUF from
+          LM Studio, an Ollama blob, a <code>.safetensors</code> — and skipping the daemon entirely. <strong>Retrieval</strong>
+          is how the engine finds the right passage or fact: it blends keyword matching (fast, exact) with vector
+          similarity (fuzzy, semantic) so a question like "how do I cancel a job" matches even when the words differ.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Read the direct-load setting</h3><p>Check whether direct loading is enabled and what it would open.</p>
+            <pre><code>curl -s localhost:11436/v1/nexus/direct-load | jq</code></pre>
+            <div class="tryit" data-tryit="directload">
+              <div class="tryit-head"><span class="ti-label">GET /v1/nexus/direct-load · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Direct-load setting read</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>List eligible local models</h3><p>See which files on disk are eligible for direct load. This is a management read that scans local model folders.</p>
+            <pre><code>curl -s localhost:11436/v1/nexus/direct-load/models | jq</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Read the retrieval settings</h3><p>Inspect how retrieval blends sources and how many results it keeps.</p>
+            <div class="tryit" data-tryit="retrieval">
+              <div class="tryit-head"><span class="ti-label">GET /v1/nexus/retrieval/settings · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Retrieval settings read</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Toggle direct-load safely</h3><p>Changing direct-load is a policy change: it decides which local files the server opens, so it needs the management token. Turn it on only for folders you control.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Direct-load &amp; retrieval understood</span></label></div>
+          </div></div>
+        </div>
+
+        <h2 id="t-supervisor">Tutorial 11 — Supervisor &amp; helper backends</h2>
+        <p>The runtime does not run everything in one process. Long-running helpers (conversion workers, backends,
+        connectors) are supervised: the runtime starts, watches, stops and sweeps them as separate processes.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Think of the <strong>supervisor</strong> as a process manager. Instead of one big program doing everything,
+          the engine spawns small worker programs for specific jobs (like converting a model) and keeps an eye on them.
+          If a worker hangs or finishes, the supervisor knows and can clean up. The routes below are how you ask the
+          supervisor to <em>list</em>, <em>start</em>, <em>stop</em> and <em>sweep</em> (tidy up) those workers.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>List supervised processes</h3><p>See which helper processes are running and their state.</p>
+            <pre><code>curl -s localhost:11436/v1/nexus/supervisor | jq</code></pre>
+            <div class="tryit" data-tryit="supervisor">
+              <div class="tryit-head"><span class="ti-label">GET /v1/nexus/supervisor · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Supervisor listed</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Start and stop a helper</h3><p>Starting and stopping helper processes is a management action (<code>RRW1-09</code>).</p>
+            <pre><code>curl -s -X POST localhost:11436/v1/nexus/supervisor/start -d '{"name":"converter-helper"}'
+curl -s -X POST localhost:11436/v1/nexus/supervisor/stop  -d '{"name":"converter-helper"}'</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Sweep helpers</h3><p>A sweep walks the supervised processes and reclaims or reports on finished ones.</p>
+            <pre><code>curl -s -X POST localhost:11436/v1/nexus/supervisor/sweep -d '{}'</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Inspect backends &amp; dialects</h3><p>The backend protocol is how helpers are described and installed. Inspect the catalog and conformance.</p>
+            <pre><code>curl -s localhost:11436/v1/nexus/backends | jq
+curl -s localhost:11436/v1/nexus/backends/conformance | jq</code></pre>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Supervisor &amp; backends understood</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">Supervisor actions are gated by the management token and, for process control, run on the loopback. The Linux isolation path (seccomp/namespace) is implemented; Windows and macOS isolation layers are not yet executed.</p>
+
+        <h2 id="t-training">Tutorial 12 — Passive training &amp; growth</h2>
+        <p>Beyond serving, the runtime can improve a model in the background with <strong>passive training</strong> and
+        <strong>growth</strong>. These are policy-gated: turning them on or off changes what the engine does, so they need
+        the management token.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p><strong>Passive training</strong> is like letting a model quietly practice on its own time, using idle
+          cycles, and recording what it learned. <strong>Growth</strong> is letting a model get bigger or change shape
+          (adding depth, widening, or mixing experts). Both are switched off by default — you opt in, and the engine
+          records every outcome so you can see what actually happened.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Read the training schedule</h3><p>Inspect the scheduler, the current policy and the listed models.</p>
+            <pre><code>curl -s localhost:11436/v1/nexus/training/passive | jq</code></pre>
+            <div class="tryit" data-tryit="training">
+              <div class="tryit-head"><span class="ti-label">GET /v1/nexus/training/passive · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Training schedule read</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Review past runs</h3><p>The runtime keeps the last 32 passive-training outcomes with their results.</p>
+            <pre><code>curl -s localhost:11436/v1/nexus/training/runs | jq</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Set growth limits</h3><p>Growth is bounded by explicit limits. Reading is open; setting them is a policy change.</p>
+            <pre><code>curl -s localhost:11436/v1/nexus/growth/limits | jq</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Submit a grow job</h3><p>Grow a GGUF model (depth, widen, MoE) as a tracked runtime job rather than a blocking call.</p>
+            <pre><code>curl -s -X POST localhost:11436/v1/nexus/jobs/grow -d '{"plan":"…"}'</code></pre>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Training &amp; growth understood</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">Passive training and growth are implemented in source and gated in CI. Measured convergence on real checkpoints is reported per run; it is not a guaranteed outcome.</p>
+
+        <h2 id="t-sweep">Tutorial 13 — Sweeps &amp; answer resolution</h2>
+        <p>A <strong>sweep</strong> cuts a corpus into slices and works through them to answer a question, with a
+        certificate proving how much was covered. Retrieval resolution turns a question into the best sources to cite.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Imagine you have a big document and one question. A <strong>sweep</strong> chops the document into manageable
+          pieces, works through each piece, and keeps track of how much it covered — ending with a certificate that says
+          "I answered 18 of 18 slices." <strong>Resolution</strong> is the opposite direction: given a question, it finds
+          the specific pieces most likely to contain the answer so you can cite them.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Run a sweep (try it)</h3><p>Run a sweep over slices in one of four modes: <code>full</code>, <code>cycles</code>, <code>until_answered</code>, <code>incremental</code>.</p>
+            <div class="tryit" data-tryit="sweep">
+              <div class="tryit-head"><span class="ti-label">POST /v1/nexus/sweep/run · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Sweep run</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Read sweep certificates</h3><p>After a sweep, read the coverage certificates that record how much was answered.</p>
+            <pre><code>curl -s localhost:11436/v1/nexus/sweeps/certificates | jq</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Resolve a retrieval query</h3><p>Turn a question into the best sources and citations.</p>
+            <pre><code>curl -s -X POST localhost:11436/v1/nexus/retrieval/resolve \\
+  -d '{"question":"how do I cancel a job","top_k":5}'</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Configure slices</h3><p>Slices can be pre-cut or given as raw text to be cut into <code>slice_chars</code>-sized pieces.</p>
+            <pre><code>curl -s -X POST localhost:11436/v1/nexus/slices/configure -d '{"slice_chars":2000}'</code></pre>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Sweeps &amp; resolution understood</span></label></div>
+          </div></div>
+        </div>
+
+        <h2 id="t-production">Tutorial 14 — Production, verification &amp; EU export</h2>
+        <p>The production surface turns model outputs into governed, verifiable records. Every produced output carries
+        a provenance mark, can be verified against its bytes, and can be exported as an EU AI Act–aligned record.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>When the engine produces something — text, audio, an image — it does not just hand you the file. It writes a
+          <strong>record</strong> tied to that file's fingerprint, checks the file still matches (verification), and can
+          produce an <strong>EU AI Act export</strong>: a document describing what the model is, how it was modified, and
+          what safeguards applied. If consent for a person is revoked, the tied outputs are <strong>quarantined</strong>
+          automatically rather than quietly left in circulation.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>List production records</h3><p>See live and quarantined outputs with their consent status.</p>
+            <pre><code>curl -s localhost:11436/v1/nexus/production/records | jq</code></pre>
+            <div class="tryit" data-tryit="production">
+              <div class="tryit-head"><span class="ti-label">GET /v1/nexus/production/records · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Records listed</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Generate &amp; verify an output</h3><p>Generate text with the runtime, then verify the stored file against its integrity mark.</p>
+            <pre><code>curl -s -X POST localhost:11436/v1/nexus/production/text -d '{"prompt":"…"}'
+curl -s -X POST localhost:11436/v1/nexus/production/verify-output -d '{"id":"out_…"}'</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Inspect the signing key</h3><p>Read the public half of the installation signing key used to mark outputs.</p>
+            <pre><code>curl -s localhost:11436/v1/nexus/production/signing-key | jq</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Export the EU AI Act record</h3><p>Produce the modification record required for EU AI Act traceability, one per output digest.</p>
+            <pre><code>curl -s -X POST localhost:11436/v1/nexus/production/eu-ai-act-export \\
+  -d '{"output_digest":"sha256:…"}'</code></pre>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Production &amp; EU export understood</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">These routes are implemented in source and gated in CI. Real production on small models is not yet executed — see the <a class="link" href="status.html">status ledger</a> for the open exit gate.</p>
+
         <div class="callout info"><div><h3>You finished the tutorials</h3>
-          <p>You have walked the full stack: middleware, web integration, tools, the airlock, model conversion, the desktop, jobs, measurement and safeguards. For the complete route-by-route reference, see the <a class="link" href="api.html">developer API</a>, and for a working client to copy, see the <a class="link" href="examples.html">interactive example</a>.</p></div></div>
+          <p>You have walked the full stack: middleware, web integration, tools, the airlock, model conversion, the desktop, jobs, measurement, safeguards, direct-load, the supervisor, training, sweeps and production. For the complete route-by-route reference, see the <a class="link" href="api.html">developer API</a>, and for a working client to copy, see the <a class="link" href="examples.html">interactive example</a>.</p></div></div>
         </div>
       </div>
     </section>
 """
-(OUT / "tutorials.html").write_text(page("Tutorials", "Step-by-step guides for the proxy, MCP tools, model conversion, the desktop and benchmarking.",
+(OUT / "tutorials.html").write_text(page("Tutorials", "Interactive, follow-along guides across the full NEXUS Engine stack: proxy, web clients, tools, the airlock, models, the desktop, jobs, direct-load, supervisor, training, sweeps and production.",
     "Tutorials", tut_body, prev=("wiki.html", "Wiki"), nxt=("examples.html", "Examples")))
 
 # =====================================================================

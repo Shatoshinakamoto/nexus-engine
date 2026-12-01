@@ -3,10 +3,10 @@
 A dependency-free, multi-page static site that is the project's full documentation:
 a research **whitepaper**, an **architecture** guide, a complete **developer API
 reference** with an interactive playground, a **wiki** with a full-stack capability
-matrix, **interactive tutorials** with progress tracking, a **runnable example web
-client**, a **screenshot gallery** and the live **project status**. It is built from
-the repository's documented state and kept honest about what is implemented code, a
-declared contract awaiting a backend, planning, or a measured outcome.
+matrix, **14 interactive tutorials** with progress tracking, a **runnable example
+web client**, a **screenshot gallery** and the live **project status**. It is built
+from the repository's documented state and kept honest about what is implemented
+code, a declared contract awaiting a backend, planning, or a measured outcome.
 
 ## Pages
 
@@ -14,10 +14,10 @@ declared contract awaiting a backend, planning, or a measured outcome.
 |---|---|
 | `index.html` | Landing hub: current state, the two tracks, quickstart and navigation to every section |
 | `whitepaper.html` | The research whitepaper: scope, capabilities, both tracks, the unified `.nxm` plan, fourth mode, desktop and the long-horizon research |
-| `architecture.html` | Tech stack, the Track 1 middleware stack, the Track 2 model stack, the desktop apps, deployment and the security model |
-| `api.html` | Full developer API reference: every proxy (34) and runtime (194) HTTP route, the CLI, the MCP gateway, the desktop bridge, and an **interactive playground** to build and send requests |
-| `wiki.html` | Wiki: components, capability index, **full-stack capability matrix (F-01..F-31)**, formats & containers, roadmap phases, desktop concepts and an A–Z glossary |
-| `tutorials.html` | **9 interactive, follow-along tutorials** with saved progress checklists, shell/JS/curl tabs and simulated "try-it" response panels |
+| `architecture.html` | Tech stack, the Track 1 middleware stack, the Track 2 model stack, the runtime's extended surfaces (supervisor, direct-load, retrieval, training, sweeps, production), the desktop apps, deployment and the security model |
+| `api.html` | Full developer API reference: every proxy (37) and runtime (233) HTTP route — 270 total — the CLI, the MCP gateway, the desktop bridge, and an **interactive playground** to build and send requests |
+| `wiki.html` | Wiki: components, capability index, **full-stack capability matrix (F-01..F-38)**, formats & containers, roadmap phases, desktop concepts and an A–Z glossary |
+| `tutorials.html` | **14 interactive, follow-along tutorials** with saved progress checklists, shell/JS/curl tabs, simulated "try-it" response panels and plain-English callouts |
 | `examples.html` | **A runnable example web client**: full `index.html` + `app.js` source with tabs and copy, an embedded live preview, and patterns for connecting from any site |
 | `screenshots.html` | Screenshot gallery with filtering and a lightbox: the shipped NEXUS Desktop plus the deprecated Studio and Electron Command Center captures |
 | `status.html` | The live status ledger: what exists in source, what is verified, what still needs proof, and next priorities |
@@ -27,12 +27,16 @@ declared contract awaiting a backend, planning, or a measured outcome.
 The site is fully interactive with zero dependencies (all wiring lives in
 `main.js`):
 
-- **API playground** (`api.html`) — pick a method and route, edit the JSON body,
-  and send; the playground replays the documented response shape for that route.
+- **API playground** (`api.html`) — pick a method and route (20 representative
+  routes), edit the JSON body, and send; the playground replays the documented
+  response shape for that route.
 - **Try-it panels** (`tutorials.html`) — each interactive tutorial step has a Run
   button that replays a realistic request/response without a live engine.
 - **Tutorial progress** (`tutorials.html`) — checkbox steps are tracked in
   `localStorage`; a sticky progress bar shows completion, saved per browser.
+- **Plain-English callouts** (`tutorials.html`) — each newer tutorial opens with an
+  "In plain terms" box that explains the concept in simpler language before the
+  technical detail.
 - **Code-tab viewers** (`examples.html`, `tutorials.html`) — switch between source
   files/tabs (HTML, JS, shell, curl) with keyboard support and copy buttons.
 - **Embedded example** (`examples.html`) — the real `example/index.html` +
@@ -43,10 +47,12 @@ The site is fully interactive with zero dependencies (all wiring lives in
 
 `example/` contains a complete, self-contained web client (`index.html` +
 `app.js`, no build step) that connects to a running NEXUS Engine over its loopback
-HTTP API: health checks, model listing, chat completion, proxy state, the tool
-registry and config. It auto-detects the engine and falls back to **demo mode**
-(replaying sample responses) when none is reachable, so it is always demonstrable.
-The full source is also embedded inline on `examples.html`.
+HTTP API and exercises the full surface: health checks, model listing, chat
+completion, proxy state, the tool registry, config, the supervisor, direct-load
+and retrieval settings, passive training, and production records. It auto-detects
+the engine and falls back to **demo mode** (replaying sample responses) when none
+is reachable, so it is always demonstrable. The full source is also embedded inline
+on `examples.html`.
 
 ## Generators
 
