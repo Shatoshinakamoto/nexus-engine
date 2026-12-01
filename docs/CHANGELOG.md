@@ -40,6 +40,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 - `tests/mpi_inject_families.rs` also runs with the NNS-3 adaptive expert count; with NNS-2 the gate now acts inside MoE experts and injection still equals a longer prompt ([run](../HistoryTest/runs/2026-12-01_093636Z_runtime-mpi-families_d168672/RUN.md)).
+## 2026-12-01 - Rubik's Cube runtime: adapter per request (RCR-5 part 2) and format hand-off (RCR-15)
+
+### Added
+- Adapter library per loaded model, keyed by the `.nxu` digest: `POST /v1/nexus/adapters/library` (verify and add, by `path` or `job_id`), `GET /v1/nexus/adapters/library` (adapters and sizes), `POST /v1/nexus/adapters/library/remove`. Management routes.
+- `nexus_adapter` on `/v1/chat/completions`: the request runs with that library adapter; other requests are unaffected. Rust: `NexusEngine::register_library_adapter`, `library_adapter`, `remove_library_adapter`, `library_adapters`, `adapter_library::RequestAdapterGuard`, `LoraOverlay::bytes`.
+- Test that GGUF and safetensors models loaded directly (no compile) slice bit-identically through the cube entry points.
+- RCR-10: slice pipeline re-measured on the owner's 12-core PC; the batched pass stays fastest (52.5 vs 35.0 tok/s at 32 sessions), [`2026-12-01_093359Z_runtime-cube_cb207cb`](../HistoryTest/runs/2026-12-01_093359Z_runtime-cube_cb207cb/RUN.md).
+- Evidence: [`2026-12-01_094858Z_runtime-cube_bb23805`](../HistoryTest/runs/2026-12-01_094858Z_runtime-cube_bb23805/RUN.md) (1010 passed, 0 failed); after rebase [`2026-12-01_095357Z_runtime-cube_8cbbcb2`](../HistoryTest/runs/2026-12-01_095357Z_runtime-cube_8cbbcb2/RUN.md) (1011 passed, 0 failed). See [Rubik's Cube runtime](features/rubiks-cube-runtime.md).
 
 ## 2026-12-01 - Swarm manager runs inside `serve` (SWM-9)
 

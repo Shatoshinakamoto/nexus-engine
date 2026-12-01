@@ -871,8 +871,11 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_090935Z_runtime-nns_babcc61,2026-12-01T09:09:35Z,runtime-nns,babcc61,claude/project-thread-d4u7oq,cloud container,pass,878,0,6,"NNS-13 runtime routes: lib, NNS, server integration and P2P profile tests"
 2026-12-01_091524Z_runtime-nns_c66c146,2026-12-01T09:15:24Z,runtime-nns,c66c146,claude/project-thread-d4u7oq,cloud container,pass,7,0,,NNS-13 route tests after merging main
 2026-12-01_092042Z_swarm_78bddd0,2026-12-01T09:20:42Z,swarm,78bddd0,,cloud container,pass,81,0,0,SWM-9 after merging main (#405): swarm suite and runtime swarm tests
+2026-12-01_093359Z_runtime-cube_cb207cb,2026-12-01T09:33:59Z,runtime-cube,cb207cb,main,user PC (Windows),pass,33,0,,RCR-10 slice pipeline re-measured on a 12-core PC
 2026-12-01_093636Z_runtime-mpi-families_d168672,2026-12-01T09:36:36Z,runtime-mpi-families,d168672,claude/project-thread-i2euww,cloud container,pass,1,0,0,"Injection equals a longer prompt on every family: gate off, sffn, keep, adaptive experts (after NNS-2/NNS-3 merged)"
 2026-12-01_093818Z_swarm_062173e,2026-12-01T09:38:18Z,swarm,062173e,,cloud container,pass,79,0,0,"SWM-14 transport: blob topics, full nexus-swarm suite, clippy"
 2026-12-01_093858Z_runtime-mpi-tools_6e833a9,2026-12-01T09:38:58Z,runtime-mpi-tools,6e833a9,claude/project-thread-i2euww,cloud container,pass,5,0,0,"Injection on tool-enabled streamed chats, plus the existing injection HTTP contracts"
+2026-12-01_094858Z_runtime-cube_bb23805,2026-12-01T09:48:58Z,runtime-cube,bb23805,claude/project-thread-60hfpv,cloud container,pass,1010,0,6,RCR-5 part 2: adapter library and per-request adapters
+2026-12-01_095357Z_runtime-cube_8cbbcb2,2026-12-01T09:53:57Z,runtime-cube,8cbbcb2,claude/project-thread-60hfpv,cloud container,pass,1011,0,6,RCR-5 part 2 + RCR-15 after rebase on main (MPI-4 merged)
 2026-12-01_100319Z_runtime-mpi-media_2620250,2026-12-01T10:03:19Z,runtime-mpi-media,2620250,claude/project-thread-i2euww,cloud container,pass,4,0,,"Media edits on real SD-Turbo, MusicGen small and Parler-TTS tiny"
 2026-12-01_101500Z_runtime-nns-moe-pc_babcc61,2026-12-01T10:15:00Z,runtime-nns-moe-pc,babcc61,claude/project-thread-d4u7oq,user PC (Windows),partial,0,1,,"Qwen3-Coder-30B-A3B expert mass over 1,024 WikiText-2 tokens (PC)"

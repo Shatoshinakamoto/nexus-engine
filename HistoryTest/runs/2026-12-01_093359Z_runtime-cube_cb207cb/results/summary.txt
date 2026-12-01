@@ -1,0 +1,11 @@
+id: 2026-12-01_093359Z_runtime-cube_cb207cb
+verdict: pass
+verdict_reason: not recorded
+passed: 33
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: cb207cb4b8e7f7b4f411ff5c98585f7145473a99
+machine: pc
