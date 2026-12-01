@@ -837,7 +837,7 @@ third_party/README.md | checkbox-only | total=0 | source-claimed complete=0 | ne
     source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:167 | source-claims-done | independently-verified=no | status=**done** 2026-12-01
 [x] OGEC-1 | Tiled decoding with feathered overlap (any latent decoder) and the TAESD tiny decoder on candle; measurement harness.
     source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:168 | source-claims-done | independently-verified=no | status=**done** 2026-12-01 (section 9.1)
-[ ] OGEC-1b | Make tiling closer to lossless: global group-norm statistics shared by all tiles (two passes), larger overlap where it pays; then wire a decode choice into SD-Turbo (`full` / `tiled` / `tiny-preview`) as a small hook.
+[x] OGEC-1b | Make tiling closer to lossless: global group-norm statistics shared by all tiles (two passes), larger overlap where it pays; then wire a decode choice into SD-Turbo (`full` / `tiled` / `tiny-preview`) as a small hook.
     source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:169 | source-unchecked | independently-verified=no | status=todo
 [x] OGEC-2 | Per-patch convergence profiler for SD-Turbo: per-step, per-patch update norms; fraction under `τ_vis`; picture change if frozen.
     source=docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md:170 | source-claims-done | independently-verified=no | status=**done, mostly negative** 2026-12-01 (section 9.2): no early convergence; not worth building for U-Nets; re-test on DiTs in `OGEC-8`

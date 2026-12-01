@@ -116,6 +116,12 @@ variables in this version.
 | `NEXUS_NNS_STEP_CACHE` | nexus-runtime, on each SD 2 multi-step picture | `off` | `off`, `every=<2..4>`, `adaptive=<0.01..1>` ([step cache page](../features/neuro-synaptic-step-cache.md)) | Reuses the previous noise prediction on some denoising steps: about 2x faster, pictures change in detail. Invalid values leave it off with one warning (fail safe). |
 | `NEXUS_ASR_SKIP_SILENT` | nexus-runtime, when a Whisper model loads | unset | `1` | Skips 30-second windows with no speech; can drop very quiet speech, so opt-in. |
 
+## Added 2026-12-01 (image decoding, OGEC-1b)
+
+| Variable | Read by | Default | Values | Security note |
+|---|---|---|---|---|
+| `NEXUS_SD_DECODE` | nexus-runtime, when SD-Turbo loads | `banded` | `full` (candle's VAE decode), anything else = banded | Both give identical pixels; banded needs 55-59% less memory (CWE-400). Unknown values fall back to banded, never fail open. ([feature page](../features/omnimodal-generative-cortex.md)) |
+
 ## Added 2026-12-01 (peer swarm)
 
 | Variable | Read by | Default | Meaning | Security note |

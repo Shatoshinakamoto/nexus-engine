@@ -127,6 +127,7 @@ pub mod ogec_output;
 pub mod ogec_sampler;
 pub mod ogec_speech;
 pub mod ogec_tts;
+pub mod ogec_vae;
 pub mod paged_attention;
 pub mod paged_attention_kernel;
 pub mod paged_kv;

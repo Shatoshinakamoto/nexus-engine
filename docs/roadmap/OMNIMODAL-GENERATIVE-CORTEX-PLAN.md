@@ -166,7 +166,7 @@ Numbers only, validated like `GateProfile` (version, ranges, unknown keys refuse
 |---|---|---|---|---|---|
 | `OGEC-0` | This plan; coordination with `RCR`, `NNS`, `NRT` threads. | `docs/roadmap/` | none | Plan merged. | **done** 2026-12-01 |
 | `OGEC-1` | Tiled decoding with feathered overlap (any latent decoder) and the TAESD tiny decoder on candle; measurement harness. | `ogec_decode.rs` (`decode_tiled`, `TinyDecoder`), `examples/ogec_decode_bench.rs`, `tests/real/runtime/ogec_decode_measure.py` | none | Time, peak RSS and PSNR for full / tiled / tiny on real photos and MIT weights, archived. | **done** 2026-12-01 (section 9.1) |
-| `OGEC-1b` | Make tiling closer to lossless: global group-norm statistics shared by all tiles (two passes), larger overlap where it pays; then wire a decode choice into SD-Turbo (`full` / `tiled` / `tiny-preview`) as a small hook. | `ogec_decode.rs`, small hook in `image_diffusion_candle.rs` (agreed with `NRT`) | `OGEC-1` | Tiled PSNR vs full above 35 dB at lower peak memory than full, archived. | todo |
+| `OGEC-1b` | Make tiling closer to lossless: global group-norm statistics shared by all tiles (two passes), larger overlap where it pays; then wire a decode choice into SD-Turbo (`full` / `tiled` / `tiny-preview`) as a small hook. | `ogec_decode.rs`, small hook in `image_diffusion_candle.rs` (agreed with `NRT`) | `OGEC-1` | Tiled PSNR vs full above 35 dB at lower peak memory than full, archived. | done 2026-12-01: banded decode gives identical pixels at 55-59% less decode memory; shared-statistics tiles measured and not adopted (section 9.10); `tiny-preview` choice moves to `OGEC-9` / `OGEC-14` |
 | `OGEC-2` | Per-patch convergence profiler for SD-Turbo: per-step, per-patch update norms; fraction under `τ_vis`; picture change if frozen. | sampler-loop hook in `image_diffusion_candle.rs`, `ogec_sampler.rs` | none (SD-Turbo fetched by opt-in) | Table on a fixed prompt set, archived; decides whether `OGEC-M4` is worth building for U-Nets. | **done, mostly negative** 2026-12-01 (section 9.2): no early convergence; not worth building for U-Nets; re-test on DiTs in `OGEC-8` |
 | `OGEC-3` | Output chunk envelope: one session clock, timestamps on text tokens (from `applied_at()`), audio sample offsets and picture / frame ids; JSON stream fields. | `stream.rs`, new `ogec_output.rs` | `RCR-4` (merged) | Streamed responses carry monotonic timestamps; test checks ordering and offsets. | done (2026-12-01): audio (#388) and text (`nexus_timestamps`, `nexus_clock` {seq, tokens, t_ms}); picture / frame ids follow with `OGEC-9` |
 | `OGEC-4` | MusicGen streaming decode: decode EnCodec frames in groups while the LM generates; stream PCM chunks; cancel between groups. | `audio_musicgen_candle.rs` (generate loop), `audio_produce.rs` | `OGEC-3` | First-audio latency vs whole-clip latency and the difference of the joined stream vs one-shot decode, archived. | **done** 2026-12-01 (section 9.3); HTTP streaming route still to add with `OGEC-3` |
@@ -406,6 +406,44 @@ confirmed start, `barge_in()` drops the queue and raises the engine's cancel fla
 - Limits: the microphone must not hear the speaker (headphones or echo cancellation); an energy VAD cannot tell the
   person from our own voice on a loudspeaker. The realtime WebSocket channel (`UNX-D6`) is still a refusal; a client
   barges in by closing the stream and dropping its own queue (`OGEC-14` does this in the desktop).
+
+### 9.10 `OGEC-1b`: lower-memory VAE decoding without losing quality
+
+NEXUS now has its own SD VAE decoder (`ogec_vae.rs`, same weights as candle's). Two ideas were measured.
+
+1. **Tiles with shared group-norm statistics** (`StatsSource`): statistics from the tiles themselves (`t<n>`), from
+   a downscaled whole-image pass (`d<side>`), exact statistics recorded from a full pass (`oracle`), or exact
+   statistics merged live across tile threads (`synced`). Only exact statistics help: `oracle` and `synced` reach
+   53-62 dB vs the full decode, but `synced` needs every tile alive at once, so memory is at or above a full decode
+   ([`203817Z`](../../HistoryTest/runs/2026-12-01_203817Z_runtime-ogec_125c731/RUN.md)). Approximate statistics
+   (`d32`, `d48`) give 22-32 dB, no better than plain tiles.
+2. **Banded decode (adopted)**: the whole image is decoded, but each 3x3 convolution runs in row bands of about
+   64 MiB with a one-row halo; group-norm + SiLU before it, the 2x upsample and the residual add are applied per
+   band, and bands are written into one output buffer. No full-size intermediate exists besides the input and the
+   output of each layer. Output is identical (PSNR infinite) to candle's decode.
+
+Final run [`221048Z`](../../HistoryTest/runs/2026-12-01_221048Z_runtime-ogec_f6a7b3b/RUN.md) (4 vCPU, 3 photos;
+memory = peak RSS during decode minus RSS after load):
+
+| Side | Decoder | Time | Decode memory | PSNR vs full |
+|---|---|---|---|---|
+| 512 px | candle full | 28.3-29.0 s | 1461-1478 MB | (reference) |
+| 512 px | **NEXUS banded** | 31.8-32.6 s | 657 MB (-55%) | identical |
+| 512 px | 32-cell tiles, overlap 8 | 65.5-66.8 s | 458-466 MB | 25.5-29.9 dB |
+| 512 px | tiles + `d32` statistics | 71.9-78.6 s | 292-318 MB | 24.2-30.3 dB |
+| 768 px | candle full | 60.9-63.1 s | 3260-3290 MB | (reference) |
+| 768 px | **NEXUS banded** | 67.0-71.6 s | 1352-1353 MB (-59%) | identical |
+| 768 px | 32-cell tiles, overlap 8 | 107.7-112.2 s | 461-473 MB | 25.7-29.0 dB |
+| 768 px | tiles + `d32` statistics | 117.7-123.6 s | 333-353 MB | 21.8-28.3 dB |
+
+- SD-Turbo uses the banded decoder by default (`NEXUS_SD_DECODE=full` restores candle's). A real 512 px SD-Turbo
+  picture is byte-identical with both (PNG SHA-256 `47aa8f1d...`,
+  [`224126Z`](../../HistoryTest/runs/2026-12-01_224126Z_runtime-ogec_f6a7b3b/RUN.md)).
+- Claim check: "tiled above 35 dB at lower memory" is met in a different way: banded decode is exact (above any dB
+  bar) at 55-59% less memory, 11-15% slower. Tiles stay the choice when memory must stay under about 0.5 GB, at
+  25-30 dB.
+- Not done here: a `tiny-preview` decode choice for SD-Turbo (TAESD exists in `ogec_decode.rs`); it is wired when the
+  video loop (`OGEC-9`) or the desktop (`OGEC-14`) needs previews.
 
 ---
 

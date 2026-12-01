@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Lower-memory image decoding (OGEC-1b)
+
+### Added
+- `ogec_vae.rs`: NEXUS SD VAE decoder. `decode_full` runs convolutions in row bands (norm + SiLU, upsample and residual fused per band); `decode_tiled_shared` with `StatsSource` (`t<n>`, `d<side>`, `oracle`, `synced`).
+- `ogec_decode::decode_tiled_features` (tiles for any channel count).
+- `scripts/real/ogec_sd_decode_check.sh` ([command page](commands/ogec-sd-decode-check.md)); `ogec_decode_bench` modes `native` and `shared`; `ogec_decode_measure.py --shared`, `--skip-tiny`.
+
+### Changed
+- SD-Turbo decodes with the banded decoder by default: identical PNG, 55-59% less decode memory, 11-15% slower. `NEXUS_SD_DECODE=full` restores candle's decoder. Candle's autoencoder now loads only when img2img or `full` needs it.
+
+### Evidence
+- [`203817Z`](../HistoryTest/runs/2026-12-01_203817Z_runtime-ogec_125c731/RUN.md), [`221048Z`](../HistoryTest/runs/2026-12-01_221048Z_runtime-ogec_f6a7b3b/RUN.md), [`224126Z`](../HistoryTest/runs/2026-12-01_224126Z_runtime-ogec_f6a7b3b/RUN.md).
+
 ## 2026-12-01 - Diffusion step cache (NNS-7)
 
 ### Added
