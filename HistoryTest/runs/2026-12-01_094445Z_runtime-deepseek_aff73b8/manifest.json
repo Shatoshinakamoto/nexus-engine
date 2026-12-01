@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "595432af105cd192f3b6a4ed622d5fbaba549789f6cb08c8cd8b73cb13ad4747",
+   "size": 1939
+  },
+  "command.txt": {
+   "sha256": "ed60237a8007e3c511cee1d64b35d15dfea85303f2817ab3e75b4b1073c7231f",
+   "size": 107
+  },
+  "environment.md": {
+   "sha256": "db61723a2cea801a51454ff4ca93dcbab2d7490bad435e3bbab451e40ae545ed",
+   "size": 135
+  },
+  "logs/lite_prefill_0944.log": {
+   "sha256": "bdba38eb2fea0f73d0669a789a45121d1685fe3959410d68c5e12148272046f3",
+   "size": 328
+  },
+  "results/summary.txt": {
+   "sha256": "5b0db3cbc312574252f1c45127544a0d73b3c590a03616c823b4aef976bcc13f",
+   "size": 231
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7bed022e5e93f799c4cb8a2bde5202fbec3c04b08fbd249072fa022781ed91f9",
+  "run_id": "2026-12-01_104202Z_runtime-deepseek_abf0abd"
+ },
+ "run": {
+  "area": "runtime-deepseek",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-01T10:46:11Z",
+  "commit": "aff73b8",
+  "count_unit": "",
+  "date_utc": "2026-12-01T09:44:45Z",
+  "dirty": false,
+  "duration_s": 401.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_094445Z_runtime-deepseek_aff73b8",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Build full native NEXUS runtime (NRT-4)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "DeepSeek-Coder-V2-Lite prefill speed, first run (archived late)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

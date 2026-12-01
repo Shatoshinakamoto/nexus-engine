@@ -1,0 +1,11 @@
+id: 2026-12-01_095500Z_runtime-deepseek-671b_aff73b8
+verdict: fail
+verdict_reason: The goal (faster prefill on the 671B) was not met; answers were correct.
+passed: 0
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: aff73b87d3929335481dd6df93643779fbd2d1ac
+machine: pc

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "929725f7f1c63c8a19561ce4bc27c5e97a225875dae907bea1ff58471d8d526c",
+   "size": 1923
+  },
+  "command.txt": {
+   "sha256": "9324b0ef9b7f00705838b6187c8c9396307de75192ad006db0370e7df8537771",
+   "size": 151
+  },
+  "environment.md": {
+   "sha256": "4fbb684eb4443c4bae2ce53739421cd0a42b0541fb53059f2804b421c184cbe5",
+   "size": 290
+  },
+  "logs/output.log": {
+   "sha256": "ea689c5c4c3004cad560166ae53b9e17dcadbfee52deaf6c4ec804d04298013f",
+   "size": 891
+  },
+  "results/summary.txt": {
+   "sha256": "31f9b6761eec0b1ac81241146b4d8b6ffff90864589420a37a8b3b7b8884ea78",
+   "size": 303
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8d46e9c56ffc2dfcd7558260ec3f9cf3f43e2a14dc93486beaf91ae7d9d00331",
+  "run_id": "2026-12-01_145006Z_runtime_632b2e8"
+ },
+ "run": {
+  "area": "runtime-diffusion",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "632b2e8f3d32a2bdba71fca53d4e86e2de254b12",
+  "count_unit": "",
+  "date_utc": "2026-12-01T14:53:49Z",
+  "dirty": true,
+  "duration_s": 217.8,
+  "exit_code": 101,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_145349Z_runtime-diffusion_632b2e8",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build full native NEXUS runtime (NRT-7, NNS-7 support)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Diffusion pre-step skip hook on real SD 2.1-base, plus image library tests",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

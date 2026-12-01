@@ -1,0 +1,1 @@
+cargo test --release -q -p nexus-runtime --test batched_mla_moe real_deepseek_prefill_speed -- --nocapture

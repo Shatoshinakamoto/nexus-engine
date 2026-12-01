@@ -1,0 +1,15 @@
+    Finished `release` profile [optimized] target(s) in 0.20s
+     Running tests/batched_mla_moe.rs (target/release/deps/batched_mla_moe-4307fbb334db2963)
+
+running 6 tests
+test deepseek_batched_prefill_is_bit_identical ... ok
+test expert_mass_trim_still_matches_token_by_token ... ok
+test packed_moe_loaded_directly_batches_bit_identically ... ok
+test real_deepseek_batched_prefill_is_bit_identical ... real DeepSeek cut: 19 tokens, token by token 2.90 s, batched 2.21 s (1.3x)
+ok
+test real_deepseek_prefill_speed ... real DeepSeek prefill: 59 tokens, token by token 36.04 s (0.611 s/token), batched 10.98 s (0.186 s/token), speed-up 3.3x
+ok
+test several_sequences_in_one_deepseek_batch ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 67.82s
+
