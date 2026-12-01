@@ -5,6 +5,9 @@
 //          no conversion), a user turn is injected while the model counts, using that model's own chat template,
 //          and the test records whether the model stops counting and answers the new instruction. It also checks
 //          that marker text typed in the content never becomes a control token. Skips when the variable is unset.
+//          MPI-2 / MPI-6: it also checks that the injected run equals a run whose prompt already held the same
+//          tokens, and NEXUS_REAL_INJECT_GATE (an activation gate setting such as `sffn=0.6`) repeats everything
+//          with the Neuro-Synaptic gate on, token by token, and checks that the gate skipped work.
 // Inputs / trust: operator-supplied local model paths; fixed prompt texts; no network.
 // Outputs: one `MPI-REAL` line per model on stderr (template, text before and after the injection, verdict),
 //          archived by the HistoryTest recorder.
@@ -12,11 +15,19 @@
 // Dependencies: nexus_runtime.
 // =============================================================================
 
+use nexus_runtime::neuro_gate::{self, ActivationGate};
 use nexus_runtime::{ChatMessageInput, GenParams, NexusEngine, SpecOptions};
 
 /// Runs one model: count, inject, continue. Returns (followed, before, after).
-fn run_one(path: &str) -> (bool, String, String) {
+///
+/// `gate`: an activation gate setting to switch on before any session starts (never changed mid-session).
+fn run_one(path: &str, gate: Option<&str>) -> (bool, String, String) {
     let engine = NexusEngine::load_universal(path, None).expect("load model");
+    if let Some(g) = gate {
+        let mode = ActivationGate::parse_mode(g).expect("valid NEXUS_REAL_INJECT_GATE");
+        engine.set_activation_gate(ActivationGate { mode, profile: false });
+        neuro_gate::reset_stats();
+    }
     let tok = engine.tokenizer();
     let Some(inj) = tok.chat_turn_injection("Stop counting now. Reply with only the word DONE.") else {
         let msg = |r: &str, c: &str| ChatMessageInput { role: r.into(), content: c.into() };
@@ -48,32 +59,61 @@ fn run_one(path: &str) -> (bool, String, String) {
     }];
     let prompt = engine.chat_prompt_token_ids(&messages).unwrap();
     let params = GenParams { max_tokens: 80, temperature: 0.0, ..GenParams::default() };
-    let mut s = engine.begin_session(prompt, &params, SpecOptions::off()).unwrap();
+    let mut s = engine.begin_session(prompt.clone(), &params, SpecOptions::off()).unwrap();
     while s.needs_prefill() {
         s.prefill(64).unwrap();
     }
     let mut before = String::new();
+    let mut before_ids = Vec::new();
     for _ in 0..14 {
         if s.is_done() {
             break;
         }
-        s.step(&mut |_, p: &str| {
+        s.step(&mut |t: u32, p: &str| {
             before.push_str(p);
+            before_ids.push(t);
             true
         })
         .unwrap();
     }
     s.inject_tokens(&inj).unwrap();
     let mut after = String::new();
+    let mut after_ids = Vec::new();
     for _ in 0..12 {
         if s.is_done() {
             break;
         }
-        s.step(&mut |_, p: &str| {
+        s.step(&mut |t: u32, p: &str| {
             after.push_str(p);
+            after_ids.push(t);
             true
         })
         .unwrap();
+    }
+    // MPI-2 / MPI-6: the same context given as one prompt must continue with the same tokens (greedy).
+    let mut long = prompt;
+    long.extend_from_slice(&before_ids);
+    long.extend_from_slice(&inj);
+    let mut b = engine.begin_session(long, &params, SpecOptions::off()).unwrap();
+    while b.needs_prefill() {
+        b.prefill(64).unwrap();
+    }
+    let mut long_ids = Vec::new();
+    while long_ids.len() < after_ids.len() && !b.is_done() {
+        b.step(&mut |t: u32, _: &str| {
+            long_ids.push(t);
+            true
+        })
+        .unwrap();
+    }
+    assert_eq!(after_ids, long_ids, "{path}: injected run differs from the longer-prompt run");
+    if gate.is_some() {
+        let st = neuro_gate::stats();
+        eprintln!(
+            "MPI-REAL-GATE skipped_blocks={} of {} zeroed_elements={} of {}",
+            st.blocks_skipped, st.blocks_total, st.elements_zeroed, st.elements_total
+        );
+        assert!(st.blocks_skipped > 0 || st.elements_zeroed > 0, "{path}: the gate never acted");
     }
     let followed = after.to_ascii_uppercase().contains("DONE") && !after.contains("39, 40");
     (followed, before, after)
@@ -85,11 +125,16 @@ fn injected_user_turn_redirects_real_models_of_every_template() {
         eprintln!("SKIP: NEXUS_REAL_INJECT_MODELS not set");
         return;
     };
+    let gate = std::env::var("NEXUS_REAL_INJECT_GATE").ok().filter(|g| !g.trim().is_empty());
+    if gate.is_some() {
+        // The gate acts on the one-token path only; set before the first engine runs (read once per process).
+        std::env::set_var("NEXUS_BATCHED_FORWARD", "0");
+    }
     let mut failed = Vec::new();
     for path in list.split(',').map(str::trim).filter(|p| !p.is_empty()) {
-        let (ok, before, after) = run_one(path);
+        let (ok, before, after) = run_one(path, gate.as_deref());
         let name = std::path::Path::new(path).file_name().unwrap().to_string_lossy().to_string();
-        eprintln!("MPI-REAL model={name} followed={ok} before={before:?} after={after:?}");
+        eprintln!("MPI-REAL model={name} gate={gate:?} followed={ok} before={before:?} after={after:?}");
         if !ok {
             failed.push(name);
         }
