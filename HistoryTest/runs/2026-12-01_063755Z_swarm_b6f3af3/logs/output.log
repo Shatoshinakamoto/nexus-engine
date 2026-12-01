@@ -1,0 +1,8 @@
+server stun.cloudflare.com:3478 -> 162.159.207.0:3478
+server stun.l.google.com:19302 -> 74.125.250.129:19302
+server stun1.l.google.com:19302 -> 74.125.250.129:19302
+answer from 162.159.207.0:3478: error: no valid answer before the deadline
+answer from 74.125.250.129:19302: error: no valid answer before the deadline
+answer from 74.125.250.129:19302: error: no valid answer before the deadline
+mapping: Unknown
+answered: 0 of 3

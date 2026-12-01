@@ -40,6 +40,8 @@ libfuzzer-sys = "0.4"
 nexus-detect = { path = "../crates/nexus-detect" }
 # `.nxu` update parser, verifier and aggregator (roadmap NT-02).
 nexus-runtime = { path = "../crates/nexus-runtime" }
+# NEXUS STUN codec and responder (peer swarm plan SWM-1).
+nexus-swarm = { path = "../crates/nexus-swarm" }
 
 # One binary per parser entry point (`UNX-SR-18`). Keep this list in sync with
 # `docs/security/fuzzing.md`; the CI job derives its loop from `fuzz_targets/`.
@@ -119,6 +121,15 @@ doc = false
 [[bin]]
 name = "fuzz_nxz"
 path = "fuzz_targets/fuzz_nxz.rs"
+test = false
+doc = false
+
+# NEXUS STUN codec and responder (peer swarm plan SWM-1): every datagram from
+# the internet must be answered with a parse result or a drop, never a panic,
+# and an answer is never more than 24 bytes larger than its request.
+[[bin]]
+name = "fuzz_stun"
+path = "fuzz_targets/fuzz_stun.rs"
 test = false
 doc = false
 

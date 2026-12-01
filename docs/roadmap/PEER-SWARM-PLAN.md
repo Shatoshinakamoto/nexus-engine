@@ -4,7 +4,7 @@ Started 2026-12-01 at the owner's request: "include an automatic peering capabil
 nexus-engine users to automatically join model dynamic slice swarms and allow the nexus-engine itself to have its own
 internal public stun server communication usage internally separate from the p2p-ai network communications."
 
-Ids in this plan: tasks `SWM-<n>`, goals `SWM-G<n>`, decisions `SWM-D<n>`, security rules `SWM-SR-<n>`. They never
+Ids in this plan: tasks `SWM-<n>` (`SWM-0`..`SWM-19`), goals `SWM-G<n>`, decisions `SWM-D<n>`, security rules `SWM-SR-<n>`. They never
 contain `F-NN` (the coverage audit matches feature ids by substring).
 
 A row is **done** only when its acceptance has been executed and the run is archived in `HistoryTest/`. Network rows
@@ -77,10 +77,11 @@ slice exchange protocol, NEXUS STUN servers.
 | `SWM-D4` | **Swarm key = content, not names.** A swarm is identified by `sha256("NEXUS-SWARM-V1\nswarm\n" + base model sha256 + slice-plan digest)`. Slices are addressed by their sha256 (GGUF slice) or chunk-tree range proof (`.nxm`). | Any peer's bytes are verified against a root the user already trusts (their own file's manifest or a signed publisher manifest); peers are never trusted for content (CWE-345, CWE-494). |
 | `SWM-D5` | **STUN: own minimal codec (RFC 8489 Binding only).** No new crate: the message is 20 bytes of header plus TLVs; we implement XOR-MAPPED-ADDRESS, MAPPED-ADDRESS, SOFTWARE, FINGERPRINT (CRC-32) and ERROR-CODE, strict length checks, fuzzed. | Small, fully auditable; existing Rust STUN crates pull in large WebRTC trees. Not "rolling crypto": STUN Binding is unauthenticated by design and carries no secrets. |
 | `SWM-D6` | **Peer sessions: QUIC with TLS 1.3 (`quinn` + `rustls`, ring provider) over the punched UDP socket**, self-signed certificates whose Ed25519 key is the node identity, pinned from the signed advert. Dependency CVE check at the time `SWM-6` lands. | Vetted protocol, stream multiplexing for many slices, congestion control, one socket for STUN + punch + data; TLS 1.3 meets the project crypto rules (NIST SC-8, SC-13). |
-| `SWM-D7` | **Content and inference are separate risks.** Sharing model slices (public data) can be automatic after consent; **distributed inference** (sending activations, which reveal prompts) is off, trusted-peers only, and a separate switch (`SWM-11`). | Prompts are user data (CWE-200, NIST SC-8); slices are not. |
+| `SWM-D7` | **Content and inference are separate switches.** Sharing model slices (public data) is automatic after consent. **Distributed inference** sends activations, which reveal prompts, to the peers running the stages; the owner accepted that on 2026-12-01 ("it is fine that it is sharing prompts with peers for that to work"). It has its own switch `swarm.inference.enabled` and a peer scope `swarm.inference.peers`: `trusted` (default, only keys the user added) or `all` (**any authenticated peer**, owner-requested 2026-12-01). Choosing `all` shows a plain warning that strangers can read the prompts they help answer, and is logged (`SWM-SR-10`). Traffic stays encrypted and authenticated in both modes; `all` widens who may compute, not who may listen. | Owner decision; the warning and audit keep the choice informed (NIST AC-3, AU-2, CISA Secure by Design). |
 | `SWM-D8` | **NEXUS STUN server = the same Rust responder in a `nexus-stuns` binary**, UBI micro image, rootless, UDP 3478 (configurable, 3479 suggested where a P2P-AI-Stuns already runs on the host). Its listing in the NEXUS STUN list is signed by a NEXUS list key (offline, owner-held). | Owner asked for NEXUS's own STUN service; same code as the client side means one fuzzed parser. |
 | `SWM-D9` | **Default STUN list** until a NEXUS server is deployed: well-known public servers (Cloudflare, Google), each probed and listed in `docs/files/nexus-stun-servers.md` with why and date. The user may replace the list. | Works on day one; documented allowlist per project rules. |
 | `SWM-D10` | **Storage for swarms obeys the growth caps** (disk cap and free-space floor) and a per-swarm cap; a swarm never evicts a model the user loaded. | Resource exhaustion (CWE-400). |
+| `SWM-D11` | **Every peer message is compressed, then encrypted** (owner 2026-12-01: "make it in a compressed encrypted format"). Frames are compressed per message (DEFLATE via the already pinned `miniz_oxide`, with the `.nxz` byte-shuffle for tensors from `NT-13`), then sent inside the TLS 1.3 QUIC session (AES-GCM or ChaCha20-Poly1305 AEAD), so relays and on-path observers see only ciphertext. Compression uses no dictionary shared between messages, is skipped when it does not shrink the frame, and has a decompressed-size cap. Slices at rest stay in their own formats. | Smaller transfers for slices and activations; AEAD gives confidentiality and integrity (NIST SC-8, SC-13); per-message compression with no cross-message state avoids CRIME-style mixing of secrets with attacker data; the size cap blocks decompression bombs (CWE-409). |
 
 ---
 
@@ -91,7 +92,7 @@ slice exchange protocol, NEXUS STUN servers.
 | `SWM-SR-1` | Every inbound byte is parsed with explicit length and count limits before allocation; parsers are fuzzed. | CWE-20, CWE-787, CWE-400 |
 | `SWM-SR-2` | STUN responder never answers with more bytes than the request (+ fixed 12 bytes), answers Binding only, rate-limits per source /24 (/48 for IPv6), drops requests from private, loopback and reserved ranges when public. | CWE-406 (amplification), CWE-770 |
 | `SWM-SR-3` | STUN client accepts a response only from the server it asked, with the matching 96-bit CSPRNG transaction id, and refuses a mapped address in a reserved range unless in lab mode. | CWE-290, CWE-330 |
-| `SWM-SR-4` | All peer traffic is mutually authenticated (pinned Ed25519 identity) and encrypted (TLS 1.3); relays see ciphertext only. | NIST SC-8, SC-23, IA-3 |
+| `SWM-SR-4` | All peer traffic is mutually authenticated (pinned Ed25519 identity), compressed per message and then encrypted (TLS 1.3 AEAD, `SWM-D11`); relays see ciphertext only; decompression has a size cap. | NIST SC-8, SC-13, SC-23, IA-3; CWE-409 |
 | `SWM-SR-5` | Every message signed with domain prefix `NEXUS-SWARM-V1\n<type>\n`; adverts expire (≤ 10 min) and carry a monotonic counter; replays refused. | CWE-347, CWE-294 |
 | `SWM-SR-6` | Slices are verified by hash or chunk-tree proof **before** they are written outside quarantine; a peer that sends a bad chunk is banned for the session and lowered in reputation. Model files received are data: never executed, pickle never accepted. | CWE-345, CWE-494, CWE-502 |
 | `SWM-SR-7` | No outbound swarm traffic until `swarm.enabled` consent; kill switch closes everything; the desktop shows every peer, byte count and the public address that others can see. | NIST AC-3, AU-2, CISA Secure by Design |
@@ -125,12 +126,41 @@ it). Routes and CLI live in `nexus-runtime`.
 
 ---
 
+## 6.1 Runtime coverage and capability adverts (owner request 2026-12-01)
+
+The owner asked that swarms cover "all the newly added runtimes with their secured capabilities", with plans for a
+dynamic sliced Rubik's Cube across peers, the Omnimodal Generative Efferent Cortex (OGEC, including its unified
+spatio-temporal continuous latent and spike synthesis engine), the Nexus Neuro-Synaptic Runtime (NNSR) with its
+`.nxn` container, and `.nxu` training, including swarmed, dynamically sliced training.
+
+**Capability adverts.** Each node's signed advert (`SWM-3`) lists what it can do, per model, as a closed set of
+capability names (no free text): `share.slices`, `share.nxn`, `share.nxu`, `run.engine.<arch>`, `run.direct`,
+`run.cube.stage`, `run.nnsr.stage`, `run.ogec.<modality>`, `train.lora.slice`, `train.aggregate`. A capability is
+advertised only when the matching local switch is on **and** that runtime's own security rules hold on that node
+(for example the OGEC media gate and the locked child-safety rule, project decision D10). Peers only ask for what is
+advertised; a node re-checks its own switches on every request (deny by default, NIST AC-3).
+
+| Runtime / format | Plan | What the swarm shares | What can run across peers | Security kept |
+|---|---|---|---|---|
+| Native per-architecture engines (`.nexus`, `.nxm`) | `NRT-*` | Slices by sha256 / chunk-tree proof | Layer stages (`SWM-11`) | `SWM-SR-6`; engines load data only |
+| Direct GGUF / safetensors loading | `NFL-*` | GGUF slice-plan slices; safetensors tensors by byte range | Layer stages | Same; slice plan digest is part of the swarm id (`SWM-D4`) |
+| Rubik's Cube runtime: dynamic sliced cube | `RCR-*` (`RCR-7`, `RCR-10`) | Slices | **Cube stages across peers** (`SWM-16`): each peer owns a band of slices; tiles of many sessions cross peers in ring order; slices move between peers when load changes (dynamic) | Activations compressed + encrypted (`SWM-D11`); peer scope `trusted` / `all` (`SWM-D7`); KV stays on the stage that made it |
+| Neuro-Synaptic Runtime and `.nxn` (NNSC) | `NNS-*` | Signed `.nxn` profiles for a base digest (`SWM-17`) | Gated sparse stages (NNSR gating decides which slices a token needs; only those peers are asked) | `.nxn` is data only, signature and base digest checked before use (`NNS-SR-*`); a bad profile changes speed, never content (verified against gate-off output in the lab) |
+| OGEC (text, speech, music, image, video; continuous latent and spike synthesis) | `OGEC-*` | Generator weights as slices | Generator stages for large media models (`SWM-18`) | The **requesting** node runs the OGEC media gate (`OGEC-SR-*`) before anything is shown; the locked child-safety rule cannot be turned off by any peer; peers never receive the user's unrelated history |
+| `.nxu` / `.nxz` updates (training) | `NT-*` | Signed adapter updates on a topic per base model (`SWM-14`) | — | `nxu` verifier, robust aggregation (`NT-04`), growth caps |
+| Swarmed dynamically sliced training | `NT-13`, `NT-14`, `NRT-9..11` | Per-slice `.nxu` deltas | **Each peer trains LoRA on the slices it holds** (attention or expert slices), forward and backward activations pass between stage peers like inference (`SWM-19`); deltas aggregate per target | Same as inference plus `.nxu` signing per slice, held-out gate before a merged update is kept, DP option (`NT-06`) |
+
+Order inside this section: capability adverts land with `SWM-3`; `SWM-17` after `SWM-8`; `SWM-16` replaces the
+simple pipeline of `SWM-11` once that works; `SWM-18` and `SWM-19` follow the matching runtime threads' native
+kernels (OGEC generators, `NRT-9..11` backprop). Rows are **done** only with a native NEXUS run on real model files
+across two nodes, archived, with output equal to (or quality measured against) the same run on one node.
+
 ## 7. Tasks
 
 | Id | Task | Acceptance | Status |
 |---|---|---|---|
 | `SWM-0` | This plan, index links, changelog. | Docs checks pass. | `[x]` this PR |
-| `SWM-1` | `nexus-swarm` crate: STUN codec (RFC 8489 Binding, XOR-MAPPED-ADDRESS, FINGERPRINT), client (CSPRNG transaction id, retransmit schedule, source check), responder (no amplification, rate limit, reserved-range drop). Fuzz target. | Unit tests with RFC 5769 test vectors; loopback client↔responder; real query to listed public servers from the cloud; fuzz run archived. | `[ ]` |
+| `SWM-1` | `nexus-swarm` crate: STUN codec (RFC 8489 Binding, XOR-MAPPED-ADDRESS, FINGERPRINT), client (CSPRNG transaction id, retransmit schedule, source check), responder (no amplification, rate limit, reserved-range drop). Fuzz target. | Unit tests with RFC 5769 test vectors; loopback client↔responder; real query to listed public servers from the cloud; fuzz run archived. | `[x]` codec, client, responder ([feature page](../features/peer-swarm.md)); 20 tests cloud + PC; real STUN 3 of 3 on the owner's PC (endpoint-independent NAT); fuzz 42.2M inputs clean |
 | `SWM-2` | `nexus-stuns` server binary + UBI micro Containerfile (rootless, read-only rootfs, only UDP 3478), command and configuration pages, signed NEXUS STUN list format and verifier, `docs/files/nexus-stun-servers.md`. | Container runs rootless; abuse tests (spoofed sources, floods, oversize) archived. | `[ ]` |
 | `SWM-3` | Node identity (Ed25519, `<config>/nexus/swarm/identity.pk8`, 0600), signed envelope (`NEXUS-SWARM-V1`), canonical JSON, adverts with expiry + counter; P2P-AI cross-rejection tests. | Vectors; a P2P-AI-signed advert and a `.nxu` signature are both refused. | `[ ]` |
 | `SWM-4` | Swarm ids and slice manifests: from a `big_model` slice plan (GGUF) or a `.nxm` chunk tree; `have` bitmaps. | Same model on two machines yields the same swarm id; a changed byte yields a different id. | `[ ]` |
@@ -140,10 +170,15 @@ it). Routes and CLI live in `nexus-runtime`.
 | `SWM-8` | Slice exchange: `have / want / chunk / cancel`, per-chunk verify, quarantine, resumable `.part`, bans and reputation, rate limits, caps. | Partial model completes from two peers; a lying peer is caught; outputs identical after load. | `[ ]` |
 | `SWM-9` | Swarm manager: auto-join eligible models after consent, rarest-first seeding within caps, leave on model delete, dynamic membership. | Lab with 3+ nodes joining and leaving; caps never exceeded. | `[ ]` |
 | `SWM-10` | Desktop Swarm view (claude-ui / claude-rust): consent screen, peers, swarms, bytes, public address, kill switch. | UI tests; click-through on cloud and PC. | `[ ]` |
-| `SWM-11` | Distributed sliced inference across trusted peers (network half of `RCR-10`): pipeline stages on peers holding slices. Separate switch, trusted peers only. | Same tokens as local run on a small model across two nodes; latency reported honestly. | `[ ]` research |
+| `SWM-11` | Distributed sliced inference across peers (network half of `RCR-10`): pipeline stages on peers holding slices. Switch `swarm.inference.enabled`; peer scope `trusted` (default) or `all` (trust every authenticated peer, `SWM-D7`). Activations travel compressed and encrypted (`SWM-D11`). | Same tokens as a local run on a small model across two nodes, in both scopes; the `all` warning and audit entry tested; latency reported honestly. | `[ ]` |
 | `SWM-12` | NEXUS relay (ciphertext-only forwarding, quotas) for peers that cannot punch. | Relay lab; relay cannot read payloads. | `[ ]` |
 | `SWM-13` | Dual verification: cloud lab and owner's PC on A: with a real model swarm. | Runs archived on both. | `[ ]` |
 | `SWM-14` | Network training over the swarm (`NT-08` rewired): `.nxz` updates on a topic per base model. | Round exchanged and aggregated between lab nodes. | `[ ]` |
+| `SWM-15` | Capability adverts: closed capability set per model in the signed advert; request-time re-check of local switches and runtime rules. | A request for an unadvertised or switched-off capability is refused; adverts with unknown names are refused. | `[ ]` |
+| `SWM-16` | Dynamic sliced Rubik's Cube across peers (`RCR-10` network half): ring of stage peers, tiles of many sessions, slice re-placement when peers join, leave or slow down. | Same tokens as one node on a small model; a peer leaving mid-answer is recovered by re-placing its slices; throughput per extra peer reported. | `[ ]` research |
+| `SWM-17` | `.nxn` profile sharing and NNSR gated stages: signed profiles fetched per base digest; only the peers holding the slices the gate picks are asked. | Bad signature or wrong base refused; outputs equal NNSR on one node. | `[ ]` |
+| `SWM-18` | OGEC across peers: generator stages for large media models, media gate and locked child-safety rule on the requesting node. | A gated test prompt is refused before any peer output is shown; a picture or audio clip equals the single-node run. | `[ ]` research |
+| `SWM-19` | Swarmed dynamically sliced training: per-slice LoRA on the peers holding each slice, activations and gradients between stage peers, per-slice `.nxu`, robust aggregation per target. | Loss falls on a real small model trained across two nodes, matching a one-node run within tolerance; adapters verify and load. | `[ ]` research |
 
 Order: `SWM-1` → `SWM-3` → `SWM-4` → `SWM-5` → `SWM-6` → `SWM-8` → `SWM-7` → `SWM-9` → `SWM-2` (server image once the
 codec is stable) → `SWM-12` → `SWM-10` → `SWM-14` → `SWM-13` → `SWM-11`.
@@ -156,7 +191,7 @@ codec is stable) → `SWM-12` → `SWM-10` → `SWM-14` → `SWM-13` → `SWM-11
 - STUN and rendezvous servers always learn the node's public address; the consent screen says so.
 - A swarm proves **integrity** of slices, not that the model is safe or licensed for sharing: sharing is only offered for
   models whose licence allows redistribution (the composite licence aggregate, `UNX-CMP-06`); others never join.
-- Distributed inference leaks prompts to the peers that run the stages; it stays off and trusted-only.
+- Distributed inference shows prompts to the peers that run the stages. With `swarm.inference.peers = all` that can be any stranger who joins the swarm; a malicious stage can also return wrong activations (results can be spot-checked against a local run, planned in `SWM-11`).
 - Formal compliance with NIST / STIG needs an assessment; this plan only follows those controls.
 
 ## 9. Related plans

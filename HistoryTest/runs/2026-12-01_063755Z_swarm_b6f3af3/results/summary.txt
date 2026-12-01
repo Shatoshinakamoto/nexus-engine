@@ -1,0 +1,11 @@
+id: 2026-12-01_063755Z_swarm_b6f3af3
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 1
+duration_s: 22.8
+commit: b6f3af3a03406fda25a8942d910cad71cc30e42f
+machine: cloud

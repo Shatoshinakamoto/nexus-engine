@@ -6,6 +6,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - NEXUS STUN stack for peer swarms (SWM-1)
+
+### Added
+- New crate `crates/nexus-swarm` (peer swarm plan `SWM-1`): RFC 8489 Binding codec (`stun`), STUN client with NAT mapping classification (`client`), rate-limited, anti-amplification STUN responder (`responder`), public-address rules (`addr`) and the default NEXUS STUN list (`servers`). No P2P-AI code or data is used.
+- Example `stun_probe`; fuzz target `fuzz_stun` with 11 seeds in `fuzz/gen_corpus.py`.
+- Docs: `docs/features/peer-swarm.md`, `docs/files/nexus-stun-servers.md`.
+
+### Changed
+- `docs/roadmap/PEER-SWARM-PLAN.md`: owner requests of 2026-12-01: every peer message compressed then encrypted (`SWM-D11`); distributed inference peer scope `trusted` or `all` (trust every authenticated peer, `SWM-D7`); section 6.1 covers every runtime (native engines, direct loading, Rubik's Cube across peers, NNSR and `.nxn`, OGEC, `.nxu` and swarmed sliced training) with tasks `SWM-15`..`SWM-19`.
+
+### Evidence
+- [`2026-12-01_063747Z_swarm_b6f3af3`](../HistoryTest/runs/2026-12-01_063747Z_swarm_b6f3af3/RUN.md): 20 of 20 tests pass.
+- [`2026-12-01_063755Z_swarm_b6f3af3`](../HistoryTest/runs/2026-12-01_063755Z_swarm_b6f3af3/RUN.md): real public STUN from the cloud fails because the container blocks UDP.
+- [`2026-12-01_064334Z_swarm_3cf2674`](../HistoryTest/runs/2026-12-01_064334Z_swarm_3cf2674/RUN.md): owner's PC: 20 of 20 tests, 3 of 3 public STUN servers answered, NAT mapping endpoint-independent.
+- [`2026-12-01_065210Z_swarm_3cf2674`](../HistoryTest/runs/2026-12-01_065210Z_swarm_3cf2674/RUN.md): `fuzz_stun` 300 s, 42.2 million inputs, clean.
+
+### Fixed
+- `stun_probe` printed the public /24 of the tester's address; it now keeps only the port (`addr::redact_for_log`, CWE-532).
+
 ## 2026-12-01 - Adaptive expert count for MoE models (NNS-3)
 
 ### Added

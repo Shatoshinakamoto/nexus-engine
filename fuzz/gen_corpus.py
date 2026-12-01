@@ -340,6 +340,41 @@ def nxz_seeds() -> None:
     w(t, "14_empty", b"")
 
 
+def stun_seeds() -> None:
+    """NEXUS STUN codec and responder (peer swarm plan SWM-1)."""
+    import struct
+    import zlib
+
+    t = "fuzz_stun"
+    cookie = 0x2112A442
+    txid = bytes(range(12))
+
+    def msg(mtype: int, attrs: bytes, fingerprint: bool = False) -> bytes:
+        body = attrs
+        if fingerprint:
+            hdr = struct.pack(">HHI", mtype, len(body) + 8, cookie) + txid
+            crc = zlib.crc32(hdr + body) ^ 0x5354554E
+            body += struct.pack(">HHI", 0x8028, 4, crc)
+        return struct.pack(">HHI", mtype, len(body), cookie) + txid + body
+
+    def attr(atype: int, value: bytes) -> bytes:
+        pad = (-len(value)) % 4
+        return struct.pack(">HH", atype, len(value)) + value + b"\0" * pad
+
+    w(t, "01_binding_bare", msg(0x0001, b""))
+    w(t, "02_binding_nexus", msg(0x0001, attr(0x8022, b"nexus-swarm/1"), True))
+    xma = struct.pack(">BBH", 0, 1, 40000 ^ (cookie >> 16)) + struct.pack(">I", 0xCB007105 ^ cookie)
+    w(t, "03_success_v4", msg(0x0101, attr(0x0020, xma), True))
+    w(t, "04_error_420", msg(0x0111, attr(0x0009, b"\0\0\x04\x14bad")))
+    w(t, "05_unknown_required", msg(0x0001, attr(0x0024, b"\x6e\0\x01\xff"), True))
+    w(t, "06_indication", msg(0x0011, b""))
+    w(t, "07_bad_length", msg(0x0001, b"")[:2] + b"\0\x40" + msg(0x0001, b"")[4:])
+    w(t, "08_truncated_attr", msg(0x0001, struct.pack(">HH", 0x8022, 64)))
+    w(t, "09_attr_after_fingerprint", msg(0x0001, b"", True) + attr(0x8022, b""))
+    w(t, "10_not_stun", b"GET / HTTP/1.1\r\n\r\n")
+    w(t, "11_empty", b"")
+
+
 def main() -> None:
     gguf_header_seeds()
     gguf_tensor_seeds()
@@ -352,6 +387,7 @@ def main() -> None:
     folders_seeds()
     nxu_seeds()
     nxz_seeds()
+    stun_seeds()
     total = sum(1 for p in ROOT.rglob("*") if p.is_file())
     print(f"corpus files: {total}")
     for d in sorted(p for p in ROOT.iterdir() if p.is_dir()):
