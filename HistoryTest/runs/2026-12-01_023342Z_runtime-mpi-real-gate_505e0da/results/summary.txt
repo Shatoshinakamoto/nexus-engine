@@ -1,0 +1,11 @@
+id: 2026-12-01_023342Z_runtime-mpi-real-gate_505e0da
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 31.6
+commit: 505e0da180cae832973bc27e181658da488b22cf
+machine: cloud
