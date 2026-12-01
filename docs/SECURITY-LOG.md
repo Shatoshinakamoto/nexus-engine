@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Text stream clock and quantised speech decoder (OGEC-3 text, OGEC-6b)
+- **Type:** hardening (review of new fields)
+- **CVE / CWE / advisory:** none; CWE-532, CWE-20, CWE-400
+- **Severity:** not scored; KEV no
+- **Affected:** `ogec_output.rs` (`TextClock`), `server.rs` (four streamed text routes, `nexus_timestamps`), `ogec_tts.rs` (`FastDecoder`, `Precision`), `ogec_speech.rs`
+- **What changed:** the text clock is opt-in and carries only counts and times (no text, no prompt: CWE-532); it is stamped on chunks that already passed the stream content gate, so it reveals nothing the gate held back. The quantised decoder is built in memory from the same size-capped safetensors (no new file format read, CWE-502 unchanged); the faster engine keeps every limit (text, description, 30 s cap, one synthesis at a time).
+- **Why it is secure now:** no new input surface beyond one boolean per request (ignored on non-streamed requests); the speech route's gate, mark and registry are unchanged (OGEC-SR-1, OGEC-SR-4, OGEC-SR-5).
+- **Verification:** [`2026-12-01_104408Z_runtime-ogec_aa4ae27`](../HistoryTest/runs/2026-12-01_104408Z_runtime-ogec_aa4ae27/RUN.md) (no field without the flag; monotonic stamps), [`2026-12-01_104409Z_runtime-ogec_aa4ae27`](../HistoryTest/runs/2026-12-01_104409Z_runtime-ogec_aa4ae27/RUN.md) (19 of 19 speech checks with the Q8 engine).
+
 ## 2026-12-01 — Swarm manager: consent-gated service, pinned rendezvous, cumulative caps (SWM-9)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (no new dependencies). CWE-295, CWE-918, CWE-400, CWE-770, CWE-20, CWE-22, CWE-306, CWE-200

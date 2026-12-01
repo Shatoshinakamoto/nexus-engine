@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c target/release/examples/ogec_tts_stream /home/user/ogecmodels/parler-tts-tiny /home/user/ogecmodels/whisper-tiny /home/user/ogecdata/tts5 42 20:10:3,43:20:3,43:86:3 -- "Hello there, how are you today?" "The weather is sunny and warm this afternoon." "Please remember to water the plants before you leave." | tee /home/user/ogecdata/tts5/stdout.jsonl

@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Faster native speech (OGEC-6b) and a token clock on streamed text (OGEC-3 text part)
+
+### Added
+- `ogec_tts::Precision` (`F32`, `Q8`) and `ParlerTts::load_with`; `FastDecoder` (description attention keys and values computed once per request; bit-identical to candle's `generate`, tested).
+- `"nexus_timestamps": true` on streamed `/v1/chat/completions`, `/v1/completions`, `/api/chat`, `/api/generate`: every chunk carries `nexus_clock` {seq, tokens, t_ms}. `ogec_output::TextClock`, `stamp_into`, `check_text_stamps`. Test `tests/ogec_text_clock_http.rs`.
+- Example `ogec_tts_stream` reads `OGEC_TTS_PRECISION=f32|q8`.
+
+### Changed
+- Native speech over HTTP uses Q8_0 decoder layers with f32 output heads (backend recorded as `candle-parler-tts-q8`) and the stream plan 20 / 10 / 3 frames: real-time factor about 5 instead of 11-12, first audio about 1.2 s.
+
+### Evidence
+- [`2026-12-01_094709Z_runtime-ogec_eae11a7`](../HistoryTest/runs/2026-12-01_094709Z_runtime-ogec_eae11a7/RUN.md), [`2026-12-01_100038Z_runtime-ogec_e0162b9`](../HistoryTest/runs/2026-12-01_100038Z_runtime-ogec_e0162b9/RUN.md) (failed all-Q8 attempt), [`2026-12-01_103738Z_runtime-ogec_6496fdb`](../HistoryTest/runs/2026-12-01_103738Z_runtime-ogec_6496fdb/RUN.md), [`2026-12-01_104409Z_runtime-ogec_aa4ae27`](../HistoryTest/runs/2026-12-01_104409Z_runtime-ogec_aa4ae27/RUN.md) (19 of 19 live), [`2026-12-01_104408Z_runtime-ogec_aa4ae27`](../HistoryTest/runs/2026-12-01_104408Z_runtime-ogec_aa4ae27/RUN.md).
+
 ## 2026-12-01 - Swarm manager runs inside `serve` (SWM-9)
 
 ### Added

@@ -874,3 +874,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_094709Z_runtime-ogec_eae11a7,2026-12-01T09:47:09Z,runtime-ogec,eae11a7,,cloud container,pass,,,,OGEC-6b native TTS speed-up: same measurement as OGEC-6 with cross-attention K/V cached once per request
 2026-12-01_100038Z_runtime-ogec_e0162b9,2026-12-01T10:00:38Z,runtime-ogec,e0162b9,,cloud container,pass,,,,"OGEC-6b native TTS with Q8_0 decoder weights: speed, SNR vs whole clip, Whisper-tiny WER"
 2026-12-01_101500Z_runtime-nns-moe-pc_babcc61,2026-12-01T10:15:00Z,runtime-nns-moe-pc,babcc61,claude/project-thread-d4u7oq,user PC (Windows),partial,0,1,,"Qwen3-Coder-30B-A3B expert mass over 1,024 WikiText-2 tokens (PC)"
+2026-12-01_103738Z_runtime-ogec_6496fdb,2026-12-01T10:37:38Z,runtime-ogec,6496fdb,,cloud container,pass,,,,"OGEC-6b native TTS, Q8_0 decoder layers with f32 output heads: speed, SNR, Whisper-tiny WER, smaller decode context"
+2026-12-01_104408Z_runtime-ogec_aa4ae27,2026-12-01T10:44:08Z,runtime-ogec,aa4ae27,,cloud container,pass,1,0,0,OGEC-3 text clock: nexus_timestamps on four streamed text routes
+2026-12-01_104409Z_runtime-ogec_aa4ae27,2026-12-01T10:44:09Z,runtime-ogec,aa4ae27,,cloud container,pass,,,,OGEC-6b native speech over HTTP with Q8 decoder and 20:10:3 plan (rerun of the OGEC-6 live checks)
