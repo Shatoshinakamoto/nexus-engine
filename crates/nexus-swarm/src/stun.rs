@@ -182,7 +182,7 @@ pub fn parse(buf: &[u8]) -> Result<Parsed, ParseError> {
     }
     let body_len = be16(buf, 2) as usize;
     // SECURITY: the header length must cover exactly the rest of the datagram and be 4-aligned (CWE-130).
-    if body_len % 4 != 0 || HEADER_LEN + body_len != buf.len() {
+    if !body_len.is_multiple_of(4) || HEADER_LEN + body_len != buf.len() {
         return Err(ParseError::BadLength);
     }
     let msg_type = be16(buf, 0);
@@ -337,7 +337,7 @@ fn push_attr(m: &mut Vec<u8>, attr_type: u16, value: &[u8]) {
     m.extend_from_slice(&attr_type.to_be_bytes());
     m.extend_from_slice(&(value.len() as u16).to_be_bytes());
     m.extend_from_slice(value);
-    while m.len() % 4 != 0 {
+    while !m.len().is_multiple_of(4) {
         m.push(0);
     }
 }

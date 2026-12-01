@@ -18,6 +18,18 @@ Built so far (`SWM-1`): the new crate `crates/nexus-swarm` with NEXUS's STUN sta
 - `addr`: public / reserved address rules used everywhere in the swarm.
 - `servers`: the default NEXUS STUN list ([`docs/files/nexus-stun-servers.md`](../files/nexus-stun-servers.md)).
 
+Built in `SWM-3` / `SWM-15`: node identity and signed adverts.
+
+- `identity`: one Ed25519 swarm key per installation (`<config>/nexus/swarm/identity.pk8`, chosen by the caller
+  until settings land in `SWM-5`); node id = hex of the public key.
+- `envelope`: canonical JSON and the signed envelope; signed bytes start with `NEXUS-SWARM-V1\n<type>\n<node>\n`.
+- `advert`: adverts with addresses and, per model swarm, the capabilities offered; valid at most 600 s; replay-
+  protected counter in `AdvertBook`.
+- `capability`: the closed capability set for every runtime (`share.slices`, `share.nxn`, `share.nxu`,
+  `run.engine.<arch>`, `run.direct`, `run.cube.stage`, `run.nnsr.stage`, `run.ogec.<text|speech|music|image|video>`,
+  `train.lora.slice`, `train.aggregate`) and the switches: consent, seeding, `.nxn` / `.nxu` sharing, inference and
+  training each with peer scope `Trusted` or `All`, and the OGEC gate requirement.
+
 Nothing is wired into `serve`, the CLI or the desktop yet; there is no outbound traffic from a default install.
 
 ## 2. How it works
@@ -37,6 +49,20 @@ The client sends from the same socket that will later carry hole punching and QU
 is the one peers will use. Retransmissions start at 500 ms and double, at most 4 sends, 8 s overall. The responder
 answers with exactly the source address it saw, with FINGERPRINT only if the request had one.
 
+### Adverts and capabilities
+
+```mermaid
+flowchart LR
+  SW[local switches] -->|filter| B[advert::build] --> E[envelope::seal: sign NEXUS-SWARM-V1 + type + node + canonical body]
+  E -->|LAN / rendezvous / peer| O[envelope::open: size cap, exact keys, verify]
+  O --> V[advert::verify: network, node, time, caps] --> K[AdvertBook: newer seq only]
+  K --> R[request arrives] --> A[CapabilitySwitches::authorize: re-check now]
+```
+
+A node advertises only what its switches allow, and every request is checked again on arrival, so a stale advert
+grants nothing. `All` scope lets any authenticated peer use the node for inference or training (owner decision
+2026-12-01, `SWM-D7`); they can see the prompts or data they compute on.
+
 ## 3. How it is secure
 
 Threat model: every datagram is from the internet and may have a spoofed source; STUN servers and DNS may lie; the
@@ -53,6 +79,13 @@ responder may be used for reflection attacks.
 | Servers (after DNS) and reported addresses must be public unless lab mode | `client`, `addr` | CWE-918; NIST SC-7; `SWM-SR-8` |
 | No free text from the network stored or logged; counters only | `stun`, `responder` | CWE-117, CWE-532 |
 | SOFTWARE carries only `nexus-swarm/1`, never the build version; separate NEXUS label from P2P-AI | `lib.rs` | CWE-200; `SWM-D2` |
+
+| Separate swarm key; 0700 folder / 0600 file; atomic create; never replaced or printed | `identity` | CWE-732, CWE-532; NIST SC-12; SP 800-57 5.2 |
+| Domain-separated signatures (`NEXUS-SWARM-V1`, type, node id); P2P-AI and `.nxu` signatures cannot verify | `envelope` | CWE-347; `SWM-D2`, `SWM-SR-5` |
+| Canonical JSON (sorted keys, integers only, ASCII, depth / item caps), verified over the parsed value | `envelope` | CWE-347, CWE-436, CWE-400 |
+| Exact key sets, closed capability names, count caps, network must be `nexus-swarm/1` | `envelope`, `advert`, `capability` | CWE-20; `SWM-D1` |
+| Validity ≤ 600 s, 60 s skew, increasing counter per key, capped book | `advert` | CWE-294, CWE-400 |
+| Deny by default; re-check on each request; `Trusted` / `All` scope; OGEC needs the local gate | `capability` | NIST AC-3; `SWM-D7`, `SWM-SR-7` |
 
 STUN is unauthenticated by design; NEXUS uses an answer only as "what that server saw". Peer authentication and
 encryption (QUIC + TLS 1.3, compressed then encrypted frames) come in `SWM-6` / `SWM-D11`.
@@ -76,6 +109,18 @@ cargo run -p nexus-swarm --example stun_probe
 cargo run -p nexus-swarm --example stun_probe -- stun.cloudflare.com:3478 stun.l.google.com:19302
 ```
 
+Sign and check an advert:
+
+```rust
+use nexus_swarm::{advert, capability::*, identity::NodeIdentity};
+let id = NodeIdentity::load_or_create(&config_dir.join("nexus/swarm/identity.pk8"))?;
+let switches = CapabilitySwitches { enabled: true, seed: true, ..Default::default() };
+let wire = advert::build(&id, seq, now, 300, &addrs, &models, &switches)?;
+let mut book = advert::AdvertBook::new(10_000);
+let ad = book.accept(&wire, now)?;              // verified, newer than any earlier advert from that key
+switches.authorize(&Capability::ShareSlices, &ad.node, &trusted)?;   // on every request
+```
+
 Run a responder for LAN peers in code: `responder::serve(&sock, Responder::new(ResponderConfig { public_only: false,
 ..Default::default() }), shutdown)`.
 
@@ -86,6 +131,7 @@ Run a responder for LAN peers in code: `responder::serve(&sock, Responder::new(R
 | `tokio` | workspace `1.40` (lockfile) | UDP sockets, timers, DNS | Already in the workspace; no new version added (2026-12-01) |
 | `ring` | `=0.17.14` | OS CSPRNG | Already pinned; no new version added (2026-12-01) |
 | `thiserror` | workspace `1.0` | Error types | Already in the workspace |
+| `serde_json`, `hex` | workspace `1.0`, `0.4` | Envelope parsing, hex ids | Already in the workspace; no new version (2026-12-01) |
 
 No new third-party crate: CRC-32 is a 20-line table function (not cryptography).
 
@@ -97,6 +143,11 @@ No new third-party crate: CRC-32 is a 20-line table function (not cryptography).
 - Requests with unknown comprehension-required attributes are dropped rather than answered with 420 (deliberate,
   no reflection material).
 - Every STUN server learns the node's public address; nothing is sent before the user opts in (`SWM-D3`).
+- On Windows the identity key relies on the per-user profile folder's ACL (no extra ACL is set yet).
+- The replay counter is remembered only while an advert is unexpired; a node must persist its own counter
+  (`SWM-5`) so a restart does not reuse numbers.
+- With scope `All`, any authenticated stranger can see prompts they help compute and can return wrong results;
+  spot checks against a local run are planned in `SWM-11`.
 
 ## 7. Troubleshooting
 
@@ -105,6 +156,9 @@ No new third-party crate: CRC-32 is a 20-line table function (not cryptography).
 | `no valid answer before the deadline` for every server | UDP blocked (proxy-only network, firewall) | Allow outbound UDP to the listed ports, or wait for the relay (`SWM-12`) |
 | `STUN server address is not public` | A LAN / loopback server without lab mode | Use a public server; lab mode is for tests only |
 | `STUN server reported a non-public address` | Server lying or a LAN STUN server | Remove that server from the list |
+| `advert-replayed` | The same or an older counter from that key | Increase the counter on every new advert |
+| `advert-bad-time` / `advert-expired` | Clock skew over 60 s or validity over 600 s | Fix the clock; keep validity ≤ 600 s |
+| `swarm-key-malformed` | Key file damaged | Restore it from backup; deleting it creates a new identity (peers must re-trust it) |
 | `mapping: Unknown` | Fewer than two servers on different IPs answered | Check the list has two operators |
 
 ## 8. Test evidence
