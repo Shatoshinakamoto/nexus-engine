@@ -1,0 +1,12 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.27s
+     Running tests/mpi_inject_families.rs (target/debug/deps/mpi_inject_families-8a36a6b71335d54d)
+
+running 1 test
+[nexus-runtime] loaded 'dense.gguf' directly (gguf-direct): 21 of 21 tensors used in place, 0 MiB transcoded into RAM
+[nexus-runtime] loaded 'packed-moe.gguf' directly (gguf-direct): 39 of 39 tensors used in place, 0 MiB transcoded into RAM
+[nexus-runtime] loaded 'moe-safetensors_st' directly (safetensors-direct): 7 of 41 tensors used in place, 0 MiB transcoded into RAM
+MPI-FAMILIES compared=["dense:off:9", "dense:sffn=0.6:9", "dense:keep=0.5:9", "dense-direct-gguf:off:9", "dense-direct-gguf:sffn=0.6:9", "dense-direct-gguf:keep=0.5:9", "packed-moe:off:9", "packed-moe:sffn=0.6:9", "packed-moe:keep=0.5:9", "packed-moe-direct-gguf:off:9", "packed-moe-direct-gguf:sffn=0.6:9", "packed-moe-direct-gguf:keep=0.5:9", "deepseek2-mla:off:9", "deepseek2-mla:sffn=0.6:9", "deepseek2-mla:keep=0.5:9", "deepseek3-mla:off:9", "deepseek3-mla:sffn=0.6:9", "deepseek3-mla:keep=0.5:5", "moe-safetensors:off:9", "moe-safetensors:sffn=0.6:9", "moe-safetensors:keep=0.5:9", "moe-safetensors-direct:off:9", "moe-safetensors-direct:sffn=0.6:9", "moe-safetensors-direct:keep=0.5:9", "mamba:off:9", "mamba:sffn=0.6:9", "mamba:keep=0.5:9", "hybrid:off:9", "hybrid:sffn=0.6:9", "hybrid:keep=0.5:9"] skipped=[] gate_acted=["dense:sffn=0.6", "dense:keep=0.5", "dense-direct-gguf:sffn=0.6", "dense-direct-gguf:keep=0.5", "deepseek2-mla:sffn=0.6", "deepseek2-mla:keep=0.5", "deepseek3-mla:sffn=0.6", "deepseek3-mla:keep=0.5", "hybrid:sffn=0.6", "hybrid:keep=0.5"]
+test injection_equals_a_longer_prompt_for_every_family_with_and_without_the_gate ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.83s
+
