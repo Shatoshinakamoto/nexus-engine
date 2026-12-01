@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c2a6720b34d017b611808fcf04a15b1301df8e465713201126ba864119acb73a",
+   "size": 1693
+  },
+  "command.txt": {
+   "sha256": "f36a34e931d0962726e458c99f75b63abb5474d4763998d2ce0d1d6c9bca9263",
+   "size": 292
+  },
+  "environment.md": {
+   "sha256": "d9cbbbffd94b9a9b0a9dad060bc0212ccd31e81621e5e6a4e2f6e4c4485756bb",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "23ac7637720ec6eb5e93f099a03dcf117a626592a31c145921ce6a4e64480387",
+   "size": 5188
+  },
+  "results/summary.txt": {
+   "sha256": "01ecece78d536fca3a8d5fceb6f82ccb5972a61ea2abec09baeab3b9579c908a",
+   "size": 220
+  }
+ },
+ "previous": {
+  "manifest_sha256": "28b60b3eee32b417d1dd8828d4fb3d1b531051e86dd0636a9c87f9d8e5342d49",
+  "run_id": "2026-11-30_234603Z_runtime-cube_ad9a327"
+ },
+ "run": {
+  "area": "auto-tune",
+  "branch_or_pr": "claude/project-thread-ys5ujq",
+  "collected_utc": "",
+  "commit": "953dbaa2",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T00:20:31Z",
+  "dirty": false,
+  "duration_s": 177.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_002031Z_auto-tune_953dbaa",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 19,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Per-model auto-tuning: tuner and passive integration",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

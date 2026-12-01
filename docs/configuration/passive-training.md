@@ -52,6 +52,7 @@ every tick, so `passive enable / disable` and `POST /v1/nexus/training/passive` 
 | `epochs` | integer | 20 | 1-2000 | no | Passes over the training split. |
 | `lr` | number | 0.05 | above 0, at most 10 | no | Learning rate. Large values make big changes that the norm cap then drops. |
 | `batch` | integer | 32 | 1-4096 | no | Batch size. |
+| `auto_tune` | boolean | `false` | `true`, `false` | no | Choose and keep improving `lr`, `rank` and `alpha` per model ([feature](../features/auto-tuning.md)); those three keys are then ignored. Security: the tuner only searches inside a fixed safe range and every run still meets the norm cap and growth limits. The profile is stored as `tune.json` in the model's state folder. |
 
 The growth limits (`growth-limits.json`) apply to every run as well.
 
