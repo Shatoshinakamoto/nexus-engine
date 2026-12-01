@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2123b36f6f10c3d5fbd6e25b9fc643006fd5077cfa3bd8e825e09f90be1b26ec",
+   "size": 2618
+  },
+  "artifacts/sd2_out/ddim25.png": {
+   "sha256": "e23f7b7147a9e206ab2d0f76391945092eb3842cb8a709840c6efb6f15dc2273",
+   "size": 787072
+  },
+  "artifacts/sd2_out/unipc20-cat.png": {
+   "sha256": "af917573f55be34f1ee9622a765352f28bf65a35bd24c10d8c67751529ad0ac3",
+   "size": 787072
+  },
+  "artifacts/sd2_out/unipc20-g1.png": {
+   "sha256": "6bc762f9a8898e5304d31236aba54df05fa43d441b774cd346e3c42f12255f40",
+   "size": 787072
+  },
+  "artifacts/sd2_out/unipc20.png": {
+   "sha256": "187d14355ed3446e42db32fe4357317caab6ba3b91f777b44222c3f10f58bcf8",
+   "size": 787072
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "1384dd59919d7c397c30152764642e671e4a5c6802c95ef3714db3f89b06f143",
+   "size": 136
+  },
+  "logs/sd_run.log": {
+   "sha256": "c22aa412c39f6928ce6bc24e0ae7cb1d7c3b0ab058c9d6f9f78afb6e01ca06c1",
+   "size": 726
+  },
+  "results/summary.txt": {
+   "sha256": "17e073a56dee3ee83c2d617246a2e01b53373d457ff9374aa3edb7721179e5d2",
+   "size": 316
+  }
+ },
+ "previous": {
+  "manifest_sha256": "29afd6454553cc6c70ac5841443b1fa77401a08c4f00119557f08e1b76010033",
+  "run_id": "2026-12-01_101500Z_runtime-nns-moe-pc_babcc61"
+ },
+ "run": {
+  "area": "runtime-diffusion",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-01T10:38:11Z",
+  "commit": "ebd4065ceb1aa0fccdedf650fc8e921d7f6da378",
+  "count_unit": "",
+  "date_utc": "2026-12-01T10:05:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_100500Z_runtime-diffusion_ebd4065",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Build full native NEXUS runtime (NRT-7 multi-step diffusion)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SD 2.1-base multi-step (DDIM / UniPC, guidance) native on candle",
+  "verdict": "pass",
+  "verdict_reason": "All checks passed and the pictures follow their prompts."
+ },
+ "schema": 1
+}

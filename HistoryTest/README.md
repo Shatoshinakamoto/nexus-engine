@@ -158,6 +158,11 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-01 10:15:00 | runtime-nns-moe-pc | `babcc61` | partial | [Qwen3-Coder-30B-A3B expert mass over 1,024 WikiText-2 tokens (PC)](runs/2026-12-01_101500Z_runtime-nns-moe-pc_babcc61/RUN.md) |
+| 2026-12-01 10:05:00 | runtime-diffusion | `ebd4065` | pass | [SD 2.1-base multi-step (DDIM / UniPC, guidance) native on candle](runs/2026-12-01_100500Z_runtime-diffusion_ebd4065/RUN.md) |
+| 2026-12-01 09:59:15 | runtime-deepseek | `aff73b8` | pass | [Batched DeepSeek/MoE prefill: bit-identity and real DeepSeek-Coder-V2-Lite prefill speed](runs/2026-12-01_095915Z_runtime-deepseek_aff73b8/RUN.md) |
+| 2026-12-01 09:56:28 | runtime | `aff73b8` | pass | [Re-run of native_backends after freeing disk space](runs/2026-12-01_095628Z_runtime_aff73b8/RUN.md) |
+| 2026-12-01 09:55:00 | runtime-deepseek-671b | `aff73b8` | fail | [671B DeepSeek-V3 on the PC: batched prefill A/B (batched slower from disk)](runs/2026-12-01_095500Z_runtime-deepseek-671b_aff73b8/RUN.md) |
+| 2026-12-01 09:51:38 | runtime | `aff73b8` | fail | [nexus-runtime full suite after batched DeepSeek/MoE prefill](runs/2026-12-01_095138Z_runtime_aff73b8/RUN.md) |
 | 2026-12-01 09:20:42 | swarm | `78bddd0` | pass | [SWM-9 after merging main (#405): swarm suite and runtime swarm tests](runs/2026-12-01_092042Z_swarm_78bddd0/RUN.md) |
 | 2026-12-01 09:15:24 | runtime-nns | `c66c146` | pass | [NNS-13 route tests after merging main](runs/2026-12-01_091524Z_runtime-nns_c66c146/RUN.md) |
 | 2026-12-01 09:09:35 | runtime-nns | `babcc61` | pass | [NNS-13 runtime routes: lib, NNS, server integration and P2P profile tests](runs/2026-12-01_090935Z_runtime-nns_babcc61/RUN.md) |
