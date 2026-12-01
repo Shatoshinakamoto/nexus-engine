@@ -55,6 +55,12 @@ pub enum GateMode {
     /// NNS-1b: as `SparseDown`, and also sparsify the normalised FFN input so `gate_proj` / `up_proj` run from
     /// input-major copies too (all three FFN projections skip reads).
     SparseFfn(f32),
+    /// NNS-1c: per-layer keep fractions from the engine's calibrated [`GateProfile`] (input-major kernels, like
+    /// `SparseFfn`). Dense when no profile is installed.
+    Profile,
+    /// NNS-1c calibration pass: runs dense and records, per layer, the keep fraction that retains `1 - eps` of the
+    /// activation energy. Set only by `NexusEngine::calibrate_gate`.
+    Calibrate(f32),
 }
 
 /// Gate settings for one engine.
@@ -94,6 +100,9 @@ impl ActivationGate {
         }
         if t.eq_ignore_ascii_case("off") || t.is_empty() {
             return Ok(GateMode::Off);
+        }
+        if t.eq_ignore_ascii_case("profile") {
+            return Ok(GateMode::Profile);
         }
         let (key, val) = t.split_once('=').ok_or_else(|| {
             RuntimeError::InvalidInput("activation gate must be off, keep=<f> or tau=<f>".into())
@@ -161,7 +170,14 @@ impl ActivationGate {
         if !self.is_on() || x.is_empty() || x.len() % GATE_BLOCK != 0 {
             return false;
         }
-        if matches!(self.mode, GateMode::KeepElements(_) | GateMode::SparseDown(_) | GateMode::SparseFfn(_)) {
+        if matches!(
+            self.mode,
+            GateMode::KeepElements(_)
+                | GateMode::SparseDown(_)
+                | GateMode::SparseFfn(_)
+                | GateMode::Profile
+                | GateMode::Calibrate(_)
+        ) {
             return false; // element modes never use the block kernel
         }
         let n = x.len() / GATE_BLOCK;
@@ -170,7 +186,12 @@ impl ActivationGate {
             .map(|b| b.iter().map(|v| v * v).sum())
             .collect();
         match self.mode {
-            GateMode::Off | GateMode::KeepElements(_) | GateMode::SparseDown(_) | GateMode::SparseFfn(_) => {
+            GateMode::Off
+            | GateMode::KeepElements(_)
+            | GateMode::SparseDown(_)
+            | GateMode::SparseFfn(_)
+            | GateMode::Profile
+            | GateMode::Calibrate(_) => {
                 return false
             }
             GateMode::Keep(f) => {
@@ -275,6 +296,127 @@ pub fn sparsify_top(x: &mut [f32], keep: f32, kept: Option<&mut Vec<u32>>) -> us
     ELEMENTS_ZEROED.fetch_add(zeroed as u64, Ordering::Relaxed);
     fill_all(kept, x);
     zeroed
+}
+
+/// Smallest keep fraction that retains at least `1 - eps` of the squared L2 energy of `x` (NNS-1c calibration).
+/// Returns 1.0 for an empty or all-zero vector.
+pub fn needed_keep(x: &[f32], eps: f32) -> f32 {
+    let mut sq: Vec<f32> = x.iter().map(|v| v * v).collect();
+    let total: f32 = sq.iter().sum();
+    if x.is_empty() || !(total > 0.0 && total.is_finite()) {
+        return 1.0;
+    }
+    sq.sort_unstable_by(|a, b| b.total_cmp(a));
+    let target = (1.0 - eps.clamp(0.0, 1.0)) * total;
+    let mut acc = 0.0f32;
+    for (i, v) in sq.iter().enumerate() {
+        acc += v;
+        if acc >= target {
+            return (i + 1) as f32 / x.len() as f32;
+        }
+    }
+    1.0
+}
+
+/// Per-layer calibrated keep fractions for the input-major FFN gate (NNS-1c). Serialised as JSON until the signed
+/// `.nxn` container (NNS-6) carries it.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GateProfile {
+    /// Format version (1).
+    pub version: u32,
+    /// Energy fraction allowed to be dropped per vector during calibration.
+    pub eps: f32,
+    /// Percentile of the per-token needed keep used per layer (e.g. 0.9).
+    pub percentile: f32,
+    /// Calibration tokens seen.
+    pub tokens: usize,
+    /// One row per dense FFN layer.
+    pub layers: Vec<LayerKeep>,
+}
+
+/// Calibrated keep fractions of one layer.
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LayerKeep {
+    /// Layer index (`LayerDescriptor::index`).
+    pub index: usize,
+    /// Keep fraction for the normalised FFN input (gate / up projections).
+    pub in_keep: f32,
+    /// Keep fraction for the FFN intermediate (down projection).
+    pub down_keep: f32,
+}
+
+/// Largest profile accepted (layers), so a hostile file cannot exhaust memory (CWE-400).
+pub const MAX_PROFILE_LAYERS: usize = 4096;
+
+impl GateProfile {
+    /// Builds a profile from per-layer samples of needed keep fractions `(index, in_samples, down_samples)`,
+    /// taking the given percentile of each (higher = safer).
+    pub fn from_samples(eps: f32, percentile: f32, tokens: usize, samples: &[(usize, Vec<f32>, Vec<f32>)]) -> Self {
+        let pick = |v: &[f32]| -> f32 {
+            if v.is_empty() {
+                return 1.0;
+            }
+            let mut s = v.to_vec();
+            s.sort_unstable_by(|a, b| a.total_cmp(b));
+            let i = ((percentile.clamp(0.0, 1.0) * (s.len() - 1) as f32).round() as usize).min(s.len() - 1);
+            s[i].clamp(MIN_KEEP, 1.0)
+        };
+        let layers = samples
+            .iter()
+            .map(|(index, a, b)| LayerKeep { index: *index, in_keep: pick(a), down_keep: pick(b) })
+            .collect();
+        Self { version: 1, eps, percentile, tokens, layers }
+    }
+
+    /// Parses and validates a JSON profile.
+    ///
+    /// # Errors
+    /// Malformed JSON, unknown fields, wrong version, too many layers, duplicate layer index, or a keep fraction
+    /// outside `0.05..=1`.
+    ///
+    /// # Security
+    /// Strict schema (`deny_unknown_fields`, CWE-915), size cap on input and layer count (CWE-400), range checks
+    /// (CWE-20). The profile only selects keep fractions; it cannot name tensors or files.
+    pub fn from_json(text: &str) -> Result<Self> {
+        if text.len() > 1 << 20 {
+            return Err(RuntimeError::InvalidInput("gate profile larger than 1 MiB".into()));
+        }
+        let p: GateProfile = serde_json::from_str(text)
+            .map_err(|e| RuntimeError::InvalidInput(format!("gate profile is not valid: {e}")))?;
+        if p.version != 1 {
+            return Err(RuntimeError::InvalidInput("gate profile version must be 1".into()));
+        }
+        if p.layers.len() > MAX_PROFILE_LAYERS {
+            return Err(RuntimeError::InvalidInput("gate profile has too many layers".into()));
+        }
+        let mut seen = std::collections::HashSet::new();
+        for l in &p.layers {
+            let ok = |k: f32| k.is_finite() && (MIN_KEEP..=1.0).contains(&k);
+            if !ok(l.in_keep) || !ok(l.down_keep) || !seen.insert(l.index) {
+                return Err(RuntimeError::InvalidInput(format!(
+                    "gate profile layer {} is invalid or repeated",
+                    l.index
+                )));
+            }
+        }
+        Ok(p)
+    }
+
+    /// Keep fractions for one layer, if the profile has it.
+    pub fn keeps(&self, index: usize) -> Option<LayerKeep> {
+        self.layers.iter().find(|l| l.index == index).copied()
+    }
+
+    /// Mean of the per-layer keep fractions `(in, down)`.
+    pub fn mean_keeps(&self) -> (f32, f32) {
+        let n = self.layers.len().max(1) as f32;
+        (
+            self.layers.iter().map(|l| l.in_keep).sum::<f32>() / n,
+            self.layers.iter().map(|l| l.down_keep).sum::<f32>() / n,
+        )
+    }
 }
 
 /// Input-major Q8_0 copy of one projection (NNS-1b): the weights that multiply input element `i` (column `i` of
@@ -690,6 +832,27 @@ mod tests {
         sparsify_top(&mut x, 0.5, Some(&mut kept));
         assert_eq!(kept, vec![1, 3, 5]);
         assert_eq!(x, vec![0.0, -3.0, 0.0, 2.0, 0.0, 1.0]);
+    }
+
+    #[test]
+    fn needed_keep_and_profile_validation() {
+        assert_eq!(needed_keep(&[3.0, 4.0, 0.0, 0.0], 0.0), 0.5);
+        assert_eq!(needed_keep(&[3.0, 4.0, 0.0, 0.0], 0.5), 0.25); // 16 of 25 >= 12.5
+        assert_eq!(needed_keep(&[], 0.1), 1.0);
+        let p = GateProfile::from_samples(0.05, 0.9, 3, &[(0, vec![0.2, 0.4, 0.6], vec![0.5, 0.5, 0.9])]);
+        let back = GateProfile::from_json(&serde_json::to_string(&p).unwrap()).unwrap();
+        assert_eq!(back, p);
+        assert_eq!(p.keeps(0).unwrap().in_keep, 0.6);
+        // SECURITY tests (CWE-20, CWE-915): bad version, unknown key, out-of-range, repeated layer.
+        for bad in [
+            r#"{"version":2,"eps":0.1,"percentile":0.9,"tokens":1,"layers":[]}"#,
+            r#"{"version":1,"eps":0.1,"percentile":0.9,"tokens":1,"layers":[],"x":1}"#,
+            r#"{"version":1,"eps":0.1,"percentile":0.9,"tokens":1,"layers":[{"index":0,"in_keep":0.0,"down_keep":1}]}"#,
+            r#"{"version":1,"eps":0.1,"percentile":0.9,"tokens":1,"layers":[{"index":0,"in_keep":1,"down_keep":1},{"index":0,"in_keep":1,"down_keep":1}]}"#,
+        ] {
+            assert!(GateProfile::from_json(bad).is_err(), "{bad}");
+        }
+        assert_eq!(ActivationGate::parse_mode("profile").unwrap(), GateMode::Profile);
     }
 
     #[test]

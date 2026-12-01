@@ -538,6 +538,10 @@ pub struct NexusEngine {
     nns_gate: std::sync::RwLock<crate::neuro_gate::ActivationGate>,
     /// Input-major Q8_0 copies of FFN projections, built on first use by the `sdown` / `sffn` modes (`NNS-1b`).
     nns_input_major: std::sync::Mutex<HashMap<String, std::sync::Arc<crate::neuro_gate::InputMajorQ8>>>,
+    /// Calibrated per-layer keep fractions used by `GateMode::Profile` (`NNS-1c`).
+    nns_profile: std::sync::RwLock<Option<std::sync::Arc<crate::neuro_gate::GateProfile>>>,
+    /// Samples collected during `calibrate_gate`: layer index -> (FFN input keeps, intermediate keeps).
+    nns_calib: std::sync::Mutex<HashMap<usize, (Vec<f32>, Vec<f32>)>>,
 }
 
 /// Upper bound on the dequantised MLA `kv_b_proj` cache (NRT-3). DeepSeek-V2-Lite needs about 216 MiB for all 27
@@ -875,6 +879,8 @@ impl NexusEngine {
             mla_kv_b: std::sync::Mutex::new((0, HashMap::new())),
             nns_gate: std::sync::RwLock::new(crate::neuro_gate::ActivationGate::from_env()),
             nns_input_major: std::sync::Mutex::new(HashMap::new()),
+            nns_profile: std::sync::RwLock::new(None),
+            nns_calib: std::sync::Mutex::new(HashMap::new()),
         })
     }
 
@@ -956,6 +962,116 @@ impl NexusEngine {
         im.matvec_sparse(x, idx, out, threads)?;
         state.cpu_matvecs = state.cpu_matvecs.saturating_add(1);
         self.apply_adapter(name, x, out, state.adapter.as_ref())
+    }
+
+    /// Keep fractions `(ffn input, ffn intermediate)` for one layer under the current gate: the fixed `sdown` /
+    /// `sffn` fractions, or the calibrated profile's row (NNS-1c). `None` means dense for that site.
+    fn nns_keeps(&self, nns: &crate::neuro_gate::ActivationGate, index: usize) -> (Option<f32>, Option<f32>) {
+        use crate::neuro_gate::GateMode;
+        match nns.mode {
+            GateMode::Profile => {
+                let guard = self.nns_profile.read().unwrap_or_else(|e| e.into_inner());
+                match guard.as_ref().and_then(|p| p.keeps(index)) {
+                    // A keep of (almost) 1 gains nothing and only adds re-quantisation error: run dense.
+                    Some(k) => (
+                        (k.in_keep < 0.999).then_some(k.in_keep),
+                        (k.down_keep < 0.999).then_some(k.down_keep),
+                    ),
+                    None => (None, None),
+                }
+            }
+            _ => (nns.sparse_in_keep(), nns.sparse_down_keep()),
+        }
+    }
+
+    /// Smallest keep fraction (from a fixed grid) whose dropped part changes the projection's output by at most
+    /// `eps` relative to the dense output: `||W (x - sparse(x))|| <= eps * ||W x||` (NNS-1c calibration).
+    fn needed_keep_output(&self, name: &str, x: &[f32], eps: f32) -> Result<f32> {
+        let rows = self.tensor_out_rows(name)?;
+        let mut full = vec![0.0f32; rows];
+        matvec_tensor(&self.file, name, x, &mut full)?;
+        let norm = full.iter().map(|v| v * v).sum::<f32>().sqrt();
+        if !(norm > 0.0 && norm.is_finite()) {
+            return Ok(1.0);
+        }
+        let mut r = vec![0.0f32; rows];
+        for keep in [0.1f32, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9] {
+            let mut xs = x.to_vec();
+            crate::neuro_gate::sparsify_top(&mut xs, keep, None);
+            // Residual = dropped part of x.
+            for (d, a) in xs.iter_mut().zip(x.iter()) {
+                *d = a - *d;
+            }
+            matvec_tensor(&self.file, name, &xs, &mut r)?;
+            let err = r.iter().map(|v| v * v).sum::<f32>().sqrt();
+            if err <= eps * norm {
+                return Ok(keep);
+            }
+        }
+        Ok(1.0)
+    }
+
+    /// Records one calibration sample (NNS-1c); `input` selects the FFN-input site, else the intermediate.
+    fn nns_calib_record(&self, index: usize, input: bool, keep: f32) {
+        if let Ok(mut c) = self.nns_calib.lock() {
+            // SECURITY: bounded by the layer count of the loaded model and the caller's token cap (CWE-400).
+            let e = c.entry(index).or_default();
+            if input {
+                e.0.push(keep);
+            } else {
+                e.1.push(keep);
+            }
+        }
+    }
+
+    /// Installs (or removes) a calibrated gate profile (NNS-1c). Takes effect in `GateMode::Profile`.
+    pub fn set_gate_profile(&self, profile: Option<crate::neuro_gate::GateProfile>) {
+        *self.nns_profile.write().unwrap_or_else(|e| e.into_inner()) = profile.map(std::sync::Arc::new);
+        if let Ok(mut c) = self.prefix_cache.lock() {
+            c.clear();
+        }
+    }
+
+    /// Calibrates per-layer keep fractions (NNS-1c): runs `ids` densely, records for every dense FFN layer and token
+    /// the keep fraction that retains `1 - eps` of the activation energy, and returns the `percentile` of each.
+    /// The previous gate setting is restored afterwards.
+    ///
+    /// # Errors
+    /// Empty input, more than 4096 tokens, `eps` outside `0..=0.5` or `percentile` outside `0..=1`.
+    ///
+    /// # Security
+    /// Token count capped (CWE-400); arguments range-checked (CWE-20).
+    pub fn calibrate_gate(&self, ids: &[u32], eps: f32, percentile: f32) -> Result<crate::neuro_gate::GateProfile> {
+        if ids.is_empty() || ids.len() > 4096 {
+            return Err(RuntimeError::InvalidInput("calibration needs 1 to 4096 tokens".into()));
+        }
+        if !(0.0..=0.5).contains(&eps) || !(0.0..=1.0).contains(&percentile) {
+            return Err(RuntimeError::InvalidInput("calibration eps must be 0..=0.5, percentile 0..=1".into()));
+        }
+        let previous = self.activation_gate();
+        if let Ok(mut c) = self.nns_calib.lock() {
+            c.clear();
+        }
+        self.set_activation_gate(crate::neuro_gate::ActivationGate {
+            mode: crate::neuro_gate::GateMode::Calibrate(eps),
+            profile: false,
+        });
+        let run = (|| -> Result<()> {
+            let mut st = self.new_state()?;
+            for (p, &t) in ids.iter().enumerate() {
+                self.forward_token(t, p, &mut st)?;
+            }
+            Ok(())
+        })();
+        self.set_activation_gate(previous);
+        run?;
+        let mut samples: Vec<(usize, Vec<f32>, Vec<f32>)> = self
+            .nns_calib
+            .lock()
+            .map(|mut c| c.drain().map(|(k, (a, b))| (k, a, b)).collect())
+            .unwrap_or_default();
+        samples.sort_by_key(|s| s.0);
+        Ok(crate::neuro_gate::GateProfile::from_samples(eps, percentile, ids.len(), &samples))
     }
 
     /// Heap bytes held by the NNS-1b input-major projection copies built so far.
@@ -2446,9 +2562,15 @@ impl NexusEngine {
         let mut swiglu = vec![0.0f32; inter];
 
         let nns = self.activation_gate();
+        // NNS-1b / NNS-1c: keep fractions for this layer (fixed modes or the calibrated profile).
+        let (in_keep, down_keep) = self.nns_keeps(&nns, layer.index);
+        if let crate::neuro_gate::GateMode::Calibrate(eps) = nns.mode {
+            let k = self.needed_keep_output(gate_name, norm_buf, eps)?;
+            self.nns_calib_record(layer.index, true, k);
+        }
         // NNS-1b `sffn`: sparsify the normalised input and run gate/up from input-major copies that read only the
         // rows of the kept inputs. Every other mode runs the dense projections unchanged.
-        if let Some(keep) = nns.sparse_in_keep() {
+        if let Some(keep) = in_keep {
             let mut xs = norm_buf.to_vec();
             let mut idx = Vec::new();
             crate::neuro_gate::sparsify_top(&mut xs, keep, Some(&mut idx));
@@ -2475,7 +2597,11 @@ impl NexusEngine {
         // Element-level measurement mode (dense kernel on a sparsified input); a no-op in every other mode.
         crate::neuro_gate::apply_elements(&nns, &mut swiglu);
         let mut active = Vec::new();
-        if let Some(keep) = nns.sparse_down_keep() {
+        if let crate::neuro_gate::GateMode::Calibrate(eps) = nns.mode {
+            let k = self.needed_keep_output(down_name, &swiglu, eps)?;
+            self.nns_calib_record(layer.index, false, k);
+        }
+        if let Some(keep) = down_keep {
             // NNS-1b: keep the largest elements and read only their rows of the input-major down projection.
             crate::neuro_gate::sparsify_top(&mut swiglu, keep, Some(&mut active));
             self.linear_input_major(down_name, &swiglu, &active, proj_buf, state)?;

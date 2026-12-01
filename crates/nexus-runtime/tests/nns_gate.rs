@@ -237,3 +237,88 @@ fn real_model_projection_microbench() {
     }
     println!("NNS_MICRO {}", serde_json::json!(rows));
 }
+
+/// Calibration text (written for this test; different from `PASSAGE` so the profile is not fitted to the text it
+/// is measured on).
+const CALIBRATION: &str = "A small bakery on the corner of the market square starts work long before sunrise. The \
+owner mixes flour, water, salt and yeast in a large bowl, folds the dough every half hour, and shapes the loaves by \
+hand. While the bread rises, an assistant prepares fruit for the morning pastries and writes the day's prices on a \
+chalk board. Customers begin to arrive at seven: nurses finishing a night shift, builders on their way to a site, \
+and parents with children who press their noses against the glass. By noon most of the shelves are empty. In the \
+afternoon the ovens are cleaned, orders for weddings and birthdays are checked, and flour is delivered for the next \
+day. The owner keeps a notebook of every recipe, with small changes written in the margins whenever the weather, the \
+flour or the season makes the dough behave differently.";
+
+#[test]
+fn calibrated_profile_runs_and_off_restores_dense() {
+    let engine = synthetic_q8("cal");
+    let dense = logits(&engine, &SEQ);
+    let profile = engine.calibrate_gate(&SEQ, 0.1, 0.9).unwrap();
+    assert!(!profile.layers.is_empty(), "every dense FFN layer is calibrated");
+    assert_eq!(engine.activation_gate().mode, GateMode::Off, "calibration restores the previous gate");
+    assert_eq!(logits(&engine, &SEQ), dense, "calibration itself runs dense");
+    engine.set_gate_profile(Some(profile));
+    engine.set_activation_gate(ActivationGate { mode: GateMode::Profile, profile: false });
+    assert!(logits(&engine, &SEQ).iter().flatten().all(|v| v.is_finite()));
+    engine.set_activation_gate(ActivationGate::default());
+    assert_eq!(logits(&engine, &SEQ), dense);
+    assert!(engine.calibrate_gate(&[], 0.1, 0.9).is_err());
+    assert!(engine.calibrate_gate(&SEQ, 0.9, 0.9).is_err());
+}
+
+/// NNS-1c real-model measurement: calibrate per-layer keeps on `CALIBRATION`, measure on `PASSAGE`.
+/// Skips unless NEXUS_NNS_MODEL is set. NEXUS_NNS_EPS lists the energy budgets (default 0.02,0.05,0.1).
+#[test]
+fn real_model_calibrated_profile() {
+    let Ok(path) = std::env::var("NEXUS_NNS_MODEL") else {
+        return;
+    };
+    let engine = NexusEngine::load(&path, None).expect("load model");
+    let cal = engine.prompt_token_ids(CALIBRATION).unwrap();
+    let ids = engine.prompt_token_ids(PASSAGE).unwrap();
+    let eps_list = std::env::var("NEXUS_NNS_EPS").unwrap_or_else(|_| "0.02,0.05,0.1".into());
+    let measure = |engine: &NexusEngine| {
+        let _ = logits(engine, &ids[..16]);
+        let t0 = std::time::Instant::now();
+        let all = logits(engine, &ids);
+        let ms = t0.elapsed().as_secs_f64() * 1000.0 / ids.len() as f64;
+        let mut nll = 0.0f64;
+        let mut am = Vec::new();
+        for (p, l) in all.iter().enumerate() {
+            let m = l.iter().cloned().fold(f32::NEG_INFINITY, f32::max);
+            let lse = m as f64 + l.iter().map(|v| ((v - m) as f64).exp()).sum::<f64>().ln();
+            am.push(l.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1)).map(|x| x.0).unwrap());
+            if p + 1 < ids.len() {
+                nll += lse - l[ids[p + 1] as usize] as f64;
+            }
+        }
+        ((nll / (ids.len() - 1) as f64).exp(), am, ms)
+    };
+    let (ppl0, am0, ms0) = measure(&engine);
+    eprintln!("       off: ppl {ppl0:8.3}  {ms0:7.2} ms/tok");
+    let mut rows = vec![serde_json::json!({"setting": "off", "perplexity": ppl0, "ms_per_token": ms0})];
+    for eps in eps_list.split(',') {
+        let eps: f32 = eps.trim().parse().unwrap();
+        let t = std::time::Instant::now();
+        let profile = engine.calibrate_gate(&cal, eps, 0.9).unwrap();
+        let cal_s = t.elapsed().as_secs_f64();
+        let (mi, md) = profile.mean_keeps();
+        if let Ok(dir) = std::env::var("NEXUS_NNS_PROFILE_OUT") {
+            let f = std::path::Path::new(&dir).join(format!("gate-profile-eps{eps}.json"));
+            std::fs::write(f, serde_json::to_string_pretty(&profile).unwrap()).unwrap();
+        }
+        engine.set_gate_profile(Some(profile));
+        engine.set_activation_gate(ActivationGate { mode: GateMode::Profile, profile: false });
+        let (ppl, am, ms) = measure(&engine);
+        engine.set_activation_gate(ActivationGate::default());
+        let agree = am.iter().zip(&am0).filter(|(a, b)| a == b).count() as f64 / am.len() as f64;
+        eprintln!(
+            "  eps={eps:<5}: ppl {ppl:8.3}  agree {agree:.3}  {ms:7.2} ms/tok  speedup {:.3}  mean keep in {mi:.3} down {md:.3}  calib {cal_s:.1}s",
+            ms0 / ms
+        );
+        rows.push(serde_json::json!({"setting": format!("profile eps={eps}"), "perplexity": ppl, "next_token_agreement": agree,
+            "ms_per_token": ms, "speedup_vs_off": ms0 / ms, "mean_in_keep": mi, "mean_down_keep": md,
+            "calibration_tokens": cal.len(), "calibration_seconds": cal_s, "input_major_bytes": engine.input_major_bytes()}));
+    }
+    println!("NNS_CAL {}", serde_json::json!(rows));
+}
