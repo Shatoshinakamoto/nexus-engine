@@ -546,7 +546,7 @@ export class LabPlayer {
       }
       if (sec.table) {
         const wrap = el('div', 'table-wrap');
-        const t = el('table', 'lab-table');
+        const t = el('table', sec.table.wrap ? 'lab-table is-wrap' : 'lab-table');
         if (sec.table.head) {
           const tr = el('tr');
           for (const h of sec.table.head) tr.append(el('th', '', h));

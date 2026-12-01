@@ -450,6 +450,7 @@ tr:target td { background: var(--accent-soft); }
 .lab-table th { position: static; font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); background: none; }
 .lab-table td { font-family: var(--mono); }
 .lab-table td + td { white-space: nowrap; }
+.lab-table.is-wrap td + td { white-space: normal; font-family: var(--font); }
 .lab-table tr.is-hot td { background: var(--accent-soft); color: var(--text); }
 .lab-table tr.is-good td { color: var(--green); } .lab-table tr.is-bad td { color: var(--red); } .lab-table tr.is-dim td { color: var(--muted); }
 .lab-meter { margin: 2px 14px 10px; }

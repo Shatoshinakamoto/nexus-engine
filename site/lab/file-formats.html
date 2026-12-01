@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="wide">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXUS file formats · NEXUS Engine</title>
+<meta name="description" content="Byte-level tour of .nexus, .nxm v2, the .nxm v2.1 composite, .nxu, .nxz, .nxn, the swarm manifest, .nexus-ir and .umf, with the checks each reader makes.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="NEXUS file formats">
+<meta property="og:description" content="Byte-level tour of .nexus, .nxm v2, the .nxm v2.1 composite, .nxu, .nxz, .nxn, the swarm manifest, .nexus-ir and .umf, with the checks each reader makes.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="lab" data-noside data-notoc>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html" aria-current="true">Visual Lab</a><a href="../api/index.html">API</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+
+<main id="main" class="main">
+
+<p class="crumbs"><a href="../lab/index.html">Visual Lab</a><span class="sep">/</span><span>Formats and loading</span><span class="sep">/</span><span>NEXUS file formats</span></p>
+<article class="content prose">
+<h1 id="nexus-file-formats">NEXUS file formats</h1>
+<div class="page-meta"><p class="meta-links"><a class="pill" href="../reference/features/unified-container-loader.html">Full reference: Unified container loader (.nexus v1 and .nxm v2)</a><a class="pill" href="../reference/features/nxu-updates.html">Full reference: .nxu model updates: signed, data-only LoRA deltas</a><a class="pill" href="../reference/features/neuro-synaptic-nxn.html">Full reference: Neuro-Synaptic .nxn profiles</a><a class="pill" href="../reference/features/peer-swarm.html">Full reference: Automatic peering and model slice swarms</a></p></div>
+
+<div class="lab-embed" data-lab-scene="file-formats"><noscript><p class="muted">This interactive 3D scene needs JavaScript and WebGL.</p></noscript></div>
+<aside class="callout plain"><p class="callout-title">In plain words</p><div class="callout-body">
+<p>A file format is an agreement about which bytes mean what. NEXUS has a few of its own: one for a model you run
+(<code>.nexus</code>, <code>.nxm</code>), one that packs several models together (the composite <code>.nxm</code>), one for a small learned
+improvement shared between computers (<code>.nxu</code>, sent compressed as <code>.nxz</code>), one for measurements about a model
+(<code>.nxn</code>) and a list that lets peers swap pieces of a model safely (the swarm manifest). Every reader checks the
+file before trusting it: lengths before reading, fingerprints (SHA-256) before using bytes, signatures before
+accepting an update.</p>
+</div></aside>
+<h2 id="at-a-glance">At a glance</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Format</th>
+<th>Holds</th>
+<th>Integrity</th>
+<th>Writer</th>
+<th>Reader</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.nexus</code> v1</td>
+<td>one model: JSON manifest + tensors (F32, F16, Q8_0, Q4_0, ternary)</td>
+<td>manifest SHA-256 in the 64-byte header</td>
+<td>converter</td>
+<td>zero-copy <code>memmap2</code> loader</td>
+<td>implemented</td>
+</tr>
+<tr>
+<td><code>.nxm</code> v2</td>
+<td>8 segments: superblock, execution DAG, weights, SSM templates, engram index, grammar contracts, codecs, adapter ring</td>
+<td>bounds, alignment and overlap checks; a stored Merkle root that the v2 parser does not recompute</td>
+<td><code>to_page_aligned_bytes</code></td>
+<td>page-aligned parser</td>
+<td>implemented; large conversions do not scale yet</td>
+</tr>
+<tr>
+<td><code>.nxm</code> v2.1 composite</td>
+<td>many components (text, vision, audio …) by content address</td>
+<td>ECDSA P-256 envelope, identity root, anti-polyglot guards</td>
+<td><code>create_composite</code></td>
+<td><code>open_composite</code>, <code>verify_composite</code></td>
+<td>implemented</td>
+</tr>
+<tr>
+<td><code>.nxu</code></td>
+<td>signed LoRA delta for one exact base</td>
+<td>Ed25519, canonical JSON, body SHA-256, norm bound</td>
+<td>passive training</td>
+<td>fail-closed verifier</td>
+<td>implemented</td>
+</tr>
+<tr>
+<td><code>.nxz</code></td>
+<td>lossless transport of a <code>.nxu</code> (deflate or XOR-delta)</td>
+<td>SHA-256 of the decoded <code>.nxu</code>, then the <code>.nxu</code> verifier</td>
+<td>network sender</td>
+<td>receiver</td>
+<td>implemented</td>
+</tr>
+<tr>
+<td><code>.nxn</code></td>
+<td>Neuro-Synaptic gate profile, no weights</td>
+<td>Ed25519, per-section SHA-256</td>
+<td>gate calibration</td>
+<td>loader (suggests only)</td>
+<td>implemented</td>
+</tr>
+<tr>
+<td>swarm manifest</td>
+<td>byte ranges + SHA-256 per 64 MiB slice</td>
+<td>content-addressed, domain-separated swarm id</td>
+<td>runtime</td>
+<td>peers</td>
+<td>implemented</td>
+</tr>
+<tr>
+<td><code>.nexus-ir</code></td>
+<td>JSON inspection of a GGUF or safetensors file</td>
+<td>none</td>
+<td><code>nexus-ir inspect</code></td>
+<td><code>nexus-ir route</code> (simulation)</td>
+<td>prototype</td>
+</tr>
+<tr>
+<td><code>.umf</code></td>
+<td>universal model format from the track 2 specification</td>
+<td>per specification</td>
+<td>none</td>
+<td>detection only</td>
+<td>specified</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="headers-in-detail">Headers in detail</h2>
+<div class="table-wrap"><table class="fields"><thead><tr><th>Constant</th><th>Value in the code</th><th>Meaning (from the source comment)</th><th>File</th></tr></thead><tbody><tr><td><code>NEXUS_HEADER_SIZE</code></td><td><code>64</code></td><td>Fixed binary header size in bytes.</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ollama/src/nexus_format.rs#L37"><code>nexus-ollama/src/nexus_format.rs</code></a></td></tr><tr><td><code>NEXUS_ALIGNMENT</code></td><td><code>64</code></td><td>Tensor payload alignment in bytes (cache-line &amp; AVX-512 aligned).</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ollama/src/nexus_format.rs#L39"><code>nexus-ollama/src/nexus_format.rs</code></a></td></tr><tr><td><code>NEXUS_FORMAT_VERSION</code></td><td><code>1</code></td><td>Current <code>.nexus</code> container format version.</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ollama/src/nexus_format.rs#L41"><code>nexus-ollama/src/nexus_format.rs</code></a></td></tr><tr><td><code>MAX_NEXUS_MANIFEST_LEN</code></td><td><code>64 * 1024 * 1024</code></td><td>Maximum JSON manifest size allowed when loading untrusted <code>.nexus</code> files (64 MiB, <code>CWE-400</code>).</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ollama/src/nexus_format.rs#L43"><code>nexus-ollama/src/nexus_format.rs</code></a></td></tr></tbody></table></div>
+<div class="table-wrap"><table class="fields"><thead><tr><th>Field</th><th>Rust type</th><th></th><th>Meaning (from the source comment)</th></tr></thead><tbody><tr><td><code>magic</code></td><td><code class="ty">[u8; 8]</code></td><td><span class="chip chip-req">required</span></td><td></td></tr><tr><td><code>flags</code></td><td><code class="ty">u16</code></td><td><span class="chip chip-req">required</span></td><td></td></tr><tr><td><code>alignment</code></td><td><code class="ty">u16</code></td><td><span class="chip chip-req">required</span></td><td></td></tr><tr><td><code>manifest_offset</code></td><td><code class="ty">u32</code></td><td><span class="chip chip-req">required</span></td><td></td></tr><tr><td><code>manifest_len</code></td><td><code class="ty">u32</code></td><td><span class="chip chip-req">required</span></td><td></td></tr><tr><td><code>payload_offset</code></td><td><code class="ty">u32</code></td><td><span class="chip chip-req">required</span></td><td></td></tr><tr><td><code>payload_len</code></td><td><code class="ty">u64</code></td><td><span class="chip chip-req">required</span></td><td></td></tr><tr><td><code>manifest_sha256</code></td><td><code class="ty">[u8; 32]</code></td><td><span class="chip chip-req">required</span></td><td></td></tr></tbody></table></div><p class="src-note">Read from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ollama/src/nexus_format.rs#L63"><code>crates/nexus-ollama/src/nexus_format.rs</code></a>, <code>struct NexusHeader</code>.</p><div class="table-wrap"><table class="fields"><thead><tr><th>Field</th><th>Rust type</th><th></th><th>Meaning (from the source comment)</th></tr></thead><tbody><tr><td><code>seg0_superblock_json</code></td><td><code class="ty">String</code></td><td><span class="chip chip-req">required</span></td><td></td></tr><tr><td><code>seg1_execution_dag_json</code></td><td><code class="ty">String</code></td><td><span class="chip chip-req">required</span></td><td></td></tr><tr><td><code>seg2_tiled_weights</code></td><td><code class="ty">Vec&lt;u8&gt;</code></td><td><span class="chip chip-req">required</span></td><td></td></tr><tr><td><code>seg3_ssm_state_templates</code></td><td><code class="ty">Vec&lt;u8&gt;</code></td><td><span class="chip chip-req">required</span></td><td></td></tr><tr><td><code>seg4_spatial_engram_index</code></td><td><code class="ty">Vec&lt;u8&gt;</code></td><td><span class="chip chip-req">required</span></td><td></td></tr><tr><td><code>seg5_verifier_grammar_contracts</code></td><td><code class="ty">Vec&lt;u8&gt;</code></td><td><span class="chip chip-req">required</span></td><td></td></tr><tr><td><code>seg6_multimodal_codecs</code></td><td><code class="ty">Vec&lt;u8&gt;</code></td><td><span class="chip chip-req">required</span></td><td></td></tr><tr><td><code>seg7_cow_episodic_adapter_ring</code></td><td><code class="ty">Vec&lt;u8&gt;</code></td><td><span class="chip chip-req">required</span></td><td></td></tr><tr><td><code>encrypted_segments_mask</code></td><td><code class="ty">u8</code></td><td><span class="chip chip-req">required</span></td><td></td></tr><tr><td><code>global_merkle_root</code></td><td><code class="ty">[u8; 32]</code></td><td><span class="chip chip-req">required</span></td><td></td></tr></tbody></table></div><p class="src-note">Read from <a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ollama/src/safetensors_nx.rs#L980"><code>crates/nexus-ollama/src/safetensors_nx.rs</code></a>, <code>struct NxmV2Container</code>.</p><div class="table-wrap"><table class="fields"><thead><tr><th>Constant</th><th>Value in the code</th><th>Meaning (from the source comment)</th><th>File</th></tr></thead><tbody><tr><td><code>MAX_HEADER_BYTES</code></td><td><code>64 * 1024</code></td><td>Largest accepted safetensors header (bytes).</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/nxu.rs#L68"><code>nexus-runtime/src/nxu.rs</code></a></td></tr><tr><td><code>DEFAULT_MAX_UPDATE_BYTES</code></td><td><code>256 * 1024 * 1024</code></td><td>Default largest <code>.nxu</code> file (bytes).</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/nxu.rs#L70"><code>nexus-runtime/src/nxu.rs</code></a></td></tr><tr><td><code>MAX_RANK</code></td><td><code>64</code></td><td>Largest LoRA rank.</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/nxu.rs#L72"><code>nexus-runtime/src/nxu.rs</code></a></td></tr><tr><td><code>MAX_TARGETS</code></td><td><code>1024</code></td><td>Most target tensors in one update.</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/nxu.rs#L74"><code>nexus-runtime/src/nxu.rs</code></a></td></tr><tr><td><code>MAX_LIFETIME_S</code></td><td><code>30 * 86_400</code></td><td>Longest validity window (seconds).</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/nxu.rs#L76"><code>nexus-runtime/src/nxu.rs</code></a></td></tr><tr><td><code>CLOCK_SKEW_S</code></td><td><code>300</code></td><td>Accepted clock skew (seconds).</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/nxu.rs#L78"><code>nexus-runtime/src/nxu.rs</code></a></td></tr><tr><td><code>DEFAULT_MAX_REL_NORM</code></td><td><code>0.05</code></td><td>Default cap of <code>||(alpha/r)·B·A||_F / ||W||_F</code>.</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/nxu.rs#L80"><code>nexus-runtime/src/nxu.rs</code></a></td></tr><tr><td><code>MAX_ABS_VALUE</code></td><td><code>1.0e4</code></td><td>Largest absolute value of any element of <code>A</code> or <code>B</code>.</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/nxu.rs#L82"><code>nexus-runtime/src/nxu.rs</code></a></td></tr></tbody></table></div>
+<h2 id="the-math-behind-two-checks">The math behind two checks</h2>
+<p><strong>The <code>.nxu</code> poisoning bound.</strong> A LoRA update changes a weight matrix <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>W</mi></mrow><annotation encoding="application/x-tex">W</annotation></semantics></math></span> by <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><mi>W</mi><mo>=</mo><mstyle scriptlevel="0" displaystyle="false"><mfrac><mi>α</mi><mi>r</mi></mfrac></mstyle><mi>B</mi><mi>A</mi></mrow><annotation encoding="application/x-tex">\Delta W = \tfrac{\alpha}{r} B A</annotation></semantics></math></span> with
+<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mo>∈</mo><msup><mi mathvariant="double-struck">R</mi><mrow><mi>r</mi><mo>×</mo><mi>n</mi></mrow></msup></mrow><annotation encoding="application/x-tex">A \in \mathbb{R}^{r \times n}</annotation></semantics></math></span>, <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>B</mi><mo>∈</mo><msup><mi mathvariant="double-struck">R</mi><mrow><mi>m</mi><mo>×</mo><mi>r</mi></mrow></msup></mrow><annotation encoding="application/x-tex">B \in \mathbb{R}^{m \times r}</annotation></semantics></math></span>. The verifier refuses the update unless</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mrow><mo fence="true">∥</mo><mstyle scriptlevel="0" displaystyle="false"><mfrac><mi>α</mi><mi>r</mi></mfrac></mstyle><mi>B</mi><mi>A</mi><mo fence="true">∥</mo></mrow><mi>F</mi></msub><mo>≤</mo><mi>ρ</mi><mtext> </mtext><mo stretchy="false">∥</mo><mi>W</mi><msub><mo stretchy="false">∥</mo><mi>F</mi></msub><mo separator="true">,</mo><mspace width="2em"/><mi>ρ</mi><mo>=</mo><mn>0.05</mn><mtext> by default</mtext><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">\left\lVert \tfrac{\alpha}{r} B A \right\rVert_F \le \rho \,\lVert W \rVert_F, \qquad \rho = 0.05 \text{ by default}.</annotation></semantics></math></span></div>
+<p>It computes the left side exactly without forming the <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo>×</mo><mi>n</mi></mrow><annotation encoding="application/x-tex">m \times n</annotation></semantics></math></span> product, using
+<span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">∥</mo><mi>B</mi><mi>A</mi><msubsup><mo stretchy="false">∥</mo><mi>F</mi><mn>2</mn></msubsup><mo>=</mo><mi mathvariant="normal">tr</mi><mo>⁡</mo><mtext> ⁣</mtext><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><mo stretchy="false">(</mo><msup><mi>B</mi><mi mathvariant="normal">⊤</mi></msup><mi>B</mi><mo stretchy="false">)</mo><mo stretchy="false">(</mo><mi>A</mi><msup><mi>A</mi><mi mathvariant="normal">⊤</mi></msup><mo stretchy="false">)</mo><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo></mrow><annotation encoding="application/x-tex">\lVert BA \rVert_F^2 = \operatorname{tr}\!\big((B^\top B)(A A^\top)\big)</annotation></semantics></math></span>, two <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo>×</mo><mi>r</mi></mrow><annotation encoding="application/x-tex">r \times r</annotation></semantics></math></span> Gram matrices.</p>
+<p><strong>The swarm id.</strong> With <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi></mrow><annotation encoding="application/x-tex">d</annotation></semantics></math></span> the manifest digest and <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi></mrow><annotation encoding="application/x-tex">b</annotation></semantics></math></span> the base model's SHA-256,</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>swarm_id</mtext><mo>=</mo><mi mathvariant="normal">SHA-256</mi><mo>⁡</mo><mo stretchy="false">(</mo><mtext mathvariant="monospace">&quot;NEXUS-SWARM-V1\nswarm\n&quot;</mtext><mtext> </mtext><mi mathvariant="normal">∥</mi><mtext> </mtext><mi>b</mi><mtext> </mtext><mi mathvariant="normal">∥</mi><mtext> </mtext><mi>d</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\text{swarm\_id} = \operatorname{SHA\text{-}256}(\texttt{&quot;NEXUS-SWARM-V1\textbackslash nswarm\textbackslash n&quot;} \,\|\, b \,\|\, d)</annotation></semantics></math></span></div>
+<p>so the same model sliced the same way gives the same swarm on every machine, and any changed byte gives another.</p>
+<aside class="callout honest"><p class="callout-title">Status</p><div class="callout-body">
+<p><code>.nexus-ir</code> routing decisions are labelled simulations (<code>runtime_verified: false</code>), and <code>.umf</code> is detected but not
+read or written. Region widths in the picture are schematic.</p>
+</div></aside>
+<h2 id="related-scenes">Related scenes</h2>
+<div class="cards lab-cards"></div>
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../lab/tool-pipeline.html"><span>Previous</span>Tool calls, MCP gateway and the sandbox</a><span></span></nav>
+</main>
+
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../roadmap/index.html">Roadmap and status</a><a href="../reference/project/changelog.html">Changelog</a><a href="../gallery/index.html">Screenshots</a><a href="../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+<script type="module" src="../assets/lab/boot.js"></script>
+</body>
+</html>
