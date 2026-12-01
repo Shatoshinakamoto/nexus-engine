@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d397aa0ab91935e95b915af244792c42e412a27a0e462f607c284f0fd9678045",
+   "size": 1615
+  },
+  "command.txt": {
+   "sha256": "0505689cf53d804b011235ccfc333c5a020bf65d263a9b45ef01b99a6ae155c0",
+   "size": 207
+  },
+  "environment.md": {
+   "sha256": "ddf5c0ac5029baa6eb94656e95da8c7a0e4326215141c21d7330423bc0ca10bc",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "1877437c69a3c3450f6a2c7e3121e1120dae352856803b9b47099d8c1b063f01",
+   "size": 1820
+  },
+  "results/summary.txt": {
+   "sha256": "c7499c05c931f93e9b4df01ffd68b348104d213394f024b8e7a8ebdca19061f4",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "df02a396abbb87b1d6a4f16e1b5527753aa7e9cfd5363f921f8ba136d280e030",
+  "run_id": "2026-12-01_065134Z_runtime-nns-moe-real_3f9161d"
+ },
+ "run": {
+  "area": "runtime-nns",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "3f9161d9b3c8f409b1b7c1591b6c2960998a15c8",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T06:51:34Z",
+  "dirty": false,
+  "duration_s": 0.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_065134Z_runtime-nns_3f9161d",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 13,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NNS-3",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-3 tests: expert mass parsing, trimming, synthetic MoE",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

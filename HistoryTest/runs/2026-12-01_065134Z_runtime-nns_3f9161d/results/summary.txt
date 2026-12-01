@@ -1,0 +1,11 @@
+id: 2026-12-01_065134Z_runtime-nns_3f9161d
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 13
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 0.6
+commit: 3f9161d9b3c8f409b1b7c1591b6c2960998a15c8
+machine: cloud
