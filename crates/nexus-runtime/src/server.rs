@@ -2190,6 +2190,10 @@ pub(crate) struct OpenAiChatRequest {
     /// RCR-4 part 3: open this streamed chat for injection; the first chunk carries `nexus_session`.
     #[serde(default)]
     nexus_inject: bool,
+    /// OGEC-3 (text): stamp every streamed chunk with `nexus_clock` {seq, tokens, t_ms}; `tokens` uses the same
+    /// unit as `nexus_injections_applied`. Streamed responses only; ignored otherwise.
+    #[serde(default)]
+    nexus_timestamps: bool,
     /// Unknown fields beyond the stated subset, captured by `serde(flatten)`
     /// and validated against the neutral schema's named reasons (`UNX-API-13`).
     #[serde(flatten)]
@@ -2357,6 +2361,8 @@ pub(crate) async fn handle_v1_chat_completions(
         None
     };
 
+    // OGEC-3 (text): the clock starts when the request is accepted.
+    let mut clock = req.nexus_timestamps.then(crate::ogec_output::TextClock::start);
     if req.stream {
         let (tx, rx) = mpsc::channel::<std::result::Result<Event, Infallible>>(64);
         let model_clone = clean_model.clone();
@@ -2470,6 +2476,9 @@ pub(crate) async fn handle_v1_chat_completions(
             }
             let mut blocked: Option<String> = None;
             let on_piece = |_tok_id: u32, piece: &str| {
+                if let Some(c) = clock.as_mut() {
+                    c.on_token();
+                }
                 let out = match sg.push(piece) {
                     crate::media_stream_gate::Step::Release(t) => t,
                     crate::media_stream_gate::Step::Block(r) => {
@@ -2480,7 +2489,9 @@ pub(crate) async fn handle_v1_chat_completions(
                 if out.is_empty() {
                     return true;
                 }
-                tx.blocking_send(Ok(Event::default().data(chat_chunk(&out).to_string())))
+                let mut ch = chat_chunk(&out);
+                crate::ogec_output::stamp_into(&mut ch, clock.as_mut());
+                tx.blocking_send(Ok(Event::default().data(ch.to_string())))
                     .is_ok()
             };
             let result = match &inject {
@@ -2492,8 +2503,9 @@ pub(crate) async fn handle_v1_chat_completions(
             if blocked.is_none() {
                 match sg.finish() {
                     crate::media_stream_gate::Step::Release(t) if !t.is_empty() => {
-                        let _ =
-                            tx.blocking_send(Ok(Event::default().data(chat_chunk(&t).to_string())));
+                        let mut ch = chat_chunk(&t);
+                        crate::ogec_output::stamp_into(&mut ch, clock.as_mut());
+                        let _ = tx.blocking_send(Ok(Event::default().data(ch.to_string())));
                     }
                     crate::media_stream_gate::Step::Release(_) => {}
                     crate::media_stream_gate::Step::Block(r) => blocked = Some(r),
@@ -2530,6 +2542,7 @@ pub(crate) async fn handle_v1_chat_completions(
                 // not listed (RCR-4 part 3).
                 final_chunk["nexus_injections_applied"] = serde_json::json!(injector.applied_at());
             }
+            crate::ogec_output::stamp_into(&mut final_chunk, clock.as_mut());
             let _ = tx.blocking_send(Ok(Event::default().data(final_chunk.to_string())));
             let _ = tx.blocking_send(Ok(Event::default().data("[DONE]")));
             // The registry entry is removed here, when the stream's work ends.
@@ -2855,6 +2868,10 @@ struct OpenAiCompletionsRequest {
     seed: Option<u64>,
     #[serde(default)]
     stop: Option<StopInput>,
+    /// OGEC-3 (text): stamp every streamed chunk with `nexus_clock` {seq, tokens, t_ms}; `tokens` uses the same
+    /// unit as `nexus_injections_applied`. Streamed responses only; ignored otherwise.
+    #[serde(default)]
+    nexus_timestamps: bool,
     /// Unknown fields beyond the stated subset (`UNX-API-13`).
     #[serde(flatten)]
     extras: std::collections::BTreeMap<String, serde_json::Value>,
@@ -2890,6 +2907,8 @@ async fn handle_v1_completions(
     let created = now_unix_secs();
     let id = format!("cmpl-nexus-{created}");
 
+    // OGEC-3 (text): the clock starts when the request is accepted.
+    let mut clock = req.nexus_timestamps.then(crate::ogec_output::TextClock::start);
     if req.stream {
         let (tx, rx) = mpsc::channel::<std::result::Result<Event, Infallible>>(64);
         let model_clone = clean_model.clone();
@@ -2913,6 +2932,9 @@ async fn handle_v1_completions(
             };
             let mut blocked: Option<String> = None;
             let result = engine.generate(&prompt, &params, |_tok_id, piece| {
+                if let Some(c) = clock.as_mut() {
+                    c.on_token();
+                }
                 let out = match sg.push(piece) {
                     crate::media_stream_gate::Step::Release(t) => t,
                     crate::media_stream_gate::Step::Block(r) => {
@@ -2923,14 +2945,17 @@ async fn handle_v1_completions(
                 if out.is_empty() {
                     return true;
                 }
-                tx.blocking_send(Ok(Event::default().data(text_chunk(&out).to_string())))
+                let mut ch = text_chunk(&out);
+                crate::ogec_output::stamp_into(&mut ch, clock.as_mut());
+                tx.blocking_send(Ok(Event::default().data(ch.to_string())))
                     .is_ok()
             });
             if blocked.is_none() {
                 match sg.finish() {
                     crate::media_stream_gate::Step::Release(t) if !t.is_empty() => {
-                        let _ =
-                            tx.blocking_send(Ok(Event::default().data(text_chunk(&t).to_string())));
+                        let mut ch = text_chunk(&t);
+                        crate::ogec_output::stamp_into(&mut ch, clock.as_mut());
+                        let _ = tx.blocking_send(Ok(Event::default().data(ch.to_string())));
                     }
                     crate::media_stream_gate::Step::Release(_) => {}
                     crate::media_stream_gate::Step::Block(r) => blocked = Some(r),
@@ -2945,7 +2970,7 @@ async fn handle_v1_completions(
                     Err(_) => "error".to_string(),
                 }
             };
-            let final_chunk = serde_json::json!({
+            let mut final_chunk = serde_json::json!({
                 "id": id_clone,
                 "object": "text_completion",
                 "created": created,
@@ -2956,6 +2981,7 @@ async fn handle_v1_completions(
                     "finish_reason": finish
                 }]
             });
+            crate::ogec_output::stamp_into(&mut final_chunk, clock.as_mut());
             let _ = tx.blocking_send(Ok(Event::default().data(final_chunk.to_string())));
             let _ = tx.blocking_send(Ok(Event::default().data("[DONE]")));
         });
@@ -3131,6 +3157,10 @@ struct OllamaChatRequest {
     /// MPI-5: open this streamed chat for mid-answer injection; the first NDJSON line carries `nexus_session`.
     #[serde(default)]
     nexus_inject: bool,
+    /// OGEC-3 (text): stamp every streamed chunk with `nexus_clock` {seq, tokens, t_ms}; `tokens` uses the same
+    /// unit as `nexus_injections_applied`. Streamed responses only; ignored otherwise.
+    #[serde(default)]
+    nexus_timestamps: bool,
 }
 
 /// One Ollama `/api/chat` message: role, text and optional base64 pictures (NRT-1).
@@ -3261,6 +3291,8 @@ async fn handle_api_chat(
     // MPI-5: same contract as `/v1/chat/completions` (RCR-4 part 3): only a streamed request can be injected into;
     // the capability id goes to this client only, in the first line, and stops working when the stream ends.
     let inject = open_injection(&state, &engine, req.nexus_inject, stream_enabled)?;
+    // OGEC-3 (text): the clock starts when the request is accepted.
+    let mut clock = req.nexus_timestamps.then(crate::ogec_output::TextClock::start);
 
     if stream_enabled {
         let (tx, rx) = mpsc::channel::<std::result::Result<String, Infallible>>(64);
@@ -3268,13 +3300,16 @@ async fn handle_api_chat(
         let mut sg = crate::media_stream_gate::StreamGate::new(&state, "ollama-chat-stream").await;
 
         tokio::task::spawn_blocking(move || {
-            let line_of = |text: &str| {
-                let mut line = serde_json::json!({
+            let line_of = |text: &str, stamp: Option<serde_json::Value>| {
+                let mut j = serde_json::json!({
                     "model": model_clone,
                     "message": { "role": "assistant", "content": text },
                     "done": false
-                })
-                .to_string();
+                });
+                if let Some(st) = stamp {
+                    j["nexus_clock"] = st;
+                }
+                let mut line = j.to_string();
                 line.push('\n');
                 line
             };
@@ -3283,6 +3318,9 @@ async fn handle_api_chat(
             }
             let mut blocked: Option<String> = None;
             let on_piece = |_tok_id: u32, piece: &str| {
+                if let Some(c) = clock.as_mut() {
+                    c.on_token();
+                }
                 let out = match sg.push(piece) {
                     crate::media_stream_gate::Step::Release(t) => t,
                     crate::media_stream_gate::Step::Block(r) => {
@@ -3293,7 +3331,8 @@ async fn handle_api_chat(
                 if out.is_empty() {
                     return true;
                 }
-                tx.blocking_send(Ok(line_of(&out))).is_ok()
+                tx.blocking_send(Ok(line_of(&out, clock.as_mut().map(|c| c.stamp()))))
+                    .is_ok()
             };
             let result = match &inject {
                 Some((_, injector, _)) => engine.generate_chat_images_injectable(
@@ -3304,7 +3343,7 @@ async fn handle_api_chat(
             if blocked.is_none() {
                 match sg.finish() {
                     crate::media_stream_gate::Step::Release(t) if !t.is_empty() => {
-                        let _ = tx.blocking_send(Ok(line_of(&t)));
+                        let _ = tx.blocking_send(Ok(line_of(&t, clock.as_mut().map(|c| c.stamp()))));
                     }
                     crate::media_stream_gate::Step::Release(_) => {}
                     crate::media_stream_gate::Step::Block(r) => blocked = Some(r),
@@ -3338,6 +3377,7 @@ async fn handle_api_chat(
                 // Emitted-token counts at which injections entered (RCR-4 part 3 contract).
                 final_json["nexus_injections_applied"] = serde_json::json!(injector.applied_at());
             }
+            crate::ogec_output::stamp_into(&mut final_json, clock.as_mut());
             let mut line = final_json.to_string();
             line.push('\n');
             let _ = tx.blocking_send(Ok(line));
@@ -3390,6 +3430,10 @@ struct OllamaGenerateRequest {
     /// MPI-5: open this streamed generation for mid-answer injection (see [`OllamaChatRequest::nexus_inject`]).
     #[serde(default)]
     nexus_inject: bool,
+    /// OGEC-3 (text): stamp every streamed chunk with `nexus_clock` {seq, tokens, t_ms}; `tokens` uses the same
+    /// unit as `nexus_injections_applied`. Streamed responses only; ignored otherwise.
+    #[serde(default)]
+    nexus_timestamps: bool,
 }
 
 async fn handle_api_generate(
@@ -3420,6 +3464,8 @@ async fn handle_api_generate(
     let stream_enabled = req.stream.unwrap_or(false);
     // MPI-5: raw-prompt streams can be injected into too (`"as": "text"` is the natural mode here).
     let inject = open_injection(&state, &engine, req.nexus_inject, stream_enabled)?;
+    // OGEC-3 (text): the clock starts when the request is accepted.
+    let mut clock = req.nexus_timestamps.then(crate::ogec_output::TextClock::start);
 
     if stream_enabled {
         let (tx, rx) = mpsc::channel::<std::result::Result<String, Infallible>>(64);
@@ -3429,13 +3475,16 @@ async fn handle_api_generate(
             crate::media_stream_gate::StreamGate::new(&state, "ollama-generate-stream").await;
 
         tokio::task::spawn_blocking(move || {
-            let line_of = |text: &str| {
-                let mut line = serde_json::json!({
+            let line_of = |text: &str, stamp: Option<serde_json::Value>| {
+                let mut j = serde_json::json!({
                     "model": model_clone,
                     "response": text,
                     "done": false
-                })
-                .to_string();
+                });
+                if let Some(st) = stamp {
+                    j["nexus_clock"] = st;
+                }
+                let mut line = j.to_string();
                 line.push('\n');
                 line
             };
@@ -3444,6 +3493,9 @@ async fn handle_api_generate(
             }
             let mut blocked: Option<String> = None;
             let on_piece = |_tok_id: u32, piece: &str| {
+                if let Some(c) = clock.as_mut() {
+                    c.on_token();
+                }
                 let out = match sg.push(piece) {
                     crate::media_stream_gate::Step::Release(t) => t,
                     crate::media_stream_gate::Step::Block(r) => {
@@ -3454,7 +3506,8 @@ async fn handle_api_generate(
                 if out.is_empty() {
                     return true;
                 }
-                tx.blocking_send(Ok(line_of(&out))).is_ok()
+                tx.blocking_send(Ok(line_of(&out, clock.as_mut().map(|c| c.stamp()))))
+                    .is_ok()
             };
             let result = match &inject {
                 Some((_, injector, _)) => {
@@ -3465,7 +3518,7 @@ async fn handle_api_generate(
             if blocked.is_none() {
                 match sg.finish() {
                     crate::media_stream_gate::Step::Release(t) if !t.is_empty() => {
-                        let _ = tx.blocking_send(Ok(line_of(&t)));
+                        let _ = tx.blocking_send(Ok(line_of(&t, clock.as_mut().map(|c| c.stamp()))));
                     }
                     crate::media_stream_gate::Step::Release(_) => {}
                     crate::media_stream_gate::Step::Block(r) => blocked = Some(r),
@@ -3499,6 +3552,7 @@ async fn handle_api_generate(
                 // Emitted-token counts at which injections entered (RCR-4 part 3 contract).
                 final_json["nexus_injections_applied"] = serde_json::json!(injector.applied_at());
             }
+            crate::ogec_output::stamp_into(&mut final_json, clock.as_mut());
             let mut line = final_json.to_string();
             line.push('\n');
             let _ = tx.blocking_send(Ok(line));
