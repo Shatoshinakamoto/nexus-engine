@@ -977,3 +977,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_154851Z_site_4dd58e5,2026-12-01T15:48:51Z,site,4dd58e5,claude/project-thread-b7tykl,cloud container,pass,,,,"Site build and pre-publication check (links, CSP policy, privacy, structure, headers)"
 2026-12-01_155144Z_security-scan_4dd58e5,2026-12-01T15:51:44Z,security-scan,4dd58e5,claude/project-thread-b7tykl,cloud container,pass,,,,Site dependency scan: osv-scanner and npm audit over site/tools/package-lock.json
 2026-12-01_155249Z_security-scan_4dd58e5,2026-12-01T15:52:49Z,security-scan,4dd58e5,claude/project-thread-b7tykl,cloud container,pass,,,,Secret scan: gitleaks over the branch commits and the built site
+2026-12-01_155827Z_site_0abba69,2026-12-01T15:58:27Z,site,0abba69,,cloud container,pass,,,,Site build and link check after merging main
+2026-12-01_155941Z_site_0abba69,2026-12-01T15:59:41Z,site,0abba69,,cloud container,pass,,,,"Example apps and live panel against a real runtime, after merging main"
