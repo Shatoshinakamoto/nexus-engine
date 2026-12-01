@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "430322752b7ff92f359a4dfc2f499ec3f66a63e8865720962159e6e7b1d723d8",
+   "size": 1569
+  },
+  "command.txt": {
+   "sha256": "4cb615866d1e102854ca1a45266a0fa0f70ce43c44acfa679f90901c01d790ff",
+   "size": 205
+  },
+  "environment.md": {
+   "sha256": "8acd19accf60cb41e5e1946517c4992eb9780b2693e202c5b247b86e74dfe2ee",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "303df7e98662b12283d4f8548a85a30a40a34420cf961b70c9197dd9e25d6609",
+   "size": 68872
+  },
+  "results/summary.txt": {
+   "sha256": "b8cadc25453143f6b48df1b20159b84041f14f86f67ba162f07b50f2fa26f666",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "164118b6c9d33f3c51a0f7a86af70450cbb83eb864bee1a8d9f763a4a286d8b0",
+  "run_id": "2026-12-01_151501Z_runtime_c035108"
+ },
+ "run": {
+  "area": "runtime-cube",
+  "branch_or_pr": "433",
+  "collected_utc": "",
+  "commit": "5e657c729fd0b5331ae0eeef31f7b3d27f152394",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T15:20:59Z",
+  "dirty": false,
+  "duration_s": 273.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_152059Z_runtime-cube_5e657c7",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 858,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 35
+   }
+  },
+  "requested_by": "RCR-6 undo follow-up",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Undo, injection and lib tests after merging main again",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

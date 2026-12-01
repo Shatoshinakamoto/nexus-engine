@@ -379,6 +379,12 @@ impl PagedKvCache {
         Ok(new_len)
     }
 
+    /// Tokens currently held by `seq_id`, `None` for an unknown sequence (RCR-6: the batching scheduler records it
+    /// before an injection so an undo can give the injected and later rows back to the pool).
+    pub fn seq_len(&self, seq_id: &str) -> Option<u32> {
+        self.seqs.get(seq_id).map(|s| s.len)
+    }
+
     /// Frees a whole sequence; every page claim is released.
     pub fn free_sequence(&mut self, seq_id: &str) -> Result<u32, String> {
         let Some(seq) = self.seqs.remove(seq_id) else {

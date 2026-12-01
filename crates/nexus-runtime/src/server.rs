@@ -1256,6 +1256,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             "/v1/nexus/sessions/:id/inject",
             post(crate::inject_routes::handle_session_inject),
         )
+        // RCR-6: take back the last injection of a running streamed chat (same capability id).
+        .route(
+            "/v1/nexus/sessions/:id/undo",
+            post(crate::inject_routes::handle_session_undo),
+        )
         // MPI-8 / MPI-9: edit a running music or speech stream (capability id from the stream's start line).
         .route(
             "/v1/nexus/media/:id/inject",
@@ -2501,6 +2506,7 @@ pub(crate) async fn handle_v1_chat_completions(
                         "choices": [{ "index": 0, "delta": { "role": "assistant", "content": "" }, "finish_reason": serde_json::Value::Null }],
                         "nexus_session": sid,
                         "nexus_inject_url": format!("/v1/nexus/sessions/{sid}/inject"),
+                        "nexus_undo_url": format!("/v1/nexus/sessions/{sid}/undo"),
                     });
                     let _ = tx.blocking_send(Ok(Event::default().data(first.to_string())));
                 }
@@ -2511,10 +2517,19 @@ pub(crate) async fn handle_v1_chat_completions(
                     None => engine.generate_chat_images(&messages, &pictures, &params, |_, _| true),
                 };
                 // Emitted-token counts at which injections entered, added to the last chunk of the turn.
-                let applied = inject.as_ref().map(|(_, injector, _)| serde_json::json!(injector.applied_at()));
+                let applied = inject.as_ref().map(|(_, injector, _)| {
+                    (
+                        serde_json::json!(injector.applied_at()),
+                        serde_json::json!(injector.undone_at()),
+                        serde_json::json!(injector.undo_refused()),
+                    )
+                });
                 let send_last = |mut chunk: serde_json::Value| {
-                    if let Some(a) = &applied {
+                    if let Some((a, u, r)) = &applied {
                         chunk["nexus_injections_applied"] = a.clone();
+                        // RCR-6: the buffered tool turn is sent whole after any undo, so no rollback notice is needed.
+                        chunk["nexus_injections_undone"] = u.clone();
+                        chunk["nexus_undo_refused"] = r.clone();
                     }
                     let _ = tx.blocking_send(Ok(Event::default().data(chunk.to_string())));
                 };
@@ -2619,11 +2634,23 @@ pub(crate) async fn handle_v1_chat_completions(
                     "choices": [{ "index": 0, "delta": { "role": "assistant", "content": "" }, "finish_reason": serde_json::Value::Null }],
                     "nexus_session": sid,
                     "nexus_inject_url": format!("/v1/nexus/sessions/{sid}/inject"),
+                    "nexus_undo_url": format!("/v1/nexus/sessions/{sid}/undo"),
                 });
                 let _ = tx.blocking_send(Ok(Event::default().data(first.to_string())));
             }
             let mut blocked: Option<String> = None;
+            // RCR-6: rollbacks (undo of an injection) are announced in the stream before the regenerated text.
+            let mut rb = crate::inject_routes::RollbackTracker::new();
+            let notice_of = |n: serde_json::Value| { let mut c = chat_chunk(""); c["nexus_rollback"] = n; Event::default().data(c.to_string()) };
             let on_piece = |_tok_id: u32, piece: &str| {
+                if let Some((_, injector, _)) = &inject {
+                    for n in rb.sync(injector, &mut sg) {
+                        if tx.blocking_send(Ok(notice_of(n))).is_err() {
+                            return false;
+                        }
+                    }
+                    rb.record(piece);
+                }
                 let out = match sg.push(piece) {
                     crate::media_stream_gate::Step::Release(t) => t,
                     crate::media_stream_gate::Step::Block(r) => {
@@ -2643,6 +2670,11 @@ pub(crate) async fn handle_v1_chat_completions(
                 ),
                 None => engine.generate_chat_images(&messages, &pictures, &params, on_piece),
             };
+            if let Some((_, injector, _)) = &inject {
+                for n in rb.sync(injector, &mut sg) {
+                    let _ = tx.blocking_send(Ok(notice_of(n)));
+                }
+            }
             if blocked.is_none() {
                 match sg.finish() {
                     crate::media_stream_gate::Step::Release(t) if !t.is_empty() => {
@@ -2683,6 +2715,8 @@ pub(crate) async fn handle_v1_chat_completions(
                 // Emitted-token counts at which injections entered; an injection that arrived after the end is
                 // not listed (RCR-4 part 3).
                 final_chunk["nexus_injections_applied"] = serde_json::json!(injector.applied_at());
+                final_chunk["nexus_injections_undone"] = serde_json::json!(injector.undone_at());
+                final_chunk["nexus_undo_refused"] = serde_json::json!(injector.undo_refused());
             }
             let _ = tx.blocking_send(Ok(Event::default().data(final_chunk.to_string())));
             let _ = tx.blocking_send(Ok(Event::default().data("[DONE]")));
@@ -3365,6 +3399,7 @@ fn inject_first_line(model: &str, sid: &str, chat: bool) -> String {
         "done": false,
         "nexus_session": sid,
         "nexus_inject_url": format!("/v1/nexus/sessions/{sid}/inject"),
+        "nexus_undo_url": format!("/v1/nexus/sessions/{sid}/undo"),
     });
     if chat {
         v["message"] = serde_json::json!({ "role": "assistant", "content": "" });
@@ -3467,7 +3502,18 @@ async fn handle_api_chat(
                 let _ = tx.blocking_send(Ok(inject_first_line(&model_clone, sid, true)));
             }
             let mut blocked: Option<String> = None;
+            // RCR-6: rollbacks (undo of an injection) are announced in the stream before the regenerated text.
+            let mut rb = crate::inject_routes::RollbackTracker::new();
+            let notice_of = |n: serde_json::Value| { let mut l = serde_json::json!({ "model": model_clone, "message": { "role": "assistant", "content": "" }, "done": false, "nexus_rollback": n }).to_string(); l.push('\n'); l };
             let on_piece = |_tok_id: u32, piece: &str| {
+                if let Some((_, injector, _)) = &inject {
+                    for n in rb.sync(injector, &mut sg) {
+                        if tx.blocking_send(Ok(notice_of(n))).is_err() {
+                            return false;
+                        }
+                    }
+                    rb.record(piece);
+                }
                 let out = match sg.push(piece) {
                     crate::media_stream_gate::Step::Release(t) => t,
                     crate::media_stream_gate::Step::Block(r) => {
@@ -3486,6 +3532,11 @@ async fn handle_api_chat(
                 ),
                 None => engine.generate_chat_images(&messages, &pictures, &params, on_piece),
             };
+            if let Some((_, injector, _)) = &inject {
+                for n in rb.sync(injector, &mut sg) {
+                    let _ = tx.blocking_send(Ok(notice_of(n)));
+                }
+            }
             if blocked.is_none() {
                 match sg.finish() {
                     crate::media_stream_gate::Step::Release(t) if !t.is_empty() => {
@@ -3522,6 +3573,8 @@ async fn handle_api_chat(
             if let Some((_, injector, _)) = &inject {
                 // Emitted-token counts at which injections entered (RCR-4 part 3 contract).
                 final_json["nexus_injections_applied"] = serde_json::json!(injector.applied_at());
+                final_json["nexus_injections_undone"] = serde_json::json!(injector.undone_at());
+                final_json["nexus_undo_refused"] = serde_json::json!(injector.undo_refused());
             }
             let mut line = final_json.to_string();
             line.push('\n');
@@ -3635,7 +3688,18 @@ async fn handle_api_generate(
                 let _ = tx.blocking_send(Ok(inject_first_line(&model_clone, sid, false)));
             }
             let mut blocked: Option<String> = None;
+            // RCR-6: rollbacks (undo of an injection) are announced in the stream before the regenerated text.
+            let mut rb = crate::inject_routes::RollbackTracker::new();
+            let notice_of = |n: serde_json::Value| { let mut l = serde_json::json!({ "model": model_clone, "response": "", "done": false, "nexus_rollback": n }).to_string(); l.push('\n'); l };
             let on_piece = |_tok_id: u32, piece: &str| {
+                if let Some((_, injector, _)) = &inject {
+                    for n in rb.sync(injector, &mut sg) {
+                        if tx.blocking_send(Ok(notice_of(n))).is_err() {
+                            return false;
+                        }
+                    }
+                    rb.record(piece);
+                }
                 let out = match sg.push(piece) {
                     crate::media_stream_gate::Step::Release(t) => t,
                     crate::media_stream_gate::Step::Block(r) => {
@@ -3654,6 +3718,11 @@ async fn handle_api_generate(
                 }
                 None => engine.generate(&prompt, &params, on_piece),
             };
+            if let Some((_, injector, _)) = &inject {
+                for n in rb.sync(injector, &mut sg) {
+                    let _ = tx.blocking_send(Ok(notice_of(n)));
+                }
+            }
             if blocked.is_none() {
                 match sg.finish() {
                     crate::media_stream_gate::Step::Release(t) if !t.is_empty() => {
@@ -3690,6 +3759,8 @@ async fn handle_api_generate(
             if let Some((_, injector, _)) = &inject {
                 // Emitted-token counts at which injections entered (RCR-4 part 3 contract).
                 final_json["nexus_injections_applied"] = serde_json::json!(injector.applied_at());
+                final_json["nexus_injections_undone"] = serde_json::json!(injector.undone_at());
+                final_json["nexus_undo_refused"] = serde_json::json!(injector.undo_refused());
             }
             let mut line = final_json.to_string();
             line.push('\n');

@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Undo of injections bounded, scoped and gated (RCR-6 follow-up)
+- **Type:** hardening (new route and session control)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-639, CWE-204, CWE-400, CWE-129
+- **Severity:** not applicable
+- **Affected:** `crates/nexus-runtime/src/serving.rs` (`Injector::request_undo`, scheduler undo), `mid_prompt.rs` (`drive`), `inject_routes.rs` (`handle_session_undo`, `RollbackTracker`), `media_stream_gate.rs` (`StreamGate::rewind`), `paged_kv.rs` (`seq_len`)
+- **What changed:** an injection can be taken back. Undo works only through the request's own injector or the stream's 128-bit capability id, with the same uniform 404 as `inject`; waiting undo requests are capped at 16 and checkpoints at 8 per request; undone KV rows return to the shared pool; a missing checkpoint is refused and counted, never guessed. Rewinding the output gate releases nothing, and later text is checked as before (windows plus the whole text at the end).
+- **Why it is secure now:** capability-scoped access (CWE-639), no id probing (CWE-204), bounded memory and queues (CWE-400), rollback offsets clamped to what the response saw (CWE-129), and the content gate cannot be bypassed by a rollback.
+- **Verification:** `tests/cube_undo.rs`, `media_stream_gate` unit test `rewind_keeps_released_prefix_and_rechecks`; [`2026-12-01_150652Z_runtime-cube_0c08649`](../HistoryTest/runs/2026-12-01_150652Z_runtime-cube_0c08649/RUN.md); full suite [`2026-12-01_150652Z_runtime-cube_0c08649-2`](../HistoryTest/runs/2026-12-01_150652Z_runtime-cube_0c08649-2/RUN.md) (1062 passed, 0 failed); after merging main [`2026-12-01_151246Z_runtime-cube_e7aacc0`](../HistoryTest/runs/2026-12-01_151246Z_runtime-cube_e7aacc0/RUN.md) (1067 passed, 0 failed).
+
 ## 2026-12-01 — Disk-bound models: background page-in readers off by default (NRT-4)
 - **Type:** hardening (resource use)
 - **CVE / CWE / advisory:** none. CWE-400

@@ -939,6 +939,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_145739Z_runtime-diffusion_632b2e8,2026-12-01T14:57:39Z,runtime-diffusion,632b2e8,,cloud container,pass,44,0,1,"Diffusion pre-step skip hook on real SD 2.1-base, plus image library tests (rerun after compile fix)"
 2026-12-01_150102Z_desktop-mpi-window_cf02f87,2026-12-01T15:01:02Z,desktop-mpi-window,cf02f87,,user PC (Windows),fail,2,1,0,"MPI-12 Add to answer in the real NEXUS Desktop window on Windows, run 3 (after the proxy stream-timeout fix)"
 2026-12-01_150537Z_runtime-mpi-http_cf02f87,2026-12-01T15:05:37Z,runtime-mpi-http,cf02f87,,cloud container,pass,4,0,0,mpi_inject_http after the stable picture-refusal test
+2026-12-01_150652Z_runtime-cube_0c08649,2026-12-01T15:06:52Z,runtime-cube,0c08649,claude/project-thread-60hfpv,cloud container,pass,6,0,,"RCR-6 undo of an injection: serial, batched, HTTP and real Qwen 2.5 0.5B"
+2026-12-01_150652Z_runtime-cube_0c08649-2,2026-12-01T15:06:52Z,runtime-cube,0c08649,claude/project-thread-60hfpv,cloud container,pass,1062,0,7,nexus-runtime full suite with RCR-6 undo
 2026-12-01_150818Z_runtime_e9d03c0,2026-12-01T15:08:18Z,runtime,e9d03c0,,cloud container,pass,944,0,3,"Regression after merging main: nexus-ollama all tests, nexus-runtime lib + related integration tests"
+2026-12-01_151246Z_runtime-cube_e7aacc0,2026-12-01T15:12:46Z,runtime-cube,e7aacc0,claude/project-thread-60hfpv,cloud container,pass,1067,0,7,nexus-runtime full suite with RCR-6 undo after merging main
 2026-12-01_151252Z_proxy-mpi-ready_b89eeab,2026-12-01T15:12:52Z,proxy-mpi-ready,b89eeab,,cloud container,pass,61,0,0,nexus-proxy library tests after the native-ready wait
 2026-12-01_151501Z_runtime_c035108,2026-12-01T15:15:01Z,runtime,c035108,,cloud container,pass,948,0,3,"Regression after merging main again (RCR-8, NT-08, MPI-12): nexus-ollama all tests, nexus-runtime lib + related integrat"
+2026-12-01_152059Z_runtime-cube_5e657c7,2026-12-01T15:20:59Z,runtime-cube,5e657c7,433,cloud container,pass,858,0,4,"Undo, injection and lib tests after merging main again"
