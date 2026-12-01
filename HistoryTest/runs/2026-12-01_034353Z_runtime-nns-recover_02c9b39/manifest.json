@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "99cf8e68fdeb4b69c129e7a1b6621b05af5517eeee75a5b18a381acb17e1797e",
+   "size": 1505
+  },
+  "command.txt": {
+   "sha256": "a2194f3f63d0c9e50b20ce70e5f379dc765599f2553733560eb5f0d993fdeb57",
+   "size": 148
+  },
+  "environment.md": {
+   "sha256": "9a08a4e81c06eab56d62b150da2c7921f7fd6c4e7def806475556859a008365f",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "c4615ebf29dec8085f84ca96b78717f3280cf0d87fd73574e43945d8a3c0ff16",
+   "size": 792
+  },
+  "results/summary.txt": {
+   "sha256": "2d6b13f6f5f0b134fec79b738df9ab9e596010c52d22e79541e33d85edf30d78",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cd758e85b8b105d4f3476c42f18fed6acaa153811452a28d4d20126df0ab9cfb",
+  "run_id": "2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-3"
+ },
+ "run": {
+  "area": "runtime-nns-recover",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "02c9b398b17d5e9dd734c697a31cf279e128dbd0",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T03:43:53Z",
+  "dirty": false,
+  "duration_s": 0.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_034353Z_runtime-nns-recover_02c9b39",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NNS-1d",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-1d and NNS-6 synthetic tests on the merge head",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
