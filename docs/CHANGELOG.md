@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Swarm node identity, signed adverts and capabilities (SWM-3, SWM-15)
+
+### Added
+- `nexus-swarm`: `identity` (separate Ed25519 swarm key, 0600, never replaced), `envelope` (canonical JSON, `NEXUS-SWARM-V1` domain-separated signatures), `advert` (signed adverts, ≤ 600 s, replay-protected `AdvertBook`), `capability` (closed capability set for every runtime: slices, `.nxn`, `.nxu`, native engines, direct loading, Rubik's Cube stages, NNSR stages, OGEC per modality, sliced LoRA training, aggregation; deny-by-default switches with `Trusted` / `All` peer scope).
+- Fuzz target `fuzz_swarm_advert` (7 seeds from `examples/advert_seeds.rs`).
+
+### Evidence
+- [`2026-12-01_070406Z_swarm_b25a362`](../HistoryTest/runs/2026-12-01_070406Z_swarm_b25a362/RUN.md): 33 of 33 tests, clippy clean.
+- [`2026-12-01_071242Z_swarm_b25a362`](../HistoryTest/runs/2026-12-01_071242Z_swarm_b25a362/RUN.md): 3.47 million fuzz inputs, clean.
+
 ## 2026-12-01 - NEXUS STUN stack for peer swarms (SWM-1)
 
 ### Added

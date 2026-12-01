@@ -42,6 +42,8 @@ nexus-detect = { path = "../crates/nexus-detect" }
 nexus-runtime = { path = "../crates/nexus-runtime" }
 # NEXUS STUN codec and responder (peer swarm plan SWM-1).
 nexus-swarm = { path = "../crates/nexus-swarm" }
+# JSON values for the canonical-encoding property of fuzz_swarm_advert.
+serde_json = "1.0"
 
 # One binary per parser entry point (`UNX-SR-18`). Keep this list in sync with
 # `docs/security/fuzzing.md`; the CI job derives its loop from `fuzz_targets/`.
@@ -130,6 +132,14 @@ doc = false
 [[bin]]
 name = "fuzz_stun"
 path = "fuzz_targets/fuzz_stun.rs"
+test = false
+doc = false
+
+# Signed swarm envelopes and adverts (peer swarm plan SWM-3): any bytes from a
+# peer, rendezvous or LAN packet get an answer or a fixed refusal.
+[[bin]]
+name = "fuzz_swarm_advert"
+path = "fuzz_targets/fuzz_swarm_advert.rs"
 test = false
 doc = false
 
