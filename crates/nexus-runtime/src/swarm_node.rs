@@ -20,10 +20,10 @@
 //!   download (CWE-22); never overwrites (CWE-367); disk cap from settings (CWE-400); one fetch at a time (CWE-770).
 //! - Audit (NIST AU-2, CWE-117): start, stop, fetch start and result are recorded as fixed-text security events.
 //!
-//! Dependencies: nexus-swarm (manager, manifest), nexus-ollama (GGUF slice plan), sha2, hex, tokio.
+//! Dependencies: nexus-swarm (manager, manifest), `swarm_manifest` (GGUF manifests, SWM-4), nexus-ollama (split
+//! names), sha2, hex, tokio.
 
 use std::collections::HashSet;
-use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
@@ -34,7 +34,7 @@ use axum::response::{IntoResponse, Response};
 use axum::Json;
 use nexus_swarm::identity::NodeIdentity;
 use nexus_swarm::manager::{ManagerConfig, ManagerStatus, SwarmManager};
-use nexus_swarm::manifest::{self, Manifest, Range, Shard, SourceFormat};
+use nexus_swarm::manifest::{self, Manifest};
 use nexus_swarm::settings::{self as ss, kill};
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -44,8 +44,6 @@ use crate::server::RuntimeAppState;
 
 /// Operator override: `0` keeps swarm networking off.
 pub const ENV_NETWORK: &str = "NEXUS_SWARM_NETWORK";
-/// Largest slice planned for a shared GGUF model.
-const SLICE_BYTES: u64 = 64 << 20;
 /// How often the models folder is rescanned and the manager reconciled with the settings.
 const RESCAN_EVERY: Duration = Duration::from_secs(60);
 /// Most file names in one fetch.
@@ -89,46 +87,21 @@ pub fn network_disabled() -> bool {
     std::env::var(ENV_NETWORK).map(|v| v.trim() == "0").unwrap_or(false)
 }
 
-/// Build the manifest of a GGUF model (single file or the first file of a split set).
+/// Build the manifest of a GGUF model (single file or the first file of a split set) with the swarm-wide slice size,
+/// so every node holding the same files derives the same swarm id.
 ///
 /// # Returns
 /// The manifest and the files in shard order.
 ///
 /// # Errors
-/// A short message when the file is not a readable GGUF model or the plan does not fit the manifest limits.
+/// A short reason when the file is not a readable GGUF model or the plan does not fit the manifest limits.
 ///
 /// # Security
-/// Every byte is hashed from the files themselves (CWE-345); the slice plan's ranges are bounds-checked again by
-/// `manifest::build` (CWE-20).
+/// Every byte is hashed from the files themselves (CWE-345); see `swarm_manifest::gguf_manifest`.
 pub fn gguf_manifest(path: &Path) -> Result<(Manifest, Vec<PathBuf>), String> {
-    let set = nexus_ollama::big_model::ShardSet::open(path).map_err(|e| format!("not a GGUF model: {e}"))?;
-    let plan = nexus_ollama::big_model::plan_slices(&set, SLICE_BYTES).map_err(|e| format!("slice plan: {e}"))?;
-    let paths = set.paths.clone();
-    let mut shards = Vec::with_capacity(paths.len());
-    for p in &paths {
-        let mut f = std::fs::File::open(p).map_err(|_| "cannot read model file".to_string())?;
-        let mut h = Sha256::new();
-        let n = std::io::copy(&mut f, &mut h).map_err(|_| "cannot read model file".to_string())?;
-        shards.push(Shard { bytes: n, sha256: h.finalize().into() });
-    }
-    let base = shards.first().map(|s| s.sha256).ok_or("no files")?;
-    // Group names: `#` (a split marker in the plan) is not allowed in manifest labels, so it becomes `.`.
-    let slices = plan
-        .slices
-        .iter()
-        .map(|s| {
-            let ranges = s.parts.iter().map(|p| Range { shard: p.shard as u32, offset: p.abs_offset, len: p.byte_len }).collect();
-            (s.group.replace('#', "."), ranges)
-        })
-        .collect();
-    let mut files: Vec<std::fs::File> = paths.iter().map(std::fs::File::open).collect::<Result<_, _>>().map_err(|_| "cannot read model file".to_string())?;
-    let m = manifest::build(SourceFormat::Gguf, base, shards, slices, |shard, off, buf| {
-        let f = files.get_mut(shard as usize).ok_or_else(|| std::io::Error::other("shard"))?;
-        f.seek(SeekFrom::Start(off))?;
-        f.read_exact(buf)
-    })
-    .map_err(|e| format!("manifest: {e}"))?;
-    Ok((m, paths))
+    let set = nexus_ollama::big_model::ShardSet::open(path).map_err(|e| format!("swarm-manifest-gguf: {e}"))?;
+    let m = crate::swarm_manifest::gguf_manifest(path, crate::swarm_manifest::SWARM_SLICE_BYTES, None)?;
+    Ok((m, set.paths))
 }
 
 /// Cached manifest of `path`, keyed by path, size and modification time, or a freshly built one.
