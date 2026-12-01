@@ -128,7 +128,7 @@ No other new dependency.
 - Restart mode re-sends the conversation; cost depends on the upstream's prompt cache. Ollama's final `eval_count`
   covers only the last segment.
 - In the desktop, tokens already in flight when you press **Add to answer** may appear in the new reply turn.
-- The Neuro-Synaptic gate does not act on routed MoE experts or Mamba blocks, so gated injection on those families is the ungated result.
+- The Neuro-Synaptic gate does not act on Mamba blocks, so gated injection on a pure Mamba model is the ungated result. Since NNS-2 the gate also acts inside MoE experts, and injection with it (and with the NNS-3 adaptive expert count) still equals a longer prompt.
 - Real-model checks for DeepSeek-V2-Lite and a pure Mamba model are still open (`MPI-2`).
 - Generators (diffusion, MusicGen, TTS) are planned (`MPI-7..9`) and wait for the cortex thread's sampler hooks.
 
@@ -152,3 +152,4 @@ No other new dependency.
 - Desktop shell: [`2026-12-01_022004Z_claude-rust_8ac6673`](../../HistoryTest/runs/2026-12-01_022004Z_claude-rust_8ac6673/RUN.md) (184 passed); UI: [`2026-12-01_022010Z_claude-ui_8ac6673`](../../HistoryTest/runs/2026-12-01_022010Z_claude-ui_8ac6673/RUN.md) (205 passed, 1 skipped; typecheck clean).
 - Families and gate (`MPI-2`, `MPI-6`): [`2026-12-01_023030Z_runtime-mpi-families_e8cca59`](../../HistoryTest/runs/2026-12-01_023030Z_runtime-mpi-families_e8cca59/RUN.md) (30 comparisons equal, pass).
 - Real models with the gate off and on (`MPI-2`, `MPI-6`): [gate off](../../HistoryTest/runs/2026-12-01_023321Z_runtime-mpi-real-gate_505e0da/RUN.md), [`sffn=0.6`](../../HistoryTest/runs/2026-12-01_023342Z_runtime-mpi-real-gate_505e0da/RUN.md): Qwen 2.5 0.5B, Granite 4.0 H 350M, Gemma 3 270M answer DONE and equal the longer prompt (pass). Set `NEXUS_REAL_INJECT_GATE` to a gate setting to repeat it.
+- After NNS-2 / NNS-3 (gate in MoE experts, adaptive expert count): [`2026-12-01_093636Z_runtime-mpi-families_d168672`](../../HistoryTest/runs/2026-12-01_093636Z_runtime-mpi-families_d168672/RUN.md) (40 comparisons equal, pass).

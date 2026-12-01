@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Mid-prompt injection re-checked with the gate in MoE experts (MPI-6)
+
+### Changed
+- `tests/mpi_inject_families.rs` also runs with the NNS-3 adaptive expert count; with NNS-2 the gate now acts inside MoE experts and injection still equals a longer prompt ([run](../HistoryTest/runs/2026-12-01_093636Z_runtime-mpi-families_d168672/RUN.md)).
+
 ## 2026-12-01 - Swarm manager runs inside `serve` (SWM-9)
 
 ### Added
