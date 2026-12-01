@@ -359,9 +359,27 @@ pub struct InferenceState {
     pub gpu_q8_matvecs: u64,
     /// Successfully completed matvecs on CPU, including all unsupported formats.
     pub cpu_matvecs: u64,
+    /// RCR-5: this session's own LoRA adapter; when set it replaces the engine-wide adapter for this state only,
+    /// so sessions with different adapters can share one batched pass over the same base weights.
+    pub(crate) adapter: Option<std::sync::Arc<crate::lora_overlay::LoraOverlay>>,
 }
 
 impl InferenceState {
+    /// Sets this state's own LoRA adapter (RCR-5), or `None` to follow the engine-wide adapter again.
+    /// Set it before the first token: KV rows already computed under another adapter are not recomputed.
+    ///
+    /// # Security
+    /// The overlay must have been built against the same base (`LoraOverlay::from_nxu` / `from_tensors` check
+    /// every shape); the matvec paths check lengths again before adding a correction (CWE-787).
+    pub fn set_adapter(&mut self, adapter: Option<std::sync::Arc<crate::lora_overlay::LoraOverlay>>) {
+        self.adapter = adapter;
+    }
+
+    /// This state's own adapter, if any.
+    pub fn adapter(&self) -> Option<&std::sync::Arc<crate::lora_overlay::LoraOverlay>> {
+        self.adapter.as_ref()
+    }
+
     /// Returns total bytes currently held across all Attention KV caches (`0` for pure Mamba SSM).
     pub fn kv_cache_bytes(&self) -> usize {
         self.kv_caches
@@ -887,16 +905,26 @@ impl NexusEngine {
             if gpu.matches(name) {
                 gpu.matvec(&self.file, x, out)?;
                 state.gpu_q8_matvecs = state.gpu_q8_matvecs.saturating_add(1);
-                return self.apply_adapter(name, x, out);
+                return self.apply_adapter(name, x, out, state.adapter.as_ref());
             }
         }
         matvec_tensor(&self.file, name, x, out)?;
         state.cpu_matvecs = state.cpu_matvecs.saturating_add(1);
-        self.apply_adapter(name, x, out)
+        self.apply_adapter(name, x, out, state.adapter.as_ref())
     }
 
-    /// Adds the active LoRA adapter's correction for projection `name`, if any (`NRT-9`).
-    fn apply_adapter(&self, name: &str, x: &[f32], out: &mut [f32]) -> Result<()> {
+    /// Adds the LoRA correction for projection `name`, if any (`NRT-9`): the session's own adapter when it has one
+    /// (RCR-5), otherwise the engine-wide adapter.
+    fn apply_adapter(
+        &self,
+        name: &str,
+        x: &[f32],
+        out: &mut [f32],
+        session: Option<&std::sync::Arc<crate::lora_overlay::LoraOverlay>>,
+    ) -> Result<()> {
+        if let Some(ov) = session {
+            return ov.apply(name, x, out);
+        }
         let guard = self.adapter.read().unwrap_or_else(|e| e.into_inner());
         match guard.as_ref() {
             Some(ov) => ov.apply(name, x, out),
@@ -1074,6 +1102,7 @@ impl NexusEngine {
             tokens_processed: 0,
             gpu_q8_matvecs: 0,
             cpu_matvecs: 0,
+            adapter: None,
         })
     }
 
@@ -1500,7 +1529,8 @@ impl NexusEngine {
             let refs: Vec<&[f32]> = xs.iter().map(|v| v.as_slice()).collect();
             let mut outs = Vec::with_capacity(xs.len());
             for chunk in refs.chunks(crate::MAX_BATCH_ITEMS) {
-                outs.extend(self.linear_batch(name, chunk)?);
+                let ads = vec![state.adapter.clone(); chunk.len()];
+                outs.extend(self.linear_batch(name, chunk, &ads)?);
             }
             state.cpu_matvecs = state.cpu_matvecs.saturating_add(xs.len() as u64);
             Ok(outs)
@@ -1649,7 +1679,17 @@ impl NexusEngine {
 
     /// `outs[i] = W * xs[i]` for a named projection through the weight-sharing batched kernel; counts one CPU
     /// matvec per input on its state, exactly like `linear`.
-    fn linear_batch(&self, name: &str, xs: &[&[f32]]) -> Result<Vec<Vec<f32>>> {
+    /// `adapters[i]` is item `i`'s own adapter (RCR-5): the base matvec is shared, each item gets its correction.
+    fn linear_batch(
+        &self,
+        name: &str,
+        xs: &[&[f32]],
+        adapters: &[Option<std::sync::Arc<crate::lora_overlay::LoraOverlay>>],
+    ) -> Result<Vec<Vec<f32>>> {
+        // SECURITY: one adapter slot per input, checked before any matvec (CWE-129).
+        if adapters.len() != xs.len() {
+            return Err(RuntimeError::InvalidInput("adapter list does not match the batch".into()));
+        }
         let rows = self.tensor_out_rows(name)?;
         let mut outs: Vec<Vec<f32>> = (0..xs.len()).map(|_| vec![0.0f32; rows]).collect();
         let big = xs
@@ -1662,8 +1702,8 @@ impl NexusEngine {
             &mut outs,
             if big { crate::matvec_threads() } else { 1 },
         )?;
-        for (x, o) in xs.iter().zip(outs.iter_mut()) {
-            self.apply_adapter(name, x, o)?;
+        for ((x, o), ad) in xs.iter().zip(outs.iter_mut()).zip(adapters) {
+            self.apply_adapter(name, x, o, ad.as_ref())?;
         }
         Ok(outs)
     }
@@ -1781,7 +1821,8 @@ impl NexusEngine {
                 };
             let nrefs: Vec<&[f32]> = norms.iter().map(|v| v.as_slice()).collect();
             self.lm_head_rows(lm_head_name, arch.vocab_size)?;
-            let logits = self.linear_batch(lm_head_name, &nrefs)?;
+            let head_ads: Vec<_> = want.iter().map(|&i| states[items[i].state].adapter.clone()).collect();
+            let logits = self.linear_batch(lm_head_name, &nrefs, &head_ads)?;
             for (&i, mut l) in want.iter().zip(logits) {
                 pad_unproducible_logits(&mut l, arch.vocab_size);
                 states[items[i].state].cpu_matvecs =
@@ -1835,6 +1876,8 @@ impl NexusEngine {
                 states[it.state].cpu_matvecs = states[it.state].cpu_matvecs.saturating_add(k);
             }
         };
+        // RCR-5: each item's own adapter, in item order (the order of every per-item vector below).
+        let ads: Vec<_> = items.iter().map(|it| states[it.state].adapter.clone()).collect();
         // `layer_pos` stays absolute so each layer finds its own KV cache in every state.
         for (layer_pos, layer) in manifest
             .layers
@@ -1852,9 +1895,9 @@ impl NexusEngine {
                 norms.push(nb);
             }
             let nrefs: Vec<&[f32]> = norms.iter().map(|v| v.as_slice()).collect();
-            let qs = self.linear_batch(require_role(layer, "q_proj")?, &nrefs)?;
-            let ks = self.linear_batch(require_role(layer, "k_proj")?, &nrefs)?;
-            let vs = self.linear_batch(require_role(layer, "v_proj")?, &nrefs)?;
+            let qs = self.linear_batch(require_role(layer, "q_proj")?, &nrefs, &ads)?;
+            let ks = self.linear_batch(require_role(layer, "k_proj")?, &nrefs, &ads)?;
+            let vs = self.linear_batch(require_role(layer, "v_proj")?, &nrefs, &ads)?;
             count_matvecs(states, 3);
             let mut attn_outs: Vec<Vec<f32>> = Vec::with_capacity(n);
             for (((it, q), k), v) in items.iter().zip(qs).zip(ks).zip(vs) {
@@ -1870,7 +1913,7 @@ impl NexusEngine {
                 )?);
             }
             let arefs: Vec<&[f32]> = attn_outs.iter().map(|v| v.as_slice()).collect();
-            let proj = self.linear_batch(require_role(layer, "o_proj")?, &arefs)?;
+            let proj = self.linear_batch(require_role(layer, "o_proj")?, &arefs, &ads)?;
             count_matvecs(states, 1);
             for (h, p) in hidden.iter_mut().zip(&proj) {
                 for (a, b) in h.iter_mut().zip(p) {
@@ -1886,8 +1929,8 @@ impl NexusEngine {
                 norms.push(nb);
             }
             let nrefs: Vec<&[f32]> = norms.iter().map(|v| v.as_slice()).collect();
-            let gates = self.linear_batch(require_role(layer, "gate_proj")?, &nrefs)?;
-            let ups = self.linear_batch(require_role(layer, "up_proj")?, &nrefs)?;
+            let gates = self.linear_batch(require_role(layer, "gate_proj")?, &nrefs, &ads)?;
+            let ups = self.linear_batch(require_role(layer, "up_proj")?, &nrefs, &ads)?;
             let mut acts: Vec<Vec<f32>> = Vec::with_capacity(n);
             for (g, u) in gates.iter().zip(&ups) {
                 let mut a = vec![0.0f32; g.len()];
@@ -1895,7 +1938,7 @@ impl NexusEngine {
                 acts.push(a);
             }
             let arefs: Vec<&[f32]> = acts.iter().map(|v| v.as_slice()).collect();
-            let downs = self.linear_batch(require_role(layer, "down_proj")?, &arefs)?;
+            let downs = self.linear_batch(require_role(layer, "down_proj")?, &arefs, &ads)?;
             count_matvecs(states, 3);
             for (h, p) in hidden.iter_mut().zip(&downs) {
                 for (a, b) in h.iter_mut().zip(p) {
@@ -2138,7 +2181,24 @@ impl NexusEngine {
 
     /// The dequantised `kv_b_proj` matrix of an MLA layer with the active adapter's correction merged in, from the
     /// bounded cache when it fits (NRT-3).
-    fn mla_kv_b(&self, name: &str) -> Result<std::sync::Arc<Vec<f32>>> {
+    fn mla_kv_b(
+        &self,
+        name: &str,
+        session: Option<&std::sync::Arc<crate::lora_overlay::LoraOverlay>>,
+    ) -> Result<std::sync::Arc<Vec<f32>>> {
+        // RCR-5: a session adapter that touches this matrix gets its own merged copy (not cached: the cache holds
+        // the engine-wide merge). A session adapter that does not touch it falls back to the base matrix.
+        if let Some(ov) = session {
+            let mut w = self.file.read_tensor_f32(name)?;
+            if let Some(d) = ov.delta_matrix(name)? {
+                // SECURITY: length checked before the add (CWE-787).
+                if d.len() != w.len() {
+                    return Err(RuntimeError::Format(format!("adapter shape does not match '{name}'")));
+                }
+                w.iter_mut().zip(&d).for_each(|(a, b)| *a += b);
+            }
+            return Ok(std::sync::Arc::new(w));
+        }
         if let Some(w) = self.mla_kv_b.lock().ok().and_then(|c| c.1.get(name).cloned()) {
             return Ok(w);
         }
@@ -2242,7 +2302,7 @@ impl NexusEngine {
         })?;
         kv_cache.append(&entry, &entry)?;
 
-        let w = self.mla_kv_b(require_role(layer, "kv_b_proj")?)?;
+        let w = self.mla_kv_b(require_role(layer, "kv_b_proj")?, state.adapter.as_ref())?;
         // SECURITY: the matrix must be exactly [heads * (nope + v), rank] before any row is sliced (CWE-125).
         if w.len() != n_h * (dn + dv) * r {
             return Err(RuntimeError::Format(format!(
@@ -2371,7 +2431,7 @@ impl NexusEngine {
                 )?
             {
                 state.cpu_matvecs = state.cpu_matvecs.saturating_add(1);
-                self.apply_adapter(down_name, &swiglu, proj_buf)?;
+                self.apply_adapter(down_name, &swiglu, proj_buf, state.adapter.as_ref())?;
             } else {
                 self.linear(down_name, &swiglu, proj_buf, state)?;
             }
@@ -2678,6 +2738,25 @@ impl NexusEngine {
         spec: SpecOptions,
     ) -> Result<GenSession<'e>> {
         self.begin_session_inner(prompt_ids, params, spec, true)
+    }
+
+    /// [`Self::begin_session`] with this session's own LoRA adapter (RCR-5): the session runs as if the adapter
+    /// were installed, while other sessions on the same engine (and in the same batched pass) keep theirs. The
+    /// prompt prefix cache is not used for it in either direction, since its KV differs from the base's.
+    ///
+    /// # Security
+    /// The overlay was shape-checked against this base when it was built (`LoraOverlay::from_nxu` verifies the
+    /// signature and base digest of an update first); it is shared read-only (`Arc`), never mutated here.
+    pub fn begin_session_with_adapter<'e>(
+        &'e self,
+        prompt_ids: Vec<u32>,
+        params: &GenParams,
+        spec: SpecOptions,
+        adapter: std::sync::Arc<crate::lora_overlay::LoraOverlay>,
+    ) -> Result<GenSession<'e>> {
+        let mut s = self.begin_session_inner(prompt_ids, params, spec, false)?;
+        s.state.adapter = Some(adapter);
+        Ok(s)
     }
 
     fn begin_session_inner<'e>(
@@ -3180,7 +3259,8 @@ impl<'e> GenSession<'e> {
         }
         if !self.needs_prefill() && !self.prefix_offered {
             self.prefix_offered = true;
-            if self.state.ssm_states.iter().all(Option::is_none) {
+            // RCR-5: KV computed under a session adapter is not shared with other sessions.
+            if self.state.ssm_states.iter().all(Option::is_none) && self.state.adapter.is_none() {
                 self.engine
                     .prefix_cache
                     .lock()

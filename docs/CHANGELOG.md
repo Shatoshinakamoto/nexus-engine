@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Rubik's Cube runtime: per-session adapters (RCR-5 part 1)
+
+### Added
+- Each session can carry its own LoRA adapter over the one loaded base: `InferenceState::set_adapter`, `NexusEngine::begin_session_with_adapter`, `NexusEngine::submit_batched_with_adapter`. Sessions with different adapters share each batched pass over the base weights. See [Rubik's Cube runtime](features/rubiks-cube-runtime.md).
+- Evidence: [`2026-11-30_235636Z_runtime-cube_d816b3c`](../HistoryTest/runs/2026-11-30_235636Z_runtime-cube_d816b3c/RUN.md) (914 passed, 0 failed).
+
 ## 2026-11-30 - Real DeepSeek adapter sizes in the network-training docs (NT-14)
 
 ### Changed
