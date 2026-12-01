@@ -629,6 +629,11 @@ export function createMockBridge(): Bridge {
       case "aggregateStart":
         // Honest preview: training and adapters need a real .nexus model and the native runtime (mock audit rule).
         return { ok: false, error: "LoRA training and adapters run on a real model; start the desktop app with the NEXUS runtime to use them.", status: 503, code: "E_UPSTREAM" };
+      case "neuroGet":
+        // Honest preview (mock audit rule): the browser preview has no loaded models, so there are no settings to show.
+        return ok({ models: [] });
+      case "neuroSet":
+        return { ok: false, error: "Neuro-Synaptic settings apply to a model loaded by the NEXUS runtime; start the desktop app with the runtime to change them.", status: 503, code: "E_UPSTREAM" };
       case "retrievalResolve":
       case "sweepRun":
         // Honest preview: a sweep runs a real model, which the browser preview does not have (mock audit rule).

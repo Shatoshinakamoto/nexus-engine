@@ -1,0 +1,11 @@
+id: 2026-12-01_101500Z_runtime-nns-moe-pc_babcc61
+verdict: partial
+verdict_reason: not recorded
+passed: 0
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 2304.0
+commit: babcc61d406d68321015351a203a6a175188145b
+machine: pc

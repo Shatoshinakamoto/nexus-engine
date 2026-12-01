@@ -63,6 +63,23 @@ pub enum GateMode {
     Calibrate(f32),
 }
 
+impl GateMode {
+    /// The setting text for this mode, in the form [`ActivationGate::parse_mode`] accepts (`off`, `sffn=0.7`,
+    /// `profile`, ...). `Calibrate` is internal and shows as `calibrate=<eps>`, which is not accepted as input.
+    pub fn setting(&self) -> String {
+        match self {
+            GateMode::Off => "off".into(),
+            GateMode::Keep(v) => format!("keep={v}"),
+            GateMode::Threshold(v) => format!("tau={v}"),
+            GateMode::KeepElements(v) => format!("ekeep={v}"),
+            GateMode::SparseDown(v) => format!("sdown={v}"),
+            GateMode::SparseFfn(v) => format!("sffn={v}"),
+            GateMode::Profile => "profile".into(),
+            GateMode::Calibrate(v) => format!("calibrate={v}"),
+        }
+    }
+}
+
 /// Gate settings for one engine.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ActivationGate {

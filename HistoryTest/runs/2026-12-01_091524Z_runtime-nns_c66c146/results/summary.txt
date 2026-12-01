@@ -1,0 +1,11 @@
+id: 2026-12-01_091524Z_runtime-nns_c66c146
+verdict: pass
+verdict_reason: not recorded
+passed: 7
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: c66c14649a848807677cc702fc2e3e721f76b603
+machine: cloud

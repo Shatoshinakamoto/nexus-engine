@@ -163,6 +163,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 - [`qa/mock-audit-2026-11-29.md`](qa/mock-audit-2026-11-29.md) - Codebase-wide audit of mocks, placeholders, fabricated values and unearned roadmap ticks, with the fix status of each finding.
 - [`qa/real-run/w1-runtime.md`](qa/real-run/w1-runtime.md) - W1 real-run results: runtime with real models, parity with `transformers`, server runs, findings and not-run list.
 - [`commands/fetch-models.md`](commands/fetch-models.md) - pinned downloader for the real-run test models.
+- [`commands/fetch-wikitext-eval.md`](commands/fetch-wikitext-eval.md) - WikiText-2 evaluation text for the Neuro-Synaptic perplexity tables.
 - [`qa/real-run/w4-middleware.md`](qa/real-run/w4-middleware.md) - W4 real-run results: proxy, MCP gateway, CLI, P2P profile, benchmarks and the E2E suite on real models.
 - [`qa/real-run/w2-formats.md`](qa/real-run/w2-formats.md) - W2 real-run results: format detection, conversion round trips, TQ bridge, hostile files, sandbox, fuzz, live Hub lookup.
 - [`qa/real-run/w3-merge.md`](qa/real-run/w3-merge.md) - W3 real-run results: merge, fuse, quantize and training tests, findings and how to reproduce.
@@ -199,6 +200,7 @@ Plan dated 2026-11-23 for model formats, automatic tagging, and combined `.nxm` 
 | [`docs/commands/benchmark-http.md`](./commands/benchmark-http.md) | Opt-in repeated local HTTP chat measurements, failure handling and interpretation limits. |
 | [`docs/commands/benchmark-native.md`](./commands/benchmark-native.md) | Repeated native CPU measurements, rotated variant order and evidence limits. |
 | [`docs/commands/fetch-models.md`](./commands/fetch-models.md) | Pinned, digest-checked downloader for the real-run test models (`scripts/real/fetch_models.py`). |
+| [`docs/commands/fetch-wikitext-eval.md`](./commands/fetch-wikitext-eval.md) | Held-out WikiText-2 text for the Neuro-Synaptic perplexity tables (`scripts/real/fetch_wikitext_eval.py`). |
 | [`docs/commands/nexus-proxy.md`](./commands/nexus-proxy.md) | Execution flags and endpoints for `nexus-proxy` reverse proxy server. |
 | [`docs/commands/nexus-ir.md`](./commands/nexus-ir.md) | Command guide for `nexus-ir inspect` and `nexus-ir route`. |
 | [`docs/commands/nexus-ternary.md`](./commands/nexus-ternary.md) | Command guide for `nexus-ternary quantize` and `nexus-ternary matmul`. |
