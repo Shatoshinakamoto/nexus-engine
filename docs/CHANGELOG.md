@@ -33,6 +33,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Fixed
 - DeepSeek-V2 / V2-Lite chats were rendered by the free-text fallback (`User: ...\nAssistant:` without EOS); they now use the model's own format (`User: ...\n\n`, `Assistant: ...<EOS>`), which also gives them user-turn injection ([found](../HistoryTest/runs/2026-12-01_105358Z_runtime-mpi-real-deepseek_4488bba/RUN.md), [fixed](../HistoryTest/runs/2026-12-01_110515Z_runtime-mpi-real-deepseek_062489a/RUN.md)).
 
+## 2026-12-01 - Rubik's Cube runtime: cube folding, early-exit self-speculation (RCR-8)
+
+### Added
+- `SpecOptions::early_exit(exit, draft)` and `NEXUS_SPECULATIVE=early-exit` (`NEXUS_SPEC_EXIT_LAYERS`, `NEXUS_SPEC_DRAFT`): the model drafts with its first layers and the full model verifies, so greedy output is unchanged. Off by default: lossless on three real models but slower than plain decoding on CPU so far. Evidence: [`2026-12-01_111818Z_runtime-cube_93bb610`](../HistoryTest/runs/2026-12-01_111818Z_runtime-cube_93bb610/RUN.md); full suite [`2026-12-01_111824Z_runtime-cube_93bb610`](../HistoryTest/runs/2026-12-01_111824Z_runtime-cube_93bb610/RUN.md) (1051 passed, 0 failed); after rebase [`2026-12-01_144820Z_runtime-cube_82b4e9f`](../HistoryTest/runs/2026-12-01_144820Z_runtime-cube_82b4e9f/RUN.md) (1056 passed, 0 failed).
+
 ## 2026-12-01 - Adapter generations applied at model load (NT-05)
 
 ### Added
