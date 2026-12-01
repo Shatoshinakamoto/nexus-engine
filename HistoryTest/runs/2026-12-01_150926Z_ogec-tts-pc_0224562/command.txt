@@ -1,0 +1,1 @@
+cargo build --release -p nexus-runtime --example ogec_tts_stream --example ogec_wer; OGEC_TTS_PRECISION=f32|q8 ogec_tts_stream <parler> <whisper> <out> 42 20:10:3,43:20:3 -- <3 sentences>; piper_time.ps1; ogec_wer <whisper> <text>=<wav> x3; piper_inproc.py

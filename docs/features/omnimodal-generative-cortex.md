@@ -150,8 +150,9 @@ are unchanged (candle 0.11.1 status in `docs/SECURITY-LOG.md`).
   the first request). Q8 changes the sampled tokens, so the voice is a different rendition than f32, equally
   intelligible in the measurement (Whisper tiny WER mean 0.17 vs 0.19). Whisper tiny word error rate on three test
   sentences was 0.33, 0.25 and 0.0. The model has no speed control and one voice family; `/v1/audio/speech` on it
-  accepts only `voice: default`, `speed: 1.0` and `wav`. Next steps: a faster decoder step (cache handling,
-  quantised weights) and a measured comparison with Piper on the owner's PC.
+  accepts only `voice: default`, `speed: 1.0` and `wav`. On the owner's PC (Ryzen 9 5900X) Piper synthesises
+  80-150 times faster than NEXUS Q8 with comparable intelligibility (plan section 9.8), so Piper stays the preferred
+  engine when installed and Parler is the no-install fallback; a native fast voice is planned as `OGEC-6c`.
 - Freezing patches saves compute only in token-skipping models (diffusion transformers); SD-Turbo's U-Net still
   computes every position. The profiler measures the opportunity, not a speed-up.
 
@@ -188,5 +189,7 @@ are unchanged (candle 0.11.1 status in `docs/SECURITY-LOG.md`).
   all-Q8 failure [`2026-12-01_100038Z_runtime-ogec_e0162b9`](../../HistoryTest/runs/2026-12-01_100038Z_runtime-ogec_e0162b9/RUN.md) (speech did not stop), Q8 with f32 heads
   [`2026-12-01_103738Z_runtime-ogec_6496fdb`](../../HistoryTest/runs/2026-12-01_103738Z_runtime-ogec_6496fdb/RUN.md) (real-time factor 5.0, WER mean 0.17, first audio 1.2 s), live HTTP
   rerun [`2026-12-01_104409Z_runtime-ogec_aa4ae27`](../../HistoryTest/runs/2026-12-01_104409Z_runtime-ogec_aa4ae27/RUN.md) (19 of 19).
+- Native speech vs Piper on the owner's PC: [`2026-12-01_150926Z_ogec-tts-pc_0224562`](../../HistoryTest/runs/2026-12-01_150926Z_ogec-tts-pc_0224562/RUN.md)
+  (Q8 real-time factor 2.5-4.3, first audio about 1 s; Piper in process 67-142 ms per 3 s sentence; WER comparable).
 - `OGEC-3` text clock: [`2026-12-01_104408Z_runtime-ogec_aa4ae27`](../../HistoryTest/runs/2026-12-01_104408Z_runtime-ogec_aa4ae27/RUN.md) (`tests/ogec_text_clock_http.rs`, four routes).
 - Unit tests: `ogec_tts::tests` (includes `live_fast_decoder_matches_candle_generate`), `ogec_speech::tests`, `ogec_output::tests::text_clock_counts_tokens_and_chunks`, `ogec_output::tests` (4), `ogec_decode::tests` (6), `ogec_sampler::tests` (5), `audio_musicgen_candle::tests::stream_plan_is_validated`, run in the suite archived with the PR.

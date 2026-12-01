@@ -1,0 +1,3 @@
+{"audio_s":3.04,"file":"s1.wav","text":"The quick brown fox jumps over the lazy dog.","transcript":"The quick brown fox jumps over the lazy dog.","wer":0.0}
+{"audio_s":3.15,"file":"s2.wav","text":"Please turn off the kitchen lights before you go to bed.","transcript":"Please turn off the kitchen lights before you go to bed.","wer":0.0}
+{"audio_s":3.24,"file":"s3.wav","text":"Our meeting starts at nine thirty tomorrow morning.","transcript":"Our meeting starts at 9.30 tomorrow morning.","wer":0.25}

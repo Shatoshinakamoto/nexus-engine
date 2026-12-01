@@ -18,6 +18,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - [`2026-12-01_094709Z_runtime-ogec_eae11a7`](../HistoryTest/runs/2026-12-01_094709Z_runtime-ogec_eae11a7/RUN.md), [`2026-12-01_100038Z_runtime-ogec_e0162b9`](../HistoryTest/runs/2026-12-01_100038Z_runtime-ogec_e0162b9/RUN.md) (failed all-Q8 attempt), [`2026-12-01_103738Z_runtime-ogec_6496fdb`](../HistoryTest/runs/2026-12-01_103738Z_runtime-ogec_6496fdb/RUN.md), [`2026-12-01_104409Z_runtime-ogec_aa4ae27`](../HistoryTest/runs/2026-12-01_104409Z_runtime-ogec_aa4ae27/RUN.md) (19 of 19 live), [`2026-12-01_104408Z_runtime-ogec_aa4ae27`](../HistoryTest/runs/2026-12-01_104408Z_runtime-ogec_aa4ae27/RUN.md).
+- Native speech vs Piper 1.8.0 on the owner's PC (Ryzen 9 5900X, CPU): [`2026-12-01_150926Z_ogec-tts-pc_0224562`](../HistoryTest/runs/2026-12-01_150926Z_ogec-tts-pc_0224562/RUN.md). Piper is 80-150x faster once loaded with comparable Whisper WER; Piper stays preferred when installed, native Parler is the fallback, `OGEC-6c` (native fast voice) added to the plan.
+
 ## 2026-12-01 - Desktop Runtime > Sessions tab (RCR-13 part 1)
 
 ### Added
