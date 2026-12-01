@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3d47e392d2b60790a0f9420e60a622d4214aa93863c6fe30adb3622f75fa0b6d",
+   "size": 1542
+  },
+  "command.txt": {
+   "sha256": "035ce5c631d7ea06d8adba75a740b6b3aba705912424c9fc595f5d3ce3f42a0e",
+   "size": 204
+  },
+  "environment.md": {
+   "sha256": "db822d3317581068d80a7ebbade7a64e24c427e0c7fc72d54ed38252eed2f053",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "c85792817d02b5f6dee5804ac7e93a748096530966ff09455723318f429ef8b3",
+   "size": 61944
+  },
+  "results/summary.txt": {
+   "sha256": "091786c91390777b46d3e3e51ec14d4dd6b8b9b88704a45f4390a903124d91fa",
+   "size": 220
+  }
+ },
+ "previous": {
+  "manifest_sha256": "913ef89c816c4f96b7c6ffef5effe1da9618864efab9746d668f73fdad945eef",
+  "run_id": "2026-12-01_002329Z_runtime_953dbaa"
+ },
+ "run": {
+  "area": "auto-tune",
+  "branch_or_pr": "claude/project-thread-ys5ujq",
+  "collected_utc": "",
+  "commit": "fec87933",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T00:28:58Z",
+  "dirty": false,
+  "duration_s": 76.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_002858Z_auto-tune_fec8793",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 757,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 31
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 3,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Auto-tune checks after merging main",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

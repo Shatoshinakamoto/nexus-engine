@@ -789,3 +789,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_001000Z_runtime-deepseek-671b_d7a2639,2026-12-01T00:10:00Z,runtime-deepseek-671b,d7a2639,,user PC (Windows),pass,2,0,,671B DeepSeek-V3 generates natively in nexus-runtime from the fused Q4_0 split GGUF (zero-copy)
 2026-12-01_002031Z_auto-tune_953dbaa,2026-12-01T00:20:31Z,auto-tune,953dbaa,claude/project-thread-ys5ujq,cloud container,pass,19,0,0,Per-model auto-tuning: tuner and passive integration
 2026-12-01_002329Z_runtime_953dbaa,2026-12-01T00:23:29Z,runtime,953dbaa,claude/project-thread-ys5ujq,cloud container,pass,754,0,3,Full nexus-runtime lib + bins suite (auto-tune)
+2026-12-01_002858Z_auto-tune_fec8793,2026-12-01T00:28:58Z,auto-tune,fec8793,claude/project-thread-ys5ujq,cloud container,pass,757,0,3,Auto-tune checks after merging main
