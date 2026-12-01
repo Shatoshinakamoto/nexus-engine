@@ -162,6 +162,22 @@ curl http://127.0.0.1:11434/v1/chat/completions -d '{"model": "qwen2.5-0.5b", "n
 - Inside the runtime the choice travels as a scoped request adapter (`adapter_library::RequestAdapterGuard`) that
   every session constructor and the batching submit path read, so streaming, pictures and injection all honour it.
 
+### Batched path breadth (RCR-3 part 1)
+
+`forward_batch` (batched serving, chunked prefill, cube tiles) now covers sparse MoE and the model variants:
+
+- **MoE, expert-major.** The router runs for the whole batch; items are grouped by the experts they chose and
+  each chosen expert's weights are read once for its group. Each item's expert outputs are summed in its own
+  routing order, so logits and counters equal the token path bit for bit.
+- **Variants.** Gemma 2/3/4 (post-norms, GeGLU, soft-caps, sliding windows, layer scale), Phi, Granite (embedding,
+  attention, residual and logit scales) and biased MLPs run every step of the token path inside the batch.
+- **Gate.** With the activation gate or adaptive expert count on, the FFN of each item runs the token block, so
+  gated results no longer depend on whether a token arrived in a batch (before, batched prefill ignored the gate).
+
+Real weights: Granite 3 MoE 1B, Gemma 2 2B and Qwen 2.5 0.5B give bit-identical logits batched and token by token.
+Granite 3 MoE on 4 vCPU, serial vs batched pass: 7.0 vs 12.6 tok/s at 4 sessions, 7.3 vs 22.0 at 16 (3.0x).
+Run: [`2026-12-01_101200Z_runtime-cube_de9d944`](../../HistoryTest/runs/2026-12-01_101200Z_runtime-cube_de9d944/RUN.md); full suite [`2026-12-01_101714Z_runtime-cube_de9d944`](../../HistoryTest/runs/2026-12-01_101714Z_runtime-cube_de9d944/RUN.md) (1017 passed, 0 failed).
+
 ### Measured on a real model (2026-11-30)
 
 `examples/cube_bench.rs` decodes N sessions in three forms (each alone, one batched pass, sliced pipeline with one
@@ -188,6 +204,8 @@ default 4). `NEXUS_MATVEC_THREADS` sets row-sharding threads per matvec.
 | Threat | Control | Reference |
 |---|---|---|
 | Out-of-range slice or forged `LayerSlice` reads past the layer table | Range checked against the model before use; fixed error message | CWE-125, CWE-20, NIST SI-10 |
+| Batched MoE indexes outside the expert table or mixes items' outputs | Router choices checked against the router's rows; per-expert tensors looked up by role (fail closed on a missing one); one residual and adapter slot per item checked; per-item sums kept in routing order | CWE-129, CWE-125, CWE-20 |
+| A safety-relevant setting (activation gate) silently ignored on batched prefill | Gate on: each item runs the token FFN block, tested equal to the token path | CWE-693 |
 | A slice applied twice or skipped corrupts a session's KV cache | `cube_advance` accepts only the slice that starts where the tile stopped; `cube_finish` refuses an unfinished tile | CWE-664 |
 | Bad ids, positions or state indices | Same validation as `forward_batch` in `cube_begin`, before any weight read | CWE-20, CWE-125 |
 | Oversized requests | Tile capped at `MAX_BATCH_ITEMS`, plan at `MAX_LAYER_SLICES` (1024) and at the layer count | CWE-400, NIST SC-5 |
@@ -245,7 +263,10 @@ unchanged by this feature.
 - Batched injection lands at the request's next step boundary as seen by the scheduler, which runs ahead of the
   caller's token callback; read `applied_at()` for the exact point.
 - Image-embedding blocks (`forward_embeddings_block`, vision prompts) do not have a layer-range form yet (RCR-3).
-- Non-batched models run multi-item tiles item by item, so they do not share weight reads yet (RCR-3, NRT-4).
+- DeepSeek MLA models, SSM / hybrid models and GPU offload still run multi-item tiles item by item (no shared weight
+  read). Dense, MoE, Gemma, Phi and Granite models batch (RCR-3).
+- With the Neuro-Synaptic gate on, batched prefill runs the FFN token by token (each token picks its own kept
+  inputs), so the gate costs the shared FFN read during prefill.
 - A tile does not record which states it was started with; the caller must pass the same states in the same
   order to every call (indices are bounds-checked, identity is not).
 

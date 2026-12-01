@@ -20,6 +20,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** capability ids (CWE-330, CWE-639, CWE-204, CWE-613, NIST SC-23); allow-lists and limits (CWE-20, CWE-400, NIST SC-5); same content gate as prompts (OGEC-SR-1, UNX-SEC-15, fail closed); no logging of user text (CWE-532, NIST AU-9).
 - **Verification:** `cargo test -p nexus-runtime --lib media_inject` (3 passed) and `--test mpi_media_real` on real weights (4 passed); [`2026-12-01_100319Z_runtime-mpi-media_2620250`](../HistoryTest/runs/2026-12-01_100319Z_runtime-mpi-media_2620250/RUN.md).
 
+## 2026-12-01 — Batched pass honours the activation gate; batched MoE bounds checks (RCR-3 part 1)
+- **Type:** patch (consistency) + hardening
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-693, CWE-129, CWE-125, CWE-20
+- **Severity:** not scored; the gate is a speed/quality setting, not an access control, but a setting that silently does not apply is a protection-mechanism failure (CWE-693)
+- **Affected:** `crates/nexus-runtime/src/engine.rs` (`forward_batch_layers`, new `batch_moe_block`, `batched_forward_supported`, `forward_batch_head`)
+- **What changed:** with the NNS gate or adaptive expert count on, each item's FFN runs the token block, so batched prefill applies the gate like decoding (before it ran the dense matvec). The new batched MoE block checks one residual and adapter slot per item, refuses a routed expert outside the router's rows, looks up each expert's tensors by role and fails closed when one is missing.
+- **Why it is secure now:** results no longer depend on whether a token arrived in a batch (tested bit-identical, gated and ungated); index checks before every per-item and per-expert access (CWE-129, CWE-125); batch size stays bounded by `MAX_BATCH_ITEMS` (CWE-400).
+- **Verification:** `cargo test -p nexus-runtime --test cube_moe_batch` (gated dense and MoE, variants, misuse); real models [`2026-12-01_101200Z_runtime-cube_de9d944`](../HistoryTest/runs/2026-12-01_101200Z_runtime-cube_de9d944/RUN.md).
+
 ## 2026-12-01 — Mid-prompt injection allowed on tool-enabled streams (MPI-4)
 - **Type:** hardening (a refusal replaced by the same controls as text streams)
 - **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-639, CWE-613, CWE-74

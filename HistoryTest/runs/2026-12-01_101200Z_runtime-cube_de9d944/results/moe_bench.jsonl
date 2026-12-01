@@ -1,0 +1,6 @@
+{"mode":"serial","sessions":4,"tokens_per_session":16,"slices":1,"matvec_threads":4,"seconds":9.098,"tokens_per_second":7.03,"ids_sha256":"712677e222fdde6c9a56361dc2335fc2226e0f86a87002fa9fb335b40fa30f89"}
+{"mode":"whole","sessions":4,"tokens_per_session":16,"slices":1,"matvec_threads":4,"seconds":5.095,"tokens_per_second":12.56,"ids_sha256":"712677e222fdde6c9a56361dc2335fc2226e0f86a87002fa9fb335b40fa30f89"}
+{"mode":"serial","sessions":8,"tokens_per_session":16,"slices":1,"matvec_threads":4,"seconds":18.042,"tokens_per_second":7.09,"ids_sha256":"f79b1b7ef1e56046629368a284b5f4a62f2797523239e5338d4f7c97cb22e1a2"}
+{"mode":"whole","sessions":8,"tokens_per_session":16,"slices":1,"matvec_threads":4,"seconds":8.069,"tokens_per_second":15.86,"ids_sha256":"f79b1b7ef1e56046629368a284b5f4a62f2797523239e5338d4f7c97cb22e1a2"}
+{"mode":"serial","sessions":16,"tokens_per_session":16,"slices":1,"matvec_threads":4,"seconds":34.903,"tokens_per_second":7.33,"ids_sha256":"0c39834676707a2ec9304e2d6c1a31e2cf646cd0770b66001f2abef7c0e6c3d8"}
+{"mode":"whole","sessions":16,"tokens_per_session":16,"slices":1,"matvec_threads":4,"seconds":11.649,"tokens_per_second":21.98,"ids_sha256":"0c39834676707a2ec9304e2d6c1a31e2cf646cd0770b66001f2abef7c0e6c3d8"}
