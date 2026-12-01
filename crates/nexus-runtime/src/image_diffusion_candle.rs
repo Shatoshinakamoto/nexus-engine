@@ -346,7 +346,34 @@ impl SdTurbo {
         steps: u32,
         seed: u64,
     ) -> Result<Vec<u8>, String> {
-        self.generate_from(prompt, width, height, steps, seed, None)
+        self.generate_from(prompt, width, height, steps, seed, None, None)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    /// Text-to-image with a per-step hook (OGEC-2, the patch-convergence
+    /// profiler in `ogec_sampler.rs`). After the U-Net runs at step `i`, the
+    /// hook gets `(i, x, eps)` (latents before the step and the predicted
+    /// noise, both `(1, 4, h, w)`) and may return a replacement `eps` of the
+    /// same shape (for example the previous step's prediction for patches
+    /// that are "frozen", which is what skipping those patches in a
+    /// token-skipping model would compute). `None` applies the step
+    /// unchanged, so a hook that always returns `None` gives exactly
+    /// `generate`. Development / measurement use; the HTTP routes do not
+    /// expose it.
+    ///
+    /// Security: same range checks as `generate`; a replacement of the wrong
+    /// shape is refused (`step-hook-shape`) before it touches the latents
+    /// (CWE-20).
+    pub fn generate_with_step_hook(
+        &self,
+        prompt: &str,
+        width: u32,
+        height: u32,
+        steps: u32,
+        seed: u64,
+        hook: &mut dyn FnMut(usize, &Tensor, &Tensor) -> Result<Option<Tensor>, String>,
+    ) -> Result<Vec<u8>, String> {
+        self.generate_from(prompt, width, height, steps, seed, None, Some(hook))
     }
 
     #[allow(clippy::too_many_arguments)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
@@ -367,9 +394,10 @@ impl SdTurbo {
         {
             return Err("img2img-input-invalid".into());
         }
-        self.generate_from(prompt, width, height, steps, seed, Some((init, strength)))
+        self.generate_from(prompt, width, height, steps, seed, Some((init, strength)), None)
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn generate_from(
         &self,
         prompt: &str,
@@ -378,6 +406,7 @@ impl SdTurbo {
         steps: u32,
         seed: u64,
         init_image: Option<(&[u8], f64)>,
+        mut step_hook: Option<&mut dyn FnMut(usize, &Tensor, &Tensor) -> Result<Option<Tensor>, String>>,
     ) -> Result<Vec<u8>, String> {
         // SECURITY: CWE-20 / CWE-400 range checks before any tensor is built.
         if !(MIN_SIDE..=MAX_SIDE).contains(&width)
@@ -443,6 +472,16 @@ impl SdTurbo {
             let s_next = if i + 1 < sig.len() { sig[i + 1] } else { 0.0 };
             let scaled = (&x / (s * s + 1.0).sqrt()).map_err(e2s)?;
             let eps = self.unet.forward(&scaled, t as f64, &text).map_err(e2s)?;
+            // OGEC-2 hook: may replace the noise prediction for this step.
+            let eps = match step_hook.as_mut() {
+                Some(h) => match h(i, &x, &eps)? {
+                    // SECURITY: CWE-20 - the replacement must keep the shape.
+                    Some(r) if r.dims() == eps.dims() => r,
+                    Some(_) => return Err("step-hook-shape".into()),
+                    None => eps,
+                },
+                None => eps,
+            };
             // Euler step for epsilon prediction: x' = x + eps * (sigma_next - sigma).
             x = (&x + (eps * (s_next - s)).map_err(e2s)?).map_err(e2s)?;
         }
