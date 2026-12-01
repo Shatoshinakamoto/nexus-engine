@@ -932,3 +932,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_145533Z_proxy-mpi-stream_353a60d,2026-12-01T14:55:33Z,proxy-mpi-stream,353a60d,,cloud container,pass,60,0,0,nexus-proxy library tests after the injectable-stream timeout fix
 2026-12-01_145726Z_proxy-mpi-stream-real_353a60d,2026-12-01T14:57:26Z,proxy-mpi-stream-real,353a60d,,cloud container,pass,1,0,0,Real proxy + native runtime: an injected reply runs past the 30 s upstream timeout
 2026-12-01_150143Z_desktop-parity-merge_d0a297e,2026-12-01T15:01:43Z,desktop-parity-merge,d0a297e,,cloud container,pass,403,0,,"Re-test after merging main (MPI-12, RCR-6, NT-05) into desktop parity part 2"
+2026-12-01_150703Z_desktop-parity-merge_ed1e460,2026-12-01T15:07:03Z,desktop-parity-merge,ed1e460,,cloud container,pass,1,0,,"Re-test after the second main merge (MPI-12 proxy streams, RCR-8)"

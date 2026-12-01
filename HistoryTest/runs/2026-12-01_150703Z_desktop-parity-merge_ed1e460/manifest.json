@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3d6f1a67d149941e497ff2fe63ae6964474e7a2ae9202fdc70c0d0bbb6fa327a",
+   "size": 1569
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "bcf3f6de071f914b5fefbfc43fcabec846e37a0a7c3275f46e9fa77256b5ca41",
+   "size": 139
+  },
+  "results/summary.txt": {
+   "sha256": "f449d701c5bee9b3cc496534bab7882a06bbb881f969379ccd02688775c8fb85",
+   "size": 275
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e3623f7d508797b92b8b6ececc0726fc19ab81ef0e8c817de00673e3e9aa89da",
+  "run_id": "2026-12-01_150143Z_desktop-parity-merge_d0a297e"
+ },
+ "run": {
+  "area": "desktop-parity-merge",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-01T15:07:03Z",
+  "commit": "ed1e4605022ebf1d41f6260dbed4735d37e18c40",
+  "count_unit": "",
+  "date_utc": "2026-12-01T15:07:03Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_150703Z_desktop-parity-merge_ed1e460",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Re-test after the second main merge (MPI-12 proxy streams, RCR-8)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
