@@ -1,0 +1,6 @@
+model qwen2.5-0.5b-instruct-q8_0.gguf (675710816 bytes, read in place from A:\nexus-tests\models)
+ports: proxy 58579, runtime 58580, gateway 58581, ollama 58582
+1 ok, 28811 ms: proxy:running, runtime:running, gateway:stopped, ollama:stopped
+2 FAIL, 36403 ms: "the added message is not its own turn after the first part of the reply"
+3 ok, 30372 ms: 17 views (Home, Chat, Models, Tools, Workflows, Memory, Runtime, API, Connections, Router, Swarm & Graph, Fourth mode, Research, Activity, Help, Settings, Collapse)
+Screenshots kept on the PC in A:\nexus-tests\ct-mpi-out\screens (01-start, mpi-01-streaming, mpi-02-after, fail-2, 17 view-*.png) with driver.log.

@@ -158,6 +158,7 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-01 14:48:20 | runtime-cube | `82b4e9f` | pass | [nexus-runtime full suite with RCR-8 after rebase on main](runs/2026-12-01_144820Z_runtime-cube_82b4e9f/RUN.md) |
+| 2026-12-01 11:20:40 | desktop-mpi-window | `4488bba` | fail | [MPI-12 Add to answer in the real NEXUS Desktop window on Windows (--mpi-only)](runs/2026-12-01_112040Z_desktop-mpi-window_4488bba/RUN.md) |
 | 2026-12-01 11:18:24 | runtime-cube | `93bb610` | pass | [nexus-runtime full test suite with RCR-8 early-exit drafts](runs/2026-12-01_111824Z_runtime-cube_93bb610/RUN.md) |
 | 2026-12-01 11:18:18 | runtime-cube | `93bb610` | pass | [RCR-8 early-exit self-speculation on real models (Qwen 2.5 0.5B, Gemma 2 2B, Granite 3 MoE)](runs/2026-12-01_111818Z_runtime-cube_93bb610/RUN.md) |
 | 2026-12-01 11:11:33 | runtime-mpi-regress | `062489a` | pass | [Injection regression tests after the picture mailbox change](runs/2026-12-01_111133Z_runtime-mpi-regress_062489a/RUN.md) |

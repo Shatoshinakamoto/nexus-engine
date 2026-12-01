@@ -732,8 +732,9 @@ await check("Updates (.nxu): verify and inspect the trained update, combine thre
 await check("Add to answer: a message added while the reply streams is read by the native model (MPI-12)", async () => {
   const model = mpiOnly ? modelName.replace(/\.gguf$/i, "") : convertedName;
   expect(model, "no model to chat with");
-  // A long reply leaves time to click: raise the runtime's default reply length for this run (loopback).
-  await fetch(`http://127.0.0.1:${ports.runtime}/v1/nexus/runtime/config`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ default_max_tokens: 400 }) }).catch(() => {});
+  // A long reply leaves time to click: raise the runtime's default reply length for this run (loopback). A fast PC
+  // finished 400 tokens of a 0.5B model before the click landed (PC run 2026-12-01), so allow 4000 (runtime max 65536).
+  await fetch(`http://127.0.0.1:${ports.runtime}/v1/nexus/runtime/config`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ default_max_tokens: 4000 }) }).catch(() => {});
   await nav("Chat");
   await waitFor(() => wd.exec(`return !!document.querySelector('textarea[aria-label="Message"]');`), 20_000, "no composer");
   await waitFor(async () => {
@@ -748,7 +749,7 @@ await check("Add to answer: a message added while the reply streams is read by t
      if (enter) box.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", bubbles: true, cancelable: true })); return true;`,
     [t, enter],
   );
-  await typeAndEnter("Write the numbers from 1 to 300 in words, one per line, without stopping.", true);
+  await typeAndEnter("Write the numbers from 1 to 1000 in words, one per line, without stopping.", true);
   // Wait until the button shows and some of the reply is on screen (the runtime's output gate releases text in windows).
   await waitFor(async () => wd.exec(
     `const b = [...document.querySelectorAll('button')].some((x) => x.innerText.trim() === 'Add to answer');
@@ -757,8 +758,20 @@ await check("Add to answer: a message added while the reply streams is read by t
   const live = /Adds live/.test(await bodyText());
   await wd.screenshot("mpi-01-streaming.png");
   const added = "Stop counting now and reply with only the single word BANANA.";
-  await typeAndEnter(added, false);
-  await wd.click(`//button[normalize-space()='Add to answer']`);
+  // Type and click in one page call, so the reply cannot end between the two driver round trips. The click is the
+  // button's own click(), the same handler a mouse click runs.
+  const clicked = await wd.exec(
+    `const box = document.querySelector('textarea[aria-label="Message"]');
+     Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(box, arguments[0]);
+     box.dispatchEvent(new Event("input", { bubbles: true }));
+     return new Promise((done) => setTimeout(() => {
+       const b = [...document.querySelectorAll('button')].find((x) => x.innerText.trim() === 'Add to answer');
+       const writing = !!document.querySelector('article[aria-label="Assistant"] [aria-label="Writing"]');
+       if (b && !b.disabled) b.click();
+       done({ button: !!b, enabled: !!b && !b.disabled, writing });
+     }, 50));`,
+    [added],
+  );
   const turns = await waitFor(async () => {
     const t = await wd.exec(`return [...document.querySelectorAll('article')].map((a) => ({ who: a.getAttribute('aria-label'), text: a.innerText, writing: !!a.querySelector('[aria-label="Writing"]') }));`);
     return t.length && !t.some((x) => x.writing) && t[t.length - 1].who === "Assistant" ? t : null;
@@ -766,7 +779,14 @@ await check("Add to answer: a message added while the reply streams is read by t
   await wd.screenshot("mpi-02-after.png");
   const userIdx = turns.map((x) => x.who === "You" && x.text.includes(added)).lastIndexOf(true);
   expect(live, "the badge did not say the message is added live (native)");
-  expect(userIdx > 0 && turns[userIdx - 1].who === "Assistant", "the added message is not its own turn after the first part of the reply");
+  // On failure say why: whether the reply was still writing at the click, any toast, and the turn order seen.
+  const why = async () => {
+    const toastText = await wd.exec(`return [...document.querySelectorAll('[role="status"], [role="alert"], .toast')].map((t) => t.innerText).join(" | ").slice(0, 300);`).catch(() => "");
+    const order = turns.map((x) => `${x.who}(${x.text.length})`).join(" > ");
+    return `at the click: ${JSON.stringify(clicked)}; toasts: ${toastText || "none"}; turns: ${order}`;
+  };
+  expect(clicked.button && clicked.enabled && clicked.writing, `the reply was no longer writing when Add to answer was clicked (${await why()})`);
+  expect(userIdx > 0 && turns[userIdx - 1].who === "Assistant", `the added message is not its own turn after the first part of the reply (${await why()})`);
   const after = turns[turns.length - 1].text;
   expect(/banana/i.test(after), `the model did not follow the added message: ${after.slice(-200)}`);
   return { before: turns[userIdx - 1].text.slice(-160), after: after.slice(-200) };

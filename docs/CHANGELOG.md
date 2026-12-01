@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Add to answer click-through hardened after the first Windows run (MPI-12)
+
+### Fixed
+- `claude-rust/tests/e2e/tauri-native-clickthrough.mjs`: the first real-window run on Windows failed the Add to answer check ([run](../HistoryTest/runs/2026-12-01_112040Z_desktop-mpi-window_4488bba/RUN.md)), most likely because the fast PC finished the 400-token reply before the separate type and click calls landed. The check now allows 4000 tokens, asks for 1 to 1000, types and clicks in one page call, fails clearly when the reply was no longer writing at the click, and reports any toast and the turn order.
+
 ## 2026-12-01 - Pictures injected over HTTP; DeepSeek-V2 chat format; real DeepSeek and Mamba injection runs (MPI-2, MPI-3)
 
 ### Added
