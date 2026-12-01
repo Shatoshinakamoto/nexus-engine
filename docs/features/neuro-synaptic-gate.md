@@ -136,3 +136,4 @@ No new third-party dependencies. Uses `nexus-ternary-kernels` and `nexus-ollama`
 - `NNS-1c` calibrated profiles: Qwen2.5 0.5B [`2026-12-01_002651Z_runtime_81f05db`](../../HistoryTest/runs/2026-12-01_002651Z_runtime_81f05db/RUN.md),
   Phi-4-mini [`2026-12-01_002930Z_runtime_81f05db`](../../HistoryTest/runs/2026-12-01_002930Z_runtime_81f05db/RUN.md)
   (eps 0.05: 14.83 at mean keep 0.82 / 0.72, against 14.80 for `sffn=0.75`). Plan section 7.3.
+- `NNS-1c` unit and synthetic tests on the merge head, 23 passed: [`2026-12-01_004410Z_runtime_e4a68cf`](../../HistoryTest/runs/2026-12-01_004410Z_runtime_e4a68cf/RUN.md).

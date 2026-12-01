@@ -792,3 +792,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_002651Z_runtime_81f05db,2026-12-01T00:26:51Z,runtime,81f05db,,cloud container,pass,1,0,0,NNS-1c real model: per-layer calibrated gate on Qwen2.5 0.5B
 2026-12-01_002858Z_auto-tune_fec8793,2026-12-01T00:28:58Z,auto-tune,fec8793,claude/project-thread-ys5ujq,cloud container,pass,757,0,3,Auto-tune checks after merging main
 2026-12-01_002930Z_runtime_81f05db,2026-12-01T00:29:30Z,runtime,81f05db,,cloud container,pass,1,0,0,NNS-1c real model: per-layer calibrated gate on Phi-4-mini 3.8B
+2026-12-01_004410Z_runtime_e4a68cf,2026-12-01T00:44:10Z,runtime,e4a68cf,claude/project-thread-d4u7oq,cloud container,pass,23,0,0,NNS-1c unit and synthetic tests on merge head
