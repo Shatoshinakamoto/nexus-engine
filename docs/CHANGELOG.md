@@ -20,6 +20,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## 2026-12-01 - Mid-prompt injection tested on every native family and with the gate on (MPI-2, MPI-6)
 
 ### Added
+- `tests/mpi_inject_real.rs`: checks the injected continuation equals a longer prompt on real models; `NEXUS_REAL_INJECT_GATE` repeats it with the Neuro-Synaptic gate on ([gate off](../HistoryTest/runs/2026-12-01_023321Z_runtime-mpi-real-gate_505e0da/RUN.md), [gate on](../HistoryTest/runs/2026-12-01_023342Z_runtime-mpi-real-gate_505e0da/RUN.md)).
 - `crates/nexus-runtime/tests/mpi_inject_families.rs`: an injected delta equals a longer prompt on dense, packed MoE GGUF, MoE safetensors, DeepSeek V2/V3, Mamba, hybrid and direct GGUF / safetensors loads, with the Neuro-Synaptic gate off, at `sffn=0.6` and at `keep=0.5` ([run](../HistoryTest/runs/2026-12-01_023030Z_runtime-mpi-families_e8cca59/RUN.md)).
 
 ## 2026-12-01 - Mid-prompt injection on more runtimes, the proxy and the desktop (MPI-1, MPI-5, MPI-11, MPI-12)
