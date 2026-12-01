@@ -10,7 +10,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 - `Injector::request_undo`, `undone_at`, `undo_refused`: take back the last injection; the session returns to its checkpoint from just before it (serial path and batching scheduler, up to 8 checkpoints per request).
-- `POST /v1/nexus/sessions/{id}/undo`, `nexus_undo_url` in the first frame, `nexus_rollback` stream notice and `nexus_injections_undone` / `nexus_undo_refused` in the last frame (`/v1/chat/completions`, `/api/chat`, `/api/generate`). Evidence: [`2026-12-01_150652Z_runtime-cube_0c08649`](../HistoryTest/runs/2026-12-01_150652Z_runtime-cube_0c08649/RUN.md); full suite [`2026-12-01_150652Z_runtime-cube_0c08649-2`](../HistoryTest/runs/2026-12-01_150652Z_runtime-cube_0c08649-2/RUN.md) (1062 passed, 0 failed).
+- `POST /v1/nexus/sessions/{id}/undo`, `nexus_undo_url` in the first frame, `nexus_rollback` stream notice and `nexus_injections_undone` / `nexus_undo_refused` in the last frame (`/v1/chat/completions`, `/api/chat`, `/api/generate`). Evidence: [`2026-12-01_150652Z_runtime-cube_0c08649`](../HistoryTest/runs/2026-12-01_150652Z_runtime-cube_0c08649/RUN.md); full suite [`2026-12-01_150652Z_runtime-cube_0c08649-2`](../HistoryTest/runs/2026-12-01_150652Z_runtime-cube_0c08649-2/RUN.md) (1062 passed, 0 failed); after merging main [`2026-12-01_151246Z_runtime-cube_e7aacc0`](../HistoryTest/runs/2026-12-01_151246Z_runtime-cube_e7aacc0/RUN.md) (1067 passed, 0 failed).
 
 ## 2026-12-01 - Stable picture-refusal injection test (MPI-3)
 

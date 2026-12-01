@@ -925,3 +925,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_150537Z_runtime-mpi-http_cf02f87,2026-12-01T15:05:37Z,runtime-mpi-http,cf02f87,,cloud container,pass,4,0,0,mpi_inject_http after the stable picture-refusal test
 2026-12-01_150652Z_runtime-cube_0c08649,2026-12-01T15:06:52Z,runtime-cube,0c08649,claude/project-thread-60hfpv,cloud container,pass,6,0,,"RCR-6 undo of an injection: serial, batched, HTTP and real Qwen 2.5 0.5B"
 2026-12-01_150652Z_runtime-cube_0c08649-2,2026-12-01T15:06:52Z,runtime-cube,0c08649,claude/project-thread-60hfpv,cloud container,pass,1062,0,7,nexus-runtime full suite with RCR-6 undo
+2026-12-01_151246Z_runtime-cube_e7aacc0,2026-12-01T15:12:46Z,runtime-cube,e7aacc0,claude/project-thread-60hfpv,cloud container,pass,1067,0,7,nexus-runtime full suite with RCR-6 undo after merging main
