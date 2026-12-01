@@ -95,6 +95,7 @@ One page per shipped feature: what it does, how to run it, and which guarantees 
 - [Sweep modes and configurable retrieval (2026-11-30)](../features/sweep-modes.md)
 - [Rubik's Cube runtime: layer-slice lattice and cube scheduler (2026-11-30)](../features/rubiks-cube-runtime.md)
 - [Neuro-Synaptic activation gate and profiler, NNS-0/NNS-1 (2026-11-30)](../features/neuro-synaptic-gate.md)
+- [Omnimodal generative cortex: tiled and tiny decoding, patch-convergence profiler, OGEC-1/OGEC-2 (2026-12-01)](../features/omnimodal-generative-cortex.md)
 - [Growth limits: parameter cap, storage cap, free-space floor (2026-11-30)](../features/growth-limits.md)
 - [Model growth: grow a .nxm model from smaller models (2026-11-30)](../features/model-growth.md)
 - [grow and grow-scan commands (2026-11-30)](../commands/grow.md)
@@ -242,6 +243,7 @@ The desktop redesign plan this roadmap implements, plus the P2P-AI porting/orche
 - [Rubik's Cube runtime spec (owner): evolutionary roadmap](../architecture/rubiks-cube-runtime/03_EVOLUTIONARY_ROADMAP_AND_TOPOLOGIES.md)
 - [Rubik's Cube runtime spec (owner): evolutionary roadmap, long form](../architecture/rubiks-cube-runtime/evolutionary_roadmap_advanced_cube_topologies.md)
 - [Rubik's Cube runtime spec (owner): Neuro-Synaptic runtime and `.nxn` container](../architecture/rubiks-cube-runtime/nexus_neuro_synaptic_omnimodal_runtime_nxn_format_specification.md)
+- [Rubik's Cube runtime spec (owner): Omnimodal Generative Efferent Cortex (OGEC)](../architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md)
 
 ## Research reports & notebooks
 
@@ -293,6 +295,7 @@ The ten-page universal model format roadmap with its README, the UNX-CON-13 cont
 - [Native NEXUS runtime: coverage audit and staged plan (`NRT-1`..`NRT-8`)](NATIVE-RUNTIME-PLAN.md)
 - [Rubik's Cube runtime: per-architecture plan, goals and tasks (`RCR-1`..`RCR-15`)](RUBIKS-CUBE-RUNTIME-PLAN.md)
 - [Neuro-Synaptic runtime and `.nxn` container: applicability per architecture and format, goals and tasks (`NNS-0`..`NNS-13`)](NEURO-SYNAPTIC-PLAN.md)
+- [Omnimodal Generative Efferent Cortex: mechanisms in engineering terms, claims to measure, applicability, goals and tasks (`OGEC-0`..`OGEC-14`)](OMNIMODAL-GENERATIVE-CORTEX-PLAN.md)
 - [Native loading of other model formats: plan and coverage matrix (`NFL-1`..`NFL-8`)](NATIVE-FORMAT-LOADING-PLAN.md)
 - [Passive and network training roadmap (NT)](NETWORK-TRAINING-ROADMAP.md)
 - [NEXUS Engine — Live Build, Debug, Verification & UI Goals](VERIFICATION-AND-DEBUG-GOALS.md)

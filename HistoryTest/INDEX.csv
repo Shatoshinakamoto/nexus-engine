@@ -797,3 +797,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_004341Z_runtime_9248539,2026-12-01T00:43:41Z,runtime,9248539,claude/project-thread-hn5ooy,cloud container,pass,3,0,0,Re-run of the one failing test after freeing disk space
 2026-12-01_004410Z_runtime_e4a68cf,2026-12-01T00:44:10Z,runtime,e4a68cf,claude/project-thread-d4u7oq,cloud container,pass,23,0,0,NNS-1c unit and synthetic tests on merge head
 2026-12-01_005033Z_runtime_1534f71,2026-12-01T00:50:33Z,runtime,1534f71,PR #377,cloud container,pass,23,0,0,NNS-1c unit and synthetic tests after second main merge
+2026-12-01_014503Z_runtime-ogec_70c4366,2026-12-01T01:45:03Z,runtime-ogec,70c4366,,cloud container,pass,,,,"OGEC-1 full vs tiled vs TAESD decode of SD latents, real photos, CPU"
+2026-12-01_022748Z_runtime-ogec_37b67ad,2026-12-01T02:27:48Z,runtime-ogec,37b67ad,,cloud container,pass,,,,"OGEC-2 per-patch convergence and patch freezing on real SD-Turbo, 512 px, 4 steps"
+2026-12-01_024614Z_runtime-ogec_37b67ad,2026-12-01T02:46:14Z,runtime-ogec,37b67ad,,cloud container,partial,,,,OGEC-2 visual review of SD-Turbo patch-freezing pictures

@@ -1,0 +1,5 @@
+# Notes for 2026-12-01_022748Z_runtime-ogec_37b67ad
+
+## 2026-12-01 02:46 UTC
+
+Analysis. Relative per-patch change of the noise prediction (2x2-latent patches = 16 px) GROWS across SD-Turbo's 4 steps instead of shrinking: median 0.07-0.12 at step 1, 0.16-0.20 at step 2, 0.22-0.25 at step 3 (unfrozen runs, 4 prompts). So patches do not 'lock early'; nearly all freezing happens at step 1. Frozen share / PSNR vs unfrozen (4 prompts): tau 0.05 -> 2-25 % / 23.0-32.3 dB; tau 0.1 -> 26-55 % / 16.2-19.4 dB; tau 0.2 -> 66-74 % / 12.8-17.4 dB. Pixels move a lot but the pictures stay coherent (visual review run 2026-12-01_024614Z_runtime-ogec_37b67ad). Time per picture is unchanged (~66 s): a U-Net computes every position, so freezing saves nothing here; frozen share is the upper bound a token-skipping DiT could skip. Verdict on spec claim OGEC-C3 for a 4-step distilled U-Net sampler: not supported as stated (no early convergence); a small tau gives a modest reusable share at little visible cost. Re-test on a DiT and with more steps when NRT-7 lands (OGEC-8).
