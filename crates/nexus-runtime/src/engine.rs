@@ -1662,6 +1662,13 @@ impl NexusEngine {
         Ok((*tokens).clone())
     }
 
+    /// Turns the exact reuse caches (NNS-4) on or off; off drops every cached entry. They start off unless
+    /// `NEXUS_NNS_REUSE=on` (NNS-SR-1).
+    pub fn set_reuse_caches(&self, on: bool) {
+        self.reuse_images.set_enabled(on);
+        self.reuse_texts.set_enabled(on);
+    }
+
     /// Counters of the exact reuse caches (NNS-4): `(images, texts)`. Counts and times only, no content.
     pub fn reuse_cache_stats(&self) -> (crate::reuse_cache::CacheStats, crate::reuse_cache::CacheStats) {
         (self.reuse_images.stats(), self.reuse_texts.stats())
@@ -3407,6 +3414,15 @@ impl<'e> GenSession<'e> {
     /// True once generation ended (stop, length, cancel).
     pub fn is_done(&self) -> bool {
         self.done
+    }
+
+    /// Ends the session now with finish reason `"cancelled"` (a no-op once it has ended). `finish` then returns
+    /// the tokens produced so far.
+    pub fn cancel(&mut self) {
+        if !self.done {
+            self.finish_reason = "cancelled".to_string();
+            self.done = true;
+        }
     }
 
     /// True while prompt tokens remain to be prefilled.

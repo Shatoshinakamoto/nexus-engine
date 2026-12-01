@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Reuse caches off by default (correction to NNS-4)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-208, CWE-200, CWE-20
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/reuse_cache.rs`, `engine.rs` (`set_reuse_caches`), as merged in PR #378
+- **What changed:** PR #378 shipped the caches on by default and kept them on for an unknown `NEXUS_NNS_REUSE` value, against the plan's own rules `NNS-SR-1` (every cache off by default) and `NNS-SR-2` (an invalid value leaves the feature off). Now they are off unless explicitly turned on, an unknown value keeps them off, and turning them off drops all entries.
+- **Why it is secure now:** the timing side channel (CWE-208) and the in-RAM copies of earlier inputs' encodings (CWE-200) exist only when an operator turns the caches on (secure by default, CISA Secure by Design).
+- **Verification:** [`2026-12-01_020156Z_runtime_19ecffb`](../HistoryTest/runs/2026-12-01_020156Z_runtime_19ecffb/RUN.md).
+
 ## 2026-12-01 — Exact reuse caches: bounded memory, strong keys, timing side channel accepted
 - **Type:** hardening + accepted risk
 - **CVE / CWE / advisory:** none; CWE-400, CWE-328, CWE-672, CWE-362, CWE-200, CWE-208 (accepted), CWE-754

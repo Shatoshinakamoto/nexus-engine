@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6cfa23da6a4c8e6aded68cadf9da96dddeca5c687aa9bd417e72d7b2c2f0e842",
+   "size": 1653
+  },
+  "command.txt": {
+   "sha256": "7eecec091eb2fe0319d3f1b5e4e753a7b9ebf1bd4dd73f0c113756473ebc2fb7",
+   "size": 198
+  },
+  "environment.md": {
+   "sha256": "14fb92fb8b1e63b83b99186ae7c2e4944804596f2dd33507c5c9cf0d3a67ab32",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "15b65107654770cb86b2b0a4cd64be2dfc1b8ddf3af88d0a755cee7b366a9ebc",
+   "size": 67618
+  },
+  "results/summary.txt": {
+   "sha256": "031d346960b1c5198f75f3a0bbc21977b02f0370ed6259b5bacea08460cfd53c",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "03061a14c2547ad0bcbb63322b50c4390c3fbbd9159f432771d1dc376ce0150f",
+  "run_id": "2026-12-01_020223Z_runtime-cube_89b4a7b"
+ },
+ "run": {
+  "area": "runtime-cube",
+  "branch_or_pr": "claude/project-thread-60hfpv",
+  "collected_utc": "",
+  "commit": "77fec8cd17cd2d5f1477f0526b6f1c5c6fb66a2c",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T02:05:35Z",
+  "dirty": false,
+  "duration_s": 208.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_020535Z_runtime-cube_77fec8c",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 836,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 31
+   }
+  },
+  "requested_by": "Claude (project thread)",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "RCR-4 cancel after rebase on main (NNS-4 merged)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

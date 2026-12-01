@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Reuse caches off by default (NNS-4 follow-up)
+
+### Changed
+- The exact reuse caches from NNS-4 now start **off**, as the plan's rule `NNS-SR-1` requires for every NNSR cache; `NEXUS_NNS_REUSE=on` or `NexusEngine::set_reuse_caches(true)` turns them on. An unknown value leaves them off with one warning (`NNS-SR-2`); turning them off at run time drops every entry.
+
+### Evidence
+- [`2026-12-01_020156Z_runtime_19ecffb`](../HistoryTest/runs/2026-12-01_020156Z_runtime_19ecffb/RUN.md): unit tests and the real-model tests, all pass.
+
 ## 2026-12-01 - Mid-prompt injection plan for every runtime (MPI-0)
 
 ### Added
@@ -20,6 +28,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - Gemma 3 4B picture 59.5 s to 1.3 ms on repeat; Qwen3-Embedding 2374 ms to 0.011 ms; Whisper 4.3 s to 3.1 s with 2 silent windows skipped: [`2026-12-01_014714Z_runtime_70135ed`](../HistoryTest/runs/2026-12-01_014714Z_runtime_70135ed/RUN.md), unit tests [`2026-12-01_015131Z_runtime_70135ed`](../HistoryTest/runs/2026-12-01_015131Z_runtime_70135ed/RUN.md).
+## 2026-12-01 - Rubik's Cube runtime: cancel for batched requests
+
+### Added
+- `RunningRequest::cancel`, `RunningRequest::canceller` (cloneable `Canceller` with `cancel` / `is_cancelled`) and `GenSession::cancel`: a request ends at its next step boundary with finish reason `cancelled` (for voice barge-in and the desktop stop button). See [Rubik's Cube runtime](features/rubiks-cube-runtime.md). Evidence: [`2026-12-01_020223Z_runtime-cube_89b4a7b`](../HistoryTest/runs/2026-12-01_020223Z_runtime-cube_89b4a7b/RUN.md) (831 passed, 0 failed).
 
 ## 2026-12-01 - Calibrated per-layer gate profiles (NNS-1c)
 
