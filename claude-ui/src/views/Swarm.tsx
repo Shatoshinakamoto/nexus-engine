@@ -2,11 +2,14 @@
  * File: claude-ui/src/views/Swarm.tsx
  * Purpose: Swarm & Graph editor – visual sliced-swarm topology (nodes/edges, cycle check, JSON import/export),
  *          peers from the runtime, and a sweep-plan launcher. Restores the deprecated UI's graph + network displays.
+ *          Since 2026-12-01 it also hosts the Peer swarm card (components/PeerSwarm.tsx): status, opt-in consent,
+ *          sharing switches, kill switch and downloads from peers (SWM-5 / SWM-9, previously command-line only).
  * Security: peers/labels render as text only; imports are shape-checked and size-limited.
  */
 import { useEffect, useMemo, useState } from "react";
 import { useBridge } from "../lib/bridge-context";
 import { Badge, Button, Callout, Card, Field, Input, KeyValues, Page, Select, Stat, TableWrap, TextArea } from "../components/ui";
+import { PeerSwarm } from "../components/PeerSwarm";
 import { addNode, connect, disconnect, emptyGraph, exportJSON, importJSON, isAcyclic, removeNode, type SwarmGraph } from "../lib/swarmGraph";
 
 interface Peer {
@@ -89,7 +92,8 @@ export function SwarmView() {
   };
 
   return (
-    <Page title="Swarm & Graph" description="Design the sliced-swarm topology, review peers and plan a distributed sweep.">
+    <Page title="Swarm & Graph" description="Turn the peer swarm on or off, design the sliced-swarm topology, review peers and plan a distributed sweep.">
+      <PeerSwarm />
       <Card
         title="Topology"
         subtitle={`${graph.nodes.length} nodes · ${graph.edges.length} edges`}

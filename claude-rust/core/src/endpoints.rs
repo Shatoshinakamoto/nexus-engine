@@ -87,6 +87,10 @@ pub const GOVERNOR_SAMPLE_KEYS: [&str; 6] = [
 static JOB_ID: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^job_[0-9a-f]{24,48}$").expect("static pattern"));
 
+/// Desktop task ids: `task_` + 24 lowercase hex characters (runtime `desktop_tasks::valid_id`).
+static TASK_ID: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^task_[0-9a-f]{24}$").expect("static pattern"));
+
 static PEER_ID: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^[A-Za-z0-9._-]{1,64}$").expect("static pattern"));
 
@@ -418,6 +422,86 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
         // sensitive action and the runtime checks every value again.
         "neuroGet" => EndpointCall::get("/v1/nexus/neuro"),
         "neuroSet" => EndpointCall::post("/v1/nexus/neuro/set", Value::Object(pick_keys(&o, &["model", "gate", "expert_mass"]))),
+        // Desktop parity part 2 (owner 2026-12-01). SECURITY: documented keys only (CWE-20, CWE-915); the runtime
+        // refuses unknown keys, checks every path (absolute, no "..", no link, right type), writes only new files in
+        // its models folder and needs `confirmed` for fuses and signing. Exposure lists (STUN servers, rendezvous,
+        // trusted peers) stay command-line only by design (SWM-5).
+        "swarmStatus" => EndpointCall::get("/v1/nexus/swarm/status"),
+        "swarmSettingsGet" => EndpointCall::get("/v1/nexus/swarm/settings"),
+        "swarmSettingsSet" => EndpointCall::post(
+            "/v1/nexus/swarm/settings",
+            Value::Object(pick_keys(
+                &o,
+                &[
+                    "enabled",
+                    "accept_consent",
+                    "lan_listen",
+                    "seed",
+                    "share_nxn",
+                    "share_nxu",
+                    "inference_enabled",
+                    "inference_peers",
+                    "training_enabled",
+                    "training_peers",
+                ],
+            )),
+        ),
+        "swarmKill" => EndpointCall::post("/v1/nexus/swarm/kill", Value::Object(Map::new())),
+        "swarmFetch" => EndpointCall::post("/v1/nexus/swarm/fetch", Value::Object(pick_keys(&o, &["swarm", "names"]))),
+        "slicesPlan" => EndpointCall::post("/v1/nexus/slices/plan", Value::Object(pick_keys(&o, &["model", "max_slice_mib"]))),
+        "sliceRunStart" => EndpointCall::post(
+            "/v1/nexus/tasks/slice-run",
+            Value::Object(pick_keys(
+                &o,
+                &["model", "budget_mib", "auto_fraction", "workers", "sweeps", "min_free_mib", "spot_elements", "limit_slices"],
+            )),
+        ),
+        "sliceFuseStart" => EndpointCall::post(
+            "/v1/nexus/tasks/slice-fuse",
+            Value::Object(pick_keys(&o, &["a", "b", "output_name", "method", "t", "out_type", "workers", "confirmed"])),
+        ),
+        "gpuCheckStart" => EndpointCall::post("/v1/nexus/tasks/gpu-check", Value::Object(Map::new())),
+        "gpuTensors" => EndpointCall::post("/v1/nexus/gpu/tensors", Value::Object(pick_keys(&o, &["model"]))),
+        "gpuBenchStart" => EndpointCall::post(
+            "/v1/nexus/tasks/gpu-bench",
+            Value::Object(pick_keys(&o, &["model", "tensor", "adapter", "buffer_mb", "tokens", "prompt"])),
+        ),
+        "nxuSignStart" => EndpointCall::post(
+            "/v1/nexus/tasks/nxu-sign",
+            Value::Object(pick_keys(
+                &o,
+                &["adapter", "base", "arch", "alpha", "rows", "steps", "lifetime_days", "output_name", "confirmed"],
+            )),
+        ),
+        "nxuPack" => EndpointCall::post("/v1/nexus/updates/pack", Value::Object(pick_keys(&o, &["file", "against", "stride", "output_name"]))),
+        "nxuUnpack" => EndpointCall::post("/v1/nexus/updates/unpack", Value::Object(pick_keys(&o, &["file", "against", "output_name"]))),
+        "musicStart" => EndpointCall::post(
+            "/v1/nexus/tasks/music",
+            Value::Object(pick_keys(&o, &["prompt", "duration_secs", "seed", "temperature", "top_k", "consent_id"])),
+        ),
+        "speechStart" => EndpointCall::post(
+            "/v1/nexus/tasks/speech",
+            Value::Object(pick_keys(&o, &["input", "description", "seed", "temperature", "max_seconds"])),
+        ),
+        "tasksList" => EndpointCall::get("/v1/nexus/tasks"),
+        "taskGet" | "taskCancel" => {
+            let id = units_lossy(&param(o.get("task_id"), ""));
+            // SECURITY: a task id is one path segment of the runtime's own shape; anything else is refused (CWE-22).
+            if !TASK_ID.is_match(&id) {
+                return Err("Invalid task_id".to_string());
+            }
+            if action == "taskCancel" {
+                EndpointCall::post(format!("/v1/nexus/tasks/{id}/cancel"), Value::Object(Map::new()))
+            } else {
+                // `from`: first streamed chunk wanted, a whole number 0..=1000000 (anything else reads as 0).
+                let from = o
+                    .get("from")
+                    .and_then(Value::as_f64)
+                    .filter(|f| f.fract() == 0.0 && (0.0..=1_000_000.0).contains(f))
+                    .unwrap_or(0.0) as u64;
+                EndpointCall::get(format!("/v1/nexus/tasks/{id}?from={from}"))
+            }
+        }
         "jobGet" | "jobResult" => {
             let id = units_lossy(&param(o.get("job_id"), ""));
             // SECURITY: a job id is one path segment of the runtime's own shape; anything else is refused (CWE-22).

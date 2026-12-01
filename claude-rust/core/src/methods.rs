@@ -109,7 +109,7 @@ pub const PROXY_ACTIONS: [&str; 30] = [
 ];
 
 /// nexus-runtime routes the window may ask the shell to call.
-pub const RUNTIME_ACTIONS: [&str; 70] = [
+pub const RUNTIME_ACTIONS: [&str; 89] = [
     "health",
     "models",
     "safeguardsGet",
@@ -186,6 +186,28 @@ pub const RUNTIME_ACTIONS: [&str; 70] = [
     // Neuro-Synaptic settings (NNS-13): show and change a loaded model's activation gate and expert mass.
     "neuroGet",
     "neuroSet",
+    // Desktop parity part 2 (owner 2026-12-01): peer swarm settings, consent, kill switch and fetch (SWM-5/SWM-9).
+    "swarmStatus",
+    "swarmSettingsGet",
+    "swarmSettingsSet",
+    "swarmKill",
+    "swarmFetch",
+    // Big-model slices (plan, run, fuse), GPU single-tensor offload, `.nxu` sign/pack/unpack, music and speech
+    // streams; long work runs as runtime tasks the window polls and can cancel.
+    "slicesPlan",
+    "sliceRunStart",
+    "sliceFuseStart",
+    "gpuCheckStart",
+    "gpuTensors",
+    "gpuBenchStart",
+    "nxuSignStart",
+    "nxuPack",
+    "nxuUnpack",
+    "musicStart",
+    "speechStart",
+    "tasksList",
+    "taskGet",
+    "taskCancel",
 ];
 
 /// Proxy actions that change state or run code: confirmed natively and audited.
@@ -201,7 +223,7 @@ pub const SENSITIVE_PROXY_ACTIONS: [&str; 8] = [
 ];
 
 /// Runtime actions that change state: confirmed natively and audited.
-pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 25] = [
+pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 31] = [
     "safeguardsToggle",
     "safeguardsProfile",
     "governorSet",
@@ -228,6 +250,16 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 25] = [
     "aggregateStart",
     // Changing a gate or expert mass changes every later answer of that model.
     "neuroSet",
+    // Turning the peer swarm on (or widening who may use this machine) changes what it exposes to the internet;
+    // a fetch downloads a model from peers into the models folder. Turning it off (swarmKill) needs no dialog.
+    "swarmSettingsSet",
+    "swarmFetch",
+    // Long, heavy local work: a slice run fills RAM, a fuse writes a new model, a GPU benchmark loads a model twice,
+    // signing uses this computer's key.
+    "sliceRunStart",
+    "sliceFuseStart",
+    "gpuBenchStart",
+    "nxuSignStart",
 ];
 
 /// Named slots of the encrypted vault.

@@ -1,0 +1,194 @@
+/**
+ * File: claude-ui/src/views/Studio.tsx
+ * Purpose: Studio page (owner request 2026-12-01): make music (MusicGen small, OGEC-4 streaming) and speech
+ *          (Parler-TTS tiny, OGEC-6 streaming) with the native NEXUS runtime, which until now was reachable only over
+ *          HTTP or the command line. Audio plays while it is still being generated: each streamed 16-bit PCM chunk is
+ *          scheduled on the Web Audio clock at its clip time (`t_ms`), and the whole clip can be played again.
+ * Inputs: the person's prompt / text; runtime task chunks (`start`, `chunk`, `done` lines of the OGEC stream).
+ * Outputs: `musicStart` / `speechStart` runtime tasks; audio through the speakers; the runtime's stored output record.
+ * Security:
+ *  - The runtime runs the same checks as its public routes (limits, consent, prompt content gate) before any audio,
+ *    labels the stream AI-generated and stores a signed, marked WAV (EU AI Act Art. 50, OGEC-SR-5); this page shows
+ *    that label.
+ *  - Playback uses Web Audio buffers built in memory, so the page's Content-Security-Policy is unchanged (no blob:
+ *    media source). Base64 is decoded as data only (CWE-94); chunk memory is bounded by the runtime's task cap
+ *    (CWE-400). Runtime text is rendered as React text (CWE-79).
+ *  - Honest status: when a model is not installed the runtime refuses with how to install it; nothing is faked.
+ * Dependencies: React, the shared component kit, TaskStatus, lib/desktopTasks.ts, the browser's Web Audio API.
+ */
+
+import { useEffect, useRef, useState } from "react";
+import { Badge, Button, Callout, Card, Field, Input, KeyValues, Page, Segmented, TextArea } from "../components/ui";
+import { TaskStatus, useRuntimeTask, type RuntimeTask } from "../components/TaskStatus";
+import { audioParts, joinPcm, musicProblem, pcmFromBase64, speechProblem, type AudioChunk } from "../lib/desktopTasks";
+import { useApp } from "../lib/store";
+
+/** Float samples for Web Audio from 16-bit PCM. */
+function toFloat(pcm: Int16Array): Float32Array<ArrayBuffer> {
+  const f = new Float32Array(new ArrayBuffer(pcm.length * 4));
+  for (let i = 0; i < pcm.length; i++) f[i] = pcm[i] / 32768;
+  return f;
+}
+
+/** Plays a task's audio chunks as they arrive, each at its clip time. Returns a replay function. */
+function useLivePlayback(task: RuntimeTask, enabled: boolean): { replay: () => void; seconds: number } {
+  const ctxRef = useRef<AudioContext | null>(null);
+  const startAt = useRef(0);
+  const played = useRef(new Set<number>());
+  const parts = audioParts(task.chunks);
+  const rate = parts.start?.sample_rate ?? 0;
+  const seconds = rate ? parts.audio.reduce((n, c) => n + c.samples, 0) / rate : 0;
+
+  // A new task starts a new clock.
+  const taskId = task.view?.id ?? null;
+  useEffect(() => {
+    played.current = new Set();
+    startAt.current = 0;
+  }, [taskId]);
+
+  useEffect(() => {
+    if (!enabled || !rate || typeof AudioContext === "undefined") return;
+    const ctx = ctxRef.current ?? new AudioContext();
+    ctxRef.current = ctx;
+    for (const c of parts.audio) {
+      if (played.current.has(c.seq)) continue;
+      played.current.add(c.seq);
+      schedule(ctx, c, rate);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [parts.audio.length, rate, enabled]);
+
+  const schedule = (ctx: AudioContext, c: AudioChunk, sr: number) => {
+    const pcm = pcmFromBase64(c.pcm_base64);
+    if (!pcm.length) return;
+    const buf = ctx.createBuffer(1, pcm.length, sr);
+    buf.copyToChannel(toFloat(pcm), 0);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(ctx.destination);
+    // The first chunk sets the clock; later ones play at their clip time, or right away if they arrive late.
+    if (startAt.current === 0) startAt.current = ctx.currentTime + 0.15 - c.t_ms / 1000;
+    src.start(Math.max(ctx.currentTime, startAt.current + c.t_ms / 1000));
+  };
+
+  const replay = () => {
+    if (!rate || typeof AudioContext === "undefined") return;
+    const ctx = ctxRef.current ?? new AudioContext();
+    ctxRef.current = ctx;
+    const pcm = joinPcm(parts.audio);
+    if (!pcm.length) return;
+    const buf = ctx.createBuffer(1, pcm.length, rate);
+    buf.copyToChannel(toFloat(pcm), 0);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(ctx.destination);
+    src.start();
+  };
+
+  useEffect(
+    () => () => {
+      void ctxRef.current?.close();
+      ctxRef.current = null;
+    },
+    [],
+  );
+  return { replay, seconds };
+}
+
+/** What the done line reports about the stored clip. */
+function DoneInfo({ task }: { task: RuntimeTask }) {
+  const { start, done } = audioParts(task.chunks);
+  if (!done) return null;
+  const out = (done.output ?? {}) as Record<string, unknown>;
+  const rep = (done.report ?? {}) as Record<string, unknown>;
+  const items: [string, string][] = [];
+  if (start?.model) items.push(["Model", String(start.model)]);
+  if (typeof out.path === "string") items.push(["Stored at", out.path]);
+  if (typeof out.id === "string") items.push(["Output record", out.id]);
+  if (typeof out.sha256 === "string") items.push(["SHA-256", out.sha256]);
+  if (typeof rep.first_audio_ms === "number") items.push(["First audio after", `${Math.round(rep.first_audio_ms)} ms`]);
+  return items.length ? <KeyValues items={items} /> : null;
+}
+
+/** One generator card (music or speech). */
+function Generator({ kind }: { kind: "music" | "speech" }) {
+  const runtimeUp = useApp((s) => s.services.some((x) => x.id === "runtime" && x.state === "running"));
+  const task = useRuntimeTask();
+  const [live, setLive] = useState(true);
+  const [prompt, setPrompt] = useState(kind === "music" ? "calm lo-fi piano with soft drums" : "Hello! This voice was made on this computer by NEXUS.");
+  const [voice, setVoice] = useState("A female speaker with a clear, warm voice, speaking at a moderate pace.");
+  const [seconds, setSeconds] = useState("8");
+  const [seed, setSeed] = useState("");
+  const playback = useLivePlayback(task, live);
+  const problem = kind === "music" ? musicProblem(prompt, seconds) : speechProblem(prompt, voice);
+  const running = task.view?.state === "running";
+  const { start } = audioParts(task.chunks);
+
+  const go = () => {
+    if (problem) return;
+    const seedN = /^\d{1,15}$/.test(seed.trim()) ? Number(seed.trim()) : undefined;
+    if (kind === "music") {
+      void task.start("musicStart", { prompt, duration_secs: Number(seconds), ...(seedN !== undefined ? { seed: seedN } : {}) }, "Music");
+    } else {
+      void task.start("speechStart", { input: prompt, ...(voice.trim() ? { description: voice } : {}), ...(seedN !== undefined ? { seed: seedN } : {}) }, "Speech");
+    }
+  };
+
+  return (
+    <Card
+      title={kind === "music" ? "Music" : "Speech"}
+      subtitle={kind === "music" ? "MusicGen small, streamed: the first seconds play while the rest is made" : "Parler-TTS tiny, streamed: speech starts before the whole sentence is done"}
+    >
+      {!runtimeUp ? <Callout tone="warn">Start the NEXUS runtime (Home, or Settings › Services) to make audio.</Callout> : null}
+      <div className="stack">
+        <Field label={kind === "music" ? "Describe the music" : "Text to speak"} htmlFor={`studio-${kind}-prompt`} hint={kind === "music" ? "Up to 1000 characters" : "Up to 600 characters"}>
+          <TextArea id={`studio-${kind}-prompt`} rows={3} value={prompt} onChange={(e) => setPrompt(e.target.value)} />
+        </Field>
+        <div className="grid cols-2">
+          {kind === "music" ? (
+            <Field label="Length (seconds)" htmlFor="studio-music-seconds" hint="1 to 30">
+              <Input id="studio-music-seconds" value={seconds} onChange={(e) => setSeconds(e.target.value)} />
+            </Field>
+          ) : (
+            <Field label="Voice" htmlFor="studio-speech-voice" hint="Describe the voice in words (optional, up to 300 characters)">
+              <Input id="studio-speech-voice" value={voice} onChange={(e) => setVoice(e.target.value)} />
+            </Field>
+          )}
+          <Field label="Seed (optional)" htmlFor={`studio-${kind}-seed`} hint="The same seed and text give the same audio">
+            <Input id={`studio-${kind}-seed`} placeholder="random" value={seed} onChange={(e) => setSeed(e.target.value)} />
+          </Field>
+        </div>
+        <Segmented label="Play while generating" value={live ? "live" : "after"} onChange={(v) => setLive(v === "live")} options={[{ value: "live", label: "Play as it streams" }, { value: "after", label: "Play when I press Play" }]} />
+        {problem ? <span className="small muted">{problem}</span> : null}
+        <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+          <Button variant="primary" icon="play" busy={task.busy} disabled={!runtimeUp || !!problem || running} onClick={go}>
+            {kind === "music" ? "Make music" : "Speak"}
+          </Button>
+          <Button icon="refresh" disabled={!playback.seconds} onClick={playback.replay}>
+            Play
+          </Button>
+          {start?.ai_generated ? <Badge tone="info">AI-generated</Badge> : null}
+          {playback.seconds ? <span className="small muted">{`${playback.seconds.toFixed(1)} s received`}</span> : null}
+        </div>
+        <TaskStatus task={task} label={kind === "music" ? "Music" : "Speech"} showResult={false} />
+        <DoneInfo task={task} />
+      </div>
+    </Card>
+  );
+}
+
+/** The Studio page. */
+export function StudioView() {
+  return (
+    <Page title="Studio" description="Make music and speech on this computer with the native NEXUS runtime. Audio is labelled AI-generated and the runtime keeps a signed copy.">
+      <Callout tone="info" title="Models">
+        Music needs musicgen-small and speech needs parler-tts-tiny in the runtime's models folder (scripts/real/fetch_models.py fetches both under
+        their licences). Without them the runtime says so and makes nothing.
+      </Callout>
+      <Generator kind="music" />
+      <Generator kind="speech" />
+    </Page>
+  );
+}
+
+export default StudioView;
