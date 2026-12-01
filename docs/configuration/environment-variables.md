@@ -115,6 +115,12 @@ variables in this version.
 | `NEXUS_NNS_NXN_TRUST` | same | unset | comma-separated 16-hex-character key ids | Extra signers trusted for auto-loading, on top of this installation's update key (if its file exists). Widens trust (NIST AC-3): list only verified keys. One malformed entry ignores the whole list (fail closed). |
 | `NEXUS_ASR_SKIP_SILENT` | nexus-runtime, when a Whisper model loads | unset | `1` | Skips 30-second windows with no speech; can drop very quiet speech, so opt-in. |
 
+## Added 2026-12-01 (image decoding, OGEC-1b)
+
+| Variable | Read by | Default | Values | Security note |
+|---|---|---|---|---|
+| `NEXUS_SD_DECODE` | nexus-runtime, when SD-Turbo loads | `banded` | `full` (candle's VAE decode), anything else = banded | Both give identical pixels; banded needs 55-59% less memory (CWE-400). Unknown values fall back to banded, never fail open. ([feature page](../features/omnimodal-generative-cortex.md)) |
+
 ## Added 2026-12-01 (peer swarm)
 
 | Variable | Read by | Default | Meaning | Security note |

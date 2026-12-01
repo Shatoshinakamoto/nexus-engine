@@ -1006,3 +1006,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_192308Z_runtime-ogec_5d8f232,2026-12-01T19:23:08Z,runtime-ogec,5d8f232,,cloud container,pass,,,,OGEC-5: live speech stream over HTTP with the stream-closed watcher (engine freed before the next step)
 2026-12-01_192501Z_runtime_a38e666,2026-12-01T19:25:01Z,runtime,a38e666,,cloud container,pass,1103,0,7,OGEC-5 branch: full nexus-runtime suite
 2026-12-01_203817Z_runtime-ogec_125c731,2026-12-01T20:38:17Z,runtime-ogec,125c731,,cloud container,pass,,,,"OGEC-1b: shared GroupNorm statistics for tiled SD VAE decoding at 768 px (full, plain tiles, downscaled estimate, synced"
+2026-12-01_221048Z_runtime-ogec_f6a7b3b,2026-12-01T22:10:48Z,runtime-ogec,f6a7b3b,,cloud container,pass,,,,"OGEC-1b: banded native VAE decode vs candle full decode vs plain tiles (512 and 768 px, 3 photos)"
+2026-12-01_224126Z_runtime-ogec_f6a7b3b,2026-12-01T22:41:26Z,runtime-ogec,f6a7b3b,,cloud container,pass,2,0,0,"OGEC-1b: SD-Turbo 512 px, full vs banded VAE decode give byte-identical PNGs"
+2026-12-01_224817Z_runtime-ogec_f6a7b3b,2026-12-01T22:48:17Z,runtime-ogec,f6a7b3b,,cloud container,pass,1107,0,7,OGEC-1b: full nexus-runtime test suite before PR

@@ -1,0 +1,11 @@
+load 9.420806512s
+generate 36.831435898s
+pixel mean 83.1 std 38.4
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 855 filtered out; finished in 120.64s
+load 9.871365855s
+generate 40.976766417s
+pixel mean 83.1 std 38.4
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 855 filtered out; finished in 128.20s
+47aa8f1d57be69f6312295633c9e6abf638a7900daacc882a282310a19237f23  sd_full.png
+47aa8f1d57be69f6312295633c9e6abf638a7900daacc882a282310a19237f23  sd_banded.png
+IDENTICAL: banded decode gives the same PNG as the full decode

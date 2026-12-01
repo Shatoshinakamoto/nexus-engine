@@ -85,6 +85,15 @@ flowchart LR
   `speech_stream` spawns a watcher on `Sender::closed()`, so a client that closes the stream stops the engine the
   same way.
 
+- `OGEC-1b` banded decode: `ogec_vae::VaeDecoder` is a NEXUS copy of the SD VAE decoder. Each 3x3 convolution runs
+  in row bands of about 64 MiB (`Conv3::forward_banded_res`, one-row halo); the group-norm + SiLU before it, the 2x
+  nearest upsample and the residual add are applied per band, and bands are written into one buffer (`BandWriter`).
+  Group-norm statistics come from the whole tensor, so the result equals candle's decode exactly.
+  `decode_tiled_shared(latents, spec, StatsSource)` decodes tiles with statistics from the tiles (`t<n>`), a
+  downscaled pass (`d<side>`), a full pass (`oracle`) or live-merged tile threads (`synced`, a barrier per norm
+  layer). `SdTurbo` uses the banded decoder unless `NEXUS_SD_DECODE=full`; img2img encoding still loads candle's
+  autoencoder, lazily.
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
@@ -100,6 +109,8 @@ flowchart LR
 | Client disconnect leaving work running | the failed send cancels generation at the next chunk; a watcher on the closed stream raises the engine's cancel flag, checked before every decoder step and codec decode (next request's first chunk 1.3 s instead of 2.7 s, measured) | OGEC-SR-4, CWE-400, NIST SC-5 |
 | Barge-in queue growing without bound | `PlaybackQueue` has a sample cap and refuses pushes after a barge-in; `StreamingVad` keeps one frame and 3 s of energies | CWE-400 |
 | Race between the barge-in thread and the engine | one `AtomicBool` with release / acquire ordering; the engine only reads it; each run installs its own flag, so a stale flag never stops a later request | CWE-362 |
+| Huge latents or a hostile VAE file in the banded / shared decoders | VAE file capped at 1 GiB and safetensors only; latents side capped (`MAX_LATENT_SIDE`); `StatsSource::validate` (refine 0..=3, side 8..=128, at most 256 synced tiles); band height derived from a fixed 64 MiB budget with checked sizes | CWE-400, CWE-20, CWE-502 |
+| Synced tile threads hanging after one fails | `SyncHub::abort` wakes every waiting thread with an error; all threads are joined before returning | CWE-833, CWE-400 |
 | Leaking prompts | nothing in these modules logs prompts or pixels | CWE-532 |
 | Licence misuse | SD-Turbo and MusicGen fetched only with `--accept-licence` (owner OK 2026-12-01 for cloud tests), never bundled; SD VAE and TAESD are MIT | UNX-LEG |
 
@@ -155,8 +166,11 @@ are unchanged (candle 0.11.1 status in `docs/SECURITY-LOG.md`).
 
 ## 6. Limitations and known risks
 
-- Tiling is **not lossless** for the SD VAE: its group normalisation and mid-block attention see only the tile.
-  Planned fix `OGEC-1b` (shared group-norm statistics).
+- Tiling is **not lossless** for the SD VAE: its group normalisation and mid-block attention see only the tile
+  (25-30 dB). Shared statistics only help when exact, which needs every tile alive (`synced`, memory at or above a
+  full decode). For exact output with less memory use the banded decoder (default for SD-Turbo); it still needs
+  about 0.66 GB at 512 px and 1.35 GB at 768 px and is 11-15% slower than candle's decode.
+- SD-Turbo has no `tiny-preview` decode choice yet (planned with `OGEC-9` / `OGEC-14`).
 - Tiled decoding is slower than a full decode because overlaps are decoded twice.
 - The tiny decoder is lower quality than the full VAE; it is meant for previews and streaming.
 - MusicGen streaming is approximate: chunked decoding differs slightly from decoding the whole clip (measured), and
@@ -187,9 +201,17 @@ are unchanged (candle 0.11.1 status in `docs/SECURITY-LOG.md`).
 | `not-a-parler-folder` / `backend-unavailable` (speech stream 503) | `parler-tts-tiny` is not installed under the models folder. |
 | `input-too-long` / `description-too-long` | The native voice speaks at most 600 characters per request; split longer text. |
 | `speed-unsupported` / `voice-unknown` on `/v1/audio/speech` | The native engine serves voice `default` at speed 1.0 only. |
+| `stats-source-invalid` / `unknown stats source` | `StatsSource` outside its limits, or not one of `t<n>`, `d<side>`, `oracle`, `synced`. |
+| SD-Turbo picture differs between versions | Set `NEXUS_SD_DECODE=full` to compare with candle's decoder; the two must give the same PNG (`scripts/real/ogec_sd_decode_check.sh`). |
 | `step-hook-shape` / `profiler-shape` | A hook returned a tensor of another shape, or the size changed between steps. |
 
 ## 8. Test evidence
+
+- `OGEC-1b` lower-memory decoding: [`203817Z`](../../HistoryTest/runs/2026-12-01_203817Z_runtime-ogec_125c731/RUN.md)
+  (shared statistics, 768 px), [`221048Z`](../../HistoryTest/runs/2026-12-01_221048Z_runtime-ogec_f6a7b3b/RUN.md)
+  (final: banded exact at 657 / 1353 MB vs 1470 / 3280 MB) and
+  [`224126Z`](../../HistoryTest/runs/2026-12-01_224126Z_runtime-ogec_f6a7b3b/RUN.md) (SD-Turbo PNG identical with
+  either decoder). Plan section 9.10.
 
 - `OGEC-1` decoding: [`2026-12-01_014503Z_runtime-ogec_70c4366`](../../HistoryTest/runs/2026-12-01_014503Z_runtime-ogec_70c4366/RUN.md)
   (5 photos, 512 and 768 px). At 768 px: full VAE 58.6 s and 3270 MB working memory; 32-cell tiles 470 MB but 105 s

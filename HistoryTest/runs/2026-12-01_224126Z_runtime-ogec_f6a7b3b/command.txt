@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash scripts/real/ogec_sd_decode_check.sh /home/user/ogecmodels/sd-turbo

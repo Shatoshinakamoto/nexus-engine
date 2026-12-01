@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bc9a11625b72fa92f0728f772334fc5efa7e214f736b56eb09e59a996a8c5629",
+   "size": 1381
+  },
+  "command.txt": {
+   "sha256": "d8bda5ec89677409d52186a82fe052edfa3acee0468366508522195262579c8f",
+   "size": 136
+  },
+  "environment.md": {
+   "sha256": "a537ef197545c999b0432f6f7a2a12a3d0562d4f1ef21dff49af4d0e120f5587",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "5536bc31e2ea54faf21fc36a76327ba683d37a7045c430167773f22915fe929c",
+   "size": 549
+  },
+  "results/summary.txt": {
+   "sha256": "24b12ecc99f01b9b1dde3a733e6e03f4479ea8c2e61dac5945dff29c5616ad2c",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b82b03efa30bb85e9047331a6cc8722c545d83f6db23547e8863ea5f0e3966c1",
+  "run_id": "2026-12-01_221048Z_runtime-ogec_f6a7b3b"
+ },
+ "run": {
+  "area": "runtime-ogec",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "f6a7b3ba8843da8f7e693b2ed70b149ec84bda97",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T22:41:26Z",
+  "dirty": false,
+  "duration_s": 250.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_224126Z_runtime-ogec_f6a7b3b",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "OGEC-1b: SD-Turbo 512 px, full vs banded VAE decode give byte-identical PNGs",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

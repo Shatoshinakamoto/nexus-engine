@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Banded VAE decode lowers image memory (OGEC-1b)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400, CWE-20, CWE-502, CWE-833
+- **Severity:** not scored; KEV no
+- **Affected:** new `ogec_vae.rs`; `ogec_decode.rs` (`decode_tiled_features`); `image_diffusion_candle.rs` (decode choice, lazy full autoencoder)
+- **What changed:** SD-Turbo's decode peak working memory drops from about 1.47 / 3.28 GB to 0.66 / 1.35 GB at 512 / 768 px with identical output, so one image request is less able to exhaust memory on small machines. The VAE file is read size-capped (1 GiB) as safetensors only; `StatsSource` inputs are bounded; the band height comes from a fixed byte budget; synced tile threads share a barrier that any failing thread aborts, and all threads are joined.
+- **Why it is secure now:** bounded memory per request (NIST SC-5, CWE-400), validated inputs (NIST SI-10, CWE-20), no pickle (CWE-502), no thread left waiting on a failed peer (CWE-833). `NEXUS_SD_DECODE` accepts only `full`; other values select the default.
+- **Dependencies:** none added; candle 0.11.1 unchanged (status in earlier entries).
+- **Verification:** `ogec_vae::tests` (4 pass, including banded = whole convolution and live = candle); runs [`221048Z`](../HistoryTest/runs/2026-12-01_221048Z_runtime-ogec_f6a7b3b/RUN.md), [`224126Z`](../HistoryTest/runs/2026-12-01_224126Z_runtime-ogec_f6a7b3b/RUN.md).
+
 ## 2026-12-01 — Barge-in: speech engine stops before its next step (OGEC-5)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400, CWE-362, CWE-200
