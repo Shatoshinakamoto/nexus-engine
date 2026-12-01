@@ -313,12 +313,14 @@ export const RUNTIME_ENDPOINTS: Record<RuntimeAction, Builder> = {
     path: "/v1/nexus/tasks/slice-fuse",
     body: pick(obj(b), ["a", "b", "output_name", "method", "t", "out_type", "workers", "confirmed"]),
   }),
-  gpuCheckStart: () => ({ method: "POST", path: "/v1/nexus/tasks/gpu-check", body: {} }),
+  gpuCheckStart: (b) => ({ method: "POST", path: "/v1/nexus/tasks/gpu-check", body: pick(obj(b), ["confirmed"]) }),
+  // Lists adapters only; nothing runs on any GPU (GPU safety, 2026-12-01).
+  gpuAdapters: () => ({ method: "GET", path: "/v1/nexus/gpu/adapters" }),
   gpuTensors: (b) => ({ method: "POST", path: "/v1/nexus/gpu/tensors", body: pick(obj(b), ["model"]) }),
   gpuBenchStart: (b) => ({
     method: "POST",
     path: "/v1/nexus/tasks/gpu-bench",
-    body: pick(obj(b), ["model", "tensor", "adapter", "buffer_mb", "tokens", "prompt"]),
+    body: pick(obj(b), ["model", "tensor", "adapter", "buffer_mb", "tokens", "prompt", "confirmed"]),
   }),
   nxuSignStart: (b) => ({
     method: "POST",

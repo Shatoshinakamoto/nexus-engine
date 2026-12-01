@@ -127,7 +127,7 @@ fn gpu_diagnostic_real_adapter_when_explicitly_requested() {
 #[test]
 #[ignore = "requires two distinct real WGPU devices; verify names before running"]
 fn q8_model_tensor_runs_on_two_selected_adapters() {
-    let adapters = wgpu::Instance::default().enumerate_adapters(wgpu::Backends::all());
+    let adapters = nexus_ternary_kernels::gpu_safety::enumerate_adapters().unwrap();
     let mut selected = Vec::new();
     let mut seen = std::collections::HashSet::new();
     for (index, adapter) in adapters.iter().enumerate() {
@@ -181,7 +181,7 @@ fn q8_model_tensor_runs_on_two_selected_adapters() {
 #[test]
 #[ignore = "requires a real WGPU hardware adapter"]
 fn experimental_q8_gpu_forward_matches_cpu_over_multiple_tokens() {
-    let adapters = wgpu::Instance::default().enumerate_adapters(wgpu::Backends::all());
+    let adapters = nexus_ternary_kernels::gpu_safety::enumerate_adapters().unwrap();
     let index = adapters
         .iter()
         .position(|adapter| {

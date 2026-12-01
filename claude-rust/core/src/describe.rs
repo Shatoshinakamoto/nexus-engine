@@ -706,6 +706,17 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
             ],
             "Start fuse",
         ),
+        "gpuCheckStart" => req(
+            act,
+            body,
+            "GPU test".into(),
+            "Run the GPU test on this computer's graphics cards?".into(),
+            vec![
+                "Runs two tiny test calculations on every graphics card, one of which may be drawing your screen. Each one is kept far below the time Windows allows before it resets the display, only one runs at a time, and NEXUS stops waiting after 1.5 seconds.".into(),
+                "Save your work in games or video tools first; on some drivers the screen can flicker briefly.".into(),
+            ],
+            "Run GPU test",
+        ),
         "gpuBenchStart" => req(
             act,
             body,
@@ -713,6 +724,7 @@ pub fn describe_runtime(action: &str, call: &EndpointCall) -> ApprovalRequest {
             "Run the GPU offload benchmark?".into(),
             vec![
                 "Experimental: answers one prompt on the CPU, then again with one matrix on the chosen GPU, and compares the answers and speed. It loads the model twice.".into(),
+                "The chosen GPU may be drawing your screen: each GPU job is size-capped and time-limited and only one runs at a time, but the screen can flicker briefly on some drivers.".into(),
                 format!("Request: {}", brief(Some(&Value::Object(b.clone())), FULL)),
             ],
             "Run benchmark",

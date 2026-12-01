@@ -6,6 +6,10 @@
  *          the answers match and how the speed changed.
  * Inputs: `gpuCheckStart` and `gpuBenchStart` task results, `gpuTensors`, the local `.nexus` models.
  * Outputs: runtime tasks followed by TaskStatus.
+ * GPU safety (owner report 2026-12-01: the Windows display stalled during the GPU check): "List GPUs" only lists
+ *          adapters (`gpuAdapters`, nothing runs on any GPU); the test and the benchmark run only after a native
+ *          confirmation that warns the GPU may be drawing the screen, and the runtime caps, serializes and time-limits
+ *          every GPU job (docs/features/gpu-safety.md).
  * Security: honest status (mock audit rule): the page says this is experimental and only one matrix runs on the GPU;
  *           numbers shown are the runtime's measured ones. The benchmark is a SENSITIVE_RUNTIME_ACTION (native
  *           confirmation + audit, NIST AU-2); the form is range-checked first (lib/desktopTasks.ts, CWE-20) and the
@@ -45,13 +49,26 @@ export function Gpu() {
   const [form, setForm] = useState<GpuBenchForm>({ model: "", tensor: "", adapter: "", bufferMb: "512", tokens: "32", prompt: "NEXUS engine benchmark" });
   const [tensors, setTensors] = useState<{ name: string; shape: number[]; bytes: number }[]>([]);
   const [loading, setLoading] = useState(false);
-  const adapters = ((check.view?.result as { adapters?: Adapter[] } | null)?.adapters ?? []).filter((a) => a && typeof a.index === "number");
+  const [listed, setListed] = useState<Adapter[] | null>(null);
+  const [listing, setListing] = useState(false);
+  const tested = (check.view?.result as { adapters?: Adapter[] } | null)?.adapters ?? null;
+  // A finished test wins over a plain listing: it carries each adapter's parity result.
+  const adapters = (tested ?? listed ?? []).filter((a) => a && typeof a.index === "number");
   const checkStatus = (check.view?.result as { status?: string } | null)?.status;
   // Only adapters that passed the strict parity test can run the benchmark; software adapters (llvmpipe) are
   // listed but skipped by the check, so offering them would only lead to a refused run (found 2026-12-01).
   const usable = adapters.filter((a) => a.status === "passed");
   const problem = gpuBenchProblem(form);
   const res = bench.view?.result as { cpu?: Run; gpu?: Run; same_tokens?: boolean } | null;
+
+  /** Lists adapters without running anything on any GPU (no confirmation needed). */
+  const listAdapters = async () => {
+    setListing(true);
+    const r = await bridge.runtime.call<{ adapters?: Adapter[] }>("gpuAdapters");
+    setListing(false);
+    if (r.ok) setListed(r.data.adapters ?? []);
+    else toast("danger", "The GPU list could not be read", r.error);
+  };
 
   const loadTensors = async () => {
     if (!form.model.trim()) return;
@@ -76,16 +93,26 @@ export function Gpu() {
         title="GPU adapters"
         subtitle="Every graphics adapter the runtime can use, each with a strict parity test"
         actions={
-          <Button variant="primary" icon="gauge" busy={check.busy} disabled={!runtimeUp || check.view?.state === "running"} onClick={() => void check.start("gpuCheckStart", {}, "GPU check")}>
-            Check GPUs
-          </Button>
+          <div className="row" style={{ gap: 8 }}>
+            <Button icon="search" busy={listing} disabled={!runtimeUp} onClick={() => void listAdapters()}>
+              List GPUs
+            </Button>
+            <Button variant="primary" icon="gauge" busy={check.busy} disabled={!runtimeUp || check.view?.state === "running"} onClick={() => void check.start("gpuCheckStart", { confirmed: true }, "GPU check")}>
+              Test GPUs
+            </Button>
+          </div>
         }
       >
+        <Callout tone="warn" title="One of these GPUs may be drawing your screen">
+          List GPUs only reads their names. Test GPUs and the benchmark run small calculations on them after you confirm:
+          each is kept far below the time Windows allows before it resets the display, only one runs at a time, and
+          NEXUS stops waiting after 1.5 seconds. Save your work in games or video tools first.
+        </Callout>
         <TaskStatus task={check} label="GPU check" showResult={false} />
         {checkStatus ? <Badge tone={checkStatus === "passed" ? "ok" : "warn"}>{`Result: ${checkStatus}`}</Badge> : null}
         {adapters.length ? (
           <KeyValues items={adapters.map((a) => [`Adapter ${a.index}`, `${a.name} · ${a.backend} · ${a.device_type} · ${a.status}`] as [string, string])} />
-        ) : check.view?.state === "done" ? (
+        ) : check.view?.state === "done" || listed ? (
           <span className="small muted">No hardware GPU adapter was found on this computer.</span>
         ) : null}
       </Card>
@@ -102,7 +129,7 @@ export function Gpu() {
           <Field label="Matrix on the GPU" htmlFor="gpu-tensor" hint="Largest first">
             <Select id="gpu-tensor" value={form.tensor} onChange={(e) => setForm({ ...form, tensor: e.target.value })} options={tensors.map((t) => ({ value: t.name, label: `${t.name} (${t.shape.join("×")}, ${fmtBytes(t.bytes)})` }))} />
           </Field>
-          <Field label="GPU adapter" htmlFor="gpu-adapter" hint="Adapters that passed Check GPUs; indices can change between runs">
+          <Field label="GPU adapter" htmlFor="gpu-adapter" hint="Adapters that passed Test GPUs; indices can change between runs">
             <Select id="gpu-adapter" value={form.adapter} onChange={(e) => setForm({ ...form, adapter: e.target.value })} options={[{ value: "", label: usable.length ? "Choose…" : "No adapter passed the check" }, ...usable.map((a) => ({ value: String(a.index), label: `${a.index}: ${a.name}` }))]} />
           </Field>
           <Field label="GPU buffer budget (MiB) and tokens" hint="Budget for that matrix only (1-65536); tokens 1-128">

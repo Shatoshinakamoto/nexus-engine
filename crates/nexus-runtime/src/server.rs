@@ -796,6 +796,8 @@ const MANAGEMENT_READ_PREFIXES: &[&str] = &[
     "/v1/nexus/datasets/",
     // SECURITY: desktop task views carry reports, written paths and generated audio (CWE-200).
     "/v1/nexus/tasks/",
+    // GPU adapter list (GPU safety, 2026-12-01): a read, but it describes this computer's hardware.
+    "/v1/nexus/gpu/",
 ];
 /// Exact production read paths (the job list has no trailing segment).
 const MANAGEMENT_READ_EXACT: &[&str] = &[
@@ -1631,6 +1633,7 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route("/v1/nexus/tasks/slice-run", post(desktop_task_routes::handle_task_slice_run))
         .route("/v1/nexus/tasks/slice-fuse", post(desktop_task_routes::handle_task_slice_fuse))
         .route("/v1/nexus/tasks/gpu-check", post(desktop_task_routes::handle_task_gpu_check))
+        .route("/v1/nexus/gpu/adapters", get(desktop_task_routes::handle_gpu_adapters))
         .route("/v1/nexus/tasks/gpu-bench", post(desktop_task_routes::handle_task_gpu_bench))
         .route("/v1/nexus/tasks/nxu-sign", post(desktop_task_routes::handle_task_nxu_sign))
         .route("/v1/nexus/tasks/music", post(desktop_task_routes::handle_task_music))

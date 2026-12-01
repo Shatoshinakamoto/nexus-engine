@@ -97,6 +97,7 @@ async fn desktop_tasks_cover_slices_gpu_updates_and_media() {
         ("POST", "/v1/nexus/slices/plan"),
         ("POST", "/v1/nexus/tasks/slice-run"),
         ("POST", "/v1/nexus/tasks/gpu-check"),
+        ("GET", "/v1/nexus/gpu/adapters"),
         ("POST", "/v1/nexus/gpu/tensors"),
         ("POST", "/v1/nexus/updates/pack"),
         ("POST", "/v1/nexus/tasks/music"),
@@ -163,11 +164,23 @@ async fn desktop_tasks_cover_slices_gpu_updates_and_media() {
     assert!(!t["tensors"].as_array().unwrap().is_empty(), "a Q8_0 model has Q8_0 matrices");
     let (s, _) = call(&c, &base, "POST", "/v1/nexus/gpu/tensors", Some(json!({"model": "../moe"})), true).await;
     assert_eq!(s, 422);
-    let (s, v) = call(&c, &base, "POST", "/v1/nexus/tasks/gpu-check", None, true).await;
+    // GPU safety (2026-12-01): listing runs nothing on any GPU and needs the token; GPU work needs confirmation.
+    let (s, _) = call(&c, &base, "GET", "/v1/nexus/gpu/adapters", None, false).await;
+    assert_eq!(s, 401, "the adapter list needs the token");
+    let (s, l) = call(&c, &base, "GET", "/v1/nexus/gpu/adapters", None, true).await;
+    assert_eq!(s, 200, "{l}");
+    for a in l["adapters"].as_array().unwrap() {
+        assert!(a["status"] == "listed_not_tested" || a["status"] == "skipped_software_or_unknown", "listing ran a kernel: {a}");
+    }
+    let (s, _) = call(&c, &base, "POST", "/v1/nexus/tasks/gpu-check", Some(json!({})), true).await;
+    assert_eq!(s, 428, "the GPU test needs confirmation");
+    let (s, v) = call(&c, &base, "POST", "/v1/nexus/tasks/gpu-check", Some(json!({"confirmed": true})), true).await;
     assert_eq!(s, 202, "{v}");
     let gpu = wait(&c, &base, v["task"].as_str().unwrap()).await;
     assert!(gpu["state"] == "done" || gpu["state"] == "failed", "{gpu}");
-    let (s, _) = call(&c, &base, "POST", "/v1/nexus/tasks/gpu-bench", Some(json!({"model": "moe", "tensor": "x", "adapter": 0, "buffer_mb": 0})), true).await;
+    let (s, _) = call(&c, &base, "POST", "/v1/nexus/tasks/gpu-bench", Some(json!({"model": "moe", "tensor": "x", "adapter": 0, "buffer_mb": 1})), true).await;
+    assert_eq!(s, 428, "the GPU benchmark needs confirmation");
+    let (s, _) = call(&c, &base, "POST", "/v1/nexus/tasks/gpu-bench", Some(json!({"model": "moe", "tensor": "x", "adapter": 0, "buffer_mb": 0, "confirmed": true})), true).await;
     assert_eq!(s, 422, "a zero buffer is refused");
 
     // 6. .nxu sign -> pack -> unpack (identical bytes).

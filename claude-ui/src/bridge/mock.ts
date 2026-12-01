@@ -670,6 +670,7 @@ export function createMockBridge(): Bridge {
       case "sliceRunStart":
       case "sliceFuseStart":
       case "gpuCheckStart":
+      case "gpuAdapters":
       case "gpuTensors":
       case "gpuBenchStart":
       case "nxuSignStart":

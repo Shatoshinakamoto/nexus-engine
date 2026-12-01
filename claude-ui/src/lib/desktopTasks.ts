@@ -210,6 +210,8 @@ export function gpuBenchBody(f: GpuBenchForm): Record<string, unknown> {
     buffer_mb: intIn(f.bufferMb, 1, 65_536),
     tokens: intIn(f.tokens, 1, 128),
     prompt: f.prompt,
+    // The shell shows a native confirmation (GPU safety: the GPU may draw the screen) before this reaches the runtime.
+    confirmed: true,
   };
 }
 

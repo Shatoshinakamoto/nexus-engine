@@ -11,6 +11,7 @@
 //!  - `POST /v1/nexus/tasks/slice-fuse`: stream a linear or SLERP merge of two GGUF shard sets into a new folder in
 //!    the models folder (`slice-fuse`).
 //!  - `POST /v1/nexus/tasks/gpu-check`: list GPU adapters and run the strict GPU parity check (`gpu-test`).
+//!  - `GET /v1/nexus/gpu/adapters`: list GPU adapters without running anything on them (GPU safety).
 //!  - `POST /v1/nexus/gpu/tensors`: the Q8_0 matrices of a `.nexus` model that can be offloaded.
 //!  - `POST /v1/nexus/tasks/gpu-bench`: answer one prompt on the CPU, then with one Q8_0 tensor on a GPU, and compare
 //!    the tokens and speed (`bench --gpu-q8-tensor`).
@@ -378,10 +379,33 @@ pub(super) async fn handle_task_slice_fuse(
 // GPU: adapter check, offloadable tensors, single-tensor benchmark
 // ---------------------------------------------------------------------------------------------------------------
 
-/// `POST /v1/nexus/tasks/gpu-check`: enumerate adapters and run the strict tiny parity kernel on each.
-pub(super) async fn handle_task_gpu_check() -> Response {
+/// `GET /v1/nexus/gpu/adapters`: lists the GPU adapters without creating a device or running anything on any GPU
+/// (GPU safety GS-1; the page uses it before the person decides to test).
+pub(super) async fn handle_gpu_adapters() -> Response {
+    match tokio::task::spawn_blocking(|| crate::gpu_diagnostic::run_gpu_diagnostic(false)).await {
+        Ok(Ok(r)) => (StatusCode::OK, Json(serde_json::to_value(&r).unwrap_or_default())).into_response(),
+        Ok(Err(e)) => refuse(StatusCode::SERVICE_UNAVAILABLE, short(&e)),
+        Err(_) => refuse(StatusCode::INTERNAL_SERVER_ERROR, "the adapter list stopped unexpectedly"),
+    }
+}
+
+/// `POST /v1/nexus/tasks/gpu-check` body.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct GpuCheckRequest {
+    /// Must be true: the test kernels run on every hardware GPU, one of which may draw the screen.
+    #[serde(default)]
+    confirmed: bool,
+}
+
+/// `POST /v1/nexus/tasks/gpu-check`: runs the strict tiny parity kernels on each hardware adapter; needs `confirmed`.
+pub(super) async fn handle_task_gpu_check(Json(req): Json<GpuCheckRequest>) -> Response {
+    // SECURITY (GPU safety): GPU work only after the person agreed in the native confirmation (NIST AC-3).
+    if !req.confirmed {
+        return refuse(StatusCode::PRECONDITION_REQUIRED, "confirm the GPU test first (confirmed: true)");
+    }
     started(tasks::start_blocking("gpu-check", |_ctx| {
-        let r = crate::gpu_diagnostic::run_gpu_diagnostic()?;
+        let r = crate::gpu_diagnostic::run_gpu_diagnostic(true)?;
         serde_json::to_value(&r).map_err(|_| "report error".to_string())
     }))
 }
@@ -455,6 +479,9 @@ pub(super) struct GpuBenchRequest {
     /// Prompt (1..=2000 characters, default "NEXUS engine benchmark").
     #[serde(default)]
     prompt: Option<String>,
+    /// Must be true: the benchmark runs work on the chosen GPU, which may draw the screen (GPU safety).
+    #[serde(default)]
+    confirmed: bool,
 }
 
 /// One greedy run of the benchmark prompt; returns (token ids, tokens/s, ms, gpu matvecs, device).
@@ -495,6 +522,10 @@ pub(super) async fn handle_task_gpu_bench(
     State(state): State<Arc<RuntimeAppState>>,
     Json(req): Json<GpuBenchRequest>,
 ) -> Response {
+    // SECURITY (GPU safety): GPU work only after the person agreed in the native confirmation (NIST AC-3).
+    if !req.confirmed {
+        return refuse(StatusCode::PRECONDITION_REQUIRED, "confirm the GPU benchmark first (confirmed: true)");
+    }
     let tokens = req.tokens.unwrap_or(32);
     let prompt = req.prompt.clone().unwrap_or_else(|| "NEXUS engine benchmark".into());
     if !(1..=128).contains(&tokens)

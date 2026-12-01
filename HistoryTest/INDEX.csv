@@ -906,3 +906,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_103228Z_claude-ui-mpi-click_417301d,2026-12-01T10:32:28Z,claude-ui-mpi-click,417301d,claude/project-thread-i2euww,cloud container,pass,,,,"Desktop click-through of mid-prompt injection (MPI-12), cloud"
 2026-12-01_103523Z_runtime_18b4a02,2026-12-01T10:35:23Z,runtime,18b4a02,#417,cloud container,pass,16,0,0,"After merging main: runtime desktop task tests, swarm routes, nexus-ollama big_model"
 2026-12-01_103622Z_runtime-nns_c8c910d,2026-12-01T10:36:22Z,runtime-nns,c8c910d,414,cloud container,pass,838,0,3,NNS-5 tests on main with NT-06 (merge time)
+2026-12-01_104026Z_desktop-e2e_18b4a02,2026-12-01T10:40:26Z,desktop-e2e,18b4a02,#417,cloud container,pass,14,0,0,Real-window desktop click-through after merging main (PR #417)
+2026-12-01_104124Z_claude-ui_d18a227,2026-12-01T10:41:24Z,claude-ui,d18a227,#417,cloud container,pass,217,0,0,"After merging main again: claude-ui tests and build, shell core tests, runtime build"

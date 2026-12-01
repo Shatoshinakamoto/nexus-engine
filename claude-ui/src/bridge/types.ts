@@ -178,6 +178,7 @@ export const RUNTIME_ACTIONS = [
   "sliceRunStart",
   "sliceFuseStart",
   "gpuCheckStart",
+  "gpuAdapters",
   "gpuTensors",
   "gpuBenchStart",
   "nxuSignStart",
@@ -246,6 +247,8 @@ export const SENSITIVE_RUNTIME_ACTIONS: readonly RuntimeAction[] = [
   "swarmFetch",
   "sliceRunStart",
   "sliceFuseStart",
+  // GPU safety (2026-12-01): any GPU may be drawing the screen, so GPU work is confirmed first.
+  "gpuCheckStart",
   "gpuBenchStart",
   "nxuSignStart",
 ];

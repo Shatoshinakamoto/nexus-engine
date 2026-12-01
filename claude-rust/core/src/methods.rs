@@ -198,6 +198,7 @@ pub const RUNTIME_ACTIONS: [&str; 89] = [
     "sliceRunStart",
     "sliceFuseStart",
     "gpuCheckStart",
+    "gpuAdapters",
     "gpuTensors",
     "gpuBenchStart",
     "nxuSignStart",
@@ -258,6 +259,8 @@ pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 31] = [
     // signing uses this computer's key.
     "sliceRunStart",
     "sliceFuseStart",
+    // GPU safety (2026-12-01): any GPU may be drawing the screen, so GPU work is confirmed first.
+    "gpuCheckStart",
     "gpuBenchStart",
     "nxuSignStart",
 ];

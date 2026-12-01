@@ -460,11 +460,13 @@ fn runtime(action: &str, b: Option<&Value>) -> Result<EndpointCall, String> {
             "/v1/nexus/tasks/slice-fuse",
             Value::Object(pick_keys(&o, &["a", "b", "output_name", "method", "t", "out_type", "workers", "confirmed"])),
         ),
-        "gpuCheckStart" => EndpointCall::post("/v1/nexus/tasks/gpu-check", Value::Object(Map::new())),
+        "gpuCheckStart" => EndpointCall::post("/v1/nexus/tasks/gpu-check", Value::Object(pick_keys(&o, &["confirmed"]))),
+        // Lists adapters only; nothing runs on any GPU (GPU safety).
+        "gpuAdapters" => EndpointCall::get("/v1/nexus/gpu/adapters"),
         "gpuTensors" => EndpointCall::post("/v1/nexus/gpu/tensors", Value::Object(pick_keys(&o, &["model"]))),
         "gpuBenchStart" => EndpointCall::post(
             "/v1/nexus/tasks/gpu-bench",
-            Value::Object(pick_keys(&o, &["model", "tensor", "adapter", "buffer_mb", "tokens", "prompt"])),
+            Value::Object(pick_keys(&o, &["model", "tensor", "adapter", "buffer_mb", "tokens", "prompt", "confirmed"])),
         ),
         "nxuSignStart" => EndpointCall::post(
             "/v1/nexus/tasks/nxu-sign",

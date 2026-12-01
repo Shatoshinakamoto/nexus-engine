@@ -139,10 +139,18 @@ test("task endpoints validate ids and `from`; new actions keep only documented k
   assert.deepEqual(set.body, { enabled: true, accept_consent: 1 });
   const fuse = resolveEndpoint(RUNTIME_ENDPOINTS, "sliceFuseStart", { a: "/a", b: "/b", output_name: "o", confirmed: true, extra: 1 });
   assert.deepEqual(Object.keys(fuse.body as object).sort(), ["a", "b", "confirmed", "output_name"]);
-  for (const a of ["swarmSettingsSet", "swarmFetch", "sliceRunStart", "sliceFuseStart", "gpuBenchStart", "nxuSignStart"]) {
+  for (const a of ["swarmSettingsSet", "swarmFetch", "sliceRunStart", "sliceFuseStart", "gpuCheckStart", "gpuBenchStart", "nxuSignStart"]) {
     assert.ok((SENSITIVE_RUNTIME_ACTIONS as readonly string[]).includes(a), `${a} must be confirmed`);
   }
   assert.ok(!(SENSITIVE_RUNTIME_ACTIONS as readonly string[]).includes("swarmKill"), "the kill switch needs no dialog");
+  // GPU safety (2026-12-01): listing GPUs runs nothing on them and needs no dialog; the test and benchmark carry
+  // `confirmed` only through the picked keys.
+  assert.ok(!(SENSITIVE_RUNTIME_ACTIONS as readonly string[]).includes("gpuAdapters"));
+  const list = resolveEndpoint(RUNTIME_ENDPOINTS, "gpuAdapters", { run_kernels: true });
+  assert.equal(list.method, "GET");
+  assert.equal(list.path, "/v1/nexus/gpu/adapters");
+  const check = resolveEndpoint(RUNTIME_ENDPOINTS, "gpuCheckStart", { confirmed: true, adapter: 3 });
+  assert.deepEqual(check.body, { confirmed: true });
 });
 
 test("the browser preview shows the swarm off and refuses runtime work honestly", async () => {

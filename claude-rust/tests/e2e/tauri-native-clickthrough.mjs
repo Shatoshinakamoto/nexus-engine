@@ -21,7 +21,8 @@
  *            8. (since 2026-12-01, thread "Desktop parity part 2") the screens of tools that were command-line only:
  *               Swarm › Peer swarm (opt-in consent through the native confirmation, then the kill switch),
  *               Model Workshop › Big models (slice plan, confirmed slice run, confirmed slice fuse of two copies),
- *               Runtime › GPU (adapter check; the offload benchmark only when an adapter passed),
+ *               Runtime › GPU (List GPUs runs nothing; Test GPUs is confirmed; the offload benchmark only when an
+ *               adapter passed),
  *               Model Workshop › Updates (.nxu) sign / pack / unpack (when --lora and --lora-base are given),
  *               Studio music and speech streamed from the native runtime (when --audio-models is given);
  *            9. every main view opens without page errors.
@@ -782,7 +783,8 @@ await check("Peer swarm: shows the opt-in consent, turns on through the native c
     return /Swarm (killed|off)/.test(t) ? t : null;
   }, 60_000, "the kill switch did not stop the swarm");
   await wd.screenshot("22-swarm-killed.png");
-  const settings = (await call("swarmSettingsGet")).value;
+  const settingsAns = await call("runtime.call", { action: "swarmSettingsGet", body: {} });
+  const settings = settingsAns.value?.data ?? settingsAns.value;
   return { on: (on.match(/Swarm on/) ?? [""])[0], after: (killed.match(/Swarm \w+/) ?? [""])[0], savedEnabled: settings?.settings?.enabled ?? null };
 });
 
@@ -814,11 +816,18 @@ await check("Big models: slice plan, a confirmed slice run with every check pass
   return { plan, speed: (ran.match(/Speed\s+([^\n]+)/) ?? [])[1] ?? "", fused: written.trim(), similarity: (fused.match(/Similarity to A \/ B\s+([^\n]+)/) ?? [])[1] ?? "" };
 });
 
-await check("Runtime › GPU: the adapter check ends; the offload benchmark runs when an adapter passed", async () => {
+await check("Runtime › GPU: List GPUs runs nothing on them; Test GPUs needs the native confirmation; the benchmark runs when an adapter passed", async () => {
   expect(convertedName, "nothing was converted");
   await nav("Runtime");
   await wd.click(`//*[@role='tab' or @role='radio' or self::button][normalize-space()='GPU']`);
-  await wd.click(`//button[normalize-space()='Check GPUs']`);
+  // GPU safety (2026-12-01): listing creates no device and runs no kernel, so no adapter may report a test result.
+  const listedAns = await call("runtime.call", { action: "gpuAdapters", body: {} });
+  const listed = listedAns.value?.data ?? listedAns.value;
+  expect(Array.isArray(listed?.adapters), `no adapter list: ${JSON.stringify(listedAns).slice(0, 300)}`);
+  const ran = listed.adapters.filter((a) => !/listed_not_tested|skipped_software_or_unknown/.test(a.status));
+  expect(!ran.length, `listing ran a GPU kernel: ${JSON.stringify(ran)}`);
+  await wd.click(`//button[normalize-space()='List GPUs']`);
+  await clickAndApprove(`//button[contains(concat(' ',@class,' '),' primary ') and normalize-space()='Test GPUs']`);
   const checked = await waitTaskDone("GPU check", 600_000);
   await wd.screenshot("26-gpu-check.png");
   const result = (checked.match(/Result: (\w+)/) ?? [])[1] ?? "none";

@@ -91,7 +91,7 @@ Writing code this way does not make the app certified against any of these stand
    `-00001-of-0000N.gguf` shard). **Plan slices** shows the plan. **Load every slice** reads every slice within the RAM
    budget (two sweeps check that reads are identical). To merge, pick models A and B, the method (Linear or SLERP),
    the weight toward B, the output type and a new folder name, then **Merge models**.
-4. **GPU**: Runtime › GPU › **Check GPUs**. Type a `.nexus` model converted with the q8_0 policy, **List matrices**,
+4. **GPU**: Runtime › GPU › **List GPUs** (reads names only), then **Test GPUs** and confirm (see [GPU safety](./gpu-safety.md)). Type a `.nexus` model converted with the q8_0 policy, **List matrices**,
    pick a matrix and an adapter, then **Run benchmark**. The page shows whether the answers match and both speeds.
 5. **Sign and send updates**: Model Workshop › Updates (.nxu). Give the adapter and its base `.safetensors`, the
    family id (for example `llama`), alpha and an output name, then **Sign update**. Use **Pack** to make a `.nxz` for
