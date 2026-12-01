@@ -945,3 +945,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_150818Z_runtime_e9d03c0,2026-12-01T15:08:18Z,runtime,e9d03c0,,cloud container,pass,944,0,3,"Regression after merging main: nexus-ollama all tests, nexus-runtime lib + related integration tests"
 2026-12-01_151252Z_proxy-mpi-ready_b89eeab,2026-12-01T15:12:52Z,proxy-mpi-ready,b89eeab,,cloud container,pass,61,0,0,nexus-proxy library tests after the native-ready wait
 2026-12-01_151501Z_runtime_c035108,2026-12-01T15:15:01Z,runtime,c035108,,cloud container,pass,948,0,3,"Regression after merging main again (RCR-8, NT-08, MPI-12): nexus-ollama all tests, nexus-runtime lib + related integrat"
+2026-12-01_165246Z_runtime-nns-stepcache-real_9cc7e11,2026-12-01T16:52:46Z,runtime-nns-stepcache-real,9cc7e11,claude/project-thread-d4u7oq,cloud container,pass,1,0,,"NNS-7 diffusion step cache on SD 2.1-base, 512 px, 20 DDIM steps"
+2026-12-01_165411Z_runtime-nns_9cc7e11,2026-12-01T16:54:11Z,runtime-nns,9cc7e11,claude/project-thread-d4u7oq,cloud container,pass,868,0,,NNS-7 regression: nexus-runtime lib and NNS / SD integration tests

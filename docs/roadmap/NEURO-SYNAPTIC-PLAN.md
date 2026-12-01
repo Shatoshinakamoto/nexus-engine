@@ -215,7 +215,7 @@ native run. "Depends" lists other tasks, `RCR-*` (Rubik's Cube plan) and `NRT-*`
 | `NNS-4` | Exact reuse caches: image embeddings by SHA-256, document embeddings by content hash, Whisper skipping non-voiced windows. | `vision_gemma3.rs`, `embed_rerank.rs`, `speech_asr_candle.rs`, `speech_vad.rs` | none | Hit rate and saved time; outputs bit-identical on a hit. | done (2026-12-01, section 7.4) |
 | `NNS-5` | Predictor-based neuron skipping for `gate/up_proj` rows (Deja Vu style), predictor trained from `NNS-0` profiles. | `engine.rs`, new `neuro_predictor.rs` | `NNS-1`, `NNS-6` | Better speed than `NNS-1` at equal perplexity, archived. | partial: training-free predictors built and measured (section 7.11); `pred` beats `sffn` on quality on Phi-4-mini, not on speed; a trained predictor is open |
 | `NNS-6` | `.nxn` v1 profile container: writer, fuzzed reader, signature, base-digest check, `nexus-runtime nxn profile` command that measures and writes safe thresholds. | new `crates/nexus-runtime/src/nxn.rs`, `fuzz/` | `NNS-1` | Round trip + fuzz + tampered-file refusal tests; a real profile for Qwen2.5 0.5B. | done (2026-12-01, section 7.5; auto-loading added 2026-12-01 with `NEXUS_NNS_NXN`; cargo-fuzz target still open) |
-| `NNS-7` | Diffusion step cache (DeepCache-style) for the candle U-Net: cache block features between steps, inside the U-Net forward only (region-only recompute moved to `OGEC` per-patch freezing). | `image_diffusion_candle.rs` | `NRT-7` (multi-step schedulers) | Fixed-seed pictures: time saved and a similarity score versus no cache, safety gate on. | blocked on `NRT-7` (checked 2026-12-01: the only native diffusion model, SD-Turbo, runs 1 to 8 steps, so there is too little to cache between steps) |
+| `NNS-7` | Diffusion step cache (DeepCache-style) for the candle U-Net: cache block features between steps, inside the U-Net forward only (region-only recompute moved to `OGEC` per-patch freezing). | `image_diffusion_candle.rs` | `NRT-7` (multi-step schedulers) | Fixed-seed pictures: time saved and a similarity score versus no cache, safety gate on. | done 2026-12-01 at whole-U-Net level (section 7.12); inner block-feature caching open |
 | `NNS-8` | `ThalamusMux`: typed packet queue per session, wake-on-packet for every back end, no polling. | `capability_router.rs`, `serving.rs` | `RCR` scheduler and `ControlPlaneMailbox` | Idle CPU and RSS measurements; full-duplex voice test (listen while speaking). | todo |
 | `NNS-9` | Elastic precision: lower-precision copies of cold experts / slices picked by the memory arbiter under pressure. | `memory_arbiter.rs`, `big_model.rs` | `NNS-3`, `RCR` slice descriptor | 671B run on the owner's PC with peak RSS under budget. | todo |
 | `NNS-10` | Fast paths: prompt-lookup drafts in `speculative.rs`, fused hot-layer kernels. | `speculative.rs`, kernels | `RCR` cube folding (self-speculative) | Tokens/s with identical greedy output. | todo |
@@ -530,6 +530,29 @@ saves: a negative result, kept as `lpred` for comparison. The gate-guided `pred=
 [`2026-12-01_101411Z_runtime-nns-pred-real_c494395`](../../HistoryTest/runs/2026-12-01_101411Z_runtime-nns-pred-real_c494395/RUN.md) (low-rank; its rows are labelled `pred` because the mode was renamed `lpred` before commit),
 [`2026-12-01_101412Z_runtime-nns-pred-real_c494395`](../../HistoryTest/runs/2026-12-01_101412Z_runtime-nns-pred-real_c494395/RUN.md),
 [`2026-12-01_101412Z_runtime-nns-pred-real_c494395-2`](../../HistoryTest/runs/2026-12-01_101412Z_runtime-nns-pred-real_c494395-2/RUN.md).
+
+### 7.12 `NNS-7` diffusion step cache (2026-12-01, SD 2.1-base, 512 x 512, 20 DDIM steps, guidance 7.5, 4 vCPU cloud)
+
+A skipped step reuses the previous step's guided noise prediction instead of running the U-Net (twice, with guidance).
+Warm-up steps 0-1 and the last step always run. `NEXUS_NNS_STEP_CACHE`, off by default
+([feature page](../features/neuro-synaptic-step-cache.md)). Mean over three fixed prompts; off took about 435 s per
+picture; PSNR and mean absolute difference (0-255) are against the off picture.
+
+| Setting | U-Net steps skipped | Speed-up | PSNR (min) | Mean abs. diff. |
+|---|---|---|---|---|
+| `every=2` | 8 / 20 | 1.56x | 24.6 dB (16.9) | 12.2 |
+| `every=3` | 11 | 2.00x | 23.0 dB (17.6) | 13.6 |
+| `adaptive=0.1` | 10.7 | 1.95x | 25.7 dB (19.2) | 10.8 |
+| `adaptive=0.2` | 12.3 | 2.28x | 22.6 dB (16.5) | 15.7 |
+| `adaptive=0.3` | 13 | 2.45x | 21.0 dB (15.9) | 18.0 |
+
+Every setting kept the layout and subject of each picture. `adaptive=0.1` is the recommended setting: as fast as
+`every=3` and the closest pictures. By eye, `adaptive=0.3` added a faint red ghost behind the apple and `adaptive=0.2`
+and `0.3` added a small table to the reading room. Low PSNR on the reading-room prompt (about 17-19 dB for all
+settings) comes from many fine book spines shifting slightly, not from a changed scene. The equality check (off gives
+exactly the pixels of `generate`) passed. Run:
+[`2026-12-01_165246Z_runtime-nns-stepcache-real_9cc7e11`](../../HistoryTest/runs/2026-12-01_165246Z_runtime-nns-stepcache-real_9cc7e11/RUN.md).
+Open: caching inner U-Net block features (DeepCache proper), which would keep more detail per saved second.
 
 ## 8. Coordination
 

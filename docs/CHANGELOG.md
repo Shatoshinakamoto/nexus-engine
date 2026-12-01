@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Diffusion step cache (NNS-7)
+
+### Added
+- `neuro_step_cache.rs`: `NEXUS_NNS_STEP_CACHE=every=<n>|adaptive=<threshold>` reuses the previous guided noise
+  prediction on some SD 2 multi-step denoising steps; off by default. See
+  [`features/neuro-synaptic-step-cache.md`](features/neuro-synaptic-step-cache.md).
+- `tests/nns_step_cache_real.rs`: time and PSNR against the no-cache picture on SD 2.1-base.
+
+### Evidence
+- SD 2.1-base, 512 px, 20 DDIM steps, mean of 3 prompts: `adaptive=0.1` 1.95x faster, PSNR 25.7 dB; `every=2` 1.56x,
+  24.6 dB; `adaptive=0.3` 2.45x, 21.0 dB with visible defects
+  [`2026-12-01_165246Z_runtime-nns-stepcache-real_9cc7e11`](../HistoryTest/runs/2026-12-01_165246Z_runtime-nns-stepcache-real_9cc7e11/RUN.md).
+- Regression, 868 passed: [`2026-12-01_165411Z_runtime-nns_9cc7e11`](../HistoryTest/runs/2026-12-01_165411Z_runtime-nns_9cc7e11/RUN.md).
+
 ## 2026-12-01 - Expert mass holds on a longer text for Qwen3-30B (NNS-3)
 
 ### Evidence
