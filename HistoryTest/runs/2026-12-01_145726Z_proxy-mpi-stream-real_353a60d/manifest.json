@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b128545cccc50e9f17407a144c15446e9bee2b5f5bcd86df5bf7364cd3661abe",
+   "size": 2000
+  },
+  "artifacts/e2e-script.mjs": {
+   "sha256": "bf87ce899f17360587d12c140a7eec34cc9cec5220873651fb2347a3b1e3eab1",
+   "size": 1925
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "056bc5eb345584a763bf732b5d830eb5dccb1731abd3021948cd1c009c84c7fe",
+   "size": 140
+  },
+  "results/e2e.txt": {
+   "sha256": "69562e54aea0400114e17cc866f3c6dda2782c53fb93db31314a4d7868f2017e",
+   "size": 769
+  },
+  "results/summary.txt": {
+   "sha256": "001650a1346f0320fbdc2df3a6ebfae90ea37fc010dd1a54fd6ae62377436339",
+   "size": 265
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3762778148e77f81b4cf3f604f161a34a5b2b8d16191bf85cf497a2ebf878bc8",
+  "run_id": "2026-12-01_145533Z_proxy-mpi-stream_353a60d"
+ },
+ "run": {
+  "area": "proxy-mpi-stream-real",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-01T14:57:26Z",
+  "commit": "353a60d245af8ad1e51ec12646f39bc44faf7b02",
+  "count_unit": "",
+  "date_utc": "2026-12-01T14:57:26Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_145726Z_proxy-mpi-stream-real_353a60d",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "mid-prompt injection thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Real proxy + native runtime: an injected reply runs past the 30 s upstream timeout",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

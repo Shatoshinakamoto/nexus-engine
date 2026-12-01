@@ -10,6 +10,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** the text clock is opt-in and carries only counts and times (no text, no prompt: CWE-532); it is stamped on chunks that already passed the stream content gate, so it reveals nothing the gate held back. The quantised decoder is built in memory from the same size-capped safetensors (no new file format read, CWE-502 unchanged); the faster engine keeps every limit (text, description, 30 s cap, one synthesis at a time).
 - **Why it is secure now:** no new input surface beyond one boolean per request (ignored on non-streamed requests); the speech route's gate, mark and registry are unchanged (OGEC-SR-1, OGEC-SR-4, OGEC-SR-5).
 - **Verification:** [`2026-12-01_104408Z_runtime-ogec_aa4ae27`](../HistoryTest/runs/2026-12-01_104408Z_runtime-ogec_aa4ae27/RUN.md) (no field without the flag; monotonic stamps), [`2026-12-01_104409Z_runtime-ogec_aa4ae27`](../HistoryTest/runs/2026-12-01_104409Z_runtime-ogec_aa4ae27/RUN.md) (19 of 19 speech checks with the Q8 engine).
+## 2026-12-01 — Injectable proxy streams: bounded total and idle time instead of the 30 s request timeout (MPI-12)
+- **Type:** patch (availability) + hardening
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-400
+- **Severity:** not applicable (functional failure: replies cut after 30 s)
+- **Affected:** `crates/nexus-proxy/src/routes/inject.rs` (native and restart streams)
+- **What changed:** the upstream `/api/chat` of an injectable stream gets a 4 h total timeout (`STREAM_MAX`, same as the P2P-AI profile client) instead of the client's whole-request timeout; the response head must arrive within 300 s and the stream is dropped after 300 s without a chunk (`STREAM_IDLE`). Other proxy requests keep `NEXUS_UPSTREAM_TIMEOUT_SECS`.
+- **Why it is secure now:** every wait stays bounded (CWE-400, NIST SC-5): a stalled upstream is dropped by the idle limit, a runaway one by the total cap, and a client that goes away still closes the upstream stream.
+- **Verification:** [2026-12-01_145533Z_proxy-mpi-stream_353a60d](../HistoryTest/runs/2026-12-01_145533Z_proxy-mpi-stream_353a60d/RUN.md), [2026-12-01_145726Z_proxy-mpi-stream-real_353a60d](../HistoryTest/runs/2026-12-01_145726Z_proxy-mpi-stream-real_353a60d/RUN.md); the failing PC run is [`2026-12-01_144751Z_desktop-mpi-window_a1e7081`](../HistoryTest/runs/2026-12-01_144751Z_desktop-mpi-window_a1e7081/RUN.md).
+
 ## 2026-12-01 — Bounded picture injection over HTTP; DeepSeek-V2 turn rendering (MPI-2, MPI-3)
 - **Type:** hardening (new input path) + patch (chat format)
 - **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-74, CWE-400, CWE-409

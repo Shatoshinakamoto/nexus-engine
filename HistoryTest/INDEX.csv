@@ -924,4 +924,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_111824Z_runtime-cube_93bb610,2026-12-01T11:18:24Z,runtime-cube,93bb610,claude/project-thread-60hfpv,cloud container,pass,1051,0,6,nexus-runtime full test suite with RCR-8 early-exit drafts
 2026-12-01_112040Z_desktop-mpi-window_4488bba,2026-12-01T11:20:40Z,desktop-mpi-window,4488bba,,user PC (Windows),fail,2,1,0,MPI-12 Add to answer in the real NEXUS Desktop window on Windows (--mpi-only)
 2026-12-01_144533Z_runtime_6b29dc6,2026-12-01T14:45:33Z,runtime,6b29dc6,,cloud container,fail,916,1,3,nexus-runtime full suite on the fourth OGEC-6b merge head
+2026-12-01_144751Z_desktop-mpi-window_a1e7081,2026-12-01T14:47:51Z,desktop-mpi-window,a1e7081,,user PC (Windows),fail,2,1,0,"MPI-12 Add to answer in the real NEXUS Desktop window on Windows, re-run with the hardened check"
 2026-12-01_144820Z_runtime-cube_82b4e9f,2026-12-01T14:48:20Z,runtime-cube,82b4e9f,claude/project-thread-60hfpv,cloud container,pass,1056,0,6,nexus-runtime full suite with RCR-8 after rebase on main
+2026-12-01_145533Z_proxy-mpi-stream_353a60d,2026-12-01T14:55:33Z,proxy-mpi-stream,353a60d,,cloud container,pass,60,0,0,nexus-proxy library tests after the injectable-stream timeout fix
+2026-12-01_145726Z_proxy-mpi-stream-real_353a60d,2026-12-01T14:57:26Z,proxy-mpi-stream-real,353a60d,,cloud container,pass,1,0,0,Real proxy + native runtime: an injected reply runs past the 30 s upstream timeout
