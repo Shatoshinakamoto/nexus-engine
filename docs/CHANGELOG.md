@@ -27,6 +27,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   and injection id stay on the requesting node) and adds a same-tokens-as-local test for an injection; `SWM-18` keeps
   media edits on the requesting node. Agreed with the mid-prompt injection thread.
 
+## 2026-12-01 - Pictures injected mid-answer (MPI-3)
+
+### Added
+- `GenSession::inject_tokens_with_images` and `GenSession::inject_image`: a picture (with text) enters a running session at the next step, through the vision encoder and the template's image markers, exactly like a picture in the prompt ([run](../HistoryTest/runs/2026-12-01_101545Z_runtime-mpi-image_74f67ae/RUN.md)).
+- `tests/mpi_inject_image.rs`.
+
 ## 2026-12-01 - Edits to running media generators (MPI-7, MPI-8, MPI-9)
 
 ### Added

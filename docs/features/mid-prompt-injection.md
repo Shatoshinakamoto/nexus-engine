@@ -16,7 +16,7 @@ This page covers what was added on top of RCR-4 (2026-12-01):
 |---|---|
 | `MPI-1` | User-turn injection for every chat template with a structured renderer: ChatML (Qwen), Llama 3, Gemma 2/3, Gemma 4, Granite 3/4, GLM-4, Phi 3/4, Harmony (gpt-oss), Codestral/Mistral, Llama 3.2 reference, Qwen3-Coder. |
 | `MPI-5` | `"nexus_inject": true` on the runtime's Ollama-shaped `/api/chat` and `/api/generate` streams (before: only `/v1/chat/completions`). |
-| `MPI-3` (part) | Injection into chats that carry pictures (the pictures are prefilled first). |
+| `MPI-3` | Injection into chats that carry pictures, and injecting a new picture mid-answer in the engine (`GenSession::inject_image`). |
 | `MPI-11` | The middleware proxy (`nexus-proxy`) takes injections for any model: natively for models the NEXUS runtime serves, by labelled cancel-and-resume for Ollama. |
 | `MPI-12` | The desktop chat shows **Add to answer** while a reply streams. |
 | `MPI-7..9` | Edits to running media generators: switch a music prompt, add a sentence or change the voice of streamed speech, switch a picture prompt between sampler steps (engine). |
@@ -86,6 +86,13 @@ done line lists `nexus_edits_applied`.
 | Parler-TTS (`/v1/nexus/speech/generate/stream`) | `append`, `describe` | Between sentences: `describe` changes the voice description, `append` is spoken next in the same stream. Chunks keep one clip clock; only the very last chunk is marked `last`. Recorded in samples. | adapted (between sentences) |
 | SD-Turbo (engine only) | prompt switch | `SdTurbo::generate_with_prompt_edits`: the text embedding is replaced from step `i` on; latents and noise are kept. A switch before step 0 equals generating with the new prompt. No streamed picture route exists yet, so there is no HTTP edit for pictures. | adapted |
 
+**Pictures mid-answer (`MPI-3`).** `GenSession::inject_image(content, picture)` derives the user turn with the
+template's own image markers (rendering `[user "x", assistant "1"/"2", user picture+content]` and keeping the shared
+tail), encodes the picture with the model's vision encoder and queues the ids with the picture span
+(`inject_tokens_with_images`). At the next step the text runs through the model as usual and the picture's soft
+tokens go through as one block with bidirectional attention, exactly as in prefill, so the result equals a prompt that
+already held the picture. A session that took a picture never feeds the prefix cache.
+
 ## 3. How it is secure
 
 | Threat | Control | Standard |
@@ -150,8 +157,8 @@ No other new dependency.
 ## 6. Limitations and known risks
 
 - Templates rendered only by the free-text fallback (`format_chat`) have no user-turn injection; inject raw text.
-- Injecting a **picture** mid-answer (`GenSession::inject_image`, `MPI-3` rest) is not built yet; text can be injected
-  into picture chats.
+- A **picture** can be injected mid-answer in the engine (`GenSession::inject_image`, used by Rust callers), not yet over
+  HTTP: the HTTP mailbox carries token ids only.
 - Tool-enabled streams (`MPI-4`) take injections, but the tool turn is buffered: the client gets the session id first and the reply (or the tool calls) at the end. Injected text is read while the model writes, and the tool calls are parsed from the whole turn.
 - Restart mode re-sends the conversation; cost depends on the upstream's prompt cache. Ollama's final `eval_count`
   covers only the last segment.
@@ -191,3 +198,4 @@ No other new dependency.
 - After NNS-2 / NNS-3 (gate in MoE experts, adaptive expert count): [`2026-12-01_093636Z_runtime-mpi-families_d168672`](../../HistoryTest/runs/2026-12-01_093636Z_runtime-mpi-families_d168672/RUN.md) (40 comparisons equal, pass).
 - Tools (`MPI-4`): [`2026-12-01_093858Z_runtime-mpi-tools_6e833a9`](../../HistoryTest/runs/2026-12-01_093858Z_runtime-mpi-tools_6e833a9/RUN.md) (5 passed).
 - Media edits (`MPI-7..9`) on real SD-Turbo, MusicGen small and Parler-TTS tiny: [`2026-12-01_100319Z_runtime-mpi-media_2620250`](../../HistoryTest/runs/2026-12-01_100319Z_runtime-mpi-media_2620250/RUN.md) (4 passed; the run folder holds the three SD-Turbo pictures).
+- Picture injection (`MPI-3`): [`2026-12-01_101545Z_runtime-mpi-image_74f67ae`](../../HistoryTest/runs/2026-12-01_101545Z_runtime-mpi-image_74f67ae/RUN.md) (synthetic equality, refusals, real Gemma 3 4B answers "Red"; pass).

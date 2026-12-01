@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Bounds-checked picture injection (MPI-3)
+- **Type:** hardening (new engine input path)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-200, CWE-400
+- **Severity:** not applicable (new feature)
+- **Affected:** `crates/nexus-runtime/src/engine.rs` (`GenSession::inject_tokens_with_images`, `inject_image`, `apply_injection`)
+- **What changed:** injected picture spans are checked before anything is queued: non-empty, in order, inside the injected ids, model width, finite values; on error nothing is queued. The ids go through the existing vocabulary, mailbox and context-length checks. A session that took a picture is never offered to the prefix cache, so an injected picture cannot be served to another session. Text is encoded as text; markers come only from the template's own rendering.
+- **Why it is secure now:** input validation (CWE-20, ASVS V5.1); no cross-session reuse of picture context (CWE-200, NIST SC-4); bounded mailbox and context (CWE-400).
+- **Verification:** `cargo test -p nexus-runtime --test mpi_inject_image` with real Gemma 3 4B: 3 passed; [`2026-12-01_101545Z_runtime-mpi-image_74f67ae`](../HistoryTest/runs/2026-12-01_101545Z_runtime-mpi-image_74f67ae/RUN.md).
+
 ## 2026-12-01 — Gated edits for running media streams (MPI-7, MPI-8, MPI-9)
 - **Type:** hardening (new input path with the existing media controls)
 - **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-330, CWE-639, CWE-204, CWE-613, CWE-400, CWE-532

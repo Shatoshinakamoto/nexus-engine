@@ -881,3 +881,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_100710Z_swarm_b4a28eb,2026-12-01T10:07:10Z,swarm,b4a28eb,,cloud container,pass,86,0,0,"SWM-2 nexus-stuns: binary abuse tests, rendezvous mode, signed list, full nexus-swarm suite, clippy"
 2026-12-01_100744Z_swarm_b4a28eb,2026-12-01T10:07:44Z,swarm,b4a28eb,,cloud container,pass,,,,"SWM-2 nexus-stuns static build runs unprivileged (UID 10001, no capabilities)"
 2026-12-01_101500Z_runtime-nns-moe-pc_babcc61,2026-12-01T10:15:00Z,runtime-nns-moe-pc,babcc61,claude/project-thread-d4u7oq,user PC (Windows),partial,0,1,,"Qwen3-Coder-30B-A3B expert mass over 1,024 WikiText-2 tokens (PC)"
+2026-12-01_101545Z_runtime-mpi-image_74f67ae,2026-12-01T10:15:45Z,runtime-mpi-image,74f67ae,claude/project-thread-i2euww,cloud container,pass,3,0,0,Picture injected mid-answer: synthetic equality and real Gemma 3 4B
