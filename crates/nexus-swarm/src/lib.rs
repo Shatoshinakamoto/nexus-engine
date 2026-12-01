@@ -40,13 +40,17 @@ pub mod addr;
 pub mod advert;
 pub mod capability;
 pub mod client;
+pub mod discovery;
 pub mod envelope;
+pub mod exchange;
+pub mod frame;
 pub mod identity;
 pub mod manifest;
 pub mod responder;
 pub mod servers;
 pub mod settings;
 pub mod stun;
+pub mod transport;
 
 /// The protocol name NEXUS puts in the STUN SOFTWARE attribute and in every later swarm message domain.
 ///

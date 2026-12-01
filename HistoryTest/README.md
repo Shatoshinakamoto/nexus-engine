@@ -161,6 +161,11 @@ runs.
 | 2026-12-01 09:09:35 | runtime-nns | `babcc61` | pass | [NNS-13 runtime routes: lib, NNS, server integration and P2P profile tests](runs/2026-12-01_090935Z_runtime-nns_babcc61/RUN.md) |
 | 2026-12-01 09:09:35 | claude-ui | `babcc61` | pass | [NNS-13 desktop Speed tab: claude-ui tests, type-check, parity fixtures and claude-rust core](runs/2026-12-01_090935Z_claude-ui_babcc61/RUN.md) |
 | 2026-12-01 08:51:53 | runtime-nns-moe-real | `babcc61` | pass | [NNS-3: expert mass over 1,024 tokens of WikiText-2 test, Granite 4.0 H Tiny (Q8_0)](runs/2026-12-01_085153Z_runtime-nns-moe-real_babcc61/RUN.md) |
+| 2026-12-01 08:43:04 | swarm | `8f251da` | pass | [fuzz_swarm_directory 300 s (SWM-7, SWM-8)](runs/2026-12-01_084304Z_swarm_8f251da/RUN.md) |
+| 2026-12-01 08:34:19 | swarm | `8f251da` | pass | [SWM-7 discovery: LAN multicast, rendezvous, peer exchange](runs/2026-12-01_083419Z_swarm_8f251da/RUN.md) |
+| 2026-12-01 08:28:55 | swarm | `0694f1d` | pass | [SWM-8 slice exchange: multi-peer, liar caught, resume, server refusals](runs/2026-12-01_082855Z_swarm_0694f1d/RUN.md) |
+| 2026-12-01 08:18:00 | swarm | `2fefbfe` | pass | [fuzz_swarm_frame 300 s (SWM-6)](runs/2026-12-01_081800Z_swarm_2fefbfe/RUN.md) |
+| 2026-12-01 08:07:42 | swarm | `2fefbfe` | pass | [SWM-6 QUIC + TLS 1.3 sessions, compressed frames, hole punching through simulated NATs](runs/2026-12-01_080742Z_swarm_2fefbfe/RUN.md) |
 | 2026-12-01 07:57:15 | swarm | `b3b8878` | pass | [SWM-5 swarm settings, consent, kill switch, routes and CLI](runs/2026-12-01_075715Z_swarm_b3b8878/RUN.md) |
 | 2026-12-01 07:45:00 | runtime-nns-moe-pc | `be95632` | pass | [NNS-2 / NNS-3 on gpt-oss-20b (owner's PC)](runs/2026-12-01_074500Z_runtime-nns-moe-pc_be95632/RUN.md) |
 | 2026-12-01 07:35:23 | swarm | `d009259` | pass | [SWM-4 fuzz_swarm_manifest: manifest decode + have-maps, 300 s libFuzzer](runs/2026-12-01_073523Z_swarm_d009259/RUN.md) |

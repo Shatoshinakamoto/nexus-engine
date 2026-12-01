@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e4e4743a81bd60642405681bea98dc10dce59817d6c78695dce5e6de267dec5c",
+   "size": 2038
+  },
+  "command.txt": {
+   "sha256": "acb64bf5d504a806f72c75dc2893591f68f7b3249cb814d2f6f9b023f165b334",
+   "size": 162
+  },
+  "environment.md": {
+   "sha256": "e4d2e96a4b93b36bb3fbdf6eec5a98b075f19f475b2443322ab3e18e13839ae8",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "760a3a4560bda546cd9fc45f7a474e6cbd03d4d22fa9310b9dd5d1957f901761",
+   "size": 4877
+  },
+  "results/summary.txt": {
+   "sha256": "695be67e270efe6a03d5e176cc2025f2a600857599f2406f0fb83988579e6605",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a7e657d776533507efee30bd93b45b0c049ae6e3681b758cf04ab497342518ca",
+  "run_id": "2026-12-01_081800Z_swarm_2fefbfe"
+ },
+ "run": {
+  "area": "swarm",
+  "branch_or_pr": "claude/project-thread-u4polm",
+  "collected_utc": "",
+  "commit": "0694f1d2cc1c9ba5ec7c8e549407ada6fb3b174c",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T08:28:55Z",
+  "dirty": false,
+  "duration_s": 6.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_082855Z_swarm_0694f1d",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 59,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SWM-8 slice exchange: multi-peer, liar caught, resume, server refusals",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

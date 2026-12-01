@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3996a83a9988e6078925854ce0748994105debbd8c5a8c978733e0065d4f48ab",
+   "size": 1582
+  },
+  "command.txt": {
+   "sha256": "5811eb71fa00b164fc22696f5d0182a0e8c447cd5e0193dd39ff8efd0ecc76b0",
+   "size": 243
+  },
+  "environment.md": {
+   "sha256": "7401550808a05adbe50681a098f9a8482a2458799e6ec850142c7dc0875eb24f",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "496aea9a75a5a59579c959fd8f48699d3fd1c3f28b1af703b814be4a756abf81",
+   "size": 35
+  },
+  "results/summary.txt": {
+   "sha256": "fadd267600859c75b4fe69be170d36f564865a00083586e4318ef5185fc11510",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5117dd279bc518c7c37c71dcc573356efde01fcf7af7ed55d08a9f67a0f827a2",
+  "run_id": "2026-12-01_080742Z_swarm_2fefbfe"
+ },
+ "run": {
+  "area": "swarm",
+  "branch_or_pr": "claude/project-thread-u4polm",
+  "collected_utc": "",
+  "commit": "2fefbfedefbaeb396b4575ae48fe197f8a25e809",
+  "count_unit": "",
+  "date_utc": "2026-12-01T08:18:00Z",
+  "dirty": true,
+  "duration_s": 302.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_081800Z_swarm_2fefbfe",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "fuzz_swarm_frame 300 s (SWM-6)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

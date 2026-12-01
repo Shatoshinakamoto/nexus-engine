@@ -49,8 +49,38 @@ Built in `SWM-5`: settings, consent, kill switch, routes and CLI.
 - `nexus-runtime swarm` ([`commands/swarm.md`](../commands/swarm.md)): `status`, `consent`, `enable --accept`,
   `disable`, `kill`, `set`, `trust`, `stun`, `identity`.
 
-Peer networking is not started yet (`SWM-6` / `SWM-7`): turning the swarm on today only records the choice. A default
-install sends nothing.
+Built in `SWM-6`: peer sessions.
+
+- `nexus_swarm::transport`: QUIC with TLS 1.3 (quinn + rustls, ring provider) on the socket the STUN client used.
+  Both ends authenticate with their swarm node keys as raw public keys (RFC 7250; no certificates, no authority): the
+  dialer pins the key from the peer's signed advert, the listener learns the caller's node id from the handshake and
+  can be limited to trusted peers. Request / response messages on bidirectional streams. `punch_connect` races dials
+  to every candidate address of a peer; when both peers do it at once, each side's packets open its own NAT.
+- `nexus_swarm::frame`: every message is compressed on its own (DEFLATE, only when smaller), then encrypted by the
+  session (`SWM-D11`); inflating is capped at the declared size.
+
+Built in `SWM-8`: slice exchange.
+
+- `nexus_swarm::exchange`: the `manifest / have / chunk` requests over a session; `SliceServer` shares complete or
+  partly downloaded models (switches checked on every request, upload capped by `max_upload_kbps`); `Download`
+  fetches the missing slices rarest first from several peers at once, each slice from one peer, hashed as it arrives,
+  into a private `.nexus-swarm-partial/<swarm id>/` folder; progress survives restarts; when every slice is held, each
+  file is hashed in full and only then moved to its final name (never overwriting). A peer whose slice does not match
+  is banned for the run and its slices go to other peers. `fetch_manifest` accepts a peer's manifest only if it
+  hashes to the swarm id the user asked for.
+
+Built in `SWM-7`: discovery.
+
+- `nexus_swarm::discovery`: LAN discovery over multicast (`239.255.78.83:37478`, TTL 1): listening is on by default
+  (receive only), announcing a signed advert every 30 s only after consent; a `PeerTable` of verified adverts
+  (signature, time window, replay per node, capped); a `Directory` that answers `lookup` (peer exchange, any node)
+  and, on a rendezvous, `register` (a node may register only its own advert; the answer reports the address the
+  rendezvous saw, a public-address hint); `SeqCounter` keeps advert numbers increasing across restarts;
+  `serve_node_session` routes one session's requests to the slice server and the directory.
+
+Nothing calls the transport, exchange or discovery from `serve` yet: the swarm manager that starts them after consent comes
+with `SWM-9`.
+Turning the swarm on today only records the choice. A default install sends nothing.
 
 ## 2. How it works
 
@@ -83,6 +113,25 @@ A node advertises only what its switches allow, and every request is checked aga
 grants nothing. `All` scope lets any authenticated peer use the node for inference or training (owner decision
 2026-12-01, `SWM-D7`); they can see the prompts or data they compute on.
 
+### Sessions (`SWM-6`)
+
+```mermaid
+sequenceDiagram
+  participant A as Node A (behind NAT)
+  participant NA as NAT A
+  participant NB as NAT B
+  participant B as Node B (behind NAT)
+  Note over A,B: both learned candidates from adverts (STUN address, LAN address)
+  A->>NA: QUIC Initial to B's candidates (opens NAT A for B)
+  NA->>NB: dropped by NAT B (B has not sent yet)
+  B->>NB: QUIC Initial to A's candidates (opens NAT B for A)
+  NB->>NA: passes NAT A (A sent first)
+  A-->>B: A retransmits; now passes NAT B
+  Note over A,B: TLS 1.3, raw Ed25519 keys both ways, ALPN nexus-swarm/1
+  A->>B: request = frame(DEFLATE if smaller) inside AEAD
+  B-->>A: answer frame
+```
+
 ### Slices and swarm ids
 
 ```mermaid
@@ -90,6 +139,39 @@ flowchart LR
   F[model files] --> P[big_model::plan_slices] --> M[manifest::build: tensor slices + meta gaps, SHA-256 each]
   M --> D[digest] --> S[swarm id = H(domain, model id, digest)]
   R[slice bytes from a peer] --> V[verify_slice: length + SHA-256] -->|ok| W[write into the file ranges]
+```
+
+### Discovery (`SWM-7`)
+
+```mermaid
+flowchart LR
+  subgraph LAN
+    A[node A] -- "signed advert, multicast TTL 1 (after consent)" --> B[node B: lan_listen, always on]
+  end
+  A -- register own advert --> R[rendezvous: Directory, rendezvous on]
+  C[node C] -- "lookup(swarm)" --> R
+  R -- "signed adverts + observed addresses" --> C
+  C -- "verify each advert, then punch_connect" --> A
+  C -- "lookup(swarm) (peer exchange)" --> B
+```
+
+| Port / address | Protocol | Direction | Purpose |
+|---|---|---|---|
+| `239.255.78.83:37478` | UDP multicast, TTL 1 | LAN only | Advert listen (always) and announce (after consent) |
+| `swarm.json` `port` (0 = any) | UDP (QUIC) | in and out | Sessions, slices, directory; same socket as STUN |
+| `swarm.json` `rendezvous` entries | UDP (QUIC) | out | Register and look up |
+
+### Slice exchange (`SWM-8`)
+
+```mermaid
+flowchart LR
+  ID[swarm id the user chose] --> FM[fetch_manifest from any peer] -->|digest matches id| M[manifest]
+  M --> H[have from each peer] --> RF[rarest first queue]
+  RF --> W1[worker: peer A] & W2[worker: peer B]
+  W1 -->|chunk 1 MiB, hash as it arrives| P[partial folder]
+  P -->|slice hash = manifest| OK[held, progress saved]
+  P -->|mismatch| BAN[ban that peer, requeue slice]
+  OK -->|all held| F[hash each file in full] -->|match| MV[hard link to final name, no overwrite]
 ```
 
 ## 3. How it is secure
@@ -123,8 +205,27 @@ responder may be used for reflection attacks.
 | Every consent, switch, trust and kill change is a security event (no free text) | `swarm_api::record_events` | NIST AU-2, AU-3; `SWM-SR-10` |
 | HTTP views carry no file paths or key material | `swarm_api` | CWE-200 |
 
-STUN is unauthenticated by design; NEXUS uses an answer only as "what that server saw". Peer authentication and
-encryption (QUIC + TLS 1.3, compressed then encrypted frames) come in `SWM-6` / `SWM-D11`.
+| TLS 1.3 only (ring provider, AEAD suites), no 0-RTT data, ALPN `nexus-swarm/1` | `transport` | NIST SC-8, SC-13, SP 800-52r2; CWE-319, CWE-294 |
+| Mutual authentication with Ed25519 raw public keys: exact SPKI parse, one key, no chain; dialer pins the advert's key, listener requires a key (optionally trusted only) | `transport::PeerVerifier` | NIST IA-3, SC-23; CWE-295, CWE-287; `SWM-SR-4`, `SWM-SR-9` |
+| TLS signs through `NodeIdentity`; the private key is never copied into rustls | `transport::IdentityKey` | CWE-321; SP 800-57 |
+| No endpoint without consent; kill switch closes the endpoint and all sessions | `transport::SwarmEndpoint::bind` | NIST SC-24; `SWM-SR-7` |
+| Public addresses only outside lab mode; at most 8 punch candidates | `transport` | CWE-918, CWE-406; `SWM-SR-8` |
+| QUIC Retry (address validation) before a handshake from an unproven source | `transport::accept` | CWE-406 |
+| 32 streams per session, capped windows, idle timeout, message cap | `transport` | CWE-400, CWE-770 |
+| Listening only by default; announcing, registering and directory answers need consent and stop under the kill switch | `discovery` | NIST AC-3, CM-7; `SWM-D3`, `SWM-SR-7` |
+| Adverts verified one by one wherever they come from (LAN, rendezvous, peers), replay-checked per node; directories are not trust anchors | `discovery::PeerTable`, `lookup` | CWE-345, CWE-294; `SWM-SR-5`, `SWM-SR-8` |
+| A node may register only its own advert (session key = advert node) | `discovery::Directory` | CWE-290 |
+| LAN packets only from non-public sources; TTL 1; size cap; per-source rate limit; capped table and answers | `discovery` | CWE-400, CWE-770; NIST SC-7; `SWM-SR-9` |
+| Advert counter saved before use, above both the last value and the clock | `discovery::SeqCounter` | CWE-294 |
+| Peer manifests accepted only if they hash to the chosen swarm id; slices hashed on arrival; every file hashed in full before it leaves the partial folder | `exchange` | CWE-345, CWE-494; `SWM-D4`, `SWM-SR-6` |
+| One peer per slice, so a bad slice bans exactly that peer for the run | `exchange::Download::run` | `SWM-SR-6` |
+| Peers send numbers only; slice / offset / length checked against the manifest with checked arithmetic before any file is opened; paths never come from the network | `exchange::slice_pieces`, `SliceServer::handle` | CWE-20, CWE-22, CWE-125, CWE-190 |
+| `share.slices` authorized on every request; kill switch denies; upload token bucket | `SliceServer::handle` | NIST AC-3; CWE-770; `SWM-SR-7` |
+| Private partial folder (0700), safe single-component file names, no overwrite (hard link), disk cap before space is reserved | `exchange::Download` | CWE-732, CWE-22, CWE-367, CWE-400 |
+| Per-message DEFLATE, no shared dictionary, inflate capped at the declared size, payload must be smaller than the message | `frame` | CWE-409; `SWM-D11` |
+
+STUN is unauthenticated by design; NEXUS uses an answer only as "what that server saw". Peers are authenticated by
+the session handshake above.
 
 ## 4. How to use it
 
@@ -176,6 +277,43 @@ nexus-runtime swarm set inference on   # optional; trusted peers only by default
 nexus-runtime swarm kill               # stop everything now
 ```
 
+Find peers with no address typed:
+
+```rust
+use nexus_swarm::discovery::{self, Directory, PeerTable, LAN_GROUP_V4, LAN_PORT};
+let table = Arc::new(PeerTable::new(id.public_key(), 10_000));
+let lan = Arc::new(discovery::lan_socket(LAN_GROUP_V4, LAN_PORT)?);
+tokio::spawn(discovery::lan_listen(Arc::clone(&lan), Arc::clone(&table)));          // always (receive only)
+let r = ep.connect(rendezvous_addr, rendezvous_key).await?;                           // after consent
+discovery::register(&r, &my_signed_advert).await?;
+discovery::lookup(&r, &swarm_id, &table).await?;
+for p in table.offering(&swarm_id, &Capability::ShareSlices, discovery::unix_now()) {
+    let s = ep.punch_connect(&p.candidates(), p.advert.node, Duration::from_secs(10)).await?;
+}
+```
+
+Download a model from the swarm, or share one:
+
+```rust
+use nexus_swarm::exchange::{fetch_manifest, Download, DownloadOptions, SliceServer};
+let m = fetch_manifest(&sessions[0], swarm_id).await?;          // must hash to swarm_id
+let mut d = Download::open(&models_dir, m, vec!["model.gguf".into()], DownloadOptions::default())?;
+let report = d.run(sessions).await?;                            // resumable; report.banned lists liars
+let server = Arc::new(SliceServer::new(switches, trusted, settings.max_upload_kbps));
+server.add_complete(my_manifest, my_files)?;
+tokio::spawn(Arc::clone(&server).serve_session(incoming_session));
+```
+
+Open a session to a peer (after consent; the manager in `SWM-9` will do this automatically):
+
+```rust
+use nexus_swarm::transport::{EndpointOptions, SwarmEndpoint};
+let ep = SwarmEndpoint::bind(stun_socket.into_std()?, Arc::new(id), &settings.switches(false), EndpointOptions::default())?;
+let s = ep.punch_connect(&advert_candidates, peer_key, Duration::from_secs(10)).await?;
+let answer = s.request(b"...").await?;                 // compressed, then encrypted
+while let Some(s) = ep.accept().await { /* s.peer_node_id(), s.next_request() */ }
+```
+
 Run a responder for LAN peers in code: `responder::serve(&sock, Responder::new(ResponderConfig { public_only: false,
 ..Default::default() }), shutdown)`.
 
@@ -187,9 +325,12 @@ Run a responder for LAN peers in code: `responder::serve(&sock, Responder::new(R
 | `ring` | `=0.17.14` | OS CSPRNG | Already pinned; no new version added (2026-12-01) |
 | `thiserror` | workspace `1.0` | Error types | Already in the workspace |
 | `serde_json`, `hex` | workspace `1.0`, `0.4` | Envelope parsing, hex ids | Already in the workspace; no new version (2026-12-01) |
+| `quinn` | `=0.11.12` (quinn-proto 0.11.19, quinn-udp 0.5.16) | QUIC sessions (`SWM-6`) | Already in Cargo.lock; OSV 2026-12-01: no open advisories (RUSTSEC-2026-0538 is fixed in quinn-udp 0.5.16) |
+| `rustls` | `=0.23.46` (ring provider, no default features) | TLS 1.3 with raw public keys | Already in Cargo.lock; OSV 2026-12-01: no advisories |
+| `miniz_oxide` | `=0.9.1` | Per-message DEFLATE | Already pinned for `.nxz`; OSV 2026-12-01: no advisories |
 | `serde` | workspace `1.0` | `swarm.json` with `deny_unknown_fields` (`SWM-5`) | Already in the workspace; no new version (2026-12-01) |
 
-No new third-party crate: CRC-32 is a 20-line table function (not cryptography).
+No crate outside the existing lockfile: CRC-32 is a 20-line table function (not cryptography).
 
 ## 6. Limitations and known risks
 
@@ -204,7 +345,27 @@ No new third-party crate: CRC-32 is a 20-line table function (not cryptography).
 - On Windows the identity key relies on the per-user profile folder's ACL (no extra ACL is set yet).
 - The replay counter is remembered only while an advert is unexpired; a node must persist its own counter
   (with advert sending in `SWM-7`) so a restart does not reuse numbers.
-- Turning the swarm on records the choice only; nothing networks until `SWM-6` / `SWM-7`. The plan's
+- LAN discovery is IPv4 multicast only; IPv6 link-local discovery is not built. Some routers and Wi-Fi access
+  points drop multicast between clients; the rendezvous still works then. A host firewall must allow inbound UDP
+  37478 from the local network for listening.
+- A rendezvous learns which nodes are in which swarms (adverts are public to peers by design once a user consents);
+  run your own rendezvous if that matters (`SWM-2`).
+- The rendezvous key must come from settings or a signed list; `swarm.json` `rendezvous` holds only `host:port` today,
+  so pinning its key is part of the manager (`SWM-9`).
+- A slice is verified as a whole: a liar is caught after one slice (up to the slice size, 256 MiB at most with the
+  default plan), not after one chunk. Chunk-tree proofs for `.nxm` (finer checks) come with the `.nxm` manifest
+  builder.
+- Bans and strikes last for one download run; lasting reputation across runs is part of the manager (`SWM-9`).
+- `.nxm` and safetensors manifests are not built yet (GGUF only), so only GGUF models can be exchanged today.
+- The request decoder is fixed-length and unit-tested but has no fuzz target of its own; the complex peer inputs
+  (manifest, have map, frames) are fuzzed.
+- Symmetric NATs (a new mapping per destination) defeat hole punching; those peers need the relay (`SWM-12`).
+  The owner's PC NAT is endpoint-independent (measured 2026-12-01).
+- Once QUIC owns the socket, the STUN client cannot use it again; keep-alives hold the NAT mapping, and the manager
+  (`SWM-9`) rebinds if the mapping is lost.
+- Punching was tested through a simulated address-restricted NAT on loopback; the real two-machine check is part of
+  `SWM-13`.
+- Turning the swarm on records the choice only; nothing networks until the manager starts the transport (`SWM-9`). The plan's
   `GET /v1/nexus/swarm/peers` route comes with discovery (`SWM-7`); `status` reports `peers: 0` until then.
 - The kill switch is per process: a second running server reads the saved `enabled: false` on its next request
   but has no in-memory signal (one server per machine is the normal setup).
@@ -224,6 +385,15 @@ No new third-party crate: CRC-32 is a 20-line table function (not cryptography).
 | `turning the swarm on needs "accept_consent"` (422) or `consent not given` | Consent missing or for an older text | Read `swarm consent`, then `swarm enable --accept` or POST `{"enabled": true, "accept_consent": 1}` |
 | `swarm settings: ...` error, swarm reported `off` | `swarm.json` invalid (unknown key, bad host:port, bad node id) | Fix the named rule; see [`configuration/swarm-json.md`](../configuration/swarm-json.md) |
 | 401 on POST routes | Missing or wrong management token | Send `Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN` |
+| Peers on the same network never appear | Multicast blocked by the router or a firewall drops UDP 37478 | Allow UDP 37478 inbound on the private network profile, or add a rendezvous |
+| `register` answers `denied` | The rendezvous is not accepting (no consent there) or the advert is not yours | Check the rendezvous is run with registrations on; register only your own advert |
+| `exchange-manifest-refused` | The peer's manifest does not hash to the swarm id (wrong model or a forgery) | Ask another peer; check the swarm id came from your own model or a signed catalog |
+| `exchange-target-exists` | A file with the final name is already there | Move or delete it yourself; downloads never overwrite |
+| Download ends with `complete: false` | No connected peer holds the missing slices, or every holder lied | Run again later with more peers; progress is kept |
+| `exchange-final-hash-mismatch` | A finished file did not match although every slice did (disk fault) | Delete the partial folder and download again |
+| `swarm-handshake-failed` | The peer's key is not the one in its advert, the listener trusts only other keys, or one side is not NEXUS | Re-fetch the advert; check `trusted_peers` on the other side |
+| `swarm-timeout` from `punch_connect` | The other peer did not dial at the same time, or a symmetric NAT | Both sides must punch together (the manager does this); otherwise use the relay (`SWM-12`) |
+| `swarm-disabled` / `swarm-killed` | No consent, or the kill switch is engaged | `nexus-runtime swarm enable --accept` |
 | `mapping: Unknown` | Fewer than two servers on different IPs answered | Check the list has two operators |
 
 ## 8. Test evidence
@@ -245,3 +415,18 @@ No new third-party crate: CRC-32 is a 20-line table function (not cryptography).
   test (copy = same swarm id, one flipped byte = different id), clippy clean.
 - [`2026-12-01_073523Z_swarm_d009259`](../../HistoryTest/runs/2026-12-01_073523Z_swarm_d009259/RUN.md): `fuzz_swarm_manifest`, 300 s, 19,111,974 inputs, no crash or failed
   property.
+- [`2026-12-01_075715Z_swarm_b3b8878`](../../HistoryTest/runs/2026-12-01_075715Z_swarm_b3b8878/RUN.md): `SWM-5`: 47 of 47 tests, including the real `serve`
+  binary (off by default, token, consent, unknown keys, kill saved off) and the `swarm` CLI end to end.
+- [`2026-12-01_080742Z_swarm_2fefbfe`](../../HistoryTest/runs/2026-12-01_080742Z_swarm_2fefbfe/RUN.md): `SWM-6`: 52 of 52 tests: pinned mutual auth, compressed
+  round trips, refusals (wrong pin, untrusted caller, private address, no consent, message cap), one-sided dial
+  through simulated NATs times out, simultaneous punch connects both ways, kill switch closes live sessions.
+- [`2026-12-01_081800Z_swarm_2fefbfe`](../../HistoryTest/runs/2026-12-01_081800Z_swarm_2fefbfe/RUN.md): `fuzz_swarm_frame`, 300 s, 2,803,320 inputs, no crash or failed
+  property.
+- [`2026-12-01_082855Z_swarm_0694f1d`](../../HistoryTest/runs/2026-12-01_082855Z_swarm_0694f1d/RUN.md): `SWM-8`: 59 of 59 tests: a model completes from a full and a half
+  seeder, a lying peer is banned and its slices refetched, a forged manifest is refused, a download resumes and
+  fetches only what is missing, the server refuses bad, unauthorized and over-cap requests.
+- [`2026-12-01_083419Z_swarm_8f251da`](../../HistoryTest/runs/2026-12-01_083419Z_swarm_8f251da/RUN.md): `SWM-7`: 66 of 66 tests: two nodes find each other over real LAN
+  multicast and connect, nothing is announced without consent, a rendezvous introduces two nodes and refuses forged
+  registrations, a fake directory cannot invent or alter peers.
+- [`2026-12-01_084304Z_swarm_8f251da`](../../HistoryTest/runs/2026-12-01_084304Z_swarm_8f251da/RUN.md): `fuzz_swarm_directory`, 300 s, 47,353,629 inputs, no crash or
+  failed property.

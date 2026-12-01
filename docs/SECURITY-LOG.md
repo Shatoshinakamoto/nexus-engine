@@ -11,6 +11,33 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** management authentication (NIST AC-3, CWE-306), input validation before any change (NIST SI-10, CWE-20, `NNS-SR-2`), no path from request data (CWE-22), mass-assignment prevention (CWE-915), audit (NIST AU-2, AU-3, CWE-117), React text rendering only (CWE-79).
 - **Verification:** `tests/nns_server.rs` (refused without or with a wrong token; eight bad bodies change nothing), `claude-ui/tests/neuro.test.ts`; runtime 878 passed [`2026-12-01_090935Z_runtime-nns_babcc61`](../HistoryTest/runs/2026-12-01_090935Z_runtime-nns_babcc61/RUN.md), desktop 393 passed [`2026-12-01_090935Z_claude-ui_babcc61`](../HistoryTest/runs/2026-12-01_090935Z_claude-ui_babcc61/RUN.md).
 
+## 2026-12-01 — Consent-gated discovery with verified adverts (SWM-7)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; socket2 0.6.5 checked on OSV 2026-12-01: no advisories. CWE-290, CWE-294, CWE-345, CWE-400, CWE-770
+- **Severity:** not applicable (new feature)
+- **Affected:** `crates/nexus-swarm/src/discovery.rs` (new), `Cargo.toml` (socket2 pin)
+- **What changed:** LAN listening is receive-only and on by default; announcing (multicast TTL 1), registering with a rendezvous and answering directory requests need consent and stop under the kill switch; every advert from the LAN, a rendezvous or a peer is verified and replay-checked per node; a rendezvous accepts only a node's own advert; LAN packets only from non-public sources with size and rate caps; capped peer table and lookup answers; the advert counter is saved before use and never goes back.
+- **Why it is secure now:** deny by default for anything sent (SWM-D3, NIST AC-3, CM-7); directories are not trust anchors (SWM-SR-8); anti-replay (CWE-294); resource limits (SWM-SR-9, CWE-770). Accepted risk: a rendezvous learns swarm membership (adverts are public to peers after consent); users can run their own.
+- **Verification:** `cargo test -p nexus-swarm`: 66 of 66 passed; [`2026-12-01_083419Z_swarm_8f251da`](../HistoryTest/runs/2026-12-01_083419Z_swarm_8f251da/RUN.md). Fuzzing `fuzz_swarm_directory`: 47,353,629 inputs in 300 s, clean; [`2026-12-01_084304Z_swarm_8f251da`](../HistoryTest/runs/2026-12-01_084304Z_swarm_8f251da/RUN.md).
+
+## 2026-12-01 — Content-verified slice exchange (SWM-8)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-345, CWE-494, CWE-20, CWE-22, CWE-125, CWE-190, CWE-367, CWE-400, CWE-732, CWE-770
+- **Severity:** not applicable (new feature)
+- **Affected:** `crates/nexus-swarm/src/exchange.rs` (new)
+- **What changed:** peers exchange model slices by index only; a peer's manifest must hash to the swarm id the user chose; each slice comes from one peer and is hashed as it arrives, so a mismatch bans exactly that peer; unfinished bytes stay in a private partial folder; each file is hashed in full before it is hard-linked to its final name (no overwrite); every peer number is bounds-checked against the manifest with checked arithmetic; serving re-checks the user's switches per request and is rate-limited by the upload cap; the disk cap is checked before space is reserved. No new dependency.
+- **Why it is secure now:** integrity by content addressing (SWM-D4, SWM-SR-6; CWE-345, CWE-494), input validation (CWE-20, CWE-22), deny by default per request (NIST AC-3, SWM-SR-7), resource limits (CWE-400, CWE-770).
+- **Verification:** `cargo test -p nexus-swarm`: 59 of 59 passed; [`2026-12-01_082855Z_swarm_0694f1d`](../HistoryTest/runs/2026-12-01_082855Z_swarm_0694f1d/RUN.md).
+
+## 2026-12-01 — Authenticated, compressed-then-encrypted swarm sessions; kill switch state fix (SWM-6)
+- **Type:** hardening + patch
+- **CVE / CWE / advisory:** none in the code; dependencies checked on OSV 2026-12-01: quinn 0.11.12, quinn-proto 0.11.19, rustls 0.23.46, rustls-webpki 0.103.17, ring 0.17.14, miniz_oxide 0.9.1 no advisories; quinn-udp 0.5.16 is the fixed version for RUSTSEC-2026-0538 (receive loop spin on some BSD/Apple targets). CWE-295, CWE-287, CWE-319, CWE-294, CWE-409, CWE-406, CWE-918, CWE-400, CWE-667 (kill state)
+- **Severity:** not applicable (new feature); kill switch defect: low (stale state only when the switch changed with no live endpoint; no network code used it before this change)
+- **Affected:** `crates/nexus-swarm/src/transport.rs`, `frame.rs` (new), `settings.rs` (kill switch), `Cargo.toml`
+- **What changed:** TLS 1.3-only QUIC sessions with Ed25519 raw public keys pinned from signed adverts and required from every caller (optionally trusted only); no 0-RTT; ALPN `nexus-swarm/1`; QUIC Retry before handshakes from unproven sources; public addresses only outside lab mode; stream, window, idle and message caps; per-message DEFLATE with a capped inflate; no endpoint without consent; the kill switch closes the endpoint and every session. The kill switch now stores its state even with no subscriber.
+- **Why it is secure now:** confidentiality and integrity by TLS 1.3 AEAD (NIST SC-8, SC-13, SP 800-52r2), mutual device authentication (NIST IA-3, SC-23), deny by default and fail secure (SWM-SR-7, NIST SC-24), resource limits (CWE-400, CWE-409, CWE-770).
+- **Verification:** `cargo test -p nexus-swarm`: 52 of 52 passed; [`2026-12-01_080742Z_swarm_2fefbfe`](../HistoryTest/runs/2026-12-01_080742Z_swarm_2fefbfe/RUN.md). Fuzzing `fuzz_swarm_frame`: 2,803,320 inputs in 300 s, clean; [`2026-12-01_081800Z_swarm_2fefbfe`](../HistoryTest/runs/2026-12-01_081800Z_swarm_2fefbfe/RUN.md).
+
 ## 2026-12-01 — Swarm opt-in consent, peer scope and kill switch (SWM-5)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-306, CWE-915, CWE-20, CWE-1188, CWE-200

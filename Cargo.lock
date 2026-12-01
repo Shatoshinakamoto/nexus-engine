@@ -2013,10 +2013,14 @@ name = "nexus-swarm"
 version = "0.1.0"
 dependencies = [
  "hex",
+ "miniz_oxide",
+ "quinn",
  "ring",
+ "rustls",
  "serde",
  "serde_json",
  "sha2",
+ "socket2",
  "thiserror 1.0.69",
  "tokio",
 ]
