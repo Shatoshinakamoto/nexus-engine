@@ -921,3 +921,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_111133Z_runtime-mpi-regress_062489a,2026-12-01T11:11:33Z,runtime-mpi-regress,062489a,claude/project-thread-i2euww,cloud container,pass,17,0,0,Injection regression tests after the picture mailbox change
 2026-12-01_111140Z_runtime_418efe9,2026-12-01T11:11:40Z,runtime,418efe9,,cloud container,pass,1051,0,6,nexus-runtime full suite on the third OGEC-6b merge head (after RCR rollback landed)
 2026-12-01_112040Z_desktop-mpi-window_4488bba,2026-12-01T11:20:40Z,desktop-mpi-window,4488bba,,user PC (Windows),fail,2,1,0,MPI-12 Add to answer in the real NEXUS Desktop window on Windows (--mpi-only)
+2026-12-01_144533Z_runtime_6b29dc6,2026-12-01T14:45:33Z,runtime,6b29dc6,,cloud container,fail,916,1,3,nexus-runtime full suite on the fourth OGEC-6b merge head
