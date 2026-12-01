@@ -899,3 +899,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_103155Z_runtime-nns_cad580d,2026-12-01T10:31:55Z,runtime-nns,cad580d,414,cloud container,pass,901,0,6,NNS-5 runtime tests on main with PR #415 (batched gated FFN)
 2026-12-01_103228Z_claude-ui-mpi-click_417301d,2026-12-01T10:32:28Z,claude-ui-mpi-click,417301d,claude/project-thread-i2euww,cloud container,pass,,,,"Desktop click-through of mid-prompt injection (MPI-12), cloud"
 2026-12-01_103622Z_runtime-nns_c8c910d,2026-12-01T10:36:22Z,runtime-nns,c8c910d,414,cloud container,pass,838,0,3,NNS-5 tests on main with NT-06 (merge time)
+2026-12-01_104002Z_runtime-cube_480e787,2026-12-01T10:40:02Z,runtime-cube,480e787,claude/project-thread-60hfpv,cloud container,pass,1035,0,6,"RCR-5 part 3: nexus_adapter on Ollama routes, MLA merge cache, full runtime suite"
