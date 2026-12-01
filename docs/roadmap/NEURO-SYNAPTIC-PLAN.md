@@ -329,8 +329,9 @@ Every hit was bit-identical to the fresh result.
 | Qwen3-Embedding 0.6B, 8 passages | 2374 ms | 0.011 ms | Text cache cleared on gate / adapter change (tested). |
 | Whisper tiny, 4 windows (speech, silence, speech, faint noise), `NEXUS_ASR_SKIP_SILENT=1` | 4.3 s | 3.1 s | 2 windows skipped; speech text unchanged; the stray "you" Whisper wrote for each silent window is gone. |
 
-Unlike the gate, this has no quality cost, so the caches are on by default (`NEXUS_NNS_REUSE=off` turns them off);
-skipping silent windows changes the text, so it is opt-in. Feature page:
+The caches have no quality cost but a timing side channel on shared servers, so by `NNS-SR-1` they are off by default
+(`NEXUS_NNS_REUSE=on` turns them on; corrected 2026-12-01 after PR #378 first shipped them on). Skipping silent
+windows changes the text, so it is opt-in too. Feature page:
 [`neuro-synaptic-reuse-cache.md`](../features/neuro-synaptic-reuse-cache.md).
 
 ## 8. Coordination

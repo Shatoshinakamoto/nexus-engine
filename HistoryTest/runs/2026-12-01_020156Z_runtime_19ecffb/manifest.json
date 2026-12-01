@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b704ee3debd2bee8b3c41e01badc6f39cec5044155ed89820d3ad4b1aa958156",
+   "size": 1597
+  },
+  "artifacts/input-digests.sha256": {
+   "sha256": "ec61c3ec13830f1469e8b2b7131f60bdb68b7dbd86151e83e43ae9b86c62459f",
+   "size": 717
+  },
+  "command.txt": {
+   "sha256": "2076bb44b20e885a41872fd51f3f7c7ce477673b659f8b2b78d5ad5c90d9a8a7",
+   "size": 238
+  },
+  "environment.md": {
+   "sha256": "c15f7b1264d22946cee00294c76069e2cd3897f47b8051f4e2cb3e16fe29cbd2",
+   "size": 827
+  },
+  "logs/output.log": {
+   "sha256": "a149487df02fee3fba98bfe8406441df163978e34600639793cca684b5c3216b",
+   "size": 2416
+  },
+  "results/summary.txt": {
+   "sha256": "67adf704eb04237fbeb859a570c8a48a61bc8eb983881713642d881c82a13d20",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "60e576a3bd93129c9a4a8d56502b39f9aaa4f6dd4878d25cbe91e5e526bc9059",
+  "run_id": "2026-12-01_015259Z_docs_01a72e2"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "collected_utc": "",
+  "commit": "19ecffbb18da4161ea0c087fb75ca63a1c2590c1",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T02:01:56Z",
+  "dirty": false,
+  "duration_s": 369.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_020156Z_runtime_19ecffb",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 13,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-4 follow-up: caches off by default, real models and unit tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

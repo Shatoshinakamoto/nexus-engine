@@ -800,5 +800,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_014714Z_runtime_70135ed,2026-12-01T01:47:14Z,runtime,70135ed,claude/project-thread-d4u7oq,cloud container,pass,3,0,0,NNS-4 exact reuse caches on real models
 2026-12-01_015131Z_runtime_70135ed,2026-12-01T01:51:31Z,runtime,70135ed,claude/project-thread-d4u7oq,cloud container,pass,31,0,0,NNS-4 unit and synthetic tests
 2026-12-01_015259Z_docs_01a72e2,2026-12-01T01:52:59Z,docs,01a72e2,claude/project-thread-d4u7oq,cloud container,fail,0,1,0,Docs checks after NNS-4 docs
+2026-12-01_020156Z_runtime_19ecffb,2026-12-01T02:01:56Z,runtime,19ecffb,claude/project-thread-d4u7oq,cloud container,pass,13,0,0,"NNS-4 follow-up: caches off by default, real models and unit tests"
 2026-12-01_020223Z_runtime-cube_89b4a7b,2026-12-01T02:02:23Z,runtime-cube,89b4a7b,claude/project-thread-60hfpv,cloud container,pass,831,0,6,RCR-4: cancel for batched requests
 2026-12-01_020535Z_runtime-cube_77fec8c,2026-12-01T02:05:35Z,runtime-cube,77fec8c,claude/project-thread-60hfpv,cloud container,pass,836,0,6,RCR-4 cancel after rebase on main (NNS-4 merged)

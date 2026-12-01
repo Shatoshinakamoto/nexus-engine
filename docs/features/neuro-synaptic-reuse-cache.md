@@ -15,8 +15,9 @@ changed.
   window with no speech at all is skipped. It saves time and removes the words Whisper sometimes writes for pure
   silence (on the test recording, a stray "you" after each silent window).
 
-The two caches are **exact**: a hit returns the stored result, bit for bit what a fresh run gives (tested). They are
-on by default. Silent-window skipping can change the text, so it is off by default.
+The two caches are **exact**: a hit returns the stored result, bit for bit what a fresh run gives (tested). Both are
+**off by default** (rule `NNS-SR-1`) and turned on with `NEXUS_NNS_REUSE=on` or `engine.set_reuse_caches(true)`.
+Silent-window skipping can change the text, so it is off by default too.
 
 ## 2. How it works
 
@@ -57,15 +58,15 @@ larger than the whole cap is returned but not stored.
 | Cached value supplied by a client | Values are only ever the engine's own output; clients cannot write to a cache. | CWE-345 |
 | Races | One mutex guards the map and counters; the encoder runs outside the lock; a double miss just computes twice and stores the same value. | CWE-362 |
 | Information exposure | Nothing is written to disk or logged; counters hold counts and times only. | CWE-200, CWE-532 |
-| Timing side channel on a shared server | A hit is much faster than a miss, so a client could learn whether the same picture or text was sent recently by anyone. Accepted risk for a single-user desktop runtime (SECURITY-LOG 2026-12-01); `NEXUS_NNS_REUSE=off` turns the caches off for shared deployments. | CWE-208 |
+| Timing side channel on a shared server | A hit is much faster than a miss, so a client could learn whether the same picture or text was sent recently by anyone. The caches are off by default; turn them on only for a single user (SECURITY-LOG 2026-12-01). Turning them off at run time also drops every entry. | CWE-208 |
 | Speech dropped by skipping | Opt-in only; two conditions (absolute loudness and the detector) must both say silent; non-finite samples or a detector error keep the window. | CWE-754, fail safe |
 
 ## 4. How to use it
 
-Nothing to do for the caches: they are on. To turn them off (for example on a server shared between users):
+Turn the caches on for a single-user setup (keep them off on a server shared between users):
 
 ```bash
-NEXUS_NNS_REUSE=off nexus-runtime serve --models-dir ~/models
+NEXUS_NNS_REUSE=on nexus-runtime serve --models-dir ~/models
 ```
 
 To skip silent windows in transcription:
@@ -74,7 +75,7 @@ To skip silent windows in transcription:
 NEXUS_ASR_SKIP_SILENT=1 nexus-runtime serve --models-dir ~/models
 ```
 
-From Rust: `engine.reuse_cache_stats()`; `asr.skip_silent_windows = true` on a `WhisperAsr`.
+From Rust: `engine.set_reuse_caches(true)`, `engine.reuse_cache_stats()`; `asr.skip_silent_windows = true` on a `WhisperAsr`.
 
 Measure on real models (each test prints one `NNS_REUSE_RESULT` JSON line):
 
@@ -88,7 +89,7 @@ cargo test --release -p nexus-runtime --test nns_reuse -- --nocapture --test-thr
 
 | Variable | Values | Default | Effect |
 |---|---|---|---|
-| `NEXUS_NNS_REUSE` | `on`, `off`, `1`, `0` | on | Turns both exact caches on or off; other values keep them on with one warning. Read when a model loads. |
+| `NEXUS_NNS_REUSE` | `on`, `off`, `1`, `0` | off | Turns both exact caches on or off; other values leave them off with one warning (`NNS-SR-2`). Read when a model loads. |
 | `NEXUS_ASR_SKIP_SILENT` | `1` | unset | Skip silent 30-second windows in Whisper. Only `1` turns it on. Read when a Whisper model loads. |
 
 ## 5. Dependencies
@@ -111,13 +112,15 @@ to check (2026-12-01).
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| `NEXUS_NNS_REUSE: expected on or off; caches stay on` on stderr | Unknown value. | Use `on` or `off`. |
+| `NEXUS_NNS_REUSE: expected on or off; caches stay off` on stderr | Unknown value. | Use `on` or `off`. |
+| No hits at all | The caches are off by default. | `NEXUS_NNS_REUSE=on` or `set_reuse_caches(true)`. |
 | No hits for a picture sent twice | The client re-encoded or resized it, so the pixels differ. | Send the same file bytes; check `reuse_cache_stats()`. |
 | Whisper misses quiet speech | `NEXUS_ASR_SKIP_SILENT=1` skipped a very quiet window. | Unset it, or normalise the recording's volume. |
 | RAM higher than expected | Up to 160 MiB for the two caches. | `NEXUS_NNS_REUSE=off`. |
 
 ## 8. Test evidence
 
+- Off by default (`NNS-SR-1`), 2026-12-01 follow-up, unit and real-model tests: [`2026-12-01_020156Z_runtime_19ecffb`](../../HistoryTest/runs/2026-12-01_020156Z_runtime_19ecffb/RUN.md).
 - Real models, all exact: [`2026-12-01_014714Z_runtime_70135ed`](../../HistoryTest/runs/2026-12-01_014714Z_runtime_70135ed/RUN.md).
   Gemma 3 4B picture: 59.5 s encode, 1.3 ms hit, one changed pixel 55.6 s. Qwen3-Embedding 0.6B: 2374 ms for 8
   passages, 0.011 ms on repeat. Whisper tiny on 4 windows (speech, silence, speech, faint noise): 4.3 s to 3.1 s,

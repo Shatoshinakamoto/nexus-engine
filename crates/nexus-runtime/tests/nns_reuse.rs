@@ -44,6 +44,10 @@ fn real_text_embedding_reuse_is_exact() {
     };
     let engine = NexusEngine::load(&path, None).unwrap();
     assert!(engine.embedding_spec().is_some(), "not an embedding model");
+    // Off by default (NNS-SR-1): nothing is stored until the caches are turned on.
+    engine.embed_text(PASSAGES[0]).unwrap();
+    assert_eq!(engine.reuse_cache_stats().1.entries, 0);
+    engine.set_reuse_caches(true);
     let t = Instant::now();
     let first: Vec<_> = PASSAGES.iter().map(|p| engine.embed_text(p).unwrap()).collect();
     let miss_ms = ms(t);
@@ -56,7 +60,7 @@ fn real_text_embedding_reuse_is_exact() {
         assert_eq!((a.1, a.2), (b.1, b.2));
     }
     let (_, s) = engine.reuse_cache_stats();
-    assert_eq!((s.hits, s.misses, s.entries), (PASSAGES.len() as u64, PASSAGES.len() as u64, PASSAGES.len()));
+    assert_eq!((s.hits, s.entries), (PASSAGES.len() as u64, PASSAGES.len()));
     // Changing the gate must drop cached results computed under the old setting.
     engine.set_activation_gate(ActivationGate::default());
     assert_eq!(engine.reuse_cache_stats().1.entries, 0);
@@ -93,6 +97,7 @@ fn real_image_embedding_reuse_is_exact() {
     };
     let engine = NexusEngine::load(&path, None).unwrap();
     assert!(engine.supports_vision());
+    engine.set_reuse_caches(true);
     let (a, b) = (picture(640, 480, 1), picture(640, 480, 2));
     // Build the encoder outside the timing (first use loads the vision tensors).
     let warm = picture(64, 64, 9);
