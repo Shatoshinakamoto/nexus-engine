@@ -912,3 +912,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_110749Z_runtime-mpi-image-http_062489a,2026-12-01T11:07:49Z,runtime-mpi-image-http,062489a,claude/project-thread-i2euww,cloud container,pass,9,0,0,"Pictures injected into running streams over HTTP (MPI-3), synthetic + real Gemma 3 4B"
 2026-12-01_111113Z_runtime-lib_062489a,2026-12-01T11:11:13Z,runtime-lib,062489a,claude/project-thread-i2euww,cloud container,pass,822,0,3,nexus-runtime library tests after DeepSeek-V2 chat format and picture mailbox
 2026-12-01_111133Z_runtime-mpi-regress_062489a,2026-12-01T11:11:33Z,runtime-mpi-regress,062489a,claude/project-thread-i2euww,cloud container,pass,17,0,0,Injection regression tests after the picture mailbox change
+2026-12-01_112040Z_desktop-mpi-window_4488bba,2026-12-01T11:20:40Z,desktop-mpi-window,4488bba,,user PC (Windows),fail,2,1,0,MPI-12 Add to answer in the real NEXUS Desktop window on Windows (--mpi-only)
