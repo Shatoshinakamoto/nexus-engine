@@ -18,6 +18,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - Granite 4.0 H Tiny: `sffn=0.5` +4.7 % perplexity, almost no speed-up [`2026-12-01_062424Z_runtime-nns-moe-real_57c1a4d`](../HistoryTest/runs/2026-12-01_062424Z_runtime-nns-moe-real_57c1a4d/RUN.md). WikiText distillation plateaus at 16 to 61 % recovery [`2026-12-01_061444Z_runtime-nns-recover-real_57c1a4d`](../HistoryTest/runs/2026-12-01_061444Z_runtime-nns-recover-real_57c1a4d/RUN.md). Tests [`2026-12-01_062424Z_runtime-nns_57c1a4d`](../HistoryTest/runs/2026-12-01_062424Z_runtime-nns_57c1a4d/RUN.md). NNS-7 marked blocked on NRT-7 (plan).
+## 2026-12-01 - Automatic peering and model slice swarms plan (SWM-0)
+
+### Added
+- `docs/roadmap/PEER-SWARM-PLAN.md`: plan for NEXUS-owned peering (STUN client and `nexus-stuns` server, rendezvous, relays, QUIC + TLS 1.3 sessions) kept separate from the P2P-AI network, opt-in automatic joining of model slice swarms with verified slice exchange; decisions `SWM-D1`..`SWM-D10`, security rules `SWM-SR-1`..`SWM-SR-10`, tasks `SWM-0`..`SWM-14`.
+
+### Changed
+- Network training roadmap: `NT-08` now runs over the NEXUS swarm transport and `NT-11` is absorbed by `SWM-1`/`SWM-6`/`SWM-12` (supersedes `NTD-04`/`NTD-09` for the network layer).
+
 ## 2026-12-01 - P2P-AI adverts with `offers` and `tls_pin_sha256`; P2P-AI credited
 
 ### Fixed
