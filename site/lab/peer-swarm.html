@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="wide">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>"Peer swarm: discovery, NAT and slice exchange" · NEXUS Engine</title>
+<meta name="description" content="How NEXUS nodes find each other after consent, learn their public address with NEXUS&#39;s own STUN, open authenticated QUIC sessions and swap verified model slices rarest first.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="&quot;Peer swarm: discovery, NAT and slice exchange&quot;">
+<meta property="og:description" content="How NEXUS nodes find each other after consent, learn their public address with NEXUS&#39;s own STUN, open authenticated QUIC sessions and swap verified model slices rarest first.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="lab" data-noside data-notoc>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html" aria-current="true">Visual Lab</a><a href="../api/index.html">API</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+
+<main id="main" class="main">
+
+<p class="crumbs"><a href="../lab/index.html">Visual Lab</a><span class="sep">/</span><span>Networks and training</span><span class="sep">/</span><span>"Peer swarm: discovery, NAT and slice exchange"</span></p>
+<article class="content prose">
+<h1 id="peer-swarm-discovery-nat-and-slice-exchange">Peer swarm: discovery, NAT and slice exchange</h1>
+<div class="page-meta"><p class="meta-links"><a class="pill" href="../reference/features/peer-swarm.html">Full reference: Automatic peering and model slice swarms</a><a class="pill" href="../reference/roadmap/peer-swarm-plan.html">Full reference: Automatic peering and model slice swarms</a><a class="pill" href="../reference/configuration/swarm-json.html">Full reference: swarm.json</a><a class="pill" href="../reference/commands/swarm.html">Full reference: nexus-runtime swarm</a><a class="pill" href="../api/runtime.html#family-v1-nexus-swarm">API routes: Peer swarm</a></p></div>
+
+<div class="lab-embed" data-lab-scene="peer-swarm"><noscript><p class="muted">This interactive 3D scene needs JavaScript and WebGL.</p></noscript></div>
+<aside class="callout plain"><p class="callout-title">In plain words</p><div class="callout-body">
+<p>Big models are big downloads. If other NEXUS users nearby, or on the internet, already have the same model, you can
+fetch pieces of it from several of them at once, like a torrent, and check every piece against a fingerprint so
+nobody can slip you a tampered copy. None of this happens until you switch it on and accept the consent text, and
+one kill switch stops all of it.</p>
+</div></aside>
+<h2 id="the-steps-and-what-protects-each-one">The steps and what protects each one</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>What happens</th>
+<th>Protection</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Consent</td>
+<td><code>swarm.json</code> switches stay off until the current consent text is accepted; a kill switch overrides everything</td>
+<td>default install sends nothing</td>
+</tr>
+<tr>
+<td>Public address</td>
+<td>RFC 8489 STUN Binding from the one UDP socket the swarm will use, to two NEXUS STUN servers</td>
+<td>answer only from the server asked, same transaction id, public address; ≤ 4 sends, 8 s</td>
+</tr>
+<tr>
+<td>LAN discovery</td>
+<td>signed advert to <code>239.255.78.83:37478</code>, TTL 1, every 30 s</td>
+<td>Ed25519 signature, ≤ 600 s validity, increasing sequence number (replay)</td>
+</tr>
+<tr>
+<td>Rendezvous</td>
+<td>register own advert, look up a swarm id</td>
+<td>rendezvous key pinned as <code>&lt;node id&gt;@host:port</code>; nodes register only themselves</td>
+</tr>
+<tr>
+<td>Sessions</td>
+<td>QUIC + TLS 1.3 with raw public keys (RFC 7250)</td>
+<td>the dialer pins the key from the signed advert; no certificate authority</td>
+</tr>
+<tr>
+<td>Manifest</td>
+<td>slices as byte ranges + SHA-256, covering every byte</td>
+<td>accepted only if it hashes to the requested swarm id</td>
+</tr>
+<tr>
+<td>Slices</td>
+<td>rarest first, one peer per slice, 1 MiB chunks</td>
+<td>each slice hashed before it leaves the partial folder; 3 bad slices ban a peer</td>
+</tr>
+<tr>
+<td>Publish</td>
+<td>whole-file SHA-256, then hard link to the final name</td>
+<td>never overwrites; <code>max_disk_mb</code> bounds a run</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="why-rarest-first">Why rarest first</h2>
+<p>If slice <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi></mrow><annotation encoding="application/x-tex">i</annotation></semantics></math></span> is held by <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>h</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">h_i</annotation></semantics></math></span> reachable peers, downloading in increasing <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>h</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">h_i</annotation></semantics></math></span> order fetches first the slices that
+would be lost if one peer left. In the scene, with all three peers reachable slices 0-3 and 8-11 have <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>h</mi><mi>i</mi></msub><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">h_i = 2</annotation></semantics></math></span>
+and slices 4-7 have <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>h</mi><mi>i</mi></msub><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">h_i = 3</annotation></semantics></math></span>; when node D cannot be reached, the first two groups drop to <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>h</mi><mi>i</mi></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">h_i = 1</annotation></semantics></math></span>, and taking
+them first is what keeps the download completable.</p>
+<h2 id="the-swarm-id">The swarm id</h2>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>swarm_id</mtext><mo>=</mo><mi mathvariant="normal">SHA-256</mi><mo>⁡</mo><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><mtext mathvariant="monospace">NEXUS-SWARM-V1\nswarm\n</mtext><mtext> </mtext><mi mathvariant="normal">∥</mi><mtext> </mtext><mtext>base</mtext><mtext> </mtext><mi mathvariant="normal">∥</mi><mtext> </mtext><mtext>manifest digest</mtext><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo></mrow><annotation encoding="application/x-tex">\text{swarm\_id} = \operatorname{SHA\text{-}256}\big(\texttt{NEXUS-SWARM-V1\textbackslash nswarm\textbackslash n} \,\|\, \text{base} \,\|\, \text{manifest digest}\big)</annotation></semantics></math></span></div>
+<p>Every node that holds the same files and slices them with the same swarm-wide slice size derives the same id;
+changing one byte, or the slice size, starts a different swarm.</p>
+<div class="table-wrap"><table class="fields"><thead><tr><th>Constant</th><th>Value in the code</th><th>Meaning (from the source comment)</th><th>File</th></tr></thead><tbody><tr><td><code>SWARM_SLICE_BYTES</code></td><td><code>64 &lt;&lt; 20</code></td><td>Slice byte cap the swarm manager (<code>SWM-9</code>) uses for every shared GGUF model. It is part of the swarm id (the manifest depends on the plan), so every node must use the same value: changing it starts new swarms.</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/swarm_manifest.rs#L29"><code>nexus-runtime/src/swarm_manifest.rs</code></a></td></tr></tbody></table></div>
+<div class="table-wrap"><table class="fields routes-table"><thead><tr><th>Method</th><th>Path on the runtime (port 11436)</th><th>Access</th><th>What it does</th></tr></thead><tbody><tr><td><span class="verb verb-get">GET</span></td><td><a href="../api/runtime.html#get-v1-nexus-swarm-status"><code>/v1/nexus/swarm/status</code></a></td><td><span class="chip">open on loopback</span></td><td><code>GET /v1/nexus/swarm/status</code>.</td></tr><tr><td><span class="verb verb-get">GET</span></td><td><a href="../api/runtime.html#get-v1-nexus-swarm-settings"><code>/v1/nexus/swarm/settings</code></a></td><td><span class="chip">open on loopback</span></td><td><code>GET /v1/nexus/swarm/settings</code>.</td></tr><tr><td><span class="verb verb-post">POST</span></td><td><a href="../api/runtime.html#post-v1-nexus-swarm-settings"><code>/v1/nexus/swarm/settings</code></a></td><td><span class="chip chip-warn">management</span></td><td><code>POST /v1/nexus/swarm/settings</code> (management token).</td></tr><tr><td><span class="verb verb-post">POST</span></td><td><a href="../api/runtime.html#post-v1-nexus-swarm-kill"><code>/v1/nexus/swarm/kill</code></a></td><td><span class="chip chip-warn">management</span></td><td><code>POST /v1/nexus/swarm/kill</code> (management token).</td></tr><tr><td><span class="verb verb-post">POST</span></td><td><a href="../api/runtime.html#post-v1-nexus-swarm-fetch"><code>/v1/nexus/swarm/fetch</code></a></td><td><span class="chip chip-warn">management</span></td><td><code>POST /v1/nexus/swarm/fetch</code> (management token): start downloading a model from peers into the models folder.</td></tr></tbody></table></div>
+<aside class="callout honest"><p class="callout-title">Status</p><div class="callout-body">
+<p><code>SWM-1</code> to <code>SWM-9</code> and <code>SWM-15</code> are done: STUN, the NEXUS STUN and rendezvous server, signed adverts, manifests,
+settings and consent, QUIC sessions, LAN discovery, slice exchange and the manager inside <code>nexus-runtime serve</code>.
+Not done: the relay for peers that cannot be hole-punched (<code>SWM-12</code>), the desktop Swarm view (<code>SWM-10</code>), sliced
+inference across peers (<code>SWM-11</code>) and the dual cloud + PC verification with a real model swarm (<code>SWM-13</code>). The
+peers, addresses and 12-slice model in the scene are examples; real slices are 64 MiB.</p>
+</div></aside>
+<h2 id="related-scenes">Related scenes</h2>
+<div class="cards lab-cards"></div>
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../lab/tool-pipeline.html"><span>Previous</span>Tool calls, MCP gateway and the sandbox</a><a class="pager-next" href="../lab/file-formats.html"><span>Next</span>NEXUS file formats</a></nav>
+</main>
+
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../roadmap/index.html">Roadmap and status</a><a href="../reference/project/changelog.html">Changelog</a><a href="../gallery/index.html">Screenshots</a><a href="../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+<script type="module" src="../assets/lab/boot.js"></script>
+</body>
+</html>
