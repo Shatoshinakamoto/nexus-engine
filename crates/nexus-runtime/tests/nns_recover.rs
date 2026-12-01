@@ -154,6 +154,48 @@ fn trainer_ffn_sparsity_matches_the_engine_gate_on_a_synthetic_model() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
+/// `step_distill` refuses malformed teacher rows (wrong count, mixed widths, ids past the vocabulary, negative or
+/// non-finite probabilities) and, on valid rows, lowers its own loss over a few steps.
+#[test]
+fn distillation_step_validates_teacher_rows_and_learns() {
+    let dir = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("nns_distill_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let (src, out) = (dir.join("s.gguf"), dir.join("m.nexus"));
+    build_synthetic_transformer_gguf(&src).unwrap();
+    compile_gguf(&src, &out, &CompileOptions { policy: QuantPolicy::Q8_0, group_size: 32, verify_digest: false }).unwrap();
+    let engine = NexusEngine::load(&out, None).unwrap();
+    let vocab = engine.manifest().architecture.vocab_size as u32;
+    let ids: Vec<u32> = vec![1, 17, 42, 5, 99, 3];
+    // A fixed teacher: every position puts most mass on token 7.
+    let row = || (vec![7u32, 8, 9, 10], vec![0.85f32, 0.05, 0.05, 0.05]);
+    let teacher: Vec<(Vec<u32>, Vec<f32>)> = ids.iter().map(|_| row()).collect();
+    let cfg = LoraConfig { lr: 5e-3, ..LoraConfig::default() };
+    let mut tr = LoraTrainer::new(&engine, cfg).unwrap();
+    tr.set_ffn_sparsity(Some((0.5, 0.5))).unwrap();
+    // SECURITY: malformed rows are refused before any gradient is applied (CWE-20).
+    assert!(tr.step_distill(&ids, &teacher[1..]).is_err(), "row count must match");
+    let mut bad = teacher.clone();
+    bad[2].0.push(11);
+    assert!(tr.step_distill(&ids, &bad).is_err(), "mixed widths");
+    let mut bad = teacher.clone();
+    bad[0].0[0] = vocab;
+    assert!(tr.step_distill(&ids, &bad).is_err(), "id past the vocabulary");
+    for p in [-0.1f32, f32::NAN, f32::INFINITY] {
+        let mut bad = teacher.clone();
+        bad[1].1[0] = p;
+        assert!(tr.step_distill(&ids, &bad).is_err(), "probability {p}");
+    }
+    assert!(tr.step_distill(&ids, &[]).is_err(), "empty teacher");
+    let first = tr.step_distill(&ids, &teacher).unwrap();
+    let mut last = first;
+    for _ in 0..20 {
+        last = tr.step_distill(&ids, &teacher).unwrap();
+    }
+    eprintln!("distill loss {first:.4} -> {last:.4}");
+    assert!(last < first, "distillation must lower its loss: {first} -> {last}");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 #[test]
 fn real_model_sparsity_aware_recovery() {
     let Ok(path) = std::env::var("NEXUS_NNS_MODEL") else {
