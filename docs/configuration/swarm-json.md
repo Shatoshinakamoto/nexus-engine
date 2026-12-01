@@ -24,7 +24,7 @@ here. No key holds a secret.
 | `version` | integer | `1` | `1` | no | File format version | Other values are refused |
 | `enabled` | bool | `false` | | no | Master switch | Needs `consent_version` = current; off means nothing is sent (CISA Secure by Design, NIST CM-7) |
 | `consent_version` | integer | `0` | `0`, `1` | no | Consent version the user accepted | Bumped when the consent text changes, which turns the swarm off until accepted again |
-| `lan_listen` | bool | `true` | | no | Answer discovery on the local network | Local network only; only when `enabled` |
+| `lan_listen` | bool | `true` | | no | Listen for NEXUS adverts on the local network (UDP multicast `239.255.78.83:37478`) | Receive only, works before consent (`SWM-D3`); announcing needs `enabled`. Off = this node hears no LAN peers |
 | `seed` | bool | `true` | | no | Upload verified slices of allowed models | Bounded by `max_upload_kbps` and `max_disk_mb`; only when `enabled` |
 | `share_nxn` | bool | `false` | | no | Share `.nxn` containers | Off by default |
 | `share_nxu` | bool | `false` | | no | Share signed `.nxu` updates | Off by default |

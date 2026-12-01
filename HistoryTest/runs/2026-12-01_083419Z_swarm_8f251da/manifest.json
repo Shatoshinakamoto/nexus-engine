@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b345510035f8bfb6a861880b1024c49314b56f8bd3495b386f8fe3acd5e85091",
+   "size": 2094
+  },
+  "command.txt": {
+   "sha256": "acb64bf5d504a806f72c75dc2893591f68f7b3249cb814d2f6f9b023f165b334",
+   "size": 162
+  },
+  "environment.md": {
+   "sha256": "960f3478edd5558089041d8debf06ee9bd4474c86debb7577cf5ca86a7a5a7fa",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "d3d4284987fc9b8171a91a243e24777d25f69c781093667a5b4a27e977bf0e63",
+   "size": 5466
+  },
+  "results/summary.txt": {
+   "sha256": "98d6ccb59a182edf58e91c9699cb2435e77cabb38cec69b3fb1de4e50b673417",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b4a50e92e35539f78071e97fd3cbb52a931d6f7acff8208d0ed6adf201bea3a9",
+  "run_id": "2026-12-01_082855Z_swarm_0694f1d"
+ },
+ "run": {
+  "area": "swarm",
+  "branch_or_pr": "claude/project-thread-u4polm",
+  "collected_utc": "",
+  "commit": "8f251dad73abf04432060fd8021cd88699bdec6d",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T08:34:19Z",
+  "dirty": false,
+  "duration_s": 10.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_083419Z_swarm_8f251da",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 66,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "claude",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SWM-7 discovery: LAN multicast, rendezvous, peer exchange",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -82,6 +82,9 @@ miniz_oxide = { version = "=0.9.1", default-features = false, features = ["with-
 # no TLS 1.2 (NIST SC-8, SC-13; SP 800-52r2).
 quinn = { version = "=0.11.12", default-features = false, features = ["runtime-tokio", "rustls-ring"] }
 rustls = { version = "=0.23.46", default-features = false, features = ["ring", "std"] }
+# LAN discovery (SWM-7): SO_REUSEADDR before bind so several NEXUS processes can listen on the swarm multicast port.
+# Already in Cargo.lock (tokio, quinn-udp); exact pin; OSV 2026-12-01: no advisories for 0.6.5.
+socket2 = "=0.6.5"
 memmap2 = "0.9"
 bytemuck = { version = "1.18", features = ["derive"] }
 clap = { version = "4.5", features = ["derive", "env"] }

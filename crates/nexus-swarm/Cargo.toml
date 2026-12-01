@@ -33,3 +33,5 @@ quinn.workspace = true
 rustls.workspace = true
 # SECURITY: per-message DEFLATE before encryption, always decoded with a size limit (SWM-D11, CWE-409).
 miniz_oxide.workspace = true
+# LAN discovery (SWM-7): reusable multicast listener socket.
+socket2.workspace = true

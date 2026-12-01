@@ -69,7 +69,16 @@ Built in `SWM-8`: slice exchange.
   is banned for the run and its slices go to other peers. `fetch_manifest` accepts a peer's manifest only if it
   hashes to the swarm id the user asked for.
 
-Nothing calls the transport or the exchange from `serve` yet: the swarm manager that starts them after consent comes
+Built in `SWM-7`: discovery.
+
+- `nexus_swarm::discovery`: LAN discovery over multicast (`239.255.78.83:37478`, TTL 1): listening is on by default
+  (receive only), announcing a signed advert every 30 s only after consent; a `PeerTable` of verified adverts
+  (signature, time window, replay per node, capped); a `Directory` that answers `lookup` (peer exchange, any node)
+  and, on a rendezvous, `register` (a node may register only its own advert; the answer reports the address the
+  rendezvous saw, a public-address hint); `SeqCounter` keeps advert numbers increasing across restarts;
+  `serve_node_session` routes one session's requests to the slice server and the directory.
+
+Nothing calls the transport, exchange or discovery from `serve` yet: the swarm manager that starts them after consent comes
 with `SWM-9`.
 Turning the swarm on today only records the choice. A default install sends nothing.
 
@@ -132,6 +141,26 @@ flowchart LR
   R[slice bytes from a peer] --> V[verify_slice: length + SHA-256] -->|ok| W[write into the file ranges]
 ```
 
+### Discovery (`SWM-7`)
+
+```mermaid
+flowchart LR
+  subgraph LAN
+    A[node A] -- "signed advert, multicast TTL 1 (after consent)" --> B[node B: lan_listen, always on]
+  end
+  A -- register own advert --> R[rendezvous: Directory, rendezvous on]
+  C[node C] -- "lookup(swarm)" --> R
+  R -- "signed adverts + observed addresses" --> C
+  C -- "verify each advert, then punch_connect" --> A
+  C -- "lookup(swarm) (peer exchange)" --> B
+```
+
+| Port / address | Protocol | Direction | Purpose |
+|---|---|---|---|
+| `239.255.78.83:37478` | UDP multicast, TTL 1 | LAN only | Advert listen (always) and announce (after consent) |
+| `swarm.json` `port` (0 = any) | UDP (QUIC) | in and out | Sessions, slices, directory; same socket as STUN |
+| `swarm.json` `rendezvous` entries | UDP (QUIC) | out | Register and look up |
+
 ### Slice exchange (`SWM-8`)
 
 ```mermaid
@@ -183,6 +212,11 @@ responder may be used for reflection attacks.
 | Public addresses only outside lab mode; at most 8 punch candidates | `transport` | CWE-918, CWE-406; `SWM-SR-8` |
 | QUIC Retry (address validation) before a handshake from an unproven source | `transport::accept` | CWE-406 |
 | 32 streams per session, capped windows, idle timeout, message cap | `transport` | CWE-400, CWE-770 |
+| Listening only by default; announcing, registering and directory answers need consent and stop under the kill switch | `discovery` | NIST AC-3, CM-7; `SWM-D3`, `SWM-SR-7` |
+| Adverts verified one by one wherever they come from (LAN, rendezvous, peers), replay-checked per node; directories are not trust anchors | `discovery::PeerTable`, `lookup` | CWE-345, CWE-294; `SWM-SR-5`, `SWM-SR-8` |
+| A node may register only its own advert (session key = advert node) | `discovery::Directory` | CWE-290 |
+| LAN packets only from non-public sources; TTL 1; size cap; per-source rate limit; capped table and answers | `discovery` | CWE-400, CWE-770; NIST SC-7; `SWM-SR-9` |
+| Advert counter saved before use, above both the last value and the clock | `discovery::SeqCounter` | CWE-294 |
 | Peer manifests accepted only if they hash to the chosen swarm id; slices hashed on arrival; every file hashed in full before it leaves the partial folder | `exchange` | CWE-345, CWE-494; `SWM-D4`, `SWM-SR-6` |
 | One peer per slice, so a bad slice bans exactly that peer for the run | `exchange::Download::run` | `SWM-SR-6` |
 | Peers send numbers only; slice / offset / length checked against the manifest with checked arithmetic before any file is opened; paths never come from the network | `exchange::slice_pieces`, `SliceServer::handle` | CWE-20, CWE-22, CWE-125, CWE-190 |
@@ -243,6 +277,21 @@ nexus-runtime swarm set inference on   # optional; trusted peers only by default
 nexus-runtime swarm kill               # stop everything now
 ```
 
+Find peers with no address typed:
+
+```rust
+use nexus_swarm::discovery::{self, Directory, PeerTable, LAN_GROUP_V4, LAN_PORT};
+let table = Arc::new(PeerTable::new(id.public_key(), 10_000));
+let lan = Arc::new(discovery::lan_socket(LAN_GROUP_V4, LAN_PORT)?);
+tokio::spawn(discovery::lan_listen(Arc::clone(&lan), Arc::clone(&table)));          // always (receive only)
+let r = ep.connect(rendezvous_addr, rendezvous_key).await?;                           // after consent
+discovery::register(&r, &my_signed_advert).await?;
+discovery::lookup(&r, &swarm_id, &table).await?;
+for p in table.offering(&swarm_id, &Capability::ShareSlices, discovery::unix_now()) {
+    let s = ep.punch_connect(&p.candidates(), p.advert.node, Duration::from_secs(10)).await?;
+}
+```
+
 Download a model from the swarm, or share one:
 
 ```rust
@@ -296,6 +345,13 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
 - On Windows the identity key relies on the per-user profile folder's ACL (no extra ACL is set yet).
 - The replay counter is remembered only while an advert is unexpired; a node must persist its own counter
   (with advert sending in `SWM-7`) so a restart does not reuse numbers.
+- LAN discovery is IPv4 multicast only; IPv6 link-local discovery is not built. Some routers and Wi-Fi access
+  points drop multicast between clients; the rendezvous still works then. A host firewall must allow inbound UDP
+  37478 from the local network for listening.
+- A rendezvous learns which nodes are in which swarms (adverts are public to peers by design once a user consents);
+  run your own rendezvous if that matters (`SWM-2`).
+- The rendezvous key must come from settings or a signed list; `swarm.json` `rendezvous` holds only `host:port` today,
+  so pinning its key is part of the manager (`SWM-9`).
 - A slice is verified as a whole: a liar is caught after one slice (up to the slice size, 256 MiB at most with the
   default plan), not after one chunk. Chunk-tree proofs for `.nxm` (finer checks) come with the `.nxm` manifest
   builder.
@@ -329,6 +385,8 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
 | `turning the swarm on needs "accept_consent"` (422) or `consent not given` | Consent missing or for an older text | Read `swarm consent`, then `swarm enable --accept` or POST `{"enabled": true, "accept_consent": 1}` |
 | `swarm settings: ...` error, swarm reported `off` | `swarm.json` invalid (unknown key, bad host:port, bad node id) | Fix the named rule; see [`configuration/swarm-json.md`](../configuration/swarm-json.md) |
 | 401 on POST routes | Missing or wrong management token | Send `Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN` |
+| Peers on the same network never appear | Multicast blocked by the router or a firewall drops UDP 37478 | Allow UDP 37478 inbound on the private network profile, or add a rendezvous |
+| `register` answers `denied` | The rendezvous is not accepting (no consent there) or the advert is not yours | Check the rendezvous is run with registrations on; register only your own advert |
 | `exchange-manifest-refused` | The peer's manifest does not hash to the swarm id (wrong model or a forgery) | Ask another peer; check the swarm id came from your own model or a signed catalog |
 | `exchange-target-exists` | A file with the final name is already there | Move or delete it yourself; downloads never overwrite |
 | Download ends with `complete: false` | No connected peer holds the missing slices, or every holder lied | Run again later with more peers; progress is kept |
@@ -367,3 +425,8 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
 - [`2026-12-01_082855Z_swarm_0694f1d`](../../HistoryTest/runs/2026-12-01_082855Z_swarm_0694f1d/RUN.md): `SWM-8`: 59 of 59 tests: a model completes from a full and a half
   seeder, a lying peer is banned and its slices refetched, a forged manifest is refused, a download resumes and
   fetches only what is missing, the server refuses bad, unauthorized and over-cap requests.
+- [`2026-12-01_083419Z_swarm_8f251da`](../../HistoryTest/runs/2026-12-01_083419Z_swarm_8f251da/RUN.md): `SWM-7`: 66 of 66 tests: two nodes find each other over real LAN
+  multicast and connect, nothing is announced without consent, a rendezvous introduces two nodes and refuses forged
+  registrations, a fake directory cannot invent or alter peers.
+- [`2026-12-01_084304Z_swarm_8f251da`](../../HistoryTest/runs/2026-12-01_084304Z_swarm_8f251da/RUN.md): `fuzz_swarm_directory`, 300 s, 47,353,629 inputs, no crash or
+  failed property.

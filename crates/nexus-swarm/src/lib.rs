@@ -40,6 +40,7 @@ pub mod addr;
 pub mod advert;
 pub mod capability;
 pub mod client;
+pub mod discovery;
 pub mod envelope;
 pub mod exchange;
 pub mod frame;
