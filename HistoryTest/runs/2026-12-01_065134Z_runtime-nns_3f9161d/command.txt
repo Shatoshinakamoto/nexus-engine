@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test --release -p nexus-runtime --test nns_moe -- --nocapture 2>&1 && cargo test --release -p nexus-runtime --lib neuro_gate 2>&1
