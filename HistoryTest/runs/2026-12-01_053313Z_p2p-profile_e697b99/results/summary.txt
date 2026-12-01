@@ -1,0 +1,11 @@
+id: 2026-12-01_053313Z_p2p-profile_e697b99
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 18
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 1.7
+commit: e697b996da9e67add4b454aca9ab93070fa7ec71
+machine: cloud

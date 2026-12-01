@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo clippy -q -p nexus-p2p-profile --tests -- -D warnings && cargo test -p nexus-p2p-profile
