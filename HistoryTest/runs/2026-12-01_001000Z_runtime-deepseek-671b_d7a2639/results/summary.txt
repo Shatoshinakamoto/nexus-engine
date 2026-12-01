@@ -1,0 +1,11 @@
+id: 2026-12-01_001000Z_runtime-deepseek-671b_d7a2639
+verdict: pass
+verdict_reason: not recorded
+passed: 2
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: d7a2639712097b377c0a936ce5841a0d00127f59
+machine: pc

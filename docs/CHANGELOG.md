@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - The 671B DeepSeek runs natively
+
+### Added
+- Evidence: the 671B DeepSeek-V3 answers natively in `nexus-runtime` on the owner's PC from the fused Q4_0 split GGUF, loaded directly with every tensor in place ([`2026-12-01_001000Z_runtime-deepseek-671b_d7a2639`](../HistoryTest/runs/2026-12-01_001000Z_runtime-deepseek-671b_d7a2639/RUN.md); [native DeepSeek](features/native-deepseek.md)). No code change.
+
 ## 2026-11-30 - Input-major sparse FFN (NNS-1b)
 
 ### Added

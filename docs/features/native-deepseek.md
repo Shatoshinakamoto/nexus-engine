@@ -94,8 +94,10 @@ reference implementation of the Hugging Face DeepSeek-V2 model; the tokenizer fi
 
 - **Speed**: about 0.8 tokens/s for the 16B Lite (q4_0) on 4 cloud vCPUs. Prefill runs token by token (the batched
   path does not cover MLA yet).
-- **The 671B**: the same code runs it, but its weights (about 400 GB at q4) need the owner's PC and the sliced
-  loader; the q8 cache-less path re-reads about 67 MB of `kv_b_proj` per layer per token there. Not yet run.
+- **The 671B** runs natively on the owner's PC (Ryzen 9 5900X, 96 GB RAM) from the fused Q4_0 split GGUF (9 shards,
+  377.8 GB), loaded directly with every tensor used in place (no RAM transcoding, 2 GB private memory). It takes about
+  11 s per prompt token of prefill and 9 to 12 s per generated token, reading the memory-mapped shards from disk. A
+  Q4_K_M source would have to be transcoded into RAM (about 380 GB), which does not fit; use a Q4_0 or Q8_0 set.
 - **Cache size**: the latent entry is stored in both the K and V pages of the shared cache layout, so the cache uses
   twice the 576 values per token it needs. Still 4.4x smaller than full keys and values for the Lite model.
 - **Training**: `train-lora` trains DeepSeek models since `NRT-3b` ([native training](native-training.md#22-deepseek-multi-head-latent-attention-and-deepseek-moe-nrt-3b)); routed experts are not adapted.
@@ -125,3 +127,7 @@ reference implementation of the Hugging Face DeepSeek-V2 model; the tokenizer fi
   (3/5: two answers cut off by a 40-token limit, GPT-2 pre-tokenizer) and
   [`2026-11-30_110728Z_runtime-deepseek_b37ed22`](../../HistoryTest/runs/2026-11-30_110728Z_runtime-deepseek_b37ed22/RUN.md)
   (4/5: the code-reading answer was still explaining at 160 tokens; the question now asks for the output only).
+- The 671B (DeepSeek-V3-0324, fused Q4_0, 9 shards) on the owner's PC: [`2026-12-01_001000Z_runtime-deepseek-671b_d7a2639`](../../HistoryTest/runs/2026-12-01_001000Z_runtime-deepseek-671b_d7a2639/RUN.md).
+  Asked "What is the capital of France?" it answered " The capital of France is Paris. It" (8-token limit). Asked
+  "What is 12 times 12?" it answered " 12 times 12 is 144.". 45,395 of 45,395 tensors used in place, 5.7 % of parameters
+  active per token, time to first token 141 s and 172 s, 2 passed.
