@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Expert mass measured on larger MoE models (NNS-3, owner's PC)
+
+### Evidence
+- Qwen3-Coder-30B-A3B: `NEXUS_NNS_EXPERTS=mass=0.8` 40 % faster (747 against 1247 ms/token) at 12.95 against 13.33 perplexity; `mass=0.7` 53 % faster for +8.6 % [`2026-12-01_065300Z_runtime-nns-moe-pc_be95632`](../HistoryTest/runs/2026-12-01_065300Z_runtime-nns-moe-pc_be95632/RUN.md). gpt-oss-20b: small effect [`2026-12-01_074500Z_runtime-nns-moe-pc_be95632`](../HistoryTest/runs/2026-12-01_074500Z_runtime-nns-moe-pc_be95632/RUN.md). Plan section 7.9.
+
 ## 2026-12-01 - Adaptive expert count for MoE models (NNS-3)
 
 ### Added
