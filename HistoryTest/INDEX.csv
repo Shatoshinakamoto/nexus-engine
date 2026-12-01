@@ -925,3 +925,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_150102Z_desktop-mpi-window_cf02f87,2026-12-01T15:01:02Z,desktop-mpi-window,cf02f87,,user PC (Windows),fail,2,1,0,"MPI-12 Add to answer in the real NEXUS Desktop window on Windows, run 3 (after the proxy stream-timeout fix)"
 2026-12-01_150537Z_runtime-mpi-http_cf02f87,2026-12-01T15:05:37Z,runtime-mpi-http,cf02f87,,cloud container,pass,4,0,0,mpi_inject_http after the stable picture-refusal test
 2026-12-01_151252Z_proxy-mpi-ready_b89eeab,2026-12-01T15:12:52Z,proxy-mpi-ready,b89eeab,,cloud container,pass,61,0,0,nexus-proxy library tests after the native-ready wait
+2026-12-01_151651Z_desktop-mpi-window_ae05175,2026-12-01T15:16:51Z,desktop-mpi-window,ae05175,,user PC (Windows),invalid,0,0,0,"MPI-12 real-window run 4 on Windows: blocked, the app under test did not start"
+2026-12-01_152447Z_desktop-mpi-window_ae05175,2026-12-01T15:24:47Z,desktop-mpi-window,ae05175,,user PC (Windows),pass,3,0,0,MPI-12 Add to answer in the real NEXUS Desktop window on Windows: pass (run 4b)
