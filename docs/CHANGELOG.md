@@ -25,6 +25,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - [`2026-12-01_080742Z_swarm_2fefbfe`](../HistoryTest/runs/2026-12-01_080742Z_swarm_2fefbfe/RUN.md): 52 of 52 tests, including hole punching through simulated NATs.
 - [`2026-12-01_081800Z_swarm_2fefbfe`](../HistoryTest/runs/2026-12-01_081800Z_swarm_2fefbfe/RUN.md): `fuzz_swarm_frame`, 2.8 million inputs, clean.
 
+## 2026-12-01 - Expert mass measured on larger MoE models (NNS-3, owner's PC)
+
+### Evidence
+- Qwen3-Coder-30B-A3B: `NEXUS_NNS_EXPERTS=mass=0.8` 40 % faster (747 against 1247 ms/token) at 12.95 against 13.33 perplexity; `mass=0.7` 53 % faster for +8.6 % [`2026-12-01_065300Z_runtime-nns-moe-pc_be95632`](../HistoryTest/runs/2026-12-01_065300Z_runtime-nns-moe-pc_be95632/RUN.md). gpt-oss-20b: small effect [`2026-12-01_074500Z_runtime-nns-moe-pc_be95632`](../HistoryTest/runs/2026-12-01_074500Z_runtime-nns-moe-pc_be95632/RUN.md). Plan section 7.9.
 ## 2026-12-01 - Swarm settings, consent, kill switch, routes and CLI (SWM-5)
 
 ### Added

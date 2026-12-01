@@ -429,6 +429,31 @@ Single-pass times vary by 5 to 10 %, so only the 0.7 gain is clearly above noise
 of this hybrid's time; models whose time is dominated by experts (Qwen3-30B-A3B, DeepSeek) should gain more and are
 the next measurement when a machine with enough RAM is available (the owner's PC).
 
+Owner's PC (Ryzen 9 5900X, 96 GiB; GGUF loaded directly; same passage), runs [`2026-12-01_065300Z_runtime-nns-moe-pc_be95632`](../../HistoryTest/runs/2026-12-01_065300Z_runtime-nns-moe-pc_be95632/RUN.md) and
+[`2026-12-01_074500Z_runtime-nns-moe-pc_be95632`](../../HistoryTest/runs/2026-12-01_074500Z_runtime-nns-moe-pc_be95632/RUN.md):
+
+| Model | Setting | Perplexity | ms / token | Experts run |
+|---|---|---|---|---|
+| Qwen3-Coder-30B-A3B (top-8 of 128) | off | 13.33 | 1247 | 6.25 % |
+| | mass 0.9 | 12.52 | 1052 | 5.4 % |
+| | mass 0.8 | 12.95 | 747 | 4.5 % |
+| | mass 0.7 | 14.48 | 592 | 3.7 % |
+| | `sdown=0.5` | 13.11 | 979 | 6.25 % |
+| | `sffn=0.5` | 13.50 | 1242 | 6.25 % |
+| gpt-oss-20b (top-4 of 32) | off | 12.40 | 363 | 12.5 % |
+| | mass 0.8 | 13.23 | 334 | 10.1 % |
+| | mass 0.7 | 13.18 | 345 | 9.1 % |
+| | `sffn=0.5` | 14.27 | 389 | 12.5 % |
+
+On the expert-heavy Qwen3-30B, `mass=0.8` runs 40 % faster with no measurable quality loss on this passage
+(12.95 against 13.33; one 199-token passage, so differences under about 5 % are noise) and `mass=0.7` runs 53 %
+faster for +8.6 %. That makes `mass=0.8` the first Neuro-Synaptic setting with a large real speed-up at no visible
+cost; it is still off by default until it is measured on longer text. gpt-oss-20b routes few, evenly weighted experts,
+so mass skips little. On both models the sparse expert copies hit the 6 GiB cap, so `sffn` mostly ran the dense
+kernel and gave no speed-up; `sdown=0.5` was 22 % faster on Qwen3-30B. Follow-ups: copies only for the experts a
+token stream actually uses, and a longer evaluation text. Two other local MoE models (Qwen3-Next, Qwen3.6-35B-A3B)
+were refused because the native runtime has no Gated DeltaNet layers yet.
+
 ## 8. Coordination
 
 - Rubik's Cube plan (`RCR-*`): owns the slice lattice, session contexts, scheduler, mid-prompt mailbox, per-session

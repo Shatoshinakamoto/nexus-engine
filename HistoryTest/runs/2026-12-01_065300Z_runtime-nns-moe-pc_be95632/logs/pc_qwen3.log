@@ -1,0 +1,15 @@
+Commit tested: be956323f9536c12fb0ec7bc52fc64e0cb0e1803 (detached worktree on A:)
+CPU: AMD Ryzen 9 5900X, 12 cores / 24 threads; RAM 95.9 GiB (about 59 GiB free at start); Windows 11 Pro 10.0.26300
+Model: Ollama qwen3-coder:30b (qwen3moe, Qwen3-Coder-30B-A3B), blob %USERPROFILE%\.ollama\models\blobs\sha256-1194192cf2a187eb02722edcc3f77b11d21f537048ce04b67ccf8ba78863006a
+Size 18,556,688,736 bytes; SHA-256 1194192cf2a187eb02722edcc3f77b11d21f537048ce04b67ccf8ba78863006a
+Command: set NEXUS_NNS_MOE_MODEL=<blob path> && cargo test --release -p nexus-runtime --test nns_moe real_moe -- --nocapture
+Run time 3115 s; real_moe_model_gate_table: 1 passed; passage 199 tokens
+       off: ppl 13.330  1247.3 ms/token  copies 0 MiB
+ sffn=0.75: ppl 13.527  1277.8 ms/token  copies 6143 MiB
+  sffn=0.6: ppl 13.171  1229.4 ms/token  copies 6143 MiB
+  sffn=0.5: ppl 13.496  1242.2 ms/token  copies 6143 MiB
+ sdown=0.5: ppl 13.109  978.8 ms/token  copies 6143 MiB
+ mass=0.95: ppl 13.323  1160.1 ms/token  experts run 6.2 %
+  mass=0.9: ppl 12.519  1051.9 ms/token  experts run 5.4 %
+  mass=0.8: ppl 12.953  747.1 ms/token  experts run 4.5 %
+  mass=0.7: ppl 14.480  591.8 ms/token  experts run 3.7 %

@@ -1,0 +1,11 @@
+id: 2026-12-01_065300Z_runtime-nns-moe-pc_be95632
+verdict: pass
+verdict_reason: not recorded
+passed: 1
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 3115.0
+commit: be956323f9536c12fb0ec7bc52fc64e0cb0e1803
+machine: pc

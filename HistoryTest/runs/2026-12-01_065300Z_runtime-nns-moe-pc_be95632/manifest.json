@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "03231f18b630d2a3cc7b378d7f1c3493681cbf163306a4da2e21d5a02b9d8922",
+   "size": 1966
+  },
+  "command.txt": {
+   "sha256": "6e99d1ba11363cb01bcce2eeab4a20987a6f170271fbb1bbc8637e17001e3b4b",
+   "size": 77
+  },
+  "environment.md": {
+   "sha256": "dd1bbc68974c84b9d18597c458d6050330fb91a524960c99d2c4de006bb33df2",
+   "size": 139
+  },
+  "logs/pc_qwen3.log": {
+   "sha256": "7eba4587c236f114a79e6c3b90a35dde4c18dce209d87c063b68bcc497796a52",
+   "size": 1186
+  },
+  "results/pc_qwen3.json": {
+   "sha256": "0f5b51d628cb95b8e34de4323fc761212daef3f50531081ca3b6c549b0e0a101",
+   "size": 1050
+  },
+  "results/summary.txt": {
+   "sha256": "bbb4c70b767b6a842bb868cdb10c139965772fd7af7e437754ef45d293630031",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "11d2589eb7cb0c426780a21d22180312e28d36c1af4298c1863e530eaddf4007",
+  "run_id": "2026-12-01_065134Z_runtime-nns_3f9161d"
+ },
+ "run": {
+  "area": "runtime-nns-moe-pc",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-01T08:10:40Z",
+  "commit": "be956323f9536c12fb0ec7bc52fc64e0cb0e1803",
+  "count_unit": "",
+  "date_utc": "2026-12-01T06:53:00Z",
+  "dirty": false,
+  "duration_s": 3115.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_065300Z_runtime-nns-moe-pc_be95632",
+  "kind": "eval",
+  "machine": "pc",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-2 / NNS-3 on Qwen3-Coder-30B-A3B (owner's PC)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

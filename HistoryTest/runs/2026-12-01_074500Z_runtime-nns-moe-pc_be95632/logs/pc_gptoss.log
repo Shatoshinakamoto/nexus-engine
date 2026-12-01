@@ -1,0 +1,16 @@
+Commit tested: be956323f9536c12fb0ec7bc52fc64e0cb0e1803 (detached worktree on A:)
+CPU: AMD Ryzen 9 5900X, 12 cores / 24 threads; RAM 95.9 GiB; Windows 11 Pro 10.0.26300
+Model: Ollama gpt-oss:20b (gpt-oss, MXFP4 experts), blob %USERPROFILE%\.ollama\models\blobs\sha256-8ecb5d4ad6172c63f9cbf1a07a04e525985a8a11a6e516da02b674c4010de716
+Size 13,793,422,816 bytes; SHA-256 8ecb5d4ad6172c63f9cbf1a07a04e525985a8a11a6e516da02b674c4010de716
+Command: set NEXUS_NNS_MOE_MODEL=<blob path> && cargo test --release -p nexus-runtime --test nns_moe real_moe -- --nocapture
+Run time 1164 s; real_moe_model_gate_table: 1 passed; passage 199 tokens
+       off: ppl 12.402  362.7 ms/token  copies 0 MiB
+ sffn=0.75: ppl 12.498  387.3 ms/token  copies 6143 MiB
+  sffn=0.6: ppl 13.523  307.2 ms/token  copies 6143 MiB
+  sffn=0.5: ppl 14.269  389.2 ms/token  copies 6143 MiB
+ sdown=0.5: ppl 13.136  381.0 ms/token  copies 6143 MiB
+ mass=0.95: ppl 12.419  373.6 ms/token  experts run 12.5 %
+  mass=0.9: ppl 12.382  371.3 ms/token  experts run 12.4 %
+  mass=0.8: ppl 13.226  333.8 ms/token  experts run 10.1 %
+  mass=0.7: ppl 13.177  344.9 ms/token  experts run 9.1 %
+Not run on this PC: qwen3next and qwen35moe models (refused: Gated DeltaNet layers not implemented natively); gpt-oss-120b (two-part file, too large next to the copies).
