@@ -248,6 +248,27 @@ impl Injector {
     }
 }
 
+/// Cancels one running request from any thread (cloneable, `Send`); see [`RunningRequest::cancel`].
+///
+/// # Security
+/// Holds only that request's flag, so it cannot affect any other request (CWE-639).
+#[derive(Clone)]
+pub struct Canceller {
+    flag: Arc<AtomicBool>,
+}
+
+impl Canceller {
+    /// Asks the scheduler to end the request at its next step boundary.
+    pub fn cancel(&self) {
+        self.flag.store(true, Ordering::Relaxed);
+    }
+
+    /// True once a cancel was asked for.
+    pub fn is_cancelled(&self) -> bool {
+        self.flag.load(Ordering::Relaxed)
+    }
+}
+
 /// A submitted request: inject into it with [`Self::injector`], then collect its tokens with [`Self::wait`].
 pub struct RunningRequest {
     rx: Receiver<Event>,
@@ -259,6 +280,19 @@ impl RunningRequest {
     /// Handle for injecting context while the request runs.
     pub fn injector(&self) -> Injector {
         self.injector.clone()
+    }
+
+    /// Handle for cancelling the request from another thread while [`Self::wait`] blocks (barge-in, RCR-4).
+    pub fn canceller(&self) -> Canceller {
+        Canceller {
+            flag: Arc::clone(&self.cancel),
+        }
+    }
+
+    /// Cancels the request: it ends at its next step boundary with finish reason `"cancelled"`, and `wait` returns
+    /// the tokens produced so far. Calling it more than once, or after the end, does nothing.
+    pub fn cancel(&self) {
+        self.cancel.store(true, Ordering::Relaxed);
     }
 
     /// Blocks, calling `on_token` for each token, until the request finishes. `on_token` returning `false`
@@ -633,6 +667,16 @@ fn scheduler_thread(
                 let Some(pos) = active.iter().position(|(i, _)| *i == id) else {
                     continue;
                 };
+                // A cancel from the caller (`Canceller::cancel`, or `wait`'s callback returning false) ends the
+                // request at this step boundary, before any more prefill or decode work is spent on it.
+                if pending
+                    .get(&id)
+                    .is_some_and(|p| p.cancel.load(Ordering::Relaxed))
+                {
+                    active[pos].1.session.cancel();
+                    finished.push((id, Ok(())));
+                    continue;
+                }
                 let needs_prefill = active[pos].1.session.needs_prefill();
                 if !needs_prefill && !active[pos].1.session.is_done() {
                     // Decode needs one KV token of headroom; preempt (latest arrival first) if the pool is dry.
