@@ -6,6 +6,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Desktop Runtime > Sessions tab (RCR-13 part 1)
+
+### Added
+- NEXUS Desktop **Runtime > Sessions**: live session lanes per loaded model (busy and free scheduler slots), peak, finished, preempted, refused and injection counts, KV page meter and fragmentation, refreshed every 2 s from `/api/ps`. Parser in `claude-ui/src/lib/sessions.ts`, view in `claude-ui/src/views/RuntimeSessions.tsx`.
+- `/api/ps` (`batching`) reports `running` and `max_running`.
+
+### Changed
+- The batching scheduler sets its live gauges (`running`, `kv_pages_used`, `kv_tokens_held`) back to 0 when it goes idle; peaks and totals stay.
+
+### Tests
+- Real `/api/ps` capture from `nexus-runtime serve` (4 concurrent requests on Qwen 2.5 0.5B, then idle) kept as a fixture: [`2026-12-01_161637Z_runtime-cube_76f0b7d`](../HistoryTest/runs/2026-12-01_161637Z_runtime-cube_76f0b7d/RUN.md).
+- claude-ui unit tests [`2026-12-01_161614Z_claude-ui_76f0b7d`](../HistoryTest/runs/2026-12-01_161614Z_claude-ui_76f0b7d/RUN.md) (224 passed, 0 failed); UI smoke [`2026-12-01_161645Z_claude-ui_76f0b7d`](../HistoryTest/runs/2026-12-01_161645Z_claude-ui_76f0b7d/RUN.md) (225 passed, 0 failed); full runtime suite [`2026-12-01_161610Z_runtime-cube_76f0b7d`](../HistoryTest/runs/2026-12-01_161610Z_runtime-cube_76f0b7d/RUN.md) (1097 passed, 0 failed).
+
 ## 2026-12-01 - Faster batched MoE: experts on parallel threads
 
 ### Changed

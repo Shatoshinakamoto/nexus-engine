@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1506a2736b19d4e9a415d70a769896b930d270f1a93361ec747fdbcbc2608cd7",
+   "size": 1456
+  },
+  "command.txt": {
+   "sha256": "d776c32c4355a17ca9d723de36e771448f857fc5503eb60693cd8a9d8808e226",
+   "size": 95
+  },
+  "environment.md": {
+   "sha256": "10c89d1123504a06f616c19ec2e1bbf9cbe4c4328f600e70c4b905284c2de620",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "f19c0d9096b241c07304d334c0388a7211a0b471531a8959b0a539628de827ca",
+   "size": 10366
+  },
+  "results/summary.txt": {
+   "sha256": "b5a855ba725f4e15a36720a4fd4fe89c486ccecb49bad7b9aa8957564a60678a",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b58677944d84f912c22c0476913e1f424f978f5faf1cd33a68c1d08544d1ff83",
+  "run_id": "2026-12-01_161637Z_runtime-cube_76f0b7d"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "76f0b7ddaf8a488e678db5cb145a5bbe1694a968",
+  "count_unit": "",
+  "date_utc": "2026-12-01T16:16:45Z",
+  "dirty": true,
+  "duration_s": 76.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_161645Z_claude-ui_76f0b7d",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-ui smoke with RCR-13 Sessions tab",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -974,3 +974,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_154408Z_runtime-cube_4187498,2026-12-01T15:44:08Z,runtime-cube,4187498,claude/project-thread-60hfpv,cloud container,pass,1097,0,7,nexus-runtime full suite with RCR-14 KV telemetry
 2026-12-01_160040Z_runtime-cube_2d137b9,2026-12-01T16:00:40Z,runtime-cube,2d137b9,claude/project-thread-60hfpv,cloud container,pass,6,0,,Batched MoE experts on parallel threads: bit-identity and speed (Granite 3 MoE 1B)
 2026-12-01_160041Z_runtime-cube_2d137b9,2026-12-01T16:00:41Z,runtime-cube,2d137b9,claude/project-thread-60hfpv,cloud container,pass,1097,0,7,nexus-runtime full suite with parallel batched MoE experts
+2026-12-01_161610Z_runtime-cube_76f0b7d,2026-12-01T16:16:10Z,runtime-cube,76f0b7d,,cloud container,pass,1097,0,7,nexus-runtime full suite after RCR-13 serving gauges
+2026-12-01_161614Z_claude-ui_76f0b7d,2026-12-01T16:16:14Z,claude-ui,76f0b7d,,cloud container,pass,224,0,0,claude-ui unit tests with RCR-13 Sessions tab
+2026-12-01_161637Z_runtime-cube_76f0b7d,2026-12-01T16:16:37Z,runtime-cube,76f0b7d,,cloud container,pass,1,0,,RCR-13 live /api/ps capture from nexus-runtime serve
+2026-12-01_161645Z_claude-ui_76f0b7d,2026-12-01T16:16:45Z,claude-ui,76f0b7d,,cloud container,pass,,,,claude-ui smoke with RCR-13 Sessions tab
