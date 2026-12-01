@@ -6,12 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
-<<<<<<< HEAD
 ## 2026-12-01 - Add to answer verified in the real Windows desktop window (MPI-12)
 
 ### Added
 - Test evidence: the real-window click-through on the owner's PC passes 3 of 3 at ae05175 ([run 4b](../HistoryTest/runs/2026-12-01_152447Z_desktop-mpi-window_ae05175/RUN.md)); an earlier attempt that could not start because another desktop run held the window is kept as invalid ([run 4](../HistoryTest/runs/2026-12-01_151651Z_desktop-mpi-window_ae05175/RUN.md)).
-=======
+
 ## 2026-12-01 - Rubik's Cube runtime: undo an injection while it runs (RCR-6 follow-up)
 
 ### Added
@@ -57,7 +56,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Evidence
 - [`2026-12-01_100500Z_runtime-diffusion_ebd4065`](../HistoryTest/runs/2026-12-01_100500Z_runtime-diffusion_ebd4065/RUN.md): real SD 2.1-base, both schedulers, determinism, step hook, four 512 x 512 pictures.
 - [`2026-12-01_105434Z_runtime-diffusion_169dfa6`](../HistoryTest/runs/2026-12-01_105434Z_runtime-diffusion_169dfa6/RUN.md): 7 of 7, including a real guided 12-step DDIM request through the image pipeline.
->>>>>>> origin/main
 
 ## 2026-12-01 - Add to answer works before the first token (MPI-12)
 
