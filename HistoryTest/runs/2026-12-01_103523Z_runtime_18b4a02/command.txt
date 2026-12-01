@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cargo test --release -p nexus-runtime --lib desktop_tasks 2>&1 && cargo test --release -p nexus-runtime --test desktop_tasks_server 2>&1 && cargo test --release -p nexus-runtime --test swarm_routes 2>&1 && cargo test --release -p nexus-ollama big_model 2>&1

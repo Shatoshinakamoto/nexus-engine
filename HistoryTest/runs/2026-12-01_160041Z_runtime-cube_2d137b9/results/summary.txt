@@ -1,0 +1,11 @@
+id: 2026-12-01_160041Z_runtime-cube_2d137b9
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1097
+failed: 0
+skipped: 7
+count_unit: tests
+exit_code: 0
+duration_s: 324.0
+commit: 2d137b9feee262104303ac671c66249ee8b372a8
+machine: cloud

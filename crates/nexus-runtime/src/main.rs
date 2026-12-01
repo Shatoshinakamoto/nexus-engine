@@ -483,7 +483,8 @@ enum Commands {
         max_active: usize,
     },
 
-    /// Enumerate adapters and run a strict tiny GPU kernel parity test (not model inference).
+    /// Enumerate adapters and run a strict tiny GPU kernel parity test (not model inference). Running it is the opt-in
+    /// to put two tiny bounded kernels on every hardware GPU, including one that may drive the screen.
     GpuTest,
 
     /// Compare Q8 model-tensor row shards on selected GPUs against CPU (not model inference).
@@ -2460,7 +2461,9 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
         }
 
         Commands::GpuTest => {
-            let report = nexus_runtime::gpu_diagnostic::run_gpu_diagnostic()
+            // Typing `gpu-test` is the person's opt-in to run the tiny test kernels on every hardware GPU (including
+            // the one that may drive the screen); each kernel is bounded and waited for with a deadline (GPU safety).
+            let report = nexus_runtime::gpu_diagnostic::run_gpu_diagnostic(true)
                 .map_err(nexus_runtime::RuntimeError::InvalidInput)?;
             println!("{}", serde_json::to_string_pretty(&report)?);
             if report.status != "passed" {

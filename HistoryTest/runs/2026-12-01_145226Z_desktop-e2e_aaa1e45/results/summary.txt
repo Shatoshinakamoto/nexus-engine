@@ -1,0 +1,11 @@
+id: 2026-12-01_145226Z_desktop-e2e_aaa1e45
+verdict: pass
+verdict_reason: not recorded
+passed: 14
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: aaa1e45f91aa97e5989f2f352e7ec75d76d09791
+machine: cloud

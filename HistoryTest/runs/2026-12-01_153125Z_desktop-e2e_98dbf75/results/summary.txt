@@ -1,0 +1,11 @@
+id: 2026-12-01_153125Z_desktop-e2e_98dbf75
+verdict: pass
+verdict_reason: not recorded
+passed: 15
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 98dbf75cdf92aac877d477c504e87a859255ef72
+machine: cloud

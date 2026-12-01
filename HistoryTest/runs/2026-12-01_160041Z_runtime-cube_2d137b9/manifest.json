@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "94019133ecedb6a8bc102a08a6fe9a4d6ef462a3da8cd9fd536cf359493918b3",
+   "size": 1539
+  },
+  "command.txt": {
+   "sha256": "75b49be6ffa6c253346e7b6e7cce9213d141768a5af322628470737a3b0dc15a",
+   "size": 116
+  },
+  "environment.md": {
+   "sha256": "0701d83f74097a9da61ad433eb1402eabe82922dd382cd5fc749fe2909b4ed8a",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "99d058a55e0ea8977364da344b21faf4b77aef9a52ae457ce176b6f2eb4c7cb6",
+   "size": 94045
+  },
+  "results/summary.txt": {
+   "sha256": "d56eeb21a16591d7774e5528900ffc83c024656a1f8e2a85225255414b0de07a",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fd86816000fdec7f73d05459007e6a4f3d64abc1d3544ebe0e4f0d11ca0b8a2f",
+  "run_id": "2026-12-01_160040Z_runtime-cube_2d137b9"
+ },
+ "run": {
+  "area": "runtime-cube",
+  "branch_or_pr": "claude/project-thread-60hfpv",
+  "collected_utc": "",
+  "commit": "2d137b9feee262104303ac671c66249ee8b372a8",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T16:00:41Z",
+  "dirty": true,
+  "duration_s": 324.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_160041Z_runtime-cube_2d137b9",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1097,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 35
+   }
+  },
+  "requested_by": "RCR-14 MoE follow-up",
+  "shortened_logs": [],
+  "skipped": 7,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "nexus-runtime full suite with parallel batched MoE experts",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

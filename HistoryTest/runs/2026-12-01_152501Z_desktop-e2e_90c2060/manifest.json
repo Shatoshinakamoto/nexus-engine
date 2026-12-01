@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8811c26776de98f277f92dae44505b9c7881fbc69cce39a92cdde964f5bae419",
+   "size": 2030
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "c6a675211c592f4edfe861ef52964596ec8711253deb660022e61ca908f91292",
+   "size": 275
+  },
+  "logs/report.txt": {
+   "sha256": "21e5c80120d2e96f843b26e69ae4ee4b44f0091001267db550ad7a12c6287e32",
+   "size": 4229
+  },
+  "results/summary.txt": {
+   "sha256": "c2b8fca01323d9736eed7b63105d54b97066fe43e3b51ce1c4de5423a0effb04",
+   "size": 264
+  }
+ },
+ "previous": {
+  "manifest_sha256": "373e71d4d0c7dcfc63c38d53470329014ed81fa89773dc28f26e6799905a827b",
+  "run_id": "2026-12-01_150703Z_desktop-parity-merge_ed1e460"
+ },
+ "run": {
+  "area": "desktop-e2e",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-01T15:25:01Z",
+  "commit": "90c206010a2f9f757c459f61809d87ad2a6c351a",
+  "count_unit": "",
+  "date_utc": "2026-12-01T15:25:01Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_152501Z_desktop-e2e_90c2060",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 15,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows PC real-window click-through on the GPU-safe code (A: drive)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

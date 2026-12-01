@@ -55,6 +55,8 @@ pub mod dataset_formats;
 pub mod dataset_intake;
 pub mod dataset_ledger_export;
 pub mod decode_loop;
+/// Long-running desktop tasks (slice runs/fuses, GPU checks, `.nxu` signing, music/speech streams), owner 2026-12-01.
+pub mod desktop_tasks;
 pub mod dialects;
 pub mod direct_load;
 pub mod documents;
@@ -268,12 +270,43 @@ pub const MAX_BATCH_ITEMS: usize = 128;
 /// Matrices smaller than this many elements stay serial: thread start-up would cost more than it saves.
 pub const MATVEC_PARALLEL_MIN_ELEMS: usize = 512 * 1024;
 
+thread_local! {
+    /// Set on a worker thread that is itself one of several parallel workers (batched MoE experts), so its matvecs
+    /// do not start more threads of their own.
+    static SERIAL_MATVEC: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// While alive, matvecs on this thread run unsharded (see [`matvec_threads`]); restores the previous state on drop.
+///
+/// Security: only lowers parallelism, so it bounds the total thread count (`CWE-400`); never changes results.
+pub struct SerialMatvecGuard {
+    prev: bool,
+}
+
+impl SerialMatvecGuard {
+    /// Marks this thread serial until the guard is dropped.
+    pub fn enter() -> Self {
+        let prev = SERIAL_MATVEC.with(|c| c.replace(true));
+        Self { prev }
+    }
+}
+
+impl Drop for SerialMatvecGuard {
+    fn drop(&mut self) {
+        let prev = self.prev;
+        SERIAL_MATVEC.with(|c| c.set(prev));
+    }
+}
+
 /// Row-shard thread count for one matvec: `NEXUS_MATVEC_THREADS` (1..=16), else the CPU count capped at 8.
 /// `1` disables sharding. Read once per process; an invalid value falls back to the default (fail safe).
 ///
 /// Security: bounded by [`MATVEC_MAX_THREADS`] (`CWE-400`); the value only chooses how many threads share one
 /// request's matvec and never changes the numbers computed.
 pub fn matvec_threads() -> usize {
+    if SERIAL_MATVEC.with(|c| c.get()) {
+        return 1;
+    }
     static N: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
     *N.get_or_init(|| {
         let default = std::thread::available_parallelism()

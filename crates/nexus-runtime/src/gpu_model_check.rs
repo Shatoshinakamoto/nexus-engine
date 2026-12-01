@@ -135,22 +135,16 @@ pub fn check_q8_model_tensor_repeated(
         warm_cpu_ms.push(started.elapsed().as_secs_f64() * 1000.0);
         max_abs_error(&cpu, &cpu_repeated).map_err(|e| format!("CPU reference: {e}"))?;
     }
-    let adapters = std::panic::catch_unwind(|| {
-        wgpu::Instance::default().enumerate_adapters(wgpu::Backends::all())
-    })
-    .map_err(|_| "WGPU adapter enumeration panicked".to_string())?;
+    // SECURITY (GPU safety GS-1): primary backends only (never OpenGL), same indices as the GPU check; each matvec
+    // below goes through PreparedQ8Matvec, which caps, serializes and time-limits the GPU job (GS-2..GS-5).
+    let adapters = nexus_ternary_kernels::gpu_safety::enumerate_adapters()?;
     let mut identities = std::collections::HashSet::new();
     for &index in adapter_indices {
         let adapter = adapters
             .get(index)
             .ok_or_else(|| format!("Adapter {index} is not available in this enumeration"))?;
         let info = adapter.get_info();
-        if !matches!(
-            info.device_type,
-            wgpu::DeviceType::DiscreteGpu
-                | wgpu::DeviceType::IntegratedGpu
-                | wgpu::DeviceType::VirtualGpu
-        ) {
+        if !nexus_ternary_kernels::gpu_safety::is_hardware(&info) {
             return Err(format!(
                 "Adapter {index} is not a hardware-class WGPU adapter"
             ));

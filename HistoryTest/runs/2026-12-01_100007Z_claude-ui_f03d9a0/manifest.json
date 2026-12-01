@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c67111abd0ecbca6fbad4cd5d23519c91d2fdd463db116dad9d8d23538c36e1b",
+   "size": 1646
+  },
+  "command.txt": {
+   "sha256": "07cbe5faa4a5e3c64dc69fd5deae83528f688c9601a24b872393b832a936e721",
+   "size": 142
+  },
+  "environment.md": {
+   "sha256": "8e6114d03b7953b2c7c3afa3121a988f14e7c14bf7a60a71849940b9035163f7",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "f35fc71959173e332fe26cadbc313b40203712ebd9eb5dcbec6e864663808a26",
+   "size": 46256
+  },
+  "results/summary.txt": {
+   "sha256": "4bf58bf00a705f4ff138b27284b980a445e94caad177c76bc6c4de16b935b71d",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "29afd6454553cc6c70ac5841443b1fa77401a08c4f00119557f08e1b76010033",
+  "run_id": "2026-12-01_101500Z_runtime-nns-moe-pc_babcc61"
+ },
+ "run": {
+  "area": "claude-ui",
+  "branch_or_pr": "claude/project-thread-7r2735",
+  "collected_utc": "",
+  "commit": "f03d9a0f5d2b83372d53af728d4ab72717e616ee",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T10:00:07Z",
+  "dirty": true,
+  "duration_s": 11.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_100007Z_claude-ui_f03d9a0",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 217,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread Desktop parity part 2",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "claude-ui unit tests, i18n check and build for desktop parity part 2",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

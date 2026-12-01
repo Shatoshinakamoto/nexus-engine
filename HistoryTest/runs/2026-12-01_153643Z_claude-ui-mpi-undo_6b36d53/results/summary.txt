@@ -1,0 +1,11 @@
+id: 2026-12-01_153643Z_claude-ui-mpi-undo_6b36d53
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 110.2
+commit: 6b36d53c1185f316d089ae1bcdcc4f02928eb0a1
+machine: cloud

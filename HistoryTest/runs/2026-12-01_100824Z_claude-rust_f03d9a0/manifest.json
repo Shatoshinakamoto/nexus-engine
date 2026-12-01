@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3991e2694490dee7dcbe2dff3bf006a64166436a4247f07a87359863f8b1de53",
+   "size": 1715
+  },
+  "command.txt": {
+   "sha256": "04618728aa9f714b2768b5ae75a93dd9f34c712ae236cd74ae56ae1dde084d16",
+   "size": 104
+  },
+  "environment.md": {
+   "sha256": "8c5088b26efe918d3b43348f451dfa79808efd8749447f2ef59d9b4a04f9c684",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "dc45b09ad1e213ed1a420cd26b634920c28ebda2ce061e5fd3e4d3801e9e6a1f",
+   "size": 12919
+  },
+  "results/summary.txt": {
+   "sha256": "97206a0a2ae018c9fc72f25559adf1aae4cc7c1b283e701e700eace604bc33c2",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "29afd6454553cc6c70ac5841443b1fa77401a08c4f00119557f08e1b76010033",
+  "run_id": "2026-12-01_101500Z_runtime-nns-moe-pc_babcc61"
+ },
+ "run": {
+  "area": "claude-rust",
+  "branch_or_pr": "claude/project-thread-7r2735",
+  "collected_utc": "",
+  "commit": "f03d9a0f5d2b83372d53af728d4ab72717e616ee",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T10:08:24Z",
+  "dirty": true,
+  "duration_s": 4.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_100824Z_claude-rust_f03d9a0",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 184,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 1
+   }
+  },
+  "requested_by": "thread Desktop parity part 2",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Desktop shell core tests: new runtime actions, endpoint builders, confirmations, parity fixtures",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -5,7 +5,7 @@
  *          hardware, current settings, suggested settings per tier, format self-test), Device tuner (dry run, then
  *          apply), Governor (settings and a what-if check), Retrieval (sweep modes and retrieval settings,
  *          RuntimeRetrieval.tsx), Speed (Neuro-Synaptic gate and expert mass per loaded model, RuntimeNeuro.tsx,
- *          NNS-13), Safeguards (profiles and switches), Quorums
+ *          NNS-13), Sessions (live request slots and KV cache use per loaded model, RuntimeSessions.tsx, RCR-13), GPU (adapter check and single-tensor offload benchmark, RuntimeGpu.tsx, 2026-12-01), Safeguards (profiles and switches), Quorums
  *          (simulated deliberation), P2P peers (add, remove, plan) and State commits (plan §5.4 Runtime, P45).
  * Inputs: runtime `/health`, `/v1/nexus/{runtime/config, tune-for-device, governor/*, safeguards*, quorums*,
  *         distributed/sweep/*, format/verify, state/commits}` through the bridge. Shapes were checked against a
@@ -32,6 +32,8 @@ import { toast, useApp, useAsync } from "../lib/store";
 import { LINKS } from "../shared/links";
 import { Retrieval } from "./RuntimeRetrieval";
 import { Neuro } from "./RuntimeNeuro";
+import { Sessions } from "./RuntimeSessions";
+import { Gpu } from "./RuntimeGpu";
 import { DirectLoadPanel } from "../components/DirectLoad";
 
 /* ------------------------------------------------------------------ shapes (nexus-runtime 0.1.0) */
@@ -1343,7 +1345,7 @@ function Commits() {
 
 /* ------------------------------------------------------------------ view */
 
-type RuntimeTab = "overview" | "formats" | "tuner" | "governor" | "retrieval" | "speed" | "safeguards" | "quorums" | "peers" | "commits";
+type RuntimeTab = "overview" | "formats" | "tuner" | "governor" | "retrieval" | "speed" | "sessions" | "gpu" | "safeguards" | "quorums" | "peers" | "commits";
 
 export function RuntimeView() {
   const bridge = useBridge();
@@ -1359,6 +1361,8 @@ export function RuntimeView() {
       { value: "governor" as const, label: "Governor" },
       { value: "retrieval" as const, label: "Retrieval" },
       { value: "speed" as const, label: "Speed" },
+      { value: "sessions" as const, label: "Sessions" },
+      { value: "gpu" as const, label: "GPU" },
       { value: "safeguards" as const, label: "Safeguards" },
       { value: "quorums" as const, label: "Quorums" },
       { value: "peers" as const, label: "P2P peers" },
@@ -1373,6 +1377,8 @@ export function RuntimeView() {
     governor: () => <Governor />,
     retrieval: () => <Retrieval />,
     speed: () => <Neuro />,
+    sessions: () => <Sessions />,
+    gpu: () => <Gpu />,
     safeguards: () => <Safeguards />,
     quorums: () => <Quorums />,
     peers: () => <Peers />,

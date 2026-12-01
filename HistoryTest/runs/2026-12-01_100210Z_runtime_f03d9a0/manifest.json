@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8c8ed2875d6e92e558fcbb6016698305d952e0f0a116bef620cdaf6e91e2f37c",
+   "size": 1879
+  },
+  "command.txt": {
+   "sha256": "49b190eea0481e0ebc66f1ed81727a65679741972795b9dc278dfaa1b4330ef3",
+   "size": 263
+  },
+  "environment.md": {
+   "sha256": "25ec43d36d55725228eed16bb8f30be7af46cd95ccdb99a11e62c43a8ad8001a",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "139bc2b6543da207fd0e3642c3a4093110d3d34e0be7e7bca5094d9a7cf4a5e1",
+   "size": 5666
+  },
+  "results/summary.txt": {
+   "sha256": "2c1289504b939b321ed8ff9f70cf560e0b705eb7f6968cf698467be37174a4ab",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "29afd6454553cc6c70ac5841443b1fa77401a08c4f00119557f08e1b76010033",
+  "run_id": "2026-12-01_101500Z_runtime-nns-moe-pc_babcc61"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "claude/project-thread-7r2735",
+  "collected_utc": "",
+  "commit": "f03d9a0f5d2b83372d53af728d4ab72717e616ee",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T10:02:10Z",
+  "dirty": true,
+  "duration_s": 366.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_100210Z_runtime_f03d9a0",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 13,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "thread Desktop parity part 2",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Runtime desktop tasks: registry unit tests, desktop task HTTP routes, big_model RunControl",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
