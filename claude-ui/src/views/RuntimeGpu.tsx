@@ -47,6 +47,9 @@ export function Gpu() {
   const [loading, setLoading] = useState(false);
   const adapters = ((check.view?.result as { adapters?: Adapter[] } | null)?.adapters ?? []).filter((a) => a && typeof a.index === "number");
   const checkStatus = (check.view?.result as { status?: string } | null)?.status;
+  // Only adapters that passed the strict parity test can run the benchmark; software adapters (llvmpipe) are
+  // listed but skipped by the check, so offering them would only lead to a refused run (found 2026-12-01).
+  const usable = adapters.filter((a) => a.status === "passed");
   const problem = gpuBenchProblem(form);
   const res = bench.view?.result as { cpu?: Run; gpu?: Run; same_tokens?: boolean } | null;
 
@@ -99,8 +102,8 @@ export function Gpu() {
           <Field label="Matrix on the GPU" htmlFor="gpu-tensor" hint="Largest first">
             <Select id="gpu-tensor" value={form.tensor} onChange={(e) => setForm({ ...form, tensor: e.target.value })} options={tensors.map((t) => ({ value: t.name, label: `${t.name} (${t.shape.join("×")}, ${fmtBytes(t.bytes)})` }))} />
           </Field>
-          <Field label="GPU adapter" htmlFor="gpu-adapter" hint="Run Check GPUs first; indices can change between runs">
-            <Select id="gpu-adapter" value={form.adapter} onChange={(e) => setForm({ ...form, adapter: e.target.value })} options={[{ value: "", label: "Choose…" }, ...adapters.map((a) => ({ value: String(a.index), label: `${a.index}: ${a.name}` }))]} />
+          <Field label="GPU adapter" htmlFor="gpu-adapter" hint="Adapters that passed Check GPUs; indices can change between runs">
+            <Select id="gpu-adapter" value={form.adapter} onChange={(e) => setForm({ ...form, adapter: e.target.value })} options={[{ value: "", label: usable.length ? "Choose…" : "No adapter passed the check" }, ...usable.map((a) => ({ value: String(a.index), label: `${a.index}: ${a.name}` }))]} />
           </Field>
           <Field label="GPU buffer budget (MiB) and tokens" hint="Budget for that matrix only (1-65536); tokens 1-128">
             <div className="row" style={{ gap: 8 }}>

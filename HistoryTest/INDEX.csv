@@ -871,4 +871,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_090935Z_runtime-nns_babcc61,2026-12-01T09:09:35Z,runtime-nns,babcc61,claude/project-thread-d4u7oq,cloud container,pass,878,0,6,"NNS-13 runtime routes: lib, NNS, server integration and P2P profile tests"
 2026-12-01_091524Z_runtime-nns_c66c146,2026-12-01T09:15:24Z,runtime-nns,c66c146,claude/project-thread-d4u7oq,cloud container,pass,7,0,,NNS-13 route tests after merging main
 2026-12-01_092042Z_swarm_78bddd0,2026-12-01T09:20:42Z,swarm,78bddd0,,cloud container,pass,81,0,0,SWM-9 after merging main (#405): swarm suite and runtime swarm tests
+2026-12-01_100007Z_claude-ui_f03d9a0,2026-12-01T10:00:07Z,claude-ui,f03d9a0,claude/project-thread-7r2735,cloud container,pass,217,0,0,"claude-ui unit tests, i18n check and build for desktop parity part 2"
+2026-12-01_100210Z_runtime_f03d9a0,2026-12-01T10:02:10Z,runtime,f03d9a0,claude/project-thread-7r2735,cloud container,pass,13,0,0,"Runtime desktop tasks: registry unit tests, desktop task HTTP routes, big_model RunControl"
+2026-12-01_100824Z_claude-rust_f03d9a0,2026-12-01T10:08:24Z,claude-rust,f03d9a0,claude/project-thread-7r2735,cloud container,pass,184,0,0,"Desktop shell core tests: new runtime actions, endpoint builders, confirmations, parity fixtures"
 2026-12-01_101500Z_runtime-nns-moe-pc_babcc61,2026-12-01T10:15:00Z,runtime-nns-moe-pc,babcc61,claude/project-thread-d4u7oq,user PC (Windows),partial,0,1,,"Qwen3-Coder-30B-A3B expert mass over 1,024 WikiText-2 tokens (PC)"
+2026-12-01_102438Z_desktop-e2e_f03d9a0,2026-12-01T10:24:38Z,desktop-e2e,f03d9a0,claude/project-thread-7r2735,cloud container,fail,12,2,,"Real-window desktop click-through with the new screens (run 2 of the day, before the last test fixes)"

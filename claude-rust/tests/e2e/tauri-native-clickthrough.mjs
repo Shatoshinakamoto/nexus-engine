@@ -18,14 +18,23 @@
  *               (made from it by the test-only `peer_updates` example, each with its own throwaway key) plus a junk
  *               file are combined from an inbox folder by the confirmed aggregate job; the junk is refused and the
  *               combined update is installed and used in chat;
- *            8. every main view opens without page errors.
+ *            8. (since 2026-12-01, thread "Desktop parity part 2") the screens of tools that were command-line only:
+ *               Swarm › Peer swarm (opt-in consent through the native confirmation, then the kill switch),
+ *               Model Workshop › Big models (slice plan, confirmed slice run, confirmed slice fuse of two copies),
+ *               Runtime › GPU (adapter check; the offload benchmark only when an adapter passed),
+ *               Model Workshop › Updates (.nxu) sign / pack / unpack (when --lora and --lora-base are given),
+ *               Studio music and speech streamed from the native runtime (when --audio-models is given);
+ *            9. every main view opens without page errors.
  *          Screenshots of each step go to <out>/screens.
  * Inputs: --model <absolute .gguf> (required), --app <binary> (default target/debug/claude-rust),
  *         --services <folder with nexus-proxy and nexus-runtime> (default <repo>/target/release),
  *         --out <folder> (default test-output/native-clickthrough), --driver <WebKitWebDriver>, --skip-merge,
  *         --keep-work (keep the temporary home, data and models folder; removed by default),
  *         --peer-tool <peer_updates example binary> (default <repo>/target/release/examples/peer_updates; the
- *         Updates check is skipped with a failure note when it is missing).
+ *         Updates check is skipped with a failure note when it is missing),
+ *         --lora <PEFT adapter .safetensors> and --lora-base <its base model .safetensors> (the sign/pack/unpack
+ *         check; reported as a failure when missing), --audio-models <folder holding musicgen-small/ and
+ *         parler-tts-tiny/> (copied into the run's models folder for the Studio checks; failure when missing).
  *         Needs an X display and a D-Bus session bus, xdotool, ImageMagick `import`; run as an ordinary account:
  *         `xvfb-run -a -s "-screen 0 1440x1000x24" dbus-run-session -- node tests/e2e/tauri-native-clickthrough.mjs --model /abs/model.gguf`.
  * Outputs: TAP lines on stdout; results.json, summary.txt, driver.log and screens/*.png in --out. Exit 0 when every
@@ -48,7 +57,7 @@
  */
 
 import { execFileSync, spawn } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import net from "node:net";
 import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
@@ -75,6 +84,10 @@ const skipMerge = process.argv.includes("--skip-merge");
 const keepWork = process.argv.includes("--keep-work");
 const peerTool = resolve(option("--peer-tool", join(repo, "target", "release", "examples", `peer_updates${EXE}`)));
 const workRoot = option("--work", "");
+// Since 2026-12-01: inputs of the sign / Studio checks (optional; a missing one fails only its own check).
+const loraAdapter = option("--lora", "");
+const loraBase = option("--lora-base", "");
+const audioModels = option("--audio-models", "");
 if (!modelFile || !isAbsolute(modelFile) || !existsSync(modelFile)) {
   console.error("--model must be the absolute path of an existing .gguf model");
   process.exit(2);
@@ -161,6 +174,17 @@ copyFileSync(modelFile, join(models, modelName));
 const browseDir = join(work, "browse");
 mkdirSync(browseDir, { recursive: true });
 copyFileSync(modelFile, join(browseDir, modelName.replace(/\.gguf$/i, "-copy.gguf")));
+// Studio: the music and speech models are copied (not linked: the runtime refuses links) into the models folder.
+const audioCopied = [];
+if (audioModels && isAbsolute(audioModels)) {
+  for (const name of ["musicgen-small", "parler-tts-tiny"]) {
+    const src = join(audioModels, name);
+    if (existsSync(src)) {
+      cpSync(src, join(models, name), { recursive: true, dereference: false });
+      audioCopied.push(name);
+    }
+  }
+}
 // Training data: short answer pairs, held-out the same style.
 const rows = (k) =>
   Array.from({ length: k }, (_, i) => JSON.stringify({ prompt: `What colour is item ${i}?`, answer: `Item ${i} is blue.` })).join("\n") + "\n";
@@ -717,6 +741,166 @@ await check("Updates (.nxu): verify and inspect the trained update, combine thre
   await waitFor(async () => /Combined update installed/.test(await bodyText()), 60_000, "the combined update was not installed");
   const reply = await chatOnce(convertedName, "What colour is item 5?", "18-chat-with-combined.png");
   return { combined: (t.match(/Combined [^\n]*/) ?? [""])[0], reply: reply.slice(0, 200) };
+});
+
+/* ------------------------------------------------------------------ tools that were command-line only (2026-12-01) */
+
+/** The text of the TaskStatus badge `<label>: <state>` once the task is no longer running, or null. */
+async function taskEnded(label) {
+  const t = await bodyText();
+  const m = t.match(new RegExp(`${label}: (done|failed|cancelled)`));
+  return m ? { state: m[1], text: t } : null;
+}
+/** Waits for the task `label` to end and returns the page text; fails with the task's error line when not done. */
+async function waitTaskDone(label, ms) {
+  const r = await waitFor(() => taskEnded(label), ms, `${label} did not finish`);
+  if (r.state !== "done") {
+    const line = (r.text.match(new RegExp(`${label}: ${r.state}[^\\n]*\\n?[^\\n]*\\n?[^\\n]*`)) ?? [""])[0];
+    throw new Error(line.replace(/\s+/g, " ").slice(0, 400));
+  }
+  return r.text;
+}
+
+await check("Peer swarm: shows the opt-in consent, turns on through the native confirmation, the kill switch turns it off", async () => {
+  await nav("Swarm & Graph");
+  await waitFor(async () => /Swarm (off|on|killed)/.test(await bodyText()), 30_000, "the Peer swarm card did not load");
+  const before = await bodyText();
+  expect(/Swarm off/.test(before), `the swarm is not off by default: ${(before.match(/Swarm \w+/) ?? [""])[0]}`);
+  expect(/Before you turn it on/.test(before), "no consent text before turning the swarm on");
+  await wd.screenshot("20-swarm-off.png");
+  await clickAndApprove(`//button[normalize-space()='Turn on peer swarm']`);
+  const on = await waitFor(async () => {
+    await wd.click(`//button[normalize-space()='Refresh']`).catch(() => {});
+    const t = await bodyText();
+    return /Swarm on/.test(t) ? t : null;
+  }, 60_000, "the swarm did not report on after the confirmation");
+  await wd.screenshot("21-swarm-on.png");
+  await wd.click(`//button[normalize-space()='Kill switch']`);
+  const killed = await waitFor(async () => {
+    await wd.click(`//button[normalize-space()='Refresh']`).catch(() => {});
+    const t = await bodyText();
+    return /Swarm (killed|off)/.test(t) ? t : null;
+  }, 60_000, "the kill switch did not stop the swarm");
+  await wd.screenshot("22-swarm-killed.png");
+  const settings = (await call("swarmSettingsGet")).value;
+  return { on: (on.match(/Swarm on/) ?? [""])[0], after: (killed.match(/Swarm \w+/) ?? [""])[0], savedEnabled: settings?.settings?.enabled ?? null };
+});
+
+await check("Big models: slice plan, a confirmed slice run with every check passing, a confirmed slice fuse of two copies", async () => {
+  await openWorkshop("Big models");
+  const a = join(models, modelName);
+  const b = join(browseDir, modelName.replace(/\.gguf$/i, "-copy.gguf"));
+  await setField("#big-model", a);
+  await setField("#big-slice", "64");
+  await wd.click(`//button[normalize-space()='Plan slices']`);
+  const plan = await waitFor(async () => ((await bodyText()).match(/Slices\s+(\d+) \(largest[^\n]*/) ?? [])[0], 60_000, "no slice plan");
+  await setField('input[aria-label="Slice workers"]', "2");
+  await setField('input[aria-label="Slice sweeps"]', "2");
+  await setField('input[aria-label="RAM kept free"]', "256");
+  await wd.screenshot("23-big-plan.png");
+  await clickAndApprove(`//button[contains(concat(' ',@class,' '),' primary ') and normalize-space()='Load every slice']`);
+  const ran = await waitTaskDone("Slice run", 1_800_000);
+  expect(/Every check passed/.test(ran), "the slice run did not report every check passed");
+  await wd.screenshot("24-big-run.png");
+  await setField("#big-a", a);
+  await setField("#big-b", b);
+  await setField("#big-out", "ct-fused");
+  await setField("#big-fw", "2");
+  await clickAndApprove(`//button[contains(concat(' ',@class,' '),' primary ') and normalize-space()='Merge models']`);
+  const fused = await waitTaskDone("Slice fuse", 3_600_000);
+  await wd.screenshot("25-big-fused.png");
+  const written = (fused.match(/Written to\s+([^\n]+)/) ?? [])[1] ?? "";
+  expect(written && existsSync(written.trim()), `the fused folder is not on disk: ${written}`);
+  return { plan, speed: (ran.match(/Speed\s+([^\n]+)/) ?? [])[1] ?? "", fused: written.trim(), similarity: (fused.match(/Similarity to A \/ B\s+([^\n]+)/) ?? [])[1] ?? "" };
+});
+
+await check("Runtime › GPU: the adapter check ends; the offload benchmark runs when an adapter passed", async () => {
+  expect(convertedName, "nothing was converted");
+  await nav("Runtime");
+  await wd.click(`//*[@role='tab' or @role='radio' or self::button][normalize-space()='GPU']`);
+  await wd.click(`//button[normalize-space()='Check GPUs']`);
+  const checked = await waitTaskDone("GPU check", 600_000);
+  await wd.screenshot("26-gpu-check.png");
+  const result = (checked.match(/Result: (\w+)/) ?? [])[1] ?? "none";
+  const adapters = await wd.exec(`return [...document.querySelectorAll('#gpu-adapter option')].map((o) => o.value).filter(Boolean);`);
+  if (!adapters.length) return { check: result, adapters: 0, bench: "skipped: no adapter passed the strict parity check (software adapters are skipped)" };
+  await setField("#gpu-model", convertedName);
+  await wd.click(`//button[normalize-space()='List matrices']`);
+  await waitFor(() => wd.exec(`return document.querySelectorAll('#gpu-tensor option').length > 0;`), 60_000, "no Q8_0 matrices listed");
+  await setField("#gpu-adapter", adapters[0]);
+  await setField('input[aria-label="Benchmark tokens"]', "8");
+  await clickAndApprove(`//button[contains(concat(' ',@class,' '),' primary ') and normalize-space()='Run benchmark']`);
+  const bench = await waitTaskDone("GPU benchmark", 1_800_000);
+  await wd.screenshot("27-gpu-bench.png");
+  expect(/Same answer on CPU and GPU/.test(bench), "the CPU and GPU answers differ");
+  return { check: result, adapters: adapters.length, cpu: (bench.match(/CPU\s+([^\n]+)/) ?? [])[1], gpu: (bench.match(/With GPU matrix\s+([^\n]+)/) ?? [])[1] };
+});
+
+await check("Updates (.nxu): a LoRA adapter is signed (confirmed), packed to .nxz and unpacked back to the same bytes", async () => {
+  expect(loraAdapter && loraBase && existsSync(loraAdapter) && existsSync(loraBase), "--lora and --lora-base were not given (or are missing)");
+  await openWorkshop("Updates (.nxu)");
+  await setField("#nxu-adapter", loraAdapter);
+  await setField("#nxu-base", loraBase);
+  await setField('input[aria-label="Update family id"]', "llama");
+  await setField('input[aria-label="Update alpha"]', "16");
+  await setField("#nxu-out", "ct-signed");
+  await wd.screenshot("28-sign-form.png");
+  await clickAndApprove(`//button[contains(concat(' ',@class,' '),' primary ') and normalize-space()='Sign update']`);
+  await waitTaskDone("Signing", 900_000);
+  const signed = join(models, "updates", "ct-signed.nxu");
+  expect(existsSync(signed), `no signed update at ${signed}`);
+  await wd.screenshot("29-signed.png");
+  await setField("#nxz-file", signed);
+  await setField("#nxz-out", "ct-packed");
+  await wd.click(`//button[contains(concat(' ',@class,' '),' primary ') and normalize-space()='Pack update']`);
+  const packAns = await waitFor(async () => {
+    const t = await bodyText();
+    return /"nxz_bytes"|Packing was refused/.test(t) ? t : null;
+  }, 300_000, "no pack result");
+  // The result block's label is not visible text, so the JSON itself is matched.
+  expect(/"nxz_bytes"/.test(packAns), (packAns.match(/Packing was refused[^\n]*\n?[^\n]*/) ?? [""])[0]);
+  const packed = join(models, "updates", "ct-packed.nxz");
+  expect(existsSync(packed), "no .nxz written");
+  await wd.click(`//*[@role='radio' or @role='tab' or self::button][normalize-space()='Unpack .nxz → .nxu']`);
+  await setField("#nxz-file", packed);
+  await setField("#nxz-out", "ct-unpacked");
+  await wd.click(`//button[contains(concat(' ',@class,' '),' primary ') and normalize-space()='Unpack update']`);
+  const unpackAns = await waitFor(async () => {
+    const t = await bodyText();
+    return /"checked":|Unpacking was refused/.test(t) ? t : null;
+  }, 300_000, "no unpack result");
+  expect(/"checked":/.test(unpackAns), (unpackAns.match(/Unpacking was refused[^\n]*\n?[^\n]*/) ?? [""])[0]);
+  await wd.screenshot("30-unpacked.png");
+  const unpacked = join(models, "updates", "ct-unpacked.nxu");
+  const same = readFileSync(signed).equals(readFileSync(unpacked));
+  expect(same, "the unpacked update differs from the signed one");
+  return { signedBytes: statSync(signed).size, packedBytes: statSync(packed).size, identical: same };
+});
+
+/** Studio: makes one clip of `kind` ("music" | "speech") and checks the AI label and the stored record. */
+async function studioClip(kind, label, button, promptValue, shot) {
+  await nav("Studio");
+  await setField(`#studio-${kind}-prompt`, promptValue);
+  if (kind === "music") await setField("#studio-music-seconds", "4");
+  await setField(`#studio-${kind}-seed`, "7");
+  await wd.click(`//button[contains(concat(' ',@class,' '),' primary ') and normalize-space()='${button}']`);
+  const t = await waitTaskDone(label, 2_400_000);
+  await wd.screenshot(shot);
+  expect(/AI-generated/.test(t), "no AI-generated label");
+  const secs = Number((t.match(/([\d.]+) s received/) ?? [])[1] ?? 0);
+  expect(secs > 0, "no audio received");
+  expect(/SHA-256/.test(t), "no stored output record (SHA-256)");
+  return { seconds: secs, firstAudio: (t.match(/First audio after\s+([^\n]+)/) ?? [])[1] ?? "", model: (t.match(/Model\s+([^\n]+)/) ?? [])[1] ?? "" };
+}
+
+await check("Studio: music (MusicGen small) streams from the native runtime, labelled AI-generated and stored", async () => {
+  expect(audioCopied.includes("musicgen-small"), "--audio-models did not hold musicgen-small/");
+  return studioClip("music", "Music", "Make music", "calm lo-fi piano with soft drums", "31-studio-music.png");
+});
+
+await check("Studio: speech (Parler-TTS tiny) streams from the native runtime, labelled AI-generated and stored", async () => {
+  expect(audioCopied.includes("parler-tts-tiny"), "--audio-models did not hold parler-tts-tiny/");
+  return studioClip("speech", "Speech", "Speak", "Hello from the NEXUS desktop test.", "32-studio-speech.png");
 });
 
 await check("every main view opens without page errors", async () => {

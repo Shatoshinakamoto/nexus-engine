@@ -102,11 +102,15 @@ function DoneInfo({ task }: { task: RuntimeTask }) {
   const out = (done.output ?? {}) as Record<string, unknown>;
   const rep = (done.report ?? {}) as Record<string, unknown>;
   const items: [string, string][] = [];
+  // Field names follow the runtime's OutputRecord (media_output_registry.rs) and the backends' reports; found
+  // 2026-12-01 by the real click-through (the first version read fields the runtime never sends).
   if (start?.model) items.push(["Model", String(start.model)]);
-  if (typeof out.path === "string") items.push(["Stored at", out.path]);
+  if (typeof out.file_name === "string") items.push(["Stored as", out.file_name]);
   if (typeof out.id === "string") items.push(["Output record", out.id]);
-  if (typeof out.sha256 === "string") items.push(["SHA-256", out.sha256]);
-  if (typeof rep.first_audio_ms === "number") items.push(["First audio after", `${Math.round(rep.first_audio_ms)} ms`]);
+  if (typeof out.output_sha256 === "string") items.push(["SHA-256", out.output_sha256]);
+  if (typeof out.signed === "boolean") items.push(["Signed mark", out.signed ? "yes" : "no"]);
+  const first = typeof rep.first_chunk_ms === "number" ? rep.first_chunk_ms : typeof rep.first_audio_ms === "number" ? rep.first_audio_ms : null;
+  if (first !== null) items.push(["First audio after", `${Math.round(first)} ms`]);
   return items.length ? <KeyValues items={items} /> : null;
 }
 

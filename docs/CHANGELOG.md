@@ -6,6 +6,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Desktop parity part 2: command-line-only tools in NEXUS Desktop
+
+### Added
+- Runtime **desktop tasks** (`crates/nexus-runtime/src/desktop_tasks.rs`): long work and streamed audio run as tasks
+  the desktop polls (`GET /v1/nexus/tasks`, `GET /v1/nexus/tasks/{id}?from=N`, `POST /v1/nexus/tasks/{id}/cancel`).
+- Runtime routes (`server/desktop_task_routes.rs`): `POST /v1/nexus/slices/plan`,
+  `POST /v1/nexus/tasks/{slice-run, slice-fuse, gpu-check, gpu-bench, nxu-sign, music, speech}`,
+  `POST /v1/nexus/gpu/tensors`, `POST /v1/nexus/updates/{pack, unpack}`.
+- `nexus-ollama` `RunControl` (stop flag and progress counter) for slice runs and fuses.
+- Desktop: **Swarm & Graph › Peer swarm** (status, opt-in consent, switches, scopes, kill switch, download from peers),
+  **Model Workshop › Big models** (slice plan, load every slice, merge two big GGUF models), **Runtime › GPU** (adapter
+  parity check, one-matrix offload benchmark), **Updates (.nxu) › Sign and send updates** (sign, pack, unpack) and a
+  new **Studio** page (music and speech played while they stream).
+- 19 shell actions (`swarm*`, `slicesPlan`, `sliceRunStart`, `sliceFuseStart`, `gpuCheckStart`, `gpuTensors`,
+  `gpuBenchStart`, `nxuSignStart`, `nxuPack`, `nxuUnpack`, `musicStart`, `speechStart`, `tasksList`, `taskGet`,
+  `taskCancel`), 6 of them sensitive (native confirmation and audit).
+- The real-window click-through (`claude-rust/tests/e2e/tauri-native-clickthrough.mjs`) covers the new screens
+  (`--lora`, `--lora-base`, `--audio-models`).
+- Docs: [`features/desktop-command-line-tools.md`](./features/desktop-command-line-tools.md).
+
+### Evidence
+- TEST_EVIDENCE_PLACEHOLDER
+
 ## 2026-12-01 - Swarm manager runs inside `serve` (SWM-9)
 
 ### Added

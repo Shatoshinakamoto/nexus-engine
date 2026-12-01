@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Desktop tasks and desktop screens for command-line-only tools
+- **Type:** hardening (new management routes and desktop actions designed fail-closed)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-306, CWE-915, CWE-20, CWE-22, CWE-59, CWE-73, CWE-400, CWE-409, CWE-770, CWE-345, CWE-209, CWE-79, CWE-94
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/desktop_tasks.rs` (new), `server/desktop_task_routes.rs` (new), `server.rs` (management prefixes), `crates/nexus-ollama/src/big_model.rs`; `claude-rust/core` (`methods`, `endpoints`, `describe`, `bridge`); `claude-ui` (endpoints, types, mock, `lib/desktopTasks.ts`, new components and views)
+- **What changed:** slice planning/runs/fuses, GPU checks and benchmarks, `.nxu` signing/packing/unpacking, the peer swarm settings and streamed music/speech are reachable from the desktop. Every new route needs the management token; the shell forwards only allow-listed actions with picked keys; six actions that write files, sign, use the network or load models are confirmed natively and audited. Task ids are random and checked by pattern everywhere; tasks are limited in number, per kind, in chunk bytes and per poll. Paths must be absolute, free of `..` and not symlinks; outputs are new plain names (409 when they exist). Signing uses only this computer's update key. Unpacking caps the declared size and checks length, SHA-256 and signature before writing. Music and speech run the public routes' limits, consent and content checks and are labelled AI-generated. Errors are short; a task panic shows a fixed message. Studio plays audio from in-memory Web Audio buffers, so the Content-Security-Policy is unchanged.
+- **Why it is secure now:** authentication and least functionality (NIST AC-3, CM-7, CWE-306, CWE-915); input validation (NIST SI-10, CWE-20, CWE-22, CWE-59, CWE-73); resource limits (CWE-400, CWE-409, CWE-770); integrity (NIST SI-7, CWE-345); key management (NIST SC-12); audit (NIST AU-2); safe errors and rendering (CWE-209, CWE-79, CWE-94). Accepted risk: tasks are kept in memory only, and a cancelled fuse leaves a partial output folder.
+- **Verification:** TEST_EVIDENCE_PLACEHOLDER
+
 ## 2026-12-01 — Swarm manager: consent-gated service, pinned rendezvous, cumulative caps (SWM-9)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none (no new dependencies). CWE-295, CWE-918, CWE-400, CWE-770, CWE-20, CWE-22, CWE-306, CWE-200
