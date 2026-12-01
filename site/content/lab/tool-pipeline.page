@@ -1,0 +1,114 @@
+---
+title: Tool calls, MCP gateway and the sandbox
+description: Follow a tool call from the model's output through the verifier, failure memory, cache, MCP gateway approvals, the servers and the airlock, and see which code runs in which sandbox.
+group: Routing, tools and the sandbox
+order: 20
+scene: tool-pipeline
+ref: docs/features/mcp-gateway.md, docs/features/p2p-flows-and-tool-calling.md, docs/features/p2p-ai-profile.md
+api: proxy /nexus/tools
+---
+# Tool calls, MCP gateway and the sandbox
+
+```lab tool-pipeline
+```
+
+:::plain In plain words
+A model cannot touch your files or run programs by itself. It can only **write a request**: "please run
+`read_file` on `docs/README.md`". NEXUS reads that request and passes it through a row of checkpoints. Is this
+tool on the list the app offered? How risky is it, according to the operator (never according to the request)?
+Did the exact same call just fail? Do we already have the answer? Does the owner need to say yes first? Only then
+does a separate program, an **MCP server**, do the work. If the answer is huge, NEXUS files it away and hands the
+model a short summary with a reference number, so a 50-page log does not flood the model's memory.
+:::
+
+## The stages, in the order the code runs them
+
+| # | Stage | Where | What it checks or does | When it stops the call |
+|---|---|---|---|---|
+| 1 | Extraction | runtime, `tool_calls.rs` | The model's text is scanned for `<tool_call>{…}</tool_call>` blocks (linear scan, no regex) or a bare JSON call. A call counts only if its `name` is one of the request's declared `tools` (at most 64) and its `arguments` is a JSON object; at most 16 calls per turn. | An undeclared name or bad arguments: nothing is returned as a call, the text stays assistant content. |
+| 2 | Verifier | proxy, `verifier.rs` | The side-effect level (`readonly`, `write`, `destructive`) comes from the server-owned policy: `NEXUS_MCP_TOOL_POLICIES` when a gateway is configured, else the registered ToolCard, else built-in name rules. **Unknown tools are destructive.** Risk fields in the request JSON are ignored. Then the arguments are validated against the tool's JSON Schema. | `write` or `destructive` without an exact-name operator grant in `NEXUS_ALLOW_WRITE_TOOLS` / `NEXUS_ALLOW_DESTRUCTIVE_TOOLS`; schema violations. |
+| 3 | Failure memory | proxy, `failure_memory.rs` | Keyed by session, tool and the SHA-256 of the canonical arguments; at most 4,096 records. | With the loop guard on, an identical call that already failed: "Blocked by failure memory: repeated broken call detected". |
+| 4 | Idempotency | proxy | Durable idempotency is not implemented, so it is never pretended. | A `write`/`destructive` call that carries `idempotency_key` is refused before anything runs. |
+| 5 | Readonly cache | proxy, `cache.rs` | Readonly, non-virtual calls with the same canonical arguments within the TTL (default 60 s, at most 1,024 entries). A cached archived result is used only if its artifact still exists. | A hit answers with `cache_hit: true`; the server is not called. |
+| 6a | Virtual tools | proxy | `capability.find`, `artifact.query`, `memory.recall`, `task.update` run inside the proxy against its own store. Never cached (they must read current state), not airlocked. | Their own argument checks (for example the regex size limits of `artifact.query`). |
+| 6b | MCP gateway | `packages/mcp-gateway` | Bearer token, exact `server:tool` registry id, allow-list, bounded argument validation, schema fingerprint pins, sliding-window rate limit, at most 64 calls in flight, 256 KiB request and 1 MiB response limits. | Not registered, not allowed, pinned schema changed, or held for the owner. |
+| 7 | Owner approval | gateway `approvals.ts` + NEXUS Desktop | A tool marked "ask the owner" is not run: HTTP 202 with a 128-bit random approval id, bound to the SHA-256 of server, tool and canonical arguments; at most 16 pending, 5-minute expiry, one use. | Until the owner approves with the approver token (a different secret from the caller's). |
+| 8 | Airlock | `nexus-airlock` | Outputs over the token threshold (default 250) are archived in SQLite with a TTL; the model gets a ~30-token concept map and the artifact id. | Never stops a call; if archiving fails after the tool ran, the proxy says so instead of returning raw output. |
+
+```gen consts names=MAX_TOOL_DEFS,MAX_TOOL_CALLS_PER_TURN file=crates/nexus-runtime/src/tool_calls.rs
+```
+
+```gen consts names=DEFAULT_AIRLOCK_THRESHOLD,MAX_REGEX_SIZE_BYTES,MAX_REGEX_PATTERN_LEN file=crates/nexus-airlock/src/lib.rs
+```
+
+```gen struct name=ToolExecuteRequest crate=nexus-proxy
+```
+
+## The airlock, as numbers
+
+Let $t$ be the output size in tokens and $\theta$ the threshold. The model receives
+
+$$
+\text{returned}(t) = \begin{cases} t & t \le \theta \\ \approx 30 \text{ tokens (concept map)} + \text{artifact id} & t > \theta \end{cases}
+$$
+
+so for a 3,100-token build log with $\theta = 250$ the context saves about $3{,}100 - 30 = 3{,}070$ tokens, and the
+model can read exactly the part it needs with `artifact.query` (`lines`, `jsonpath`, `section` or a regex with a
+1,024-character pattern limit over at most 256 KiB). Whether that improves an answer depends on the task; it is a
+context-budget mechanism, not a quality claim.
+
+## Asking for an approval, step by step
+
+```mermaid
+sequenceDiagram
+  participant M as App / model loop
+  participant P as nexus-proxy
+  participant G as MCP gateway
+  participant D as NEXUS Desktop (owner)
+  participant S as MCP server
+  M->>P: POST /nexus/tools/execute {tool_name, args}
+  P->>P: verifier, failure memory (cache skipped for writes)
+  P->>G: POST /v1/tools/call (gateway token)
+  G-->>P: 202 {approval: {id}}
+  P-->>M: success=false, error="approval_required", id
+  D->>G: approve id (approver token)
+  M->>P: same call + approval_id
+  P->>G: same call + approval_id
+  G->>G: SHA-256(server, tool, canonical args) == approved digest, unused, not expired
+  G->>S: run once
+  S-->>G: result
+  G-->>P: result (redacted)
+  P-->>M: summary (airlocked if large)
+```
+
+## Where code runs, and how it is contained
+
+The honest split: different parts of the stack run untrusted work, and each has its own containment. Not every
+part is in an OS sandbox.
+
+| What runs | Where | Containment today |
+|---|---|---|
+| The model's tool request | runtime | Only parsed, never executed; names checked against declared tools. |
+| Virtual tools | proxy process | Run in-process against the proxy's own SQLite store with per-tool argument limits. |
+| MCP servers (stdio) | child processes of the gateway | Environment allow-list (only `PATH`, `HOME`, temp and locale variables are inherited, never the full parent environment), stderr dropped, bounded read buffers, allow-list and approvals in front. **No OS sandbox is applied to MCP servers by NEXUS.** Run untrusted servers inside a container or VM. |
+| PyTorch converter (S2) | child of the runtime | Linux: seccomp-cBPF (network and exec denied), `PR_SET_NO_NEW_PRIVS`, `PR_SET_PDEATHSIG`, `RLIMIT_AS`/`CPU`/`FSIZE`/`NOFILE`, a best-effort user and network namespace, a cleared environment, fd-only data flow. Windows: an AppContainer with no capabilities inside a Job Object (no network, ACL-limited files, one process, memory and CPU limits). |
+| Helper processes (`cpu-parser`, `gpu-helper`) | supervisor children | Enforced on Linux x86_64; on other platforms a requested profile **refuses to spawn** rather than run unhardened. Declared profiles for all three platforms on `GET /v1/nexus/isolation`. macOS (`sandbox-exec` deny-default) is declared, not enforced. |
+| P2P-AI workspace copies (`universal`, `linux`, `windows`, `macos`, `gateway`) | P2P-AI, a separate project | NEXUS maps their tool names exactly (`linux.build.run` ↔ `linux.build:run`) and filters a request's tools by flow stage; the copies' own sandboxing is P2P-AI's. |
+
+### The proxy routes involved
+
+```gen routes service=proxy prefix=/nexus/tools,/nexus/workflows,/nexus/airlock,/nexus/artifacts,/nexus/failures
+```
+
+:::honest Status
+- The proxy pipeline, failure memory, cache, airlock and gateway approvals are implemented with unit and
+  integration tests. The tool names, arguments and output sizes in the scene are examples.
+- Without a configured gateway and with `NEXUS_MOCK_TOOLS` off, non-virtual calls are refused with
+  "No live MCP Gateway is configured and mock tool execution is disabled". The scene's second mode shows this.
+- Secret redaction in the gateway is pattern based; it is not a guarantee that every secret is removed.
+:::
+
+## Related scenes
+
+```gen lab-list group=Routing, tools and the sandbox
+```
