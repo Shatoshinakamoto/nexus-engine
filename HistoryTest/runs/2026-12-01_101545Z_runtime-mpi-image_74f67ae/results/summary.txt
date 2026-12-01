@@ -1,0 +1,11 @@
+id: 2026-12-01_101545Z_runtime-mpi-image_74f67ae
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 3
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 110.3
+commit: 74f67aeb75f642d85433cc3e8c00f1b3564c3b9a
+machine: cloud

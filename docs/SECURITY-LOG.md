@@ -11,6 +11,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** bounded resources (NIST SC-5, CWE-400, CWE-190), bounds checks (CWE-125), off by default (`NNS-SR-1`), strict setting grammar (`NNS-SR-2`, CWE-20).
 - **Verification:** `neuro_predictor` unit tests and `tests/nns_gate.rs` (`pred=1` stays close to dense, off restores dense bit for bit, bad values refused); see the PR's test archive.
 
+## 2026-12-01 — Bounds-checked picture injection (MPI-3)
+- **Type:** hardening (new engine input path)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-200, CWE-400
+- **Severity:** not applicable (new feature)
+- **Affected:** `crates/nexus-runtime/src/engine.rs` (`GenSession::inject_tokens_with_images`, `inject_image`, `apply_injection`)
+- **What changed:** injected picture spans are checked before anything is queued: non-empty, in order, inside the injected ids, model width, finite values; on error nothing is queued. The ids go through the existing vocabulary, mailbox and context-length checks. A session that took a picture is never offered to the prefix cache, so an injected picture cannot be served to another session. Text is encoded as text; markers come only from the template's own rendering.
+- **Why it is secure now:** input validation (CWE-20, ASVS V5.1); no cross-session reuse of picture context (CWE-200, NIST SC-4); bounded mailbox and context (CWE-400).
+- **Verification:** `cargo test -p nexus-runtime --test mpi_inject_image` with real Gemma 3 4B: 3 passed; [`2026-12-01_101545Z_runtime-mpi-image_74f67ae`](../HistoryTest/runs/2026-12-01_101545Z_runtime-mpi-image_74f67ae/RUN.md).
+
 ## 2026-12-01 — Gated edits for running media streams (MPI-7, MPI-8, MPI-9)
 - **Type:** hardening (new input path with the existing media controls)
 - **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-330, CWE-639, CWE-204, CWE-613, CWE-400, CWE-532
@@ -28,6 +37,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** a streamed tool request with `nexus_inject` now gets an injection session instead of a 400. The id goes only to the requesting client in the first chunk and is removed when the turn ends; injected content passes the same range, size and content-gate checks as on text streams; tool calls are still parsed only from the model's output and checked against the declared tools.
 - **Why it is secure now:** same capability-id controls as RCR-4 (CWE-639, CWE-613, NIST SC-23); injected text is encoded as text and cannot forge tool-call or template markers (CWE-74, OWASP LLM01); a request without streaming is still refused (CWE-20).
 - **Verification:** `cargo test -p nexus-runtime --test mpi_inject_http --test cube_inject_http`: 5 passed; [`2026-12-01_093858Z_runtime-mpi-tools_6e833a9`](../HistoryTest/runs/2026-12-01_093858Z_runtime-mpi-tools_6e833a9/RUN.md).
+
+## 2026-12-01 — Hardened public STUN / rendezvous server and signed server list (SWM-2)
+- **Type:** hardening
+- **CVE / CWE / advisory:** no new crates. Base images pinned by digest: `ubi9/ubi-micro` 9.9 (build 9.9-1794478307, Red Hat freshness grade A on 2026-12-01) and `rust:1.90-bookworm` (build stage only; nothing but the static binary is copied out). No image scan run (no container engine in the cloud); run `trivy image nexus-stuns:dev` after the first build. CWE-406, CWE-770, CWE-20, CWE-117, CWE-347, CWE-295, CWE-294, CWE-250
+- **Severity:** not applicable (new feature)
+- **Affected:** `crates/nexus-swarm/src/bin/nexus-stuns.rs` (new), `servers.rs`, `envelope.rs`, `settings.rs` (`valid_host_port` public); `deploy/nexus-stuns/Containerfile` (new)
+- **What changed:** a public server binary that drops reserved sources, rate-limits per prefix and globally, never answers larger than request + 24 bytes, logs counters only and refuses unknown flags; `--lab` is the only way to answer private sources and is marked dev-only. Rendezvous mode serves only the directory (own-advert registration, capped lookups) and prunes expired adverts. The server list is signed with a domain-separated envelope, verified against a pinned key with exact body keys, a 90-day maximum window and entry checks. The image runs as UID 10001 without capabilities on a read-only root, from digest-pinned bases.
+- **Why it is secure now:** anti-reflection and rate limits (CWE-406, CWE-770; SWM-SR-2); least privilege (CWE-250, NIST AC-6; CIS Docker 4.1, 5.3, 5.12; OpenShift restricted-v2); supply chain pinning (SLSA, NIST SP 800-161); signed configuration with a pinned signer (CWE-347, CWE-295) and rollback protection by `seq` (CWE-294).
+- **Verification:** `cargo test -p nexus-swarm`: 86 of 86; clippy clean; [`2026-12-01_100710Z_swarm_b4a28eb`](../HistoryTest/runs/2026-12-01_100710Z_swarm_b4a28eb/RUN.md). Static binary as UID 10001, CapEff 0, no-new-privs, STUN answered, clean stop: [`2026-12-01_100744Z_swarm_b4a28eb`](../HistoryTest/runs/2026-12-01_100744Z_swarm_b4a28eb/RUN.md).
 
 ## 2026-12-01 — Hash-checked blob topics for training updates (SWM-14 transport)
 - **Type:** hardening

@@ -878,9 +878,12 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_094858Z_runtime-cube_bb23805,2026-12-01T09:48:58Z,runtime-cube,bb23805,claude/project-thread-60hfpv,cloud container,pass,1010,0,6,RCR-5 part 2: adapter library and per-request adapters
 2026-12-01_095357Z_runtime-cube_8cbbcb2,2026-12-01T09:53:57Z,runtime-cube,8cbbcb2,claude/project-thread-60hfpv,cloud container,pass,1011,0,6,RCR-5 part 2 + RCR-15 after rebase on main (MPI-4 merged)
 2026-12-01_100319Z_runtime-mpi-media_2620250,2026-12-01T10:03:19Z,runtime-mpi-media,2620250,claude/project-thread-i2euww,cloud container,pass,4,0,,"Media edits on real SD-Turbo, MusicGen small and Parler-TTS tiny"
+2026-12-01_100710Z_swarm_b4a28eb,2026-12-01T10:07:10Z,swarm,b4a28eb,,cloud container,pass,86,0,0,"SWM-2 nexus-stuns: binary abuse tests, rendezvous mode, signed list, full nexus-swarm suite, clippy"
+2026-12-01_100744Z_swarm_b4a28eb,2026-12-01T10:07:44Z,swarm,b4a28eb,,cloud container,pass,,,,"SWM-2 nexus-stuns static build runs unprivileged (UID 10001, no capabilities)"
 2026-12-01_101411Z_runtime-nns-pred-real_c494395,2026-12-01T10:14:11Z,runtime-nns-pred-real,c494395,claude/project-thread-d4u7oq,cloud container,pass,1,0,,NNS-5 low-rank neuron predictor on Qwen2.5 0.5B (negative)
 2026-12-01_101412Z_runtime-nns-pred-real_c494395,2026-12-01T10:14:12Z,runtime-nns-pred-real,c494395,claude/project-thread-d4u7oq,cloud container,pass,1,0,,NNS-5 gate-guided neurons (pred) on Qwen2.5 0.5B
 2026-12-01_101412Z_runtime-nns-pred-real_c494395-2,2026-12-01T10:14:12Z,runtime-nns-pred-real,c494395,claude/project-thread-d4u7oq,cloud container,pass,1,0,,NNS-5 gate-guided neurons (pred) on Phi-4-mini
 2026-12-01_101500Z_runtime-nns-moe-pc_babcc61,2026-12-01T10:15:00Z,runtime-nns-moe-pc,babcc61,claude/project-thread-d4u7oq,user PC (Windows),partial,0,1,,"Qwen3-Coder-30B-A3B expert mass over 1,024 WikiText-2 tokens (PC)"
+2026-12-01_101545Z_runtime-mpi-image_74f67ae,2026-12-01T10:15:45Z,runtime-mpi-image,74f67ae,claude/project-thread-i2euww,cloud container,pass,3,0,0,Picture injected mid-answer: synthetic equality and real Gemma 3 4B
 2026-12-01_101759Z_runtime-nns_c494395,2026-12-01T10:17:59Z,runtime-nns,c494395,claude/project-thread-d4u7oq,cloud container,pass,1099,0,7,"NNS-5 predicted-neuron modes: runtime lib, NNS, integration and claude-ui tests"
 2026-12-01_102231Z_runtime-nns_c199842,2026-12-01T10:22:31Z,runtime-nns,c199842,claude/project-thread-d4u7oq,cloud container,pass,895,0,6,NNS-5 runtime tests after merging main

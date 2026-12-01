@@ -1,0 +1,53 @@
+# =============================================================================
+# File: deploy/nexus-stuns/Containerfile
+# Purpose: Container image for `nexus-stuns`, NEXUS's own public STUN server and optional rendezvous directory
+#          (peer swarm plan SWM-2). Separate from the P2P-AI network (SWM-D1).
+# Build:   podman build -f deploy/nexus-stuns/Containerfile -t nexus-stuns:dev .   (from the repository root)
+# Run:     see docs/commands/nexus-stuns.md (rootless, read-only, UDP 3478 only).
+# Security controls:
+#   - Base images pinned by digest (SLSA, NIST SP 800-161); runtime is Red Hat UBI 9 micro: no shell, no package
+#     manager, minimal attack surface (CIS Docker 4.1, 4.3).
+#   - Static musl binary: nothing from the build stage but the one executable reaches the image.
+#   - Runs as an unprivileged numeric user (UID 10001), no capabilities needed: the port is above 1023
+#     (CIS Docker 4.1, 5.3; OpenShift restricted-v2; NIST AC-6).
+#   - Works with a read-only root filesystem; the only writable path is the optional key volume /var/lib/nexus-stuns
+#     (rendezvous mode) (CIS Docker 5.12).
+#   - Only UDP 3478 is exposed by default; the rendezvous port is opt-in (NIST CM-7).
+# Dependencies: rust 1.90 (bookworm) builder with musl-tools; ubi9/ubi-micro 9.9.
+# =============================================================================
+
+# --- Build stage: static binary ----------------------------------------------------------------------------------
+# Pinned by digest (rust:1.90-bookworm, looked up 2026-12-01 on Docker Hub).
+FROM docker.io/library/rust:1.90-bookworm@sha256:3914072ca0c3b8aad871db9169a651ccfce30cf58303e5d6f2db16d1d8a7e58f AS build
+# musl-tools gives musl-gcc, which `ring` needs to build its assembly for the musl target.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends musl-tools \
+    && rm -rf /var/lib/apt/lists/* \
+    && rustup target add x86_64-unknown-linux-musl
+WORKDIR /build
+COPY Cargo.toml Cargo.lock ./
+COPY crates ./crates
+# SECURITY: --locked builds exactly the dependency versions and hashes in Cargo.lock (NIST SP 800-218 PS.3).
+ENV CC_x86_64_unknown_linux_musl=musl-gcc
+RUN cargo build --release --locked -p nexus-swarm --bin nexus-stuns --target x86_64-unknown-linux-musl \
+    && install -D -m 0555 target/x86_64-unknown-linux-musl/release/nexus-stuns /out/nexus-stuns \
+    && mkdir -p /state
+
+# --- Runtime stage ----------------------------------------------------------------------------------------------
+# Red Hat UBI 9 micro 9.9 (tag 9.9-1794478307), manifest-list digest looked up 2026-12-01 on the Red Hat catalog.
+FROM registry.access.redhat.com/ubi9/ubi-micro@sha256:dbd325b96bcd432dd42816d31412bdf1dc0fb973b79ed310344bc23c76c068db
+LABEL org.opencontainers.image.title="nexus-stuns" \
+      org.opencontainers.image.description="NEXUS public STUN server and rendezvous directory (peer swarm)" \
+      org.opencontainers.image.licenses="MIT OR Apache-2.0" \
+      org.opencontainers.image.source="https://github.com/Shatoshinakamoto/nexus-engine"
+# The binary is read-only and owned by root; the service user cannot change it.
+COPY --from=build /out/nexus-stuns /usr/local/bin/nexus-stuns
+# SECURITY: the key volume is the only place the server writes (rendezvous mode); mode 0700 for the service user.
+COPY --from=build --chown=10001:0 --chmod=0700 /state /var/lib/nexus-stuns
+# SECURITY: never run as root (numeric UID so Kubernetes runAsNonRoot can check it).
+USER 10001
+# STUN (UDP). The rendezvous port (for example 3479/udp) is published only when --rendezvous-listen is used.
+EXPOSE 3478/udp
+# SECURITY: public mode (no --lab); rate limits at their safe defaults.
+ENTRYPOINT ["/usr/local/bin/nexus-stuns"]
+CMD ["serve", "--listen", "0.0.0.0:3478"]

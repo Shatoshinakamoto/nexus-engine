@@ -33,8 +33,32 @@ pub const DEFAULT_STUN_SERVERS: &[&str] = &[
 | `stun.l.google.com:19302` | A second operator on different addresses: telling a symmetric NAT from an endpoint-independent one needs two server IPs. | Same | 2026-12-01 |
 | `stun1.l.google.com:19302` | Fallback when one of the first two cannot be reached. | Same | 2026-12-01 |
 
-NEXUS's own `nexus-stuns` servers (`SWM-2`) will be added in front once deployed, and the list then becomes a
-signed file (NEXUS list key, held offline by the owner).
+NEXUS's own `nexus-stuns` servers (`SWM-2`, [`commands/nexus-stuns.md`](../commands/nexus-stuns.md)) will be
+added in front once they are deployed. The list will then be published as a signed file (below).
+
+## Signed list (`SWM-2`)
+
+The published list is a signed envelope (`nexus_swarm::servers::sign_list` / `verify_list`, or `nexus-stuns list
+sign` / `verify`). The signature covers the canonical JSON of the body under the domain
+`NEXUS-SWARM-V1\nserver-list\n<signer id>\n`. Neither an advert nor a P2P-AI signature can stand in for it.
+
+```json
+{"v":1,"type":"server-list","node":"<list key id, 64 hex>","sig":"<128 hex>",
+ "body":{"seq":2,"issued":1796100000,"expires":1798692000,
+         "stun":["stun1.example.org:3478"],
+         "rendezvous":["<server node id>@rv1.example.org:3479"]}}
+```
+
+Verification rules:
+- The signer must be a key the caller pinned; there is no default key yet.
+- The body has exactly the keys `seq`, `issued`, `expires`, `stun` and `rendezvous`.
+- `expires` is after `issued` and at most 90 days later. The list is refused before `issued` (with 60 s of skew
+  allowed) and from `expires` on.
+- `stun` and `rendezvous` each hold at most 16 entries, using the same entry rules as `swarm.json`.
+- Callers keep the highest `seq` seen and refuse lower ones (no rollback).
+
+The NEXUS list key is created with `nexus-stuns identity --key <offline path>` and kept offline by the owner. No list
+has been published yet, so nodes use the built-in entries above.
 
 ## Changing it safely
 
@@ -51,3 +75,5 @@ signed file (NEXUS list key, held offline by the owner).
   connection fail.
 - Every listed server sees the node's public IP address when the swarm is enabled. Nothing is sent before the user
   opts in (`SWM-D3`).
+- A signed list with a long validity window keeps a retired server in use until it expires. Keep `--days` short (30)
+  and raise `seq` with every change. Losing the list key means pinning a new key in every client.

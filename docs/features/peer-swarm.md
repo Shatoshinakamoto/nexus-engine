@@ -202,6 +202,17 @@ flowchart TB
 - A peer that sends a bad slice gets a strike per run; at three strikes it is refused for the life of the manager.
 - `max_disk_mb` covers every model the manager downloads in a run, not just one.
 
+### NEXUS server: `nexus-stuns` (`SWM-2`)
+
+`nexus-stuns serve` runs the same `responder` the library uses, in public mode, with its rate limits. With
+`--rendezvous-listen` it also runs a rendezvous directory: a QUIC endpoint whose `Directory` accepts registrations of
+each node's own advert and answers lookups. Its startup line prints the pin users put in `swarm.json`
+(`<node id>@host:port`). `nexus-stuns list sign / verify` handles the signed server list
+([`files/nexus-stun-servers.md`](../files/nexus-stun-servers.md)). The image
+([`deploy/nexus-stuns/Containerfile`](../../deploy/nexus-stuns/Containerfile)) is UBI 9 micro with a static
+binary, UID 10001, a read-only root and only UDP 3478 exposed. Command page:
+[`commands/nexus-stuns.md`](../commands/nexus-stuns.md).
+
 ### Blob topics for training updates (`SWM-14`, transport half)
 
 Signed `.nxu` / `.nxz` updates travel on a topic per base model: `topic_id(base) = SHA-256("NEXUS-SWARM-V1\nnxu-topic\n"
@@ -290,6 +301,9 @@ responder may be used for reflection attacks.
 | Blob delivered only when the whole blob hashes to the have-list entry; exact chunk sizes; mismatch = strike | `topic::get_blob`, `manager::pull_round` | CWE-345, CWE-494; `SWM-SR-6` |
 | Fixed-length requests, have-list capped at 256 entries and exact length, blob size checked before allocation, checked offsets, held bytes capped, bounded seen-set | `topic` | CWE-20, CWE-190, CWE-400, CWE-770 |
 | Topic ids domain-separated from model swarm ids | `topic::topic_id` | CWE-347 (domain separation) |
+| `nexus-stuns`: public mode by default (`--lab` is dev only), rate limits, bounded answers, counters-only logs, unknown flags refused, clean SIGTERM stop | `bin/nexus-stuns.rs`, `responder` | CWE-406, CWE-770, CWE-117, CWE-20; `SWM-SR-2` |
+| Image: digest-pinned bases, UBI micro (no shell or package manager), static binary, UID 10001, no capabilities, read-only root, one writable 0700 key volume | `deploy/nexus-stuns/Containerfile` | CIS Docker 4.1, 4.3, 5.3, 5.12; OpenShift restricted-v2; NIST AC-6, CM-7 |
+| Signed server list: domain-separated envelope, pinned signer, exact body keys, at most 90-day window, entry checks, `seq` for rollback | `servers::verify_list` | CWE-347, CWE-295, CWE-294, CWE-20 |
 
 STUN is unauthenticated by design; NEXUS uses an answer only as "what that server saw". Peers are authenticated by
 the session handshake above.
@@ -446,6 +460,12 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
 - The manager shares GGUF files directly in the models folder only; Ollama blobs, `.nxm`, safetensors and `.nxn` are
   not shared yet. A fetch names its files; there is no browse-by-name of what peers offer (swarm ids come from the
   sharing user).
+- `nexus-stuns` has not been deployed on a public host yet, and no signed list has been published (there is no list
+  key yet). The container image itself was not built in the cloud (no container engine there). Its static build and
+  unprivileged run were checked; the image build and a rootless podman run are part of `SWM-13` on the owner's PC.
+  Clients do not read signed lists yet; that comes with the first published list.
+- The rendezvous keeps its peer table in memory; a restart forgets registrations until nodes register again (every
+  30 s).
 - Blob topics are pull-only from the node that published: a subscriber does not re-share what it received, so an
   update reaches only nodes that can reach its publisher (or a later aggregator that republishes it). The have-list
   parser and topic requests are unit-tested but have no fuzz target yet.
@@ -492,6 +512,9 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
 | Status `networking: not running` with the swarm on | `NEXUS_SWARM_NETWORK=0`, the port in use (`last_event: swarm-socket`) or an unreadable key | Unset the variable, set `port` to 0 or a free port, check `swarm/identity.pk8` |
 | `last_event: swarm-fetch-failed: swarm-no-peers` | Nobody offering that swarm was heard on the LAN or at a rendezvous | Check the id; add the sharer's rendezvous; wait a minute for LAN adverts |
 | `last_event: ...exchange-too-large` | The model is larger than the room left in `max_disk_mb` | Raise `max_disk_mb` or delete downloaded models |
+| `nexus-stuns: cannot bind a --listen address` | Port in use, or a port below 1024 without privileges | Use 3478 (no privileges needed) or free the port |
+| `nexus-stuns` answers nothing from the internet | Firewall or the container port not published as UDP | Publish `-p 3478:3478/udp`; allow inbound UDP 3478 |
+| `list-untrusted-signer` | The list was signed with another key | Check `--signer` is the list key's node id |
 | `swarm settings: a rendezvous entry is not <64-hex node id>@host:port` | An old `host:port` entry | Prefix it with the rendezvous's node id |
 | `mapping: Unknown` | Fewer than two servers on different IPs answered | Check the list has two operators |
 
@@ -539,3 +562,9 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
 - [`2026-12-01_093818Z_swarm_062173e`](../../HistoryTest/runs/2026-12-01_093818Z_swarm_062173e/RUN.md): `SWM-14` transport: 79 of 79 `nexus-swarm` tests: a 9 MiB update reaches two
   subscribers once, verified, with the sender's key; nothing flows without `share_nxu`; a peer serving altered bytes
   is struck out and nothing unverified is delivered.
+- [`2026-12-01_100710Z_swarm_b4a28eb`](../../HistoryTest/runs/2026-12-01_100710Z_swarm_b4a28eb/RUN.md): `SWM-2`: 86 of 86 tests: `nexus-stuns` answers bounded, ignores
+  oversize and malformed datagrams, answers at most the burst of a 300-request flood, ignores loopback in public
+  mode, refuses bad flags, introduces two managers in rendezvous mode; server lists signed and verified with a pinned
+  key; clippy clean.
+- [`2026-12-01_100744Z_swarm_b4a28eb`](../../HistoryTest/runs/2026-12-01_100744Z_swarm_b4a28eb/RUN.md): the Containerfile's static musl build runs as UID 10001 with no capabilities
+  and no-new-privs, answers STUN and stops cleanly on SIGTERM (no container engine in the cloud).
