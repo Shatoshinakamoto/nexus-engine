@@ -191,6 +191,8 @@ impl PartialEq for SpmMerge {
 impl Eq for SpmMerge {}
 
 /// Stateful UTF-8 decoder for tokens that may split a Unicode scalar across IDs.
+/// `Clone` copies the pending bytes, so a session checkpoint resumes mid-character exactly (RCR-6).
+#[derive(Clone)]
 pub struct TokenStreamDecoder<'a> {
     tokenizer: &'a RuntimeTokenizer,
     pending: Vec<u8>,

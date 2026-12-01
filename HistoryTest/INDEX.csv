@@ -902,4 +902,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_104002Z_runtime-cube_480e787,2026-12-01T10:40:02Z,runtime-cube,480e787,claude/project-thread-60hfpv,cloud container,pass,1035,0,6,"RCR-5 part 3: nexus_adapter on Ollama routes, MLA merge cache, full runtime suite"
 2026-12-01_104427Z_generations_e620ac2,2026-12-01T10:44:27Z,generations,e620ac2,claude/project-thread-ys5ujq,cloud container,pass,5,0,0,"NT-05 adapter generations: store, auto-apply at load, routes, CLI"
 2026-12-01_104701Z_runtime_e620ac2,2026-12-01T10:47:01Z,runtime,e620ac2,claude/project-thread-ys5ujq,cloud container,pass,891,0,6,"Full nexus-runtime lib/bin tests and adapter, desktop-route, cube adapter integration tests with NT-05"
+2026-12-01_105000Z_runtime-cube_95c6738,2026-12-01T10:50:00Z,runtime-cube,95c6738,claude/project-thread-60hfpv,cloud container,pass,3,0,,RCR-6 real models: rollback over an injection is exact
 2026-12-01_105156Z_generations_ae1388a,2026-12-01T10:51:56Z,generations,ae1388a,claude/project-thread-ys5ujq,cloud container,pass,13,0,0,NT-05 generations and adapter tests after merging main (RCR-5 part 3 adapter changes)
+2026-12-01_105504Z_runtime-cube_95c6738,2026-12-01T10:55:04Z,runtime-cube,95c6738,claude/project-thread-60hfpv,cloud container,pass,1043,0,6,"RCR-6: session checkpoints, rollback and fork, full runtime suite"

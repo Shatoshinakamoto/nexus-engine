@@ -13,6 +13,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `serve` applies a model's enabled generation whenever it loads the model, after checking the model file hash, the stored copy's hash and the full verifier again; on any refusal the plain model answers and the reason is shown.
 - `GET/POST /v1/nexus/adapters/generations` (management token) and CLI `nexus-runtime generations list|add|enable|disable|delete|chain`.
 - Docs: [`features/adapter-generations.md`](features/adapter-generations.md), [`commands/generations.md`](commands/generations.md), [`files/adapter-generations-store.md`](files/adapter-generations-store.md) ([run](../HistoryTest/runs/2026-12-01_104427Z_generations_e620ac2/RUN.md)).
+
+## 2026-12-01 - Rubik's Cube runtime: rollback checkpoints and branches (RCR-6)
+
+### Added
+- `GenSession::checkpoint`, `rollback` and `fork` (`SessionCheckpoint`): undo an injection or a drafted branch and continue exactly as before, on attention, MoE, Mamba and hybrid models. KV pages are shared copy-on-write, so a checkpoint is cheap. Evidence: real models [`2026-12-01_105000Z_runtime-cube_95c6738`](../HistoryTest/runs/2026-12-01_105000Z_runtime-cube_95c6738/RUN.md); full suite [`2026-12-01_105504Z_runtime-cube_95c6738`](../HistoryTest/runs/2026-12-01_105504Z_runtime-cube_95c6738/RUN.md) (1043 passed, 0 failed).
+
 ## 2026-12-01 - Predicted-neuron FFN modes (NNS-5)
 
 ### Added
