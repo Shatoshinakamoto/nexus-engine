@@ -123,7 +123,7 @@ impl Default for SwarmSettings {
 }
 
 /// `host:port` with a DNS name, IPv4 address or bracketed IPv6 address and a port 1..=65535.
-fn valid_host_port(s: &str) -> bool {
+pub fn valid_host_port(s: &str) -> bool {
     if s.len() > 255 {
         return false;
     }
