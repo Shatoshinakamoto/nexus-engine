@@ -29,6 +29,25 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** input validation and resource limits (CWE-20, CWE-400, ASVS V5.1, NIST SC-5); safe deserialisation (CWE-502); integrity-pinned download (CWE-494, NIST SI-7); fail closed on unknown configs and without an image classifier (CWE-754, NIST SC-24); no prompt logging (CWE-532, NIST AU-9).
 - **Verification:** `cargo test -p nexus-runtime --lib image_produce` with real SD 2.1-base: 7 passed; [`2026-12-01_105434Z_runtime-diffusion_169dfa6`](../HistoryTest/runs/2026-12-01_105434Z_runtime-diffusion_169dfa6/RUN.md); `tests/sd_multistep_real.rs`: [`2026-12-01_100500Z_runtime-diffusion_ebd4065`](../HistoryTest/runs/2026-12-01_100500Z_runtime-diffusion_ebd4065/RUN.md).
 
+## 2026-12-01 — Network training inbox: quarantine, verdicts, robust rounds (NT-08)
+- **Type:** hardening (new network input path, off by default)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-345, CWE-347, CWE-409, CWE-400, CWE-770, CWE-294, CWE-502, CWE-359, CWE-22, CWE-59, CWE-306, CWE-117, CWE-532
+- **Severity:** not applicable (new feature)
+- **Affected:** `crates/nexus-runtime/src/network_training.rs` (new), `aggregate_job.rs`, `swarm_node.rs`, `server.rs`, `main.rs`, `passive_train.rs` (helpers made crate-visible)
+- **What changed:** updates received from the swarm are size-capped, decoded with exact-size caps, fully verified against the local base (signature, base, targets, values, 5 % norm cap, DP claim, optional trusted signers) and bounded (one per signer, four per sender, `max_pending`, replay list) before they are kept. Only provable faults strike the sender (three strikes and the swarm refuses it). Rounds combine robustly, are re-verified and are stored as disabled generations. Publishing is opt-in per model and checked against the same rules, so non-DP updates are not shared while `require_dp` is on. Off by default in the policy and in the swarm; the toggle needs the management token and is audited.
+- **Why it is secure now:** integrity before use (CWE-345, CWE-347, NIST SI-7); bomb and flood bounds (CWE-409, CWE-400, CWE-770, CWE-294, NIST SC-5); data-only updates (CWE-502); privacy rule for sharing (CWE-359, NT-06); deny by default and authenticated changes (NIST AC-3, CM-7, CWE-306); fixed codes in status and logs (CWE-117, CWE-532).
+- **Accepted risk:** DP claims are the signer's word; Sybil resistance (reputation, new-key caps) is NT-10.
+- **Verification:** [`2026-12-01_111907Z_network-training_ad9b3cb`](../HistoryTest/runs/2026-12-01_111907Z_network-training_ad9b3cb/RUN.md) (24 passed, including the two-node swarm lab and the poisoning test); [`2026-12-01_112130Z_runtime_ad9b3cb`](../HistoryTest/runs/2026-12-01_112130Z_runtime_ad9b3cb/RUN.md) (986 passed, 6 ignored, including all `nexus-swarm` tests).
+
+## 2026-12-01 — Injectable proxy streams: bounded total and idle time instead of the 30 s request timeout (MPI-12)
+- **Type:** patch (availability) + hardening
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-400
+- **Severity:** not applicable (functional failure: replies cut after 30 s)
+- **Affected:** `crates/nexus-proxy/src/routes/inject.rs` (native and restart streams)
+- **What changed:** the upstream `/api/chat` of an injectable stream gets a 4 h total timeout (`STREAM_MAX`, same as the P2P-AI profile client) instead of the client's whole-request timeout; the response head must arrive within 300 s and the stream is dropped after 300 s without a chunk (`STREAM_IDLE`). Other proxy requests keep `NEXUS_UPSTREAM_TIMEOUT_SECS`.
+- **Why it is secure now:** every wait stays bounded (CWE-400, NIST SC-5): a stalled upstream is dropped by the idle limit, a runaway one by the total cap, and a client that goes away still closes the upstream stream.
+- **Verification:** [2026-12-01_145533Z_proxy-mpi-stream_353a60d](../HistoryTest/runs/2026-12-01_145533Z_proxy-mpi-stream_353a60d/RUN.md), [2026-12-01_145726Z_proxy-mpi-stream-real_353a60d](../HistoryTest/runs/2026-12-01_145726Z_proxy-mpi-stream-real_353a60d/RUN.md); the failing PC run is [`2026-12-01_144751Z_desktop-mpi-window_a1e7081`](../HistoryTest/runs/2026-12-01_144751Z_desktop-mpi-window_a1e7081/RUN.md).
+
 ## 2026-12-01 — Bounded picture injection over HTTP; DeepSeek-V2 turn rendering (MPI-2, MPI-3)
 - **Type:** hardening (new input path) + patch (chat format)
 - **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-74, CWE-400, CWE-409
@@ -37,6 +56,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **What changed:** the inject route accepts at most one picture, only on a user turn, only for a vision model, checked before decoding; decoding uses the chat-picture limits (`vision_input`, size-capped base64 and pixel limits); the vision encoder runs on a blocking worker; ids and picture span are queued as one entry under one lock (range, size and mailbox caps as before), and the session re-checks every span. The proxy caps the count and each picture's size (4 MiB, the runtime's text-route cap) and raises its inject-route body limit to match. DeepSeek-V2 chats now render with the model's own format; content is encoded as text and BOS/EOS are inserted only by id.
 - **Why it is secure now:** input validation and bounded resources at a new trust boundary (CWE-20, CWE-400, CWE-409, ASVS V5.1, V12.1); no forged turn markers (CWE-74, OWASP LLM01); a session with a picture is never offered to the prefix cache (CWE-200).
 - **Verification:** [`2026-12-01_110749Z_runtime-mpi-image-http_062489a`](../HistoryTest/runs/2026-12-01_110749Z_runtime-mpi-image-http_062489a/RUN.md), [`2026-12-01_110525Z_proxy-mpi-image_062489a`](../HistoryTest/runs/2026-12-01_110525Z_proxy-mpi-image_062489a/RUN.md), [`2026-12-01_110515Z_runtime-mpi-real-deepseek_062489a`](../HistoryTest/runs/2026-12-01_110515Z_runtime-mpi-real-deepseek_062489a/RUN.md), [`2026-12-01_111133Z_runtime-mpi-regress_062489a`](../HistoryTest/runs/2026-12-01_111133Z_runtime-mpi-regress_062489a/RUN.md), [`2026-12-01_111113Z_runtime-lib_062489a`](../HistoryTest/runs/2026-12-01_111113Z_runtime-lib_062489a/RUN.md).
+
+## 2026-12-01 — Early-exit drafts bounded and kept out of the cache (RCR-8)
+- **Type:** hardening (new decoding option)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-400
+- **Severity:** not applicable
+- **Affected:** `crates/nexus-runtime/src/engine.rs` (`NexusEngine::early_exit_drafts`, `SpecOptions::early_exit`, `GenSession` speculation path)
+- **What changed:** the exit layer from the environment or caller is checked to lie in `1..layers` and refused otherwise; drafts per step are capped at 16 (`MAX_EARLY_EXIT_DRAFT`); the draft's lower-layer KV entries are truncated before the full model verifies, so unverified state never stays in the cache.
+- **Why it is secure now:** input validated at the boundary (CWE-20), per-step work bounded (CWE-400), and the output is only ever the full model's verified tokens.
+- **Verification:** `tests/cube_folding.rs`; real models [`2026-12-01_111818Z_runtime-cube_93bb610`](../HistoryTest/runs/2026-12-01_111818Z_runtime-cube_93bb610/RUN.md); full suite [`2026-12-01_111824Z_runtime-cube_93bb610`](../HistoryTest/runs/2026-12-01_111824Z_runtime-cube_93bb610/RUN.md) (1051 passed, 0 failed); after rebase [`2026-12-01_144820Z_runtime-cube_82b4e9f`](../HistoryTest/runs/2026-12-01_144820Z_runtime-cube_82b4e9f/RUN.md) (1056 passed, 0 failed).
 
 ## 2026-12-01 — Adapter generations: verified, hash-pinned, applied at load (NT-05)
 - **Type:** hardening (new persistent input path with fail-closed checks)

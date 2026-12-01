@@ -46,6 +46,7 @@ pub mod aggregate;
 pub mod aggregate_job;
 pub mod adapter_generations;
 pub mod auto_tune;
+pub mod network_training;
 pub mod dp;
 pub mod connector_training;
 pub mod conversion_lineage;
@@ -191,7 +192,7 @@ pub use engine::{
     batched_forward_enabled, embed_lookup, matvec_tensor, matvec_tensor_batch,
     matvec_tensor_threads, sharded_matvec_count, BatchToken, GenSession, GenerationResult,
     ImageSpan, InferenceState, KvLayerCache, NexusEngine, PrefixCacheStats, SessionCheckpoint, SpecOptions,
-    SpecReport, StepPlan, KV_PAGE_TOKENS, MAX_CHAT_IMAGES, MAX_EMBED_BLOCK, MAX_INJECT_TOKENS,
+    SpecReport, StepPlan, KV_PAGE_TOKENS, MAX_CHAT_IMAGES, MAX_EARLY_EXIT_DRAFT, MAX_EMBED_BLOCK, MAX_INJECT_TOKENS,
     MAX_PROMPT_BYTES,
 };
 pub use error::{Result, RuntimeError};

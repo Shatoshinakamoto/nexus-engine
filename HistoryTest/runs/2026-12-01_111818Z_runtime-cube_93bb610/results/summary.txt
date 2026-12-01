@@ -1,0 +1,11 @@
+id: 2026-12-01_111818Z_runtime-cube_93bb610
+verdict: pass
+verdict_reason: not recorded
+passed: 1
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 661.0
+commit: 93bb6101
+machine: cloud

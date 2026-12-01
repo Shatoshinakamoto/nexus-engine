@@ -1,0 +1,11 @@
+id: 2026-12-01_150537Z_runtime-mpi-http_cf02f87
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 4
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 150.4
+commit: cf02f87dd348ac1c3bd81188b999b1c0b6f73af7
+machine: cloud
