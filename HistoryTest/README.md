@@ -162,12 +162,18 @@ runs.
 | 2026-12-01 03:40:49 | runtime-nns-recover-real | `80ca98d` | fail | [NNS-1d run 1: cross-entropy on self-written text, 300 steps, lr 2e-4 (overfits)](runs/2026-12-01_034049Z_runtime-nns-recover-real_80ca98d/RUN.md) |
 | 2026-12-01 03:40:18 | runtime-nns-recover | `ad68407` | pass | [NNS-1d synthetic tests plus the existing LoRA trainer suites](runs/2026-12-01_034018Z_runtime-nns-recover_ad68407/RUN.md) |
 | 2026-12-01 03:37:51 | runtime-nns-recover | `80ca98d` | pass | [NNS-1d unit tests: trainer sparsity matches the engine gate; lora_train unit tests](runs/2026-12-01_033751Z_runtime-nns-recover_80ca98d/RUN.md) |
+| 2026-12-01 03:26:48 | runtime | `e247d4f` | pass | [nexus-runtime full test suite on the OGEC-4 branch](runs/2026-12-01_032648Z_runtime_e247d4f/RUN.md) |
+| 2026-12-01 03:12:51 | runtime-ogec | `c843874` | pass | [OGEC-4 MusicGen streaming: first-audio latency and stream fidelity, real musicgen-small, CPU](runs/2026-12-01_031251Z_runtime-ogec_c843874/RUN.md) |
+| 2026-12-01 03:12:42 | runtime-ogec | `c843874` | pass | [MusicGen generate() output unchanged by the streaming refactor (byte-identical WAV)](runs/2026-12-01_031242Z_runtime-ogec_c843874/RUN.md) |
+| 2026-12-01 02:47:12 | runtime | `c6d6f04` | pass | [nexus-runtime full test suite on the OGEC branch after merging main](runs/2026-12-01_024712Z_runtime_c6d6f04/RUN.md) |
+| 2026-12-01 02:46:14 | runtime-ogec | `37b67ad` | partial | [OGEC-2 visual review of SD-Turbo patch-freezing pictures](runs/2026-12-01_024614Z_runtime-ogec_37b67ad/RUN.md) |
 | 2026-12-01 02:33:42 | runtime-mpi-real-gate | `505e0da` | pass | [Real models: injected user turn equals a longer prompt (gate: sffn=0.6)](runs/2026-12-01_023342Z_runtime-mpi-real-gate_505e0da/RUN.md) |
 | 2026-12-01 02:33:21 | runtime-mpi-real-gate | `505e0da` | pass | [Real models: injected user turn equals a longer prompt (gate: off)](runs/2026-12-01_023321Z_runtime-mpi-real-gate_505e0da/RUN.md) |
 | 2026-12-01 02:31:44 | runtime | `e7f3d1c` | pass | [NNS-6 tests after merging main](runs/2026-12-01_023144Z_runtime_e7f3d1c/RUN.md) |
 | 2026-12-01 02:31:28 | docs | `c32b3cd` | fail | [Docs checks after NNS-6 docs](runs/2026-12-01_023128Z_docs_c32b3cd/RUN.md) |
 | 2026-12-01 02:30:30 | runtime-mpi-families | `e8cca59` | pass | [Mid-prompt injection equals a longer prompt for every native family, with the Neuro-Synaptic gate off and on](runs/2026-12-01_023030Z_runtime-mpi-families_e8cca59/RUN.md) |
 | 2026-12-01 02:28:32 | runtime | `12d05b9` | pass | [NNS-6 .nxn profile on Qwen2.5 0.5B (real model, CLI)](runs/2026-12-01_022832Z_runtime_12d05b9/RUN.md) |
+| 2026-12-01 02:27:48 | runtime-ogec | `37b67ad` | pass | [OGEC-2 per-patch convergence and patch freezing on real SD-Turbo, 512 px, 4 steps](runs/2026-12-01_022748Z_runtime-ogec_37b67ad/RUN.md) |
 | 2026-12-01 02:25:23 | runtime-mpi | `8ac6673` | pass | [Real models follow an injected user turn (MPI-1/MPI-2)](runs/2026-12-01_022523Z_runtime-mpi_8ac6673/RUN.md) |
 | 2026-12-01 02:25:16 | proxy | `8ac6673` | pass | [nexus-proxy full suite with mid-prompt injection (MPI-11)](runs/2026-12-01_022516Z_proxy_8ac6673/RUN.md) |
 | 2026-12-01 02:24:27 | runtime | `12d05b9` | pass | [NNS-6 .nxn unit and synthetic tests](runs/2026-12-01_022427Z_runtime_12d05b9/RUN.md) |
@@ -182,6 +188,7 @@ runs.
 | 2026-12-01 01:52:59 | docs | `01a72e2` | fail | [Docs checks after NNS-4 docs](runs/2026-12-01_015259Z_docs_01a72e2/RUN.md) |
 | 2026-12-01 01:51:31 | runtime | `70135ed` | pass | [NNS-4 unit and synthetic tests](runs/2026-12-01_015131Z_runtime_70135ed/RUN.md) |
 | 2026-12-01 01:47:14 | runtime | `70135ed` | pass | [NNS-4 exact reuse caches on real models](runs/2026-12-01_014714Z_runtime_70135ed/RUN.md) |
+| 2026-12-01 01:45:03 | runtime-ogec | `70c4366` | pass | [OGEC-1 full vs tiled vs TAESD decode of SD latents, real photos, CPU](runs/2026-12-01_014503Z_runtime-ogec_70c4366/RUN.md) |
 | 2026-12-01 00:50:33 | runtime | `1534f71` | pass | [NNS-1c unit and synthetic tests after second main merge](runs/2026-12-01_005033Z_runtime_1534f71/RUN.md) |
 | 2026-12-01 00:44:10 | runtime | `e4a68cf` | pass | [NNS-1c unit and synthetic tests on merge head](runs/2026-12-01_004410Z_runtime_e4a68cf/RUN.md) |
 | 2026-12-01 00:43:41 | runtime | `9248539` | pass | [Re-run of the one failing test after freeing disk space](runs/2026-12-01_004341Z_runtime_9248539/RUN.md) |

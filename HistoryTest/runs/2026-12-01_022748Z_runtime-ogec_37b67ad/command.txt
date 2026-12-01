@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c target/release/examples/ogec_patch_profile /home/user/ogecmodels/sd-turbo /home/user/ogecdata/run2 4 2 512 0.05,0.1,0.2 -- "a red fox sitting in a snowy forest, photo" "a bowl of fruit on a wooden table, still life painting" "a city street at night with neon signs, photo" "a mountain lake at sunrise with a clear sky" | tee /home/user/ogecdata/run2/stdout.jsonl

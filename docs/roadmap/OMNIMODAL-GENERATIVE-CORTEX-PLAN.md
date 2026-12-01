@@ -1,0 +1,307 @@
+# Omnimodal Generative Efferent Cortex (OGEC): engineering plan, goals and tasks
+
+*Started 2026-12-01 at the owner's request ("go over this and properly assign to a thread to start planning and
+brainstorming and start working on this"). Thread "Plan the omnimodal generative cortex". Branch of the first PR:
+`claude/project-thread-b2su6m`.*
+
+**Source spec** (written by the owner):
+[`omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md`](../architecture/rubiks-cube-runtime/omnimodal_generative_efferent_cortex_continuous_synthesis_specification.md)
+("the spec" below). It builds on the Rubik's Cube runtime ([`RUBIKS-CUBE-RUNTIME-PLAN.md`](RUBIKS-CUBE-RUNTIME-PLAN.md),
+ids `RCR-<n>`) and the Neuro-Synaptic runtime and `.nxn` container ([`NEURO-SYNAPTIC-PLAN.md`](NEURO-SYNAPTIC-PLAN.md),
+ids `NNS-<n>`). Native per-architecture engines are in [`NATIVE-RUNTIME-PLAN.md`](NATIVE-RUNTIME-PLAN.md) (`NRT-<n>`).
+
+Ids in this plan: tasks `OGEC-<n>`, mechanisms `OGEC-M<n>`, spec claims to measure `OGEC-C<n>`, goals `OGEC-G<n>`,
+decisions `OGEC-D<n>`, security rules `OGEC-SR-<n>`.
+
+Same rule as the other runtime plans: a task is **done** only when a native NEXUS run on real model files is archived
+in `HistoryTest/`, with quality measured against the same model with the mechanism off. A speed number without a
+quality number does not count, and a number from Ollama, llama.cpp, PyTorch or diffusers is a reference, not evidence.
+
+---
+
+## 0. Summary in plain words
+
+The spec describes one resident model that "thinks" once and then drives light output heads for text, pictures,
+video and voice, with very few diffusion steps, skipped work on parts of the output that do not change, small
+streaming decoders, instant interruption, and one clock that keeps sound and picture in sync.
+
+Every piece has real published work behind it, but the spec mixes three kinds of statement:
+
+1. **Engineering we can build on today's models** (lazy-loading generator parts, tiled and tiny decoders, streaming
+   audio in short chunks with instant cancel, timestamps on every output chunk, few-step samplers for models that
+   were distilled for it). These are most of the task list.
+2. **Things that need a model trained for them** (one backbone that emits image latents, audio frames and text from
+   one shared state; joint audio-video generation with built-in lip sync). No existing model in the runtime can do
+   this without training. They are research tasks with a published model to start from.
+3. **Numbers that are targets, not measurements** (0 bytes idle memory, sub-15 ms first audio, a vocoder frame in
+   0.8 ms, real-time video at the cost of one image, more than 85 % of pixels predictable). Section 2 lists each one
+   as a claim `OGEC-C<n>` with how we will measure it. None is accepted until measured.
+
+The first two measured tasks are in section 9: `OGEC-1` (tiled decoding bounds memory but is lossy and slower; the TAESD tiny decoder is 9x to 11x faster for previews) and `OGEC-2` (patches do not converge early in a 4-step sampler; claim `OGEC-C3` not supported as written).
+
+---
+
+## 1. Mechanisms in engineering terms
+
+| Id | Spec name | What it means in engineering terms | Closest published work (reading list; not yet reproduced here) | Honest expectation |
+|---|---|---|---|---|
+| `OGEC-M1` | Unified latent-spike workspace `Z_assoc` + efferent motor columns | One backbone (an LLM) produces a hidden state that conditions small modality heads: text tokens, image latents, audio codec frames. | Chameleon (2024, one token stream for text and image), Transfusion (2024, next-token + diffusion in one transformer), Show-o (2024), Janus / Janus-Pro (2024-25), Emu3 (2024), BAGEL (2025), MetaQueries / BLIP3-o (2025, LLM state feeds a diffusion decoder), Qwen2.5-Omni "Thinker-Talker" (2025, LLM state drives a speech head), Moshi (2024). | Real, but **only for models trained this way**. Our text models cannot produce image latents. Two buildable paths: run an existing unified model natively (research, large), or a small trained connector from an LLM's hidden state to an existing generator's conditioning (MetaQuery style, trained with the native LoRA trainer). |
+| `OGEC-M2` | Efferent thalamic dispatcher; cold modalities in `mmap` | Generator components (U-Net, VAE, vocoder, codec) are loaded on first request, kept while used, and released under memory pressure; text sessions are never blocked while a component loads. | Lazy loading / model offloading (diffusers `enable_model_cpu_offload`, Ollama keep-alive), our `memory_arbiter.rs`. | Real. Idle cost of an unloaded component goes to near zero, but **the first request pays the load time**: for SD-Turbo that is several seconds and ~5 GB read. Our diffusion and music back ends read weights into memory (no mmap, a deliberate security choice), so "0 bytes, instant" is not true as written; measured as claim `OGEC-C1`. |
+| `OGEC-M3` | 1-4 step rectified flow-matching | Few-step samplers for models distilled for few steps; flow-matching (velocity) samplers for models trained with it. | Rectified Flow / InstaFlow (2022-23), SD3 (2024), FLUX.1-schnell (2024, 1-4 steps, Apache-2.0), SD-Turbo / Adversarial Diffusion Distillation (2023), LCM (2023), SANA-Sprint (2025). | Real for distilled models; we already run SD-Turbo at 1-4 steps. A model **not** distilled for few steps loses quality badly at 1-4 steps, so this is a property of the model, not something the runtime adds. Flow-matching samplers come with the flow models in `NRT-7`. |
+| `OGEC-M4` | Lateral-inhibition patch freezing (`‖Δv‖ < τ_vis`) | During steps 2-4, latent patches whose update has stopped changing are frozen and skipped, so compute goes to edges and detail. | Region-adaptive sampling for DiTs (RAS, 2025), token merging for SD (ToMe-SD, 2023), DeepCache (2024, owned by `NNS-7`), Δ-DiT (2024). | Two cautions. (a) Compute is saved only when the network can **skip tokens**: true for diffusion transformers (FLUX, SD3), not for convolutional U-Nets (SD-Turbo), where freezing a patch changes nothing in the cost. (b) With 1-4 steps, each step moves almost every patch a lot, so few may freeze; with 20-50 steps many do. Measured first (`OGEC-2`, claim `OGEC-C3`) before any kernel work. |
+| `OGEC-M5` | Tiled micro-VAE decoding | (a) Decode the latent picture tile by tile with overlap, so peak memory follows the tile size; (b) a tiny decoder for previews and streaming. | diffusers `enable_tiling` (tiled VAE), TAESD / TAESDXL tiny autoencoders (2023, MIT). | Real and buildable now. Tiling is **not lossless** for the SD VAE (its mid-block attention and group normalisation see only the tile) and costs extra time for the overlap. The tiny decoder is ~1.2 M parameters and much faster, at lower quality. Measured in `OGEC-1` (section 9). |
+| `OGEC-M6` | Predictive video delta synthesis (I-slice / P-slice) | Generate a keyframe fully, warp it forward with motion, and refine only patches with large prediction error. | Video codecs (I/P frames), StreamDiffusion (2023, real-time image-to-image on GPU), CausVid (2024-25) and Self-Forcing (2025, autoregressive few-step video), TokenFlow / FlowVid / Rerender-A-Video (flow-guided consistency). | The idea is sound and close to CausVid / StreamDiffusion, but **all published real-time results are on large GPUs**. On this project's CPUs one SD-Turbo 512 px picture takes about 15 s, so real-time video is not reachable on CPU (already recorded as "CPU video not feasible" for the media back end). Buildable: an image-to-image frame loop with keyframes and masked refinement at low resolution, with measured frames per second and temporal consistency (`OGEC-9`). |
+| `OGEC-M7` | Streaming spike-codec audio (25-50 Hz frames) + streaming vocoder | Generate audio as low-rate codec frames (EnCodec 50 Hz, Mimi 12.5 Hz, SNAC, DAC) and decode each frame (or small group) to PCM as soon as it exists. | EnCodec (2022), Mimi / Moshi (2024), SNAC (2024), Vocos (2023), streaming TTS (Kokoro-82M Apache-2.0, StyleTTS 2 family, CosyVoice 2 streaming). | Real. Our MusicGen back end already produces 50 Hz EnCodec frames but decodes them only at the end; streaming the decode is buildable now (`OGEC-4`). Spec numbers (vocoder frame in 0.8 ms, first audio in under 15 ms) are claims `OGEC-C5` / `OGEC-C6`; published full-duplex systems report ~160-200 ms on GPUs. A native in-process TTS does not exist yet (Piper is an external GPL worker by design); this plan takes it (`OGEC-6`, agreed with the native runtime thread). |
+| `OGEC-M8` | Instant barge-in on the next 20 ms tick | When the person starts speaking, stop speech generation and drop queued audio within one chunk. | Our `realtime.rs` barge-in state machine (flush budget), OpenAI Realtime-style `response.cancel`, Moshi full duplex. | Real, mostly plumbing. Needs a direct cancel on a running request (the Rubik's Cube thread offered `RunningRequest::cancel()`), chunked audio output, and a measured speech-start-to-silence time (`OGEC-5`). |
+| `OGEC-M9` | Synchronised cross-modal lockstep (one clock) | Every output chunk (text token, audio frame, video frame) carries a timestamp on one session clock, so players can align them. | Joint audio-video generators (MM-Diffusion 2023, JavisDiT 2025, Ovi 2025); lip-sync models (Wav2Lip 2020, LatentSync 2024). | Timestamps are engineering and buildable (`OGEC-3`). **"Native lip-sync with zero post-hoc alignment" is only true for a model that generates sound and picture jointly**; with separate speech and video models a lip-sync step is still needed (claim `OGEC-C8`). |
+| `OGEC-M10` | `.nxn` v1.1 Sections 7-8 + modular `efferent-*.nxn` shards | Store generator weights and codecs in the `.nxn` file, mounted per modality. | Our `.nxm` component containers and diffusers folders. | Conflicts with `NNS-D1` (`.nxn` is a profile-only, data-only sidecar). Decision `OGEC-D1`: generator weights stay ordinary `.nxm` components or diffusers folders, loaded on demand (`OGEC-M2`); the Neuro-Synaptic thread reserves a small numbers-only "efferent profile" record in `.nxn` for thresholds such as `τ_vis` (field list in section 6). |
+
+Corrections to the spec as written:
+
+1. **"0 FLOPs on static backgrounds" in a U-Net**: convolutional U-Nets process every position every step; skipping
+   requires a transformer back end or a cached-feature scheme (`NNS-7`). Kept as a DiT-only optimisation.
+2. **`.nxn` v1.1 header**: the spec places `efferent_table_offset` at `0x50` and padding to `0x80`, which overlaps
+   fields the base `.nxn` spec already puts there (the Neuro-Synaptic plan found the base header is really 128 bytes).
+   The corrected `.nxn` layout is owned by `NNS-6`; we only add a record type.
+3. **"Real-time video at the compute budget of one image"** holds only when almost nothing moves; the measured budget
+   is `1 keyframe + Σ refined patches`, and with camera motion most patches are refined.
+
+---
+
+## 2. Spec claims that must be measured (not accepted)
+
+| Id | Spec claim | Why it is doubtful | How we will measure it | Task |
+|---|---|---|---|---|
+| `OGEC-C1` | Idle modality memory "0 bytes active RAM", mounted on demand | Loading costs time and RAM at first use; candle back ends read weights into memory. | RSS of an idle server with all back ends registered, then time and RSS of the first and second image / music request. | `OGEC-7` |
+| `OGEC-C2` | 1-4 sparse flow steps match 25-50 dense steps | True only for distilled models. | Fixed-seed SD-Turbo 1/2/4 steps vs a many-step model when `NRT-7` lands; CLIP score and a pairwise image-similarity metric on a fixed prompt set. | `OGEC-2`, `OGEC-8` |
+| `OGEC-C3` | Most patches lock early (lateral inhibition) | Few-step samplers move nearly every patch every step. **Measured 2026-12-01: not supported for SD-Turbo (section 9.2).** | Per-patch update norms across steps on real SD-Turbo runs: fraction under several `τ_vis`, and the picture change when those patches are frozen. | `OGEC-2` |
+| `OGEC-C4` | Tiled micro-VAE decodes without large intermediates | True for memory; not lossless; slower with overlap. | Peak RSS, time, PSNR vs the full decode and vs the original photo. | `OGEC-1` (**measured**, section 9.1: memory yes, lossless no) |
+| `OGEC-C5` | Vocoder converts a 20 ms frame in < 0.8 ms | Depends on the vocoder and CPU; EnCodec's decoder is not tiny. | Time per decoded frame group for MusicGen's EnCodec decoder and the native TTS vocoder. | `OGEC-4`, `OGEC-6` |
+| `OGEC-C6` | Audio first-byte latency < 15 ms | Includes text encoding, the first generation steps and decode. | Request-to-first-PCM-chunk time, streamed vs whole-clip, for MusicGen and the native TTS. **MusicGen measured 2026-12-01: 3.6 s, not 15 ms (section 9.3).** | `OGEC-4`, `OGEC-6` |
+| `OGEC-C7` | > 85 % of pixels predictable between frames; video at image cost | Scene-dependent; motion breaks it. | Fraction of patches below the error threshold after warping on fixed clips (static, pan, action), and the measured cost per frame. | `OGEC-9` |
+| `OGEC-C8` | Native lip-sync with zero post-hoc alignment | Requires a jointly trained audio-video model. | Only testable with a joint model; for separate models, measure the sync offset of timestamped chunks instead. | `OGEC-3`, `OGEC-12` |
+| `OGEC-C9` | Barge-in halts speech on the next 20 ms tick | Needs direct cancel and chunked output. | Speech-start event to last audio sample sent, over 20 trials. | `OGEC-5` |
+
+---
+
+## 3. Applicability by model architecture and format
+
+Usefulness: **High**, **Med**, **Low**, **n/a**. Mechanisms: M2 lazy load, M3 few-step sampling, M4 patch freezing,
+M5 tiled / tiny decode, M6 video delta, M7 streaming audio, M8 barge-in, M9 timestamps.
+
+| Architecture (examples) | Runs natively today? | M2 | M3 | M4 | M5 | M6 | M7 | M8 | M9 | Where it goes |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Dense / MoE text LLMs (Llama, Qwen, Gemma, DeepSeek...) = the "linguistic column" | yes (`engine.rs`) | n/a (always resident) | n/a | n/a | n/a | n/a | n/a | **High** (stop speaking = stop the text that feeds TTS) | **High** (token timestamps) | `serving.rs` (cancel, from `RCR`), `stream.rs` (timestamps) |
+| Vision-language models (Gemma 3; more in `NRT-5`) | yes (input side) | Med (vision tower on demand) | n/a | n/a | n/a | n/a | n/a | Med | Med | `vision_gemma3.rs` |
+| SD U-Net, distilled (SD-Turbo) | yes (`image_diffusion_candle.rs`) | **High** | **High** (already 1-4 steps) | Low (measure only: no compute saved in a U-Net) | **High** | Med (frame loop via img2img) | n/a | Med (cancel between steps) | Med | sampler hook + `ogec_decode.rs` |
+| SD 1.5 / SDXL U-Net | planned `NRT-7` | **High** | Med (needs LCM / Turbo variants) | Low | **High** (TAESD / TAESDXL) | Med | n/a | Med | Med | after `NRT-7` |
+| Diffusion transformers, flow-matching (FLUX.1-schnell, SD3, SANA) | planned `NRT-7` | **High** | **High** (flow samplers, 1-4 steps for schnell) | **High** (tokens can be skipped) | **High** | **High** | n/a | Med | Med | `OGEC-8` after `NRT-7` |
+| Video diffusion (Wan, LTX-Video, CogVideoX; CausVid-style) | no (CPU not feasible at useful size) | High | High | High | High | **High** | n/a | Med | **High** | research `OGEC-12`, PC / GPU only |
+| Latent autoencoders (SD KL VAE, TAESD, Flux AE) | yes (VAE inside SD-Turbo) | Med | n/a | n/a | **High** | Med (skip unchanged tiles) | n/a | n/a | n/a | `ogec_decode.rs` |
+| Text-to-music, MusicGen (T5 + codec LM + EnCodec) | yes (`audio_musicgen_candle.rs`) | **High** | n/a | n/a | n/a | n/a | **High** (decode frames while generating) | **High** | **High** | `OGEC-4` |
+| Text-to-speech, Piper (external GPL process) | yes, out of process | Med (worker start/stop) | n/a | n/a | n/a | n/a | Med (chunk by sentence) | Med (kill the worker output) | Med | `speech_tts_worker.rs` |
+| Native TTS (Kokoro-82M class, Apache-2.0; StyleTTS 2 + iSTFTNet vocoder) | no | High | n/a | n/a | n/a | n/a | **High** | **High** | **High** | new `ogec_tts.rs` (`OGEC-6`) |
+| Voice conversion kNN-VC (external worker) | yes, out of process | Med | n/a | n/a | n/a | n/a | Med | Med | Med | `voice_clone_worker.rs` |
+| Speech-to-text (Whisper), VAD | yes | Med | n/a | n/a | n/a | n/a | n/a (input side, `NNS-4`) | **High** (VAD is the barge-in trigger) | **High** | `speech_vad.rs`, `realtime.rs` |
+| Full-duplex speech LMs (Moshi + Mimi), omni models (Qwen2.5-Omni) | no | High | n/a | n/a | n/a | n/a | **High** | **High** | **High** | research `OGEC-11` |
+| Unified image+text generators (Janus-Pro, Show-o, BAGEL; MetaQuery connectors) | no | High | Med | Med | High | n/a | n/a | n/a | Med | research `OGEC-10` |
+
+| Format | How OGEC uses it |
+|---|---|
+| `.nxm` component containers (`UNX`) | Generator components (U-Net, VAE, codec, vocoder) as separately loadable components: the "efferent shards" of the spec (`OGEC-D1`). |
+| diffusers folders (safetensors) | What SD-Turbo, TAESD and the VAE use today; loaded with size caps from memory buffers. |
+| safetensors single files | TAESD, MusicGen, native TTS weights (after conversion from `.pth` in the sandboxed converter when a model ships only pickles). |
+| GGUF | Text backbone only for now; diffusion GGUF (stable-diffusion.cpp style) is a possible later input, not planned. |
+| ONNX | Not loaded in process (no ONNX runtime dependency); Piper keeps its external worker. |
+| `.nxn` | Numbers-only efferent profile record (thresholds), owned by `NNS-6`. |
+| `.nxu` | Connector / adapter weights for `OGEC-10` research, trained with the native LoRA trainer. |
+
+---
+
+## 4. Goals
+
+| Id | Goal | Measured by |
+|---|---|---|
+| `OGEC-G1` | Picture decoding fits small machines: bounded peak memory at any size, plus a fast preview decoder. | Peak RSS and time per decoder at 512 / 768 px, PSNR vs the full decoder (`OGEC-1`). |
+| `OGEC-G2` | Audio starts playing before the clip is finished, and stops within one chunk when the person speaks. | First-audio latency and barge-in silence time (`OGEC-4`, `OGEC-5`, `OGEC-6`). |
+| `OGEC-G3` | Every generated output chunk carries a timestamp on one session clock. | Chunk metadata in streamed responses; sync offset test (`OGEC-3`). |
+| `OGEC-G4` | Generator components cost nothing until first use and are released under pressure, without blocking text sessions. | Idle RSS, first and second request latency (`OGEC-7`). |
+| `OGEC-G5` | Few-step and patch-skipping sampling only where measured to keep quality. | Per-patch convergence profile and fixed-seed quality tables (`OGEC-2`, `OGEC-8`). |
+| `OGEC-G6` | Research path toward one backbone driving several output heads, with a measured result or a recorded negative one. | `OGEC-10`, `OGEC-11`, `OGEC-12`. |
+
+---
+
+## 5. Decisions (auto-decided with the recommended option, reversible; owner preference 2026-11-28)
+
+| Id | Question | Decision | Why |
+|---|---|---|---|
+| `OGEC-D1` | Put generator weights in `.nxn` Sections 7-8 as the spec says? | No. Weights stay `.nxm` components / diffusers folders; `.nxn` gets a numbers-only efferent profile record. | Matches `NNS-D1` (data-only signed sidecar); no duplicated weights; reuses existing verified loaders. |
+| `OGEC-D2` | First task? | `OGEC-1` tiled + tiny decode: needs only MIT weights and measures a spec claim directly. | Smallest real step; no licence opt-in needed. |
+| `OGEC-D3` | Preview pictures (TAESD) streamed to clients while generating? | Not until each preview passes the image safety gate (`OGEC-SR-1`); previews stay server-side until then. | The content gate checks finished pictures; a preview must not bypass it. |
+| `OGEC-D4` | Native TTS model family | A permissive (Apache-2.0 / MIT) small model, Kokoro-82M class, converted to safetensors in the sandboxed converter if it ships as a pickle. | Piper is GPL and stays out of process; native streaming needs in-process code. |
+| `OGEC-D5` | Where does "one clock" live? | Timestamps on output chunks, using the scheduler's `applied_at()` step counts for text (as the Rubik's Cube thread asked) and sample counts for audio. No change to the ring scheduler. | Keeps the scheduler owned by `RCR`; timestamps are enough for players to align. |
+
+---
+
+## 6. Efferent profile record for `.nxn` (fields handed to `NNS-6`)
+
+Numbers only, validated like `GateProfile` (version, ranges, unknown keys refused):
+
+| Field | Type | Range | Meaning |
+|---|---|---|---|
+| `version` | u32 | 1 | Record version. |
+| `component_digest` | 32 bytes | SHA-256 | Generator component (U-Net / DiT / codec) the numbers were measured on. |
+| `steps_default` | u8 | 1..=8 | Measured-safe default step count. |
+| `tau_vis` | f32 | 0.0..=10.0 | Patch-freeze threshold on the per-patch update norm (0 = off). |
+| `freeze_from_step` | u8 | 1..=8 | First step at which freezing may apply. |
+| `decode_tile` / `decode_overlap` | u16 / u16 | 8..=256 / < tile/2 | Measured-safe tiled-decode settings (latent cells). |
+| `tau_vid` | f32 | 0.0..=10.0 | Video refinement threshold on warped-patch error. |
+| `audio_chunk_frames` | u16 | 1..=250 | Codec frames per streamed audio chunk. |
+
+---
+
+## 7. Tasks
+
+| Id | Task | Where | Depends on | Done when | Status |
+|---|---|---|---|---|---|
+| `OGEC-0` | This plan; coordination with `RCR`, `NNS`, `NRT` threads. | `docs/roadmap/` | none | Plan merged. | **done** 2026-12-01 |
+| `OGEC-1` | Tiled decoding with feathered overlap (any latent decoder) and the TAESD tiny decoder on candle; measurement harness. | `ogec_decode.rs` (`decode_tiled`, `TinyDecoder`), `examples/ogec_decode_bench.rs`, `tests/real/runtime/ogec_decode_measure.py` | none | Time, peak RSS and PSNR for full / tiled / tiny on real photos and MIT weights, archived. | **done** 2026-12-01 (section 9.1) |
+| `OGEC-1b` | Make tiling closer to lossless: global group-norm statistics shared by all tiles (two passes), larger overlap where it pays; then wire a decode choice into SD-Turbo (`full` / `tiled` / `tiny-preview`) as a small hook. | `ogec_decode.rs`, small hook in `image_diffusion_candle.rs` (agreed with `NRT`) | `OGEC-1` | Tiled PSNR vs full above 35 dB at lower peak memory than full, archived. | todo |
+| `OGEC-2` | Per-patch convergence profiler for SD-Turbo: per-step, per-patch update norms; fraction under `τ_vis`; picture change if frozen. | sampler-loop hook in `image_diffusion_candle.rs`, `ogec_sampler.rs` | none (SD-Turbo fetched by opt-in) | Table on a fixed prompt set, archived; decides whether `OGEC-M4` is worth building for U-Nets. | **done, mostly negative** 2026-12-01 (section 9.2): no early convergence; not worth building for U-Nets; re-test on DiTs in `OGEC-8` |
+| `OGEC-3` | Output chunk envelope: one session clock, timestamps on text tokens (from `applied_at()`), audio sample offsets and picture / frame ids; JSON stream fields. | `stream.rs`, new `ogec_output.rs` | `RCR-4` (merged) | Streamed responses carry monotonic timestamps; test checks ordering and offsets. | todo |
+| `OGEC-4` | MusicGen streaming decode: decode EnCodec frames in groups while the LM generates; stream PCM chunks; cancel between groups. | `audio_musicgen_candle.rs` (generate loop), `audio_produce.rs` | `OGEC-3` | First-audio latency vs whole-clip latency and the difference of the joined stream vs one-shot decode, archived. | **done** 2026-12-01 (section 9.3); HTTP streaming route still to add with `OGEC-3` |
+| `OGEC-5` | Barge-in end to end: VAD speech start cancels the running response and drops queued audio chunks. | `realtime.rs`, `serving.rs` (`RunningRequest::cancel`, offered by `RCR`) | `OGEC-3`, `OGEC-4` or `OGEC-6` | Speech-start to silence time over 20 trials, archived. | todo |
+| `OGEC-6` | Native streaming TTS (Kokoro-82M class, Apache-2.0) on candle, sentence-chunked, through the text gate and provenance mark. | new `ogec_tts.rs`, `speech_synthesize.rs` route option | `OGEC-3`; converter for `.pth` | Word error rate with Whisper vs Piper, first-audio latency, real-time factor, archived. | todo |
+| `OGEC-7` | Lazy generator components: load on first request, release under `memory_arbiter.rs` pressure or idle timeout; text sessions never wait. | `image_produce.rs`, `audio_produce.rs`, `memory_arbiter.rs` | none | Idle RSS, first vs second request time, archived (claim `OGEC-C1`). | todo |
+| `OGEC-8` | Flow-matching samplers and DiT token skipping (`OGEC-M4` for transformers) on FLUX.1-schnell / SD3-class models. | `ogec_sampler.rs` | `NRT-7` (DiT engine) | Fixed-seed quality vs speed table, archived. | todo (blocked on `NRT-7`) |
+| `OGEC-9` | Video frame loop: keyframe + warped image-to-image frames with masked refinement at low resolution; temporal consistency and fps measured. | new `ogec_video.rs` | `OGEC-2`, SD-Turbo img2img (exists) | fps, refined-patch fraction (claim `OGEC-C7`), frame-to-frame consistency on fixed clips; PC run on A: as well. | todo |
+| `OGEC-10` | Research: one backbone driving an image generator (MetaQuery-style connector from an LLM hidden state to the U-Net text conditioning, trained with native LoRA). | `lora_train.rs`, `ogec_connector.rs` | `NRT-9`, `OGEC-1b` | CLIP score vs the plain text encoder on a fixed prompt set; adopted only if it is not worse. | research |
+| `OGEC-11` | Research: full-duplex speech model (Moshi / Mimi class) natively. | new engine | `OGEC-5`, `NRT-8` | Native run with measured latency, archived. | research |
+| `OGEC-12` | Research: joint audio-video generation / lip sync (`OGEC-C8`). | PC / GPU only | `OGEC-9` | Sync offset measured on a joint model. | research |
+| `OGEC-13` | Efferent profile record writer: measured `steps_default`, `tau_vis`, decode tile, audio chunk size per component, stored through `NNS-6`. | `nxn.rs` (owned by `NNS`) | `NNS-6`, `OGEC-1b`, `OGEC-2`, `OGEC-4` | Round trip and refusal tests; a real profile for SD-Turbo. | todo |
+| `OGEC-14` | Desktop: preview decoder toggle, streaming audio playback, barge-in in the voice UI. | `claude-ui` | `OGEC-4`, `OGEC-5` | Desktop click-through run on the PC. | todo |
+
+---
+
+## 8. Security rules
+
+| Id | Rule |
+|---|---|
+| `OGEC-SR-1` | No partial media leaves the server before the gate passes it. Preview pictures are gated one by one or held; streamed audio is made only from text that already passed the text gate (TTS) or from a gated prompt (music); each video keyframe passes the image gate. The locked child-safety rule (D10) applies to every chunk path. |
+| `OGEC-SR-2` | Every chunk path has caps decided before allocation: picture side, latent side (`MAX_LATENT_SIDE`), tile range, frames, seconds of audio, chunk size (CWE-400). |
+| `OGEC-SR-3` | Weights only from safetensors read through size-capped buffers (CWE-502); pickles go through the sandboxed converter. Opt-in licences (SD-Turbo, MusicGen) are fetched only with `--accept-licence`, never bundled. |
+| `OGEC-SR-4` | Cancel frees buffers and stops workers; a cancelled stream never sends data generated after the cancel. |
+| `OGEC-SR-5` | Provenance marks and the output registry apply to streamed outputs as to whole ones (the mark covers the joined output). |
+
+---
+
+## 9. Results
+
+### 9.1 `OGEC-1`: full vs tiled vs tiny (TAESD) decoding (2026-12-01)
+
+Run: [`2026-12-01_014503Z_runtime-ogec_70c4366`](../../HistoryTest/runs/2026-12-01_014503Z_runtime-ogec_70c4366/RUN.md)
+(4 vCPU cloud container, native candle CPU). Same latents for every decoder: 5 public photos (3 COCO val2017, 2 HF
+documentation images) encoded once with the `sd-vae-ft-mse` encoder. Each decode in its own process. "Working
+memory" = peak RSS during the decode minus RSS after loading the weights. Means over the 5 photos.
+
+| Side | Decoder | Time (s) | Working memory (MB) | PSNR vs photo (dB) | PSNR vs full decode (dB) |
+|---|---|---|---|---|---|
+| 512 | full KL VAE | 25.3 | 1475 | 27.04 | (reference) |
+| 512 | tiled, 32-cell tiles, 8 overlap | 57.4 | 457 | 23.69 | 26.75 |
+| 512 | TAESD tiny decoder | 2.7 | 336 | 24.25 | 25.46 |
+| 768 | full KL VAE | 58.6 | 3270 | 29.04 | (reference) |
+| 768 | tiled, 32 / 8 | 105.2 | 470 | 24.24 | 26.27 |
+| 768 | tiled, 64 / 8 | 105.8 | 1481 | 26.35 | 31.38 |
+| 768 | TAESD tiny decoder | 6.7 | 733 | 24.61 | 25.40 |
+
+(At 512 px a 64-cell tile is the whole picture, so "tiled 64 / 8" equals the full decode there.)
+
+What this says about the spec (claim `OGEC-C4`):
+
+- **Tiling bounds memory**: 7x less working memory at 768 px with 32-cell tiles, and it stays near 460 MB whatever
+  the picture size. That is what a small machine needs.
+- **But it is not free**: 1.8x to 2.3x slower (overlaps are decoded twice) and 3 to 5 dB worse than the full
+  decode against the photo, because the VAE's group normalisation and mid-block attention see only the tile.
+  Larger tiles lose less (31 dB vs full with 64-cell tiles). `OGEC-1b` (shared group-norm statistics) is the fix to try.
+- **The tiny decoder is the real "micro decoder"**: 9x to 11x faster than the full VAE and 4x to 4.5x less working
+  memory, at 2.3 to 4.4 dB lower PSNR against the photo. Right for previews and streaming; not a replacement for the
+  final picture.
+- The full VAE decode is itself slow on this CPU (25 s at 512 px), so the decoder, not only the U-Net, matters for
+  latency.
+
+### 9.2 `OGEC-2`: per-patch convergence and patch freezing on SD-Turbo
+
+Runs: [`2026-12-01_022748Z_runtime-ogec_37b67ad`](../../HistoryTest/runs/2026-12-01_022748Z_runtime-ogec_37b67ad/RUN.md)
+(numbers) and [`2026-12-01_024614Z_runtime-ogec_37b67ad`](../../HistoryTest/runs/2026-12-01_024614Z_runtime-ogec_37b67ad/RUN.md)
+(picture strips, visual review). Real SD-Turbo, native candle CPU, 512 px, 4 steps, 4 fixed prompts, one seed each,
+patches of 2x2 latent cells (16 px, the patch size of a diffusion transformer). "Change" is the relative per-patch
+change of the noise prediction from the previous step; frozen patches reuse their last prediction.
+
+Median per-patch change, unfrozen runs:
+
+| Step | Prompt 0 (fox) | 1 (fruit painting) | 2 (neon street) | 3 (mountain lake) |
+|---|---|---|---|---|
+| 1 | 0.086 | 0.069 | 0.123 | 0.077 |
+| 2 | 0.182 | 0.160 | 0.203 | 0.155 |
+| 3 | 0.254 | 0.244 | 0.228 | 0.223 |
+
+Freezing at threshold `tau`:
+
+| `tau` | Patch-steps reused (4 prompts) | PSNR vs unfrozen (dB) | What the pictures look like |
+|---|---|---|---|
+| 0.05 | 2 % to 25 % | 23.0 to 32.3 | Nearly identical to unfrozen. |
+| 0.1 | 26 % to 55 % | 16.2 to 19.4 | Same composition, less contrast and fine texture. |
+| 0.2 | 66 % to 74 % | 12.8 to 17.4 | Visibly softer and flatter, still coherent. |
+
+What this says about the spec (claim `OGEC-C3`):
+
+- **Patches do not "lock early" in a 4-step distilled sampler.** The prediction changes more at each later step,
+  not less; almost all freezing happens after step 1. The spec's picture of flat skies freezing during steps 2-4
+  is not what SD-Turbo does.
+- **Reusing earlier predictions under-denoises detail rather than breaking pictures.** At `tau` 0.05 a token-skipping
+  model could skip up to a quarter of patch-steps with little visible change; beyond that, detail and contrast go.
+- **No time saved on a U-Net** (about 66 s per picture with or without freezing), as section 1 predicted. The reused
+  share is an upper bound for a diffusion transformer.
+- Next: repeat on a DiT and with more steps once `NRT-7` lands (`OGEC-8`), and add a perceptual metric (CLIP score)
+  because PSNR against the unfrozen picture punishes harmless shifts.
+
+### 9.3 `OGEC-4`: streaming MusicGen audio while it generates
+
+Runs: [`2026-12-01_031251Z_runtime-ogec_c843874`](../../HistoryTest/runs/2026-12-01_031251Z_runtime-ogec_c843874/RUN.md)
+(measurement) and [`2026-12-01_031242Z_runtime-ogec_c843874`](../../HistoryTest/runs/2026-12-01_031242Z_runtime-ogec_c843874/RUN.md)
+(`generate()` output byte-identical before and after the change). Real MusicGen small, native candle CPU, 8 s clips,
+seed 42, two prompts. The same seed gives the same tokens in every run, so the SNR compares only the decoding.
+Plans are in 20 ms codec frames: chunk / already-sent frames decoded again on the left / frames held back on the right.
+
+| Plan | First audio (s) | Total (s) | SNR of joined stream vs one-shot decode (dB) |
+|---|---|---|---|
+| whole clip (before OGEC-4) | 70.4 to 75.5 | 70.4 to 75.5 | (reference) |
+| 25 / 0 / 0 | 3.6 to 3.9 | 70.2 to 74.5 | 11.9 to 12.2 |
+| 25 / 25 / 3 | 4.0 to 4.6 | 72.8 to 79.0 | 16.6 to 18.2 |
+| 25 / 100 / 5 | 4.2 to 4.5 | 79.3 to 81.3 | 27.4 to 28.3 |
+| 50 / 150 / 5 | 7.4 to 8.2 | 75.3 to 75.9 | 33.3 to 36.6 |
+
+- **Streaming cuts the wait for the first sound about 18x** (75 s to about 4 s) at a cost of at most 8 % more total
+  time. Chunk timestamps (sample offsets on the clip clock) were contiguous in every run.
+- **The codec needs left context.** Decoding each chunk alone leaves boundary artefacts (12 dB); 2 to 3 s of
+  already-sent frames decoded again brings the stream within 27 to 37 dB of the one-shot decode. Default chosen:
+  25 / 100 / 5.
+- **Cancel works at chunk granularity:** stopping after the first chunk returned at 3.3 to 3.5 s with no further work.
+- **Spec claim `OGEC-C6` (first audio under 15 ms) is not met on CPU**: the first chunk needs about 28 decoder steps
+  (the four-codebook delay plus the chunk), each about 130 ms here. On this machine MusicGen is about 9x slower than
+  real time, so playback would still pause between chunks; continuous playback needs a faster machine (owner's PC
+  run, later) or a smaller model.
+
+---
+
+## 10. Coordination (agreed 2026-12-01)
+
+- **Neuro-Synaptic thread (`NNS`)**: keeps `NNS-7` (U-Net block-feature caching between steps; its edits stay inside
+  the U-Net forward), `NNS-11` (input-side video / audio delta reuse) and the `.nxn` parser (`NNS-6`). Hands
+  "region-only recompute for inpainting" to this plan (part of `OGEC-2` / `OGEC-9`). Reserves the efferent profile
+  record (section 6). If the U-Net forward needs a patch mask, the `NNS` thread adds the parameter.
+- **Rubik's Cube thread (`RCR`)**: keeps the scheduler, mutation windows, inject and cancel. Offers
+  `RunningRequest::cancel()` for barge-in. Text timestamps use `applied_at()` step counts, not wall-clock guesses.
+- **Native runtime thread (`NRT`)**: keeps `NRT-7` (SD 1.5 / SDXL / FLUX engines and schedulers) and `NRT-8`
+  (audio-in LLMs). Native TTS moved to this plan (`OGEC-6`). New OGEC code goes in `ogec_*.rs`; changes to
+  `image_diffusion_candle.rs` stay small hooks; tell `NRT` before changing its public API or loading.

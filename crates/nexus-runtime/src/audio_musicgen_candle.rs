@@ -327,6 +327,9 @@ impl MusicGen {
     }
 
     /// Generates `seconds` of music. Returns 16-bit PCM samples at [`SAMPLE_RATE`].
+    ///
+    /// Same as [`MusicGen::generate_streaming`] with one chunk covering the
+    /// whole clip (so the codec decodes all frames at once, as before OGEC-4).
     pub fn generate(
         &mut self,
         prompt: &str,
@@ -335,6 +338,47 @@ impl MusicGen {
         temperature: f32,
         top_k: usize,
     ) -> Result<Vec<i16>, String> {
+        let mut out = Vec::new();
+        let plan = StreamPlan::whole_clip();
+        self.generate_streaming(prompt, seconds, seed, temperature, top_k, plan, &mut |c| {
+            out.extend_from_slice(&c.samples);
+            true
+        })?;
+        Ok(out)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    /// OGEC-4: generates `seconds` of music and hands it out in chunks while
+    /// the decoder is still generating later frames.
+    ///
+    /// A codec frame (20 ms) is complete once all four codebooks hold it,
+    /// which, because of the delay pattern, is 3 decoder steps after its
+    /// first codebook. Every `plan.chunk_frames` complete frames (plus
+    /// `plan.lookahead_frames` held back as right context), the EnCodec
+    /// decoder runs over the new frames with `plan.context_frames` of
+    /// already-sent frames on the left, and only the samples of the new
+    /// frames are emitted. `on_chunk` returns `false` to cancel: generation
+    /// stops before the next decoder step and nothing more is emitted.
+    ///
+    /// Chunked decoding is close to, not identical with, decoding all frames
+    /// at once (the codec's LSTM and convolutions see a window, not the whole
+    /// clip); the OGEC-4 measurement reports the difference. With
+    /// [`StreamPlan::whole_clip`] the output is the one-shot decode.
+    ///
+    /// Security: CWE-20 / CWE-400 - the same parameter ranges as `generate`,
+    /// plus [`StreamPlan::validate`]; chunk sizes are bounded, so a stream
+    /// never holds more than the clip.
+    pub fn generate_streaming(
+        &mut self,
+        prompt: &str,
+        seconds: f64,
+        seed: u64,
+        temperature: f32,
+        top_k: usize,
+        plan: StreamPlan,
+        on_chunk: &mut dyn FnMut(AudioChunk) -> bool,
+    ) -> Result<StreamReport, String> {
+        let t_start = std::time::Instant::now();
         // SECURITY: CWE-20 / CWE-400, ranges before any tensor is built.
         if !(MIN_SECONDS..=MAX_SECONDS).contains(&seconds)
             || !(0.0..=2.0).contains(&temperature)
@@ -343,6 +387,7 @@ impl MusicGen {
         {
             return Err("parameters-out-of-range".into());
         }
+        plan.validate()?;
         let frames = (seconds * FRAME_RATE as f64).round() as usize;
         let total = frames + CODEBOOKS; // positions 0..total; codebook k holds frames at k+1..=k+frames
         let enc = self
@@ -379,6 +424,9 @@ impl MusicGen {
         let mut rng = Rng(seed);
         // tokens[k][pos]; position 0 is the start token for every codebook.
         let mut tokens = vec![vec![PAD; total]; CODEBOOKS];
+        let mut sent_frames = 0usize; // frames already emitted as audio
+        let mut report = StreamReport::default();
+        let chunk = if plan.chunk_frames == 0 { frames } else { plan.chunk_frames };
         for pos in 0..total - 1 {
             let cur = [
                 tokens[0][pos],
@@ -396,26 +444,140 @@ impl MusicGen {
                     tokens[k][next] = sample(&logits[k], temperature, top_k, rng.unit());
                 }
             }
+            report.decoder_steps += 1;
+            // Frames 0..complete are fully known (the last codebook reached them).
+            let complete = (pos + 1).saturating_sub(CODEBOOKS - 1).min(frames);
+            let last = complete == frames;
+            while sent_frames < frames
+                && (last || complete >= sent_frames + chunk + plan.lookahead_frames)
+            {
+                let end = if last { frames.min(sent_frames + chunk) } else { sent_frames + chunk };
+                let samples = self.decode_window(&tokens, frames, sent_frames, end, complete, &plan)?;
+                let c = AudioChunk {
+                    first_frame: sent_frames,
+                    sample_offset: sent_frames * SAMPLES_PER_FRAME,
+                    samples,
+                    elapsed_ms: t_start.elapsed().as_secs_f64() * 1000.0,
+                    last: end == frames,
+                };
+                if report.first_chunk_ms.is_none() {
+                    report.first_chunk_ms = Some(c.elapsed_ms);
+                }
+                report.chunks += 1;
+                sent_frames = end;
+                if !on_chunk(c) {
+                    report.cancelled = true;
+                    report.total_ms = t_start.elapsed().as_secs_f64() * 1000.0;
+                    return Ok(report);
+                }
+            }
         }
-        // Undo the delay: codebook k's frames sit at k+1..=k+frames.
-        let mut codes: Vec<u32> = Vec::with_capacity(CODEBOOKS * frames);
-        for k in 0..CODEBOOKS {
-            codes.extend_from_slice(&tokens[k][k + 1..k + 1 + frames]);
+        report.total_ms = t_start.elapsed().as_secs_f64() * 1000.0;
+        Ok(report)
+    }
+
+    /// Decodes frames `start..end` (emitting only their samples) with up to
+    /// `plan.context_frames` already-sent frames on the left and up to
+    /// `plan.lookahead_frames` known frames (below `known`) on the right.
+    fn decode_window(
+        &self,
+        tokens: &[Vec<u32>],
+        frames: usize,
+        start: usize,
+        end: usize,
+        known: usize,
+        plan: &StreamPlan,
+    ) -> Result<Vec<i16>, String> {
+        let left = start.saturating_sub(plan.context_frames);
+        let right = (end + plan.lookahead_frames).min(known).min(frames).max(end);
+        let n = right - left;
+        // Undo the delay: frame f of codebook k sits at position k+1+f.
+        let mut codes: Vec<u32> = Vec::with_capacity(CODEBOOKS * n);
+        for (k, row) in tokens.iter().enumerate() {
+            codes.extend_from_slice(&row[k + 1 + left..k + 1 + right]);
         }
-        let codes = Tensor::from_vec(codes, (1, CODEBOOKS, frames), &self.device).map_err(e2s)?;
+        let codes = Tensor::from_vec(codes, (1, CODEBOOKS, n), &self.device).map_err(e2s)?;
         let wav = self.audio.decode(&codes).map_err(e2s)?;
         let samples = wav
             .flatten_all()
             .and_then(|t| t.to_vec1::<f32>())
             .map_err(e2s)?;
-        // The codec's edge padding adds a few hundred samples; the clip is exactly `frames` long.
-        let exact = frames * (SAMPLE_RATE as usize / FRAME_RATE);
-        Ok(samples
+        // The codec's edge padding adds a few hundred samples at the end; the
+        // window starts at frame `left`, so the new frames start at this offset.
+        let from = (start - left) * SAMPLES_PER_FRAME;
+        let to = (end - left) * SAMPLES_PER_FRAME;
+        if samples.len() < to {
+            return Err("codec-output-short".into());
+        }
+        Ok(samples[from..to]
             .iter()
-            .take(exact)
             .map(|&s| (s.clamp(-1.0, 1.0) * 32767.0) as i16)
             .collect())
     }
+}
+
+/// Samples per 20 ms codec frame at 32 kHz.
+pub const SAMPLES_PER_FRAME: usize = SAMPLE_RATE as usize / FRAME_RATE;
+
+/// How a streamed generation is cut into chunks (all counts in 20 ms frames).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct StreamPlan {
+    /// Frames per emitted chunk; 0 means one chunk for the whole clip.
+    pub chunk_frames: usize,
+    /// Already-sent frames decoded again on the left for continuity.
+    pub context_frames: usize,
+    /// Known frames held back and decoded on the right (adds latency).
+    pub lookahead_frames: usize,
+}
+
+impl StreamPlan {
+    /// One chunk at the end: identical to the one-shot decode.
+    pub fn whole_clip() -> Self {
+        Self { chunk_frames: 0, context_frames: 0, lookahead_frames: 0 }
+    }
+
+    /// SECURITY: CWE-20 / CWE-400 - chunk 0 or 5..=500 frames, context and
+    /// lookahead at most 250 frames (5 s) each.
+    pub fn validate(&self) -> Result<(), String> {
+        if (self.chunk_frames != 0 && !(5..=500).contains(&self.chunk_frames))
+            || self.context_frames > 250
+            || self.lookahead_frames > 250
+        {
+            return Err("stream-plan-invalid".into());
+        }
+        Ok(())
+    }
+}
+
+/// One streamed piece of audio.
+#[derive(Clone, Debug)]
+pub struct AudioChunk {
+    /// First codec frame in this chunk.
+    pub first_frame: usize,
+    /// Position of the first sample in the whole clip (the chunk's timestamp
+    /// on the clip clock: `sample_offset / SAMPLE_RATE` seconds).
+    pub sample_offset: usize,
+    /// 16-bit PCM at [`SAMPLE_RATE`].
+    pub samples: Vec<i16>,
+    /// Time since the request started when the chunk was ready.
+    pub elapsed_ms: f64,
+    /// True for the final chunk.
+    pub last: bool,
+}
+
+/// Timing of a streamed generation.
+#[derive(Clone, Debug, Default, serde::Serialize)]
+pub struct StreamReport {
+    /// Request start to the first chunk.
+    pub first_chunk_ms: Option<f64>,
+    /// Request start to the end (or to the cancel).
+    pub total_ms: f64,
+    /// Chunks emitted.
+    pub chunks: usize,
+    /// Decoder steps run.
+    pub decoder_steps: usize,
+    /// True when `on_chunk` asked to stop.
+    pub cancelled: bool,
 }
 
 /// Top-k sampling of one codebook from guided log-probabilities.
@@ -471,6 +633,16 @@ pub fn encode_wav_mono16(samples: &[i16], rate: u32) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn stream_plan_is_validated() {
+        assert!(StreamPlan::whole_clip().validate().is_ok());
+        assert!(StreamPlan { chunk_frames: 25, context_frames: 50, lookahead_frames: 5 }.validate().is_ok());
+        assert!(StreamPlan { chunk_frames: 3, context_frames: 0, lookahead_frames: 0 }.validate().is_err());
+        assert!(StreamPlan { chunk_frames: 25, context_frames: 251, lookahead_frames: 0 }.validate().is_err());
+        assert!(StreamPlan { chunk_frames: 25, context_frames: 0, lookahead_frames: 251 }.validate().is_err());
+        assert_eq!(SAMPLES_PER_FRAME, 640);
+    }
 
     #[test]
     fn a_folder_without_the_layout_is_not_accepted() {

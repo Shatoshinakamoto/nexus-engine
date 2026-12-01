@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6be86e331110ee930badf9eb7126308e608270887f46690321d6f79dee918215",
+   "size": 2182
+  },
+  "command.txt": {
+   "sha256": "bb9a56bdc9e07c9d68d045b5864d4be5db953366ad33a72dbe7afcaa2da53816",
+   "size": 537
+  },
+  "environment.md": {
+   "sha256": "4a9a5ec93ce65904440468f4a7d42d896722eeafdb5e1dcb1696c80cf92cea9d",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "221b58cadaef95bcb67e7148fe768e92d33423229a9f12805581a1fe2db5f79a",
+   "size": 11237
+  },
+  "results/results.json": {
+   "sha256": "42098b5e028fad8b4a24f0352de2724fc08382e00b2e1394441148eb2f58ccab",
+   "size": 13160
+  },
+  "results/summary.txt": {
+   "sha256": "1dce1ff8fff2bc12773da733dbbd2e001599a427db8264b8b672695ec679a006",
+   "size": 295
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ea9ea12c2f3f915e0bd69bc212c73e85c48105f985cfff8affa76490f8b45d5b",
+  "run_id": "2026-12-01_005033Z_runtime_1534f71"
+ },
+ "run": {
+  "area": "runtime-ogec",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "70c4366cbec36b79a34355abecd3135aa6dbd94f",
+  "count_unit": "",
+  "date_utc": "2026-12-01T01:45:03Z",
+  "dirty": true,
+  "duration_s": 2155.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_014503Z_runtime-ogec_70c4366",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "OGEC-1",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "OGEC-1 full vs tiled vs TAESD decode of SD latents, real photos, CPU",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

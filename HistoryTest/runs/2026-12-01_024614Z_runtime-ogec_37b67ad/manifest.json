@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "318c75706169670b4ffa135ccd13b6e27ab795fc64fd4fe4055971e20297e73c",
+   "size": 2338
+  },
+  "artifacts/strip_p0_tau0-0.05-0.1-0.2.jpg": {
+   "sha256": "52821745ae47ecd728c818ea26f8c01f23965e18bc01dec967da5587dae81ce5",
+   "size": 107227
+  },
+  "artifacts/strip_p1_tau0-0.05-0.1-0.2.jpg": {
+   "sha256": "13929af4bd204ec8862a78cbc51952a250e7310e4de6e1f2ece66787e1c5b0d8",
+   "size": 74428
+  },
+  "artifacts/strip_p2_tau0-0.05-0.1-0.2.jpg": {
+   "sha256": "650bcd38804d61dfd677388fd1a5b533914508a687bdec0ef83b83ef121c7e18",
+   "size": 116244
+  },
+  "artifacts/strip_p3_tau0-0.05-0.1-0.2.jpg": {
+   "sha256": "c449fec627a29801e4842f2a0b2f79b0af5b6b21741411c466f3faab604df8bd",
+   "size": 69820
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "7f7839fb0899165bde008031e718685b15daa1d48dc43a405da5498fc85f2fcb",
+   "size": 131
+  },
+  "results/summary.txt": {
+   "sha256": "69c085d1d4ae9c06f5b09ba2784f5e42456a15760c010a567d3bea2137b0582f",
+   "size": 292
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9b1275c344c02723563f15f3f8933033e8f300fb3358a88cac8c6f11cd7401ce",
+  "run_id": "2026-12-01_022748Z_runtime-ogec_37b67ad"
+ },
+ "run": {
+  "area": "runtime-ogec",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-01T02:46:14Z",
+  "commit": "37b67ad977d8276e73129111fa86e06a1e7b78a9",
+  "count_unit": "",
+  "date_utc": "2026-12-01T02:46:14Z",
+  "dirty": true,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_024614Z_runtime-ogec_37b67ad",
+  "kind": "manual",
+  "machine": "cloud",
+  "passed": null,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "OGEC-2",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "OGEC-2 visual review of SD-Turbo patch-freezing pictures",
+  "verdict": "partial",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

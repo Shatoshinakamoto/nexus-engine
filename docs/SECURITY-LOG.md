@@ -11,6 +11,22 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** input validation (NIST SI-10), fail-safe defaults and bounded work (SC-5); an adapter is still a separate, removable overlay (removal restores the base exactly, tested).
 - **Verification:** malformed-row refusals and adapter-removal checks in [`2026-12-01_034018Z_runtime-nns-recover_ad68407`](../HistoryTest/runs/2026-12-01_034018Z_runtime-nns-recover_ad68407/RUN.md) and [`2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-3`](../HistoryTest/runs/2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-3/RUN.md).
 
+## 2026-12-01 — Bounded MusicGen streaming plans (OGEC-4)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-400
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/audio_musicgen_candle.rs` (`generate_streaming`, `StreamPlan`), example `ogec_music_stream.rs`
+- **What changed:** streaming plans are validated before any tensor is built (chunk 0 or 5..=500 frames, left context and lookahead at most 250 frames each); the clip, temperature and top-k ranges are unchanged; decode windows are sliced with checked bounds (`codec-output-short` instead of a panic). A cancel stops generation before the next decoder step. No HTTP route yet; when one is added, chunks follow `OGEC-SR-1` (only from a gated prompt) and the provenance mark covers the joined clip.
+- **Why it is secure now:** a client cannot make the backend hold or re-decode unbounded audio (NIST SC-5, SI-10).
+- **Verification:** unit test `stream_plan_is_validated`; real run [`2026-12-01_031251Z_runtime-ogec_c843874`](../HistoryTest/runs/2026-12-01_031251Z_runtime-ogec_c843874/RUN.md); byte-identical `generate()` check [`2026-12-01_031242Z_runtime-ogec_c843874`](../HistoryTest/runs/2026-12-01_031242Z_runtime-ogec_c843874/RUN.md).
+## 2026-12-01 — OGEC tiled / tiny decoders and sampler step hook
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-502, CWE-400, CWE-190, CWE-20, CWE-532
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/ogec_decode.rs`, `ogec_sampler.rs` (new), `image_diffusion_candle.rs` (`generate_with_step_hook`), examples `ogec_decode_bench.rs`, `ogec_patch_profile.rs`, `scripts/real/models.lock.json`
+- **What changed:** the TAESD decoder loads safetensors only from a size-capped buffer (64 MiB cap, no mmap, no pickle); latent tensors are refused above 512 cells per side or with the wrong shape; tile specs are range-checked (tile 8..=256, overlap below half a tile) and buffer sizes use checked multiplication; the step hook's replacement prediction must keep the shape (`step-hook-shape`) and the profiler validates patch size, threshold and per-step shape. The hook and tiny decoder are not reachable over HTTP; rule `OGEC-SR-1` keeps previews and partial media behind the content gate. New model pins are MIT (`sd-vae-ft-mse`, `taesd`); SD-Turbo and MusicGen stay opt-in (`--accept-licence`, owner OK for cloud tests 2026-12-01). No new crates.
+- **Why it is secure now:** untrusted weight files cannot execute code or exhaust memory (NIST SI-10, SC-5); no new network or HTTP surface.
+- **Verification:** unit tests `ogec_decode::tests` (missing / garbage weights, oversized latents, bad tile specs) and `ogec_sampler::tests` (config and shape refusals); real runs [`2026-12-01_014503Z_runtime-ogec_70c4366`](../HistoryTest/runs/2026-12-01_014503Z_runtime-ogec_70c4366/RUN.md) and [`2026-12-01_022748Z_runtime-ogec_37b67ad`](../HistoryTest/runs/2026-12-01_022748Z_runtime-ogec_37b67ad/RUN.md).
 ## 2026-12-01 — `.nxn` profile parser and signer (NNS-6)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-345, CWE-347, CWE-400, CWE-125, CWE-190, CWE-20, CWE-502, CWE-367, CWE-209

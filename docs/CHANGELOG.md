@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+<<<<<<< HEAD
 ## 2026-12-01 - Sparsity-aware recovery training for the Neuro-Synaptic gate (NNS-1d)
 
 ### Added
@@ -16,6 +17,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ### Evidence
 - Partial result on Qwen2.5 0.5B at `sffn=0.5`: distillation took held-out perplexity from 29.50 / 39.48 to 25.29 / 37.47 (dense 19.65 / 28.90); cross-entropy on the same 3,260 tokens overfit. Plan section 7.6. Runs [`2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-3`](../HistoryTest/runs/2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-3/RUN.md), [`2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-2`](../HistoryTest/runs/2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-2/RUN.md), [`2026-12-01_034049Z_runtime-nns-recover-real_80ca98d`](../HistoryTest/runs/2026-12-01_034049Z_runtime-nns-recover-real_80ca98d/RUN.md); tests [`2026-12-01_034018Z_runtime-nns-recover_ad68407`](../HistoryTest/runs/2026-12-01_034018Z_runtime-nns-recover_ad68407/RUN.md), [`2026-12-01_033751Z_runtime-nns-recover_80ca98d`](../HistoryTest/runs/2026-12-01_033751Z_runtime-nns-recover_80ca98d/RUN.md).
 
+=======
+## 2026-12-01 - Streaming MusicGen audio (OGEC-4)
+
+### Added
+- `MusicGen::generate_streaming` with `StreamPlan` (chunk / left-context / lookahead frames), `AudioChunk` (sample-offset timestamp, elapsed time, last flag), `StreamReport`, and cancel between chunks. `MusicGen::generate` is now the one-chunk case; its output is byte-identical to before.
+- Example `ogec_music_stream` (first-audio latency, SNR vs one-shot decode, cancel run).
+
+### Evidence
+- [`2026-12-01_031251Z_runtime-ogec_c843874`](../HistoryTest/runs/2026-12-01_031251Z_runtime-ogec_c843874/RUN.md): first audio about 4 s instead of 75 s for an 8 s clip; 2 s of left context keeps the stream within 27-28 dB of the one-shot decode; spec claim `OGEC-C6` (< 15 ms) not met on CPU. Unchanged output: [`2026-12-01_031242Z_runtime-ogec_c843874`](../HistoryTest/runs/2026-12-01_031242Z_runtime-ogec_c843874/RUN.md).
+
+## 2026-12-01 - Omnimodal generative cortex plan, tiled / tiny decoding and patch-convergence profiler (OGEC-0..2)
+
+### Added
+- Plan `docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md` for the owner's OGEC spec: each mechanism in engineering terms with published work, spec claims to measure (`OGEC-C1`..`C9`), applicability per architecture and format, goals, decisions, tasks `OGEC-0`..`OGEC-14`, coordination with the `RCR`, `NNS`, `NRT` and `MPI` plans.
+- `ogec_decode.rs`: `decode_tiled` (any latent decoder over feathered overlapping tiles) and `TinyDecoder` (TAESD on candle). Example `ogec_decode_bench` and script `tests/real/runtime/ogec_decode_measure.py`.
+- `ogec_sampler.rs`: `PatchProfiler` (per-patch prediction change, optional freezing). `SdTurbo::generate_with_step_hook` (per-step hook that may replace the noise prediction; not exposed over HTTP). Example `ogec_patch_profile`.
+- `scripts/real/fetch_models.py` / `models.lock.json`: `sd-vae-ft-mse` and `taesd` (MIT), pinned.
+- Feature page `docs/features/omnimodal-generative-cortex.md`.
+
+### Evidence
+- OGEC-1: [`2026-12-01_014503Z_runtime-ogec_70c4366`](../HistoryTest/runs/2026-12-01_014503Z_runtime-ogec_70c4366/RUN.md): tiled decoding cuts working memory 7x at 768 px but is 1.8x slower and 3-5 dB lossier; TAESD 9-11x faster.
+- OGEC-2: [`2026-12-01_022748Z_runtime-ogec_37b67ad`](../HistoryTest/runs/2026-12-01_022748Z_runtime-ogec_37b67ad/RUN.md), visual review [`2026-12-01_024614Z_runtime-ogec_37b67ad`](../HistoryTest/runs/2026-12-01_024614Z_runtime-ogec_37b67ad/RUN.md): SD-Turbo patches do not converge early; spec claim `OGEC-C3` not supported as written.
+>>>>>>> origin/main
 ## 2026-12-01 - Signed `.nxn` profiles (NNS-6)
 
 ### Added

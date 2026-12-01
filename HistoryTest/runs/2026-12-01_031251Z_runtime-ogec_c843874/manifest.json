@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4ff2dc6e57b5475e393ce6f59328a7af8c839811aad0e3a50e6f243d7dc8d747",
+   "size": 2170
+  },
+  "command.txt": {
+   "sha256": "7ffada5ec5933bb729c520dfe7fb55f664937ebac332bceb0bbf91d16103f382",
+   "size": 341
+  },
+  "environment.md": {
+   "sha256": "d4220f1ba39d05f90b6d9be52afeb2396600532857bde6adcac3b314234a1c32",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "01159dbeb58cec907b03d6dbe2f9b27f3188ca39dcfb6b720f776e6a9f8c5410",
+   "size": 4462
+  },
+  "logs/stdout.jsonl": {
+   "sha256": "01159dbeb58cec907b03d6dbe2f9b27f3188ca39dcfb6b720f776e6a9f8c5410",
+   "size": 4462
+  },
+  "results/summary.txt": {
+   "sha256": "8b109edda4428ae7102ed56bb1a3b327f2af6bbfd7bb30f237743a283d4b7764",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4eea1ec70e7963c6c33ade251111a881f492099433ef077e989ec874f25b6091",
+  "run_id": "2026-12-01_031242Z_runtime-ogec_c843874"
+ },
+ "run": {
+  "area": "runtime-ogec",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c8438748955aae5abad8cfac617f83f8a1349720",
+  "count_unit": "",
+  "date_utc": "2026-12-01T03:12:51Z",
+  "dirty": false,
+  "duration_s": 766.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_031251Z_runtime-ogec_c843874",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "OGEC-4",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "OGEC-4 MusicGen streaming: first-audio latency and stream fidelity, real musicgen-small, CPU",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

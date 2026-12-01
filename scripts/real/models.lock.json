@@ -769,6 +769,49 @@
         }
       ],
       "large": true
+    },
+    "sd-vae-ft-mse": {
+      "repo": "stabilityai/sd-vae-ft-mse",
+      "revision": "31f26fdeee1355a5c34592e401dd41e45d25a493",
+      "licence": "mit",
+      "licence_note": "",
+      "role": "full Stable Diffusion KL autoencoder (MIT); reference decoder for the OGEC tiled / tiny decode tests",
+      "files": [
+        {
+          "path": "config.json",
+          "size": 547,
+          "git_blob": "0db26717579be63eb0ddbf15b43faa43700dfe5a"
+        },
+        {
+          "path": "diffusion_pytorch_model.safetensors",
+          "size": 334643276,
+          "sha256": "a1d993488569e928462932c8c38a0760b874d166399b14414135bd9c42df5815"
+        }
+      ]
+    },
+    "taesd": {
+      "repo": "madebyollin/taesd",
+      "revision": "614f76814bbe30edbe2e627ace1c2234c81a2c0e",
+      "licence": "mit",
+      "licence_note": "",
+      "role": "tiny autoencoder for SD 1/2 latents (MIT); the OGEC micro-decoder candidate",
+      "files": [
+        {
+          "path": "config.json",
+          "size": 597,
+          "git_blob": "accadb8be0fabedda0082b4d83b698f4835a8a80"
+        },
+        {
+          "path": "taesd_decoder.safetensors",
+          "size": 4895612,
+          "sha256": "f0fb51dd10d41c26612c070fa0b52ea0215a5ff90792134b4971109dd713c019"
+        },
+        {
+          "path": "taesd_encoder.safetensors",
+          "size": 4895600,
+          "sha256": "160d90c61c3a5ce50fe2cbe6404b3429f5763772d61b38523cc37e1525b4e19f"
+        }
+      ]
     }
   }
 }
