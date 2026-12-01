@@ -373,6 +373,7 @@ coverage audit (`scripts/coverage-audit.py`) checks every row against the source
 | `POST` | `/v1/nexus/auto-configure` | v1 nexus auto configure |
 | `GET` | `/v1/nexus/audio/contract` | audio contract get |
 | `POST` | `/v1/nexus/audio/generate` | audio generate post |
+| `POST` | `/v1/nexus/audio/generate/stream` | streamed text-to-music, NDJSON chunks with clip-clock timestamps (OGEC-3) |
 | `POST` | `/v1/nexus/converter/sandboxed` | v1 nexus converter sandboxed |
 | `POST` | `/v1/nexus/growth/unlearn` | v1 nexus datasets unlearn |
 | `GET` | `/v1/nexus/training/passive` | passive training scheduler, policy limits and models, no paths ([feature](passive-training.md)) |
