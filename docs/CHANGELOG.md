@@ -6,6 +6,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Omnimodal generative cortex plan, tiled / tiny decoding and patch-convergence profiler (OGEC-0..2)
+
+### Added
+- Plan `docs/roadmap/OMNIMODAL-GENERATIVE-CORTEX-PLAN.md` for the owner's OGEC spec: each mechanism in engineering terms with published work, spec claims to measure (`OGEC-C1`..`C9`), applicability per architecture and format, goals, decisions, tasks `OGEC-0`..`OGEC-14`, coordination with the `RCR`, `NNS`, `NRT` and `MPI` plans.
+- `ogec_decode.rs`: `decode_tiled` (any latent decoder over feathered overlapping tiles) and `TinyDecoder` (TAESD on candle). Example `ogec_decode_bench` and script `tests/real/runtime/ogec_decode_measure.py`.
+- `ogec_sampler.rs`: `PatchProfiler` (per-patch prediction change, optional freezing). `SdTurbo::generate_with_step_hook` (per-step hook that may replace the noise prediction; not exposed over HTTP). Example `ogec_patch_profile`.
+- `scripts/real/fetch_models.py` / `models.lock.json`: `sd-vae-ft-mse` and `taesd` (MIT), pinned.
+- Feature page `docs/features/omnimodal-generative-cortex.md`.
+
+### Evidence
+- OGEC-1: [`2026-12-01_014503Z_runtime-ogec_70c4366`](../HistoryTest/runs/2026-12-01_014503Z_runtime-ogec_70c4366/RUN.md): tiled decoding cuts working memory 7x at 768 px but is 1.8x slower and 3-5 dB lossier; TAESD 9-11x faster.
+- OGEC-2: [`2026-12-01_022748Z_runtime-ogec_37b67ad`](../HistoryTest/runs/2026-12-01_022748Z_runtime-ogec_37b67ad/RUN.md), visual review [`2026-12-01_024614Z_runtime-ogec_37b67ad`](../HistoryTest/runs/2026-12-01_024614Z_runtime-ogec_37b67ad/RUN.md): SD-Turbo patches do not converge early; spec claim `OGEC-C3` not supported as written.
 ## 2026-12-01 - Signed `.nxn` profiles (NNS-6)
 
 ### Added

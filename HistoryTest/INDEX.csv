@@ -797,6 +797,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_004341Z_runtime_9248539,2026-12-01T00:43:41Z,runtime,9248539,claude/project-thread-hn5ooy,cloud container,pass,3,0,0,Re-run of the one failing test after freeing disk space
 2026-12-01_004410Z_runtime_e4a68cf,2026-12-01T00:44:10Z,runtime,e4a68cf,claude/project-thread-d4u7oq,cloud container,pass,23,0,0,NNS-1c unit and synthetic tests on merge head
 2026-12-01_005033Z_runtime_1534f71,2026-12-01T00:50:33Z,runtime,1534f71,PR #377,cloud container,pass,23,0,0,NNS-1c unit and synthetic tests after second main merge
+2026-12-01_014503Z_runtime-ogec_70c4366,2026-12-01T01:45:03Z,runtime-ogec,70c4366,,cloud container,pass,,,,"OGEC-1 full vs tiled vs TAESD decode of SD latents, real photos, CPU"
 2026-12-01_014714Z_runtime_70135ed,2026-12-01T01:47:14Z,runtime,70135ed,claude/project-thread-d4u7oq,cloud container,pass,3,0,0,NNS-4 exact reuse caches on real models
 2026-12-01_015131Z_runtime_70135ed,2026-12-01T01:51:31Z,runtime,70135ed,claude/project-thread-d4u7oq,cloud container,pass,31,0,0,NNS-4 unit and synthetic tests
 2026-12-01_015259Z_docs_01a72e2,2026-12-01T01:52:59Z,docs,01a72e2,claude/project-thread-d4u7oq,cloud container,fail,0,1,0,Docs checks after NNS-4 docs
@@ -811,9 +812,12 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_022427Z_runtime_12d05b9,2026-12-01T02:24:27Z,runtime,12d05b9,claude/project-thread-d4u7oq,cloud container,pass,28,0,0,NNS-6 .nxn unit and synthetic tests
 2026-12-01_022516Z_proxy_8ac6673,2026-12-01T02:25:16Z,proxy,8ac6673,claude/project-thread-i2euww,cloud container,pass,66,0,0,nexus-proxy full suite with mid-prompt injection (MPI-11)
 2026-12-01_022523Z_runtime-mpi_8ac6673,2026-12-01T02:25:23Z,runtime-mpi,8ac6673,claude/project-thread-i2euww,cloud container,pass,1,0,0,Real models follow an injected user turn (MPI-1/MPI-2)
+2026-12-01_022748Z_runtime-ogec_37b67ad,2026-12-01T02:27:48Z,runtime-ogec,37b67ad,,cloud container,pass,,,,"OGEC-2 per-patch convergence and patch freezing on real SD-Turbo, 512 px, 4 steps"
 2026-12-01_022832Z_runtime_12d05b9,2026-12-01T02:28:32Z,runtime,12d05b9,claude/project-thread-d4u7oq,cloud container,pass,,,,"NNS-6 .nxn profile on Qwen2.5 0.5B (real model, CLI)"
 2026-12-01_023030Z_runtime-mpi-families_e8cca59,2026-12-01T02:30:30Z,runtime-mpi-families,e8cca59,claude/project-thread-i2euww,cloud container,pass,1,0,0,"Mid-prompt injection equals a longer prompt for every native family, with the Neuro-Synaptic gate off and on"
 2026-12-01_023128Z_docs_c32b3cd,2026-12-01T02:31:28Z,docs,c32b3cd,claude/project-thread-d4u7oq,cloud container,fail,0,1,0,Docs checks after NNS-6 docs
 2026-12-01_023144Z_runtime_e7f3d1c,2026-12-01T02:31:44Z,runtime,e7f3d1c,claude/project-thread-d4u7oq,cloud container,pass,31,0,0,NNS-6 tests after merging main
 2026-12-01_023321Z_runtime-mpi-real-gate_505e0da,2026-12-01T02:33:21Z,runtime-mpi-real-gate,505e0da,claude/project-thread-i2euww,cloud container,pass,1,0,0,Real models: injected user turn equals a longer prompt (gate: off)
 2026-12-01_023342Z_runtime-mpi-real-gate_505e0da,2026-12-01T02:33:42Z,runtime-mpi-real-gate,505e0da,claude/project-thread-i2euww,cloud container,pass,1,0,0,Real models: injected user turn equals a longer prompt (gate: sffn=0.6)
+2026-12-01_024614Z_runtime-ogec_37b67ad,2026-12-01T02:46:14Z,runtime-ogec,37b67ad,,cloud container,partial,,,,OGEC-2 visual review of SD-Turbo patch-freezing pictures
+2026-12-01_024712Z_runtime_c6d6f04,2026-12-01T02:47:12Z,runtime,c6d6f04,,cloud container,pass,971,0,6,nexus-runtime full test suite on the OGEC branch after merging main

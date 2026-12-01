@@ -103,6 +103,8 @@ pub mod lora_tune;
 pub mod native_io;
 pub mod native_work;
 pub mod neuro_gate;
+pub mod ogec_decode;
+pub mod ogec_sampler;
 pub mod nxn;
 pub mod reuse_cache;
 pub mod aggregate;

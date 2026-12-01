@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+python3 -I tests/real/runtime/ogec_decode_measure.py --bench target/release/examples/ogec_decode_bench --vae /home/user/ogecmodels/sd-vae-ft-mse --taesd /home/user/ogecmodels/taesd/taesd_decoder.safetensors --images /home/user/ogecdata/src/000000039769.jpg /home/user/ogecdata/src/000000000139.jpg /home/user/ogecdata/src/000000000632.jpg /home/user/ogecdata/src/bee.jpg /home/user/ogecdata/src/astronaut.jpg --sides 512 768 --tiles 32:8 64:8 --out /home/user/ogecdata/run1

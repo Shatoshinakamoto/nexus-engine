@@ -1,0 +1,802 @@
+[
+ {
+  "mode": "full",
+  "tile": 0,
+  "overlap": 0,
+  "latent_hw": [
+   64,
+   64
+  ],
+  "ms_min": 25052.6,
+  "ms_runs": [
+   25052.6
+  ],
+  "rss_after_load_mb": 323.4,
+  "peak_rss_decode_mb": 1801.9,
+  "image": "000000039769.jpg",
+  "side": 512,
+  "variant": "full",
+  "psnr_vs_original_db": 23.29,
+  "psnr_vs_full_db": null
+ },
+ {
+  "mode": "tiled",
+  "tile": 32,
+  "overlap": 8,
+  "latent_hw": [
+   64,
+   64
+  ],
+  "ms_min": 57211.9,
+  "ms_runs": [
+   57211.9
+  ],
+  "rss_after_load_mb": 323.4,
+  "peak_rss_decode_mb": 780.6,
+  "image": "000000039769.jpg",
+  "side": 512,
+  "variant": "tiled32o8",
+  "psnr_vs_original_db": 21.45,
+  "psnr_vs_full_db": 25.89
+ },
+ {
+  "mode": "tiled",
+  "tile": 64,
+  "overlap": 8,
+  "latent_hw": [
+   64,
+   64
+  ],
+  "ms_min": 25071.1,
+  "ms_runs": [
+   25071.1
+  ],
+  "rss_after_load_mb": 323.4,
+  "peak_rss_decode_mb": 1802.1,
+  "image": "000000039769.jpg",
+  "side": 512,
+  "variant": "tiled64o8",
+  "psnr_vs_original_db": 23.29,
+  "psnr_vs_full_db": Infinity
+ },
+ {
+  "mode": "tiny",
+  "tile": 0,
+  "overlap": 0,
+  "latent_hw": [
+   64,
+   64
+  ],
+  "ms_min": 2592.4,
+  "ms_runs": [
+   2592.4
+  ],
+  "rss_after_load_mb": 8.4,
+  "peak_rss_decode_mb": 343.7,
+  "image": "000000039769.jpg",
+  "side": 512,
+  "variant": "tiny",
+  "psnr_vs_original_db": 20.82,
+  "psnr_vs_full_db": 22.23
+ },
+ {
+  "mode": "full",
+  "tile": 0,
+  "overlap": 0,
+  "latent_hw": [
+   64,
+   64
+  ],
+  "ms_min": 25177.3,
+  "ms_runs": [
+   25177.3
+  ],
+  "rss_after_load_mb": 323.3,
+  "peak_rss_decode_mb": 1793.9,
+  "image": "000000000139.jpg",
+  "side": 512,
+  "variant": "full",
+  "psnr_vs_original_db": 29.74,
+  "psnr_vs_full_db": null
+ },
+ {
+  "mode": "tiled",
+  "tile": 32,
+  "overlap": 8,
+  "latent_hw": [
+   64,
+   64
+  ],
+  "ms_min": 58698.0,
+  "ms_runs": [
+   58698.0
+  ],
+  "rss_after_load_mb": 323.3,
+  "peak_rss_decode_mb": 790.1,
+  "image": "000000000139.jpg",
+  "side": 512,
+  "variant": "tiled32o8",
+  "psnr_vs_original_db": 25.56,
+  "psnr_vs_full_db": 27.38
+ },
+ {
+  "mode": "tiled",
+  "tile": 64,
+  "overlap": 8,
+  "latent_hw": [
+   64,
+   64
+  ],
+  "ms_min": 25815.1,
+  "ms_runs": [
+   25815.1
+  ],
+  "rss_after_load_mb": 323.3,
+  "peak_rss_decode_mb": 1784.0,
+  "image": "000000000139.jpg",
+  "side": 512,
+  "variant": "tiled64o8",
+  "psnr_vs_original_db": 29.74,
+  "psnr_vs_full_db": Infinity
+ },
+ {
+  "mode": "tiny",
+  "tile": 0,
+  "overlap": 0,
+  "latent_hw": [
+   64,
+   64
+  ],
+  "ms_min": 2886.2,
+  "ms_runs": [
+   2886.2
+  ],
+  "rss_after_load_mb": 8.2,
+  "peak_rss_decode_mb": 343.7,
+  "image": "000000000139.jpg",
+  "side": 512,
+  "variant": "tiny",
+  "psnr_vs_original_db": 26.86,
+  "psnr_vs_full_db": 28.06
+ },
+ {
+  "mode": "full",
+  "tile": 0,
+  "overlap": 0,
+  "latent_hw": [
+   64,
+   64
+  ],
+  "ms_min": 25424.3,
+  "ms_runs": [
+   25424.3
+  ],
+  "rss_after_load_mb": 323.3,
+  "peak_rss_decode_mb": 1810.9,
+  "image": "000000000632.jpg",
+  "side": 512,
+  "variant": "full",
+  "psnr_vs_original_db": 21.1,
+  "psnr_vs_full_db": null
+ },
+ {
+  "mode": "tiled",
+  "tile": 32,
+  "overlap": 8,
+  "latent_hw": [
+   64,
+   64
+  ],
+  "ms_min": 56546.2,
+  "ms_runs": [
+   56546.2
+  ],
+  "rss_after_load_mb": 323.5,
+  "peak_rss_decode_mb": 779.7,
+  "image": "000000000632.jpg",
+  "side": 512,
+  "variant": "tiled32o8",
+  "psnr_vs_original_db": 20.01,
+  "psnr_vs_full_db": 25.15
+ },
+ {
+  "mode": "tiled",
+  "tile": 64,
+  "overlap": 8,
+  "latent_hw": [
+   64,
+   64
+  ],
+  "ms_min": 24967.1,
+  "ms_runs": [
+   24967.1
+  ],
+  "rss_after_load_mb": 323.6,
+  "peak_rss_decode_mb": 1784.5,
+  "image": "000000000632.jpg",
+  "side": 512,
+  "variant": "tiled64o8",
+  "psnr_vs_original_db": 21.1,
+  "psnr_vs_full_db": Infinity
+ },
+ {
+  "mode": "tiny",
+  "tile": 0,
+  "overlap": 0,
+  "latent_hw": [
+   64,
+   64
+  ],
+  "ms_min": 2746.4,
+  "ms_runs": [
+   2746.4
+  ],
+  "rss_after_load_mb": 8.4,
+  "peak_rss_decode_mb": 344.9,
+  "image": "000000000632.jpg",
+  "side": 512,
+  "variant": "tiny",
+  "psnr_vs_original_db": 19.55,
+  "psnr_vs_full_db": 21.11
+ },
+ {
+  "mode": "full",
+  "tile": 0,
+  "overlap": 0,
+  "latent_hw": [
+   64,
+   64
+  ],
+  "ms_min": 25826.5,
+  "ms_runs": [
+   25826.5
+  ],
+  "rss_after_load_mb": 323.3,
+  "peak_rss_decode_mb": 1792.9,
+  "image": "bee.jpg",
+  "side": 512,
+  "variant": "full",
+  "psnr_vs_original_db": 32.73,
+  "psnr_vs_full_db": null
+ },
+ {
+  "mode": "tiled",
+  "tile": 32,
+  "overlap": 8,
+  "latent_hw": [
+   64,
+   64
+  ],
+  "ms_min": 57493.0,
+  "ms_runs": [
+   57493.0
+  ],
+  "rss_after_load_mb": 323.3,
+  "peak_rss_decode_mb": 771.8,
+  "image": "bee.jpg",
+  "side": 512,
+  "variant": "tiled32o8",
+  "psnr_vs_original_db": 24.85,
+  "psnr_vs_full_db": 25.49
+ },
+ {
+  "mode": "tiled",
+  "tile": 64,
+  "overlap": 8,
+  "latent_hw": [
+   64,
+   64
+  ],
+  "ms_min": 25418.5,
+  "ms_runs": [
+   25418.5
+  ],
+  "rss_after_load_mb": 323.4,
+  "peak_rss_decode_mb": 1784.2,
+  "image": "bee.jpg",
+  "side": 512,
+  "variant": "tiled64o8",
+  "psnr_vs_original_db": 32.73,
+  "psnr_vs_full_db": Infinity
+ },
+ {
+  "mode": "tiny",
+  "tile": 0,
+  "overlap": 0,
+  "latent_hw": [
+   64,
+   64
+  ],
+  "ms_min": 2730.2,
+  "ms_runs": [
+   2730.2
+  ],
+  "rss_after_load_mb": 8.2,
+  "peak_rss_decode_mb": 343.7,
+  "image": "bee.jpg",
+  "side": 512,
+  "variant": "tiny",
+  "psnr_vs_original_db": 27.61,
+  "psnr_vs_full_db": 28.33
+ },
+ {
+  "mode": "full",
+  "tile": 0,
+  "overlap": 0,
+  "latent_hw": [
+   64,
+   64
+  ],
+  "ms_min": 25173.3,
+  "ms_runs": [
+   25173.3
+  ],
+  "rss_after_load_mb": 323.6,
+  "peak_rss_decode_mb": 1793.2,
+  "image": "astronaut.jpg",
+  "side": 512,
+  "variant": "full",
+  "psnr_vs_original_db": 28.33,
+  "psnr_vs_full_db": null
+ },
+ {
+  "mode": "tiled",
+  "tile": 32,
+  "overlap": 8,
+  "latent_hw": [
+   64,
+   64
+  ],
+  "ms_min": 56823.5,
+  "ms_runs": [
+   56823.5
+  ],
+  "rss_after_load_mb": 323.4,
+  "peak_rss_decode_mb": 782.0,
+  "image": "astronaut.jpg",
+  "side": 512,
+  "variant": "tiled32o8",
+  "psnr_vs_original_db": 26.57,
+  "psnr_vs_full_db": 29.85
+ },
+ {
+  "mode": "tiled",
+  "tile": 64,
+  "overlap": 8,
+  "latent_hw": [
+   64,
+   64
+  ],
+  "ms_min": 25344.6,
+  "ms_runs": [
+   25344.6
+  ],
+  "rss_after_load_mb": 323.5,
+  "peak_rss_decode_mb": 1784.2,
+  "image": "astronaut.jpg",
+  "side": 512,
+  "variant": "tiled64o8",
+  "psnr_vs_original_db": 28.33,
+  "psnr_vs_full_db": Infinity
+ },
+ {
+  "mode": "tiny",
+  "tile": 0,
+  "overlap": 0,
+  "latent_hw": [
+   64,
+   64
+  ],
+  "ms_min": 2747.7,
+  "ms_runs": [
+   2747.7
+  ],
+  "rss_after_load_mb": 8.4,
+  "peak_rss_decode_mb": 346.2,
+  "image": "astronaut.jpg",
+  "side": 512,
+  "variant": "tiny",
+  "psnr_vs_original_db": 26.41,
+  "psnr_vs_full_db": 27.57
+ },
+ {
+  "mode": "full",
+  "tile": 0,
+  "overlap": 0,
+  "latent_hw": [
+   96,
+   96
+  ],
+  "ms_min": 59066.7,
+  "ms_runs": [
+   59066.7
+  ],
+  "rss_after_load_mb": 323.6,
+  "peak_rss_decode_mb": 3594.4,
+  "image": "000000039769.jpg",
+  "side": 768,
+  "variant": "full",
+  "psnr_vs_original_db": 24.97,
+  "psnr_vs_full_db": null
+ },
+ {
+  "mode": "tiled",
+  "tile": 32,
+  "overlap": 8,
+  "latent_hw": [
+   96,
+   96
+  ],
+  "ms_min": 101990.2,
+  "ms_runs": [
+   101990.2
+  ],
+  "rss_after_load_mb": 323.6,
+  "peak_rss_decode_mb": 785.8,
+  "image": "000000039769.jpg",
+  "side": 768,
+  "variant": "tiled32o8",
+  "psnr_vs_original_db": 22.4,
+  "psnr_vs_full_db": 25.66
+ },
+ {
+  "mode": "tiled",
+  "tile": 64,
+  "overlap": 8,
+  "latent_hw": [
+   96,
+   96
+  ],
+  "ms_min": 101908.6,
+  "ms_runs": [
+   101908.6
+  ],
+  "rss_after_load_mb": 323.4,
+  "peak_rss_decode_mb": 1799.3,
+  "image": "000000039769.jpg",
+  "side": 768,
+  "variant": "tiled64o8",
+  "psnr_vs_original_db": 24.94,
+  "psnr_vs_full_db": 37.67
+ },
+ {
+  "mode": "tiny",
+  "tile": 0,
+  "overlap": 0,
+  "latent_hw": [
+   96,
+   96
+  ],
+  "ms_min": 6359.9,
+  "ms_runs": [
+   6359.9
+  ],
+  "rss_after_load_mb": 8.1,
+  "peak_rss_decode_mb": 739.9,
+  "image": "000000039769.jpg",
+  "side": 768,
+  "variant": "tiny",
+  "psnr_vs_original_db": 21.28,
+  "psnr_vs_full_db": 22.43
+ },
+ {
+  "mode": "full",
+  "tile": 0,
+  "overlap": 0,
+  "latent_hw": [
+   96,
+   96
+  ],
+  "ms_min": 58767.4,
+  "ms_runs": [
+   58767.4
+  ],
+  "rss_after_load_mb": 323.7,
+  "peak_rss_decode_mb": 3593.4,
+  "image": "000000000139.jpg",
+  "side": 768,
+  "variant": "full",
+  "psnr_vs_original_db": 32.5,
+  "psnr_vs_full_db": null
+ },
+ {
+  "mode": "tiled",
+  "tile": 32,
+  "overlap": 8,
+  "latent_hw": [
+   96,
+   96
+  ],
+  "ms_min": 105851.8,
+  "ms_runs": [
+   105851.8
+  ],
+  "rss_after_load_mb": 323.7,
+  "peak_rss_decode_mb": 784.9,
+  "image": "000000000139.jpg",
+  "side": 768,
+  "variant": "tiled32o8",
+  "psnr_vs_original_db": 25.88,
+  "psnr_vs_full_db": 26.7
+ },
+ {
+  "mode": "tiled",
+  "tile": 64,
+  "overlap": 8,
+  "latent_hw": [
+   96,
+   96
+  ],
+  "ms_min": 106293.9,
+  "ms_runs": [
+   106293.9
+  ],
+  "rss_after_load_mb": 323.4,
+  "peak_rss_decode_mb": 1807.1,
+  "image": "000000000139.jpg",
+  "side": 768,
+  "variant": "tiled64o8",
+  "psnr_vs_original_db": 27.97,
+  "psnr_vs_full_db": 29.83
+ },
+ {
+  "mode": "tiny",
+  "tile": 0,
+  "overlap": 0,
+  "latent_hw": [
+   96,
+   96
+  ],
+  "ms_min": 6438.8,
+  "ms_runs": [
+   6438.8
+  ],
+  "rss_after_load_mb": 8.2,
+  "peak_rss_decode_mb": 740.2,
+  "image": "000000000139.jpg",
+  "side": 768,
+  "variant": "tiny",
+  "psnr_vs_original_db": 26.86,
+  "psnr_vs_full_db": 27.5
+ },
+ {
+  "mode": "full",
+  "tile": 0,
+  "overlap": 0,
+  "latent_hw": [
+   96,
+   96
+  ],
+  "ms_min": 56584.2,
+  "ms_runs": [
+   56584.2
+  ],
+  "rss_after_load_mb": 323.6,
+  "peak_rss_decode_mb": 3593.5,
+  "image": "000000000632.jpg",
+  "side": 768,
+  "variant": "full",
+  "psnr_vs_original_db": 22.61,
+  "psnr_vs_full_db": null
+ },
+ {
+  "mode": "tiled",
+  "tile": 32,
+  "overlap": 8,
+  "latent_hw": [
+   96,
+   96
+  ],
+  "ms_min": 104457.2,
+  "ms_runs": [
+   104457.2
+  ],
+  "rss_after_load_mb": 323.5,
+  "peak_rss_decode_mb": 796.2,
+  "image": "000000000632.jpg",
+  "side": 768,
+  "variant": "tiled32o8",
+  "psnr_vs_original_db": 20.55,
+  "psnr_vs_full_db": 24.07
+ },
+ {
+  "mode": "tiled",
+  "tile": 64,
+  "overlap": 8,
+  "latent_hw": [
+   96,
+   96
+  ],
+  "ms_min": 104654.9,
+  "ms_runs": [
+   104654.9
+  ],
+  "rss_after_load_mb": 323.7,
+  "peak_rss_decode_mb": 1808.4,
+  "image": "000000000632.jpg",
+  "side": 768,
+  "variant": "tiled64o8",
+  "psnr_vs_original_db": 21.1,
+  "psnr_vs_full_db": 25.99
+ },
+ {
+  "mode": "tiny",
+  "tile": 0,
+  "overlap": 0,
+  "latent_hw": [
+   96,
+   96
+  ],
+  "ms_min": 6396.1,
+  "ms_runs": [
+   6396.1
+  ],
+  "rss_after_load_mb": 8.3,
+  "peak_rss_decode_mb": 741.5,
+  "image": "000000000632.jpg",
+  "side": 768,
+  "variant": "tiny",
+  "psnr_vs_original_db": 20.38,
+  "psnr_vs_full_db": 21.47
+ },
+ {
+  "mode": "full",
+  "tile": 0,
+  "overlap": 0,
+  "latent_hw": [
+   96,
+   96
+  ],
+  "ms_min": 59311.7,
+  "ms_runs": [
+   59311.7
+  ],
+  "rss_after_load_mb": 323.4,
+  "peak_rss_decode_mb": 3594.2,
+  "image": "bee.jpg",
+  "side": 768,
+  "variant": "full",
+  "psnr_vs_original_db": 35.57,
+  "psnr_vs_full_db": null
+ },
+ {
+  "mode": "tiled",
+  "tile": 32,
+  "overlap": 8,
+  "latent_hw": [
+   96,
+   96
+  ],
+  "ms_min": 106916.7,
+  "ms_runs": [
+   106916.7
+  ],
+  "rss_after_load_mb": 323.4,
+  "peak_rss_decode_mb": 794.7,
+  "image": "bee.jpg",
+  "side": 768,
+  "variant": "tiled32o8",
+  "psnr_vs_original_db": 25.5,
+  "psnr_vs_full_db": 25.9
+ },
+ {
+  "mode": "tiled",
+  "tile": 64,
+  "overlap": 8,
+  "latent_hw": [
+   96,
+   96
+  ],
+  "ms_min": 107183.1,
+  "ms_runs": [
+   107183.1
+  ],
+  "rss_after_load_mb": 323.6,
+  "peak_rss_decode_mb": 1802.2,
+  "image": "bee.jpg",
+  "side": 768,
+  "variant": "tiled64o8",
+  "psnr_vs_original_db": 29.6,
+  "psnr_vs_full_db": 30.68
+ },
+ {
+  "mode": "tiny",
+  "tile": 0,
+  "overlap": 0,
+  "latent_hw": [
+   96,
+   96
+  ],
+  "ms_min": 6709.1,
+  "ms_runs": [
+   6709.1
+  ],
+  "rss_after_load_mb": 8.1,
+  "peak_rss_decode_mb": 741.2,
+  "image": "bee.jpg",
+  "side": 768,
+  "variant": "tiny",
+  "psnr_vs_original_db": 27.42,
+  "psnr_vs_full_db": 27.7
+ },
+ {
+  "mode": "full",
+  "tile": 0,
+  "overlap": 0,
+  "latent_hw": [
+   96,
+   96
+  ],
+  "ms_min": 59248.6,
+  "ms_runs": [
+   59248.6
+  ],
+  "rss_after_load_mb": 323.4,
+  "peak_rss_decode_mb": 3594.1,
+  "image": "astronaut.jpg",
+  "side": 768,
+  "variant": "full",
+  "psnr_vs_original_db": 29.53,
+  "psnr_vs_full_db": null
+ },
+ {
+  "mode": "tiled",
+  "tile": 32,
+  "overlap": 8,
+  "latent_hw": [
+   96,
+   96
+  ],
+  "ms_min": 106835.1,
+  "ms_runs": [
+   106835.1
+  ],
+  "rss_after_load_mb": 323.5,
+  "peak_rss_decode_mb": 803.7,
+  "image": "astronaut.jpg",
+  "side": 768,
+  "variant": "tiled32o8",
+  "psnr_vs_original_db": 26.85,
+  "psnr_vs_full_db": 29.0
+ },
+ {
+  "mode": "tiled",
+  "tile": 64,
+  "overlap": 8,
+  "latent_hw": [
+   96,
+   96
+  ],
+  "ms_min": 109200.2,
+  "ms_runs": [
+   109200.2
+  ],
+  "rss_after_load_mb": 323.5,
+  "peak_rss_decode_mb": 1807.9,
+  "image": "astronaut.jpg",
+  "side": 768,
+  "variant": "tiled64o8",
+  "psnr_vs_original_db": 28.15,
+  "psnr_vs_full_db": 32.72
+ },
+ {
+  "mode": "tiny",
+  "tile": 0,
+  "overlap": 0,
+  "latent_hw": [
+   96,
+   96
+  ],
+  "ms_min": 7415.5,
+  "ms_runs": [
+   7415.5
+  ],
+  "rss_after_load_mb": 8.3,
+  "peak_rss_decode_mb": 741.6,
+  "image": "astronaut.jpg",
+  "side": 768,
+  "variant": "tiny",
+  "psnr_vs_original_db": 27.13,
+  "psnr_vs_full_db": 27.91
+ }
+]

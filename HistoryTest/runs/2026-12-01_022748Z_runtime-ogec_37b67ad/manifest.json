@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "274444d120795e26a3f68ae1e7b4858bdd0973c231f074d473a9196d1bb1bd9c",
+   "size": 2067
+  },
+  "command.txt": {
+   "sha256": "bedd8310b26ae663253695450c0dcea53e6fc4f3875961054ed0093650873765",
+   "size": 434
+  },
+  "environment.md": {
+   "sha256": "4e6a5f4981177b9221ccd3b399c9014db850be117763266015a9e789de690c73",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "05e5c1d80cea7908accb9ba9135087879badf3327110e785afe21d6b96931fe2",
+   "size": 17832
+  },
+  "logs/stdout.jsonl": {
+   "sha256": "12beb14858b71b5dba0d0a46651d98ad724e9ebf4e3c430b7a5935affbb2367e",
+   "size": 17816
+  },
+  "results/summary.txt": {
+   "sha256": "159f942b411669a16afa1d301441123ee831595602fc3f24db1bc1aceb5b7f7f",
+   "size": 295
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5f5ac418828defe25545c367f6ce9990691b9762a3ad69cea30db16f55dcd42b",
+  "run_id": "2026-12-01_014503Z_runtime-ogec_70c4366"
+ },
+ "run": {
+  "area": "runtime-ogec",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "37b67ad977d8276e73129111fa86e06a1e7b78a9",
+  "count_unit": "",
+  "date_utc": "2026-12-01T02:27:48Z",
+  "dirty": true,
+  "duration_s": 1075.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_022748Z_runtime-ogec_37b67ad",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "OGEC-2",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "OGEC-2 per-patch convergence and patch freezing on real SD-Turbo, 512 px, 4 steps",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

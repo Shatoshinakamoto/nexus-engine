@@ -1,0 +1,5 @@
+# Notes for 2026-12-01_014503Z_runtime-ogec_70c4366
+
+## 2026-12-01 02:28 UTC
+
+Analysis (means over 5 photos; results/results.json has every row). The uncommitted changes at run time were docs and the OGEC-2 sampler hook; the bench binary was built from commit 70c4366. Working memory = peak RSS during decode minus RSS after loading the weights. 512 px: full VAE 25.3 s, 1475 MB, PSNR vs photo 27.04 dB; tiled 32/8 57.4 s, 457 MB, 23.69 dB (26.75 dB vs full); tiled 64/8 is one tile at 512 px, identical to full; TAESD 2.7 s, 336 MB, 24.25 dB (25.46 vs full). 768 px: full 58.6 s, 3270 MB, 29.04 dB; tiled 32/8 105.2 s, 470 MB, 24.24 dB (26.27 vs full); tiled 64/8 105.8 s, 1481 MB, 26.35 dB (31.38 vs full); TAESD 6.7 s, 733 MB, 24.61 dB (25.40 vs full). Verdict on spec claim OGEC-C4: tiled decoding does bound memory (7x less at 768 px with 32-cell tiles) but is not lossless (about 3 to 5 dB below full vs the photo) and costs 1.8x to 2.3x time; the tiny decoder is 9x to 11x faster with 2.3 to 4.4 dB lower PSNR, good enough for previews. Next: OGEC-1b shared group-norm statistics to close the tiling gap.
