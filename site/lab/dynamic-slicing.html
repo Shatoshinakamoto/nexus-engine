@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="wide">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dynamic slicing under a RAM budget · NEXUS Engine</title>
+<meta name="description" content="Watch a model far larger than memory being loaded slice by slice, with the byte gate, verification, and re-slicing when another program takes RAM.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Dynamic slicing under a RAM budget">
+<meta property="og:description" content="Watch a model far larger than memory being loaded slice by slice, with the byte gate, verification, and re-slicing when another program takes RAM.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="lab" data-noside data-notoc>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html" aria-current="true">Visual Lab</a><a href="../api/index.html">API</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+
+<main id="main" class="main">
+
+<p class="crumbs"><a href="../lab/index.html">Visual Lab</a><span class="sep">/</span><span>Running big models</span><span class="sep">/</span><span>Dynamic slicing under a RAM budget</span></p>
+<article class="content prose">
+<h1 id="dynamic-slicing-under-a-ram-budget">Dynamic slicing under a RAM budget</h1>
+<div class="page-meta"><p class="meta-links"><a class="pill" href="../reference/features/big-model-slicing.html">Full reference: Big-model slicing, dynamic slicing and sliced fusing</a><a class="pill" href="../reference/qa/real-run/w8-600b.html">Full reference: Real run W8</a></p></div>
+
+<div class="lab-embed" data-lab-scene="dynamic-slicing"><noscript><p class="muted">This interactive 3D scene needs JavaScript and WebGL.</p></noscript></div>
+<aside class="callout plain"><p class="callout-title">In plain words</p><div class="callout-body">
+<p>A 671-billion-parameter model is about 404 GB on disk, and a good desktop has 64 to 128 GB of RAM. NEXUS never tries
+to hold the whole file. It cuts the file into <strong>slices</strong> in the order the model uses them, and lets a few workers
+read one slice each, but only while the total bytes they hold stay under a <strong>budget</strong>. When another program
+suddenly needs memory, the budget shrinks on the spot; when a slice no longer fits at all, NEXUS cuts it in half
+and carries on. Every slice is fingerprinted (SHA-256) and decoded, so the run proves every byte was read and is
+sane.</p>
+</div></aside>
+<h2 id="what-you-are-looking-at">What you are looking at</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>On screen</th>
+<th>What it is in the code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The column on the left</td>
+<td>The model file in <strong>forward order</strong>: <code>head</code>, then for each layer a <code>core</code> slice (attention and shared weights) and the MoE expert groups (<code>experts[a..b)</code>: gate, up and down weights of the same experts), then <code>tail</code>. This is the plan <code>plan_slices</code> builds.</td>
+</tr>
+<tr>
+<td>The tall box in the middle</td>
+<td>Free physical RAM when the run starts (16 GiB in this scene).</td>
+</tr>
+<tr>
+<td>The blue plane</td>
+<td>The <strong>budget</strong>: the most bytes the loader may hold at once (<code>--budget</code>, or half of free RAM with the automatic budget).</td>
+</tr>
+<tr>
+<td>The amber plane</td>
+<td>The <strong>effective budget</strong> after re-reading free RAM. It only appears when it is below the budget.</td>
+</tr>
+<tr>
+<td>The amber band</td>
+<td>The floor that must stay free (<code>--min-free-mib</code>).</td>
+</tr>
+<tr>
+<td>The red block</td>
+<td>Memory taken by other programs (choose <em>Memory pressure</em>).</td>
+</tr>
+<tr>
+<td>Purple spheres</td>
+<td>Worker threads (<code>--workers</code>). Each one holds at most one slice.</td>
+</tr>
+<tr>
+<td>Blocks inside RAM</td>
+<td>Slices <strong>in flight</strong>: their bytes are in an owned buffer. Each block's height is its real share of RAM.</td>
+</tr>
+<tr>
+<td>The green box</td>
+<td>Verification: SHA-256 of the buffer, decode of the quantized blocks, finite-value check, RMS.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Press <strong>Next</strong> to walk one event at a time, or <strong>Play</strong>. Change the scenario, the number of layers, workers or the
+budget: the simulation is re-run with the same rules as <code>run_slices</code>.</p>
+<h2 id="the-rules-exactly-as-the-loader-applies-them">The rules, exactly as the loader applies them</h2>
+<p>Before every admission a worker samples memory and applies:</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>headroom</mtext><mo>=</mo><mtext>avail_phys</mtext><mo>−</mo><mtext>min_free</mtext><mo separator="true">,</mo><mspace width="2em"/><mtext>effective</mtext><mo>=</mo><mi>min</mi><mo>⁡</mo><mo stretchy="false">(</mo><mtext>budget</mtext><mo separator="true">,</mo><mtext> in_flight</mtext><mo>+</mo><mtext>headroom</mtext><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\text{headroom} = \text{avail\_phys} - \text{min\_free}, \qquad
+\text{effective} = \min(\text{budget},\ \text{in\_flight} + \text{headroom})</annotation></semantics></math></span></div>
+<p>and admits the slice only if</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>in_flight</mtext><mo>+</mo><mtext>bytes(slice)</mtext><mo>≤</mo><mtext>effective</mtext><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">\text{in\_flight} + \text{bytes(slice)} \le \text{effective}.</annotation></semantics></math></span></div>
+<p>Otherwise:</p>
+<ol>
+<li>If other slices are in flight, it waits for one of them to be released.</li>
+<li>If nothing is in flight, waiting cannot help, so it <strong>splits the slice in two</strong> and puts both halves at the
+front of the queue (a <code>re-slice</code> event).</li>
+<li>If the slice is already at the smallest useful size (1 MiB), it waits up to <code>--pressure-wait-s</code> for memory to
+come back, then fails closed with a clear error.</li>
+</ol>
+<p>The planned slice size is chosen so that the workers and one extra slice fit the budget:</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>max_slice</mtext><mo>=</mo><mi mathvariant="normal">clamp</mi><mo>⁡</mo><mtext> ⁣</mtext><mrow><mo fence="true">(</mo><mfrac><mtext>budget</mtext><mrow><mtext>workers</mtext><mo>+</mo><mn>1</mn></mrow></mfrac><mo separator="true">,</mo><mtext> </mtext><mn>1</mn><mtext> </mtext><mtext>MiB</mtext><mo separator="true">,</mo><mtext> budget</mtext><mo fence="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">\text{max\_slice} = \operatorname{clamp}\!\left(\frac{\text{budget}}{\text{workers} + 1},\ 1\,\text{MiB},\ \text{budget}\right)</annotation></semantics></math></span></div>
+<p>Every change between the full and the RAM-limited budget is recorded as <code>budget-shrink</code> or <code>budget-restore</code>, so a
+report shows when and why the loader throttled. That event was added after the W8 real run found that throttling
+left no trace (finding F9).</p>
+<div class="table-wrap"><table class="fields"><thead><tr><th>Constant</th><th>Value in the code</th><th>Meaning (from the source comment)</th><th>File</th></tr></thead><tbody><tr><td><code>MIN_SLICE_BYTES</code></td><td><code>1 &lt;&lt; 20</code></td><td>Smallest slice cap accepted (1 MiB): smaller caps only add overhead.</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ollama/src/big_model.rs#L69"><code>nexus-ollama/src/big_model.rs</code></a></td></tr><tr><td><code>MAX_WORKERS</code></td><td><code>64</code></td><td>Most workers a run or fuse may start (<code>CWE-400</code>).</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ollama/src/big_model.rs#L67"><code>nexus-ollama/src/big_model.rs</code></a></td></tr><tr><td><code>MAX_SHARDS</code></td><td><code>4096</code></td><td>Most shards accepted in one split set (<code>CWE-400</code>).</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ollama/src/big_model.rs#L65"><code>nexus-ollama/src/big_model.rs</code></a></td></tr></tbody></table></div>
+<h2 id="what-it-proved-on-real-hardware">What it proved on real hardware</h2>
+<p>The scene is a scaled-down replay. The real run on a 96 GB Windows PC (W8) loaded <strong>DeepSeek-V3-0324 (671B,
+404 GB, Q4_K_M)</strong> with 8 workers and an automatic budget of 30.7 GB: 206 slices, two full sweeps, full coverage
+both times, 206 of 206 slices byte-identical across sweeps, no non-finite values, peak in flight 19.8 GB. Under a
+48 GiB memory hog held for three minutes, free RAM bottomed at 8.28 GB while the gate held admissions back and the
+run completed.</p>
+<aside class="callout honest"><p class="callout-title">What this does not do</p><div class="callout-body">
+<p>Sliced loading proves that the weights can be planned, loaded, verified and decoded inside a fixed RAM budget. It
+does not run the model. Generating text from a model larger than RAM needs a sliced <strong>executor</strong> for its
+architecture, which NEXUS does not have for DeepSeek's attention and router yet. See
+<a href="sliced-execution.html">layer-sliced execution</a> for how the engine runs a model slice by slice when it does fit.</p>
+</div></aside>
+<h2 id="where-to-read-more">Where to read more</h2>
+<ul>
+<li><a href="../learn/big-models.html">Running models larger than RAM</a>: the whole story, with fusing and <code>.nxm</code> composites.</li>
+<li>The command reference for <code>slice-plan</code>, <code>slice-run</code> and <code>slice-fuse</code> in the repository documentation.</li>
+<li>Source: <a href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-ollama/src/big_model.rs" rel="noopener noreferrer" class="src-link"><code>big_model.rs</code></a>, function <code>run_slices</code>.</li>
+</ul>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../lab/index.html"><span>Previous</span>Overview</a><a class="pager-next" href="../lab/sliced-execution.html"><span>Next</span>Layer-sliced execution</a></nav>
+</main>
+
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../roadmap/index.html">Roadmap and status</a><a href="../reference/project/changelog.html">Changelog</a><a href="../gallery/index.html">Screenshots</a><a href="../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+<script type="module" src="../assets/lab/boot.js"></script>
+</body>
+</html>

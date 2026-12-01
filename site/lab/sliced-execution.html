@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-layout="wide">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Layer-sliced execution · NEXUS Engine</title>
+<meta name="description" content="Follow a prompt through a model cut into layer slices, see the KV cache fill page by page and the weight pages in RAM change with every slice.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:title" content="Layer-sliced execution">
+<meta property="og:description" content="Follow a prompt through a model cut into layer slices, see the KV cache fill page by page and the weight pages in RAM change with every slice.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/site.css">
+<script src="../assets/theme.js"></script>
+</head>
+<body data-root="../" data-section="lab" data-noside data-notoc>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="../index.html"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg><span class="brand-name">NEXUS <span>Engine</span></span></a>
+    <button class="icon-btn nav-toggle" type="button" aria-expanded="false" aria-controls="primary" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <nav class="primary" id="primary" aria-label="Primary"><a href="../learn/index.html">Learn</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Examples</a><a href="../lab/index.html" aria-current="true">Visual Lab</a><a href="../api/index.html">API</a><a href="../reference/index.html">Reference</a><a href="../roadmap/index.html">Roadmap</a><a href="../gallery/index.html">Gallery</a></nav>
+    <div class="top-tools">
+      <button class="search-btn" type="button" data-search-open aria-label="Search the site"><span class="search-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span><span class="search-txt">Search</span><kbd>/</kbd></button>
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Switch between dark and light theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+      <a class="gh" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine">GitHub</a>
+    </div>
+  </div>
+</header>
+<div class="shell">
+
+<main id="main" class="main">
+
+<p class="crumbs"><a href="../lab/index.html">Visual Lab</a><span class="sep">/</span><span>Running big models</span><span class="sep">/</span><span>Layer-sliced execution</span></p>
+<article class="content prose">
+<h1 id="layer-sliced-execution">Layer-sliced execution</h1>
+<div class="page-meta"><p class="meta-links"><a class="pill" href="../reference/features/rubiks-cube-runtime.html">Full reference: Rubik's Cube runtime: layer-slice lattice</a></p></div>
+
+<div class="lab-embed" data-lab-scene="sliced-execution"><noscript><p class="muted">This interactive 3D scene needs JavaScript and WebGL.</p></noscript></div>
+<aside class="callout plain"><p class="callout-title">In plain words</p><div class="callout-body">
+<p>A language model is a stack of layers. NEXUS can cut that stack into a few <strong>slices</strong> and push a batch of tokens
+(a <strong>tile</strong>) through one slice at a time, stopping between slices. Stopping does not change the answer, because
+every layer only needs two things: the running vector of each token (the <em>residual stream</em>) and its own memory of
+earlier tokens (its part of the <em>KV cache</em>). Being able to stop between slices is what lets NEXUS rotate many
+conversations through one copy of the weights, inject new text in the middle of a reply, and, later, run models
+that do not fit in memory.</p>
+</div></aside>
+<h2 id="what-you-are-looking-at">What you are looking at</h2>
+<ul>
+<li><strong>The 24 thin plates</strong> are the layers of a Qwen2.5-0.5B-sized model, left to right. Blue frames group them into
+slices; the slice that is running glows.</li>
+<li><strong>The purple cubes above</strong> are the tile: one cube per token, each a vector of 896 numbers. That vector is the only
+thing that moves from one slice to the next.</li>
+<li><strong>The cubes under each layer</strong> are that layer's KV cache pages. The engine stores keys and values in fixed pages
+of 16 tokens (<code>KV_PAGE_TOKENS</code>), so a page fills (cyan) and then a new one starts (green when full). Pages are per
+session: two conversations never share a writable page.</li>
+<li><strong>The column on the right</strong> is RAM holding weights. When a slice runs, its weight pages are the ones being read.
+In <em>Model fits in RAM</em> the file is memory-mapped once and pages stay cached, so the second pass reads nothing new.
+Switch to <em>Larger than RAM</em> to see the planned behaviour where only two slices fit and the oldest is dropped.</li>
+</ul>
+<h2 id="the-calls-in-order">The calls, in order</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Function (<code>crates/nexus-runtime/src/cube.rs</code>)</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Plan</td>
+<td><code>plan_layer_slices(engine, n)</code></td>
+<td>Cuts layers <code>0..L</code> into <code>n</code> contiguous ranges of about equal weight bytes, from manifest sizes only.</td>
+</tr>
+<tr>
+<td>Begin</td>
+<td><code>cube_begin(states, items)</code></td>
+<td>Validates the batch exactly like <code>forward_batch</code> and builds each item's residual from its token embedding.</td>
+</tr>
+<tr>
+<td>Advance</td>
+<td><code>cube_advance(states, tile, slice)</code></td>
+<td>Runs the tile through one slice; slices must be visited in order, and each one only once.</td>
+</tr>
+<tr>
+<td>Finish</td>
+<td><code>cube_finish(states, tile)</code></td>
+<td>Output norm and LM head for the items that want logits.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The slicing rule cuts after layer <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi></mrow><annotation encoding="application/x-tex">i</annotation></semantics></math></span> when the running byte sum reaches the next target, while always leaving at
+least one layer for every slice still to come:</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mtext>target</mtext><mi>m</mi></msub><mo>=</mo><mfrac><mrow><munderover><mo>∑</mo><mrow><mi>l</mi><mo>=</mo><mn>0</mn></mrow><mrow><mi>L</mi><mo>−</mo><mn>1</mn></mrow></munderover><msub><mi>b</mi><mi>l</mi></msub></mrow><mi>n</mi></mfrac><mtext> </mtext><mo stretchy="false">(</mo><mi>m</mi><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><mtext>cut after </mtext><mi>i</mi><mtext>  </mtext><mo>⟺</mo><mtext>  </mtext><munderover><mo>∑</mo><mrow><mi>l</mi><mo>=</mo><mtext>start</mtext></mrow><mi>i</mi></munderover><msub><mi>b</mi><mi>l</mi></msub><mtext> </mtext><mo>≥</mo><mtext> </mtext><msub><mtext>target</mtext><mi>m</mi></msub><mtext>  and  </mtext><mi>L</mi><mo>−</mo><mo stretchy="false">(</mo><mi>i</mi><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo><mo>≥</mo><mi>n</mi><mo>−</mo><mi>m</mi><mo>−</mo><mn>1.</mn></mrow><annotation encoding="application/x-tex">\text{target}_m = \frac{\sum_{l=0}^{L-1} b_l}{n}\,(m+1), \qquad
+\text{cut after } i \iff \sum_{l=\text{start}}^{i} b_l \ \ge\ \text{target}_m \ \text{ and } \ L-(i+1) \ge n-m-1 .</annotation></semantics></math></span></div>
+<h3 id="why-cutting-is-exact">Why cutting is exact</h3>
+<p>Layer <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>l</mi></mrow><annotation encoding="application/x-tex">l</annotation></semantics></math></span> computes</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msup><mi>h</mi><mrow><mo stretchy="false">(</mo><mi>l</mi><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></msup><mo>=</mo><msup><mi>h</mi><mrow><mo stretchy="false">(</mo><mi>l</mi><mo stretchy="false">)</mo></mrow></msup><mo>+</mo><msub><mrow><mi mathvariant="normal">Attn</mi><mo>⁡</mo></mrow><mi>l</mi></msub><mtext> ⁣</mtext><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><mi mathvariant="normal">Norm</mi><mo>⁡</mo><mo stretchy="false">(</mo><msup><mi>h</mi><mrow><mo stretchy="false">(</mo><mi>l</mi><mo stretchy="false">)</mo></mrow></msup><mo stretchy="false">)</mo><mo separator="true">,</mo><mtext> </mtext><msub><mtext>KV</mtext><mi>l</mi></msub><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo><mtext>  </mtext><mtext>  </mtext><mtext>then</mtext><mtext>  </mtext><mtext>  </mtext><msup><mi>h</mi><mrow><mo stretchy="false">(</mo><mi>l</mi><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></msup><mo>+</mo><mo>=</mo><msub><mrow><mi mathvariant="normal">FFN</mi><mo>⁡</mo></mrow><mi>l</mi></msub><mtext> ⁣</mtext><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><mi mathvariant="normal">Norm</mi><mo>⁡</mo><mo stretchy="false">(</mo><msup><mi>h</mi><mrow><mo stretchy="false">(</mo><mi>l</mi><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></msup><mo stretchy="false">)</mo><mo fence="false" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo></mrow><annotation encoding="application/x-tex">h^{(l+1)} = h^{(l)} + \operatorname{Attn}_l\!\big(\operatorname{Norm}(h^{(l)}),\ \text{KV}_l\big)
+\;\; \text{then} \;\;
+h^{(l+1)} \mathrel{+}= \operatorname{FFN}_l\!\big(\operatorname{Norm}(h^{(l+1)})\big)</annotation></semantics></math></span></div>
+<p>It reads only <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>h</mi><mrow><mo stretchy="false">(</mo><mi>l</mi><mo stretchy="false">)</mo></mrow></msup></mrow><annotation encoding="application/x-tex">h^{(l)}</annotation></semantics></math></span> and its own cache <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mtext>KV</mtext><mi>l</mi></msub></mrow><annotation encoding="application/x-tex">\text{KV}_l</annotation></semantics></math></span>. Running layers <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0..</mn><mi>a</mi></mrow><annotation encoding="application/x-tex">0..a</annotation></semantics></math></span> and later <span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mi mathvariant="normal">.</mi><mi mathvariant="normal">.</mi><mi>L</mi></mrow><annotation encoding="application/x-tex">a..L</annotation></semantics></math></span> performs the same
+operations on the same values in the same order, so the logits are bit-identical to an uncut pass. The repository
+test <code>tests/cube_slices.rs</code> checks exactly that for dense, MoE, Mamba and hybrid models.</p>
+<h3 id="the-sizes-in-the-panel">The sizes in the panel</h3>
+<p>For this model shape (2 key/value heads of 64 dimensions, f32 cache):</p>
+<div class="math-block" role="math"><span class="katex"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>KV per token per layer</mtext><mo>=</mo><mn>2</mn><mo>×</mo><mo stretchy="false">(</mo><mn>2</mn><mo>×</mo><mn>64</mn><mo stretchy="false">)</mo><mo>×</mo><mn>4</mn><mtext> B</mtext><mo>=</mo><mn>1</mn><mtext> KiB</mtext><mo separator="true">,</mo><mspace width="2em"/><mtext>residual per token</mtext><mo>=</mo><mn>896</mn><mo>×</mo><mn>4</mn><mtext> B</mtext><mo>=</mo><mn>3.5</mn><mtext> KiB</mtext><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">\text{KV per token per layer} = 2 \times (2 \times 64) \times 4\ \text{B} = 1\ \text{KiB}, \qquad
+\text{residual per token} = 896 \times 4\ \text{B} = 3.5\ \text{KiB}.</annotation></semantics></math></span></div>
+<p>So a 12-token prompt hands only 42 KiB from one slice to the next, while each slice reads about 95 MB of weights.
+That ratio is why moving tokens to the weights (not weights to the tokens) is the right way round, and why one
+read of a slice can serve many sessions at once.</p>
+<div class="table-wrap"><table class="fields"><thead><tr><th>Constant</th><th>Value in the code</th><th>Meaning (from the source comment)</th><th>File</th></tr></thead><tbody><tr><td><code>MAX_LAYER_SLICES</code></td><td><code>1024</code></td><td>Most layer slices one plan may hold (<code>CWE-400</code>). Real models have at most a few hundred layers.</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/cube.rs#L40"><code>nexus-runtime/src/cube.rs</code></a></td></tr></tbody></table></div>
+<div class="table-wrap"><table class="fields"><thead><tr><th>Constant</th><th>Value in the code</th><th>Meaning (from the source comment)</th><th>File</th></tr></thead><tbody><tr><td><code>KV_PAGE_TOKENS</code></td><td><code>16</code></td><td>Tokens per KV page. A page is the unit of allocation, truncation and (in the batching scheduler) accounting.</td><td><a class="src-link" rel="noopener noreferrer" href="https://github.com/Shatoshinakamoto/nexus-engine/blob/main/crates/nexus-runtime/src/engine.rs#L222"><code>nexus-runtime/src/engine.rs</code></a></td></tr></tbody></table></div>
+<aside class="callout honest"><p class="callout-title">Status</p><div class="callout-body">
+<p><code>plan_layer_slices</code>, <code>cube_begin</code>, <code>cube_advance</code> and <code>cube_finish</code> are implemented and tested (RCR-1). On one CPU
+slicing adds no speed by itself; the gains come from the scheduler serving many sessions per weight read
+(<a href="rubiks-cube.html">the cube scheduler</a>) and, later, from serving models larger than RAM (RCR-7, planned). See the
+<a href="../roadmap/tasks.html#plan-rcr">roadmap</a> for each task's status.</p>
+</div></aside>
+
+</article>
+
+<nav class="pager" aria-label="Previous and next page"><a class="pager-prev" href="../lab/dynamic-slicing.html"><span>Previous</span>Dynamic slicing under a RAM budget</a><a class="pager-next" href="../lab/rubiks-cube.html"><span>Next</span>Rubik's Cube runtime scheduler</a></nav>
+</main>
+
+</div>
+<footer class="foot">
+  <div class="foot-in">
+    <div class="foot-col"><p class="foot-brand"><svg viewBox="0 0 32 32" aria-hidden="true" class="logo-mark"><path d="M7 24V8l18 16V8"/></svg> NEXUS Engine</p>
+      <p>Local-first AI infrastructure: agent middleware, a native model runtime, its own model formats and a peer network. Dual licensed MIT or Apache-2.0.</p>
+      <p class="foot-meta">This site is static: it sets no cookies, loads nothing from other origins and sends nothing anywhere. Live API panels talk only to an engine on your own computer. <a href="../roadmap/index.html#build">Build details</a>.</p></div>
+    <div class="foot-col"><p class="foot-h">Learn</p><a href="../learn/index.html">Guides</a><a href="../tutorials/index.html">Tutorials</a><a href="../examples/index.html">Example apps</a><a href="../lab/index.html">Visual lab</a></div>
+    <div class="foot-col"><p class="foot-h">Reference</p><a href="../api/index.html">HTTP API</a><a href="../reference/index.html">Documentation</a><a href="../reference/configuration/environment-variables.html">Environment variables</a><a href="../learn/glossary.html">Glossary</a></div>
+    <div class="foot-col"><p class="foot-h">Project</p><a href="../roadmap/index.html">Roadmap and status</a><a href="../reference/project/changelog.html">Changelog</a><a href="../gallery/index.html">Screenshots</a><a href="../reference/project/credits.html">Credits</a></div>
+  </div>
+</footer>
+<dialog class="search-dialog" id="search-dialog" aria-label="Search">
+  <form method="dialog" class="search-form"><input type="search" id="search-input" placeholder="Search guides, reference, API routes, task ids…" autocomplete="off" spellcheck="false" aria-label="Search query"><button class="btn" value="close">Close</button></form>
+  <div class="search-results" id="search-results" role="listbox" aria-label="Results"></div>
+  <p class="search-hint">Type at least two letters. Enter opens the first result. Search runs in your browser on an index file from this site.</p>
+</dialog>
+<script type="module" src="../assets/site.js"></script>
+<script type="module" src="../assets/lab/boot.js"></script>
+</body>
+</html>

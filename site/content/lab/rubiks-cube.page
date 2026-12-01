@@ -1,0 +1,90 @@
+---
+title: Rubik's Cube runtime scheduler
+description: Sessions rotate through stationary layer slices; compare Ring (predictable latency) with WorkStealing (throughput) on the same arrivals.
+group: New execution methods
+order: 10
+scene: rubiks-cube
+ref: docs/features/rubiks-cube-runtime.md, docs/roadmap/RUBIKS-CUBE-RUNTIME-PLAN.md
+---
+# Rubik's Cube runtime scheduler
+
+```lab rubiks-cube
+```
+
+:::plain In plain words
+Picture the model as a cube that never moves. Its weights sit still; conversations move through it. The cube is
+cut along its depth into **slices** (groups of layers). On every **tick** each slice runs once, for every
+conversation that is standing at it. When three conversations stand at the same slice, the slice's weights are read
+**once** for all three. The scheduler decides who enters, who moves forward and who steps aside (for example while a
+tool call runs).
+:::
+
+## The three axes
+
+The owner's specification (in `docs/architecture/rubiks-cube-runtime/`) gives the cube three axes:
+
+| Axis | Meaning | In the code today |
+|---|---|---|
+| **Depth** | contiguous layer ranges ("slices") | `plan_layer_slices`, `cube_advance` (RCR-1, implemented) |
+| **Time** | session slots, the "virtual models" running at once | `CubeScheduler` (RCR-2 part 1, implemented, not wired into the server) |
+| **Width** | sub-slices of heads or feed-forward blocks inside a layer | planned (mode B of the spec, draft sub-models verified by the full model) |
+
+In the scene, a lit cell is a (slice, slot) pair whose session runs on this tick; the three cells stacked in it
+are the width sub-slices, all lit because the full layer runs.
+
+## The two scheduling modes
+
+| | Mode A: `Ring` | Mode B: `WorkStealing` |
+|---|---|---|
+| Admission | only at a cycle boundary, when `tick mod slices = 0` | on any tick with a free slot |
+| A slot freed mid-cycle | stays empty until the next boundary | goes to the next waiting session next tick |
+| Good for | predictable latency, fixed cohorts | throughput with uneven prompts and tool pauses |
+| Typical picture | sessions move in lock-step: one big tile per tick | a pipeline: different sessions at different slices |
+
+Run both modes with the default settings and compare the panel: with these arrivals Ring finishes in more ticks but
+shares more weight reads (sessions travel together), WorkStealing finishes sooner but more slices run with a single
+session.
+
+## One tick, precisely
+
+`CubeScheduler::tick()` (in `crates/nexus-runtime/src/cube_sched.rs`):
+
+1. Refuse to run if a session that crossed the last slice was not reported yet (no session is dropped or run twice).
+2. Admit waiting sessions into slice 0, while `live < max_sessions` (Ring: only on a boundary).
+3. Group live sessions by slice, in admission order; at most `max_per_slice` run in one tile, the rest wait.
+4. Move every running session one slice forward; sessions on the last slice become *awaiting report*.
+
+Then the caller runs each `SliceWork { slice, sessions, completes }` with `cube_advance` and calls
+`report(id, Continue | Yield | Finished)` for the sessions that completed. `Yield` frees the slot (a tool call);
+`resume(id)` queues the session again.
+
+The panel's counters come straight from `CubeStats`:
+
+$$
+\text{shared reads} = \underbrace{\sum_{\text{ticks}} \sum_{\text{tiles}} |\text{tile}|}_{\text{session\_steps}} \;-\; \underbrace{\#\text{tiles}}_{\text{slice\_runs}}
+$$
+
+```gen struct name=CubeConfig crate=nexus-runtime
+```
+
+```gen enum name=CubeMode
+```
+
+```gen consts names=CUBE_MAX_SESSIONS file=crates/nexus-runtime/src/cube_sched.rs
+```
+
+:::honest Status and expectations
+- The scheduler is a pure, deterministic state machine with unit tests. Wiring it into the HTTP server behind
+  `NEXUS_CUBE_SLICES` (default off) is the second half of RCR-2 and is not done.
+- On one CPU, slicing does not create compute. The win is reading each weight once for many sessions, which the
+  engine's continuous batching already does for plain Llama-style layers; the cube makes that work across
+  architectures, adds mid-prompt injection, and is the base for models larger than RAM, where one disk read of a
+  slice serves every waiting session.
+- Claims in the specification such as "2.0x to 2.8x" self-speculative speed-ups come from the literature, not from
+  this code. Each task closes only with a measured number archived in `HistoryTest/`.
+:::
+
+## Related scenes
+
+```gen lab-list group=New execution methods
+```
