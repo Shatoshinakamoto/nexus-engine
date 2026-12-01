@@ -2006,10 +2006,39 @@ impl NexusEngine {
     pub fn batched_forward_supported(&self) -> bool {
         // Models with Phi-3/Gemma semantics (MA-22, MA-23) run token by token through `forward_token`, which holds the
         // only implementation of them; results are identical, only prefill is slower.
+        //
+        // NRT-4: DeepSeek (multi-head latent attention, DeepSeek routing, YaRN) and sparse-MoE layers run batched too,
+        // with the same per-row kernels, as long as no setting the batched path does not implement is in force:
+        // GPU offload, the NNS activation gate (it changes the FFN kernels) and expert-mass trimming.
+        let manifest = self.file.manifest();
+        let v = &manifest.architecture.variant;
+        let variant_ok = v.is_plain()
+            || (v.mla.is_some() && {
+                // Only the settings the MLA path reads may differ from plain Llama.
+                let mut rest = v.clone();
+                rest.mla = None;
+                rest.moe_routing = None;
+                rest.rope_yarn_factor = None;
+                rest.rope_yarn_beta = None;
+                rest.rope_attn_factor = None;
+                rest.rope_original_ctx = None;
+                rest.rope_dim = None;
+                rest.attn_scale = None;
+                rest.is_plain()
+            });
+        let has_moe = manifest
+            .layers
+            .iter()
+            .any(|l| l.kind == LayerKind::AttentionMoe);
+        let moe_ok = !has_moe
+            || (v.expert_activation.is_none()
+                && self.activation_gate() == crate::neuro_gate::ActivationGate::default()
+                && self.expert_mass().is_none());
         self.gpu_q8.is_none()
-            && self.file.manifest().architecture.variant.is_plain()
-            && self.file.manifest().layers.iter().all(|l| {
-                l.kind == LayerKind::AttentionMlp
+            && variant_ok
+            && moe_ok
+            && manifest.layers.iter().all(|l| {
+                matches!(l.kind, LayerKind::AttentionMlp | LayerKind::AttentionMoe)
                     && !l.tensors.contains_key("post_attn_norm")
                     && !l.tensors.contains_key("post_ffn_norm")
             })
@@ -2215,7 +2244,10 @@ impl NexusEngine {
             }
         };
         // RCR-5: each item's own adapter, in item order (the order of every per-item vector below).
-        let ads: Vec<_> = items.iter().map(|it| states[it.state].adapter.clone()).collect();
+        let ads: Vec<_> = items
+            .iter()
+            .map(|it| states[it.state].adapter.clone())
+            .collect();
         // `layer_pos` stays absolute so each layer finds its own KV cache in every state.
         for (layer_pos, layer) in manifest
             .layers
@@ -2233,30 +2265,61 @@ impl NexusEngine {
                 norms.push(nb);
             }
             let nrefs: Vec<&[f32]> = norms.iter().map(|v| v.as_slice()).collect();
-            let qs = self.linear_batch(require_role(layer, "q_proj")?, &nrefs, &ads)?;
-            let ks = self.linear_batch(require_role(layer, "k_proj")?, &nrefs, &ads)?;
-            let vs = self.linear_batch(require_role(layer, "v_proj")?, &nrefs, &ads)?;
-            count_matvecs(states, 3);
-            let mut attn_outs: Vec<Vec<f32>> = Vec::with_capacity(n);
-            for (((it, q), k), v) in items.iter().zip(qs).zip(ks).zip(vs) {
-                // Items of one sequence run here in order: append, then attend over the prefix.
-                attn_outs.push(self.attn_post_qkv(
-                    layer,
-                    layer_pos,
-                    it.pos,
-                    q,
-                    k,
-                    v,
-                    states[it.state],
-                )?);
-            }
-            let arefs: Vec<&[f32]> = attn_outs.iter().map(|v| v.as_slice()).collect();
-            let proj = self.linear_batch(require_role(layer, "o_proj")?, &arefs, &ads)?;
-            count_matvecs(states, 1);
-            for (h, p) in hidden.iter_mut().zip(&proj) {
-                for (a, b) in h.iter_mut().zip(p) {
-                    *a += *b;
+            if arch.variant.mla.is_some() {
+                // NRT-4: multi-head latent attention, projections batched, then each item in order (append, attend).
+                let which: Vec<usize> = items.iter().map(|it| it.state).collect();
+                let proj = self.mla_project(layer, &nrefs, states, &which)?;
+                let mut attn_outs: Vec<Vec<f32>> = Vec::with_capacity(n);
+                for (it, (q, kva)) in items.iter().zip(proj) {
+                    attn_outs.push(self.mla_attend_token(
+                        layer,
+                        layer_pos,
+                        it.pos,
+                        q,
+                        kva,
+                        states[it.state],
+                    )?);
                 }
+                let arefs: Vec<&[f32]> = attn_outs.iter().map(|v| v.as_slice()).collect();
+                let out = self.linear_batch(require_role(layer, "o_proj")?, &arefs, &ads)?;
+                count_matvecs(states, 1);
+                let rs = arch.variant.residual_scale.unwrap_or(1.0);
+                for (h, p) in hidden.iter_mut().zip(&out) {
+                    for (a, b) in h.iter_mut().zip(p) {
+                        *a += rs * *b;
+                    }
+                }
+            } else {
+                let qs = self.linear_batch(require_role(layer, "q_proj")?, &nrefs, &ads)?;
+                let ks = self.linear_batch(require_role(layer, "k_proj")?, &nrefs, &ads)?;
+                let vs = self.linear_batch(require_role(layer, "v_proj")?, &nrefs, &ads)?;
+                count_matvecs(states, 3);
+                let mut attn_outs: Vec<Vec<f32>> = Vec::with_capacity(n);
+                for (((it, q), k), v) in items.iter().zip(qs).zip(ks).zip(vs) {
+                    // Items of one sequence run here in order: append, then attend over the prefix.
+                    attn_outs.push(self.attn_post_qkv(
+                        layer,
+                        layer_pos,
+                        it.pos,
+                        q,
+                        k,
+                        v,
+                        states[it.state],
+                    )?);
+                }
+                let arefs: Vec<&[f32]> = attn_outs.iter().map(|v| v.as_slice()).collect();
+                let proj = self.linear_batch(require_role(layer, "o_proj")?, &arefs, &ads)?;
+                count_matvecs(states, 1);
+                for (h, p) in hidden.iter_mut().zip(&proj) {
+                    for (a, b) in h.iter_mut().zip(p) {
+                        *a += *b;
+                    }
+                }
+            }
+            if layer.kind == LayerKind::AttentionMoe {
+                // NRT-4: sparse MoE, each selected expert read once for all the items that chose it.
+                self.moe_ffn_batch(layer, states, items, hidden, &ads)?;
+                continue;
             }
             // --- dense MLP block ---
             let ffn_norm = self.get_norm(require_role(layer, "ffn_norm")?)?;
@@ -2571,6 +2634,10 @@ impl NexusEngine {
     /// rotated shared key `k_pe` per token, each head's query is mapped into latent space through its key half of
     /// `kv_b_proj`, and the weighted latent is mapped out through its value half. The result equals expanding every
     /// cached latent into full keys and values (`tests/mla_native.rs` checks this) at a fraction of the memory.
+    ///
+    /// The work is split into the input projections ([`Self::mla_project`] in the batched path), [`Self::mla_attend_token`] (RoPE, cache
+    /// append, attention) and the output projection, so the batched prefill (NRT-4) runs the identical arithmetic
+    /// with each weight matrix read once for the whole batch.
     #[allow(clippy::too_many_arguments)]
     fn run_mla_attention_block(
         &self,
@@ -2583,35 +2650,146 @@ impl NexusEngine {
         state: &mut InferenceState,
     ) -> Result<()> {
         let arch = &self.file.manifest().architecture;
+        rmsnorm(
+            hidden,
+            self.get_norm(require_role(layer, "attn_norm")?)?,
+            arch.rms_norm_eps,
+            norm_buf,
+        )?;
+        let mla = arch
+            .variant
+            .mla
+            .as_ref()
+            .ok_or_else(|| RuntimeError::Format("MLA block without MLA settings".into()))?;
+        // Queries: plain `q_proj` (V2-Lite) or the low-rank pair with its norm (V2, V3). The single-token path keeps
+        // `linear` (GPU offload when configured); the batched path uses `mla_project`, the same per-row kernels.
+        let mut q = vec![0.0f32; arch.num_attention_heads * (mla.qk_nope_dim + mla.qk_rope_dim)];
+        if let Some(qa) = layer.tensors.get("q_a_proj") {
+            let mut ca = vec![0.0f32; self.tensor_out_rows(qa)?];
+            self.linear(qa, norm_buf, &mut ca, state)?;
+            let mut cq = vec![0.0f32; ca.len()];
+            rmsnorm(
+                &ca,
+                self.get_norm(require_role(layer, "q_a_norm")?)?,
+                arch.rms_norm_eps,
+                &mut cq,
+            )?;
+            self.linear(require_role(layer, "q_b_proj")?, &cq, &mut q, state)?;
+        } else {
+            self.linear(require_role(layer, "q_proj")?, norm_buf, &mut q, state)?;
+        }
+        let mut kva = vec![0.0f32; mla.kv_lora_rank + mla.qk_rope_dim];
+        self.linear(
+            require_role(layer, "kv_a_proj_with_mqa")?,
+            norm_buf,
+            &mut kva,
+            state,
+        )?;
+        let attn_out = self.mla_attend_token(layer, layer_pos, pos, q, kva, state)?;
+        self.linear(require_role(layer, "o_proj")?, &attn_out, proj_buf, state)?;
+        let rs = arch.variant.residual_scale.unwrap_or(1.0);
+        for (h, &p) in hidden.iter_mut().zip(proj_buf.iter()) {
+            *h += rs * p;
+        }
+        Ok(())
+    }
+
+    /// MLA input projections for a batch of normalised inputs: the query (`q_proj`, or `q_a_proj` -> `q_a_norm` ->
+    /// `q_b_proj`) and `kv_a_proj_with_mqa` (latent plus shared rotary key), each weight matrix read once for all
+    /// inputs. `which[i]` is the index in `states` of input `i` (its adapter and matvec counter). One input gives
+    /// bit-identical results to the single-token kernels (`matvec_tensor_batch` runs the same per-row kernel).
+    ///
+    /// # Security
+    /// `which` must index `states` and match `xs` (checked, `CWE-125`); the adapter list is built per input
+    /// (`CWE-129`, RCR-5).
+    fn mla_project(
+        &self,
+        layer: &LayerDescriptor,
+        xs: &[&[f32]],
+        states: &mut [&mut InferenceState],
+        which: &[usize],
+    ) -> Result<Vec<(Vec<f32>, Vec<f32>)>> {
+        // SECURITY: one state index per input, inside `states` (CWE-125).
+        if which.len() != xs.len() || which.iter().any(|&w| w >= states.len()) {
+            return Err(RuntimeError::InvalidInput(
+                "MLA batch does not match its states".into(),
+            ));
+        }
+        let eps = self.file.manifest().architecture.rms_norm_eps;
+        let ads: Vec<_> = which.iter().map(|&w| states[w].adapter.clone()).collect();
+        let count = |states: &mut [&mut InferenceState], k: u64| {
+            for &w in which {
+                states[w].cpu_matvecs = states[w].cpu_matvecs.saturating_add(k);
+            }
+        };
+        let qs = if let Some(qa) = layer.tensors.get("q_a_proj") {
+            let ca = self.linear_batch(qa, xs, &ads)?;
+            let qn = self.get_norm(require_role(layer, "q_a_norm")?)?;
+            let mut cq: Vec<Vec<f32>> = Vec::with_capacity(ca.len());
+            for c in &ca {
+                let mut o = vec![0.0f32; c.len()];
+                rmsnorm(c, qn, eps, &mut o)?;
+                cq.push(o);
+            }
+            let crefs: Vec<&[f32]> = cq.iter().map(|v| v.as_slice()).collect();
+            count(states, 2);
+            self.linear_batch(require_role(layer, "q_b_proj")?, &crefs, &ads)?
+        } else {
+            count(states, 1);
+            self.linear_batch(require_role(layer, "q_proj")?, xs, &ads)?
+        };
+        let kvas = self.linear_batch(require_role(layer, "kv_a_proj_with_mqa")?, xs, &ads)?;
+        count(states, 1);
+        Ok(qs.into_iter().zip(kvas).collect())
+    }
+
+    /// The rest of MLA attention for ONE token after its projections: normalise the latent, RoPE on the rotary
+    /// parts, append to the cache, and attend over it head by head (absorbed form). Returns the per-head values
+    /// (`heads * v_head_dim`) before `o_proj`. Tokens of one sequence must come in position order.
+    ///
+    /// # Security
+    /// Projection lengths and the `kv_b_proj` shape are checked before any slicing (`CWE-125`).
+    #[allow(clippy::too_many_arguments)]
+    fn mla_attend_token(
+        &self,
+        layer: &LayerDescriptor,
+        layer_pos: usize,
+        pos: usize,
+        q: Vec<f32>,
+        kva: Vec<f32>,
+        state: &mut InferenceState,
+    ) -> Result<Vec<f32>> {
+        let arch = &self.file.manifest().architecture;
         let variant = &arch.variant;
         let mla = variant
             .mla
             .as_ref()
             .ok_or_else(|| RuntimeError::Format("MLA block without MLA settings".into()))?;
         let n_h = arch.num_attention_heads;
-        let (dn, dr, dv, r) = (mla.qk_nope_dim, mla.qk_rope_dim, mla.v_head_dim, mla.kv_lora_rank);
+        let (dn, dr, dv, r) = (
+            mla.qk_nope_dim,
+            mla.qk_rope_dim,
+            mla.v_head_dim,
+            mla.kv_lora_rank,
+        );
         let hd = dn + dr;
         let eps = arch.rms_norm_eps;
-
-        rmsnorm(hidden, self.get_norm(require_role(layer, "attn_norm")?)?, eps, norm_buf)?;
-
-        // Queries: plain `q_proj` (V2-Lite) or the low-rank pair with its norm (V2, V3).
-        let mut q = vec![0.0f32; n_h * hd];
-        if let Some(qa) = layer.tensors.get("q_a_proj") {
-            let mut ca = vec![0.0f32; self.tensor_out_rows(qa)?];
-            self.linear(qa, norm_buf, &mut ca, state)?;
-            let mut cq = vec![0.0f32; ca.len()];
-            rmsnorm(&ca, self.get_norm(require_role(layer, "q_a_norm")?)?, eps, &mut cq)?;
-            self.linear(require_role(layer, "q_b_proj")?, &cq, &mut q, state)?;
-        } else {
-            self.linear(require_role(layer, "q_proj")?, norm_buf, &mut q, state)?;
+        // SECURITY: projection widths must match the MLA geometry before any slicing (CWE-125).
+        if q.len() != n_h * hd || kva.len() != r + dr {
+            return Err(RuntimeError::Format(format!(
+                "MLA projections of layer {} do not match the MLA geometry",
+                layer.index
+            )));
         }
 
         // Compressed latent and shared rotary key.
-        let mut kva = vec![0.0f32; r + dr];
-        self.linear(require_role(layer, "kv_a_proj_with_mqa")?, norm_buf, &mut kva, state)?;
         let mut entry = vec![0.0f32; r + dr];
-        rmsnorm(&kva[..r], self.get_norm(require_role(layer, "kv_a_norm")?)?, eps, &mut entry[..r])?;
+        rmsnorm(
+            &kva[..r],
+            self.get_norm(require_role(layer, "kv_a_norm")?)?,
+            eps,
+            &mut entry[..r],
+        )?;
         entry[r..].copy_from_slice(&kva[r..]);
 
         // RoPE on the rotary parts only (YaRN magnitude cancelled by `rope_attn_factor`, see the converter).
@@ -2636,7 +2814,10 @@ impl NexusEngine {
         rope_apply(&mut entry[r..], 1, pos, &spec)?;
 
         let kv_cache = state.kv_caches[layer_pos].as_mut().ok_or_else(|| {
-            RuntimeError::Format(format!("missing KV cache for attention layer {}", layer.index))
+            RuntimeError::Format(format!(
+                "missing KV cache for attention layer {}",
+                layer.index
+            ))
         })?;
         kv_cache.append(&entry, &entry)?;
 
@@ -2649,12 +2830,22 @@ impl NexusEngine {
             )));
         }
         let scale = variant.attn_scale.unwrap_or(1.0 / (hd as f32).sqrt());
+        let kv_cache = state.kv_caches[layer_pos].as_mut().ok_or_else(|| {
+            RuntimeError::Format(format!(
+                "missing KV cache for attention layer {}",
+                layer.index
+            ))
+        })?;
         let (pages, _) = kv_cache.page_slices();
         let seq = kv_cache.seq_len;
         let geo = MlaHeadGeometry { dn, dr, dv, r };
         let mut attn_out = vec![0.0f32; n_h * dv];
         let work = n_h * seq * (r + dr);
-        let threads = if work >= crate::MATVEC_PARALLEL_MIN_ELEMS { crate::matvec_threads().clamp(1, n_h) } else { 1 };
+        let threads = if work >= crate::MATVEC_PARALLEL_MIN_ELEMS {
+            crate::matvec_threads().clamp(1, n_h)
+        } else {
+            1
+        };
         let per = n_h.div_ceil(threads);
         std::thread::scope(|sc| -> Result<()> {
             let mut handles = Vec::new();
@@ -2684,17 +2875,12 @@ impl NexusEngine {
                 }
             }
             for hd in handles {
-                hd.join().map_err(|_| RuntimeError::Format("MLA attention worker panicked".into()))??;
+                hd.join()
+                    .map_err(|_| RuntimeError::Format("MLA attention worker panicked".into()))??;
             }
             Ok(())
         })?;
-
-        self.linear(require_role(layer, "o_proj")?, &attn_out, proj_buf, state)?;
-        let rs = variant.residual_scale.unwrap_or(1.0);
-        for (h, &p) in hidden.iter_mut().zip(proj_buf.iter()) {
-            *h += rs * p;
-        }
-        Ok(())
+        Ok(attn_out)
     }
 
     /// Chooses the experts for one token and their weights: the default softmax / top-k / renormalise rule, or the
@@ -2855,6 +3041,157 @@ impl NexusEngine {
             }
             None => self.linear(down_name, swiglu, out, state),
         }
+    }
+
+    /// Batched form of [`Self::run_sparse_moe_block`] (NRT-4): routes every item, then runs each selected expert
+    /// ONCE over all the items that chose it (one read of its weights instead of one per token), and the shared
+    /// expert once over all items. Each item's expert outputs are summed in that item's own selection order, so the
+    /// result is bit-identical to the single-token block (same per-row kernels, same additions in the same order).
+    ///
+    /// # Preconditions
+    /// [`Self::batched_forward_supported`] holds (no NNS gate, no expert-mass trim, plain SwiGLU experts).
+    ///
+    /// # Security
+    /// Expert ids come from the router and are bounded by its row count; every name is resolved through the layer's
+    /// own tensor map (`require_role`), so a missing expert fails closed (`CWE-125`, `CWE-754`). Memory is bounded by
+    /// the batch size (`MAX_BATCH_ITEMS`) times `top_k` outputs (`CWE-400`).
+    fn moe_ffn_batch(
+        &self,
+        layer: &LayerDescriptor,
+        states: &mut [&mut InferenceState],
+        items: &[BatchToken],
+        hidden: &mut [Vec<f32>],
+        ads: &[Option<std::sync::Arc<crate::lora_overlay::LoraOverlay>>],
+    ) -> Result<()> {
+        let arch = &self.file.manifest().architecture;
+        let n = items.len();
+        // SECURITY: one residual and one adapter slot per item (CWE-125, CWE-129).
+        if hidden.len() != n || ads.len() != n {
+            return Err(RuntimeError::InvalidInput(
+                "MoE batch does not match items".into(),
+            ));
+        }
+        let ffn_norm = self.get_norm(require_role(layer, "ffn_norm")?)?;
+        let mut norms: Vec<Vec<f32>> = Vec::with_capacity(n);
+        for h in hidden.iter() {
+            let mut nb = vec![0.0f32; h.len()];
+            rmsnorm(h, ffn_norm, arch.rms_norm_eps, &mut nb)?;
+            norms.push(nb);
+        }
+        let router_name = require_role(layer, "router")?;
+        let num_experts = self.tensor_out_rows(router_name)?;
+        let top_k = layer
+            .top_k
+            .or(arch.num_experts_per_tok)
+            .unwrap_or(2)
+            .min(num_experts)
+            .max(1);
+        let nrefs: Vec<&[f32]> = norms.iter().map(|v| v.as_slice()).collect();
+        let mut router = self.linear_batch(router_name, &nrefs, ads)?;
+        let mut selected: Vec<Vec<(usize, f32)>> = Vec::with_capacity(n);
+        for (it, logits) in items.iter().zip(router.iter_mut()) {
+            self.add_bias(layer, "router_bias", logits)?;
+            let sel = self.route_experts(layer, logits, top_k)?;
+            let st = &mut *states[it.state];
+            st.cpu_matvecs = st.cpu_matvecs.saturating_add(1);
+            st.experts_evaluated = st.experts_evaluated.saturating_add(sel.len() as u64);
+            st.experts_skipped = st
+                .experts_skipped
+                .saturating_add(num_experts.saturating_sub(sel.len()) as u64);
+            selected.push(sel);
+        }
+        // Which (item, slot) pairs chose each expert, in ascending expert order.
+        let mut users: std::collections::BTreeMap<usize, Vec<(usize, usize)>> =
+            std::collections::BTreeMap::new();
+        for (i, sel) in selected.iter().enumerate() {
+            for (slot, &(e, _)) in sel.iter().enumerate() {
+                // SECURITY: a routed id must name a router row (CWE-125).
+                if e >= num_experts {
+                    return Err(RuntimeError::Format(
+                        "router chose an expert out of range".into(),
+                    ));
+                }
+                users.entry(e).or_default().push((i, slot));
+            }
+        }
+        let mut outs: Vec<Vec<Option<Vec<f32>>>> =
+            selected.iter().map(|s| vec![None; s.len()]).collect();
+        let swiglu_ffn = |gate: &str,
+                          up: &str,
+                          down: &str,
+                          xs: &[&[f32]],
+                          ads: &[_],
+                          bias: Option<usize>|
+         -> Result<Vec<Vec<f32>>> {
+            let mut g = self.linear_batch(gate, xs, ads)?;
+            let mut u = self.linear_batch(up, xs, ads)?;
+            if let Some(e) = bias {
+                for (gi, ui) in g.iter_mut().zip(u.iter_mut()) {
+                    self.add_bias(layer, &format!("expert.{e}.gate_bias"), gi)?;
+                    self.add_bias(layer, &format!("expert.{e}.up_bias"), ui)?;
+                }
+            }
+            let mut acts: Vec<Vec<f32>> = Vec::with_capacity(g.len());
+            for (gi, ui) in g.iter().zip(&u) {
+                let mut a = vec![0.0f32; gi.len()];
+                swiglu_elementwise(gi, ui, &mut a)?;
+                acts.push(a);
+            }
+            let arefs: Vec<&[f32]> = acts.iter().map(|v| v.as_slice()).collect();
+            let mut d = self.linear_batch(down, &arefs, ads)?;
+            if let Some(e) = bias {
+                for di in d.iter_mut() {
+                    self.add_bias(layer, &format!("expert.{e}.down_bias"), di)?;
+                }
+            }
+            Ok(d)
+        };
+        for (e, who) in &users {
+            let gate = require_role(layer, &format!("expert.{e}.gate_proj"))?;
+            let up = require_role(layer, &format!("expert.{e}.up_proj"))?;
+            let down = require_role(layer, &format!("expert.{e}.down_proj"))?;
+            let xs: Vec<&[f32]> = who.iter().map(|&(i, _)| norms[i].as_slice()).collect();
+            let sub_ads: Vec<_> = who.iter().map(|&(i, _)| ads[i].clone()).collect();
+            let res = swiglu_ffn(gate, up, down, &xs, &sub_ads, Some(*e))?;
+            for (&(i, slot), o) in who.iter().zip(res) {
+                let st = &mut *states[items[i].state];
+                st.cpu_matvecs = st.cpu_matvecs.saturating_add(3);
+                outs[i][slot] = Some(o);
+            }
+        }
+        let shared = match layer.tensors.get("shared.gate_proj") {
+            Some(gate) => {
+                let up = require_role(layer, "shared.up_proj")?;
+                let down = require_role(layer, "shared.down_proj")?;
+                for it in items {
+                    states[it.state].cpu_matvecs = states[it.state].cpu_matvecs.saturating_add(3);
+                }
+                Some(swiglu_ffn(gate, up, down, &nrefs, ads, None)?)
+            }
+            None => None,
+        };
+        let rs = arch.variant.residual_scale.unwrap_or(1.0);
+        for i in 0..n {
+            // Same order as the single-token block: routed experts in selection order, then the shared expert.
+            let mut acc = vec![0.0f32; hidden[i].len()];
+            for (slot, &(_, w)) in selected[i].iter().enumerate() {
+                let o = outs[i][slot]
+                    .as_ref()
+                    .ok_or_else(|| RuntimeError::Format("an expert output is missing".into()))?;
+                for (a, &v) in acc.iter_mut().zip(o) {
+                    *a += w * v;
+                }
+            }
+            if let Some(sh) = &shared {
+                for (a, &v) in acc.iter_mut().zip(&sh[i]) {
+                    *a += v;
+                }
+            }
+            for (h, &m) in hidden[i].iter_mut().zip(&acc) {
+                *h += rs * m;
+            }
+        }
+        Ok(())
     }
 
     /// Executes TRUE sparse Top-k Mixture-of-Experts routing: ONLY evaluates
