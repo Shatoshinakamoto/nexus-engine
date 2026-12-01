@@ -536,6 +536,8 @@ pub struct NexusEngine {
     /// Neuro-Synaptic activation gate for dense FFN down projections (`NNS-1`); off unless `NEXUS_NNS_GATE` or
     /// [`NexusEngine::set_activation_gate`] turns it on.
     nns_gate: std::sync::RwLock<crate::neuro_gate::ActivationGate>,
+    /// Input-major Q8_0 copies of FFN projections, built on first use by the `sdown` / `sffn` modes (`NNS-1b`).
+    nns_input_major: std::sync::Mutex<HashMap<String, std::sync::Arc<crate::neuro_gate::InputMajorQ8>>>,
 }
 
 /// Upper bound on the dequantised MLA `kv_b_proj` cache (NRT-3). DeepSeek-V2-Lite needs about 216 MiB for all 27
@@ -872,6 +874,7 @@ impl NexusEngine {
             adapter: std::sync::RwLock::new(None),
             mla_kv_b: std::sync::Mutex::new((0, HashMap::new())),
             nns_gate: std::sync::RwLock::new(crate::neuro_gate::ActivationGate::from_env()),
+            nns_input_major: std::sync::Mutex::new(HashMap::new()),
         })
     }
 
@@ -911,6 +914,53 @@ impl NexusEngine {
         matvec_tensor(&self.file, name, x, out)?;
         state.cpu_matvecs = state.cpu_matvecs.saturating_add(1);
         self.apply_adapter(name, x, out, state.adapter.as_ref())
+    }
+
+    /// `out = W[name] * x` for a sparse `x` whose non-zero entries are listed in `idx` (NNS-1b), using a cached
+    /// input-major Q8_0 copy of the projection that reads only those rows. Falls back to [`Self::linear`] (same
+    /// input, dense kernel) when the projection is on the GPU or cannot be copied (output size not a multiple of 32).
+    ///
+    /// # Security
+    /// The copy is built from the verified, loaded tensor with size caps (CWE-400); the kernel bounds-checks `idx`
+    /// (CWE-125); the adapter correction is applied to the same sparse input.
+    fn linear_input_major(
+        &self,
+        name: &str,
+        x: &[f32],
+        idx: &[u32],
+        out: &mut [f32],
+        state: &mut InferenceState,
+    ) -> Result<()> {
+        if self.gpu_q8.as_ref().is_some_and(|g| g.matches(name)) {
+            return self.linear(name, x, out, state);
+        }
+        let cached = self.nns_input_major.lock().ok().and_then(|c| c.get(name).cloned());
+        let im = match cached {
+            Some(im) => im,
+            None => match crate::neuro_gate::InputMajorQ8::build(&self.file, name) {
+                Ok(im) => {
+                    let im = std::sync::Arc::new(im);
+                    if let Ok(mut c) = self.nns_input_major.lock() {
+                        c.insert(name.to_string(), im.clone());
+                    }
+                    im
+                }
+                Err(_) => return self.linear(name, x, out, state),
+            },
+        };
+        let threads = if im.in_dim * im.out_dim >= crate::MATVEC_PARALLEL_MIN_ELEMS {
+            crate::matvec_threads()
+        } else {
+            1
+        };
+        im.matvec_sparse(x, idx, out, threads)?;
+        state.cpu_matvecs = state.cpu_matvecs.saturating_add(1);
+        self.apply_adapter(name, x, out, state.adapter.as_ref())
+    }
+
+    /// Heap bytes held by the NNS-1b input-major projection copies built so far.
+    pub fn input_major_bytes(&self) -> usize {
+        self.nns_input_major.lock().map(|c| c.values().map(|m| m.bytes()).sum()).unwrap_or(0)
     }
 
     /// Adds the LoRA correction for projection `name`, if any (`NRT-9`): the session's own adapter when it has one
@@ -2395,8 +2445,19 @@ impl NexusEngine {
         let mut up = vec![0.0f32; inter];
         let mut swiglu = vec![0.0f32; inter];
 
-        self.linear(gate_name, norm_buf, &mut gate, state)?;
-        self.linear(up_name, norm_buf, &mut up, state)?;
+        let nns = self.activation_gate();
+        // NNS-1b `sffn`: sparsify the normalised input and run gate/up from input-major copies that read only the
+        // rows of the kept inputs. Every other mode runs the dense projections unchanged.
+        if let Some(keep) = nns.sparse_in_keep() {
+            let mut xs = norm_buf.to_vec();
+            let mut idx = Vec::new();
+            crate::neuro_gate::sparsify_top(&mut xs, keep, Some(&mut idx));
+            self.linear_input_major(gate_name, &xs, &idx, &mut gate, state)?;
+            self.linear_input_major(up_name, &xs, &idx, &mut up, state)?;
+        } else {
+            self.linear(gate_name, norm_buf, &mut gate, state)?;
+            self.linear(up_name, norm_buf, &mut up, state)?;
+        }
         // Biased dense MLPs (Granite Code): each bias is added right after its projection, before the activation.
         // SECURITY: add_bias checks each length against the projection width (CWE-787).
         self.add_bias(layer, "gate_bias", &mut gate)?;
@@ -2408,14 +2469,17 @@ impl NexusEngine {
         }
         // NNS-0 / NNS-1: profile the intermediate's block energies and, when the gate is on, let the down
         // projection read only the strongest blocks. Off by default (NNS-D3).
-        let nns = self.activation_gate();
         if nns.profile {
             crate::neuro_gate::record_profile(&swiglu);
         }
         // Element-level measurement mode (dense kernel on a sparsified input); a no-op in every other mode.
         crate::neuro_gate::apply_elements(&nns, &mut swiglu);
         let mut active = Vec::new();
-        if nns.select(&swiglu, &mut active) {
+        if let Some(keep) = nns.sparse_down_keep() {
+            // NNS-1b: keep the largest elements and read only their rows of the input-major down projection.
+            crate::neuro_gate::sparsify_top(&mut swiglu, keep, Some(&mut active));
+            self.linear_input_major(down_name, &swiglu, &active, proj_buf, state)?;
+        } else if nns.select(&swiglu, &mut active) {
             // Zeroing first keeps every fallback (GPU offload, ternary kernel, adapter) on the same input.
             crate::neuro_gate::zero_inactive(&mut swiglu, &active);
             let on_gpu = self.gpu_q8.as_ref().is_some_and(|g| g.matches(down_name));

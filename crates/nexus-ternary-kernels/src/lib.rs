@@ -27,6 +27,7 @@ pub mod simd;
 pub mod ssm;
 
 pub use block_sparse::{
+    axpy_q8_0_block_major,
     matvec_f16_active_blocks, matvec_f32_active_blocks, matvec_q4_0_active_blocks,
     matvec_q8_0_active_blocks, GATE_BLOCK,
 };

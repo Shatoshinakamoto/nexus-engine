@@ -83,6 +83,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** input validation and fail-closed errors (NIST SI-10, ASVS V5.1), bounded resources (NIST SC-5), memory safety by construction (exclusive `&mut` state borrows), weight integrity check at load unchanged (NIST SI-7).
 - **Verification:** `crates/nexus-runtime/tests/cube_slices.rs` `slice_misuse_fails_closed` and three equivalence tests; run [`2026-11-30_223428Z_runtime-cube_088ac04`](../HistoryTest/runs/2026-11-30_223428Z_runtime-cube_088ac04/RUN.md) (80 passed, 0 failed).
 
+## 2026-11-30 — Input-major sparse FFN kernel and weight copies (NNS-1b)
+- **Type:** hardening (new opt-in compute path with `unsafe` SIMD, deny by default)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-125, CWE-190, CWE-362, CWE-400
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-ternary-kernels/src/block_sparse.rs` (`axpy_q8_0_block_major`, AVX2 body), `crates/nexus-runtime/src/neuro_gate.rs` (`InputMajorQ8`, `sparsify_top`, modes `sdown` / `sffn`), `engine.rs` (`linear_input_major`)
+- **What changed:** the kernel checks sizes (checked arithmetic), the output block range, `x` length and that every index is below `in_dim` before any loop, and enters AVX2 only after runtime detection. Each thread writes a disjoint output range. Input-major copies are built only when `sdown` / `sffn` is set, from the loaded and verified tensor, with a 2^31-element cap per copy; projections that cannot be copied fall back to the dense kernel.
+- **Why it is secure now:** CWE-125/190/20 (bounds and indices validated before unsafe code), CWE-362 (disjoint writes), CWE-400 (opt-in, capped copies, bounded threads); NIST SI-10.
+- **Verification:** `block_major_axpy_matches_the_reference_sum` (incl. index past `in_dim`, bad range, short data refused), `sparse_modes_parse_and_report_their_keep_fractions`, `input_major_modes_stay_close_to_dense_when_nothing_is_dropped`. Runs: [`2026-11-30_235210Z_runtime_77074ef`](../HistoryTest/runs/2026-11-30_235210Z_runtime_77074ef/RUN.md) (20 passed), and the real-model runs in the changelog entry of the same date.
+
 ## 2026-11-30 — Neuro-Synaptic activation gate and block-masked kernels (NNS-1)
 - **Type:** hardening (new opt-in compute path, deny by default)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-125, CWE-190, CWE-200, CWE-362, CWE-400, CWE-787

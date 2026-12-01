@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-11-30 - Input-major sparse FFN (NNS-1b)
+
+### Added
+- Gate modes `sdown=<f>` and `sffn=<f>`: keep the largest activations and run the FFN projections from input-major Q8_0 copies (block-major layout, built on first use) that read only the weights of the kept inputs. `NexusEngine::input_major_bytes()`.
+- Kernel `axpy_q8_0_block_major` in `nexus-ternary-kernels` (AVX2 and scalar), `neuro_gate::InputMajorQ8`, `neuro_gate::sparsify_top`.
+- Test `real_model_projection_microbench`; `NEXUS_NNS_SETTINGS` narrows the real-model run.
+
+### Evidence
+- Phi-4-mini 3.8B, native ([run](../HistoryTest/runs/2026-11-30_234358Z_runtime_4693c38/RUN.md)): projections 1.9x faster at 50 % kept; whole tokens 8 % faster (`sdown=0.5`, perplexity 13.79 to 14.75) to 15 % faster (`sffn=0.6`, 15.89). Qwen2.5 0.5B ([run](../HistoryTest/runs/2026-11-30_233849Z_runtime_4693c38/RUN.md)): `sdown=0.5` perplexity 19.65 to 20.09. Still off by default; per-layer calibration is `NNS-1c`.
+
 ## 2026-12-01 - Rubik's Cube runtime: per-session adapters (RCR-5 part 1)
 
 ### Added
