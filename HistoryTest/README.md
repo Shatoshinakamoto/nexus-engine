@@ -160,9 +160,13 @@ runs.
 | 2026-12-01 10:15:00 | runtime-nns-moe-pc | `babcc61` | partial | [Qwen3-Coder-30B-A3B expert mass over 1,024 WikiText-2 tokens (PC)](runs/2026-12-01_101500Z_runtime-nns-moe-pc_babcc61/RUN.md) |
 | 2026-12-01 10:07:44 | swarm | `b4a28eb` | pass | [SWM-2 nexus-stuns static build runs unprivileged (UID 10001, no capabilities)](runs/2026-12-01_100744Z_swarm_b4a28eb/RUN.md) |
 | 2026-12-01 10:07:10 | swarm | `b4a28eb` | pass | [SWM-2 nexus-stuns: binary abuse tests, rendezvous mode, signed list, full nexus-swarm suite, clippy](runs/2026-12-01_100710Z_swarm_b4a28eb/RUN.md) |
+| 2026-12-01 10:03:19 | runtime-mpi-media | `2620250` | pass | [Media edits on real SD-Turbo, MusicGen small and Parler-TTS tiny](runs/2026-12-01_100319Z_runtime-mpi-media_2620250/RUN.md) |
+| 2026-12-01 09:53:57 | runtime-cube | `8cbbcb2` | pass | [RCR-5 part 2 + RCR-15 after rebase on main (MPI-4 merged)](runs/2026-12-01_095357Z_runtime-cube_8cbbcb2/RUN.md) |
+| 2026-12-01 09:48:58 | runtime-cube | `bb23805` | pass | [RCR-5 part 2: adapter library and per-request adapters](runs/2026-12-01_094858Z_runtime-cube_bb23805/RUN.md) |
 | 2026-12-01 09:38:58 | runtime-mpi-tools | `6e833a9` | pass | [Injection on tool-enabled streamed chats, plus the existing injection HTTP contracts](runs/2026-12-01_093858Z_runtime-mpi-tools_6e833a9/RUN.md) |
 | 2026-12-01 09:38:18 | swarm | `062173e` | pass | [SWM-14 transport: blob topics, full nexus-swarm suite, clippy](runs/2026-12-01_093818Z_swarm_062173e/RUN.md) |
 | 2026-12-01 09:36:36 | runtime-mpi-families | `d168672` | pass | [Injection equals a longer prompt on every family: gate off, sffn, keep, adaptive experts (after NNS-2/NNS-3 merged)](runs/2026-12-01_093636Z_runtime-mpi-families_d168672/RUN.md) |
+| 2026-12-01 09:33:59 | runtime-cube | `cb207cb` | pass | [RCR-10 slice pipeline re-measured on a 12-core PC](runs/2026-12-01_093359Z_runtime-cube_cb207cb/RUN.md) |
 | 2026-12-01 09:20:42 | swarm | `78bddd0` | pass | [SWM-9 after merging main (#405): swarm suite and runtime swarm tests](runs/2026-12-01_092042Z_swarm_78bddd0/RUN.md) |
 | 2026-12-01 09:15:24 | runtime-nns | `c66c146` | pass | [NNS-13 route tests after merging main](runs/2026-12-01_091524Z_runtime-nns_c66c146/RUN.md) |
 | 2026-12-01 09:09:35 | runtime-nns | `babcc61` | pass | [NNS-13 runtime routes: lib, NNS, server integration and P2P profile tests](runs/2026-12-01_090935Z_runtime-nns_babcc61/RUN.md) |

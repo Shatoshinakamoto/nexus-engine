@@ -841,7 +841,7 @@ mod tests {
     fn only_quiet_windows_without_speech_count_as_silent() {
         assert!(window_is_silent(&vec![0.0f32; 16_000 * 30]));
         // Faint hiss far below the peak limit: silent.
-        let hiss: Vec<f32> = (0..16_000 * 30).map(|i| ((i * 7919 % 101) as f32 / 101.0 - 0.5) * 1e-3).collect();
+        let hiss: Vec<f32> = (0..16_000 * 30).map(|i| ((i as u64 * 7919 % 101) as f32 / 101.0 - 0.5) * 1e-3).collect();
         assert!(window_is_silent(&hiss));
         // A loud tone (any loud content) is always kept.
         let tone: Vec<f32> = (0..16_000 * 30).map(|i| (i as f32 * 0.1).sin() * 0.3).collect();
