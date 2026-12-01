@@ -34,6 +34,7 @@ const RouterView = lazy(() => import("./views/Router").then((m) => ({ default: m
 const SwarmView = lazy(() => import("./views/Swarm").then((m) => ({ default: m.SwarmView })));
 const FourthModeView = lazy(() => import("./views/FourthMode").then((m) => ({ default: m.FourthModeView })));
 const ResearchView = lazy(() => import("./views/Research").then((m) => ({ default: m.ResearchView })));
+const StudioView = lazy(() => import("./views/Studio").then((m) => ({ default: m.StudioView })));
 const ConnectionsView = lazy(() => import("./views/Connections").then((m) => ({ default: m.ConnectionsView })));
 const HelpView = lazy(() => import("./views/Help").then((m) => ({ default: m.HelpView })));
 const SettingsView = lazy(() => import("./views/Settings").then((m) => ({ default: m.SettingsView })));
@@ -57,6 +58,7 @@ const VIEWS: Record<ViewId, ComponentType> = {
   swarm: SwarmView,
   fourth: FourthModeView,
   research: ResearchView,
+  studio: StudioView,
 };
 
 function useTheme() {

@@ -634,6 +634,53 @@ export function createMockBridge(): Bridge {
         return ok({ models: [] });
       case "neuroSet":
         return { ok: false, error: "Neuro-Synaptic settings apply to a model loaded by the NEXUS runtime; start the desktop app with the runtime to change them.", status: 503, code: "E_UPSTREAM" };
+      // Desktop parity part 2 (owner 2026-12-01). Honest preview (mock audit rule): the swarm, big-model tools, GPU
+      // checks, update signing and music/speech all need the real runtime; the preview shows the swarm as off and no
+      // tasks, and refuses the rest with a clear reason instead of inventing results.
+      case "swarmStatus":
+        return ok({ ok: true, state: "off", kill_engaged: false, lan_listen: true, node_id: null, networking: "not running", peers: 0, swarms: [], public_address: null });
+      case "swarmSettingsGet":
+        return ok({
+          ok: true,
+          kill_engaged: false,
+          consent: { version: 1, text: "Preview only: the consent text comes from the NEXUS runtime." },
+          settings: {
+            enabled: false,
+            consent_accepted_version: 0,
+            lan_listen: true,
+            seed: true,
+            share_nxn: true,
+            share_nxu: false,
+            inference: { enabled: false, peers: "trusted" },
+            training: { enabled: false, peers: "trusted" },
+            stun_servers: [],
+            rendezvous: [],
+            trusted_peers_count: 0,
+            port: 0,
+            max_disk_mb: 0,
+            max_upload_kbps: 0,
+          },
+        });
+      case "tasksList":
+        return ok({ tasks: [] });
+      case "swarmSettingsSet":
+      case "swarmKill":
+      case "swarmFetch":
+      case "slicesPlan":
+      case "sliceRunStart":
+      case "sliceFuseStart":
+      case "gpuCheckStart":
+      case "gpuAdapters":
+      case "gpuTensors":
+      case "gpuBenchStart":
+      case "nxuSignStart":
+      case "nxuPack":
+      case "nxuUnpack":
+      case "musicStart":
+      case "speechStart":
+      case "taskGet":
+      case "taskCancel":
+        return { ok: false, error: "This runs in the NEXUS runtime on your computer; start the desktop app with the runtime to use it.", status: 503, code: "E_UPSTREAM" };
       case "retrievalResolve":
       case "sweepRun":
         // Honest preview: a sweep runs a real model, which the browser preview does not have (mock audit rule).

@@ -915,6 +915,7 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
                     max_slice_bytes: max_slice_mib.map(|m| m.saturating_mul(1 << 20)),
                     limit_slices,
                     pressure_wait: std::time::Duration::from_secs(pressure_wait_s.min(3600)),
+                    control: Default::default(),
                 },
             )?;
             if let Some(o) = &out {
@@ -982,6 +983,7 @@ fn run(cli: Cli) -> nexus_ollama::Result<()> {
                     chunk_elements,
                     limit_tensors,
                     resume,
+                    control: Default::default(),
                 },
             )?;
             if let Some(o) = &report {

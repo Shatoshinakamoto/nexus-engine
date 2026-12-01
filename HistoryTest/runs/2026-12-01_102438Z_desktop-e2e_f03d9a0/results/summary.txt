@@ -1,0 +1,11 @@
+id: 2026-12-01_102438Z_desktop-e2e_f03d9a0
+verdict: fail
+verdict_reason: not recorded
+passed: 12
+failed: 2
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: f03d9a0f5d2b83372d53af728d4ab72717e616ee
+machine: cloud

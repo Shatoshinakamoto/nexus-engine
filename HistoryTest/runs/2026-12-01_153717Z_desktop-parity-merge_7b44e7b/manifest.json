@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3e029e8168b4df2894146e0eb2eea37327d3fea07a06c4912dcbfc28a8431b30",
+   "size": 1808
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "239e59b60ee0bf4fcb605f4fa6a28647493696fed6cac7b7b2048a453b7934fc",
+   "size": 139
+  },
+  "results/summary.txt": {
+   "sha256": "4eca122bcd31ddea886407321b3be99e06cae3a2f7d48d13e06bcfbcf798b77a",
+   "size": 277
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a20a8ec81742a1ed210d60e4a786b22765e5038e94cb2888d5f9364ac450663c",
+  "run_id": "2026-12-01_153125Z_desktop-e2e_98dbf75"
+ },
+ "run": {
+  "area": "desktop-parity-merge",
+  "branch_or_pr": "",
+  "collected_utc": "2026-12-01T15:37:17Z",
+  "commit": "7b44e7bcb11774c07dd5025544164ce87f26551b",
+  "count_unit": "",
+  "date_utc": "2026-12-01T15:37:17Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_153717Z_desktop-parity-merge_7b44e7b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 403,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Re-test after the third main merge (NT, RCR, MPI-12, SD, Qwen3.5 work from main)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

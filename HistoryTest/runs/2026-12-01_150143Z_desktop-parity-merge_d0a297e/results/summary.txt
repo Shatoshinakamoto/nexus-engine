@@ -1,0 +1,11 @@
+id: 2026-12-01_150143Z_desktop-parity-merge_d0a297e
+verdict: pass
+verdict_reason: not recorded
+passed: 403
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: d0a297e195f1a0fbdf97ef733a03a9e09f3e15e4
+machine: cloud

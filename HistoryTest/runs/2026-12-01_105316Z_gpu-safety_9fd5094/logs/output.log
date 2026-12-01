@@ -1,0 +1,213 @@
+   Compiling nexus-ternary-kernels v0.1.0 (/home/user/nexus-engine/crates/nexus-ternary-kernels)
+    Finished `release` profile [optimized] target(s) in 3.15s
+     Running unittests src/lib.rs (target/release/deps/nexus_ternary_kernels-4af22b9c1b20e397)
+
+running 45 tests
+test block_sparse::tests::all_blocks_active_is_bit_identical_for_q8_0_and_q4_0 ... ok
+test block_sparse::tests::empty_active_list_gives_zero_output ... ok
+test block_sparse::tests::bad_active_lists_and_sizes_are_refused ... ok
+test block_sparse::tests::block_major_axpy_matches_the_reference_sum ... ok
+test gpu_q8::tests::prepared_q8_reuses_resources_for_distinct_inputs ... ignored, requires a real WGPU hardware adapter
+test gpu_q8::tests::q8_layout_checks_dimensions_lengths_and_overflow ... ok
+test block_sparse::tests::skipped_blocks_equal_the_dense_kernel_on_zeroed_input ... ok
+test gpu_q8::tests::weights_are_borrowed_or_zero_padded_without_extra_source_bytes ... ok
+test gpu_safety::tests::opengl_is_never_opened ... ok
+test gpu_safety::tests::submission_cap_refuses_huge_jobs_and_allows_a_small_model_head ... ok
+test gpu_safety::tests::the_wait_deadline_is_below_the_windows_display_timeout ... ok
+test grouped::tests::test_grouped_all_zero_row_safe ... ok
+test grouped::tests::test_grouped_quantize_and_zero_copy_matmul_matches_dequantized_f32 ... ok
+test grouped::tests::test_packed_scale_bytes_unaligned_and_invalid_lengths ... ok
+test ops::tests::attention_sinks_join_the_softmax_without_a_value ... ok
+test ops::tests::geglu_matches_reference_values ... ok
+test ops::tests::rope_apply_matches_the_existing_full_rotary_kernels ... ok
+test ops::tests::paged_gqa_is_bit_identical_to_contiguous ... ok
+test ops::tests::rope_apply_partial_rotary_leaves_the_tail_and_scales ... ok
+test ops::tests::test_gqa_attention_step_exact ... ok
+test ops::tests::test_matvec_q4_0_and_q8_0_and_f16 ... ok
+test ops::tests::test_matvec_q4_0_matches_scalar_reference_on_pseudo_random_blocks ... ok
+test ops::tests::test_moe_topk_select_renormalizes ... ok
+test ops::tests::test_rmsnorm_exact ... ok
+test ops::tests::test_rope_frequency_divisors_match_reference_angles_and_validate_inputs ... ok
+test ops::tests::test_rope_preserves_vector_norm ... ok
+test ops::tests::test_softmax_and_swiglu_and_softplus ... ok
+test ops::tests::windowed_attention_equals_attention_over_the_suffix_and_softcap_bounds_scores ... ok
+test ops::tests::yarn_rope_blends_like_llama_cpp ... ok
+test simd::tests::test_grouped_ternary_reserved_0b11_parity ... ok
+test simd::tests::test_grouped_ternary_simd_vs_scalar_parity_many_shapes ... ok
+test ssm::mamba2_tests::mamba2_heads_share_their_group_and_bad_geometry_is_refused ... ok
+test simd::tests::test_q8_0_and_f16_simd_vs_scalar_parity ... ok
+test ssm::mamba2_tests::mamba2_step_matches_the_hand_computed_recurrence ... ok
+test ssm::tests::test_ssm_causal_conv_shifts_state_correctly ... ok
+test ssm::tests::test_ssm_step_analytical_zoh_recurrence_and_state_decay ... ok
+test tests::test_all_zero_matrix ... ok
+test tests::auto_matches_simd_for_oneshot_matrix ... ok
+test tests::test_matmul_exact ... ok
+test tests::test_prime_dimensions ... ok
+test tests::test_quantize_analytical_2x4 ... ok
+test tests::test_scalar_and_simd_match_decoded_reference_for_aligned_and_odd_rows ... ok
+test tests::test_ternary_two_bit_roundtrip ... ok
+test ops::tests::rope_reuses_angles_without_changing_head_major_reference ... ok
+test gpu_safety::tests::the_lock_serializes_and_survives_a_panic ... ok
+
+test result: ok. 44 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running unittests src/main.rs (target/release/deps/nexus_ternary-64e6b971c096ad20)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/wgsl_validate.rs (target/release/deps/wgsl_validate-c4f0e95984fc7cef)
+
+running 2 tests
+test reserved_word_regression_is_caught ... ok
+test every_wgsl_kernel_parses_and_validates ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests nexus_ternary_kernels
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 2m 16s
+     Running unittests src/lib.rs (target/release/deps/nexus_runtime-028b9e39363c7163)
+
+running 5 tests
+test gpu_diagnostic::tests::parity_comparison_rejects_invalid_results ... ok
+test gpu_inference::tests::validates_gpu_budget_accounting_and_overflow ... ok
+test backend_health::tests::gpu_requirements_and_missing_figures_fail_closed ... ok
+test gpu_model_check::tests::validates_adapter_count_indices_and_rows ... ok
+test hardware::tests::test_auto_configure_low_ultra_all_modes_scales_with_storage_gpu_cpu_ram ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 823 filtered out; finished in 0.01s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 2m 08s
+     Running tests/desktop_tasks_server.rs (target/release/deps/desktop_tasks_server-726355acbd97a508)
+
+running 1 test
+test desktop_tasks_cover_slices_gpu_updates_and_media ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s
+
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 13.09s
+     Running tests/runtime_integration.rs (target/release/deps/runtime_integration-20066b5906d31630)
+
+running 63 tests
+test adapter_fit_and_draft_vocabulary_validation_routes ... ok
+test audio_routes_accept_the_openai_shapes_and_refuse_honestly ... ok
+test backend_distribution_catalog_plan_and_installed_routes ... ok
+test av_plan_binds_encoders_and_names_the_refusals ... ok
+test backends_route_reports_health_what_unlocks_and_policy_blocks ... ok
+test capability_router_routes_plans_and_applies_bookkeeping ... ok
+test conformance_route_declares_the_first_backend_contract ... ok
+test api_surface_streamed_media_upload_fetch_and_route_limits ... ok
+test documents_ingest_search_cite_and_recall ... ok
+test dialect_adapters_are_off_by_default_and_translate_when_enabled ... ok
+test benchmark_reports_actual_cpu_backend_and_termination ... ok
+test experimental_q8_gpu_forward_matches_cpu_over_multiple_tokens ... ignored, requires a real WGPU hardware adapter
+test download_job_reports_progress_from_the_store_feed ... ok
+test embedded_model_stop_is_applied_to_generation_and_stream ... ok
+test f16_embedding_rows_match_decoded_tensor ... ok
+test embeddings_rerank_and_chat_image_parts_additive_surface ... ok
+test generation_record_format_and_marking_decision ... ok
+test gpu_diagnostic_real_adapter_when_explicitly_requested ... ignored, requires a real WGPU hardware adapter
+test generation_schema_route_and_openai_subset_refusals ... ok
+test fit_estimate_vs_measured_load_error_is_recorded ... ok
+test gpu_offload_rejects_invalid_configuration_before_enumerating_adapters ... ok
+test handoff_plan_route_records_the_per_platform_decision ... ok
+test helper_lifetime_registry_route_and_orphan_sweep ... ok
+test hub_lookup_route_refuses_without_explicit_consent_and_allowlist ... ok
+test experimental_sharded_matvec_matches_existing_kernels_and_plan_cli ... ok
+test isolation_self_probe ... ok
+test isolation_route_reports_profiles ... ok
+test load_plan_route_reports_shards_mmproj_and_refusals ... ok
+test media_safeguards_locked_core_and_consent_records ... ok
+test memory_arbiter_refuses_or_evicts_and_tells_why ... ok
+test management_guard_refuses_cross_origin_and_unauthorized_calls ... ok
+test q8_model_tensor_runs_on_two_selected_adapters ... ignored, requires two distinct real WGPU devices; verify names before running
+test packed_gguf_moe_runs_sparse_experts_after_q8_conversion ... ok
+test sandboxed_converter_route_refuses_and_gates_unverified_output ... ok
+test selected_ffn_all_shards_match_existing_synthetic_model_block ... ok
+test serving_batching::oversized_prompt_is_refused_and_cancel_works ... ok
+test nxm_v2_universal_loader_and_http_inference_parity ... ok
+test serving_session::forward_batch_is_bit_identical_to_forward_token ... ok
+test prompt_id_diagnostics_are_opt_in_and_match_raw_and_chat_generation ... ok
+test serving_session::kv_pages_are_claimed_per_page_and_released_on_truncate ... ok
+test serving_session::interleaved_chunked_sessions_match_serial_runs ... ok
+test serving_session::speculation_is_disabled_for_sampling_and_penalties ... ok
+test serving_session::prefix_sharing_reuses_pages_and_equals_cold_runs ... ok
+test serving_session::speculative_greedy_output_equals_plain_and_rolls_back_kv ... ok
+test serving_batching::batched_requests_equal_serial_runs ... ok
+test serving_supervisor::isolation_profile_is_applied_to_the_real_helper_process ... ok
+test serving_supervisor::orphan_sweep_kills_a_previous_runs_helper_but_never_a_reused_pid ... ok
+test serving_batching::tight_kv_budget_preempts_and_still_matches_serial ... ok
+test serving_supervisor::unsafe_programs_and_disabled_supervisor_are_refused ... ok
+test speech_contract_serves_tasks_dialect_and_metrics ... ok
+test speech_protocol_publishes_sets_and_enforces_record_shape ... ok
+test supervised_spec_with_isolation_spawns_hardened ... ok
+test serving_supervisor::supervisor_routes_start_an_isolated_helper_and_sweep ... ok
+test test_hybrid_attention_plus_ssm_and_all_quant_policies_and_tier_demotion ... ok
+test test_all_four_architectures_genuine_forward_pass_and_generation ... ok
+test test_mamba_ssm_has_zero_kv_cache_and_constant_o1_state_across_sequence_lengths ... ok
+test test_sparse_moe_skips_inactive_experts_and_reduces_active_param_ratio ... ok
+test threaded_row_sharded_matvec_is_bit_identical_to_serial ... ok
+test vision_contract_serves_the_flip_rule_and_zero_shot_ranks ... ok
+test voice_cascade_plans_stages_and_gates_cloning ... ok
+test test_live_axum_http_sse_ndjson_endpoints_and_security_controls ... ok
+test serving_supervisor::crashed_helper_is_restarted_with_a_new_pid_then_budget_stops_it ... ok
+test serving_supervisor::health_probe_keeps_a_healthy_helper_and_restarts_a_silent_one ... ok
+
+test result: ok. 60 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 2.47s
+
+   Compiling claude-rust-core v0.1.0 (/home/user/nexus-engine/claude-rust/core)
+error[E0308]: mismatched types
+   --> core/src/methods.rs:112:41
+    |
+112 |   pub const RUNTIME_ACTIONS: [&str; 89] = [
+    |  ____________________________----------___^
+    | |                            |
+    | |                            expected because of the type of the constant
+113 | |     "health",
+114 | |     "models",
+115 | |     "safeguardsGet",
+...   |
+211 | |     "taskCancel",
+212 | | ];
+    | |_^ expected an array with a size of 89, found one with a size of 90
+    |
+help: consider specifying the actual array length
+    |
+112 - pub const RUNTIME_ACTIONS: [&str; 89] = [
+112 + pub const RUNTIME_ACTIONS: [&str; 90] = [
+    |
+
+error[E0308]: mismatched types
+   --> core/src/methods.rs:227:51
+    |
+227 |   pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 31] = [
+    |  ______________________________________----------___^
+    | |                                      |
+    | |                                      expected because of the type of the constant
+228 | |     "safeguardsToggle",
+229 | |     "safeguardsProfile",
+230 | |     "governorSet",
+...   |
+265 | |     "nxuSignStart",
+266 | | ];
+    | |_^ expected an array with a size of 31, found one with a size of 32
+    |
+help: consider specifying the actual array length
+    |
+227 - pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 31] = [
+227 + pub const SENSITIVE_RUNTIME_ACTIONS: [&str; 32] = [
+    |
+
+For more information about this error, try `rustc --explain E0308`.
+error: could not compile `claude-rust-core` (lib) due to 2 previous errors
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `claude-rust-core` (lib test) due to 2 previous errors
