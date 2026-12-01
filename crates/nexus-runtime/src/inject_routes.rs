@@ -4,6 +4,7 @@
 //          that asks for it (`"nexus_inject": true`) is registered here under a random session id, which the server
 //          sends to that client as the first stream chunk. While the stream runs, the client can add a user turn or
 //          plain text with `POST /v1/nexus/sessions/{id}/inject`; it enters the generation at the next step boundary.
+//          A user turn may carry one picture (`images`, MPI-3), encoded by the model's vision encoder before it is queued.
 // Inputs / trust boundaries: the session id (path) and the JSON body are untrusted client input. The id is a
 //          128-bit value from the OS CSPRNG, known only to the client that opened the stream, and is the capability
 //          to inject into that one stream.
@@ -137,7 +138,14 @@ pub(crate) struct InjectRequest {
     /// `"text"`: add plain text inside the current assistant turn.
     #[serde(default)]
     r#as: Option<String>,
+    /// MPI-3 over HTTP: at most one base64 picture (PNG or JPEG, no data-URL prefix) for the added user turn.
+    /// Needs a vision model and `"as": "user_turn"`.
+    #[serde(default)]
+    images: Vec<String>,
 }
+
+/// Most pictures one injection may carry (one user turn holds one picture: `image_turn_injection`).
+pub const MAX_INJECT_IMAGES: usize = 1;
 
 /// SECURITY: allow-list of the id format before any lookup (CWE-20).
 fn valid_id(id: &str) -> bool {
@@ -181,6 +189,17 @@ pub(crate) async fn handle_session_inject(
             "as must be \"user_turn\" or \"text\"".into(),
         )));
     }
+    // SECURITY: bounded picture count before any decoding (CWE-400).
+    if req.images.len() > MAX_INJECT_IMAGES {
+        return Err(ApiError(RuntimeError::InvalidInput(format!(
+            "at most {MAX_INJECT_IMAGES} image per injection"
+        ))));
+    }
+    if !req.images.is_empty() && mode != "user_turn" {
+        return Err(ApiError(RuntimeError::InvalidInput(
+            "images need \"as\": \"user_turn\"".into(),
+        )));
+    }
     let Some((injector, engine)) = state.inject_sessions.get(&id) else {
         return Ok(not_found());
     };
@@ -191,6 +210,29 @@ pub(crate) async fn handle_session_inject(
         crate::media_content_gate::Stage::Prompt,
     )
     .await?;
+    if let Some(b64) = req.images.first() {
+        if !engine.supports_vision() {
+            return Err(ApiError(RuntimeError::InvalidInput(
+                "this model has no vision encoder; it cannot read images".into(),
+            )));
+        }
+        // SECURITY: size-capped base64 and image decoding with pixel limits, same as chat pictures
+        // (vision_input; CWE-400, CWE-409).
+        let picture = crate::vision_input::decode_base64_picture(b64)?;
+        let content = req.content.clone();
+        // The vision encoder is CPU-heavy: run it off the async workers. The running stream keeps generating
+        // meanwhile; the turn is queued whole when the picture is ready.
+        let (ids, spans) = tokio::task::spawn_blocking(move || engine.image_turn_injection(&content, &picture))
+            .await
+            .map_err(|_| RuntimeError::InvalidInput("the picture could not be encoded".into()))??;
+        let n = ids.len();
+        injector.inject_with_images(&ids, spans)?;
+        return Ok((
+            StatusCode::ACCEPTED,
+            Json(serde_json::json!({ "queued_tokens": n, "images": 1 })),
+        )
+            .into_response());
+    }
     // SECURITY: content is encoded as plain text; turn markers come only from the vocabulary (CWE-74, LLM01).
     let ids = if mode == "user_turn" {
         engine

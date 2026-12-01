@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+env NEXUS_REAL_INJECT_BASE_MODELS=[REDACTED:hostname]/mpimodels/mamba-130m-hf cargo test --release -p nexus-runtime --test mpi_inject_real raw_text -- --nocapture

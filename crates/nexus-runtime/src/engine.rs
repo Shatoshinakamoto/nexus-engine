@@ -1761,6 +1761,56 @@ impl NexusEngine {
             .map(|v| v.tokens_per_image)
     }
 
+    /// MPI-3: the ids and picture span of an injected user turn that carries `image` and `content` (see
+    /// [`GenSession::inject_image`]); used by sessions and by the HTTP inject route, which encodes the picture
+    /// before it queues the turn for a running stream.
+    ///
+    /// # Errors
+    /// Text too large, no vision encoder, no image markers in the chat format, or the picture cannot be encoded.
+    ///
+    /// # Security
+    /// Text is encoded as text; markers come only from the template's own rendering (CWE-74, OWASP LLM01).
+    pub fn image_turn_injection(
+        &self,
+        content: &str,
+        image: &crate::image_codec::Rgb,
+    ) -> Result<(Vec<u32>, Vec<ImageSpan>)> {
+        if content.len() > MAX_PROMPT_BYTES {
+            return Err(RuntimeError::InvalidInput("injected text too large".into()));
+        }
+        let n_tokens = self.image_tokens().ok_or_else(|| {
+            RuntimeError::InvalidInput("this model has no vision encoder; it cannot read images".into())
+        })?;
+        let msg = |r: &str, c: &str| ChatMessageInput { role: r.into(), content: c.into() };
+        let render = |a: &str| {
+            self.tokenizer.encode_chat_with_images(
+                &[msg("user", "x"), msg("assistant", a), msg("user", content)],
+                &[0, 0, 1],
+                n_tokens,
+            )
+        };
+        let no_markers =
+            || RuntimeError::InvalidInput("this model's chat format has no image markers for injection".into());
+        let (a, sa) = render("1").ok_or_else(no_markers)?;
+        let (b, sb) = render("2").ok_or_else(no_markers)?;
+        let suffix = a.iter().rev().zip(b.iter().rev()).take_while(|(x, y)| x == y).count();
+        let prefix = a.iter().zip(&b).take_while(|(x, y)| x == y).count();
+        let (Some(&start_a), Some(&start_b)) = (sa.last(), sb.last()) else {
+            return Err(no_markers());
+        };
+        // The two renderings must differ in exactly one place and the picture must sit inside the shared tail.
+        if suffix == 0 || prefix + suffix >= a.len().min(b.len()) || start_a < a.len() - suffix {
+            return Err(no_markers());
+        }
+        let tail = a[a.len() - suffix..].to_vec();
+        let offset = start_a - (a.len() - suffix);
+        if start_b - (b.len() - suffix) != offset || offset + n_tokens > tail.len() {
+            return Err(no_markers());
+        }
+        let embeds = self.encode_image(image)?;
+        Ok((tail, vec![ImageSpan { start: offset, embeds }]))
+    }
+
     /// Encodes one picture with the model's native vision encoder into soft-token embeddings of the text width
     /// (NRT-1). The encoder is built on first use and kept for the life of the engine.
     ///
@@ -4531,40 +4581,8 @@ impl<'e> GenSession<'e> {
     /// The model has no vision encoder or no image-capable chat format, the derivation is not unambiguous, or the
     /// reasons of [`Self::inject_tokens_with_images`].
     pub fn inject_image(&mut self, content: &str, image: &crate::image_codec::Rgb) -> Result<()> {
-        if content.len() > MAX_PROMPT_BYTES {
-            return Err(RuntimeError::InvalidInput("injected text too large".into()));
-        }
-        let n_tokens = self.engine.image_tokens().ok_or_else(|| {
-            RuntimeError::InvalidInput("this model has no vision encoder; it cannot read images".into())
-        })?;
-        let msg = |r: &str, c: &str| ChatMessageInput { role: r.into(), content: c.into() };
-        let render = |a: &str| {
-            self.engine.tokenizer.encode_chat_with_images(
-                &[msg("user", "x"), msg("assistant", a), msg("user", content)],
-                &[0, 0, 1],
-                n_tokens,
-            )
-        };
-        let no_markers =
-            || RuntimeError::InvalidInput("this model's chat format has no image markers for injection".into());
-        let (a, sa) = render("1").ok_or_else(no_markers)?;
-        let (b, sb) = render("2").ok_or_else(no_markers)?;
-        let suffix = a.iter().rev().zip(b.iter().rev()).take_while(|(x, y)| x == y).count();
-        let prefix = a.iter().zip(&b).take_while(|(x, y)| x == y).count();
-        let (Some(&start_a), Some(&start_b)) = (sa.last(), sb.last()) else {
-            return Err(no_markers());
-        };
-        // The two renderings must differ in exactly one place and the picture must sit inside the shared tail.
-        if suffix == 0 || prefix + suffix >= a.len().min(b.len()) || start_a < a.len() - suffix {
-            return Err(no_markers());
-        }
-        let tail = a[a.len() - suffix..].to_vec();
-        let offset = start_a - (a.len() - suffix);
-        if start_b - (b.len() - suffix) != offset || offset + n_tokens > tail.len() {
-            return Err(no_markers());
-        }
-        let embeds = self.engine.encode_image(image)?;
-        self.inject_tokens_with_images(&tail, vec![ImageSpan { start: offset, embeds }])
+        let (ids, spans) = self.engine.image_turn_injection(content, image)?;
+        self.inject_tokens_with_images(&ids, spans)
     }
 
     /// Tokens waiting in the injection mailbox.

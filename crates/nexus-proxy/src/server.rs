@@ -472,11 +472,13 @@ pub fn build_router(state: AppState) -> Router {
         // Same path shape as the runtime's route; the id is a 128-bit capability (see routes/inject.rs).
         .route(
             "/api/nexus/sessions/:id/inject",
-            post(crate::routes::inject::inject_handler),
+            post(crate::routes::inject::inject_handler)
+                .layer(DefaultBodyLimit::max(crate::routes::inject::INJECT_MAX_BODY_BYTES + 64 * 1024)),
         )
         .route(
             "/v1/nexus/sessions/:id/inject",
-            post(crate::routes::inject::inject_handler),
+            post(crate::routes::inject::inject_handler)
+                .layer(DefaultBodyLimit::max(crate::routes::inject::INJECT_MAX_BODY_BYTES + 64 * 1024)),
         )
         .route("/api/generate", post(api_generate_handler))
         .route(

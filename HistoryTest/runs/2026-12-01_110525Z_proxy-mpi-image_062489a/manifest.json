@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8f56e2cf6986b431f44b372138cfc72e619b8818952adc07b8019501c12e0103",
+   "size": 1628
+  },
+  "command.txt": {
+   "sha256": "fa835a3789a3c4f7c8a3ad00008c3170c79a3217a145a8b782207cd3ef7dd11d",
+   "size": 99
+  },
+  "environment.md": {
+   "sha256": "965c773169ca2b6f86c3b2742120ec70aa76015a6e7a4c1078d6deba72a80ade",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "205e45896ae7fa8d085e7c88df8ab8935d45dff29930d81432a567aaeb4e2f78",
+   "size": 796
+  },
+  "results/summary.txt": {
+   "sha256": "4ef8b01b6f8c6cad8dff2f8448963536455647e6c4439a1d3441e012e7a9c40e",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8644c2d6d2d72d774550490a2c131168edd26418593542c7bb931713beafb906",
+  "run_id": "2026-12-01_105410Z_runtime-mpi-real-mamba_4488bba"
+ },
+ "run": {
+  "area": "proxy-mpi-image",
+  "branch_or_pr": "claude/project-thread-i2euww",
+  "collected_utc": "",
+  "commit": "062489a2fba1be040812ec2b3aaa006e570682ce",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T11:05:25Z",
+  "dirty": false,
+  "duration_s": 1.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_110525Z_proxy-mpi-image_062489a",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Mid-prompt injection thread, MPI-3",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Proxy inject route carries pictures (MPI-3 over HTTP)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

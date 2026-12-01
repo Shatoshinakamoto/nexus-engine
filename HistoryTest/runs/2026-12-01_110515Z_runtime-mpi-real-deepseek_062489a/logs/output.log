@@ -1,0 +1,11 @@
+   Compiling nexus-runtime v0.1.0 ([REDACTED:hostname]/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 1m 45s
+     Running tests/mpi_inject_real.rs (target/release/deps/mpi_inject_real-d6aae1ca1c29f920)
+
+running 1 test
+[nexus-runtime] loaded 'DeepSeek-V2-Lite-Chat-Q4_0.gguf' directly (gguf-direct): 5290 of 5291 tensors used in place, 212 MiB transcoded into RAM
+MPI-REAL model=DeepSeek-V2-Lite-Chat-Q4_0.gguf gate=None followed=true before=" 1, 2, 3, 4, 5" after=" DONE"
+test injected_user_turn_redirects_real_models_of_every_template ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 37.87s
+

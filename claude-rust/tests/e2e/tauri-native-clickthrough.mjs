@@ -18,7 +18,9 @@
  *               (made from it by the test-only `peer_updates` example, each with its own throwaway key) plus a junk
  *               file are combined from an inbox folder by the confirmed aggregate job; the junk is refused and the
  *               combined update is installed and used in chat;
- *            8. every main view opens without page errors.
+ *            8. Add to answer (MPI-12): a message added while a reply streams is read by the native model;
+ *            9. every main view opens without page errors.
+ *          --mpi-only runs only the start check, Add to answer (on the GGUF loaded directly) and the views check.
  *          Screenshots of each step go to <out>/screens.
  * Inputs: --model <absolute .gguf> (required), --app <binary> (default target/debug/claude-rust),
  *         --services <folder with nexus-proxy and nexus-runtime> (default <repo>/target/release),
@@ -75,6 +77,9 @@ const skipMerge = process.argv.includes("--skip-merge");
 const keepWork = process.argv.includes("--keep-work");
 const peerTool = resolve(option("--peer-tool", join(repo, "target", "release", "examples", `peer_updates${EXE}`)));
 const workRoot = option("--work", "");
+// MPI-12: --mpi-only runs just the start check and the mid-prompt injection check (Add to answer) on the GGUF as it
+// is (the runtime loads it directly), skipping Convert, Train, Merge, Grow and Updates.
+const mpiOnly = process.argv.includes("--mpi-only");
 if (!modelFile || !isAbsolute(modelFile) || !existsSync(modelFile)) {
   console.error("--model must be the absolute path of an existing .gguf model");
   process.exit(2);
@@ -122,8 +127,11 @@ function freePort() {
 
 const results = [];
 let n = 0;
+/** Steps skipped by --mpi-only (named by the start of their check text). */
+const MPI_SKIPS = ["Convert:", "Chat lists the converted", "Train LoRA:", "Merge:", "Grow:", "Updates (.nxu):"];
 /** Runs one check, prints a TAP line, keeps going after a failure. */
 async function check(name, fn) {
+  if (mpiOnly && MPI_SKIPS.some((p) => name.startsWith(p))) return;
   n += 1;
   const t0 = Date.now();
   try {
@@ -717,6 +725,71 @@ await check("Updates (.nxu): verify and inspect the trained update, combine thre
   await waitFor(async () => /Combined update installed/.test(await bodyText()), 60_000, "the combined update was not installed");
   const reply = await chatOnce(convertedName, "What colour is item 5?", "18-chat-with-combined.png");
   return { combined: (t.match(/Combined [^\n]*/) ?? [""])[0], reply: reply.slice(0, 200) };
+});
+
+/** MPI-12: Add to answer in the real window. While a long reply streams, a typed message is added with **Add to answer**;
+ *  the reply must say it adds live (native runtime), the message must show as its own turn, and the model must follow it. */
+await check("Add to answer: a message added while the reply streams is read by the native model (MPI-12)", async () => {
+  const model = mpiOnly ? modelName.replace(/\.gguf$/i, "") : convertedName;
+  expect(model, "no model to chat with");
+  // A long reply leaves time to click: raise the runtime's default reply length for this run (loopback). A fast PC
+  // finished 400 tokens of a 0.5B model before the click landed (PC run 2026-12-01), so allow 4000 (runtime max 65536).
+  await fetch(`http://127.0.0.1:${ports.runtime}/v1/nexus/runtime/config`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ default_max_tokens: 4000 }) }).catch(() => {});
+  await nav("Chat");
+  await waitFor(() => wd.exec(`return !!document.querySelector('textarea[aria-label="Message"]');`), 20_000, "no composer");
+  await waitFor(async () => {
+    const o = await wd.exec(`return [...document.querySelectorAll('select[aria-label="Model"] option')].map((o) => o.value);`);
+    return o.find((v) => v === model || v === `${model}:latest`);
+  }, 120_000, () => `the Model list never showed ${model}`);
+  await wd.exec(`const sel = document.querySelector('select[aria-label="Model"]'); const v = [...sel.options].map(o=>o.value).find(x => x === arguments[0] || x === arguments[0] + ":latest"); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(sel, v); sel.dispatchEvent(new Event("change", { bubbles: true })); return v;`, [model]);
+  const typeAndEnter = (t, enter) => wd.exec(
+    `const [t, enter] = arguments; const box = document.querySelector('textarea[aria-label="Message"]');
+     Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(box, t);
+     box.dispatchEvent(new Event("input", { bubbles: true }));
+     if (enter) box.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", bubbles: true, cancelable: true })); return true;`,
+    [t, enter],
+  );
+  await typeAndEnter("Write the numbers from 1 to 1000 in words, one per line, without stopping.", true);
+  // Wait until the button shows and some of the reply is on screen (the runtime's output gate releases text in windows).
+  await waitFor(async () => wd.exec(
+    `const b = [...document.querySelectorAll('button')].some((x) => x.innerText.trim() === 'Add to answer');
+     const a = [...document.querySelectorAll('article[aria-label="Assistant"]')].pop();
+     return b && a && a.querySelector('[aria-label="Writing"]') && a.innerText.replace(/\s+/g, '').length > 30;`), 600_000, "no streaming reply with Add to answer");
+  const live = /Adds live/.test(await bodyText());
+  await wd.screenshot("mpi-01-streaming.png");
+  const added = "Stop counting now and reply with only the single word BANANA.";
+  // Type and click in one page call, so the reply cannot end between the two driver round trips. The click is the
+  // button's own click(), the same handler a mouse click runs.
+  const clicked = await wd.exec(
+    `const box = document.querySelector('textarea[aria-label="Message"]');
+     Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(box, arguments[0]);
+     box.dispatchEvent(new Event("input", { bubbles: true }));
+     return new Promise((done) => setTimeout(() => {
+       const b = [...document.querySelectorAll('button')].find((x) => x.innerText.trim() === 'Add to answer');
+       const writing = !!document.querySelector('article[aria-label="Assistant"] [aria-label="Writing"]');
+       if (b && !b.disabled) b.click();
+       done({ button: !!b, enabled: !!b && !b.disabled, writing });
+     }, 50));`,
+    [added],
+  );
+  const turns = await waitFor(async () => {
+    const t = await wd.exec(`return [...document.querySelectorAll('article')].map((a) => ({ who: a.getAttribute('aria-label'), text: a.innerText, writing: !!a.querySelector('[aria-label="Writing"]') }));`);
+    return t.length && !t.some((x) => x.writing) && t[t.length - 1].who === "Assistant" ? t : null;
+  }, 1_200_000, "the reply did not finish after Add to answer");
+  await wd.screenshot("mpi-02-after.png");
+  const userIdx = turns.map((x) => x.who === "You" && x.text.includes(added)).lastIndexOf(true);
+  expect(live, "the badge did not say the message is added live (native)");
+  // On failure say why: whether the reply was still writing at the click, any toast, and the turn order seen.
+  const why = async () => {
+    const toastText = await wd.exec(`return [...document.querySelectorAll('[role="status"], [role="alert"], .toast')].map((t) => t.innerText).join(" | ").slice(0, 300);`).catch(() => "");
+    const order = turns.map((x) => `${x.who}(${x.text.length})`).join(" > ");
+    return `at the click: ${JSON.stringify(clicked)}; toasts: ${toastText || "none"}; turns: ${order}`;
+  };
+  expect(clicked.button && clicked.enabled && clicked.writing, `the reply was no longer writing when Add to answer was clicked (${await why()})`);
+  expect(userIdx > 0 && turns[userIdx - 1].who === "Assistant", `the added message is not its own turn after the first part of the reply (${await why()})`);
+  const after = turns[turns.length - 1].text;
+  expect(/banana/i.test(after), `the model did not follow the added message: ${after.slice(-200)}`);
+  return { before: turns[userIdx - 1].text.slice(-160), after: after.slice(-200) };
 });
 
 await check("every main view opens without page errors", async () => {

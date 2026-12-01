@@ -18,6 +18,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - [`2026-12-01_094709Z_runtime-ogec_eae11a7`](../HistoryTest/runs/2026-12-01_094709Z_runtime-ogec_eae11a7/RUN.md), [`2026-12-01_100038Z_runtime-ogec_e0162b9`](../HistoryTest/runs/2026-12-01_100038Z_runtime-ogec_e0162b9/RUN.md) (failed all-Q8 attempt), [`2026-12-01_103738Z_runtime-ogec_6496fdb`](../HistoryTest/runs/2026-12-01_103738Z_runtime-ogec_6496fdb/RUN.md), [`2026-12-01_104409Z_runtime-ogec_aa4ae27`](../HistoryTest/runs/2026-12-01_104409Z_runtime-ogec_aa4ae27/RUN.md) (19 of 19 live), [`2026-12-01_104408Z_runtime-ogec_aa4ae27`](../HistoryTest/runs/2026-12-01_104408Z_runtime-ogec_aa4ae27/RUN.md).
+## 2026-12-01 - Add to answer click-through hardened after the first Windows run (MPI-12)
+
+### Fixed
+- `claude-rust/tests/e2e/tauri-native-clickthrough.mjs`: the first real-window run on Windows failed the Add to answer check ([run](../HistoryTest/runs/2026-12-01_112040Z_desktop-mpi-window_4488bba/RUN.md)), most likely because the fast PC finished the 400-token reply before the separate type and click calls landed. The check now allows 4000 tokens, asks for 1 to 1000, types and clicks in one page call, fails clearly when the reply was no longer writing at the click, and reports any toast and the turn order.
+
+## 2026-12-01 - Pictures injected over HTTP; DeepSeek-V2 chat format; real DeepSeek and Mamba injection runs (MPI-2, MPI-3)
+
+### Added
+- `POST /v1/nexus/sessions/{id}/inject` takes `images` (one base64 picture) on a user turn for vision models; `NexusEngine::image_turn_injection`; `Injector::inject_with_images`. The proxy's inject routes forward `images` (native) or put them on the re-prompted Ollama user turn (restart) ([runtime](../HistoryTest/runs/2026-12-01_110749Z_runtime-mpi-image-http_062489a/RUN.md), [proxy](../HistoryTest/runs/2026-12-01_110525Z_proxy-mpi-image_062489a/RUN.md)).
+- Real-model pins `mamba-130m-hf` and `deepseek-v2-lite-chat-gguf` in `scripts/real/models.lock.json`; `NEXUS_REAL_INJECT_BASE_MODELS` in `tests/mpi_inject_real.rs` for base models.
+- `--mpi-only` and an **Add to answer** check in `claude-rust/tests/e2e/tauri-native-clickthrough.mjs` (real window).
+
+### Fixed
+- DeepSeek-V2 / V2-Lite chats were rendered by the free-text fallback (`User: ...\nAssistant:` without EOS); they now use the model's own format (`User: ...\n\n`, `Assistant: ...<EOS>`), which also gives them user-turn injection ([found](../HistoryTest/runs/2026-12-01_105358Z_runtime-mpi-real-deepseek_4488bba/RUN.md), [fixed](../HistoryTest/runs/2026-12-01_110515Z_runtime-mpi-real-deepseek_062489a/RUN.md)).
+
 ## 2026-12-01 - Adapter generations applied at model load (NT-05)
 
 ### Added
