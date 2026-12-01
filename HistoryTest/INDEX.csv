@@ -883,3 +883,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_101412Z_runtime-nns-pred-real_c494395-2,2026-12-01T10:14:12Z,runtime-nns-pred-real,c494395,claude/project-thread-d4u7oq,cloud container,pass,1,0,,NNS-5 gate-guided neurons (pred) on Phi-4-mini
 2026-12-01_101500Z_runtime-nns-moe-pc_babcc61,2026-12-01T10:15:00Z,runtime-nns-moe-pc,babcc61,claude/project-thread-d4u7oq,user PC (Windows),partial,0,1,,"Qwen3-Coder-30B-A3B expert mass over 1,024 WikiText-2 tokens (PC)"
 2026-12-01_101759Z_runtime-nns_c494395,2026-12-01T10:17:59Z,runtime-nns,c494395,claude/project-thread-d4u7oq,cloud container,pass,1099,0,7,"NNS-5 predicted-neuron modes: runtime lib, NNS, integration and claude-ui tests"
+2026-12-01_102231Z_runtime-nns_c199842,2026-12-01T10:22:31Z,runtime-nns,c199842,claude/project-thread-d4u7oq,cloud container,pass,895,0,6,NNS-5 runtime tests after merging main
