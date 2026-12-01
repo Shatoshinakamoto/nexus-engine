@@ -840,3 +840,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_053313Z_p2p-profile_e697b99,2026-12-01T05:33:13Z,p2p-profile,e697b99,,cloud container,pass,18,0,0,nexus-p2p-profile tests + clippy with P2P-AI advert fields
 2026-12-01_063747Z_swarm_b6f3af3,2026-12-01T06:37:47Z,swarm,b6f3af3,,cloud container,pass,20,0,0,"SWM-1 NEXUS STUN codec, client and responder: unit + loopback integration tests"
 2026-12-01_063755Z_swarm_b6f3af3,2026-12-01T06:37:55Z,swarm,b6f3af3,,cloud container,fail,,,,SWM-1 real public STUN probe from the cloud container
+2026-12-01_064334Z_swarm_3cf2674,2026-12-01T06:43:34Z,swarm,3cf2674,,user PC (Windows),pass,20,0,,SWM-1 on the owner's PC: nexus-swarm tests and real public STUN probe
+2026-12-01_065210Z_swarm_3cf2674,2026-12-01T06:52:10Z,swarm,3cf2674,,cloud container,pass,,,,"SWM-1 fuzz_stun: STUN codec + responder, 300 s libFuzzer"

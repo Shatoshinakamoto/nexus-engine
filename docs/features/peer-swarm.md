@@ -68,7 +68,7 @@ let server = client::resolve_server("stun.cloudflare.com:3478", false).await?[0]
 let public = client::binding(&sock, server, &QueryOptions::default()).await?;
 ```
 
-Check the real servers from a machine with UDP access (prints the address redacted to its /24 unless
+Check the real servers from a machine with UDP access (prints only the port of the public address unless
 `NEXUS_STUN_PROBE_SHOW_IP=1`):
 
 ```bash
@@ -92,6 +92,7 @@ No new third-party crate: CRC-32 is a 20-line table function (not cryptography).
 ## 6. Limitations and known risks
 
 - The cloud container cannot send UDP (HTTPS proxy only), so real-server checks run on the owner's PC.
+- `stun.l.google.com` and `stun1.l.google.com` can resolve to one IP; then the mapping class rests on Cloudflare vs Google.
 - Only the first RFC 5780 test (mapping) is done; filtering behaviour is learned by trying to punch (`SWM-6`).
 - Requests with unknown comprehension-required attributes are dropped rather than answered with 420 (deliberate,
   no reflection material).
@@ -113,3 +114,7 @@ No new third-party crate: CRC-32 is a 20-line table function (not cryptography).
   SSRF guard).
 - [`2026-12-01_063755Z_swarm_b6f3af3`](../../HistoryTest/runs/2026-12-01_063755Z_swarm_b6f3af3/RUN.md): real public
   STUN from the cloud: **fail**, outbound UDP is blocked there (environment, not the code).
+- [`2026-12-01_064334Z_swarm_3cf2674`](../../HistoryTest/runs/2026-12-01_064334Z_swarm_3cf2674/RUN.md): owner's PC (Windows 11): 20 of 20 tests; 3 of 3 public STUN
+  servers answered with the same reflexive address and port; mapping **EndpointIndependent**. Found that the probe
+  printed the public /24; fixed (`addr::redact_for_log` keeps only the port, unit test added).
+- [`2026-12-01_065210Z_swarm_3cf2674`](../../HistoryTest/runs/2026-12-01_065210Z_swarm_3cf2674/RUN.md): `fuzz_stun`, 300 s, 42,239,879 inputs, no crash or failed property.

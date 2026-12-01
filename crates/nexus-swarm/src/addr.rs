@@ -111,6 +111,19 @@ pub fn rate_bucket(ip: IpAddr) -> [u8; 8] {
     key
 }
 
+/// Text for logs and status pages that hides a public address: only the family and port are kept.
+///
+/// # Security
+/// A node's public IP identifies the user's connection (personal data under most privacy rules); archived logs and
+/// shared screenshots must not carry it (CWE-532, CWE-200). Even a /24 narrows the user to one ISP block, so no
+/// octet is kept.
+pub fn redact_for_log(a: std::net::SocketAddr) -> String {
+    match a.ip() {
+        IpAddr::V4(_) => format!("x.x.x.x:{}", a.port()),
+        IpAddr::V6(_) => format!("[x:x::x]:{}", a.port()),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -129,6 +142,14 @@ mod tests {
         for good in ["1.1.1.1", "8.8.8.8", "100.128.0.1", "198.20.0.1", "2606:4700::1111", "::ffff:8.8.8.8"] {
             assert!(is_public_ip(good.parse().unwrap()), "{good} should be public");
         }
+    }
+
+    #[test]
+    fn redaction_keeps_no_address_bits() {
+        let r = redact_for_log("203.0.113.77:2544".parse().unwrap());
+        assert_eq!(r, "x.x.x.x:2544");
+        assert!(!r.contains("203") && !r.contains("113") && !r.contains("77"));
+        assert_eq!(redact_for_log("[2001:db8::1]:9".parse().unwrap()), "[x:x::x]:9");
     }
 
     #[test]

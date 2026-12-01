@@ -6,30 +6,21 @@
 //! Usage: `cargo run -p nexus-swarm --example stun_probe [host:port ...]`
 //!
 //! Security: uses the client's public-address rules (never lab mode). The machine's own public address is printed
-//! redacted to its /24 (IPv4) or /48 (IPv6) unless `NEXUS_STUN_PROBE_SHOW_IP=1`, so archived logs do not carry the
+//! fully redacted (only the port is kept, `addr::redact_for_log`) unless `NEXUS_STUN_PROBE_SHOW_IP=1`, so logs do not carry the
 //! tester's address (CWE-532, CWE-200).
 
-use std::net::{IpAddr, SocketAddr};
+use std::net::SocketAddr;
 
 use nexus_swarm::client::{self, QueryOptions};
 use nexus_swarm::servers::DEFAULT_STUN_SERVERS;
 use tokio::net::UdpSocket;
 
-/// Hide the host part of an address for logs.
+/// Hide the whole address for logs unless the tester opts in.
 fn redact(a: SocketAddr) -> String {
     if std::env::var("NEXUS_STUN_PROBE_SHOW_IP").as_deref() == Ok("1") {
         return a.to_string();
     }
-    match a.ip() {
-        IpAddr::V4(v) => {
-            let o = v.octets();
-            format!("{}.{}.{}.x:{}", o[0], o[1], o[2], a.port())
-        }
-        IpAddr::V6(v) => {
-            let s = v.segments();
-            format!("[{:x}:{:x}:{:x}::x]:{}", s[0], s[1], s[2], a.port())
-        }
-    }
+    nexus_swarm::addr::redact_for_log(a)
 }
 
 #[tokio::main]
