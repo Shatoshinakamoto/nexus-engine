@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Signed `.nxn` profiles (NNS-6)
+
+### Added
+- `crates/nexus-runtime/src/nxn.rs`: `.nxn` v1 container (128-byte header, section table with SHA-256 per section, thresholds section, Ed25519 signature), `build`, `parse_and_verify`, `profile_model`, `perplexity`.
+- `NexusEngine::base_payload_sha256` and `load_nxn` (installs the per-layer keeps; the gate stays off). `GateProfile::validate`.
+- `nexus-runtime nxn profile | inspect` ([`commands/nxn.md`](commands/nxn.md)); format [`files/nxn-format.md`](files/nxn-format.md); feature page [`features/neuro-synaptic-nxn.md`](features/neuro-synaptic-nxn.md).
+- Tests: `nxn` unit tests (every single-byte flip refused, hostile tables, fuzz pass), `tests/nns_nxn.rs`.
+
+### Evidence
+- Unit tests [`2026-12-01_022427Z_runtime_12d05b9`](../HistoryTest/runs/2026-12-01_022427Z_runtime_12d05b9/RUN.md); Qwen2.5 0.5B profile, suggested `sffn=0.7` at +1.5 % perplexity, refusals checked [`2026-12-01_022832Z_runtime_12d05b9`](../HistoryTest/runs/2026-12-01_022832Z_runtime_12d05b9/RUN.md).
+
 ## 2026-12-01 - Reuse caches off by default (NNS-4 follow-up)
 
 ### Changed

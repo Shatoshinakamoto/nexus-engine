@@ -803,3 +803,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_020156Z_runtime_19ecffb,2026-12-01T02:01:56Z,runtime,19ecffb,claude/project-thread-d4u7oq,cloud container,pass,13,0,0,"NNS-4 follow-up: caches off by default, real models and unit tests"
 2026-12-01_020223Z_runtime-cube_89b4a7b,2026-12-01T02:02:23Z,runtime-cube,89b4a7b,claude/project-thread-60hfpv,cloud container,pass,831,0,6,RCR-4: cancel for batched requests
 2026-12-01_020535Z_runtime-cube_77fec8c,2026-12-01T02:05:35Z,runtime-cube,77fec8c,claude/project-thread-60hfpv,cloud container,pass,836,0,6,RCR-4 cancel after rebase on main (NNS-4 merged)
+2026-12-01_022427Z_runtime_12d05b9,2026-12-01T02:24:27Z,runtime,12d05b9,claude/project-thread-d4u7oq,cloud container,pass,28,0,0,NNS-6 .nxn unit and synthetic tests
+2026-12-01_022832Z_runtime_12d05b9,2026-12-01T02:28:32Z,runtime,12d05b9,claude/project-thread-d4u7oq,cloud container,pass,,,,"NNS-6 .nxn profile on Qwen2.5 0.5B (real model, CLI)"
