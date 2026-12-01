@@ -176,6 +176,55 @@
           '<span class="k">features</span>: [ <span class="s">"bearer-token"</span>, <span class="s">"fresh-session-id"</span>, <span class="s">"deny-by-default"</span> ]',
       };
     },
+
+    // Streaming chat — POST /v1/chat/completions (SSE)
+    chatstream: () => {
+      return {
+        ok: true,
+        body:
+          '<span class="k">data</span>: {<span class="s">"choices"</span>:[{<span class="s">"delta"</span>:{<span class="s">"content"</span>:<span class="s">"NEXUS "</span>}}]}<br>' +
+          '<span class="k">data</span>: {<span class="s">"choices"</span>:[{<span class="s">"delta"</span>:{<span class="s">"content"</span>:<span class="s">"Engine "</span>}}]}<br>' +
+          '<span class="k">data</span>: {<span class="s">"choices"</span>:[{<span class="s">"delta"</span>:{<span class="s">"content"</span>:<span class="s">"— local-first AI."</span>}}]}<br>' +
+          '<span class="k">data</span>: [<span class="s">DONE</span>]',
+      };
+    },
+    // Async job — POST /v1/nexus/jobs + GET /v1/nexus/jobs/:id
+    job: () => {
+      return {
+        ok: true,
+        body:
+          '<span class="k">id</span>: <span class="s">"job_42"</span> · <span class="k">type</span>: <span class="s">"convert"</span> · <span class="k">state</span>: <span class="s">"running"</span><br>' +
+          '<span class="k">accepted</span>: <span class="s">true</span> · <span class="k">status</span>: <span class="s">POST</span>/<span class="s">GET</span> <span class="s">/v1/nexus/jobs</span>',
+      };
+    },
+    // Coverage-certified sweep — POST /v1/nexus/sweep/run
+    sweeprun: () => {
+      return {
+        ok: true,
+        body:
+          '<span class="k">state</span>: <span class="s">"complete"</span> · <span class="k">slices</span>: <span class="s">8</span> · <span class="k">covered</span>: <span class="s">8</span><br>' +
+          '<span class="k">question</span>: <span class="s">"What is NEXUS Engine?"</span><br>' +
+          '<span class="k">certificate</span>: <span class="s">"nxcert_ 8/8 slices · coverage 100% · sha256:7a3f…"</span>',
+      };
+    },
+    // Tool execution — POST /nexus/tools/execute
+    toolexec: () => {
+      return {
+        ok: true,
+        body:
+          '<span class="k">tool</span>: <span class="s">"fs:read_file"</span> · <span class="k">capability</span>: <span class="s">"readonly"</span><br>' +
+          '<span class="k">result</span>: <span class="s">"&lt;demo&gt; contents of notes.txt (3 lines)"</span> · <span class="k">ok</span>: <span class="s">true</span>',
+      };
+    },
+    // API playground — arbitrary route call
+    playground: () => {
+      return {
+        ok: true,
+        body:
+          '<span class="k">status</span>: <span class="s">200</span> · <span class="k">content-type</span>: <span class="s">application/json</span><br>' +
+          '<span class="k">body</span>: { <span class="s">"status"</span>: <span class="s">"ok"</span>, <span class="s">"service"</span>: <span class="s">"nexus-proxy"</span> }',
+      };
+    },
   };
 
   window.__nexusPlayground = (method, route, body) => {

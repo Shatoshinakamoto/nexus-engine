@@ -64,7 +64,7 @@
           <a class="doc-card" href="architecture.html"><span>02 / ARCHITECTURE</span><strong>Architecture &amp; tech stack</strong><small>Components, data flow, the runtime surfaces, swarm &amp; peering, the desktop apps and the security model →</small></a>
           <a class="doc-card" href="api.html"><span>03 / API</span><strong>Developer API reference</strong><small>All 270 HTTP routes, the CLI, the MCP gateway, an interactive playground and the desktop bridge →</small></a>
           <a class="doc-card" href="wiki.html"><span>04 / WIKI</span><strong>Wiki &amp; concepts</strong><small>Glossary, a 38-feature capability matrix, formats and terms, big and small →</small></a>
-          <a class="doc-card" href="tutorials.html"><span>05 / TUTORIALS</span><strong>Tutorials</strong><small>17 interactive, follow-along guides across the whole stack — middleware, models, jobs, production and swarm peering →</small></a>
+          <a class="doc-card" href="tutorials.html"><span>05 / TUTORIALS</span><strong>Tutorials</strong><small>22 interactive, follow-along guides across the whole stack — middleware, streaming chat, tools, jobs, sweeps, production and swarm peering →</small></a>
           <a class="doc-card" href="examples.html"><span>06 / EXAMPLES</span><strong>Interactive example</strong><small>A runnable web client that connects to the engine and uses its API →</small></a>
           <a class="doc-card" href="screenshots.html"><span>07 / SCREENSHOTS</span><strong>Screenshot gallery</strong><small>The shipped NEXUS Desktop plus the deprecated Studio &amp; Electron surfaces →</small></a>
           <a class="doc-card" href="status.html"><span>08 / STATUS</span><strong>Project status</strong><small>What exists in source, what still needs proof, and the next priorities →</small></a>
@@ -119,6 +119,108 @@
             <ul class="checks"><li>GGUF and SafeTensors inspection &amp; compiler tooling</li><li>Ternary, Q8 and CPU/GPU kernel experiments</li><li>Fourth-mode container, slicing, state and API code</li><li>Vision: compatible model composition and selective loading</li></ul>
             <div class="card-actions"><a class="link" href="architecture.html#track2">Architecture →</a><a class="link" href="tutorials.html#models">Model tutorial →</a></div></article>
         </div>
+      </div>
+    </section>
+
+    <section id="offers" class="section">
+      <div class="wrap">
+        <div class="section-head"><p class="eyebrow">THE FULL STACK</p><h2>What NEXUS Engine offers — every capability, in one view</h2>
+          <p>NEXUS Engine is not a single feature. It is a stack of capabilities that work together: agent
+          middleware on one side, model research on the other, and a native runtime that ties them to a real
+          local platform. Below is the complete surface, grouped by what it does, with a plain-English summary
+          and the detail behind it. Nothing here is a promise of measured performance — every item states whether
+          it is implemented in source, a contract awaiting a backend, or a research direction.</p></div>
+        <div class="grid two">
+          <div class="card"><h3>Agent middleware</h3><div class="plain">In plain terms: the front door and traffic controller for AI agents.</div>
+            <p>The Rust proxy (<code>nexus-proxy</code>, <code>:11435</code>) sits between an agent and its model
+            upstream. It forwards Ollama/OpenAI-shaped requests while layering five middleware steps: route the
+            top-k tools, archive oversized outputs, pack a stable context prefix, verify provenance, and cache
+            reads while remembering failures.</p>
+            <ul class="checks"><li>Ollama/OpenAI request forwarding with mock or real upstream</li><li>Five-step middleware pipeline</li><li>Strict request validation and honest refusal</li></ul></div>
+          <div class="card"><h3>Tool integration (MCP)</h3><div class="plain">In plain terms: a safe way to let an agent use external tools.</div>
+            <p>The <code>mcp-gateway</code> discovers, validates and pins tool schemas from external MCP servers,
+            compiling them into compact ToolCards. The middleware routes queries with hybrid search (FTS5 BM25 +
+            vector cosine over capability tags) and executes calls behind allow-lists and permission levels.</p>
+            <ul class="checks"><li>Multi-runtime registry (npx/uvx/npm/python/docker/binary)</li><li>Bounded schema validation and redaction</li><li>readonly / write / destructive gating</li></ul></div>
+          <div class="card"><h3>Context packing</h3><div class="plain">In plain terms: making the model's limited "memory" work harder.</div>
+            <p>The <code>nexus-packer</code> builds a stable, six-section context prefix inside a token budget,
+            carrying the working task graph and a <code>memory.recall</code> channel so the agent retains task
+            state across turns without bloating every prompt.</p>
+            <ul class="checks"><li>Token-budgeted six-section prefix</li><li>Task-graph and recall memory</li><li>Stable prefix for cache reuse</li></ul></div>
+          <div class="card"><h3>Data Airlock</h3><div class="plain">In plain terms: a safe store for large outputs and a map of what they contain.</div>
+            <p>Oversized outputs are archived by the <code>nexus-airlock</code> as SHA-256-addressed artifacts with
+            a compact ~30-token structural concept map, so large content is stored and retrieved without ever
+            being re-injected verbatim into a prompt.</p>
+            <ul class="checks"><li>SHA-256 artifact addressing</li><li>Structural concept map</li><li>Bounded retrieval into context</li></ul></div>
+          <div class="card"><h3>State &amp; task graph</h3><div class="plain">In plain terms: the engine's notepad and to-do list for the agent.</div>
+            <p><code>nexus-store</code> persists sessions, the task graph, failure memory and metrics in SQLite with
+            FTS5 and float32 vectors (WAL, foreign keys, parameterized queries). <code>/nexus/state/*</code> lets a
+            client read and update this state over HTTP.</p>
+            <ul class="checks"><li>SQLite + FTS5 + vectors, WAL</li><li>Session, task graph, failure memory</li><li>HTTP state routes</li></ul></div>
+          <div class="card"><h3>Model inspection &amp; conversion</h3><div class="plain">In plain terms: reading a model's parts and repacking it for NEXUS.</div>
+            <p>The Track 2 stack inspects GGUF and SafeTensors models, classifies the architecture (Dense / MoE /
+            SSM), and converts them into the <code>.nexus</code> and <code>.nxm</code> containers through
+            <code>nexus-ir</code> and the Ollama tooling.</p>
+            <ul class="checks"><li>GGUF / SafeTensors inspection</li><li>Architecture classification</li><li><code>.nexus</code>/<code>.nxm</code> conversion</li></ul></div>
+          <div class="card"><h3>Quantisation &amp; kernels</h3><div class="plain">In plain terms: compressing a model to run smaller and faster.</div>
+            <p>The research path explores ternary and Q8 quantisation with CPU/SIMD kernels and fidelity studies
+            in <code>research/weight-compiler</code>, plus the runtime's native forward pass that serves the
+            converted models.</p>
+            <ul class="checks"><li>Ternary / Q8 quantisation</li><li>CPU/SIMD kernel experiments</li><li>Fidelity research</li></ul></div>
+          <div class="card"><h3>Native runtime</h3><div class="plain">In plain terms: the engine's own model-serving engine.</div>
+            <p><code>nexus-runtime</code> (<code>:11436</code>) serves converted models via OpenAI/Ollama-shaped
+            APIs with a native forward pass, tool-calling support, and OpenAI tool-call dialect translation. It is
+            the surface every other capability builds on.</p>
+            <ul class="checks"><li>OpenAI/Ollama-shaped serving</li><li>Native forward pass</li><li>OpenAI tool calling (<code>NX-P8</code>)</li></ul></div>
+          <div class="card"><h3>Direct-load &amp; retrieval</h3><div class="plain">In plain terms: loading local model files directly and searching your data smartly.</div>
+            <p><code>/v1/nexus/direct-load</code> (NFL-1) loads local model files (GGUF, Ollama blobs,
+            <code>.safetensors</code>) without a daemon. <code>/v1/nexus/retrieval/*</code> configures and runs a
+            hybrid FTS5 + vector search over your sources.</p>
+            <ul class="checks"><li>Direct model loading</li><li>Hybrid FTS5 + vector search</li><li>Retrieval settings &amp; queries</li></ul></div>
+          <div class="card"><h3>Supervisor &amp; jobs</h3><div class="plain">In plain terms: managing the helper processes and long-running work.</div>
+            <p>The runtime supervises long-running helpers (conversion workers, backends, connectors) as separate
+            processes via <code>/v1/nexus/supervisor</code>, and exposes a job-record API (<code>/v1/nexus/jobs</code>)
+            so work can be submitted, tracked and cancelled without blocking a request.</p>
+            <ul class="checks"><li>Helper process supervision</li><li>Async job records</li><li>Backend catalog &amp; conformance</li></ul></div>
+          <div class="card"><h3>Training &amp; growth</h3><div class="plain">In plain terms: improving the model quietly in the background.</div>
+            <p><code>/v1/nexus/training/passive</code> schedules background model improvement bounded by explicit
+            limits, recording outcomes in <code>/v1/nexus/training/runs</code> and submitting tracked growth jobs
+            (<code>/v1/nexus/jobs/grow</code>).</p>
+            <ul class="checks"><li>Passive training schedule</li><li>Bounded growth policy</li><li>Training run records</li></ul></div>
+          <div class="card"><h3>Sweeps &amp; answers</h3><div class="plain">In plain terms: answering a question over a whole document set, with proof of coverage.</div>
+            <p><code>/v1/nexus/sweep/run</code> cuts a corpus into slices and answers a question, producing a
+            coverage certificate (<code>nxcert_</code>) that records exactly how much of the corpus was processed
+            before the answer was given.</p>
+            <ul class="checks"><li>Corpus slicing</li><li>Coverage certificate</li><li>Honest coverage reporting</li></ul></div>
+          <div class="card"><h3>Production &amp; provenance</h3><div class="plain">In plain terms: turning outputs into verifiable, governed records.</div>
+            <p>The <code>/v1/nexus/production/*</code> surface turns outputs into verifiable records with provenance
+            marks, integrity checks, consent tracking and EU AI Act–aligned exports.</p>
+            <ul class="checks"><li>Provenance marks &amp; integrity</li><li>Consent tracking</li><li>EU AI Act export</li></ul></div>
+          <div class="card"><h3>Safeguards</h3><div class="plain">In plain terms: guardrails that keep the engine within its rules.</div>
+            <p>Safeguard profiles enforce consent, scope and policy boundaries, with a locked immutable core and
+            policy receipts (<code>nxguard_</code>) recording the active guardrail configuration.</p>
+            <ul class="checks"><li>Consent &amp; scope enforcement</li><li>Policy receipts</li><li>Locked immutable core</li></ul></div>
+          <div class="card"><h3>Desktop app</h3><div class="plain">In plain terms: a full desktop control surface for everything above.</div>
+            <p>NEXUS Desktop (Tauri 2 + React) is the shipped 16-view app: first-run wizard, chat, models, tools and
+            approvals inbox, runtime controls, the swarm topology editor, the audit log and offline wiki/API docs.</p>
+            <ul class="checks"><li>16-view Tauri 2 + React app</li><li>Approvals inbox (DR-48–DR-52)</li><li>Swarm graph &amp; audit log</li></ul></div>
+          <div class="card"><h3>Swarm &amp; STUN peering</h3><div class="plain">In plain terms: letting NEXUS machines find each other and share model slices.</div>
+            <p>The <code>nexus-swarm</code> crate implements NEXUS's own RFC 8489 STUN stack, node identity, signed
+            adverts and a capability gate, so nodes can discover each other and share slices across a swarm on
+            NEXUS's own network stack.</p>
+            <ul class="checks"><li>Self-contained STUN stack</li><li>Signed, replay-protected adverts</li><li>Opt-in capability gate</li></ul></div>
+          <div class="card"><h3>P2P-AI backend</h3><div class="plain">In plain terms: safely serving a P2P-AI node as a model backend.</div>
+            <p>The opt-in <code>nexus-p2p-profile</code> gate makes a NEXUS service a model backend for a P2P-AI
+            node: bearer-token auth, fresh per-call session ids, deny-by-default routes and body/token caps, keeping
+            each caller's data apart.</p>
+            <ul class="checks"><li>Bearer-token auth</li><li>Fresh session ids</li><li>Deny-by-default + caps</li></ul></div>
+          <div class="card"><h3>Developer CLI &amp; API</h3><div class="plain">In plain terms: scriptable control of the whole engine.</div>
+            <p>13 <code>nexus-cli</code> commands inspect state, register tools, route queries and run benchmarks,
+            alongside the 270-route HTTP API and its interactive playground — the scriptable surface for everything
+            above.</p>
+            <ul class="checks"><li>13 CLI commands</li><li>270 HTTP routes</li><li>Interactive playground</li></ul></div>
+        </div>
+        <p class="section-note">Every capability above is documented in depth across the architecture, wiki, API reference and tutorials. Items marked as research directions are not yet measured — see the <a class="link" href="status.html">status ledger</a> for the honest, evidence-tagged breakdown.</p>
       </div>
     </section>
 

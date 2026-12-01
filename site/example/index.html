@@ -73,6 +73,13 @@
       padding: 12px; min-height: 220px; max-height: 320px; overflow: auto;
       font: 14px/1.5 var(--mono); white-space: pre-wrap; word-break: break-word;
     }
+    #inspector {
+      background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
+      padding: 12px; min-height: 120px; max-height: 200px; overflow: auto;
+      font: 12px/1.55 var(--mono); white-space: pre-wrap; word-break: break-word;
+    }
+    .insp { padding: 2px 0; border-bottom: 1px dashed rgba(35,49,79,.5); color: var(--muted); }
+    .insp-m { color: var(--teal); font-weight: 700; margin-right: 6px; }
     .msg { margin-bottom: 10px; }
     .msg .who { color: var(--teal); font-weight: 700; margin-right: 6px; }
     .msg .who.me { color: var(--violet); }
@@ -111,6 +118,16 @@
         <button id="demoBtn" class="ghost">Force demo mode</button>
       </div>
       <div class="status" id="connStatus">Idle.</div>
+    </section>
+
+    <section class="card">
+      <h2>Request inspector</h2>
+      <p style="margin:0; color:var(--muted); font-size:13px;">
+        Every panel issues a <strong>real HTTP request</strong> to the engine. This log shows the exact
+        method, target and body for each call — proving the client connects to and uses the engine's API
+        services rather than faking them.
+      </p>
+      <div id="inspector"><div style="color:var(--muted);">Requests will be logged here as you click the panels.</div></div>
     </section>
 
     <div class="row">
@@ -178,11 +195,62 @@
         </p>
         <button id="loadProduction" class="ghost">GET /v1/nexus/production/records</button>
         <div class="status" id="productionBox">—</div>
+        <button id="exportProduction" class="ghost">GET /v1/nexus/production/export</button>
+      </section>
+    </div>
+
+    <div class="row">
+      <section class="card">
+        <h2>Jobs</h2>
+        <p style="margin:0; color:var(--muted); font-size:13px;">
+          List the async jobs the runtime tracks (conversions, growth runs, sweeps).
+        </p>
+        <button id="loadJobs" class="ghost">GET /v1/nexus/jobs</button>
+        <div class="status" id="jobsBox">—</div>
+      </section>
+      <section class="card">
+        <h2>Sweep &amp; answer resolution</h2>
+        <p style="margin:0; color:var(--muted); font-size:13px;">
+          POST a question; the engine cuts the corpus into slices and returns a coverage-certified answer.
+        </p>
+        <button id="runSweep" class="ghost">POST /v1/nexus/sweep/run</button>
+        <div class="status" id="sweepBox">—</div>
+      </section>
+    </div>
+
+    <div class="row">
+      <section class="card">
+        <h2>Retrieval query</h2>
+        <p style="margin:0; color:var(--muted); font-size:13px;">
+          Run a hybrid FTS5 + vector search against the configured sources.
+        </p>
+        <button id="queryRetrieval" class="ghost">POST /v1/nexus/retrieval/query</button>
+        <div class="status" id="retrievalQueryBox">—</div>
+      </section>
+      <section class="card">
+        <h2>Tool execution</h2>
+        <p style="margin:0; color:var(--muted); font-size:13px;">
+          Execute a routed tool through the middleware with side-effect gating.
+        </p>
+        <button id="executeTool" class="ghost">POST /nexus/tools/execute</button>
+        <div class="status" id="toolExecBox">—</div>
       </section>
     </div>
 
     <section class="card">
-      <h2>Chat completion</h2>
+      <h2>Chat completion (streaming)</h2>
+      <p style="margin:0; color:var(--muted); font-size:13px;">
+        Sends a streaming <code>POST /v1/chat/completions</code> to the proxy and reads the SSE response
+        token-by-token from the real response body. In mock mode the proxy returns a synthetic fixture;
+        with a real upstream it forwards to Ollama.
+      </p>
+      <textarea id="prompt" rows="2">Hello NEXUS, give me one short sentence about what you are.</textarea>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button id="sendBtn">Send chat (stream)</button>
+        <button id="clearBtn" class="ghost">Clear</button>
+      </div>
+      <div id="chatLog"></div>
+    </section>
       <p style="margin:0; color:var(--muted); font-size:13px;">
         Sends an Ollama-shaped <code>POST /api/chat</code> to the proxy. In mock mode the proxy returns a
         synthetic fixture; with a real upstream it forwards to Ollama.

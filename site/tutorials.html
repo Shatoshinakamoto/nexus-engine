@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Tutorials — NEXUS Engine</title>
-  <meta name="description" content="Interactive, follow-along guides across the full NEXUS Engine stack: proxy, web clients, tools, the airlock, models, the desktop, jobs, direct-load, supervisor, training, sweeps, production and the swarm/P2P peering layer." />
+  <meta name="description" content="Interactive, follow-along guides across the full NEXUS Engine stack: proxy, web clients, streaming chat, tools and gating, the airlock, models, the desktop, jobs, sweeps, direct-load, supervisor, training, production, the swarm/P2P peering layer and the complete API surface." />
   <meta name="theme-color" content="#0b1020" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="styles.css" />
@@ -38,7 +38,7 @@
         <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span class="sep">/</span><span>Tutorials</span></nav>
         <h1>Tutorials</h1>
         <p class="lede">Professional, interactive, follow-along guides for the full NEXUS Engine stack: running the proxy, connecting from a web app, wiring MCP tools, the Data Airlock, model inspection and conversion, the desktop, jobs, benchmarking and production safeguards. Mark steps complete to track your progress — your checklist is saved in this browser. Each tutorial states what is proven and what still needs a real backend or hardware.</p>
-        <div class="tagline-row"><span class="tag ">17 tutorials</span><span class="tag subtle">interactive</span><span class="tag subtle">progress saved</span></div>
+        <div class="tagline-row"><span class="tag ">22 tutorials</span><span class="tag subtle">interactive</span><span class="tag subtle">progress saved</span></div>
       </div>
     </section>
     <section class="section">
@@ -68,6 +68,11 @@
           <a class="doc-card" href="#t-stun"><span>15 / SWARM</span><strong>Discover with STUN</strong><small>Learn your public address through NAT →</small></a>
           <a class="doc-card" href="#t-advert"><span>16 / SWARM</span><strong>Signed adverts</strong><small>Publish &amp; verify what you offer →</small></a>
           <a class="doc-card" href="#t-p2p"><span>17 / P2P</span><strong>P2P-AI backend</strong><small>Serve a P2P-AI node safely →</small></a>
+          <a class="doc-card" href="#t-stream"><span>18 / WEB</span><strong>Streaming chat client</strong><small>Read SSE token-by-token →</small></a>
+          <a class="doc-card" href="#t-jobs-tut"><span>19 / JOBS</span><strong>Async jobs</strong><small>Submit, track, cancel →</small></a>
+          <a class="doc-card" href="#t-sweep-tut"><span>20 / SWEEP</span><strong>Coverage-certified sweep</strong><small>Cut a corpus, prove coverage →</small></a>
+          <a class="doc-card" href="#t-tools-tut"><span>21 / TOOLS</span><strong>Tool execution &amp; gating</strong><small>Run a routed tool safely →</small></a>
+          <a class="doc-card" href="#t-api-walk"><span>22 / API</span><strong>Full API walkthrough</strong><small>Drive the playground →</small></a>
         </div>
 
         <div class="prose">
@@ -617,8 +622,210 @@ let switches = CapabilitySwitches { enabled: true, seed: true, ..Default::defaul
         </div>
         <p class="section-note">The profile is implemented in source and gated by conformance tests. Real multi-node P2P-AI traffic depends on the P2P-AI network and is not exercised in the local suite.</p>
 
+        <h2 id="t-stream">Tutorial 18 — Build a streaming chat web client</h2>
+        <p>Most production chat UIs stream tokens as they arrive rather than waiting for the full reply. This
+        tutorial builds that client from scratch against the engine's streaming endpoint, reading the response
+        body token-by-token.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>When you stream a chat reply, the engine doesn't wait until it has the whole answer. It sends it
+          piece by piece — like a sentence arriving one word at a time — and your page reads each piece and prints
+          it immediately. The browser exposes these pieces as a <strong>stream</strong> you can read chunk by
+          chunk. This tutorial wires up exactly that reader against <code>POST /v1/chat/completions</code> with
+          <code>stream: true</code>, so the user sees text appear as the model generates it.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Request streaming</h3><p>Set <code>stream: true</code> and <code>Accept: text/event-stream</code>. The engine answers with Server-Sent Events: one <code>data:</code> line per chunk, ending with <code>data: [DONE]</code>.</p>
+            <pre><code>const res = await fetch(base + '/v1/chat/completions', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+  body: JSON.stringify({ model: 'm', messages: [{ role: 'user', content: 'hi' }], stream: true }),
+});</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Read the response stream</h3><p>The response has a <code>ReadableStream</code> body. Use a <code>TextDecoder</code> and a reader loop to pull chunks as they arrive.</p>
+            <pre><code>const reader = res.body.getReader();
+const decoder = new TextDecoder();
+let buf = '';
+while (true) {
+  const { value, done } = await reader.read();
+  if (done) break;
+  buf += decoder.decode(value, { stream: true });</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Parse SSE lines &amp; render deltas</h3><p>Split on newlines, keep the trailing partial line in the buffer, and extract each <code>delta.content</code> to print immediately.</p>
+            <pre><code>for (const line of buf.split('
+')) {
+  if (!line.startsWith('data:')) continue;
+  const payload = line.slice(5).trim();
+  if (payload === '[DONE]') continue;
+  const json = JSON.parse(payload);
+  if (json.choices?.[0]?.delta?.content) append(json.choices[0].delta.content);
+}</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Try the stream (try it)</h3><p>The panel below replays the exact SSE frame sequence the engine returns for a streaming turn.</p>
+            <div class="tryit" data-tryit="chatstream">
+              <div class="tryit-head"><span class="ti-label">POST /v1/chat/completions · SSE frames · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Streaming client built</span></label></div>
+            </div>
+          </div></div>
+        </div>
+        <p class="section-note">This is the real streaming path used by the example web client's chat panel. A real upstream (Ollama) produces the tokens; mock mode replays them. The reader loop is identical either way.</p>
+
+        <h2 id="t-jobs-tut">Tutorial 19 — Submit &amp; track async jobs</h2>
+        <p>Long-running work — conversions, growth runs, sweeps — should not block a request. The runtime exposes a
+        job-record API so a web app can submit work, get a job id, and poll for its outcome.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Think of a job like a pizza order: you place the order (submit), you get a receipt number (the job id),
+          and instead of standing in the shop waiting, you go away and periodically check "is my pizza ready?"
+          (poll the job status). The engine works the same way — you <code>POST</code> the work, it returns a job id
+          immediately, and you <code>GET</code> that id to see whether it's still running, done, or failed. This keeps
+          your page responsive and lets many jobs run at once.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Submit a job</h3><p>POST the work description to <code>/v1/nexus/jobs</code>. The runtime accepts it, returns a job id, and works in the background.</p>
+            <pre><code>const r = await fetch(base + '/v1/nexus/jobs', {
+  method: 'POST', headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ type: 'convert', model: 'llama-3-8b' }),
+});
+const { id } = await r.json();   // "job_42"</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Poll the job</h3><p>GET the job record by id. Read <code>state</code>; when it reaches a terminal state (<code>done</code>, <code>failed</code>) stop polling.</p>
+            <pre><code>async function poll(id) {
+  const r = await fetch(`${base}/v1/nexus/jobs/${id}`);
+  const job = await r.json();
+  if (['done', 'failed', 'canceled'].includes(job.state)) return job;
+  await new Promise((res) => setTimeout(res, 1000));
+  return poll(id);
+}</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>List &amp; cancel</h3><p>GET <code>/v1/nexus/jobs</code> lists every job; POST to the cancel route to stop a running one. Both are real runtime routes.</p>
+            <div class="tryit" data-tryit="job">
+              <div class="tryit-head"><span class="ti-label">POST /v1/nexus/jobs · job record · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Async jobs wired</span></label></div>
+            </div>
+          </div></div>
+        </div>
+        <p class="section-note">The job API is implemented and gated in CI. Real completion of conversion/growth jobs depends on the model and hardware; the route reports honest state, never a fabricated result.</p>
+
+        <h2 id="t-sweep-tut">Tutorial 20 — Run a coverage-certified sweep</h2>
+        <p>A sweep answers a question by cutting a corpus into slices and working through them, producing a
+        <strong>coverage certificate</strong> that proves how much of the corpus was actually read before answering.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Imagine you have a 100-page book and a question. Instead of reading every page, you cut the book into
+          small sections, read each one, and keep notes on what each section says about the question. When you're
+          done, you can state exactly which pages you read — say, 90 out of 100 — and attach a signed
+          <strong>certificate</strong> proving that claim. A <strong>sweep</strong> does this for a document corpus:
+          it slices the corpus, processes the slices, and hands you a certificate recording the coverage, so you
+          know the answer was grounded in real, enumerated content rather than guessed.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Submit a question</h3><p>POST the question and corpus to <code>/v1/nexus/sweep/run</code>. The runtime accepts and returns a job reference for the sweep.</p>
+            <pre><code>await fetch(base + '/v1/nexus/sweep/run', {
+  method: 'POST', headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ question: 'What is the engine?', corpus: 'docs' }),
+});</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Read the coverage certificate</h3><p>When the sweep completes, the status route returns the number of slices, how many were covered, and a signed certificate (<code>nxcert_</code>) you can verify independently.</p>
+            <div class="tryit" data-tryit="sweeprun">
+              <div class="tryit-head"><span class="ti-label">GET /v1/nexus/sweep/status · coverage certificate · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Coverage-certified sweep understood</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Ground the answer in coverage</h3><p>Never present a sweep answer without its certificate. If coverage is incomplete, the honest move is to state the gap rather than imply full coverage.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Sweep &amp; certificate understood</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">The sweep surface is implemented and gated in CI. Actual coverage depends on the corpus being indexed; the certificate reflects what was truly processed.</p>
+
+        <h2 id="t-tools-tut">Tutorial 21 — Tool execution &amp; side-effect gating</h2>
+        <p>Tools routed by the middleware are executed through <code>POST /nexus/tools/execute</code>, but not
+        freely — every tool has a capability level, and <code>write</code>/<code>destructive</code> calls are gated
+        behind an approval.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>A tool is like a door with a security level. A <strong>readonly</strong> tool — reading a file — is a
+          door anyone in the room can walk through: it just runs. A <strong>write</strong> tool — editing a file —
+          is a door that locks until someone with authority unlocks it. A <strong>destructive</strong> tool — deleting
+          data — needs an explicit, one-time approval. The engine checks the tool's level before it runs: readonly
+          passes freely, write and destructive wait for a grant. This is how the middleware keeps an agent from
+          doing damage without asking first.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Call a readonly tool</h3><p>POST the tool name and arguments. A readonly tool executes and returns its result directly.</p>
+            <pre><code>await fetch(base + '/nexus/tools/execute', {
+  method: 'POST', headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ tool: 'fs:read_file', args: { path: 'notes.txt' } }),
+});</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Understand the gating</h3><p>The tool's capability tag determines the path: <code>readonly</code> runs; <code>write</code>/<code>destructive</code> require an allow-once approval (DR-48–DR-52) before the middleware forwards the call.</p>
+            <div class="tryit" data-tryit="toolexec">
+              <div class="tryit-head"><span class="ti-label">POST /nexus/tools/execute · readonly tool · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Tool execution &amp; gating understood</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Verify the result</h3><p>The response carries the tool's result plus an <code>ok</code> flag. If gating denied the call, the response is an honest refusal with a reason — never a fabricated success.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Side-effect gating understood</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">Tool execution is implemented and gated in CI. Real tool behavior depends on the registered toolkit; the middleware's gating and redaction are the enforced contract.</p>
+
+        <h2 id="t-api-walk">Tutorial 22 — The full API walkthrough</h2>
+        <p>The <a class="link" href="api.html">API reference</a> documents 270 routes across the proxy and runtime.
+        This tutorial shows how to drive any route from a web app using the same pattern, and how to use the
+        interactive playground to explore the surface before you code.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Every capability on this site — chat, models, jobs, sweeps, training, production — is just an HTTP
+          request to a documented path. The API reference is the complete menu of those paths. This tutorial shows
+          the one pattern that works for all of them: pick a method and a path, send the right JSON body if it's a
+          POST, and read the JSON back. The playground lets you try any route live so you can see the exact
+          request and response before writing code against it.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>The universal call helper</h3><p>A single helper covers GET and POST for every route. Build the URL, set the method and body, and parse the response.</p>
+            <pre><code>async function call(base, path, { method = 'GET', body } = {}) {
+  const res = await fetch(base + path, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  return { ok: res.ok, status: res.status, data: await res.json().catch(() => null) };
+}</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Call across families</h3><p>Same helper, different paths: models, state, tools, jobs, sweeps, training, production — 270 routes, one pattern.</p>
+            <pre><code>call(proxy, '/nexus/state/summary');
+call(runtime, '/v1/models');
+call(runtime, '/v1/nexus/jobs');
+call(runtime, '/v1/nexus/sweep/run', { method: 'POST',
+  body: { question: 'What is the engine?', corpus: 'docs' } });</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Explore in the playground (try it)</h3><p>The playground lets you pick a route and fire a real request, showing the exact method, path and response. This is the fastest way to learn a route's shape.</p>
+            <div class="tryit" data-tryit="playground">
+              <div class="tryit-head"><span class="ti-label">API playground · any route · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>API walkthrough complete</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Handle errors honestly</h3><p>A route that depends on a real backend or hardware refuses with a named reason and a non-2xx status. Your client should surface that reason rather than pretending success.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Full API pattern understood</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">270 routes (37 proxy + 233 runtime) are documented with real descriptions. The playground's route picker lets you exercise any of them against a running engine.</p>
+
         <div class="callout info"><div><h3>You finished the tutorials</h3>
-          <p>You have walked the full stack: middleware, web integration, tools, the airlock, model conversion, the desktop, jobs, measurement, safeguards, direct-load, the supervisor, training, sweeps, production, and the swarm/P2P peering layer. For the complete route-by-route reference, see the <a class="link" href="api.html">developer API</a>, and for a working client to copy, see the <a class="link" href="examples.html">interactive example</a>.</p></div></div>
+          <p>You have walked the full stack: middleware, web integration, streaming chat, tools and their gating, the airlock, model conversion, the desktop, jobs, measurement, sweeps, direct-load, the supervisor, training, production, the swarm/P2P peering layer, and the complete API surface. For the complete route-by-route reference, see the <a class="link" href="api.html">developer API</a>, and for a working client to copy, see the <a class="link" href="examples.html">interactive example</a>.</p></div></div>
         </div>
       </div>
     </section>

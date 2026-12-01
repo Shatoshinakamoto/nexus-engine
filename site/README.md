@@ -139,3 +139,12 @@ serve a previous document; use a cache-busting query when checking.
 - `wiki.html` gained swarm capability cards, new glossary terms, and the two new crates in Components.
 - `main.js` gained three new simulated try-it handlers (`stun`, `advert`, `p2pprofile`).
 - Regenerate with `python3 _gen_pages.py` and `python3 _gen_api.py`.
+
+## Full-stack expansion (2026-11-26, second pass)
+
+- **Index** gained a *What NEXUS Engine offers* section — 18 capability cards, each with a plain-English summary and detail, covering the entire stack.
+- **Whitepaper** gained *The complete capability map* — a six-layer deep-dive (surface, middleware, platform, model, peering, desktop) tying the whole project together.
+- **Example client** expanded to a comprehensive **real-stack** client: it now exercises jobs, sweeps, retrieval queries, tool execution, production export and **streaming chat** (SSE read), with a **request inspector** logging every real HTTP call. Demo mode remains a graceful fallback only.
+- **Tutorials** grew from 17 to **22**, adding streaming chat, async jobs, coverage-certified sweeps, tool execution &amp; gating, and a full API walkthrough — all interactive with follow-along steps and try-it panels.
+- **Styles** gained a `.plain` style for plain-English summary lines in capability cards.
+- Regenerate with `python3 _gen_pages.py` and `python3 _gen_api.py`.

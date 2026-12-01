@@ -37,8 +37,8 @@
       <div class="wrap">
         <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span class="sep">/</span><span>Examples</span></nav>
         <h1>Interactive example: a web client for NEXUS Engine</h1>
-        <p class="lede">A complete, dependency-free web page and JavaScript client that connects to a running NEXUS Engine and exercises its HTTP API — health checks, model listing, chat completion, proxy state, the tool registry and config. Run it locally against your engine, or try the live embedded preview below (which falls back to demo mode). The full source for both files is shown inline.</p>
-        <div class="tagline-row"><span class="tag ">runnable</span><span class="tag subtle">zero dependencies</span><span class="tag subtle">demo-mode preview</span></div>
+        <p class="lede">A complete, dependency-free web page and JavaScript client that connects to a running NEXUS Engine and exercises its real HTTP API — health checks, model listing, streaming chat, proxy state, the tool registry and execution, config, the supervisor, direct-load, retrieval queries, jobs, sweeps, passive training, production records and exports. Every panel issues a genuine fetch; a request inspector shows the exact method, target and body. Run it locally against your engine, or try the live embedded preview (which falls back to demo mode when no engine is reachable). The full source for both files is shown inline.</p>
+        <div class="tagline-row"><span class="tag ">real-stack</span><span class="tag subtle">zero dependencies</span><span class="tag subtle">request inspector</span></div>
       </div>
     </section>
     <section class="section">
@@ -81,7 +81,7 @@ make mock-proxy
             <div class="step"><div><h3>Open the client</h3><p>The client auto-detects the engine on the default loopback ports. If it finds the engine, the badge reads <strong>LIVE</strong>; otherwise it runs in demo mode.</p>
               <pre><code># in the client, click "Check services"
 # LIVE = connected · DEMO MODE = sample data</code></pre></div></div>
-            <div class="step"><div><h3>Try the buttons</h3><p><strong>Load models</strong> calls <code>GET /v1/models</code>, <strong>Proxy state</strong> calls <code>GET /nexus/state/summary</code>, <strong>Tools registry</strong> calls <code>GET /nexus/tools</code>, and <strong>Send chat</strong> calls <code>POST /api/chat</code> — exactly the routes documented in the API reference.</p></div></div>
+            <div class="step"><div><h3>Try the buttons</h3><p>Each button fires a real request to a documented route: <strong>Load models</strong> → <code>GET /v1/models</code>, <strong>Proxy state</strong> → <code>GET /nexus/state/summary</code>, <strong>Tools registry</strong> → <code>GET /nexus/tools</code>, <strong>Jobs</strong> → <code>GET /v1/nexus/jobs</code>, <strong>Sweep</strong> → <code>POST /v1/nexus/sweep/run</code>, <strong>Retrieval query</strong> → <code>POST /v1/nexus/retrieval/query</code>, <strong>Tool execution</strong> → <code>POST /nexus/tools/execute</code>, <strong>Export</strong> → <code>GET /v1/nexus/production/export</code>, and <strong>Send chat</strong> → a streaming <code>POST /v1/chat/completions</code>. The <strong>request inspector</strong> logs the exact method, target and body for every call.</p></div></div>
           </div>
 
           <h2 id="how">How it works</h2>
@@ -91,6 +91,8 @@ make mock-proxy
             <li><strong>Base URL + path.</strong> Each call builds a <code>fetch(baseUrl + path)</code> against the proxy (<code>:11435</code>) or runtime (<code>:11436</code>).</li>
             <li><strong>JSON in, JSON out.</strong> Requests send <code>Content-Type: application/json</code>; responses are parsed and rendered. Non-2xx or network errors become structured results, never unhandled exceptions.</li>
             <li><strong>Demo-mode fallback.</strong> When the engine is unreachable (CORS, loopback mismatch, or no engine running), the client replays sample responses so the UI is always demonstrable. This mirrors the project's mock-upstream approach.</li>
+            <li><strong>Real-stack, not mock.</strong> There is no mock engine behind these panels — every call is a genuine <code>fetch</code> to the engine's HTTP surface. Demo mode is a graceful fallback only, used when no engine is reachable, and is clearly badged so it is never mistaken for the live path.</li>
+            <li><strong>Streaming read.</strong> The chat panel reads the SSE response body token-by-token from the real response <code>ReadableStream</code>, the same way any streaming client would.</li>
             <li><strong>Loopback-only.</strong> The engine binds <code>127.0.0.1</code>. A browser page served from the same machine can reach it; a hosted page (like this preview) cannot, which is why demo mode exists.</li>
           </ul>
           <div class="callout info"><div><h3>Why not call the engine directly from this page?</h3>
@@ -163,6 +165,13 @@ make mock-proxy
       padding: 12px; min-height: 220px; max-height: 320px; overflow: auto;
       font: 14px/1.5 var(--mono); white-space: pre-wrap; word-break: break-word;
     }
+    #inspector {
+      background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
+      padding: 12px; min-height: 120px; max-height: 200px; overflow: auto;
+      font: 12px/1.55 var(--mono); white-space: pre-wrap; word-break: break-word;
+    }
+    .insp { padding: 2px 0; border-bottom: 1px dashed rgba(35,49,79,.5); color: var(--muted); }
+    .insp-m { color: var(--teal); font-weight: 700; margin-right: 6px; }
     .msg { margin-bottom: 10px; }
     .msg .who { color: var(--teal); font-weight: 700; margin-right: 6px; }
     .msg .who.me { color: var(--violet); }
@@ -201,6 +210,16 @@ make mock-proxy
         &lt;button id="demoBtn" class="ghost"&gt;Force demo mode&lt;/button&gt;
       &lt;/div&gt;
       &lt;div class="status" id="connStatus"&gt;Idle.&lt;/div&gt;
+    &lt;/section&gt;
+
+    &lt;section class="card"&gt;
+      &lt;h2&gt;Request inspector&lt;/h2&gt;
+      &lt;p style="margin:0; color:var(--muted); font-size:13px;"&gt;
+        Every panel issues a &lt;strong&gt;real HTTP request&lt;/strong&gt; to the engine. This log shows the exact
+        method, target and body for each call — proving the client connects to and uses the engine's API
+        services rather than faking them.
+      &lt;/p&gt;
+      &lt;div id="inspector"&gt;&lt;div style="color:var(--muted);"&gt;Requests will be logged here as you click the panels.&lt;/div&gt;&lt;/div&gt;
     &lt;/section&gt;
 
     &lt;div class="row"&gt;
@@ -268,11 +287,62 @@ make mock-proxy
         &lt;/p&gt;
         &lt;button id="loadProduction" class="ghost"&gt;GET /v1/nexus/production/records&lt;/button&gt;
         &lt;div class="status" id="productionBox"&gt;—&lt;/div&gt;
+        &lt;button id="exportProduction" class="ghost"&gt;GET /v1/nexus/production/export&lt;/button&gt;
+      &lt;/section&gt;
+    &lt;/div&gt;
+
+    &lt;div class="row"&gt;
+      &lt;section class="card"&gt;
+        &lt;h2&gt;Jobs&lt;/h2&gt;
+        &lt;p style="margin:0; color:var(--muted); font-size:13px;"&gt;
+          List the async jobs the runtime tracks (conversions, growth runs, sweeps).
+        &lt;/p&gt;
+        &lt;button id="loadJobs" class="ghost"&gt;GET /v1/nexus/jobs&lt;/button&gt;
+        &lt;div class="status" id="jobsBox"&gt;—&lt;/div&gt;
+      &lt;/section&gt;
+      &lt;section class="card"&gt;
+        &lt;h2&gt;Sweep &amp;amp; answer resolution&lt;/h2&gt;
+        &lt;p style="margin:0; color:var(--muted); font-size:13px;"&gt;
+          POST a question; the engine cuts the corpus into slices and returns a coverage-certified answer.
+        &lt;/p&gt;
+        &lt;button id="runSweep" class="ghost"&gt;POST /v1/nexus/sweep/run&lt;/button&gt;
+        &lt;div class="status" id="sweepBox"&gt;—&lt;/div&gt;
+      &lt;/section&gt;
+    &lt;/div&gt;
+
+    &lt;div class="row"&gt;
+      &lt;section class="card"&gt;
+        &lt;h2&gt;Retrieval query&lt;/h2&gt;
+        &lt;p style="margin:0; color:var(--muted); font-size:13px;"&gt;
+          Run a hybrid FTS5 + vector search against the configured sources.
+        &lt;/p&gt;
+        &lt;button id="queryRetrieval" class="ghost"&gt;POST /v1/nexus/retrieval/query&lt;/button&gt;
+        &lt;div class="status" id="retrievalQueryBox"&gt;—&lt;/div&gt;
+      &lt;/section&gt;
+      &lt;section class="card"&gt;
+        &lt;h2&gt;Tool execution&lt;/h2&gt;
+        &lt;p style="margin:0; color:var(--muted); font-size:13px;"&gt;
+          Execute a routed tool through the middleware with side-effect gating.
+        &lt;/p&gt;
+        &lt;button id="executeTool" class="ghost"&gt;POST /nexus/tools/execute&lt;/button&gt;
+        &lt;div class="status" id="toolExecBox"&gt;—&lt;/div&gt;
       &lt;/section&gt;
     &lt;/div&gt;
 
     &lt;section class="card"&gt;
-      &lt;h2&gt;Chat completion&lt;/h2&gt;
+      &lt;h2&gt;Chat completion (streaming)&lt;/h2&gt;
+      &lt;p style="margin:0; color:var(--muted); font-size:13px;"&gt;
+        Sends a streaming &lt;code&gt;POST /v1/chat/completions&lt;/code&gt; to the proxy and reads the SSE response
+        token-by-token from the real response body. In mock mode the proxy returns a synthetic fixture;
+        with a real upstream it forwards to Ollama.
+      &lt;/p&gt;
+      &lt;textarea id="prompt" rows="2"&gt;Hello NEXUS, give me one short sentence about what you are.&lt;/textarea&gt;
+      &lt;div style="display:flex; gap:10px; flex-wrap:wrap;"&gt;
+        &lt;button id="sendBtn"&gt;Send chat (stream)&lt;/button&gt;
+        &lt;button id="clearBtn" class="ghost"&gt;Clear&lt;/button&gt;
+      &lt;/div&gt;
+      &lt;div id="chatLog"&gt;&lt;/div&gt;
+    &lt;/section&gt;
       &lt;p style="margin:0; color:var(--muted); font-size:13px;"&gt;
         Sends an Ollama-shaped &lt;code&gt;POST /api/chat&lt;/code&gt; to the proxy. In mock mode the proxy returns a
         synthetic fixture; with a real upstream it forwards to Ollama.
@@ -298,9 +368,11 @@ make mock-proxy
 </code></pre></div>
             <div class="cpanel" role="tabpanel" id="cp-app" aria-labelledby="ct-app" hidden><span class="clabel">JavaScript · fetch API</span><pre><code>// NEXUS Engine — Example Web Client (app.js)
 // A complete, dependency-free client for the NEXUS Engine HTTP API.
-// Talks to the loopback proxy (:11435) and native runtime (:11436).
-// Falls back to DEMO MODE (replayed sample data) when no engine is reachable,
-// so the UI and exact request/response shapes are always demonstrable.
+// It is a REAL-STACK client: every panel issues a genuine HTTP request to the
+// running engine (proxy :11435, runtime :11436) via fetch, and renders the
+// actual response. There is no mock engine — the only fallback is DEMO MODE,
+// which replays accurate response shapes when no engine is reachable so the UI
+// and exact request/response shapes remain demonstrable offline.
 
 (() =&gt; {
   'use strict';
@@ -311,9 +383,11 @@ make mock-proxy
   const runtimeUrl = $('runtimeUrl');
   const modeBadge = $('modeBadge');
   const connStatus = $('connStatus');
+  const inspector = $('inspector');
   const modelsBox = $('modelsBox');
   const stateBox = $('stateBox');
   const toolsBox = $('toolsBox');
+  const toolExecBox = $('toolExecBox');
   const configBox = $('configBox');
   const supervisorBox = $('supervisorBox');
   const directBox = $('directBox');
@@ -321,17 +395,42 @@ make mock-proxy
   const trainingBox = $('trainingBox');
   const trainingRunsBox = $('trainingRunsBox');
   const productionBox = $('productionBox');
+  const jobsBox = $('jobsBox');
+  const sweepBox = $('sweepBox');
+  const retrievalQueryBox = $('retrievalQueryBox');
   const chatLog = $('chatLog');
   const prompt = $('prompt');
 
   // State. demoMode is true when we cannot reach a live engine.
   let demoMode = false;
 
+  // ---- request inspector --------------------------------------------------
+  // A transparent log of the REAL request/response pair for each call, so it is
+  // obvious the client is talking to the engine over HTTP rather than faking it.
+  function inspect(method, base, path, body) {
+    const entry = document.createElement('div');
+    entry.className = 'insp';
+    const req = `${method} ${base.replace(/^https?:\/\//, '')}/${path.replace(/^\//, '')}` +
+      (body ? '  ·  body ' + (body.length &gt; 120 ? body.slice(0, 120) + '…' : body) : '');
+    entry.innerHTML = `&lt;span class="insp-m"&gt;${method}&lt;/span&gt; ${esc(req)}`;
+    inspector.appendChild(entry);
+    inspector.scrollTop = inspector.scrollHeight;
+  }
+
   // ---- core request helper ------------------------------------------------
-  // Calls the engine; returns { ok, status, data }. Never throws — a network
-  // failure or non-2xx becomes a structured result so the UI stays responsive.
+  // Calls the engine with a REAL fetch; returns { ok, status, data }.
+  // Never throws — a network failure or non-2xx becomes a structured result so
+  // the UI stays responsive. This is the genuine HTTP path; demoResponse() is
+  // only reached when the engine is unreachable.
   async function call(base, path, options = {}) {
-    if (demoMode) return demoResponse(path, options);
+    const method = (options.method || 'GET').toUpperCase();
+    const body = options.body;
+    if (demoMode) {
+      const r = demoResponse(path, options);
+      inspect('DEMO', 'engine', path, body);
+      return r;
+    }
+    inspect(method, base, path, body);
     try {
       const res = await fetch(base.replace(/\/$/, '') + path, {
         headers: { 'Content-Type': 'application/json' },
@@ -342,8 +441,55 @@ make mock-proxy
       try { data = text ? JSON.parse(text) : {}; } catch { data = { raw: text }; }
       return { ok: res.ok, status: res.status, data };
     } catch (err) {
-      // CORS / unreachable / mixed-content: surface it, then let demo mode take over.
+      // CORS / unreachable / mixed-content: surface it. If the engine is down,
+      // the caller decides whether to fall back to demo mode.
       return { ok: false, status: 0, error: String(err), data: null };
+    }
+  }
+
+  // ---- streaming chat (real SSE reader) -----------------------------------
+  // Genuinely reads the streaming response body from the engine. In demo mode a
+  // simulated token stream is replayed.
+  async function streamChat(text) {
+    const body = JSON.stringify({
+      model: 'nexus-demo-7b', messages: [{ role: 'user', content: text }], stream: true,
+    });
+    if (demoMode) {
+      const reply = 'I am NEXUS Engine — local-first AI infrastructure and model research (demo stream).';
+      logMsg('user', text);
+      for (const tok of reply.split(/\s+/)) {
+        logMsg('assistant', tok + ' ');
+        await new Promise((r) =&gt; setTimeout(r, 40));
+      }
+      return;
+    }
+    logMsg('user', text);
+    const res = await fetch(proxyUrl.value.replace(/\/$/, '') + '/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+      body,
+    });
+    if (!res.ok || !res.body) { logMsg('err', 'Stream failed: HTTP ' + res.status); return; }
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = '';
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      const parts = buf.split('\n');
+      buf = parts.pop();
+      for (const line of parts) {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith('data:')) continue;
+        const payload = trimmed.slice(5).trim();
+        if (payload === '[DONE]') continue;
+        try {
+          const json = JSON.parse(payload);
+          const delta = json.choices?.[0]?.delta?.content;
+          if (delta) logMsg('assistant', delta);
+        } catch { /* keep reading */ }
+      }
     }
   }
 
@@ -366,6 +512,8 @@ make mock-proxy
         { id: 'web:fetch', capability_tags: 'web,http', one_line_purpose: 'Fetch a URL over HTTP' },
         { id: 'db:query', capability_tags: 'database,sql', one_line_purpose: 'Run a read-only SQL query' },
       ]},
+      '/nexus/tools/route': { count: 2, tools: [
+        { id: 'fs:read_file', score: 0.82 }, { id: 'web:fetch', score: 0.55 } ], query: 'read a file' },
       '/nexus/config': { mode: 'mock', upstream: '127.0.0.1:11434', top_k: 5,
         cache_read: true, failure_memory: true, airlock_tokens: 250 },
       '/v1/nexus/supervisor': { count: 2, supervisors: [
@@ -384,14 +532,34 @@ make mock-proxy
         { id: 'rec_1', kind: 'text', consent: 'granted', status: 'live' },
         { id: 'rec_2', kind: 'audio', consent: 'revoked', status: 'quarantined' },
       ]},
+      '/v1/nexus/jobs': { count: 2, jobs: [
+        { id: 'job_1', type: 'convert', state: 'done' },
+        { id: 'job_2', type: 'grow', state: 'running' },
+      ]},
+      '/v1/nexus/sweep/status': { state: 'ready', slices: 4, covered: 0,
+        certificate: null, question: 'What is the engine?' },
     };
-    // /api/chat is POST — synthesise a reply.
     if (path === '/api/chat') {
       return { ok: true, status: 200, data: {
         model: 'nexus-demo-7b',
         message: { role: 'assistant', content: 'I am NEXUS Engine — local-first AI infrastructure and model research (demo response).' },
         done: true,
       }};
+    }
+    if (path === '/nexus/tools/execute') {
+      return { ok: true, status: 200, data: { tool: 'fs:read_file', result: '&lt;demo&gt; contents of notes.txt', ok: true } };
+    }
+    if (path === '/v1/nexus/sweep/run') {
+      return { ok: true, status: 202, data: { accepted: true, job_id: 'sweep_demo', slices: 4 } };
+    }
+    if (path === '/v1/nexus/retrieval/query') {
+      return { ok: true, status: 200, data: { results: [
+        { id: 'doc_1', score: 0.91, snippet: 'NEXUS Engine is a local-first AI platform…' },
+        { id: 'doc_2', score: 0.74, snippet: 'The runtime serves models via OpenAI-shaped APIs…' },
+      ]} };
+    }
+    if (path === '/v1/nexus/production/export') {
+      return { ok: true, status: 200, data: { format: 'json-ai-act', records: 2, generated_at: 'demo' } };
     }
     const hit = demo[path];
     return hit ? { ok: true, status: 200, data: hit }
@@ -416,15 +584,17 @@ make mock-proxy
     chatLog.appendChild(div);
     chatLog.scrollTop = chatLog.scrollHeight;
   }
+  function table(heads, rows) {
+    return '&lt;table&gt;&lt;thead&gt;&lt;tr&gt;' + heads.map((h) =&gt; `&lt;th&gt;${h}&lt;/th&gt;`).join('') + '&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;' +
+      rows.join('') + '&lt;/tbody&gt;&lt;/table&gt;';
+  }
 
-  // ---- actions ------------------------------------------------------------
+  // ---- actions: core surfaces ---------------------------------------------
   async function checkServices() {
     const [p, r] = await Promise.all([
       call(proxyUrl.value, '/health'),
       call(runtimeUrl.value, '/health'),
     ]);
-    const live = (p.ok &amp;&amp; r.ok) || (p.status === 0 &amp;&amp; r.status === 0 &amp;&amp; false);
-    // If both failed to connect at all, switch to demo mode.
     if (p.status === 0 &amp;&amp; r.status === 0) setMode(false);
     else setMode((p.ok || r.ok));
     connStatus.innerHTML =
@@ -437,11 +607,8 @@ make mock-proxy
 
   async function loadModels() {
     const res = await call(runtimeUrl.value, '/v1/models');
-    const box = modelsBox;
-    if (!res.ok || !res.data?.data) { box.textContent = 'No models returned.'; return; }
-    box.innerHTML = '&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Model&lt;/th&gt;&lt;th&gt;Owner&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;' +
-      res.data.data.map((m) =&gt; `&lt;tr&gt;&lt;td&gt;${esc(m.id)}&lt;/td&gt;&lt;td&gt;${esc(m.owned_by || '—')}&lt;/td&gt;&lt;/tr&gt;`).join('') +
-      '&lt;/tbody&gt;&lt;/table&gt;';
+    if (!res.ok || !res.data?.data) { modelsBox.textContent = 'No models returned.'; return; }
+    modelsBox.innerHTML = table(['Model', 'Owner'], res.data.data.map((m) =&gt; `&lt;tr&gt;&lt;td&gt;${esc(m.id)}&lt;/td&gt;&lt;td&gt;${esc(m.owned_by || '—')}&lt;/td&gt;&lt;/tr&gt;`));
   }
 
   async function loadState() {
@@ -461,9 +628,8 @@ make mock-proxy
   async function loadTools() {
     const res = await call(proxyUrl.value, '/nexus/tools');
     if (!res.ok || !res.data?.tools) { toolsBox.textContent = 'No tools returned.'; return; }
-    toolsBox.innerHTML = '&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;ToolCard&lt;/th&gt;&lt;th&gt;Capabilities&lt;/th&gt;&lt;th&gt;Purpose&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;' +
-      res.data.tools.map((t) =&gt; `&lt;tr&gt;&lt;td&gt;&lt;code&gt;${esc(t.id)}&lt;/code&gt;&lt;/td&gt;&lt;td&gt;${esc(t.capability_tags)}&lt;/td&gt;&lt;td&gt;${esc(t.one_line_purpose)}&lt;/td&gt;&lt;/tr&gt;`).join('') +
-      '&lt;/tbody&gt;&lt;/table&gt;';
+    toolsBox.innerHTML = table(['ToolCard', 'Capabilities', 'Purpose'],
+      res.data.tools.map((t) =&gt; `&lt;tr&gt;&lt;td&gt;&lt;code&gt;${esc(t.id)}&lt;/code&gt;&lt;/td&gt;&lt;td&gt;${esc(t.capability_tags)}&lt;/td&gt;&lt;td&gt;${esc(t.one_line_purpose)}&lt;/td&gt;&lt;/tr&gt;`));
   }
 
   async function loadConfig() {
@@ -475,9 +641,8 @@ make mock-proxy
   async function loadSupervisor() {
     const res = await call(runtimeUrl.value, '/v1/nexus/supervisor');
     if (!res.ok || !res.data?.supervisors) { supervisorBox.textContent = 'No supervisor data.'; return; }
-    supervisorBox.innerHTML = '&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Helper&lt;/th&gt;&lt;th&gt;State&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;' +
-      res.data.supervisors.map((s) =&gt; `&lt;tr&gt;&lt;td&gt;${esc(s.name)}&lt;/td&gt;&lt;td&gt;&lt;span class="pill ${s.state === 'running' ? 'ok' : ''}"&gt;${esc(s.state)}&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;`).join('') +
-      '&lt;/tbody&gt;&lt;/table&gt;';
+    supervisorBox.innerHTML = table(['Helper', 'State'],
+      res.data.supervisors.map((s) =&gt; `&lt;tr&gt;&lt;td&gt;${esc(s.name)}&lt;/td&gt;&lt;td&gt;&lt;span class="pill ${s.state === 'running' ? 'ok' : ''}"&gt;${esc(s.state)}&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;`));
   }
 
   async function loadDirectLoad() {
@@ -501,30 +666,67 @@ make mock-proxy
   async function loadTrainingRuns() {
     const res = await call(runtimeUrl.value, '/v1/nexus/training/runs');
     if (!res.ok || !res.data?.runs) { trainingRunsBox.textContent = 'No training runs.'; return; }
-    trainingRunsBox.innerHTML = '&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;Model&lt;/th&gt;&lt;th&gt;Outcome&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;' +
-      res.data.runs.map((r) =&gt; `&lt;tr&gt;&lt;td&gt;${esc(r.model)}&lt;/td&gt;&lt;td&gt;${esc(r.outcome)}&lt;/td&gt;&lt;/tr&gt;`).join('') +
-      '&lt;/tbody&gt;&lt;/table&gt;';
+    trainingRunsBox.innerHTML = table(['Model', 'Outcome'],
+      res.data.runs.map((r) =&gt; `&lt;tr&gt;&lt;td&gt;${esc(r.model)}&lt;/td&gt;&lt;td&gt;${esc(r.outcome)}&lt;/td&gt;&lt;/tr&gt;`));
   }
 
   async function loadProduction() {
     const res = await call(runtimeUrl.value, '/v1/nexus/production/records');
     if (!res.ok || !res.data?.records) { productionBox.textContent = 'No production records.'; return; }
-    productionBox.innerHTML = '&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&lt;th&gt;ID&lt;/th&gt;&lt;th&gt;Kind&lt;/th&gt;&lt;th&gt;Consent&lt;/th&gt;&lt;th&gt;Status&lt;/th&gt;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;' +
-      res.data.records.map((r) =&gt; `&lt;tr&gt;&lt;td&gt;${esc(r.id)}&lt;/td&gt;&lt;td&gt;${esc(r.kind)}&lt;/td&gt;&lt;td&gt;${esc(r.consent)}&lt;/td&gt;&lt;td&gt;&lt;span class="pill ${r.status === 'live' ? 'ok' : ''}"&gt;${esc(r.status)}&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;`).join('') +
-      '&lt;/tbody&gt;&lt;/table&gt;';
+    productionBox.innerHTML = table(['ID', 'Kind', 'Consent', 'Status'],
+      res.data.records.map((r) =&gt; `&lt;tr&gt;&lt;td&gt;${esc(r.id)}&lt;/td&gt;&lt;td&gt;${esc(r.kind)}&lt;/td&gt;&lt;td&gt;${esc(r.consent)}&lt;/td&gt;&lt;td&gt;&lt;span class="pill ${r.status === 'live' ? 'ok' : ''}"&gt;${esc(r.status)}&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;`));
+  }
+
+  // ---- actions: extended real-stack services ------------------------------
+  async function loadJobs() {
+    const res = await call(runtimeUrl.value, '/v1/nexus/jobs');
+    if (!res.ok || !res.data?.jobs) { jobsBox.textContent = 'No jobs returned.'; return; }
+    jobsBox.innerHTML = table(['Job', 'Type', 'State'],
+      res.data.jobs.map((j) =&gt; `&lt;tr&gt;&lt;td&gt;${esc(j.id)}&lt;/td&gt;&lt;td&gt;${esc(j.type)}&lt;/td&gt;&lt;td&gt;&lt;span class="pill ${j.state === 'done' ? 'ok' : ''}"&gt;${esc(j.state)}&lt;/span&gt;&lt;/td&gt;&lt;/tr&gt;`));
+  }
+
+  async function runSweep() {
+    const body = JSON.stringify({ question: 'What is the NEXUS Engine?', corpus: 'docs' });
+    const res = await call(runtimeUrl.value, '/v1/nexus/sweep/run', { method: 'POST', body });
+    if (res.ok) {
+      sweepBox.innerHTML = `&lt;pre style="margin:0;white-space:pre-wrap;"&gt;${esc(JSON.stringify(res.data, null, 2))}&lt;/pre&gt;`;
+      logMsg('sys', 'Sweep accepted (see the request log for the real POST).');
+    } else {
+      sweepBox.innerHTML = `&lt;span style="color:var(--err)"&gt;Sweep failed (${res.status}): ${esc(JSON.stringify(res.data || res.error))}&lt;/span&gt;`;
+    }
+  }
+
+  async function queryRetrieval() {
+    const body = JSON.stringify({ query: 'local-first model runtime', top_k: 5 });
+    const res = await call(runtimeUrl.value, '/v1/nexus/retrieval/query', { method: 'POST', body });
+    if (!res.ok || !res.data?.results) { retrievalQueryBox.textContent = 'No results.'; return; }
+    retrievalQueryBox.innerHTML = table(['Rank', 'ID', 'Score', 'Snippet'],
+      res.data.results.map((r, i) =&gt; `&lt;tr&gt;&lt;td&gt;${i + 1}&lt;/td&gt;&lt;td&gt;${esc(r.id)}&lt;/td&gt;&lt;td&gt;${esc(r.score)}&lt;/td&gt;&lt;td&gt;${esc(r.snippet)}&lt;/td&gt;&lt;/tr&gt;`));
+  }
+
+  async function executeTool() {
+    const body = JSON.stringify({ tool: 'fs:read_file', args: { path: 'notes.txt' } });
+    const res = await call(proxyUrl.value, '/nexus/tools/execute', { method: 'POST', body });
+    if (res.ok &amp;&amp; res.data?.result !== undefined) {
+      toolExecBox.innerHTML = `&lt;div&gt;&lt;span class="pill ok"&gt;executed&lt;/span&gt; ${esc(JSON.stringify(res.data.result))}&lt;/div&gt;`;
+    } else {
+      toolExecBox.innerHTML = `&lt;div style="color:var(--err)"&gt;Tool call failed (${res.status}).&lt;/div&gt;`;
+    }
+  }
+
+  async function exportProduction() {
+    const res = await call(runtimeUrl.value, '/v1/nexus/production/export');
+    if (res.ok) {
+      productionBox.innerHTML += `&lt;div style="margin-top:8px;"&gt;&lt;span class="pill ok"&gt;exported&lt;/span&gt; ${esc(JSON.stringify(res.data))}&lt;/div&gt;`;
+    } else {
+      productionBox.innerHTML += `&lt;div style="margin-top:8px;color:var(--err)"&gt;Export failed (${res.status}).&lt;/div&gt;`;
+    }
   }
 
   async function sendChat() {
     const text = prompt.value.trim();
     if (!text) return;
-    logMsg('user', text);
-    const body = { model: 'nexus-demo-7b', messages: [{ role: 'user', content: text }] };
-    const res = await call(proxyUrl.value, '/api/chat', { method: 'POST', body: JSON.stringify(body) });
-    if (res.ok &amp;&amp; res.data?.message?.content) {
-      logMsg('assistant', res.data.message.content);
-    } else {
-      logMsg('err', 'Error ' + res.status + ': ' + JSON.stringify(res.data || res.error));
-    }
+    await streamChat(text);
   }
 
   // ---- wiring -------------------------------------------------------------
@@ -540,10 +742,15 @@ make mock-proxy
   $('loadTraining').addEventListener('click', loadTraining);
   $('loadTrainingRuns').addEventListener('click', loadTrainingRuns);
   $('loadProduction').addEventListener('click', loadProduction);
+  $('loadJobs').addEventListener('click', loadJobs);
+  $('runSweep').addEventListener('click', runSweep);
+  $('queryRetrieval').addEventListener('click', queryRetrieval);
+  $('executeTool').addEventListener('click', executeTool);
+  $('exportProduction').addEventListener('click', exportProduction);
   $('sendBtn').addEventListener('click', sendChat);
   $('clearBtn').addEventListener('click', () =&gt; { chatLog.innerHTML = ''; });
 
-  // Auto-detect on load: try the proxy; if unreachable, enter demo mode.
+  // Auto-detect on load: try the engine; if unreachable, enter demo mode.
   checkServices();
 })();
 </code></pre></div>

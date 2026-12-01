@@ -128,7 +128,7 @@ index_body = """
           <a class="doc-card" href="architecture.html"><span>02 / ARCHITECTURE</span><strong>Architecture &amp; tech stack</strong><small>Components, data flow, the runtime surfaces, swarm &amp; peering, the desktop apps and the security model →</small></a>
           <a class="doc-card" href="api.html"><span>03 / API</span><strong>Developer API reference</strong><small>All 270 HTTP routes, the CLI, the MCP gateway, an interactive playground and the desktop bridge →</small></a>
           <a class="doc-card" href="wiki.html"><span>04 / WIKI</span><strong>Wiki &amp; concepts</strong><small>Glossary, a 38-feature capability matrix, formats and terms, big and small →</small></a>
-          <a class="doc-card" href="tutorials.html"><span>05 / TUTORIALS</span><strong>Tutorials</strong><small>17 interactive, follow-along guides across the whole stack — middleware, models, jobs, production and swarm peering →</small></a>
+          <a class="doc-card" href="tutorials.html"><span>05 / TUTORIALS</span><strong>Tutorials</strong><small>22 interactive, follow-along guides across the whole stack — middleware, streaming chat, tools, jobs, sweeps, production and swarm peering →</small></a>
           <a class="doc-card" href="examples.html"><span>06 / EXAMPLES</span><strong>Interactive example</strong><small>A runnable web client that connects to the engine and uses its API →</small></a>
           <a class="doc-card" href="screenshots.html"><span>07 / SCREENSHOTS</span><strong>Screenshot gallery</strong><small>The shipped NEXUS Desktop plus the deprecated Studio &amp; Electron surfaces →</small></a>
           <a class="doc-card" href="status.html"><span>08 / STATUS</span><strong>Project status</strong><small>What exists in source, what still needs proof, and the next priorities →</small></a>
@@ -183,6 +183,108 @@ index_body = """
             <ul class="checks"><li>GGUF and SafeTensors inspection &amp; compiler tooling</li><li>Ternary, Q8 and CPU/GPU kernel experiments</li><li>Fourth-mode container, slicing, state and API code</li><li>Vision: compatible model composition and selective loading</li></ul>
             <div class="card-actions"><a class="link" href="architecture.html#track2">Architecture →</a><a class="link" href="tutorials.html#models">Model tutorial →</a></div></article>
         </div>
+      </div>
+    </section>
+
+    <section id="offers" class="section">
+      <div class="wrap">
+        <div class="section-head"><p class="eyebrow">THE FULL STACK</p><h2>What NEXUS Engine offers — every capability, in one view</h2>
+          <p>NEXUS Engine is not a single feature. It is a stack of capabilities that work together: agent
+          middleware on one side, model research on the other, and a native runtime that ties them to a real
+          local platform. Below is the complete surface, grouped by what it does, with a plain-English summary
+          and the detail behind it. Nothing here is a promise of measured performance — every item states whether
+          it is implemented in source, a contract awaiting a backend, or a research direction.</p></div>
+        <div class="grid two">
+          <div class="card"><h3>Agent middleware</h3><div class="plain">In plain terms: the front door and traffic controller for AI agents.</div>
+            <p>The Rust proxy (<code>nexus-proxy</code>, <code>:11435</code>) sits between an agent and its model
+            upstream. It forwards Ollama/OpenAI-shaped requests while layering five middleware steps: route the
+            top-k tools, archive oversized outputs, pack a stable context prefix, verify provenance, and cache
+            reads while remembering failures.</p>
+            <ul class="checks"><li>Ollama/OpenAI request forwarding with mock or real upstream</li><li>Five-step middleware pipeline</li><li>Strict request validation and honest refusal</li></ul></div>
+          <div class="card"><h3>Tool integration (MCP)</h3><div class="plain">In plain terms: a safe way to let an agent use external tools.</div>
+            <p>The <code>mcp-gateway</code> discovers, validates and pins tool schemas from external MCP servers,
+            compiling them into compact ToolCards. The middleware routes queries with hybrid search (FTS5 BM25 +
+            vector cosine over capability tags) and executes calls behind allow-lists and permission levels.</p>
+            <ul class="checks"><li>Multi-runtime registry (npx/uvx/npm/python/docker/binary)</li><li>Bounded schema validation and redaction</li><li>readonly / write / destructive gating</li></ul></div>
+          <div class="card"><h3>Context packing</h3><div class="plain">In plain terms: making the model's limited "memory" work harder.</div>
+            <p>The <code>nexus-packer</code> builds a stable, six-section context prefix inside a token budget,
+            carrying the working task graph and a <code>memory.recall</code> channel so the agent retains task
+            state across turns without bloating every prompt.</p>
+            <ul class="checks"><li>Token-budgeted six-section prefix</li><li>Task-graph and recall memory</li><li>Stable prefix for cache reuse</li></ul></div>
+          <div class="card"><h3>Data Airlock</h3><div class="plain">In plain terms: a safe store for large outputs and a map of what they contain.</div>
+            <p>Oversized outputs are archived by the <code>nexus-airlock</code> as SHA-256-addressed artifacts with
+            a compact ~30-token structural concept map, so large content is stored and retrieved without ever
+            being re-injected verbatim into a prompt.</p>
+            <ul class="checks"><li>SHA-256 artifact addressing</li><li>Structural concept map</li><li>Bounded retrieval into context</li></ul></div>
+          <div class="card"><h3>State &amp; task graph</h3><div class="plain">In plain terms: the engine's notepad and to-do list for the agent.</div>
+            <p><code>nexus-store</code> persists sessions, the task graph, failure memory and metrics in SQLite with
+            FTS5 and float32 vectors (WAL, foreign keys, parameterized queries). <code>/nexus/state/*</code> lets a
+            client read and update this state over HTTP.</p>
+            <ul class="checks"><li>SQLite + FTS5 + vectors, WAL</li><li>Session, task graph, failure memory</li><li>HTTP state routes</li></ul></div>
+          <div class="card"><h3>Model inspection &amp; conversion</h3><div class="plain">In plain terms: reading a model's parts and repacking it for NEXUS.</div>
+            <p>The Track 2 stack inspects GGUF and SafeTensors models, classifies the architecture (Dense / MoE /
+            SSM), and converts them into the <code>.nexus</code> and <code>.nxm</code> containers through
+            <code>nexus-ir</code> and the Ollama tooling.</p>
+            <ul class="checks"><li>GGUF / SafeTensors inspection</li><li>Architecture classification</li><li><code>.nexus</code>/<code>.nxm</code> conversion</li></ul></div>
+          <div class="card"><h3>Quantisation &amp; kernels</h3><div class="plain">In plain terms: compressing a model to run smaller and faster.</div>
+            <p>The research path explores ternary and Q8 quantisation with CPU/SIMD kernels and fidelity studies
+            in <code>research/weight-compiler</code>, plus the runtime's native forward pass that serves the
+            converted models.</p>
+            <ul class="checks"><li>Ternary / Q8 quantisation</li><li>CPU/SIMD kernel experiments</li><li>Fidelity research</li></ul></div>
+          <div class="card"><h3>Native runtime</h3><div class="plain">In plain terms: the engine's own model-serving engine.</div>
+            <p><code>nexus-runtime</code> (<code>:11436</code>) serves converted models via OpenAI/Ollama-shaped
+            APIs with a native forward pass, tool-calling support, and OpenAI tool-call dialect translation. It is
+            the surface every other capability builds on.</p>
+            <ul class="checks"><li>OpenAI/Ollama-shaped serving</li><li>Native forward pass</li><li>OpenAI tool calling (<code>NX-P8</code>)</li></ul></div>
+          <div class="card"><h3>Direct-load &amp; retrieval</h3><div class="plain">In plain terms: loading local model files directly and searching your data smartly.</div>
+            <p><code>/v1/nexus/direct-load</code> (NFL-1) loads local model files (GGUF, Ollama blobs,
+            <code>.safetensors</code>) without a daemon. <code>/v1/nexus/retrieval/*</code> configures and runs a
+            hybrid FTS5 + vector search over your sources.</p>
+            <ul class="checks"><li>Direct model loading</li><li>Hybrid FTS5 + vector search</li><li>Retrieval settings &amp; queries</li></ul></div>
+          <div class="card"><h3>Supervisor &amp; jobs</h3><div class="plain">In plain terms: managing the helper processes and long-running work.</div>
+            <p>The runtime supervises long-running helpers (conversion workers, backends, connectors) as separate
+            processes via <code>/v1/nexus/supervisor</code>, and exposes a job-record API (<code>/v1/nexus/jobs</code>)
+            so work can be submitted, tracked and cancelled without blocking a request.</p>
+            <ul class="checks"><li>Helper process supervision</li><li>Async job records</li><li>Backend catalog &amp; conformance</li></ul></div>
+          <div class="card"><h3>Training &amp; growth</h3><div class="plain">In plain terms: improving the model quietly in the background.</div>
+            <p><code>/v1/nexus/training/passive</code> schedules background model improvement bounded by explicit
+            limits, recording outcomes in <code>/v1/nexus/training/runs</code> and submitting tracked growth jobs
+            (<code>/v1/nexus/jobs/grow</code>).</p>
+            <ul class="checks"><li>Passive training schedule</li><li>Bounded growth policy</li><li>Training run records</li></ul></div>
+          <div class="card"><h3>Sweeps &amp; answers</h3><div class="plain">In plain terms: answering a question over a whole document set, with proof of coverage.</div>
+            <p><code>/v1/nexus/sweep/run</code> cuts a corpus into slices and answers a question, producing a
+            coverage certificate (<code>nxcert_</code>) that records exactly how much of the corpus was processed
+            before the answer was given.</p>
+            <ul class="checks"><li>Corpus slicing</li><li>Coverage certificate</li><li>Honest coverage reporting</li></ul></div>
+          <div class="card"><h3>Production &amp; provenance</h3><div class="plain">In plain terms: turning outputs into verifiable, governed records.</div>
+            <p>The <code>/v1/nexus/production/*</code> surface turns outputs into verifiable records with provenance
+            marks, integrity checks, consent tracking and EU AI Act–aligned exports.</p>
+            <ul class="checks"><li>Provenance marks &amp; integrity</li><li>Consent tracking</li><li>EU AI Act export</li></ul></div>
+          <div class="card"><h3>Safeguards</h3><div class="plain">In plain terms: guardrails that keep the engine within its rules.</div>
+            <p>Safeguard profiles enforce consent, scope and policy boundaries, with a locked immutable core and
+            policy receipts (<code>nxguard_</code>) recording the active guardrail configuration.</p>
+            <ul class="checks"><li>Consent &amp; scope enforcement</li><li>Policy receipts</li><li>Locked immutable core</li></ul></div>
+          <div class="card"><h3>Desktop app</h3><div class="plain">In plain terms: a full desktop control surface for everything above.</div>
+            <p>NEXUS Desktop (Tauri 2 + React) is the shipped 16-view app: first-run wizard, chat, models, tools and
+            approvals inbox, runtime controls, the swarm topology editor, the audit log and offline wiki/API docs.</p>
+            <ul class="checks"><li>16-view Tauri 2 + React app</li><li>Approvals inbox (DR-48–DR-52)</li><li>Swarm graph &amp; audit log</li></ul></div>
+          <div class="card"><h3>Swarm &amp; STUN peering</h3><div class="plain">In plain terms: letting NEXUS machines find each other and share model slices.</div>
+            <p>The <code>nexus-swarm</code> crate implements NEXUS's own RFC 8489 STUN stack, node identity, signed
+            adverts and a capability gate, so nodes can discover each other and share slices across a swarm on
+            NEXUS's own network stack.</p>
+            <ul class="checks"><li>Self-contained STUN stack</li><li>Signed, replay-protected adverts</li><li>Opt-in capability gate</li></ul></div>
+          <div class="card"><h3>P2P-AI backend</h3><div class="plain">In plain terms: safely serving a P2P-AI node as a model backend.</div>
+            <p>The opt-in <code>nexus-p2p-profile</code> gate makes a NEXUS service a model backend for a P2P-AI
+            node: bearer-token auth, fresh per-call session ids, deny-by-default routes and body/token caps, keeping
+            each caller's data apart.</p>
+            <ul class="checks"><li>Bearer-token auth</li><li>Fresh session ids</li><li>Deny-by-default + caps</li></ul></div>
+          <div class="card"><h3>Developer CLI &amp; API</h3><div class="plain">In plain terms: scriptable control of the whole engine.</div>
+            <p>13 <code>nexus-cli</code> commands inspect state, register tools, route queries and run benchmarks,
+            alongside the 270-route HTTP API and its interactive playground — the scriptable surface for everything
+            above.</p>
+            <ul class="checks"><li>13 CLI commands</li><li>270 HTTP routes</li><li>Interactive playground</li></ul></div>
+        </div>
+        <p class="section-note">Every capability above is documented in depth across the architecture, wiki, API reference and tutorials. Items marked as research directions are not yet measured — see the <a class="link" href="status.html">status ledger</a> for the honest, evidence-tagged breakdown.</p>
       </div>
     </section>
 
@@ -281,6 +383,7 @@ whitepaper_body = hero("Whitepaper", "Research whitepaper: scope, capabilities &
           <li><a href="#unx">The unified .nxm plan</a></li>
           <li><a href="#fourth">Fourth mode &amp; swarms</a></li>
           <li><a href="#desktop">Desktop &amp; interfaces</a></li>
+          <li><a href="#capmap">The complete capability map</a></li>
           <li><a href="#research">Research &amp; long horizon</a></li>
           <li><a href="#evidence">Evidence philosophy</a></li>
         </ul></aside>
@@ -360,6 +463,125 @@ whitepaper_body = hero("Whitepaper", "Research whitepaper: scope, capabilities &
           wizard, an approvals inbox for the 15 sensitive actions, and installers with SBOMs. The legacy Studio
           (<code>:11438</code>) and Electron Command Center moved to <code>deprecated/</code> — they build and test in
           CI but are not shipped.</p>
+
+          <h2 id="capmap">The complete capability map</h2>
+          <p class="lead">The sections above explain each track on its own. This map ties the whole project together:
+          every capability the engine offers today, grouped into the layers a developer actually interacts with,
+          from the HTTP surface a web app calls down to the native model path underneath. It is deliberately
+          exhaustive — the point is full-stack coverage, not a summary. Each entry states plainly what it is, what
+          it does, and where it lives.</p>
+          <div class="callout tip"><div><h3>How to read this map</h3>
+            <p>The layers run top to bottom: a web app or agent talks HTTP to the <strong>surface layer</strong>; the
+            <strong>middleware layer</strong> shapes and governs each request; the <strong>platform layer</strong> runs
+            long-lived work and stores state; the <strong>model layer</strong> inspects, converts and serves models;
+            and the <strong>peering layer</strong> lets separate machines share the work. Read across a row to see how
+            one capability touches several layers, and read down a column to see one layer's full surface.</p></div></div>
+
+          <h3>1 · The surface layer — what a client actually calls</h3>
+          <p>This is the HTTP surface documented in the <a class="link" href="api.html">API reference</a>: 270 routes
+          (37 on the proxy, 233 on the runtime) plus the CLI and the desktop bridge. Everything a web app, script or
+          desktop tool touches lives here.</p>
+          <ul>
+            <li><strong>Ollama/OpenAI-shaped endpoints</strong> — <code>/api/chat</code>, <code>/api/generate</code>,
+              <code>/api/embed</code>, <code>/v1/chat/completions</code>, <code>/v1/models</code>. The proxy forwards
+              these to a real or mock upstream; the runtime serves them natively. This is the single most common
+              entry point for any client.</li>
+            <li><strong>Agent state routes</strong> — <code>/nexus/state/*</code> for session, task graph, memory and
+              metrics. A client reads and updates the engine's working state here.</li>
+            <li><strong>Tool routes</strong> — <code>/nexus/tools</code> (list), <code>/nexus/tools/route</code>
+              (hybrid search) and <code>/nexus/tools/execute</code> (gated execution).</li>
+            <li><strong>Config &amp; tuning</strong> — <code>/nexus/config</code> for live middleware settings, and
+              device-tuning preflight routes for honest feasibility verdicts.</li>
+            <li><strong>Media, safeguards &amp; production</strong> — per-modality contracts, consent and provenance
+              records, and the governed production/export surface.</li>
+            <li><strong>The developer CLI</strong> — 13 commands that wrap the same routes for scripts and terminals,
+              plus the interactive playground for exploring any route live.</li>
+          </ul>
+
+          <h3>2 · The middleware layer — what shapes and governs each request</h3>
+          <p>The proxy does not just forward. As a request passes through, five middleware steps run in order, and
+          they are the reason the engine is more than a thin proxy.</p>
+          <ul>
+            <li><strong>Tool routing</strong> — hybrid FTS5 BM25 + vector cosine search over capability tags injects
+              the top 1–5 ToolCards into context, often cutting token use by ~90% versus listing every tool.</li>
+            <li><strong>Data Airlock</strong> — outputs over ~250 tokens are archived losslessly as SHA-256
+              artifacts with a ~30-token structural concept map, so large content never bloats the prompt.</li>
+            <li><strong>Context packing</strong> — a token-budgeted, deterministic six-section prefix with a
+              <code>memory.recall</code> channel and virtual tools (capability.find, artifact.query, memory.recall,
+              task.update).</li>
+            <li><strong>Provenance &amp; task graph</strong> — calls are validated, linked into the task graph, and
+              unproven facts are rejected rather than passed through.</li>
+            <li><strong>Cache &amp; failure memory</strong> — exact and semantic caching for readonly tools,
+              idempotency for writes, and failure blocking so known-bad calls are not repeated.</li>
+          </ul>
+          <p>Every step is governed by the security model: schema validation, server/tool allow-lists, permission
+          levels, rate limits and secret redaction — never a free pass for a request.</p>
+
+          <h3>3 · The platform layer — long-lived work and state</h3>
+          <p>Below the per-request middleware sits the platform that keeps the engine running over time.</p>
+          <ul>
+            <li><strong>Supervisor</strong> — starts, watches, stops and sweeps long-running helper processes
+              (conversion workers, backends, connectors) as separate processes, exposed via <code>/v1/nexus/supervisor</code>.</li>
+            <li><strong>Job records</strong> — conversion, growth and sweep work is submitted as tracked jobs
+              (<code>/v1/nexus/jobs</code>) that can be listed, polled, cancelled and resumed without blocking.</li>
+            <li><strong>SQLite state store</strong> — the transactional backbone: artifacts, memories, the task
+              graph, tool cards, FTS5 and vectors, all with WAL and parameterized queries.</li>
+            <li><strong>Retrieval</strong> — hybrid FTS5 + vector search configured and resolved over your sources,
+              with settings and query routes.</li>
+            <li><strong>Direct-load (NFL-1)</strong> — loads local model files (GGUF, Ollama blobs,
+              <code>.safetensors</code>) directly, without a daemon.</li>
+            <li><strong>Passive training</strong> — schedules background model improvement bounded by explicit
+              limits, logging outcomes to the training-runs record.</li>
+            <li><strong>Sweeps</strong> — cuts a corpus into slices and answers a question with a coverage
+              certificate, so an answer is always grounded in enumerated, provable coverage.</li>
+          </ul>
+
+          <h3>4 · The model layer — inspect, convert, quantise, serve</h3>
+          <p>The Track 2 model path is decoupled from the middleware and runs on its own native stack.</p>
+          <ul>
+            <li><strong>Inspection</strong> — zero-copy GGUF and SafeTensors header reads; architecture
+              classification into Dense / MoE / SSM; rule-pack fingerprints and schema-validated Tag Records.</li>
+            <li><strong>Conversion</strong> — the <code>.nexus</code> and <code>.nxm</code> containers (64B-aligned
+              memmap2, grouped ternary/SSM kernels) produced by the compiler tooling.</li>
+            <li><strong>Quantisation</strong> — ternary (1.58-bit Absmean) and Q8 pipelines with SVD analysis and
+              fidelity studies in the Python research path.</li>
+            <li><strong>Native runtime</strong> — the <code>nexus-runtime</code> serves converted models via
+              OpenAI/Ollama-shaped APIs with a native forward pass, OpenAI tool calling, and speculative decoding.</li>
+            <li><strong>Device tuning</strong> — the N9/M9 analytic roofline preflight evaluates 16 (mode, tier)
+              candidates and rejects oversized targets with an honest <code>NOT_FEASIBLE_ON_THIS_PROFILE</code>.</li>
+          </ul>
+
+          <h3>5 · The peering layer — machines that find each other</h3>
+          <p>The newest layer lets separate NEXUS machines form a swarm and share the work, on the engine's own
+          network stack.</p>
+          <ul>
+            <li><strong>STUN discovery</strong> — the self-contained RFC 8489 STUN stack (<code>nexus-swarm</code>)
+              learns each node's public address through NAT, with a client, responder and address classifier.</li>
+            <li><strong>Node identity</strong> — each installation holds its own Ed25519 swarm key, separate from
+              every other NEXUS or P2P-AI key.</li>
+            <li><strong>Signed adverts</strong> — short-lived, replay-protected, domain-separated
+              (<code>NEXUS-SWARM-V1</code>) adverts listing what each node offers.</li>
+            <li><strong>Capability gate</strong> — an opt-in, re-checked switch set (share.slices, run.engine.*,
+              train.lora.slice, and more) with <code>Trusted</code>/<code>All</code> peer scopes.</li>
+            <li><strong>P2P-AI backend</strong> — the opt-in <code>nexus-p2p-profile</code> gate that makes a service
+              a bearer-token-authenticated, deny-by-default model backend for a P2P-AI node, with fresh per-call
+              session ids and body/token caps.</li>
+            <li><strong>Flow traces &amp; tool calling</strong> — OpenAI tool calling on the runtime, deterministic
+              flow orchestration, read-only multi-copy trace viewing, and exact speculative draft-verify decoding.</li>
+          </ul>
+
+          <h3>6 · The desktop layer — the human control surface</h3>
+          <p>NEXUS Desktop (Tauri 2 + React) is the shipped interface that brings all of the above to a person. It
+          starts and watches the proxy, runtime and MCP gateway, exposes 16 views (Home, Chat, Models, Tools,
+          Runtime, Swarm, Activity, API, Connections, Memory, Workflows, Router, FourthMode, Research, Help,
+          Settings, Setup), runs a first-run wizard, and gates the 15 sensitive actions behind an approvals
+          inbox. The deprecated Studio and Electron shells are preserved for reference but are not shipped.</p>
+
+          <div class="callout"><div><h3>What this map is not</h3>
+            <p>It is a source-level capability map, not a measured-performance claim. Some entries are implemented
+            code, some are contracts awaiting an isolated backend or hardware, and some are research directions.
+            The <a class="link" href="status.html">status ledger</a> labels every capability with its evidence
+            level so you never mistake a code path for a proven outcome.</p></div></div>
 
           <h2 id="research">Research &amp; the long horizon</h2>
           <p>The NXLLM roadmap sets the long-horizon goals that the code and roadmap overlap with:</p>
@@ -784,7 +1006,7 @@ wiki_body = hero("Wiki", "Wiki & concepts",
 # =====================================================================
 tut_body = hero("Tutorials", "Tutorials",
     "Professional, interactive, follow-along guides for the full NEXUS Engine stack: running the proxy, connecting from a web app, wiring MCP tools, the Data Airlock, model inspection and conversion, the desktop, jobs, benchmarking and production safeguards. Mark steps complete to track your progress — your checklist is saved in this browser. Each tutorial states what is proven and what still needs a real backend or hardware.",
-    [("17 tutorials", ""), ("interactive", "subtle"), ("progress saved", "subtle")]) + """
+    [("22 tutorials", ""), ("interactive", "subtle"), ("progress saved", "subtle")]) + """
     <section class="section">
       <div class="wrap" data-tutorial="nexus-tutorials">
         <div class="tut-progress">
@@ -812,6 +1034,11 @@ tut_body = hero("Tutorials", "Tutorials",
           <a class="doc-card" href="#t-stun"><span>15 / SWARM</span><strong>Discover with STUN</strong><small>Learn your public address through NAT →</small></a>
           <a class="doc-card" href="#t-advert"><span>16 / SWARM</span><strong>Signed adverts</strong><small>Publish &amp; verify what you offer →</small></a>
           <a class="doc-card" href="#t-p2p"><span>17 / P2P</span><strong>P2P-AI backend</strong><small>Serve a P2P-AI node safely →</small></a>
+          <a class="doc-card" href="#t-stream"><span>18 / WEB</span><strong>Streaming chat client</strong><small>Read SSE token-by-token →</small></a>
+          <a class="doc-card" href="#t-jobs-tut"><span>19 / JOBS</span><strong>Async jobs</strong><small>Submit, track, cancel →</small></a>
+          <a class="doc-card" href="#t-sweep-tut"><span>20 / SWEEP</span><strong>Coverage-certified sweep</strong><small>Cut a corpus, prove coverage →</small></a>
+          <a class="doc-card" href="#t-tools-tut"><span>21 / TOOLS</span><strong>Tool execution &amp; gating</strong><small>Run a routed tool safely →</small></a>
+          <a class="doc-card" href="#t-api-walk"><span>22 / API</span><strong>Full API walkthrough</strong><small>Drive the playground →</small></a>
         </div>
 
         <div class="prose">
@@ -1363,13 +1590,214 @@ let switches = CapabilitySwitches { enabled: true, seed: true, ..Default::defaul
         </div>
         <p class="section-note">The profile is implemented in source and gated by conformance tests. Real multi-node P2P-AI traffic depends on the P2P-AI network and is not exercised in the local suite.</p>
 
+        <h2 id="t-stream">Tutorial 18 — Build a streaming chat web client</h2>
+        <p>Most production chat UIs stream tokens as they arrive rather than waiting for the full reply. This
+        tutorial builds that client from scratch against the engine's streaming endpoint, reading the response
+        body token-by-token.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>When you stream a chat reply, the engine doesn't wait until it has the whole answer. It sends it
+          piece by piece — like a sentence arriving one word at a time — and your page reads each piece and prints
+          it immediately. The browser exposes these pieces as a <strong>stream</strong> you can read chunk by
+          chunk. This tutorial wires up exactly that reader against <code>POST /v1/chat/completions</code> with
+          <code>stream: true</code>, so the user sees text appear as the model generates it.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Request streaming</h3><p>Set <code>stream: true</code> and <code>Accept: text/event-stream</code>. The engine answers with Server-Sent Events: one <code>data:</code> line per chunk, ending with <code>data: [DONE]</code>.</p>
+            <pre><code>const res = await fetch(base + '/v1/chat/completions', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+  body: JSON.stringify({ model: 'm', messages: [{ role: 'user', content: 'hi' }], stream: true }),
+});</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Read the response stream</h3><p>The response has a <code>ReadableStream</code> body. Use a <code>TextDecoder</code> and a reader loop to pull chunks as they arrive.</p>
+            <pre><code>const reader = res.body.getReader();
+const decoder = new TextDecoder();
+let buf = '';
+while (true) {
+  const { value, done } = await reader.read();
+  if (done) break;
+  buf += decoder.decode(value, { stream: true });</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Parse SSE lines &amp; render deltas</h3><p>Split on newlines, keep the trailing partial line in the buffer, and extract each <code>delta.content</code> to print immediately.</p>
+            <pre><code>for (const line of buf.split('\n')) {
+  if (!line.startsWith('data:')) continue;
+  const payload = line.slice(5).trim();
+  if (payload === '[DONE]') continue;
+  const json = JSON.parse(payload);
+  if (json.choices?.[0]?.delta?.content) append(json.choices[0].delta.content);
+}</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Try the stream (try it)</h3><p>The panel below replays the exact SSE frame sequence the engine returns for a streaming turn.</p>
+            <div class="tryit" data-tryit="chatstream">
+              <div class="tryit-head"><span class="ti-label">POST /v1/chat/completions · SSE frames · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Streaming client built</span></label></div>
+            </div>
+          </div></div>
+        </div>
+        <p class="section-note">This is the real streaming path used by the example web client's chat panel. A real upstream (Ollama) produces the tokens; mock mode replays them. The reader loop is identical either way.</p>
+
+        <h2 id="t-jobs-tut">Tutorial 19 — Submit &amp; track async jobs</h2>
+        <p>Long-running work — conversions, growth runs, sweeps — should not block a request. The runtime exposes a
+        job-record API so a web app can submit work, get a job id, and poll for its outcome.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Think of a job like a pizza order: you place the order (submit), you get a receipt number (the job id),
+          and instead of standing in the shop waiting, you go away and periodically check "is my pizza ready?"
+          (poll the job status). The engine works the same way — you <code>POST</code> the work, it returns a job id
+          immediately, and you <code>GET</code> that id to see whether it's still running, done, or failed. This keeps
+          your page responsive and lets many jobs run at once.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Submit a job</h3><p>POST the work description to <code>/v1/nexus/jobs</code>. The runtime accepts it, returns a job id, and works in the background.</p>
+            <pre><code>const r = await fetch(base + '/v1/nexus/jobs', {
+  method: 'POST', headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ type: 'convert', model: 'llama-3-8b' }),
+});
+const { id } = await r.json();   // "job_42"</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Poll the job</h3><p>GET the job record by id. Read <code>state</code>; when it reaches a terminal state (<code>done</code>, <code>failed</code>) stop polling.</p>
+            <pre><code>async function poll(id) {
+  const r = await fetch(`${base}/v1/nexus/jobs/${id}`);
+  const job = await r.json();
+  if (['done', 'failed', 'canceled'].includes(job.state)) return job;
+  await new Promise((res) => setTimeout(res, 1000));
+  return poll(id);
+}</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>List &amp; cancel</h3><p>GET <code>/v1/nexus/jobs</code> lists every job; POST to the cancel route to stop a running one. Both are real runtime routes.</p>
+            <div class="tryit" data-tryit="job">
+              <div class="tryit-head"><span class="ti-label">POST /v1/nexus/jobs · job record · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Async jobs wired</span></label></div>
+            </div>
+          </div></div>
+        </div>
+        <p class="section-note">The job API is implemented and gated in CI. Real completion of conversion/growth jobs depends on the model and hardware; the route reports honest state, never a fabricated result.</p>
+
+        <h2 id="t-sweep-tut">Tutorial 20 — Run a coverage-certified sweep</h2>
+        <p>A sweep answers a question by cutting a corpus into slices and working through them, producing a
+        <strong>coverage certificate</strong> that proves how much of the corpus was actually read before answering.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Imagine you have a 100-page book and a question. Instead of reading every page, you cut the book into
+          small sections, read each one, and keep notes on what each section says about the question. When you're
+          done, you can state exactly which pages you read — say, 90 out of 100 — and attach a signed
+          <strong>certificate</strong> proving that claim. A <strong>sweep</strong> does this for a document corpus:
+          it slices the corpus, processes the slices, and hands you a certificate recording the coverage, so you
+          know the answer was grounded in real, enumerated content rather than guessed.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Submit a question</h3><p>POST the question and corpus to <code>/v1/nexus/sweep/run</code>. The runtime accepts and returns a job reference for the sweep.</p>
+            <pre><code>await fetch(base + '/v1/nexus/sweep/run', {
+  method: 'POST', headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ question: 'What is the engine?', corpus: 'docs' }),
+});</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Read the coverage certificate</h3><p>When the sweep completes, the status route returns the number of slices, how many were covered, and a signed certificate (<code>nxcert_</code>) you can verify independently.</p>
+            <div class="tryit" data-tryit="sweeprun">
+              <div class="tryit-head"><span class="ti-label">GET /v1/nexus/sweep/status · coverage certificate · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Coverage-certified sweep understood</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Ground the answer in coverage</h3><p>Never present a sweep answer without its certificate. If coverage is incomplete, the honest move is to state the gap rather than imply full coverage.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Sweep &amp; certificate understood</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">The sweep surface is implemented and gated in CI. Actual coverage depends on the corpus being indexed; the certificate reflects what was truly processed.</p>
+
+        <h2 id="t-tools-tut">Tutorial 21 — Tool execution &amp; side-effect gating</h2>
+        <p>Tools routed by the middleware are executed through <code>POST /nexus/tools/execute</code>, but not
+        freely — every tool has a capability level, and <code>write</code>/<code>destructive</code> calls are gated
+        behind an approval.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>A tool is like a door with a security level. A <strong>readonly</strong> tool — reading a file — is a
+          door anyone in the room can walk through: it just runs. A <strong>write</strong> tool — editing a file —
+          is a door that locks until someone with authority unlocks it. A <strong>destructive</strong> tool — deleting
+          data — needs an explicit, one-time approval. The engine checks the tool's level before it runs: readonly
+          passes freely, write and destructive wait for a grant. This is how the middleware keeps an agent from
+          doing damage without asking first.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>Call a readonly tool</h3><p>POST the tool name and arguments. A readonly tool executes and returns its result directly.</p>
+            <pre><code>await fetch(base + '/nexus/tools/execute', {
+  method: 'POST', headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ tool: 'fs:read_file', args: { path: 'notes.txt' } }),
+});</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Understand the gating</h3><p>The tool's capability tag determines the path: <code>readonly</code> runs; <code>write</code>/<code>destructive</code> require an allow-once approval (DR-48–DR-52) before the middleware forwards the call.</p>
+            <div class="tryit" data-tryit="toolexec">
+              <div class="tryit-head"><span class="ti-label">POST /nexus/tools/execute · readonly tool · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>Tool execution &amp; gating understood</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Verify the result</h3><p>The response carries the tool's result plus an <code>ok</code> flag. If gating denied the call, the response is an honest refusal with a reason — never a fabricated success.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Side-effect gating understood</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">Tool execution is implemented and gated in CI. Real tool behavior depends on the registered toolkit; the middleware's gating and redaction are the enforced contract.</p>
+
+        <h2 id="t-api-walk">Tutorial 22 — The full API walkthrough</h2>
+        <p>The <a class="link" href="api.html">API reference</a> documents 270 routes across the proxy and runtime.
+        This tutorial shows how to drive any route from a web app using the same pattern, and how to use the
+        interactive playground to explore the surface before you code.</p>
+        <div class="callout tip"><div><h3>In plain terms</h3>
+          <p>Every capability on this site — chat, models, jobs, sweeps, training, production — is just an HTTP
+          request to a documented path. The API reference is the complete menu of those paths. This tutorial shows
+          the one pattern that works for all of them: pick a method and a path, send the right JSON body if it's a
+          POST, and read the JSON back. The playground lets you try any route live so you can see the exact
+          request and response before writing code against it.</p></div></div>
+        <div class="tut-steps">
+          <div class="tut-step"><div class="ts-mark"><span>1</span></div><div class="ts-body">
+            <h3>The universal call helper</h3><p>A single helper covers GET and POST for every route. Build the URL, set the method and body, and parse the response.</p>
+            <pre><code>async function call(base, path, { method = 'GET', body } = {}) {
+  const res = await fetch(base + path, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  return { ok: res.ok, status: res.status, data: await res.json().catch(() => null) };
+}</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>2</span></div><div class="ts-body">
+            <h3>Call across families</h3><p>Same helper, different paths: models, state, tools, jobs, sweeps, training, production — 270 routes, one pattern.</p>
+            <pre><code>call(proxy, '/nexus/state/summary');
+call(runtime, '/v1/models');
+call(runtime, '/v1/nexus/jobs');
+call(runtime, '/v1/nexus/sweep/run', { method: 'POST',
+  body: { question: 'What is the engine?', corpus: 'docs' } });</code></pre>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>3</span></div><div class="ts-body">
+            <h3>Explore in the playground (try it)</h3><p>The playground lets you pick a route and fire a real request, showing the exact method, path and response. This is the fastest way to learn a route's shape.</p>
+            <div class="tryit" data-tryit="playground">
+              <div class="tryit-head"><span class="ti-label">API playground · any route · simulated</span><span class="ti-status">Click Run</span></div>
+              <div class="tryit-body"><div class="ti-out" data-tryit-out>Response will appear here.</div></div>
+              <div class="ts-actions"><button class="btn small" data-tryit-run>Run</button><label class="tut-check"><input type="checkbox"><span>API walkthrough complete</span></label></div>
+            </div>
+          </div></div>
+          <div class="tut-step"><div class="ts-mark"><span>4</span></div><div class="ts-body">
+            <h3>Handle errors honestly</h3><p>A route that depends on a real backend or hardware refuses with a named reason and a non-2xx status. Your client should surface that reason rather than pretending success.</p>
+            <div class="ts-actions"><label class="tut-check"><input type="checkbox"><span>Full API pattern understood</span></label></div>
+          </div></div>
+        </div>
+        <p class="section-note">270 routes (37 proxy + 233 runtime) are documented with real descriptions. The playground's route picker lets you exercise any of them against a running engine.</p>
+
         <div class="callout info"><div><h3>You finished the tutorials</h3>
-          <p>You have walked the full stack: middleware, web integration, tools, the airlock, model conversion, the desktop, jobs, measurement, safeguards, direct-load, the supervisor, training, sweeps, production, and the swarm/P2P peering layer. For the complete route-by-route reference, see the <a class="link" href="api.html">developer API</a>, and for a working client to copy, see the <a class="link" href="examples.html">interactive example</a>.</p></div></div>
+          <p>You have walked the full stack: middleware, web integration, streaming chat, tools and their gating, the airlock, model conversion, the desktop, jobs, measurement, sweeps, direct-load, the supervisor, training, production, the swarm/P2P peering layer, and the complete API surface. For the complete route-by-route reference, see the <a class="link" href="api.html">developer API</a>, and for a working client to copy, see the <a class="link" href="examples.html">interactive example</a>.</p></div></div>
         </div>
       </div>
     </section>
 """
-(OUT / "tutorials.html").write_text(page("Tutorials", "Interactive, follow-along guides across the full NEXUS Engine stack: proxy, web clients, tools, the airlock, models, the desktop, jobs, direct-load, supervisor, training, sweeps, production and the swarm/P2P peering layer.",
+(OUT / "tutorials.html").write_text(page("Tutorials", "Interactive, follow-along guides across the full NEXUS Engine stack: proxy, web clients, streaming chat, tools and gating, the airlock, models, the desktop, jobs, sweeps, direct-load, supervisor, training, production, the swarm/P2P peering layer and the complete API surface.",
     "Tutorials", tut_body, prev=("wiki.html", "Wiki"), nxt=("examples.html", "Examples")))
 
 # =====================================================================
@@ -1388,8 +1816,8 @@ EX_INDEX_CLEAN = _re.sub(r"\s*<!--.*?-->\s*", "\n", EX_INDEX, count=1, flags=_re
 _html_esc = lambda s: s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
 examples_body = hero("Examples", "Interactive example: a web client for NEXUS Engine",
-    "A complete, dependency-free web page and JavaScript client that connects to a running NEXUS Engine and exercises its HTTP API — health checks, model listing, chat completion, proxy state, the tool registry and config. Run it locally against your engine, or try the live embedded preview below (which falls back to demo mode). The full source for both files is shown inline.",
-    [("runnable", ""), ("zero dependencies", "subtle"), ("demo-mode preview", "subtle")]) + """
+    "A complete, dependency-free web page and JavaScript client that connects to a running NEXUS Engine and exercises its real HTTP API — health checks, model listing, streaming chat, proxy state, the tool registry and execution, config, the supervisor, direct-load, retrieval queries, jobs, sweeps, passive training, production records and exports. Every panel issues a genuine fetch; a request inspector shows the exact method, target and body. Run it locally against your engine, or try the live embedded preview (which falls back to demo mode when no engine is reachable). The full source for both files is shown inline.",
+    [("real-stack", ""), ("zero dependencies", "subtle"), ("request inspector", "subtle")]) + """
     <section class="section">
       <div class="wrap docs-layout">
         <aside class="docs-toc" aria-label="Examples contents"><h4>Contents</h4><ul>
@@ -1430,7 +1858,7 @@ make mock-proxy
             <div class="step"><div><h3>Open the client</h3><p>The client auto-detects the engine on the default loopback ports. If it finds the engine, the badge reads <strong>LIVE</strong>; otherwise it runs in demo mode.</p>
               <pre><code># in the client, click "Check services"
 # LIVE = connected · DEMO MODE = sample data</code></pre></div></div>
-            <div class="step"><div><h3>Try the buttons</h3><p><strong>Load models</strong> calls <code>GET /v1/models</code>, <strong>Proxy state</strong> calls <code>GET /nexus/state/summary</code>, <strong>Tools registry</strong> calls <code>GET /nexus/tools</code>, and <strong>Send chat</strong> calls <code>POST /api/chat</code> — exactly the routes documented in the API reference.</p></div></div>
+            <div class="step"><div><h3>Try the buttons</h3><p>Each button fires a real request to a documented route: <strong>Load models</strong> → <code>GET /v1/models</code>, <strong>Proxy state</strong> → <code>GET /nexus/state/summary</code>, <strong>Tools registry</strong> → <code>GET /nexus/tools</code>, <strong>Jobs</strong> → <code>GET /v1/nexus/jobs</code>, <strong>Sweep</strong> → <code>POST /v1/nexus/sweep/run</code>, <strong>Retrieval query</strong> → <code>POST /v1/nexus/retrieval/query</code>, <strong>Tool execution</strong> → <code>POST /nexus/tools/execute</code>, <strong>Export</strong> → <code>GET /v1/nexus/production/export</code>, and <strong>Send chat</strong> → a streaming <code>POST /v1/chat/completions</code>. The <strong>request inspector</strong> logs the exact method, target and body for every call.</p></div></div>
           </div>
 
           <h2 id="how">How it works</h2>
@@ -1440,6 +1868,8 @@ make mock-proxy
             <li><strong>Base URL + path.</strong> Each call builds a <code>fetch(baseUrl + path)</code> against the proxy (<code>:11435</code>) or runtime (<code>:11436</code>).</li>
             <li><strong>JSON in, JSON out.</strong> Requests send <code>Content-Type: application/json</code>; responses are parsed and rendered. Non-2xx or network errors become structured results, never unhandled exceptions.</li>
             <li><strong>Demo-mode fallback.</strong> When the engine is unreachable (CORS, loopback mismatch, or no engine running), the client replays sample responses so the UI is always demonstrable. This mirrors the project's mock-upstream approach.</li>
+            <li><strong>Real-stack, not mock.</strong> There is no mock engine behind these panels — every call is a genuine <code>fetch</code> to the engine's HTTP surface. Demo mode is a graceful fallback only, used when no engine is reachable, and is clearly badged so it is never mistaken for the live path.</li>
+            <li><strong>Streaming read.</strong> The chat panel reads the SSE response body token-by-token from the real response <code>ReadableStream</code>, the same way any streaming client would.</li>
             <li><strong>Loopback-only.</strong> The engine binds <code>127.0.0.1</code>. A browser page served from the same machine can reach it; a hosted page (like this preview) cannot, which is why demo mode exists.</li>
           </ul>
           <div class="callout info"><div><h3>Why not call the engine directly from this page?</h3>

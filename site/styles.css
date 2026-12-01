@@ -326,6 +326,13 @@ p code, li code { background: rgba(255, 255, 255, 0.05); padding: 0.1em 0.35em; 
 .callout p { margin: 0; color: var(--muted); font-size: 0.88rem; }
 .callout-code pre { padding: 0.7rem 1rem; background: rgba(6, 10, 19, 0.85); white-space: nowrap; }
 
+/* Plain-English summary line inside capability cards */
+.card .plain {
+  margin: 0 0 0.7rem; font-style: italic; color: var(--teal);
+  font-size: 0.84rem; font-weight: 600;
+}
+.card .plain::before { content: ""; }
+
 /* ---------- footer ---------- */
 .footer { border-top: 1px solid var(--line); padding: 2.5rem 0 2.8rem; background: rgba(6, 10, 19, 0.6); }
 .footer-inner { display: grid; gap: 1.4rem; }
