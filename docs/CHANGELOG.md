@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Faster batched MoE: experts on parallel threads
+
+### Changed
+- The batched MoE pass runs experts on several threads instead of one after another (each expert's matrix products stay on its own thread, `SerialMatvecGuard`). Output is bit-identical. Granite 3 MoE 1B at 8 sessions: 15.7 to 28.7 tok/s on 4 vCPU. Evidence: [`2026-12-01_160040Z_runtime-cube_2d137b9`](../HistoryTest/runs/2026-12-01_160040Z_runtime-cube_2d137b9/RUN.md); full suite [`2026-12-01_160041Z_runtime-cube_2d137b9`](../HistoryTest/runs/2026-12-01_160041Z_runtime-cube_2d137b9/RUN.md) (1097 passed, 0 failed).
+
 ## 2026-12-01 - Rubik's Cube runtime: benchmark report and KV telemetry (RCR-14)
 
 ### Added

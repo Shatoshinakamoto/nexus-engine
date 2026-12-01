@@ -2801,13 +2801,13 @@ impl NexusEngine {
         let t_experts = layer_profile::start();
         layer_profile::EXPERT_PASSES.fetch_add(groups.len() as u64, std::sync::atomic::Ordering::Relaxed);
         self.prefetch_experts(layer, groups.keys().copied());
-        for (&e, members) in &groups {
+        // One expert's SwiGLU over every item routed to it: one read of its weights for all of them.
+        let run_expert = |e: usize, members: &[usize]| -> Result<Vec<(usize, Vec<f32>)>> {
             let gate_name = require_role(layer, &format!("expert.{e}.gate_proj"))?;
             let up_name = require_role(layer, &format!("expert.{e}.up_proj"))?;
             let down_name = require_role(layer, &format!("expert.{e}.down_proj"))?;
             let xs: Vec<&[f32]> = members.iter().map(|&i| norms[i].as_slice()).collect();
             let mads: Vec<_> = members.iter().map(|&i| ads[i].clone()).collect();
-            // One read of this expert's weights for every item routed to it.
             let mut gates = self.linear_batch(gate_name, &xs, &mads)?;
             let mut ups = self.linear_batch(up_name, &xs, &mads)?;
             let mut acts: Vec<Vec<f32>> = Vec::with_capacity(members.len());
@@ -2829,8 +2829,59 @@ impl NexusEngine {
             }
             let arefs: Vec<&[f32]> = acts.iter().map(|v| v.as_slice()).collect();
             let downs = self.linear_batch(down_name, &arefs, &mads)?;
+            let mut out = Vec::with_capacity(members.len());
             for (&i, mut d) in members.iter().zip(downs) {
                 self.add_bias(layer, &format!("expert.{e}.down_bias"), &mut d)?;
+                out.push((i, d));
+            }
+            Ok(out)
+        };
+        // RCR-14 follow-up: experts are independent, so they run on several threads at once (each expert's matvecs
+        // stay on its thread). Small expert matrices are below the row-sharding threshold, so without this one core
+        // did all expert work while the others idled. Every expert's arithmetic is unchanged and outputs are summed
+        // in routing order below, so the result is bit-identical to the serial loop.
+        let mut work: Vec<(usize, &[usize])> = groups.iter().map(|(&e, m)| (e, m.as_slice())).collect();
+        // Largest groups first, dealt round-robin, for an even load.
+        work.sort_by(|a, b| b.1.len().cmp(&a.1.len()).then(a.0.cmp(&b.0)));
+        let workers = crate::matvec_threads().min(work.len()).max(1);
+        let per_expert: Vec<(usize, Vec<(usize, Vec<f32>)>)> = if workers > 1 {
+            let run = &run_expert;
+            let work = &work;
+            let parts: Vec<Result<Vec<(usize, Vec<(usize, Vec<f32>)>)>>> = std::thread::scope(|sc| {
+                // SECURITY: at most `matvec_threads()` scoped threads, joined before return (CWE-400, CWE-362).
+                let handles: Vec<_> = (0..workers)
+                    .map(|w| {
+                        sc.spawn(move || {
+                            let _serial = crate::SerialMatvecGuard::enter();
+                            work.iter()
+                                .skip(w)
+                                .step_by(workers)
+                                .map(|&(e, m)| run(e, m).map(|o| (e, o)))
+                                .collect::<Result<Vec<_>>>()
+                        })
+                    })
+                    .collect();
+                handles
+                    .into_iter()
+                    .map(|h| {
+                        h.join().unwrap_or_else(|_| {
+                            Err(RuntimeError::InvalidInput("an expert worker thread failed".into()))
+                        })
+                    })
+                    .collect()
+            });
+            let mut all = Vec::with_capacity(work.len());
+            for p in parts {
+                all.extend(p?);
+            }
+            all
+        } else {
+            work.iter()
+                .map(|&(e, m)| run_expert(e, m).map(|o| (e, o)))
+                .collect::<Result<Vec<_>>>()?
+        };
+        for (e, outs) in per_expert {
+            for (i, d) in outs {
                 let st = &mut *states[items[i].state];
                 st.cpu_matvecs = st.cpu_matvecs.saturating_add(3);
                 outputs[i].push((e, d));

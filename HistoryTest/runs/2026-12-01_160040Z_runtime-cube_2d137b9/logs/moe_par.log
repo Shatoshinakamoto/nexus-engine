@@ -1,0 +1,26 @@
+   Compiling nexus-runtime v0.1.0 (/home/user/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 13.83s
+     Running tests/cube_moe_batch.rs (target/release/deps/cube_moe_batch-a09f2fbee1c3329a)
+
+running 6 tests
+[nexus-runtime] loaded 'moe_st' directly (safetensors-direct): 7 of 41 tensors used in place, 0 MiB transcoded into RAM
+[nexus-runtime] loaded 'moe_st' directly (safetensors-direct): 7 of 41 tensors used in place, 0 MiB transcoded into RAM
+[nexus-runtime] loaded 'moe_st' directly (safetensors-direct): 7 of 41 tensors used in place, 0 MiB transcoded into RAM
+test moe_batch_misuse_fails_closed ... ok
+test gated_dense_batches_match_token_path ... ok
+[nexus-runtime] loaded 'gemma2.gguf' directly (gguf-direct): 25 of 25 tensors used in place, 0 MiB transcoded into RAM
+test moe_models_batch_bit_identically ... ok
+test gated_moe_batches_match_token_path ... ok
+[nexus-runtime] loaded 'granite.gguf' directly (gguf-direct): 21 of 21 tensors used in place, 0 MiB transcoded into RAM
+[nexus-runtime] loaded 'granitemoe.gguf' directly (gguf-direct): 39 of 39 tensors used in place, 0 MiB transcoded into RAM
+test variant_models_batch_bit_identically ... ok
+[nexus-runtime] loaded 'model.gguf' directly (gguf-direct): 73 of 2474 tensors used in place, 1351 MiB transcoded into RAM
+model.gguf: 22 items, 22 bit-identical, family granitemoe
+qwen2.5-0.5b-q8.nexus: 21 items, 21 bit-identical, family qwen2
+test real_models_batch_bit_identically ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.63s
+
+{"mode":"whole","sessions":8,"tokens_per_session":16,"slices":1,"matvec_threads":4,"seconds":4.453,"tokens_per_second":28.74,"ids_sha256":"f79b1b7ef1e56046629368a284b5f4a62f2797523239e5338d4f7c97cb22e1a2"}
+{"mode":"whole","sessions":16,"tokens_per_session":16,"slices":1,"matvec_threads":4,"seconds":8.554,"tokens_per_second":29.93,"ids_sha256":"0c39834676707a2ec9304e2d6c1a31e2cf646cd0770b66001f2abef7c0e6c3d8"}
+{"batching":{"admitted":8,"finished":8,"injected":8,"injections_replayed":0,"kv_fragmentation_avg_permille":143,"kv_fragmentation_permille":12,"kv_pages_peak":16,"kv_pages_total":4096,"kv_pages_used":10,"kv_tokens_held":158,"peak_running":8,"preempted":0,"refused":0},"inject_at":8,"inject_ms_p50":981.8,"inject_ms_p95":1335.5,"injections_measured":8,"itl_ms_p50":209.3,"itl_ms_p95":981.8,"kv_fragmentation_avg_permille":143,"kv_pages_peak":16,"kv_pages_total":4096,"mode":"served","model_gb":0.822,"seconds":21.89,"sessions":8,"tokens_per_second":8.82,"tokens_per_second_per_gb":10.73,"tokens_per_session":64,"ttft_ms_p50":5367.0,"ttft_ms_p95":5367.0,"undo_ms_p50":186.7,"undo_ms_p95":186.7,"undos_measured":2}

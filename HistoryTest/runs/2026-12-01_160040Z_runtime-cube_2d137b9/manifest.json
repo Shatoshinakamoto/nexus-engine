@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fa8c09f628f4b87678c7d979f9ace2961de6c39572b14dfca940a33d9ad9a9be",
+   "size": 2348
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "3333d10945bd435948240df00333312f7f2a1ad96da6fc8fd26a7e928cbfe3f2",
+   "size": 131
+  },
+  "logs/moe_par.log": {
+   "sha256": "c9445bc9e8fdc43de611b2f857be741ca26516d321c268e3041df2072de78fcf",
+   "size": 2719
+  },
+  "results/summary.txt": {
+   "sha256": "8a2c08a4542f7f85899a4b33cab177bc809d8819f493e14811075fa64ccbe55d",
+   "size": 235
+  }
+ },
+ "previous": {
+  "manifest_sha256": "26db6618a68f4dcdae077df20a5d1ba6b353383288c63d38d9c21fec6e028731",
+  "run_id": "2026-12-01_154408Z_runtime-cube_4187498"
+ },
+ "run": {
+  "area": "runtime-cube",
+  "branch_or_pr": "claude/project-thread-60hfpv",
+  "collected_utc": "2026-12-01T16:00:40Z",
+  "commit": "2d137b9f",
+  "count_unit": "",
+  "date_utc": "2026-12-01T16:00:40Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_160040Z_runtime-cube_2d137b9",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "RCR-14 MoE follow-up",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Batched MoE experts on parallel threads: bit-identity and speed (Granite 3 MoE 1B)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
