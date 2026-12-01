@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a500f43152678f59025bfe8e5dd9cf43ed0bdb753ad0a34c32864f7f46d5634e",
+   "size": 2215
+  },
+  "command.txt": {
+   "sha256": "b5af3513cd65f75045630fe4707b6d6b4213ac6f5aa21c9e2868f038c8db2599",
+   "size": 276
+  },
+  "environment.md": {
+   "sha256": "fdeb9c13cd24205f25195b087384c0ac8022d5febbb2bcb47feff54996378cfd",
+   "size": 215
+  },
+  "logs/output.log": {
+   "sha256": "99728a53ba9b23f22764c10142991e592a0593b30c5bfbff78e8b8602f25161c",
+   "size": 1305
+  },
+  "results/summary.txt": {
+   "sha256": "4d6c8239831f29f7726bd28f62b34b186f439663576da2bad767b75b3c4ac01a",
+   "size": 269
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d2d9bac57e8a56e110f17666e8a3b9af14428ed2abd1b62d03dc21358834ea0b",
+  "run_id": "2026-12-01_104002Z_runtime-cube_480e787"
+ },
+ "run": {
+  "area": "runtime-mpi-real-deepseek",
+  "branch_or_pr": "claude/project-thread-i2euww",
+  "collected_utc": "",
+  "commit": "4488bba6753511f35709cf651cd23eb4b3483ede",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T10:53:58Z",
+  "dirty": false,
+  "duration_s": 2.9,
+  "exit_code": 101,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_105358Z_runtime-mpi-real-deepseek_4488bba",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "hostname": 1
+   }
+  },
+  "requested_by": "Mid-prompt injection thread, MPI-2",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Mid-prompt injection on real DeepSeek-V2-Lite-Chat (MPI-2)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 101."
+ },
+ "schema": 1
+}

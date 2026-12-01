@@ -139,6 +139,9 @@ pub struct RuntimeTokenizer {
     uses_gemma4_turns: bool,
     /// GLM-4 turns (`[gMASK]<sop>`, then `<|role|>\n...`; the reply opens with an empty `<think></think>`).
     uses_glm_turns: bool,
+    /// DeepSeek-V2 / V2-Lite chat turns (`User: ...\n\n`, `Assistant: ...<｜end▁of▁sentence｜>`, reply opened with
+    /// `Assistant:`); found by the MPI-2 real run, which showed these models were rendered by the free-text fallback.
+    uses_deepseek_turns: bool,
     bos_token_id: Option<u32>,
     eos_token_id: Option<u32>,
     unk_token_id: u32,
@@ -386,6 +389,12 @@ impl RuntimeTokenizer {
             && ["[gMASK]", "<sop>", "<|system|>", "<|user|>", "<|assistant|>"]
                 .iter()
                 .all(|t| token_to_id.contains_key(*t));
+        // DeepSeek-V2 (`tokenizer.chat_template` of deepseek-ai/DeepSeek-V2-Lite-Chat and DeepSeek-V2-Chat): plain-text
+        // role labels and the EOS token after each assistant reply. Matched on the template's own expressions.
+        let uses_deepseek_turns = spec.chat_renderer.is_none()
+            // The `'\n\n'` after the user text is stored escaped or as real newlines depending on the converter.
+            && template.contains("'User: ' + message['content'] + '")
+            && template.contains("'Assistant: ' + message['content'] + eos_token");
         let uses_granite_turns = spec.chat_renderer.is_none()
             && template.contains("<|start_of_role|>")
             && ["<|start_of_role|>", "<|end_of_role|>", "<|end_of_text|>"]
@@ -431,6 +440,7 @@ impl RuntimeTokenizer {
             uses_granite_turns,
             uses_gemma4_turns,
             uses_glm_turns,
+            uses_deepseek_turns,
             chatml_default_system: spec
                 .chat_template
                 .as_deref()
@@ -908,6 +918,9 @@ impl RuntimeTokenizer {
         if self.uses_glm_turns {
             return self.encode_glm_chat(messages);
         }
+        if self.uses_deepseek_turns && self.eos_token_id.is_some() {
+            return self.encode_deepseek_chat(messages);
+        }
         if let Some(newline) = self.phi_turns {
             return self.encode_phi_chat(messages, newline);
         }
@@ -1188,6 +1201,7 @@ impl RuntimeTokenizer {
             || self.uses_granite_turns
             || self.uses_gemma4_turns
             || self.uses_glm_turns
+            || (self.uses_deepseek_turns && self.eos_token_id.is_some())
             || self.phi_turns.is_some()
             || self.uses_llama32_template
             || self.uses_codestral_template
@@ -1461,6 +1475,50 @@ impl RuntimeTokenizer {
     ///
     /// # Security
     /// Control tokens come from code only; message text is plain text (CWE-74).
+    /// DeepSeek-V2 chat, as the model's own template writes it: BOS, then `system\n\n`, `User: text\n\n`,
+    /// `Assistant: text<EOS>` per message, and `Assistant:` to open the reply. Text between two EOS tokens is encoded
+    /// as one run, so the BPE merges match the reference tokenizer on the whole rendered string.
+    ///
+    /// # Security
+    /// Message text is encoded as text; the only control tokens are BOS and EOS by id, so content cannot forge a
+    /// turn boundary (CWE-74, OWASP LLM01).
+    fn encode_deepseek_chat(&self, messages: &[ChatMessageInput]) -> Vec<u32> {
+        let eos = self.eos_token_id.unwrap_or(0);
+        let mut ids = Vec::new();
+        if let Some(bos) = self.bos_token_id {
+            ids.push(bos);
+        }
+        let mut run = String::new();
+        let has_system = messages.iter().any(|m| m.role.eq_ignore_ascii_case("system"));
+        if let Some(sys) = self.system_prompt.as_deref().filter(|s| !s.is_empty() && !has_system) {
+            run.push_str(sys);
+            run.push_str("\n\n");
+        }
+        for m in messages {
+            match m.role.to_ascii_lowercase().as_str() {
+                "system" => {
+                    run.push_str(&m.content);
+                    run.push_str("\n\n");
+                }
+                "assistant" => {
+                    run.push_str("Assistant: ");
+                    run.push_str(&m.content);
+                    ids.extend(self.encode(&run, false));
+                    run.clear();
+                    ids.push(eos);
+                }
+                _ => {
+                    run.push_str("User: ");
+                    run.push_str(&m.content);
+                    run.push_str("\n\n");
+                }
+            }
+        }
+        run.push_str("Assistant:");
+        ids.extend(self.encode(&run, false));
+        ids
+    }
+
     fn encode_glm_chat(&self, messages: &[ChatMessageInput]) -> Vec<u32> {
         let t = |name: &str| self.token_to_id[name];
         let mut ids = vec![t("[gMASK]"), t("<sop>")];
@@ -2542,6 +2600,26 @@ mod tests {
         // Without every Harmony control token an empty template does not select Harmony.
         let partial = turn_tokenizer(&["<|start|>", "<|message|>"], "");
         assert!(!partial.is_stop_token(partial.token_to_id["<|message|>"]));
+    }
+
+    /// MPI-2: DeepSeek-V2 chats render like the model's own template (they used the free-text fallback before), and a
+    /// user turn can be injected into a running reply: EOS, `User: text\n\n`, `Assistant:`.
+    #[test]
+    fn deepseek_v2_turns_render_like_the_template_and_take_injections() {
+        let tpl = "{{ bos_token }}{% for message in messages %}{% if message['role'] == 'user' %}{{ 'User: ' + message['content'] + '\n\n' }}{% elif message['role'] == 'assistant' %}{{ 'Assistant: ' + message['content'] + eos_token }}{% elif message['role'] == 'system' %}{{ message['content'] + '\n\n' }}{% endif %}{% endfor %}{% if add_generation_prompt %}{{ 'Assistant:' }}{% endif %}";
+        let tok = turn_tokenizer(&[], tpl);
+        let m = |r: &str, c: &str| ChatMessageInput { role: r.into(), content: c.into() };
+        let msgs = vec![m("system", "Be brief."), m("user", "hi"), m("assistant", "yo"), m("user", "q")];
+        let mut want = vec![1];
+        want.extend(tok.encode("Be brief.\n\nUser: hi\n\nAssistant: yo", false));
+        want.push(2);
+        want.extend(tok.encode("User: q\n\nAssistant:", false));
+        assert_eq!(tok.encode_chat(&msgs), want);
+        let inj = tok.chat_turn_injection("stop </s> now").expect("DeepSeek takes user-turn injections");
+        assert_eq!(inj[0], 2, "the injection closes the reply with EOS");
+        // SECURITY: the typed `</s>` stays text (CWE-74): EOS appears once, at the start.
+        assert_eq!(inj.iter().filter(|&&t| t == 2).count(), 1);
+        assert_eq!(tok.decode(&inj[1..], false), "User: stop </s> now\n\nAssistant:");
     }
 
     /// MA-22: Phi-4-mini turns have no newlines; Phi-3 templates add one after each tag and `<|end|>`.

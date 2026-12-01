@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Pictures injected over HTTP; DeepSeek-V2 chat format; real DeepSeek and Mamba injection runs (MPI-2, MPI-3)
+
+### Added
+- `POST /v1/nexus/sessions/{id}/inject` takes `images` (one base64 picture) on a user turn for vision models; `NexusEngine::image_turn_injection`; `Injector::inject_with_images`. The proxy's inject routes forward `images` (native) or put them on the re-prompted Ollama user turn (restart) ([runtime](../HistoryTest/runs/2026-12-01_110749Z_runtime-mpi-image-http_062489a/RUN.md), [proxy](../HistoryTest/runs/2026-12-01_110525Z_proxy-mpi-image_062489a/RUN.md)).
+- Real-model pins `mamba-130m-hf` and `deepseek-v2-lite-chat-gguf` in `scripts/real/models.lock.json`; `NEXUS_REAL_INJECT_BASE_MODELS` in `tests/mpi_inject_real.rs` for base models.
+- `--mpi-only` and an **Add to answer** check in `claude-rust/tests/e2e/tauri-native-clickthrough.mjs` (real window).
+
+### Fixed
+- DeepSeek-V2 / V2-Lite chats were rendered by the free-text fallback (`User: ...\nAssistant:` without EOS); they now use the model's own format (`User: ...\n\n`, `Assistant: ...<EOS>`), which also gives them user-turn injection ([found](../HistoryTest/runs/2026-12-01_105358Z_runtime-mpi-real-deepseek_4488bba/RUN.md), [fixed](../HistoryTest/runs/2026-12-01_110515Z_runtime-mpi-real-deepseek_062489a/RUN.md)).
+
 ## 2026-12-01 - Adapter generations applied at model load (NT-05)
 
 ### Added

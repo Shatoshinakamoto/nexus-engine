@@ -856,6 +856,55 @@
           "sha256": "d60acb128cf7b7f2536e8f38a5b18a05535c9e14c7a355904270e15b0945ea86"
         }
       ]
+    },
+    "mamba-130m-hf": {
+      "repo": "state-spaces/mamba-130m-hf",
+      "revision": "1e76775f628fbf1350fbe4dbb3d971ba64af25a1",
+      "licence": "apache-2.0",
+      "licence_note": "the Hub card has no licence field; the state-spaces/mamba code and checkpoints are released under Apache-2.0",
+      "role": "pure Mamba (Mamba-1 selective SSM, no attention) 130M base LM, HF safetensors; MPI-2 injection check",
+      "files": [
+        {
+          "path": "config.json",
+          "size": 895,
+          "git_blob": "65cacc293f83d920b3a79690ce835426950f8b4d"
+        },
+        {
+          "path": "generation_config.json",
+          "size": 137,
+          "git_blob": "7711d625ad3a8016f08d55aa9c64171dae37a12c"
+        },
+        {
+          "path": "model.safetensors",
+          "size": 516567560,
+          "sha256": "1a5ed29c492ef4d485df3b7c2c8109771696589855b2162ad1ba618b6067cbea"
+        },
+        {
+          "path": "tokenizer.json",
+          "size": 2113837,
+          "git_blob": "f4b9ef760738eaa3ff5a29eb338b4da006fe1761"
+        },
+        {
+          "path": "tokenizer_config.json",
+          "size": 4793,
+          "git_blob": "0f8da8f0bf3fbd3b8d570f77d7206b6089d4fdda"
+        }
+      ]
+    },
+    "deepseek-v2-lite-chat-gguf": {
+      "repo": "second-state/DeepSeek-V2-Lite-Chat-GGUF",
+      "revision": "fbba16c9ee1ba016b0ab083938acb7be061f970f",
+      "licence": "other",
+      "licence_note": "",
+      "role": "DeepSeek-V2-Lite-Chat 15.7B (deepseek2 family: MLA attention, 64 routed + 2 shared experts) as GGUF Q4_0 (runs zero-copy); 8.3 GiB, --allow-large only",
+      "files": [
+        {
+          "path": "DeepSeek-V2-Lite-Chat-Q4_0.gguf",
+          "size": 8905109824,
+          "sha256": "526451466948e0a74158b43588bca6269bc46392d0c6689e98a011af7d412aaa"
+        }
+      ],
+      "large": true
     }
   }
 }

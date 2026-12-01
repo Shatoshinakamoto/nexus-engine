@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Bounded picture injection over HTTP; DeepSeek-V2 turn rendering (MPI-2, MPI-3)
+- **Type:** hardening (new input path) + patch (chat format)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-74, CWE-400, CWE-409
+- **Severity:** not applicable
+- **Affected:** `crates/nexus-runtime/src/inject_routes.rs`, `serving.rs`, `mid_prompt.rs`, `engine.rs`, `tokenizer.rs`; `crates/nexus-proxy/src/routes/inject.rs`, `server.rs`
+- **What changed:** the inject route accepts at most one picture, only on a user turn, only for a vision model, checked before decoding; decoding uses the chat-picture limits (`vision_input`, size-capped base64 and pixel limits); the vision encoder runs on a blocking worker; ids and picture span are queued as one entry under one lock (range, size and mailbox caps as before), and the session re-checks every span. The proxy caps the count and each picture's size (4 MiB, the runtime's text-route cap) and raises its inject-route body limit to match. DeepSeek-V2 chats now render with the model's own format; content is encoded as text and BOS/EOS are inserted only by id.
+- **Why it is secure now:** input validation and bounded resources at a new trust boundary (CWE-20, CWE-400, CWE-409, ASVS V5.1, V12.1); no forged turn markers (CWE-74, OWASP LLM01); a session with a picture is never offered to the prefix cache (CWE-200).
+- **Verification:** [`2026-12-01_110749Z_runtime-mpi-image-http_062489a`](../HistoryTest/runs/2026-12-01_110749Z_runtime-mpi-image-http_062489a/RUN.md), [`2026-12-01_110525Z_proxy-mpi-image_062489a`](../HistoryTest/runs/2026-12-01_110525Z_proxy-mpi-image_062489a/RUN.md), [`2026-12-01_110515Z_runtime-mpi-real-deepseek_062489a`](../HistoryTest/runs/2026-12-01_110515Z_runtime-mpi-real-deepseek_062489a/RUN.md), [`2026-12-01_111133Z_runtime-mpi-regress_062489a`](../HistoryTest/runs/2026-12-01_111133Z_runtime-mpi-regress_062489a/RUN.md), [`2026-12-01_111113Z_runtime-lib_062489a`](../HistoryTest/runs/2026-12-01_111113Z_runtime-lib_062489a/RUN.md).
+
 ## 2026-12-01 — Adapter generations: verified, hash-pinned, applied at load (NT-05)
 - **Type:** hardening (new persistent input path with fail-closed checks)
 - **CVE / CWE / advisory:** none (no new dependencies). CWE-345, CWE-347, CWE-353, CWE-494, CWE-22, CWE-59, CWE-20, CWE-400, CWE-306, CWE-532, CWE-636

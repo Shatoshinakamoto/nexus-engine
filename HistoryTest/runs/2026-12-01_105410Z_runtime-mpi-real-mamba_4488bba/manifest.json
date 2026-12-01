@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "87ee47b5dc62a3a8cb9de4834503736ceb86758929e6cc4c7b8472423c974c71",
+   "size": 1836
+  },
+  "command.txt": {
+   "sha256": "6562c2fbf25a95ce55c9994a44ccd3a0b55ad8a31f8a9966ba9724808254533a",
+   "size": 226
+  },
+  "environment.md": {
+   "sha256": "58e71cfedba1b2af3af31e9252509010a05d9a775442825e3db8e7445a94ccc5",
+   "size": 212
+  },
+  "logs/output.log": {
+   "sha256": "04e1fae13460d081b33e90020db99f996faadb6deceda88c882dfa70c1fc9764",
+   "size": 607
+  },
+  "results/summary.txt": {
+   "sha256": "9117611b43679cdfaf071a1bf50288db90a5b6f94298d489d51313ff708bf6c8",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1a3dd069a74e7c75a505739d15fc7e131314eb00375ac0c46b55bbef0aea15c4",
+  "run_id": "2026-12-01_105358Z_runtime-mpi-real-deepseek_4488bba"
+ },
+ "run": {
+  "area": "runtime-mpi-real-mamba",
+  "branch_or_pr": "claude/project-thread-i2euww",
+  "collected_utc": "",
+  "commit": "4488bba6753511f35709cf651cd23eb4b3483ede",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T10:54:10Z",
+  "dirty": false,
+  "duration_s": 2.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_105410Z_runtime-mpi-real-mamba_4488bba",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Mid-prompt injection thread, MPI-2",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Mid-prompt injection on a real pure Mamba model (MPI-2)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
