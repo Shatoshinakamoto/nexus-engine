@@ -1,0 +1,35 @@
+    Finished `release` profile [optimized] target(s) in 0.26s
+     Running tests/nns_recover.rs (target/release/deps/nns_recover-96e8353edfb277cc)
+
+running 1 test
+                 dense: ppl 19.650 / 28.903  agree None
+              sffn=0.5: ppl 29.497 / 39.475  agree Some(0.6964769647696477)
+test real_model_sparsity_aware_recovery has been running for over 60 seconds
+step    0  loss 2.3602  3.6s
+step   10  loss 1.9621  31.0s
+step   20  loss 1.5674  59.2s
+step   30  loss 1.1183  86.8s
+step   40  loss 1.3182  115.3s
+step   50  loss 1.0462  143.1s
+step   60  loss 1.7676  172.6s
+step   70  loss 1.3995  202.5s
+step   80  loss 1.5121  233.2s
+step   90  loss 2.1119  263.5s
+step  100  loss 2.3561  293.1s
+step  110  loss 2.0586  321.0s
+step  120  loss 1.2001  348.5s
+step  130  loss 1.9335  375.2s
+step  140  loss 1.3751  403.8s
+step  150  loss 1.5887  432.1s
+step  160  loss 2.2334  460.6s
+step  170  loss 1.8107  489.1s
+step  180  loss 1.3679  517.1s
+step  190  loss 0.9918  547.1s
+    sffn=0.5 + adapter: ppl 25.295 / 37.472  agree Some(0.7777777777777778)
+       dense + adapter: ppl 20.419 / 32.937  agree Some(0.8780487804878049)
+dense (adapter removed): ppl 19.650 / 28.903  agree None
+NNS_RECOVER {"agree_gated":0.6964769647696477,"agree_gated_adapter":0.7777777777777778,"generate_seconds":243.817406012,"keep":0.5,"loss":"distill-top64","loss_first10":2.1055322170257567,"loss_last10":1.5406109690666199,"lr":0.0002,"ppl_dense":[19.649710658260403,28.903246273649675],"ppl_dense_adapter":[20.41905676371785,32.9374644218093],"ppl_gated":[29.497089889541257,39.4751589073717],"ppl_gated_adapter":[25.294736443112043,37.472178195210056],"rank":8,"steps":192,"train_examples":32,"train_seconds":550.202807658,"train_tokens":3260}
+test real_model_sparsity_aware_recovery ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 930.23s
+

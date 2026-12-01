@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Validated distillation training step (NNS-1d)
+- **Type:** hardening (new input path designed fail-closed)
+- **CVE / CWE / advisory:** none; CWE-20, CWE-754, CWE-400
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/lora_train.rs` (`set_ffn_sparsity`, `step_distill`, `apply_top_mask`)
+- **What changed:** the new distillation step accepts teacher rows only when their count matches the sequence, all have one width of 1 to 1024, every id is inside the vocabulary and every probability is finite and non-negative; it works only in the resident trainer and counts against the existing training-step limit. A non-finite loss is refused before the optimiser runs, so no NaN reaches the adapter. The sparsity keep fraction is range-checked (0.05 to 1). Nothing is on by default: sparsity applies only when a caller sets it.
+- **Why it is secure now:** input validation (NIST SI-10), fail-safe defaults and bounded work (SC-5); an adapter is still a separate, removable overlay (removal restores the base exactly, tested).
+- **Verification:** malformed-row refusals and adapter-removal checks in [`2026-12-01_034018Z_runtime-nns-recover_ad68407`](../HistoryTest/runs/2026-12-01_034018Z_runtime-nns-recover_ad68407/RUN.md) and [`2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-3`](../HistoryTest/runs/2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-3/RUN.md).
+
 ## 2026-12-01 — `.nxn` profile parser and signer (NNS-6)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-345, CWE-347, CWE-400, CWE-125, CWE-190, CWE-20, CWE-502, CWE-367, CWE-209

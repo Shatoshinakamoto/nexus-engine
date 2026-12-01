@@ -817,3 +817,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_023144Z_runtime_e7f3d1c,2026-12-01T02:31:44Z,runtime,e7f3d1c,claude/project-thread-d4u7oq,cloud container,pass,31,0,0,NNS-6 tests after merging main
 2026-12-01_023321Z_runtime-mpi-real-gate_505e0da,2026-12-01T02:33:21Z,runtime-mpi-real-gate,505e0da,claude/project-thread-i2euww,cloud container,pass,1,0,0,Real models: injected user turn equals a longer prompt (gate: off)
 2026-12-01_023342Z_runtime-mpi-real-gate_505e0da,2026-12-01T02:33:42Z,runtime-mpi-real-gate,505e0da,claude/project-thread-i2euww,cloud container,pass,1,0,0,Real models: injected user turn equals a longer prompt (gate: sffn=0.6)
+2026-12-01_033751Z_runtime-nns-recover_80ca98d,2026-12-01T03:37:51Z,runtime-nns-recover,80ca98d,,cloud container,pass,1,0,0,NNS-1d unit tests: trainer sparsity matches the engine gate; lora_train unit tests
+2026-12-01_034018Z_runtime-nns-recover_ad68407,2026-12-01T03:40:18Z,runtime-nns-recover,ad68407,,cloud container,pass,15,0,0,NNS-1d synthetic tests plus the existing LoRA trainer suites
+2026-12-01_034049Z_runtime-nns-recover-real_80ca98d,2026-12-01T03:40:49Z,runtime-nns-recover-real,80ca98d,,cloud container,fail,,,,"NNS-1d run 1: cross-entropy on self-written text, 300 steps, lr 2e-4 (overfits)"
+2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-2,2026-12-01T03:40:49Z,runtime-nns-recover-real,80ca98d,,cloud container,partial,,,,"NNS-1d run 2: top-64 distillation from the dense model, 64 steps, lr 1e-4"
+2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-3,2026-12-01T03:40:49Z,runtime-nns-recover-real,80ca98d,,cloud container,partial,,,,"NNS-1d run 3: top-64 distillation, 192 steps, lr 2e-4"

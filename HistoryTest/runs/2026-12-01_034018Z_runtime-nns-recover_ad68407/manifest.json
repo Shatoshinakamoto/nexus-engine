@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ee776518557047f11f1056bd85a53b8079256f79eb44256ef194d05cc47218f0",
+   "size": 1747
+  },
+  "command.txt": {
+   "sha256": "ef989c4d065ac7238aca1e39aaae64055ee014079b3dd04b8c3db32831416069",
+   "size": 188
+  },
+  "environment.md": {
+   "sha256": "d1e24f17bb70606b4aa8fcca304bc946eb37f86c5c74d8434d2d07bf2f03c9fb",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "cdca816bc92145da2518caf8b7b11eac8f1618dd121613b1c216ad773ffc90ae",
+   "size": 2160
+  },
+  "results/summary.txt": {
+   "sha256": "0c7684dae8ca9ff744d07b6b490d0e9114097710c62ce8a214286cd8ce4774aa",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "840280de3ab4df098012272244139c4f9acacadee61b5d330a2081263bdd1d4e",
+  "run_id": "2026-12-01_033751Z_runtime-nns-recover_80ca98d"
+ },
+ "run": {
+  "area": "runtime-nns-recover",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ad684078520d3f92aa9e805c561913313f05d22f",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T03:40:18Z",
+  "dirty": false,
+  "duration_s": 6.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_034018Z_runtime-nns-recover_ad68407",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 15,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NNS-1d",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-1d synthetic tests plus the existing LoRA trainer suites",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

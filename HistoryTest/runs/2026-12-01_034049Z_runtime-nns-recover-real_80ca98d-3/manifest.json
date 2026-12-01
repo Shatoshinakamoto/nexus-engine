@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0cc293d35d2a9072391e11ea108828d757c8241a39f9412a989d0e72aac353d4",
+   "size": 2634
+  },
+  "command.txt": {
+   "sha256": "44f561ea3e553e429d1d83d2db0e2f137e076deb9bfaf0c6907decd0174fb99b",
+   "size": 132
+  },
+  "environment.md": {
+   "sha256": "724e8a462a91e91a55dc7ea5e7720bd468dd1d23c89bffb13a77715de65bf4b9",
+   "size": 216
+  },
+  "logs/output.log": {
+   "sha256": "1150521aa7239a0b69b3821750aedc1f68ed8ca09791118ed052f0bb77479499",
+   "size": 54
+  },
+  "logs/rec3.log": {
+   "sha256": "8c3fa501c25afaad5e4d97928c683e3ea4f486a4ba082b028be73ed21a737875",
+   "size": 1885
+  },
+  "results/rec3.json": {
+   "sha256": "3ef73cffa41f61a4f34b019de6b8ef49cee2bcdd18acf9e0e91343c01d1626d4",
+   "size": 532
+  },
+  "results/summary.txt": {
+   "sha256": "223eb32ce9aae101bfa5ba157bca2b6551134ad40772239e709fb40ba35ec1b2",
+   "size": 276
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fa6b993da16efa6aba018b06cfe74e4e01a19cc565bddbc734b370e67bbca899",
+  "run_id": "2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-2"
+ },
+ "run": {
+  "area": "runtime-nns-recover-real",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "80ca98d",
+  "count_unit": "",
+  "date_utc": "2026-12-01T03:40:49Z",
+  "dirty": false,
+  "duration_s": 0.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-3",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "NNS-1d",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-1d run 3: top-64 distillation, 192 steps, lr 2e-4",
+  "verdict": "partial",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

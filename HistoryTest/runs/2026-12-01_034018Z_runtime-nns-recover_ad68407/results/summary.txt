@@ -1,0 +1,11 @@
+id: 2026-12-01_034018Z_runtime-nns-recover_ad68407
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 15
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 6.9
+commit: ad684078520d3f92aa9e805c561913313f05d22f
+machine: cloud
