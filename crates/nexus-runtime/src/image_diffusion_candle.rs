@@ -346,7 +346,7 @@ impl SdTurbo {
         steps: u32,
         seed: u64,
     ) -> Result<Vec<u8>, String> {
-        self.generate_from(prompt, width, height, steps, seed, None, None)
+        self.generate_from(prompt, width, height, steps, seed, None, None, None)
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -373,7 +373,7 @@ impl SdTurbo {
         seed: u64,
         hook: &mut dyn FnMut(usize, &Tensor, &Tensor) -> Result<Option<Tensor>, String>,
     ) -> Result<Vec<u8>, String> {
-        self.generate_from(prompt, width, height, steps, seed, None, Some(hook))
+        self.generate_from(prompt, width, height, steps, seed, None, Some(hook), None)
     }
 
     #[allow(clippy::too_many_arguments)] // RRB-071: style lint accepted, rewriting this code is out of scope for a formatting pass
@@ -394,7 +394,37 @@ impl SdTurbo {
         {
             return Err("img2img-input-invalid".into());
         }
-        self.generate_from(prompt, width, height, steps, seed, Some((init, strength)), None)
+        self.generate_from(prompt, width, height, steps, seed, Some((init, strength)), None, None)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    /// MPI-7: text-to-image whose prompt can be changed while the sampler runs. Before every step `i`,
+    /// `next_prompt(i)` may return a new prompt; its text embedding replaces the current one for step `i` and every
+    /// later step. The latents, the noise and the schedule are kept, so with the same seed an image with a switch at
+    /// step `k` shares steps `0..k` with the image without one. Returns RGB8 like [`SdTurbo::generate`] plus the
+    /// steps at which a switch entered.
+    ///
+    /// Security: same range checks as `generate`; each new prompt is tokenized and truncated like the first one
+    /// (CWE-20, CWE-400). Callers gate its content before handing it in.
+    pub fn generate_with_prompt_edits(
+        &self,
+        prompt: &str,
+        width: u32,
+        height: u32,
+        steps: u32,
+        seed: u64,
+        next_prompt: &mut dyn FnMut(usize) -> Option<String>,
+    ) -> Result<(Vec<u8>, Vec<usize>), String> {
+        let mut applied = Vec::new();
+        let mut edit = |i: usize| {
+            let p = next_prompt(i);
+            if p.is_some() {
+                applied.push(i);
+            }
+            p
+        };
+        let px = self.generate_from(prompt, width, height, steps, seed, None, None, Some(&mut edit))?;
+        Ok((px, applied))
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -407,6 +437,7 @@ impl SdTurbo {
         seed: u64,
         init_image: Option<(&[u8], f64)>,
         mut step_hook: Option<&mut dyn FnMut(usize, &Tensor, &Tensor) -> Result<Option<Tensor>, String>>,
+        mut prompt_edit: Option<&mut dyn FnMut(usize) -> Option<String>>,
     ) -> Result<Vec<u8>, String> {
         // SECURITY: CWE-20 / CWE-400 range checks before any tensor is built.
         if !(MIN_SIDE..=MAX_SIDE).contains(&width)
@@ -424,7 +455,7 @@ impl SdTurbo {
         let t = Tensor::new(ids.as_slice(), &self.device)
             .and_then(|t| t.unsqueeze(0))
             .map_err(e2s)?;
-        let text = self.text_model.forward(&t).map_err(e2s)?;
+        let mut text = self.text_model.forward(&t).map_err(e2s)?;
         let mut x0: Option<Tensor> = None;
         let timesteps = match init_image {
             None => trailing_timesteps(steps as usize),
@@ -470,6 +501,14 @@ impl SdTurbo {
         for (i, &t) in timesteps.iter().enumerate() {
             let s = sig[i];
             let s_next = if i + 1 < sig.len() { sig[i + 1] } else { 0.0 };
+            // MPI-7: a prompt switch replaces the text embedding from this step on.
+            if let Some(p) = prompt_edit.as_mut().and_then(|e| e(i)) {
+                let ids = self.tokens(&p)?;
+                let t = Tensor::new(ids.as_slice(), &self.device)
+                    .and_then(|t| t.unsqueeze(0))
+                    .map_err(e2s)?;
+                text = self.text_model.forward(&t).map_err(e2s)?;
+            }
             let scaled = (&x / (s * s + 1.0).sqrt()).map_err(e2s)?;
             let eps = self.unet.forward(&scaled, t as f64, &text).map_err(e2s)?;
             // OGEC-2 hook: may replace the noise prediction for this step.

@@ -158,6 +158,7 @@ runs.
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-12-01 10:15:00 | runtime-nns-moe-pc | `babcc61` | partial | [Qwen3-Coder-30B-A3B expert mass over 1,024 WikiText-2 tokens (PC)](runs/2026-12-01_101500Z_runtime-nns-moe-pc_babcc61/RUN.md) |
+| 2026-12-01 10:03:19 | runtime-mpi-media | `2620250` | pass | [Media edits on real SD-Turbo, MusicGen small and Parler-TTS tiny](runs/2026-12-01_100319Z_runtime-mpi-media_2620250/RUN.md) |
 | 2026-12-01 09:53:57 | runtime-cube | `8cbbcb2` | pass | [RCR-5 part 2 + RCR-15 after rebase on main (MPI-4 merged)](runs/2026-12-01_095357Z_runtime-cube_8cbbcb2/RUN.md) |
 | 2026-12-01 09:48:58 | runtime-cube | `bb23805` | pass | [RCR-5 part 2: adapter library and per-request adapters](runs/2026-12-01_094858Z_runtime-cube_bb23805/RUN.md) |
 | 2026-12-01 09:38:58 | runtime-mpi-tools | `6e833a9` | pass | [Injection on tool-enabled streamed chats, plus the existing injection HTTP contracts](runs/2026-12-01_093858Z_runtime-mpi-tools_6e833a9/RUN.md) |
