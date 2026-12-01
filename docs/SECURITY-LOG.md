@@ -2,6 +2,19 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Strict P2P-AI `role`, `open_slots` and `offers.sandbox_os` advert fields (P2P-AI ADR-039 M0)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-345, CWE-400
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-p2p-profile/src/node_core.rs` (`verify_p2p_advert`, `p2p_role`), its vector test
+- **What changed:** the strict P2P-AI advert parser accepts the three new optional fields only in their exact shapes:
+  closed value sets, integer slot counts within their caps (floats refused), swarm places never above their Nexus pool,
+  `open_slots` only with role `dev-orchestrator`, and such a record must not offer federation or client access.
+  Records are still refused before signature checks on any other shape.
+- **Why it is secure now:** input validation against a closed schema (NIST SI-10, CWE-20), bounded values (CWE-400),
+  all fields inside the Ed25519-signed body (CWE-345); a private hub cannot pose as a public gateway (NIST AC-6).
+- **Verification:** `cargo test -p nexus-p2p-profile` (advert vectors 7/7, node core 3/3, unit 10/10), clippy clean;
+  HistoryTest run linked in the PR.
 ## 2026-12-01 — Swarm identity, signed adverts and capability switches (SWM-3, SWM-15)
 - **Type:** hardening (new trust boundary designed fail-closed)
 - **CVE / CWE / advisory:** none; CWE-20, CWE-294, CWE-347, CWE-400, CWE-436, CWE-532, CWE-732
