@@ -222,6 +222,28 @@ pub fn build_synthetic_transformer_gguf(out_path: &Path) -> Result<PathBuf> {
     build_transformer_gguf(out_path, false)
 }
 
+/// Metadata entries every synthetic transformer GGUF carries (19; the packed-MoE form adds 2 expert counts).
+const KV_COUNT_BASE: usize = 19;
+
+/// Builds the dense synthetic transformer (or, with `family = "granitemoe"`, the packed MoE one) as a model
+/// variant, so tests can exercise the runtime's per-family features on CPU-sized weights (RCR-3):
+/// - `"gemma2"`: embedding times sqrt(hidden), GeGLU, sandwich post-norms, attention and final logit soft-caps and a
+///   2-token sliding window on every other layer;
+/// - `"granite"` / `"granitemoe"`: embedding scale, attention scale, residual scale and logit scale.
+///
+/// # Errors
+/// Any other family (`Error::Unsupported`), or a write failure.
+///
+/// # Security
+/// Writes only to `out_path`; deterministic, non-cryptographic weights (CWE-330 note above).
+pub fn build_synthetic_variant_gguf(out_path: &Path, family: &str) -> Result<PathBuf> {
+    match family {
+        "gemma2" | "granite" => build_transformer_gguf_as(out_path, false, family),
+        "granitemoe" => build_transformer_gguf_as(out_path, true, family),
+        _ => Err(crate::Error::Unsupported(format!("no synthetic variant for family '{family}'"))),
+    }
+}
+
 /// Builds a tiny GGUF with stacked gate/up/down MoE tensors for conversion tests.
 pub fn build_synthetic_packed_moe_gguf(out_path: &Path) -> Result<PathBuf> {
     build_transformer_gguf(out_path, true)
@@ -432,6 +454,15 @@ pub fn build_synthetic_deepseek2_gguf(out_path: &Path, v3: bool) -> Result<PathB
 }
 
 fn build_transformer_gguf(out_path: &Path, packed_moe: bool) -> Result<PathBuf> {
+    build_transformer_gguf_as(out_path, packed_moe, "llama")
+}
+
+/// Shared builder behind the dense, packed-MoE and variant fixtures. `family` is the GGUF architecture written to
+/// the metadata (`llama`, `gemma2`, `granite`, `granitemoe`); the variant families add the tensors and scalars that
+/// switch on their runtime features (see [`build_synthetic_variant_gguf`]).
+fn build_transformer_gguf_as(out_path: &Path, packed_moe: bool, family: &str) -> Result<PathBuf> {
+    let gemma = family == "gemma2";
+    let granite = family.starts_with("granite");
     if let Some(parent) = out_path.parent() {
         if !parent.as_os_str().is_empty() {
             fs::create_dir_all(parent)?;
@@ -519,6 +550,23 @@ fn build_transformer_gguf(out_path: &Path, packed_moe: bool) -> Result<PathBuf> 
             quantize_q4_0(&wo)?,
         ));
 
+        if gemma {
+            // Gemma 2 sandwich norms (post-attention and post-FFN RMSNorm), non-trivial weights.
+            let post = rng.vec(hidden, 0.3).iter().map(|x| 1.0 + x).collect::<Vec<f32>>();
+            tensors.push((
+                format!("blk.{l}.post_attention_norm.weight"),
+                vec![hidden as u64],
+                GgmlType::F32,
+                f32_slice_to_le_bytes(&post),
+            ));
+            let post = rng.vec(hidden, 0.3).iter().map(|x| 1.0 + x).collect::<Vec<f32>>();
+            tensors.push((
+                format!("blk.{l}.post_ffw_norm.weight"),
+                vec![hidden as u64],
+                GgmlType::F32,
+                f32_slice_to_le_bytes(&post),
+            ));
+        }
         tensors.push((
             format!("blk.{l}.ffn_norm.weight"),
             vec![hidden as u64],
@@ -597,39 +645,57 @@ fn build_transformer_gguf(out_path: &Path, packed_moe: bool) -> Result<PathBuf> 
 
     let scores: Vec<f32> = (0..vocab_size).map(|i| -(i as f32) * 0.05).collect();
 
+    // Metadata goes to its own buffer first so its entry count is known when the header is written.
+    let mut kv = Vec::new();
+
+    gguf_push_kv_str(&mut kv, "general.architecture", family);
+    gguf_push_kv_str(&mut kv, "general.name", "nexus-synthetic-transformer");
+    gguf_push_kv_u32(&mut kv, "general.alignment", alignment as u32);
+    gguf_push_kv_u32(&mut kv, &format!("{family}.block_count"), n_layers as u32);
+    gguf_push_kv_u32(&mut kv, &format!("{family}.embedding_length"), hidden as u32);
+    gguf_push_kv_u32(&mut kv, &format!("{family}.feed_forward_length"), inter as u32);
+    if packed_moe {
+        gguf_push_kv_u32(&mut kv, &format!("{family}.expert_count"), 3);
+        gguf_push_kv_u32(&mut kv, &format!("{family}.expert_used_count"), 2);
+    }
+    gguf_push_kv_u32(&mut kv, &format!("{family}.attention.head_count"), n_heads as u32);
+    gguf_push_kv_u32(&mut kv, &format!("{family}.attention.head_count_kv"), n_kv_heads as u32);
+    gguf_push_kv_u32(&mut kv, &format!("{family}.context_length"), 512);
+    gguf_push_kv_f32(&mut kv, &format!("{family}.attention.layer_norm_rms_epsilon"), 1e-5);
+    gguf_push_kv_f32(&mut kv, &format!("{family}.rope.freq_base"), 10_000.0);
+    gguf_push_kv_str(&mut kv, "tokenizer.ggml.model", "llama");
+    gguf_push_kv_str(&mut kv, "tokenizer.ggml.pre", "default");
+    gguf_push_kv_bool(&mut kv, "tokenizer.ggml.add_space_prefix", false);
+    gguf_push_kv_str_array(&mut kv, "tokenizer.ggml.tokens", &vocab);
+    gguf_push_kv_f32_array(&mut kv, "tokenizer.ggml.scores", &scores);
+    gguf_push_kv_u32(&mut kv, "tokenizer.ggml.bos_token_id", 1);
+    gguf_push_kv_u32(&mut kv, "tokenizer.ggml.eos_token_id", 2);
+    gguf_push_kv_str(
+        &mut kv,
+        "tokenizer.chat_template",
+        "{{ if .System }}System: {{ .System }}\n{{ end }}User: {{ .Prompt }}\nAssistant:",
+    );
+
+    let mut n_kv = KV_COUNT_BASE + if packed_moe { 2 } else { 0 };
+    if gemma {
+        gguf_push_kv_f32(&mut kv, "gemma2.attn_logit_softcapping", 3.0);
+        gguf_push_kv_f32(&mut kv, "gemma2.final_logit_softcapping", 4.0);
+        gguf_push_kv_u32(&mut kv, "gemma2.attention.sliding_window", 2);
+        n_kv += 3;
+    }
+    if granite {
+        gguf_push_kv_f32(&mut kv, &format!("{family}.embedding_scale"), 1.5);
+        gguf_push_kv_f32(&mut kv, &format!("{family}.attention.scale"), 0.2);
+        gguf_push_kv_f32(&mut kv, &format!("{family}.residual_scale"), 0.5);
+        gguf_push_kv_f32(&mut kv, &format!("{family}.logit_scale"), 2.0);
+        n_kv += 4;
+    }
     let mut buf = Vec::new();
     buf.extend_from_slice(b"GGUF");
     buf.extend_from_slice(&3u32.to_le_bytes()); // v3
     buf.extend_from_slice(&(tensors.len() as u64).to_le_bytes());
-    buf.extend_from_slice(&(if packed_moe { 21u64 } else { 19u64 }).to_le_bytes());
-
-    gguf_push_kv_str(&mut buf, "general.architecture", "llama");
-    gguf_push_kv_str(&mut buf, "general.name", "nexus-synthetic-transformer");
-    gguf_push_kv_u32(&mut buf, "general.alignment", alignment as u32);
-    gguf_push_kv_u32(&mut buf, "llama.block_count", n_layers as u32);
-    gguf_push_kv_u32(&mut buf, "llama.embedding_length", hidden as u32);
-    gguf_push_kv_u32(&mut buf, "llama.feed_forward_length", inter as u32);
-    if packed_moe {
-        gguf_push_kv_u32(&mut buf, "llama.expert_count", 3);
-        gguf_push_kv_u32(&mut buf, "llama.expert_used_count", 2);
-    }
-    gguf_push_kv_u32(&mut buf, "llama.attention.head_count", n_heads as u32);
-    gguf_push_kv_u32(&mut buf, "llama.attention.head_count_kv", n_kv_heads as u32);
-    gguf_push_kv_u32(&mut buf, "llama.context_length", 512);
-    gguf_push_kv_f32(&mut buf, "llama.attention.layer_norm_rms_epsilon", 1e-5);
-    gguf_push_kv_f32(&mut buf, "llama.rope.freq_base", 10_000.0);
-    gguf_push_kv_str(&mut buf, "tokenizer.ggml.model", "llama");
-    gguf_push_kv_str(&mut buf, "tokenizer.ggml.pre", "default");
-    gguf_push_kv_bool(&mut buf, "tokenizer.ggml.add_space_prefix", false);
-    gguf_push_kv_str_array(&mut buf, "tokenizer.ggml.tokens", &vocab);
-    gguf_push_kv_f32_array(&mut buf, "tokenizer.ggml.scores", &scores);
-    gguf_push_kv_u32(&mut buf, "tokenizer.ggml.bos_token_id", 1);
-    gguf_push_kv_u32(&mut buf, "tokenizer.ggml.eos_token_id", 2);
-    gguf_push_kv_str(
-        &mut buf,
-        "tokenizer.chat_template",
-        "{{ if .System }}System: {{ .System }}\n{{ end }}User: {{ .Prompt }}\nAssistant:",
-    );
+    buf.extend_from_slice(&(n_kv as u64).to_le_bytes());
+    buf.extend_from_slice(&kv);
 
     // Compute aligned relative tensor offsets.
     let mut rel_offsets = Vec::with_capacity(tensors.len());

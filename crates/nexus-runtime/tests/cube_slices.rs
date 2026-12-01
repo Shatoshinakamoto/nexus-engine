@@ -450,3 +450,43 @@ fn cube_scheduler_drives_sessions_to_the_same_greedy_output_as_serial_runs() {
         }
     }
 }
+
+/// RCR-15 (formats hand-off): models loaded directly from GGUF files and safetensors folders, with no `.nexus`
+/// compile (NFL-1), take the same layer-range entry points: sliced passes equal their whole pass bit for bit.
+#[test]
+fn directly_loaded_models_slice_like_compiled_ones() {
+    let scratch = Scratch::new("direct");
+    let gguf = scratch.path().join("dense.gguf");
+    build_synthetic_transformer_gguf(&gguf).unwrap();
+    let mut sources = vec![("gguf-direct", gguf)];
+    for (label, build) in [
+        (
+            "moe-st-direct",
+            build_synthetic_moe_safetensors as fn(&Path) -> _,
+        ),
+        ("hybrid-st-direct", build_synthetic_hybrid_safetensors),
+    ] {
+        let d = scratch.path().join(label);
+        build(&d).unwrap();
+        sources.push((label, d));
+    }
+    for (label, src) in sources {
+        let engine = NexusEngine::load(&src, Some(512)).unwrap();
+        assert!(
+            engine.manifest().source.format.ends_with("-direct"),
+            "{label}: not loaded directly ({})",
+            engine.manifest().source.format
+        );
+        let layers = engine.manifest().layers.len();
+        let seqs: Vec<Vec<u32>> = vec![vec![4, 9, 3, 7], vec![5, 5, 2, 8]];
+        let want = reference(&engine, &seqs);
+        for n in [1, layers] {
+            let plan = plan_layer_slices(&engine, n).unwrap();
+            assert_eq!(
+                staggered(&engine, &seqs, &plan),
+                want,
+                "{label}: {n} slices"
+            );
+        }
+    }
+}

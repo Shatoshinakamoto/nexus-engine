@@ -1,0 +1,14 @@
+   Compiling nexus-runtime v0.1.0 ([REDACTED:hostname]/nexus-engine/crates/nexus-runtime)
+    Finished `release` profile [optimized] target(s) in 1.09s
+     Running tests/mpi_inject_image.rs (target/release/deps/mpi_inject_image-cd57df09c7736cb4)
+
+running 3 tests
+test malformed_picture_spans_are_refused_and_nothing_is_queued ... ok
+MPI-IMAGE with_picture=[18, 34, 78, 107, 5, 61, 18, 34, 74] plain_tokens=[18, 34, 78, 107, 5, 78, 107, 5, 108]
+test injected_picture_span_equals_a_longer_prompt_with_the_picture ... ok
+test real_vision_model_reads_an_injected_picture has been running for over 60 seconds
+MPI-IMAGE-REAL after="Red"
+test real_vision_model_reads_an_injected_picture ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 109.08s
+

@@ -40,6 +40,8 @@ pub struct AudioRequest {
     pub temperature: f32,
     pub top_k: usize,
     pub consent_id: Option<String>,
+    /// MPI-8: open the stream for prompt edits (`/v1/nexus/media/{id}/inject`); streamed route only.
+    pub nexus_inject: bool,
 }
 
 /// A finished clip.
@@ -236,15 +238,35 @@ pub async fn produce_audio_stream(
         Ok(v) => v,
         Err(e) => return Some(Err(e)),
     };
+    // MPI-8: register the stream for prompt edits before the first line, so the id can go on it.
+    let edits = if req.nexus_inject {
+        match crate::media_inject::MediaInjectRegistry::register(
+            state,
+            MediaKind::Voice,
+            crate::media_inject::MUSIC_EDITS,
+        ) {
+            Ok(v) => Some(v),
+            Err(r) => return Some(Err((StatusCode::SERVICE_UNAVAILABLE, r))),
+        }
+    } else {
+        None
+    };
     let (tx, rx) = tokio::sync::mpsc::channel(8);
-    let _ = tx
-        .send(Ok(crate::ogec_output::audio_start_line(mg::SAMPLE_RATE, seed, "musicgen-small", &checked_by)))
-        .await;
+    let mut start = crate::ogec_output::audio_start_line(mg::SAMPLE_RATE, seed, "musicgen-small", &checked_by);
+    if let Some((id, _, _)) = &edits {
+        // SECURITY: the capability id goes only to this client, on its own stream (CWE-639).
+        start = crate::media_inject::start_line_with_inject(&start, id, crate::media_inject::MUSIC_EDITS);
+    }
+    let _ = tx.send(Ok(start)).await;
+    let mailbox = edits.as_ref().map(|(_, m, _)| m.clone());
     let st = state.clone();
     tokio::spawn(async move {
+        // The edit id stops working when this task ends (CWE-613).
+        let _edit_guard = edits;
         let txb = tx.clone();
         let st2 = st.clone();
         let (prompt, secs, temp, top_k) = (req.prompt.clone(), req.seconds, req.temperature, req.top_k);
+        let mb = mailbox.clone();
         let res = tokio::task::spawn_blocking(move || -> Result<Option<(Vec<i16>, String, mg::StreamReport)>, String> {
             let mut slot = st2
                 .audio_engine
@@ -256,13 +278,32 @@ pub async fn produce_audio_stream(
             let engine = slot.as_mut().ok_or("engine-missing")?;
             let mut all: Vec<i16> = Vec::new();
             let mut seq = 0u64;
-            let rep = engine.generate_streaming(&prompt, secs, seed, temp, top_k, STREAM_PLAN, &mut |c| {
+            let mut on_chunk = |c: mg::AudioChunk| {
                 all.extend_from_slice(&c.samples);
                 let line = crate::ogec_output::audio_chunk_line(seq, &c, mg::SAMPLE_RATE);
                 seq += 1;
                 // A failed send means the client left: stop generating (OGEC-SR-4).
                 txb.blocking_send(Ok(line)).is_ok()
-            })?;
+            };
+            // MPI-8: queued prompt edits (already gated by the inject route) switch the conditioning at the next
+            // decoder step; where they entered is recorded in 20 ms frames.
+            let mut next_prompt = |frame: usize| {
+                let p = mb.as_ref()?.take_latest_prompt()?;
+                if let Some(m) = &mb {
+                    m.record_applied(crate::media_inject::EditKind::Prompt, "frame", frame);
+                }
+                Some(p)
+            };
+            let rep = engine.generate_streaming_with_edits(
+                &prompt,
+                secs,
+                seed,
+                temp,
+                top_k,
+                STREAM_PLAN,
+                &mut on_chunk,
+                &mut next_prompt,
+            )?;
             if rep.cancelled {
                 return Ok(None);
             }
@@ -301,7 +342,11 @@ pub async fn produce_audio_stream(
             Ok(record) => {
                 let report = serde_json::to_value(&rep).unwrap_or(serde_json::Value::Null);
                 let out = serde_json::to_value(&record).unwrap_or(serde_json::Value::Null);
-                let _ = tx.send(Ok(crate::ogec_output::done_line(out, report))).await;
+                let mut done = crate::ogec_output::done_line(out, report);
+                if let Some(m) = &mailbox {
+                    done = crate::media_inject::done_line_with_edits(&done, m);
+                }
+                let _ = tx.send(Ok(done)).await;
             }
             Err(e) => {
                 let _ = tx.send(Ok(crate::ogec_output::error_line(&e))).await;

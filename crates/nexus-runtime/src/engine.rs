@@ -59,6 +59,11 @@ pub const MAX_CHAT_IMAGES: usize = 8;
 const PREFILL_SUBCHUNK: usize = 64;
 
 /// `NEXUS_BATCHED_FORWARD=0` forces the one-token-at-a-time path (A/B measurements, bisecting); on by default.
+/// NRT-4: most threads [`NexusEngine::prefetch_tensors`] uses to page weights in (reads in flight, `CWE-400`).
+const PREFETCH_THREADS: usize = 32;
+/// NRT-4: size of one prefetch work item.
+const PREFETCH_PIECE_BYTES: usize = 1 << 20;
+
 /// NRT-4 layer profiling (`NEXUS_LAYER_PROFILE=1`): wall time spent in attention, whole MoE blocks, the routed experts
 /// inside them, and dense FFNs, summed over the process, plus how many expert matvec passes ran.
 /// Off by default (one relaxed atomic load per block when off). Diagnostics only: holds no data, only counters.
@@ -570,6 +575,8 @@ pub struct NexusEngine {
     /// Continuous-batching front end, when enabled (`serving.rs`).
     pub(crate) batcher: std::sync::OnceLock<crate::serving::BatchHandle>,
     prefix_cache: std::sync::Mutex<PrefixCache>,
+    /// RCR-5 part 2: verified adapters a request can name (`nexus_adapter`); bounded.
+    pub(crate) adapter_library: std::sync::Mutex<crate::adapter_library::AdapterLibrary>,
     /// Native vision encoder (Gemma 3 SigLIP + projector), built on the first image a request carries; `Err` keeps
     /// the load failure so it is reported once per request instead of retried (NRT-1).
     vision: std::sync::OnceLock<std::result::Result<crate::vision_gemma3::Gemma3Vision, String>>,
@@ -962,6 +969,7 @@ impl NexusEngine {
             gpu_q8: None,
             batcher: std::sync::OnceLock::new(),
             prefix_cache: std::sync::Mutex::new(PrefixCache::from_env()),
+            adapter_library: std::sync::Mutex::new(Default::default()),
             vision: std::sync::OnceLock::new(),
             adapter: std::sync::RwLock::new(None),
             mla_kv_b: std::sync::Mutex::new((0, HashMap::new())),
@@ -1562,6 +1570,9 @@ impl NexusEngine {
             .skip(layers.start)
             .take(layers.end - layers.start)
         {
+            // NRT-4: page this layer's attention / router / shared weights in with a deep read queue first (only for
+            // models larger than RAM, see `prefetch_on`).
+            self.prefetch_layer_dense(layer);
             match layer.kind {
                 LayerKind::AttentionMlp => {
                     let t0 = layer_profile::start();
@@ -2054,46 +2065,19 @@ impl NexusEngine {
         Ok(h)
     }
 
-    /// True when [`Self::forward_batch`] can run this model: every layer is a dense attention layer and no GPU
-    /// tensor is selected. Other models (MoE, SSM, GPU offload) fall back to one `forward_token` per item.
+    /// True when [`Self::forward_batch`] can run this model: every layer is an attention layer with a dense MLP or a
+    /// sparse MoE block, and no GPU tensor is selected. Other models (SSM, GPU offload, variants) fall back to one
+    /// `forward_token` per item.
     pub fn batched_forward_supported(&self) -> bool {
-        // Models with Phi-3/Gemma semantics (MA-22, MA-23) run token by token through `forward_token`, which holds the
-        // only implementation of them; results are identical, only prefill is slower.
-        //
-        // NRT-4: DeepSeek (multi-head latent attention, DeepSeek routing, YaRN) and sparse-MoE layers run batched too,
-        // with the same per-row kernels, as long as no setting the batched path does not implement is in force:
-        // GPU offload, the NNS activation gate (it changes the FFN kernels) and expert-mass trimming.
-        let manifest = self.file.manifest();
-        let v = &manifest.architecture.variant;
-        let variant_ok = v.is_plain()
-            || (v.mla.is_some() && {
-                // Only the settings the MLA path reads may differ from plain Llama.
-                let mut rest = v.clone();
-                rest.mla = None;
-                rest.moe_routing = None;
-                rest.rope_yarn_factor = None;
-                rest.rope_yarn_beta = None;
-                rest.rope_attn_factor = None;
-                rest.rope_original_ctx = None;
-                rest.rope_dim = None;
-                rest.attn_scale = None;
-                rest.is_plain()
-            });
-        let has_moe = manifest
-            .layers
-            .iter()
-            .any(|l| l.kind == LayerKind::AttentionMoe);
-        let moe_ok = !has_moe
-            || (v.expert_activation.is_none()
-                && self.activation_gate() == crate::neuro_gate::ActivationGate::default()
-                && self.expert_mass().is_none());
+        // RCR-3: the batched layers run every per-family step of the token path (biases, sandwich norms, GeGLU,
+        // residual / embedding / logit scales, soft-caps, sliding windows, Gemma 4 layer scale, model-specific
+        // expert routing and activation) and MLA attention (NRT-4).
+        // NRT-4: MLA attention (DeepSeek) batches too: projections shared, each token then appended and attended
+        // in order (`mla_project` + `mla_attend_token`).
         self.gpu_q8.is_none()
-            && variant_ok
-            && moe_ok
-            && manifest.layers.iter().all(|l| {
+            && self.file.manifest().layers.iter().all(|l| {
+                // RCR-3: sparse MoE layers batch too (expert-major, `batch_moe_block`).
                 matches!(l.kind, LayerKind::AttentionMlp | LayerKind::AttentionMoe)
-                    && !l.tensors.contains_key("post_attn_norm")
-                    && !l.tensors.contains_key("post_ffn_norm")
             })
     }
 
@@ -2190,12 +2174,10 @@ impl NexusEngine {
             return Ok(out);
         }
         let n = items.len();
-        let hs = arch.hidden_size;
         let mut hidden: Vec<Vec<f32>> = Vec::with_capacity(n);
         for it in items {
-            let mut h = vec![0.0f32; hs];
-            embed_lookup(&self.file, it.token, &mut h)?;
-            hidden.push(h);
+            // Same scaled embedding as `forward_token` (Gemma / Granite `embed_scale`).
+            hidden.push(self.token_embedding(it.token)?);
         }
         self.forward_batch_layers(states, items, &mut hidden, 0..manifest.layers.len())?;
         self.forward_batch_head(states, items, &hidden)
@@ -2244,6 +2226,13 @@ impl NexusEngine {
             let head_ads: Vec<_> = want.iter().map(|&i| states[items[i].state].adapter.clone()).collect();
             let logits = self.linear_batch(lm_head_name, &nrefs, &head_ads)?;
             for (&i, mut l) in want.iter().zip(logits) {
+                // Granite logit scale and Gemma 2 final soft-cap, in the order of `logits_from_hidden`.
+                if let Some(div) = arch.variant.logit_scale {
+                    l.iter_mut().for_each(|x| *x /= div);
+                }
+                if let Some(cap) = arch.variant.final_softcap {
+                    l.iter_mut().for_each(|x| *x = cap * (*x / cap).tanh());
+                }
                 pad_unproducible_logits(&mut l, arch.vocab_size);
                 states[items[i].state].cpu_matvecs =
                     states[items[i].state].cpu_matvecs.saturating_add(1);
@@ -2297,10 +2286,7 @@ impl NexusEngine {
             }
         };
         // RCR-5: each item's own adapter, in item order (the order of every per-item vector below).
-        let ads: Vec<_> = items
-            .iter()
-            .map(|it| states[it.state].adapter.clone())
-            .collect();
+        let ads: Vec<_> = items.iter().map(|it| states[it.state].adapter.clone()).collect();
         // `layer_pos` stays absolute so each layer finds its own KV cache in every state.
         for (layer_pos, layer) in manifest
             .layers
@@ -2318,68 +2304,91 @@ impl NexusEngine {
                 norms.push(nb);
             }
             let nrefs: Vec<&[f32]> = norms.iter().map(|v| v.as_slice()).collect();
+            let rs = arch.variant.residual_scale.unwrap_or(1.0);
+            let mut scratch = vec![0.0f32; hs];
             let t_attn = layer_profile::start();
+            self.prefetch_layer_dense(layer);
             if arch.variant.mla.is_some() {
                 // NRT-4: multi-head latent attention, projections batched, then each item in order (append, attend).
                 let which: Vec<usize> = items.iter().map(|it| it.state).collect();
                 let proj = self.mla_project(layer, &nrefs, states, &which)?;
                 let mut attn_outs: Vec<Vec<f32>> = Vec::with_capacity(n);
                 for (it, (q, kva)) in items.iter().zip(proj) {
-                    attn_outs.push(self.mla_attend_token(
-                        layer,
-                        layer_pos,
-                        it.pos,
-                        q,
-                        kva,
-                        states[it.state],
-                    )?);
+                    attn_outs.push(self.mla_attend_token(layer, layer_pos, it.pos, q, kva, states[it.state])?);
                 }
                 let arefs: Vec<&[f32]> = attn_outs.iter().map(|v| v.as_slice()).collect();
                 let out = self.linear_batch(require_role(layer, "o_proj")?, &arefs, &ads)?;
                 count_matvecs(states, 1);
-                let rs = arch.variant.residual_scale.unwrap_or(1.0);
                 for (h, p) in hidden.iter_mut().zip(&out) {
                     for (a, b) in h.iter_mut().zip(p) {
                         *a += rs * *b;
                     }
                 }
             } else {
-                let qs = self.linear_batch(require_role(layer, "q_proj")?, &nrefs, &ads)?;
-                let ks = self.linear_batch(require_role(layer, "k_proj")?, &nrefs, &ads)?;
-                let vs = self.linear_batch(require_role(layer, "v_proj")?, &nrefs, &ads)?;
-                count_matvecs(states, 3);
-                let mut attn_outs: Vec<Vec<f32>> = Vec::with_capacity(n);
-                for (((it, q), k), v) in items.iter().zip(qs).zip(ks).zip(vs) {
-                    // Items of one sequence run here in order: append, then attend over the prefix.
-                    attn_outs.push(self.attn_post_qkv(
-                        layer,
-                        layer_pos,
-                        it.pos,
-                        q,
-                        k,
-                        v,
-                        states[it.state],
-                    )?);
+            let qs = self.linear_batch(require_role(layer, "q_proj")?, &nrefs, &ads)?;
+            let ks = self.linear_batch(require_role(layer, "k_proj")?, &nrefs, &ads)?;
+            let vs = match layer.tensors.get("v_proj") {
+                Some(name) => {
+                    count_matvecs(states, 1);
+                    self.linear_batch(name, &nrefs, &ads)?
                 }
-                let arefs: Vec<&[f32]> = attn_outs.iter().map(|v| v.as_slice()).collect();
-                let proj = self.linear_batch(require_role(layer, "o_proj")?, &arefs, &ads)?;
-                count_matvecs(states, 1);
-                for (h, p) in hidden.iter_mut().zip(&proj) {
-                    for (a, b) in h.iter_mut().zip(p) {
-                        *a += *b;
-                    }
+                // Gemma 4 global layers have no V projection: V is the raw K projection (as in the token path).
+                None if arch.family == "gemma4" => ks.clone(),
+                None => {
+                    return Err(RuntimeError::Format(format!(
+                        "layer {} missing required tensor role 'v_proj'",
+                        layer.index
+                    )))
                 }
+            };
+            count_matvecs(states, 2);
+            let mut attn_outs: Vec<Vec<f32>> = Vec::with_capacity(n);
+            for (((it, q), k), v) in items.iter().zip(qs).zip(ks).zip(vs) {
+                // Items of one sequence run here in order: append, then attend over the prefix.
+                attn_outs.push(self.attn_post_qkv(
+                    layer,
+                    layer_pos,
+                    it.pos,
+                    q,
+                    k,
+                    v,
+                    states[it.state],
+                )?);
+            }
+            let arefs: Vec<&[f32]> = attn_outs.iter().map(|v| v.as_slice()).collect();
+            let proj = self.linear_batch(require_role(layer, "o_proj")?, &arefs, &ads)?;
+            count_matvecs(states, 1);
+            for (h, mut p) in hidden.iter_mut().zip(proj) {
+                // Output bias, Gemma sandwich norm and Granite residual scale, exactly as `run_attention_block`.
+                self.add_bias(layer, "o_bias", &mut p)?;
+                self.apply_post_norm(layer, "post_attn_norm", &mut p, &mut scratch)?;
+                for (a, b) in h.iter_mut().zip(&p) {
+                    *a += rs * *b;
+                }
+            }
             }
             layer_profile::add(&layer_profile::ATTN_NS, t_attn);
+            // --- feed-forward block: sparse MoE (RCR-3) or dense MLP ---
             if layer.kind == LayerKind::AttentionMoe {
-                // NRT-4: sparse MoE, each selected expert read once for all the items that chose it.
                 let t0 = layer_profile::start();
-                self.moe_ffn_batch(layer, states, items, hidden, &ads)?;
+                self.batch_moe_block(layer, states, items, hidden, &ads)?;
                 layer_profile::add(&layer_profile::MOE_NS, t0);
+                self.apply_out_scale(layer, hidden)?;
                 continue;
             }
-            // --- dense MLP block ---
-            let t_dense = layer_profile::start();
+            // With the activation gate on (NNS-1), each token chooses its own kept inputs / blocks, so the shared
+            // dense matvec below would ignore the gate and differ from `forward_token`. Run the token-by-token MLP
+            // block per item instead: identical results, gate applied on prefill as on decode.
+            let nns = self.activation_gate();
+            if nns.is_on() || nns.profile {
+                let mut norm_buf = vec![0.0f32; hs];
+                let mut proj_buf = vec![0.0f32; hs];
+                for (it, h) in items.iter().zip(hidden.iter_mut()) {
+                    self.run_dense_mlp_block(layer, h, &mut norm_buf, &mut proj_buf, states[it.state])?;
+                }
+                self.apply_out_scale(layer, hidden)?;
+                continue;
+            }
             let ffn_norm = self.get_norm(require_role(layer, "ffn_norm")?)?;
             let mut norms: Vec<Vec<f32>> = Vec::with_capacity(n);
             for h in hidden.iter() {
@@ -2388,23 +2397,206 @@ impl NexusEngine {
                 norms.push(nb);
             }
             let nrefs: Vec<&[f32]> = norms.iter().map(|v| v.as_slice()).collect();
-            let gates = self.linear_batch(require_role(layer, "gate_proj")?, &nrefs, &ads)?;
-            let ups = self.linear_batch(require_role(layer, "up_proj")?, &nrefs, &ads)?;
+            let mut gates = self.linear_batch(require_role(layer, "gate_proj")?, &nrefs, &ads)?;
+            let mut ups = self.linear_batch(require_role(layer, "up_proj")?, &nrefs, &ads)?;
+            let gelu = arch.variant.ffn_activation.as_deref() == Some("gelu_tanh");
             let mut acts: Vec<Vec<f32>> = Vec::with_capacity(n);
-            for (g, u) in gates.iter().zip(&ups) {
+            for (g, u) in gates.iter_mut().zip(ups.iter_mut()) {
+                // Biased MLPs (Granite Code) add each bias before the activation; Gemma uses GeGLU.
+                self.add_bias(layer, "gate_bias", g)?;
+                self.add_bias(layer, "up_bias", u)?;
                 let mut a = vec![0.0f32; g.len()];
-                swiglu_elementwise(g, u, &mut a)?;
+                if gelu {
+                    geglu_elementwise(g, u, &mut a)?;
+                } else {
+                    swiglu_elementwise(g, u, &mut a)?;
+                }
                 acts.push(a);
             }
             let arefs: Vec<&[f32]> = acts.iter().map(|v| v.as_slice()).collect();
             let downs = self.linear_batch(require_role(layer, "down_proj")?, &arefs, &ads)?;
             count_matvecs(states, 3);
-            for (h, p) in hidden.iter_mut().zip(&downs) {
-                for (a, b) in h.iter_mut().zip(p) {
-                    *a += *b;
+            for (h, mut p) in hidden.iter_mut().zip(downs) {
+                self.add_bias(layer, "down_bias", &mut p)?;
+                self.apply_post_norm(layer, "post_ffn_norm", &mut p, &mut scratch)?;
+                for (a, b) in h.iter_mut().zip(&p) {
+                    *a += rs * *b;
                 }
             }
-            layer_profile::add(&layer_profile::DENSE_NS, t_dense);
+            self.apply_out_scale(layer, hidden)?;
+        }
+        Ok(())
+    }
+
+    /// Sparse MoE block of the batched pass (RCR-3), expert-major: items are grouped by the experts their router
+    /// chose, and each selected expert's gate / up / down weights are read once for all items routed to it. Each
+    /// item's expert outputs are then summed in that item's own routing order, so the result is bit-identical to
+    /// [`Self::run_sparse_moe_block`] on each item (same kernels, same additions in the same order), and the
+    /// per-state counters (`cpu_matvecs`, `experts_evaluated`, `experts_skipped`) advance exactly as there.
+    ///
+    /// When the activation gate (NNS-1/2) or the adaptive expert count (NNS-3) is on, every item runs through
+    /// `run_sparse_moe_block` instead, so gating behaves exactly as on the token-by-token path.
+    ///
+    /// # Security
+    /// `hidden` and `ads` must hold one entry per item (checked, `CWE-125`); expert indices come from the router
+    /// and each expert's tensors are looked up by role with `require_role`, failing closed on a missing one
+    /// (`CWE-20`); per-expert batches are bounded by the batch size (`CWE-400`).
+    fn batch_moe_block(
+        &self,
+        layer: &LayerDescriptor,
+        states: &mut [&mut InferenceState],
+        items: &[BatchToken],
+        hidden: &mut [Vec<f32>],
+        ads: &[Option<std::sync::Arc<crate::lora_overlay::LoraOverlay>>],
+    ) -> Result<()> {
+        let arch = &self.file.manifest().architecture;
+        let hs = arch.hidden_size;
+        let n = items.len();
+        // SECURITY: one residual and one adapter slot per item before any indexing (CWE-125).
+        if hidden.len() != n || ads.len() != n {
+            return Err(RuntimeError::InvalidInput(
+                "MoE batch does not match its items".into(),
+            ));
+        }
+        let nns = self.activation_gate();
+        if nns.is_on() || nns.profile || self.expert_mass().is_some() {
+            // Gated MoE has per-token sparsity decisions; run the token-by-token block for identical results.
+            let mut norm_buf = vec![0.0f32; hs];
+            let mut proj_buf = vec![0.0f32; hs];
+            for (it, h) in items.iter().zip(hidden.iter_mut()) {
+                self.run_sparse_moe_block(layer, h, &mut norm_buf, &mut proj_buf, states[it.state])?;
+            }
+            return Ok(());
+        }
+        let ffn_norm = self.get_norm(require_role(layer, "ffn_norm")?)?;
+        let mut norms: Vec<Vec<f32>> = Vec::with_capacity(n);
+        for h in hidden.iter() {
+            let mut nb = vec![0.0f32; hs];
+            rmsnorm(h, ffn_norm, arch.rms_norm_eps, &mut nb)?;
+            norms.push(nb);
+        }
+        let router_name = require_role(layer, "router")?;
+        let num_experts = self.tensor_out_rows(router_name)?;
+        let top_k = layer
+            .top_k
+            .or(arch.num_experts_per_tok)
+            .unwrap_or(2)
+            .min(num_experts)
+            .max(1);
+        let nrefs: Vec<&[f32]> = norms.iter().map(|v| v.as_slice()).collect();
+        let mut logits = self.linear_batch(router_name, &nrefs, ads)?;
+        // Routing per item, exactly as the token-by-token block does it.
+        let mut selected: Vec<Vec<(usize, f32)>> = Vec::with_capacity(n);
+        for (it, lg) in items.iter().zip(logits.iter_mut()) {
+            self.add_bias(layer, "router_bias", lg)?;
+            let sel = self.route_experts(layer, lg, top_k)?;
+            let st = &mut *states[it.state];
+            st.cpu_matvecs = st.cpu_matvecs.saturating_add(1);
+            st.experts_evaluated = st.experts_evaluated.saturating_add(sel.len() as u64);
+            st.experts_skipped = st
+                .experts_skipped
+                .saturating_add(num_experts.saturating_sub(sel.len()) as u64);
+            selected.push(sel);
+        }
+        // Group items by expert (ascending expert index; items in batch order inside each group).
+        let mut groups: std::collections::BTreeMap<usize, Vec<usize>> = std::collections::BTreeMap::new();
+        for (i, sel) in selected.iter().enumerate() {
+            for &(e, _) in sel {
+                // SECURITY: the router chose `e` from its own `num_experts` rows; refuse anything else (CWE-129).
+                if e >= num_experts {
+                    return Err(RuntimeError::Format(format!(
+                        "router chose expert {e} outside 0..{num_experts} in layer {}",
+                        layer.index
+                    )));
+                }
+                groups.entry(e).or_default().push(i);
+            }
+        }
+        // outputs[i] holds (expert, down output) for item i, filled expert by expert.
+        let mut outputs: Vec<Vec<(usize, Vec<f32>)>> = (0..n).map(|_| Vec::new()).collect();
+        let t_experts = layer_profile::start();
+        layer_profile::EXPERT_PASSES.fetch_add(groups.len() as u64, std::sync::atomic::Ordering::Relaxed);
+        self.prefetch_experts(layer, groups.keys().copied());
+        for (&e, members) in &groups {
+            let gate_name = require_role(layer, &format!("expert.{e}.gate_proj"))?;
+            let up_name = require_role(layer, &format!("expert.{e}.up_proj"))?;
+            let down_name = require_role(layer, &format!("expert.{e}.down_proj"))?;
+            let xs: Vec<&[f32]> = members.iter().map(|&i| norms[i].as_slice()).collect();
+            let mads: Vec<_> = members.iter().map(|&i| ads[i].clone()).collect();
+            // One read of this expert's weights for every item routed to it.
+            let mut gates = self.linear_batch(gate_name, &xs, &mads)?;
+            let mut ups = self.linear_batch(up_name, &xs, &mads)?;
+            let mut acts: Vec<Vec<f32>> = Vec::with_capacity(members.len());
+            for (g, u) in gates.iter_mut().zip(ups.iter_mut()) {
+                self.add_bias(layer, &format!("expert.{e}.gate_bias"), g)?;
+                self.add_bias(layer, &format!("expert.{e}.up_bias"), u)?;
+                let mut a = vec![0.0f32; g.len()];
+                match (arch.variant.expert_activation.as_deref(), arch.variant.expert_activation_params) {
+                    (Some("swiglu_oai"), Some((alpha, limit))) => {
+                        for ((o, &gv), &uv) in a.iter_mut().zip(g.iter()).zip(u.iter()) {
+                            let gv = gv.min(limit);
+                            let uv = uv.clamp(-limit, limit);
+                            *o = gv / (1.0 + (-alpha * gv).exp()) * (uv + 1.0);
+                        }
+                    }
+                    _ => swiglu_elementwise(g, u, &mut a)?,
+                }
+                acts.push(a);
+            }
+            let arefs: Vec<&[f32]> = acts.iter().map(|v| v.as_slice()).collect();
+            let downs = self.linear_batch(down_name, &arefs, &mads)?;
+            for (&i, mut d) in members.iter().zip(downs) {
+                self.add_bias(layer, &format!("expert.{e}.down_bias"), &mut d)?;
+                let st = &mut *states[items[i].state];
+                st.cpu_matvecs = st.cpu_matvecs.saturating_add(3);
+                outputs[i].push((e, d));
+            }
+        }
+        layer_profile::add(&layer_profile::EXPERT_NS, t_experts);
+        // Shared expert (Granite 4 hybrid MoE): one dense SwiGLU over every item, added unweighted.
+        let shared = match layer.tensors.get("shared.gate_proj") {
+            Some(gate_name) => {
+                let up_name = require_role(layer, "shared.up_proj")?;
+                let down_name = require_role(layer, "shared.down_proj")?;
+                let gates = self.linear_batch(gate_name, &nrefs, ads)?;
+                let ups = self.linear_batch(up_name, &nrefs, ads)?;
+                let mut acts: Vec<Vec<f32>> = Vec::with_capacity(n);
+                for (g, u) in gates.iter().zip(&ups) {
+                    let mut a = vec![0.0f32; g.len()];
+                    swiglu_elementwise(g, u, &mut a)?;
+                    acts.push(a);
+                }
+                let arefs: Vec<&[f32]> = acts.iter().map(|v| v.as_slice()).collect();
+                for it in items {
+                    let st = &mut *states[it.state];
+                    st.cpu_matvecs = st.cpu_matvecs.saturating_add(3);
+                }
+                Some(self.linear_batch(down_name, &arefs, ads)?)
+            }
+            None => None,
+        };
+        let rs = arch.variant.residual_scale.unwrap_or(1.0);
+        for i in 0..n {
+            // Same accumulation order as the token-by-token block: routed experts in routing order, then shared.
+            let mut acc = vec![0.0f32; hs];
+            for &(e, w) in &selected[i] {
+                let d = outputs[i]
+                    .iter()
+                    .find(|(x, _)| *x == e)
+                    .map(|(_, d)| d)
+                    .ok_or_else(|| RuntimeError::Format("routed expert output missing".into()))?;
+                for (a, &v) in acc.iter_mut().zip(d.iter()) {
+                    *a += w * v;
+                }
+            }
+            if let Some(sh) = &shared {
+                for (a, &v) in acc.iter_mut().zip(sh[i].iter()) {
+                    *a += v;
+                }
+            }
+            for (h, &m) in hidden[i].iter_mut().zip(acc.iter()) {
+                *h += rs * m;
+            }
         }
         Ok(())
     }
@@ -2942,6 +3134,90 @@ impl NexusEngine {
         Ok(attn_out)
     }
 
+    /// NRT-4: whether to page weights in ahead of use ([`Self::prefetch_tensors`]). `NEXUS_EXPERT_PREFETCH=0|off`
+    /// turns it off, `1|on` forces it on; by default it is on only when the model's weights are larger than half of
+    /// the physical RAM, i.e. when they are read from disk through the memory map rather than held in the page cache.
+    fn prefetch_on(&self) -> bool {
+        match std::env::var("NEXUS_EXPERT_PREFETCH").as_deref() {
+            Ok("0") | Ok("off") | Ok("false") => false,
+            Ok("1") | Ok("on") | Ok("true") => true,
+            _ => {
+                let model: u64 = self.file.manifest().tensors.iter().map(|t| t.byte_len).sum();
+                let ram = self.hardware.total_ram_bytes;
+                ram > 0 && model > ram / 2
+            }
+        }
+    }
+
+    /// NRT-4: pages the named weight tensors in with many reads in flight at once, before they are used.
+    ///
+    /// The 671B profile (owner's PC, 2026-12-01) showed prefill bound by page faults at about 1 GB/s on an NVMe that
+    /// reads several times faster, with 6-8 % CPU: each matvec faults its pages in a few at a time. This touches one
+    /// byte per 4 KiB page of every listed tensor from up to [`PREFETCH_THREADS`] threads, so the disk sees a deep
+    /// queue, and the following matvecs find the pages resident. The result of the computation is unchanged (only
+    /// reads; nothing is written).
+    ///
+    /// # Security
+    /// Read-only access to slices the file already validated (`tensor_bytes` bounds-checks each entry, `CWE-125`);
+    /// thread count bounded (`CWE-400`); unknown names are skipped (a later matvec reports them).
+    fn prefetch_tensors<S: AsRef<str>>(&self, names: &[S]) {
+        let mut pieces: Vec<&[u8]> = Vec::new();
+        for n in names {
+            if let Some(e) = self.file.tensor_entry(n.as_ref()) {
+                if let Ok(b) = self.file.tensor_bytes(e) {
+                    pieces.extend(b.chunks(PREFETCH_PIECE_BYTES));
+                }
+            }
+        }
+        if pieces.is_empty() {
+            return;
+        }
+        let threads = PREFETCH_THREADS.min(pieces.len());
+        let next = std::sync::atomic::AtomicUsize::new(0);
+        std::thread::scope(|sc| {
+            for _ in 0..threads {
+                sc.spawn(|| {
+                    let mut acc = 0u8;
+                    loop {
+                        let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                        let Some(p) = pieces.get(i) else { break };
+                        let mut k = 0;
+                        while k < p.len() {
+                            acc ^= p[k];
+                            k += 4096;
+                        }
+                    }
+                    std::hint::black_box(acc);
+                });
+            }
+        });
+    }
+
+    /// NRT-4: pages in every non-expert weight of `layer` (attention, norms, router, shared expert) when
+    /// [`Self::prefetch_on`].
+    fn prefetch_layer_dense(&self, layer: &LayerDescriptor) {
+        if self.prefetch_on() {
+            let names: Vec<&str> =
+                layer.tensors.iter().filter(|(role, _)| !role.starts_with("expert.")).map(|(_, n)| n.as_str()).collect();
+            self.prefetch_tensors(&names);
+        }
+    }
+
+    /// NRT-4: pages in the gate / up / down weights of the chosen `experts` of `layer` when [`Self::prefetch_on`].
+    fn prefetch_experts(&self, layer: &LayerDescriptor, experts: impl Iterator<Item = usize>) {
+        if self.prefetch_on() {
+            let mut names: Vec<&str> = Vec::new();
+            for e in experts {
+                for p in ["gate_proj", "up_proj", "down_proj"] {
+                    if let Some(n) = layer.tensors.get(&format!("expert.{e}.{p}")) {
+                        names.push(n.as_str());
+                    }
+                }
+            }
+            self.prefetch_tensors(&names);
+        }
+    }
+
     /// Chooses the experts for one token and their weights: the default softmax / top-k / renormalise rule, or the
     /// model's own routing (NRT-3, DeepSeek; llama.cpp `build_moe_ffn`).
     fn route_experts(&self, layer: &LayerDescriptor, logits: &[f32], top_k: usize) -> Result<Vec<(usize, f32)>> {
@@ -3102,160 +3378,6 @@ impl NexusEngine {
         }
     }
 
-    /// Batched form of [`Self::run_sparse_moe_block`] (NRT-4): routes every item, then runs each selected expert
-    /// ONCE over all the items that chose it (one read of its weights instead of one per token), and the shared
-    /// expert once over all items. Each item's expert outputs are summed in that item's own selection order, so the
-    /// result is bit-identical to the single-token block (same per-row kernels, same additions in the same order).
-    ///
-    /// # Preconditions
-    /// [`Self::batched_forward_supported`] holds (no NNS gate, no expert-mass trim, plain SwiGLU experts).
-    ///
-    /// # Security
-    /// Expert ids come from the router and are bounded by its row count; every name is resolved through the layer's
-    /// own tensor map (`require_role`), so a missing expert fails closed (`CWE-125`, `CWE-754`). Memory is bounded by
-    /// the batch size (`MAX_BATCH_ITEMS`) times `top_k` outputs (`CWE-400`).
-    fn moe_ffn_batch(
-        &self,
-        layer: &LayerDescriptor,
-        states: &mut [&mut InferenceState],
-        items: &[BatchToken],
-        hidden: &mut [Vec<f32>],
-        ads: &[Option<std::sync::Arc<crate::lora_overlay::LoraOverlay>>],
-    ) -> Result<()> {
-        let arch = &self.file.manifest().architecture;
-        let n = items.len();
-        // SECURITY: one residual and one adapter slot per item (CWE-125, CWE-129).
-        if hidden.len() != n || ads.len() != n {
-            return Err(RuntimeError::InvalidInput(
-                "MoE batch does not match items".into(),
-            ));
-        }
-        let ffn_norm = self.get_norm(require_role(layer, "ffn_norm")?)?;
-        let mut norms: Vec<Vec<f32>> = Vec::with_capacity(n);
-        for h in hidden.iter() {
-            let mut nb = vec![0.0f32; h.len()];
-            rmsnorm(h, ffn_norm, arch.rms_norm_eps, &mut nb)?;
-            norms.push(nb);
-        }
-        let router_name = require_role(layer, "router")?;
-        let num_experts = self.tensor_out_rows(router_name)?;
-        let top_k = layer
-            .top_k
-            .or(arch.num_experts_per_tok)
-            .unwrap_or(2)
-            .min(num_experts)
-            .max(1);
-        let nrefs: Vec<&[f32]> = norms.iter().map(|v| v.as_slice()).collect();
-        let mut router = self.linear_batch(router_name, &nrefs, ads)?;
-        let mut selected: Vec<Vec<(usize, f32)>> = Vec::with_capacity(n);
-        for (it, logits) in items.iter().zip(router.iter_mut()) {
-            self.add_bias(layer, "router_bias", logits)?;
-            let sel = self.route_experts(layer, logits, top_k)?;
-            let st = &mut *states[it.state];
-            st.cpu_matvecs = st.cpu_matvecs.saturating_add(1);
-            st.experts_evaluated = st.experts_evaluated.saturating_add(sel.len() as u64);
-            st.experts_skipped = st
-                .experts_skipped
-                .saturating_add(num_experts.saturating_sub(sel.len()) as u64);
-            selected.push(sel);
-        }
-        // Which (item, slot) pairs chose each expert, in ascending expert order.
-        let mut users: std::collections::BTreeMap<usize, Vec<(usize, usize)>> =
-            std::collections::BTreeMap::new();
-        for (i, sel) in selected.iter().enumerate() {
-            for (slot, &(e, _)) in sel.iter().enumerate() {
-                // SECURITY: a routed id must name a router row (CWE-125).
-                if e >= num_experts {
-                    return Err(RuntimeError::Format(
-                        "router chose an expert out of range".into(),
-                    ));
-                }
-                users.entry(e).or_default().push((i, slot));
-            }
-        }
-        let mut outs: Vec<Vec<Option<Vec<f32>>>> =
-            selected.iter().map(|s| vec![None; s.len()]).collect();
-        let swiglu_ffn = |gate: &str,
-                          up: &str,
-                          down: &str,
-                          xs: &[&[f32]],
-                          ads: &[_],
-                          bias: Option<usize>|
-         -> Result<Vec<Vec<f32>>> {
-            let mut g = self.linear_batch(gate, xs, ads)?;
-            let mut u = self.linear_batch(up, xs, ads)?;
-            if let Some(e) = bias {
-                for (gi, ui) in g.iter_mut().zip(u.iter_mut()) {
-                    self.add_bias(layer, &format!("expert.{e}.gate_bias"), gi)?;
-                    self.add_bias(layer, &format!("expert.{e}.up_bias"), ui)?;
-                }
-            }
-            let mut acts: Vec<Vec<f32>> = Vec::with_capacity(g.len());
-            for (gi, ui) in g.iter().zip(&u) {
-                let mut a = vec![0.0f32; gi.len()];
-                swiglu_elementwise(gi, ui, &mut a)?;
-                acts.push(a);
-            }
-            let arefs: Vec<&[f32]> = acts.iter().map(|v| v.as_slice()).collect();
-            let mut d = self.linear_batch(down, &arefs, ads)?;
-            if let Some(e) = bias {
-                for di in d.iter_mut() {
-                    self.add_bias(layer, &format!("expert.{e}.down_bias"), di)?;
-                }
-            }
-            Ok(d)
-        };
-        let t_experts = layer_profile::start();
-        layer_profile::EXPERT_PASSES.fetch_add(users.len() as u64, std::sync::atomic::Ordering::Relaxed);
-        for (e, who) in &users {
-            let gate = require_role(layer, &format!("expert.{e}.gate_proj"))?;
-            let up = require_role(layer, &format!("expert.{e}.up_proj"))?;
-            let down = require_role(layer, &format!("expert.{e}.down_proj"))?;
-            let xs: Vec<&[f32]> = who.iter().map(|&(i, _)| norms[i].as_slice()).collect();
-            let sub_ads: Vec<_> = who.iter().map(|&(i, _)| ads[i].clone()).collect();
-            let res = swiglu_ffn(gate, up, down, &xs, &sub_ads, Some(*e))?;
-            for (&(i, slot), o) in who.iter().zip(res) {
-                let st = &mut *states[items[i].state];
-                st.cpu_matvecs = st.cpu_matvecs.saturating_add(3);
-                outs[i][slot] = Some(o);
-            }
-        }
-        layer_profile::add(&layer_profile::EXPERT_NS, t_experts);
-        let shared = match layer.tensors.get("shared.gate_proj") {
-            Some(gate) => {
-                let up = require_role(layer, "shared.up_proj")?;
-                let down = require_role(layer, "shared.down_proj")?;
-                for it in items {
-                    states[it.state].cpu_matvecs = states[it.state].cpu_matvecs.saturating_add(3);
-                }
-                Some(swiglu_ffn(gate, up, down, &nrefs, ads, None)?)
-            }
-            None => None,
-        };
-        let rs = arch.variant.residual_scale.unwrap_or(1.0);
-        for i in 0..n {
-            // Same order as the single-token block: routed experts in selection order, then the shared expert.
-            let mut acc = vec![0.0f32; hidden[i].len()];
-            for (slot, &(_, w)) in selected[i].iter().enumerate() {
-                let o = outs[i][slot]
-                    .as_ref()
-                    .ok_or_else(|| RuntimeError::Format("an expert output is missing".into()))?;
-                for (a, &v) in acc.iter_mut().zip(o) {
-                    *a += w * v;
-                }
-            }
-            if let Some(sh) = &shared {
-                for (a, &v) in acc.iter_mut().zip(&sh[i]) {
-                    *a += v;
-                }
-            }
-            for (h, &m) in hidden[i].iter_mut().zip(&acc) {
-                *h += rs * m;
-            }
-        }
-        Ok(())
-    }
-
     /// Executes TRUE sparse Top-k Mixture-of-Experts routing: ONLY evaluates
     /// `expert.{e}.{gate,up,down}_proj` for the selected `top_k` experts,
     /// skipping all inactive experts in both compute and memory access.
@@ -3311,6 +3433,7 @@ impl NexusEngine {
 
         // TRUE sparse execution: inactive expert weight tensors are never touched!
         let t_experts = layer_profile::start();
+        self.prefetch_experts(layer, selected.iter().map(|&(e, _)| e));
         layer_profile::EXPERT_PASSES.fetch_add(selected.len() as u64, std::sync::atomic::Ordering::Relaxed);
         for (expert_idx, weight) in selected {
             let gate_role = format!("expert.{expert_idx}.gate_proj");
@@ -3593,6 +3716,10 @@ impl NexusEngine {
         use_prefix_cache: bool,
     ) -> Result<GenSession<'e>> {
         params.validate()?;
+        // RCR-5 part 2: an adapter scoped to this request (`RequestAdapterGuard`) becomes the session's own adapter;
+        // its KV is then never shared through the prefix cache.
+        let request_adapter = crate::adapter_library::request_adapter();
+        let use_prefix_cache = use_prefix_cache && request_adapter.is_none();
         // SECURITY: an embedding model has no trained language-model head; generating from it gives garbage, so it
         // is refused by name (CWE-754).
         if self.embedding_spec().is_some() {
@@ -3613,6 +3740,7 @@ impl NexusEngine {
             )));
         }
         let mut state = self.new_state()?;
+        state.adapter = request_adapter;
         // Prefix sharing: reuse whole KV pages of an earlier prompt that starts the same way (attention-only models;
         // an SSM state cannot be shared page-wise).
         let mut prefill_start = 0usize;
@@ -3667,6 +3795,7 @@ impl NexusEngine {
             prefix_offered: false,
             image_spans: Vec::new(),
             pending_inject: Vec::new(),
+            pending_inject_images: Vec::new(),
             injected: 0,
         })
     }
@@ -3798,6 +3927,22 @@ impl NexusEngine {
     }
 
     /// Gemma 2/3 sandwich norm: when the layer has `role`, `out = rmsnorm(out)` before the residual add (MA-23).
+    /// Gemma 4 layer output scale for a batch of residual streams: one scalar times each whole stream, exactly as
+    /// the end of a layer in `forward_token_layers`. A malformed scale tensor fails closed (`CWE-20`).
+    fn apply_out_scale(&self, layer: &LayerDescriptor, hidden: &mut [Vec<f32>]) -> Result<()> {
+        if let Some(name) = layer.tensors.get("out_scale") {
+            let scale = self.get_norm(name)?;
+            if scale.len() != 1 || !scale[0].is_finite() {
+                return Err(RuntimeError::Format(format!(
+                    "invalid layer output scale in layer {}",
+                    layer.index
+                )));
+            }
+            hidden.iter_mut().flatten().for_each(|h| *h *= scale[0]);
+        }
+        Ok(())
+    }
+
     fn apply_post_norm(
         &self,
         layer: &LayerDescriptor,
@@ -3983,6 +4128,9 @@ pub struct GenSession<'e> {
     prefix_offered: bool,
     /// Tokens injected mid-generation and not yet run through the model (RCR-4 Safe Mutation Window mailbox).
     pending_inject: Vec<u32>,
+    /// MPI-3: picture soft-token runs inside `pending_inject` (`start` relative to that buffer), fed as embeddings
+    /// with bidirectional attention when the injection is applied, exactly like a picture in the prompt.
+    pending_inject_images: Vec<ImageSpan>,
     /// Tokens injected and already in the KV cache; shifts the position of every later token (RCR-4).
     injected: usize,
 }
@@ -4269,6 +4417,92 @@ impl<'e> GenSession<'e> {
         self.inject_tokens(&ids)
     }
 
+    /// MPI-3: queues `ids` like [`Self::inject_tokens`], with picture soft tokens: each span covers
+    /// `ids[span.start..span.start + span.embeds.len()]` (placeholder ids from the chat template's image markers) and
+    /// is fed as embeddings with bidirectional attention among its positions, exactly as
+    /// [`NexusEngine::begin_session_with_images`] feeds a picture in the prompt. The result therefore equals a
+    /// session whose prompt already held the same ids and spans at that point.
+    ///
+    /// # Errors
+    /// `InvalidInput` when a span is empty, overlaps another, runs past `ids` or has embeddings of the wrong width,
+    /// or for the reasons of [`Self::inject_tokens`]. Nothing is queued on error.
+    ///
+    /// # Security
+    /// Spans are bounds-checked against the injected ids and the model width before anything is queued (CWE-20,
+    /// CWE-787 class: no write outside the session's buffers); a picture session never feeds the prefix cache, so an
+    /// injected picture cannot be served to another session (CWE-200).
+    pub fn inject_tokens_with_images(&mut self, ids: &[u32], spans: Vec<ImageSpan>) -> Result<()> {
+        let hs = self.engine.manifest().architecture.hidden_size;
+        let mut last_end = 0usize;
+        for sp in &spans {
+            let end = sp.start.checked_add(sp.embeds.len());
+            if sp.embeds.is_empty()
+                || sp.start < last_end
+                || end.is_none_or(|e| e > ids.len())
+                || sp.embeds.iter().any(|e| e.len() != hs || e.iter().any(|v| !v.is_finite()))
+            {
+                return Err(RuntimeError::InvalidInput("injected image spans do not fit the injected tokens".into()));
+            }
+            last_end = end.unwrap_or(0);
+        }
+        let base = self.pending_inject.len();
+        self.inject_tokens(ids)?;
+        // SECURITY: never offer this session's KV to the prefix cache (it may already be offered; it is then
+        // offered only up to the prompt, which holds no injected picture).
+        self.prefix_offered = true;
+        self.pending_inject_images
+            .extend(spans.into_iter().map(|sp| ImageSpan { start: base + sp.start, embeds: sp.embeds }));
+        Ok(())
+    }
+
+    /// MPI-3: injects a user turn that carries `image` (placed by the chat template's own image markers) and
+    /// `content`, then opens a new assistant turn. The picture is encoded by the model's vision encoder.
+    ///
+    /// The turn ids are derived like [`crate::tokenizer::RuntimeTokenizer::chat_turn_injection`]: the template
+    /// renders `[user "x", assistant "1", user (picture + content)]` and the same with assistant `"2"`; the shared tail
+    /// is exactly what the template writes after an assistant reply, and the picture's placeholder run is located
+    /// inside it.
+    ///
+    /// # Errors
+    /// The model has no vision encoder or no image-capable chat format, the derivation is not unambiguous, or the
+    /// reasons of [`Self::inject_tokens_with_images`].
+    pub fn inject_image(&mut self, content: &str, image: &crate::image_codec::Rgb) -> Result<()> {
+        if content.len() > MAX_PROMPT_BYTES {
+            return Err(RuntimeError::InvalidInput("injected text too large".into()));
+        }
+        let n_tokens = self.engine.image_tokens().ok_or_else(|| {
+            RuntimeError::InvalidInput("this model has no vision encoder; it cannot read images".into())
+        })?;
+        let msg = |r: &str, c: &str| ChatMessageInput { role: r.into(), content: c.into() };
+        let render = |a: &str| {
+            self.engine.tokenizer.encode_chat_with_images(
+                &[msg("user", "x"), msg("assistant", a), msg("user", content)],
+                &[0, 0, 1],
+                n_tokens,
+            )
+        };
+        let no_markers =
+            || RuntimeError::InvalidInput("this model's chat format has no image markers for injection".into());
+        let (a, sa) = render("1").ok_or_else(no_markers)?;
+        let (b, sb) = render("2").ok_or_else(no_markers)?;
+        let suffix = a.iter().rev().zip(b.iter().rev()).take_while(|(x, y)| x == y).count();
+        let prefix = a.iter().zip(&b).take_while(|(x, y)| x == y).count();
+        let (Some(&start_a), Some(&start_b)) = (sa.last(), sb.last()) else {
+            return Err(no_markers());
+        };
+        // The two renderings must differ in exactly one place and the picture must sit inside the shared tail.
+        if suffix == 0 || prefix + suffix >= a.len().min(b.len()) || start_a < a.len() - suffix {
+            return Err(no_markers());
+        }
+        let tail = a[a.len() - suffix..].to_vec();
+        let offset = start_a - (a.len() - suffix);
+        if start_b - (b.len() - suffix) != offset || offset + n_tokens > tail.len() {
+            return Err(no_markers());
+        }
+        let embeds = self.engine.encode_image(image)?;
+        self.inject_tokens_with_images(&tail, vec![ImageSpan { start: offset, embeds }])
+    }
+
     /// Tokens waiting in the injection mailbox.
     pub fn pending_injection(&self) -> usize {
         self.pending_inject.len()
@@ -4286,11 +4520,24 @@ impl<'e> GenSession<'e> {
             return Ok(());
         }
         let ids = std::mem::take(&mut self.pending_inject);
+        let spans = std::mem::take(&mut self.pending_inject_images);
         let cursor = self.prompt_ids.len() + self.injected + self.step;
-        let mut logits = self.engine.forward_chain(&ids, cursor, &mut self.state, false)?;
-        self.last_logits = logits
-            .pop()
-            .ok_or_else(|| RuntimeError::InvalidInput("empty injection".into()))?;
+        // MPI-3: text runs go through the chain, picture runs as one bidirectional embedding block (as in prefill).
+        let mut at = 0usize;
+        let mut last: Option<Vec<f32>> = None;
+        for sp in spans.iter().map(Some).chain(std::iter::once(None)) {
+            let text_end = sp.map_or(ids.len(), |s| s.start);
+            if text_end > at {
+                let mut logits = self.engine.forward_chain(&ids[at..text_end], cursor + at, &mut self.state, false)?;
+                last = logits.pop();
+                at = text_end;
+            }
+            if let Some(sp) = sp {
+                last = Some(self.engine.forward_embeddings_block(&sp.embeds, cursor + at, &mut self.state, true)?);
+                at += sp.embeds.len();
+            }
+        }
+        self.last_logits = last.ok_or_else(|| RuntimeError::InvalidInput("empty injection".into()))?;
         self.injected += ids.len();
         self.history.extend_from_slice(&ids);
         // Generated tokens plus context must stay inside the model's window.

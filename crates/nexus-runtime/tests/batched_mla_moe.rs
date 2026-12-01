@@ -5,8 +5,8 @@
 //! `forward_token`, on synthetic DeepSeek-V2 (plain `q_proj`, softmax routing) and DeepSeek-V3 (low-rank queries,
 //! sigmoid group-limited routing with a selection bias) models, on a packed MoE GGUF loaded directly (Q8_0, zero-copy),
 //! across two prefill chunks, with several sequences in one batch, and through the slice lattice (`forward_chain`).
-//! It also checks the batched path is turned off when a setting it does not implement is on (expert-mass trim, the
-//! NNS gate), and that the real DeepSeek-V2-Lite cut agrees when `NEXUS_REAL_DEEPSEEK_MODEL` names one.
+//! It also checks that expert-mass trimming still gives the token-by-token result, and that the real DeepSeek-V2-Lite
+//! cut agrees when `NEXUS_REAL_DEEPSEEK_MODEL` names one.
 //! Inputs: synthetic GGUFs written under CARGO_TARGET_TMPDIR; optionally the model file named above (read only).
 //! Security: no network, no secrets; temp files only under CARGO_TARGET_TMPDIR. Exercises the batch validation
 //! (state index, token range) that guards the new path (CWE-20, CWE-125).
@@ -114,14 +114,14 @@ fn packed_moe_loaded_directly_batches_bit_identically() {
 }
 
 #[test]
-fn unsupported_settings_fall_back_to_token_by_token() {
+fn expert_mass_trim_still_matches_token_by_token() {
+    // With expert-mass trimming (NNS-3) the batched MoE block runs each item through the token-by-token block
+    // (RCR-3); MLA attention stays batched. The result must still equal `forward_token` exactly.
     let engine = deepseek("fallback", true, QuantPolicy::F16);
     engine.set_expert_mass(Some(0.5)).unwrap();
-    assert!(!engine.batched_forward_supported(), "expert-mass trimming is not batched");
-    // The fallback still gives the token-by-token result.
+    assert!(engine.batched_forward_supported());
     assert_eq!(chained(&engine, &IDS[..6], 6), serial(&engine, &IDS[..6]));
     engine.set_expert_mass(None).unwrap();
-    assert!(engine.batched_forward_supported());
 }
 
 /// The real DeepSeek-Coder-V2-Lite cut (one dense and one MoE block): batched equals token by token, bit for bit.

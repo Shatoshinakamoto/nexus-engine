@@ -145,6 +145,14 @@ impl LoraOverlay {
     }
 
     /// True when no projection is adapted.
+    /// Bytes held by the factors (f32), for the adapter library's memory cap and listing (RCR-5).
+    pub fn bytes(&self) -> usize {
+        self.pairs
+            .values()
+            .map(|p| (p.a.len() + p.b.len()) * std::mem::size_of::<f32>())
+            .sum()
+    }
+
     pub fn is_empty(&self) -> bool {
         self.pairs.is_empty()
     }

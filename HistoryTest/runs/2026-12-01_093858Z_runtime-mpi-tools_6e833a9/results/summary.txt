@@ -1,0 +1,11 @@
+id: 2026-12-01_093858Z_runtime-mpi-tools_6e833a9
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 5
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 1.3
+commit: 6e833a9ff1d93d04c5f64a08c05e24fc628deec8
+machine: cloud
