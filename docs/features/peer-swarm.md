@@ -59,7 +59,18 @@ Built in `SWM-6`: peer sessions.
 - `nexus_swarm::frame`: every message is compressed on its own (DEFLATE, only when smaller), then encrypted by the
   session (`SWM-D11`); inflating is capped at the declared size.
 
-Nothing calls the transport from `serve` yet: the swarm manager that starts it after consent comes with `SWM-9`.
+Built in `SWM-8`: slice exchange.
+
+- `nexus_swarm::exchange`: the `manifest / have / chunk` requests over a session; `SliceServer` shares complete or
+  partly downloaded models (switches checked on every request, upload capped by `max_upload_kbps`); `Download`
+  fetches the missing slices rarest first from several peers at once, each slice from one peer, hashed as it arrives,
+  into a private `.nexus-swarm-partial/<swarm id>/` folder; progress survives restarts; when every slice is held, each
+  file is hashed in full and only then moved to its final name (never overwriting). A peer whose slice does not match
+  is banned for the run and its slices go to other peers. `fetch_manifest` accepts a peer's manifest only if it
+  hashes to the swarm id the user asked for.
+
+Nothing calls the transport or the exchange from `serve` yet: the swarm manager that starts them after consent comes
+with `SWM-9`.
 Turning the swarm on today only records the choice. A default install sends nothing.
 
 ## 2. How it works
@@ -121,6 +132,19 @@ flowchart LR
   R[slice bytes from a peer] --> V[verify_slice: length + SHA-256] -->|ok| W[write into the file ranges]
 ```
 
+### Slice exchange (`SWM-8`)
+
+```mermaid
+flowchart LR
+  ID[swarm id the user chose] --> FM[fetch_manifest from any peer] -->|digest matches id| M[manifest]
+  M --> H[have from each peer] --> RF[rarest first queue]
+  RF --> W1[worker: peer A] & W2[worker: peer B]
+  W1 -->|chunk 1 MiB, hash as it arrives| P[partial folder]
+  P -->|slice hash = manifest| OK[held, progress saved]
+  P -->|mismatch| BAN[ban that peer, requeue slice]
+  OK -->|all held| F[hash each file in full] -->|match| MV[hard link to final name, no overwrite]
+```
+
 ## 3. How it is secure
 
 Threat model: every datagram is from the internet and may have a spoofed source; STUN servers and DNS may lie; the
@@ -159,6 +183,11 @@ responder may be used for reflection attacks.
 | Public addresses only outside lab mode; at most 8 punch candidates | `transport` | CWE-918, CWE-406; `SWM-SR-8` |
 | QUIC Retry (address validation) before a handshake from an unproven source | `transport::accept` | CWE-406 |
 | 32 streams per session, capped windows, idle timeout, message cap | `transport` | CWE-400, CWE-770 |
+| Peer manifests accepted only if they hash to the chosen swarm id; slices hashed on arrival; every file hashed in full before it leaves the partial folder | `exchange` | CWE-345, CWE-494; `SWM-D4`, `SWM-SR-6` |
+| One peer per slice, so a bad slice bans exactly that peer for the run | `exchange::Download::run` | `SWM-SR-6` |
+| Peers send numbers only; slice / offset / length checked against the manifest with checked arithmetic before any file is opened; paths never come from the network | `exchange::slice_pieces`, `SliceServer::handle` | CWE-20, CWE-22, CWE-125, CWE-190 |
+| `share.slices` authorized on every request; kill switch denies; upload token bucket | `SliceServer::handle` | NIST AC-3; CWE-770; `SWM-SR-7` |
+| Private partial folder (0700), safe single-component file names, no overwrite (hard link), disk cap before space is reserved | `exchange::Download` | CWE-732, CWE-22, CWE-367, CWE-400 |
 | Per-message DEFLATE, no shared dictionary, inflate capped at the declared size, payload must be smaller than the message | `frame` | CWE-409; `SWM-D11` |
 
 STUN is unauthenticated by design; NEXUS uses an answer only as "what that server saw". Peers are authenticated by
@@ -214,6 +243,18 @@ nexus-runtime swarm set inference on   # optional; trusted peers only by default
 nexus-runtime swarm kill               # stop everything now
 ```
 
+Download a model from the swarm, or share one:
+
+```rust
+use nexus_swarm::exchange::{fetch_manifest, Download, DownloadOptions, SliceServer};
+let m = fetch_manifest(&sessions[0], swarm_id).await?;          // must hash to swarm_id
+let mut d = Download::open(&models_dir, m, vec!["model.gguf".into()], DownloadOptions::default())?;
+let report = d.run(sessions).await?;                            // resumable; report.banned lists liars
+let server = Arc::new(SliceServer::new(switches, trusted, settings.max_upload_kbps));
+server.add_complete(my_manifest, my_files)?;
+tokio::spawn(Arc::clone(&server).serve_session(incoming_session));
+```
+
 Open a session to a peer (after consent; the manager in `SWM-9` will do this automatically):
 
 ```rust
@@ -255,6 +296,13 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
 - On Windows the identity key relies on the per-user profile folder's ACL (no extra ACL is set yet).
 - The replay counter is remembered only while an advert is unexpired; a node must persist its own counter
   (with advert sending in `SWM-7`) so a restart does not reuse numbers.
+- A slice is verified as a whole: a liar is caught after one slice (up to the slice size, 256 MiB at most with the
+  default plan), not after one chunk. Chunk-tree proofs for `.nxm` (finer checks) come with the `.nxm` manifest
+  builder.
+- Bans and strikes last for one download run; lasting reputation across runs is part of the manager (`SWM-9`).
+- `.nxm` and safetensors manifests are not built yet (GGUF only), so only GGUF models can be exchanged today.
+- The request decoder is fixed-length and unit-tested but has no fuzz target of its own; the complex peer inputs
+  (manifest, have map, frames) are fuzzed.
 - Symmetric NATs (a new mapping per destination) defeat hole punching; those peers need the relay (`SWM-12`).
   The owner's PC NAT is endpoint-independent (measured 2026-12-01).
 - Once QUIC owns the socket, the STUN client cannot use it again; keep-alives hold the NAT mapping, and the manager
@@ -281,6 +329,10 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
 | `turning the swarm on needs "accept_consent"` (422) or `consent not given` | Consent missing or for an older text | Read `swarm consent`, then `swarm enable --accept` or POST `{"enabled": true, "accept_consent": 1}` |
 | `swarm settings: ...` error, swarm reported `off` | `swarm.json` invalid (unknown key, bad host:port, bad node id) | Fix the named rule; see [`configuration/swarm-json.md`](../configuration/swarm-json.md) |
 | 401 on POST routes | Missing or wrong management token | Send `Authorization: Bearer $NEXUS_MANAGEMENT_TOKEN` |
+| `exchange-manifest-refused` | The peer's manifest does not hash to the swarm id (wrong model or a forgery) | Ask another peer; check the swarm id came from your own model or a signed catalog |
+| `exchange-target-exists` | A file with the final name is already there | Move or delete it yourself; downloads never overwrite |
+| Download ends with `complete: false` | No connected peer holds the missing slices, or every holder lied | Run again later with more peers; progress is kept |
+| `exchange-final-hash-mismatch` | A finished file did not match although every slice did (disk fault) | Delete the partial folder and download again |
 | `swarm-handshake-failed` | The peer's key is not the one in its advert, the listener trusts only other keys, or one side is not NEXUS | Re-fetch the advert; check `trusted_peers` on the other side |
 | `swarm-timeout` from `punch_connect` | The other peer did not dial at the same time, or a symmetric NAT | Both sides must punch together (the manager does this); otherwise use the relay (`SWM-12`) |
 | `swarm-disabled` / `swarm-killed` | No consent, or the kill switch is engaged | `nexus-runtime swarm enable --accept` |
@@ -312,3 +364,6 @@ No crate outside the existing lockfile: CRC-32 is a 20-line table function (not 
   through simulated NATs times out, simultaneous punch connects both ways, kill switch closes live sessions.
 - [`2026-12-01_081800Z_swarm_2fefbfe`](../../HistoryTest/runs/2026-12-01_081800Z_swarm_2fefbfe/RUN.md): `fuzz_swarm_frame`, 300 s, 2,803,320 inputs, no crash or failed
   property.
+- [`2026-12-01_082855Z_swarm_0694f1d`](../../HistoryTest/runs/2026-12-01_082855Z_swarm_0694f1d/RUN.md): `SWM-8`: 59 of 59 tests: a model completes from a full and a half
+  seeder, a lying peer is banned and its slices refetched, a forged manifest is refused, a download resumes and
+  fetches only what is missing, the server refuses bad, unauthorized and over-cap requests.
