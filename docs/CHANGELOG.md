@@ -18,6 +18,31 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - Granite 4.0 H Tiny: `sffn=0.5` +4.7 % perplexity, almost no speed-up [`2026-12-01_062424Z_runtime-nns-moe-real_57c1a4d`](../HistoryTest/runs/2026-12-01_062424Z_runtime-nns-moe-real_57c1a4d/RUN.md). WikiText distillation plateaus at 16 to 61 % recovery [`2026-12-01_061444Z_runtime-nns-recover-real_57c1a4d`](../HistoryTest/runs/2026-12-01_061444Z_runtime-nns-recover-real_57c1a4d/RUN.md). Tests [`2026-12-01_062424Z_runtime-nns_57c1a4d`](../HistoryTest/runs/2026-12-01_062424Z_runtime-nns_57c1a4d/RUN.md). NNS-7 marked blocked on NRT-7 (plan).
+## 2026-12-01 - P2P-AI adverts with `offers` and `tls_pin_sha256`; P2P-AI credited
+
+### Fixed
+- `nexus-p2p-profile::verify_p2p_advert` refused every P2P-AI gateway advert carrying the new signed fields `offers` or
+  `tls_pin_sha256` (P2P-AI ADR-037) with `bad_shape`. It now accepts exactly their shapes and exposes
+  `VerifiedP2pAdvert::offers_sandbox` and `tls_pin_sha256`; `tests/advert_fields_vectors.rs` replays P2P-AI's shared
+  vectors. See [features/p2p-ai-profile.md](features/p2p-ai-profile.md).
+
+### Added
+- `CREDITS.md` section 4 names P2P-AI and the test data copied from it.
+
+## 2026-12-01 - Native streaming text-to-speech (OGEC-6)
+
+### Added
+- `ogec_tts.rs`: `ParlerTts` (Parler-TTS tiny v1, Apache-2.0, on candle) with `generate_streaming` (chunks with left context and lookahead, cancel between chunks, 44.1 kHz).
+- `ogec_speech.rs` and `POST /v1/nexus/speech/generate/stream`: NDJSON speech stream (same envelope as the music stream), gate on the text and the voice description before any audio.
+- `POST /v1/audio/speech` now uses the native engine when no Piper worker is installed (marked WAV; voice `default`, speed 1.0, `wav`).
+- `parler-tts-tiny` in `scripts/real/fetch_models.py` / `models.lock.json` (pinned). Example `ogec_tts_stream` (first audio, real-time factor, SNR, Whisper tiny WER). Test `tests/real/production/live_ogec_speech_stream.py`.
+
+### Changed
+- Plan decision `OGEC-D4`: Parler-TTS tiny instead of a Kokoro-class model (Apache-2.0 safetensors, graph already in candle, no converter needed).
+
+### Evidence
+- [`2026-12-01_035954Z_runtime-ogec_b7a33ae`](../HistoryTest/runs/2026-12-01_035954Z_runtime-ogec_b7a33ae/RUN.md): first audio 3.3-3.7 s vs 31-48 s whole clip; real-time factor 11-12 on 4 vCPU; Whisper tiny WER mean 0.19.
+- [`2026-12-01_041128Z_runtime-ogec_90cd6b9`](../HistoryTest/runs/2026-12-01_041128Z_runtime-ogec_90cd6b9/RUN.md): 19 of 19 live HTTP checks.
 
 ## 2026-12-01 - Sparsity-aware recovery training for the Neuro-Synaptic gate (NNS-1d)
 
@@ -28,6 +53,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - Partial result on Qwen2.5 0.5B at `sffn=0.5`: distillation took held-out perplexity from 29.50 / 39.48 to 25.29 / 37.47 (dense 19.65 / 28.90); cross-entropy on the same 3,260 tokens overfit. Plan section 7.6. Runs [`2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-3`](../HistoryTest/runs/2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-3/RUN.md), [`2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-2`](../HistoryTest/runs/2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-2/RUN.md), [`2026-12-01_034049Z_runtime-nns-recover-real_80ca98d`](../HistoryTest/runs/2026-12-01_034049Z_runtime-nns-recover-real_80ca98d/RUN.md); tests [`2026-12-01_034018Z_runtime-nns-recover_ad68407`](../HistoryTest/runs/2026-12-01_034018Z_runtime-nns-recover_ad68407/RUN.md), [`2026-12-01_033751Z_runtime-nns-recover_80ca98d`](../HistoryTest/runs/2026-12-01_033751Z_runtime-nns-recover_80ca98d/RUN.md).
+
 ## 2026-12-01 - Streamed music over HTTP with clip-clock timestamps (OGEC-3)
 
 ### Added

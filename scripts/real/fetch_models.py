@@ -141,6 +141,11 @@ SPEC = {
     "taesd": dict(repo="madebyollin/taesd",
                   files=["config.json", "taesd_decoder.safetensors", "taesd_encoder.safetensors"],
                   role="tiny autoencoder for SD 1/2 latents (MIT); the OGEC micro-decoder candidate"),
+    # OGEC-6 (2026-12-01): native in-process text-to-speech. Parler-TTS tiny v1 (Apache-2.0): T5 description encoder,
+    # a codec LM over 9 DAC codebooks and the DAC 44.1 kHz decoder, all in model.safetensors; candle has the graph.
+    "parler-tts-tiny": dict(repo="parler-tts/parler-tts-tiny-v1",
+                            files=["config.json", "generation_config.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json", "special_tokens_map.json", "spiece.model"],
+                            role="small text-to-speech model (Parler-TTS tiny v1, Apache-2.0) for the native streaming TTS backend (OGEC-6)"),
     "musicgen-small": dict(repo="facebook/musicgen-small",
                            files=["config.json", "model.safetensors", "tokenizer.json", "tokenizer_config.json", "special_tokens_map.json", "spiece.model"],
                            role="small text-to-music model (MusicGen small, 32 kHz mono) for the audio backend; user-installed, never bundled",

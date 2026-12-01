@@ -812,6 +812,50 @@
           "sha256": "160d90c61c3a5ce50fe2cbe6404b3429f5763772d61b38523cc37e1525b4e19f"
         }
       ]
+    },
+    "parler-tts-tiny": {
+      "repo": "parler-tts/parler-tts-tiny-v1",
+      "revision": "fe1bd939bb05464d39a76e20cf8a35d4e6885571",
+      "licence": "apache-2.0",
+      "licence_note": "",
+      "role": "small text-to-speech model (Parler-TTS tiny v1, Apache-2.0) for the native streaming TTS backend (OGEC-6)",
+      "files": [
+        {
+          "path": "config.json",
+          "size": 7664,
+          "git_blob": "c1a8d6f2cb57ed7723fddbe8ac6202560efdf353"
+        },
+        {
+          "path": "generation_config.json",
+          "size": 218,
+          "git_blob": "fa8567e6668da2ea183333a243a8b24899fadbd5"
+        },
+        {
+          "path": "model.safetensors",
+          "size": 1266301840,
+          "sha256": "2e549192e0ef60cc2627cbd9d2c54ef0985ded3576d8ae7bf8744267cd6d2427"
+        },
+        {
+          "path": "tokenizer.json",
+          "size": 2422234,
+          "git_blob": "41a5ffa2657f77be129f7d2f791e45aab6c145ae"
+        },
+        {
+          "path": "tokenizer_config.json",
+          "size": 20797,
+          "git_blob": "ddf62e18832aca0f1f67ae2514c34f8ba739bbcd"
+        },
+        {
+          "path": "special_tokens_map.json",
+          "size": 2543,
+          "git_blob": "17ade346a1042cbe0c1436f5bedcbd85c099d582"
+        },
+        {
+          "path": "spiece.model",
+          "size": 791656,
+          "sha256": "d60acb128cf7b7f2536e8f38a5b18a05535c9e14c7a355904270e15b0945ea86"
+        }
+      ]
     }
   }
 }

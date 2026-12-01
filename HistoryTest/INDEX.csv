@@ -832,7 +832,12 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_034049Z_runtime-nns-recover-real_80ca98d-3,2026-12-01T03:40:49Z,runtime-nns-recover-real,80ca98d,,cloud container,partial,,,,"NNS-1d run 3: top-64 distillation, 192 steps, lr 2e-4"
 2026-12-01_034050Z_runtime_b37e691,2026-12-01T03:40:50Z,runtime,b37e691,,cloud container,pass,976,0,6,nexus-runtime full test suite on the OGEC-3 branch
 2026-12-01_034353Z_runtime-nns-recover_02c9b39,2026-12-01T03:43:53Z,runtime-nns-recover,02c9b39,,cloud container,pass,5,0,0,NNS-1d and NNS-6 synthetic tests on the merge head
+2026-12-01_035954Z_runtime-ogec_b7a33ae,2026-12-01T03:59:54Z,runtime-ogec,b7a33ae,,cloud container,pass,,,,"OGEC-6 native streaming TTS (Parler-TTS tiny): first audio, RTF, SNR vs whole clip, Whisper-tiny WER, cancel"
 2026-12-01_040218Z_runtime-nns-recover_02e902f,2026-12-01T04:02:18Z,runtime-nns-recover,02e902f,,cloud container,pass,5,0,0,NNS-1d and NNS-6 synthetic tests on the second merge head
+2026-12-01_041128Z_runtime-ogec_90cd6b9,2026-12-01T04:11:28Z,runtime-ogec,90cd6b9,,cloud container,pass,,,,"OGEC-6 native speech over HTTP: stream contract, gate on text and description, /v1/audio/speech in process, disconnect"
+2026-12-01_041421Z_runtime_3ef6fe3,2026-12-01T04:14:21Z,runtime,3ef6fe3,,cloud container,pass,982,0,6,"nexus-runtime full suite with OGEC-6 (native TTS), live Parler engine test enabled"
+2026-12-01_042028Z_runtime_c8db65f,2026-12-01T04:20:28Z,runtime,c8db65f,,cloud container,pass,985,0,6,nexus-runtime full suite on the OGEC-6 merge head (after merging main)
+2026-12-01_053313Z_p2p-profile_e697b99,2026-12-01T05:33:13Z,p2p-profile,e697b99,,cloud container,pass,18,0,0,nexus-p2p-profile tests + clippy with P2P-AI advert fields
 2026-12-01_061444Z_runtime-nns-recover-real_57c1a4d,2026-12-01T06:14:44Z,runtime-nns-recover-real,57c1a4d,,cloud container,partial,,,,"NNS-1e: top-64 distillation on WikiText-2, Qwen2.5 0.5B sffn=0.5 (stopped at 112k of 150k tokens)"
 2026-12-01_062424Z_runtime-nns-moe-real_57c1a4d,2026-12-01T06:24:24Z,runtime-nns-moe-real,57c1a4d,,cloud container,partial,,,,NNS-2: sffn / sdown gate inside MoE experts on Granite 4.0 H Tiny (Q8_0)
 2026-12-01_062424Z_runtime-nns_57c1a4d,2026-12-01T06:24:24Z,runtime-nns,57c1a4d,,cloud container,pass,21,0,0,"Synthetic tests: MoE gating, .nxn auto-loading, nxn unit tests, recovery tests"
