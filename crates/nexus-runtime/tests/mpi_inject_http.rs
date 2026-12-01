@@ -268,7 +268,7 @@ async fn inject_route_refuses_pictures_it_cannot_use() {
     let mut resp = client
         .post(format!("{base}/api/chat"))
         .json(&serde_json::json!({
-            "model": "tiny", "stream": true, "nexus_inject": true, "options": {"num_predict": 64},
+            "model": "tiny", "stream": true, "nexus_inject": true, "options": {"num_predict": 4096},
             "messages": [{"role": "user", "content": "hello"}]
         }))
         .send()
@@ -294,5 +294,8 @@ async fn inject_route_refuses_pictures_it_cannot_use() {
         assert_eq!(st, 400, "{t}");
         assert!(t.contains(want), "{t}");
     }
-    while resp.chunk().await.unwrap().is_some() {}
+    // The stream must still be open here: under heavy load a 64-token reply ended before the refusals were checked
+    // and the route answered session_not_found (OGEC thread run 2026-12-01_144533Z). The long reply is not drained:
+    // dropping the response closes the stream and the runtime stops generating.
+    drop(resp);
 }

@@ -1,0 +1,54 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "83d942e1e2f4ee5993f0d91ee1276195b05402111fe6fa495d201fa491918cd2",
+   "size": 2941
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "7601bd121bec1b5fde512a719ccdb774209db43887915878a75d5f649115ad98",
+   "size": 142
+  },
+  "results/summary.txt": {
+   "sha256": "aca36c1f41d14875a763773d4867f78121661721432af18f6ce68244a2c7e5ac",
+   "size": 320
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bfa4c48b14b64dca22591542484e9f210fa16c3d8c29751e863e818811e8eabf",
+  "run_id": "2026-12-01_112231Z_runtime_632b2e8"
+ },
+ "run": {
+  "area": "runtime-deepseek-671b",
+  "branch_or_pr": "claude/project-thread-hn5ooy",
+  "collected_utc": "2026-12-01T14:48:58Z",
+  "commit": "169dfa6e",
+  "count_unit": "",
+  "date_utc": "2026-12-01T14:48:58Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_144858Z_runtime-deepseek-671b_169dfa6",
+  "kind": "manual",
+  "machine": "pc",
+  "passed": 2,
+  "record": "reported",
+  "redactions": {},
+  "requested_by": "Build full native NEXUS runtime (NRT-4 prefetch A/B)",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "671B prefill A/B on the owner's PC: page-in prefetch on vs off, batched vs token by token",
+  "verdict": "fail",
+  "verdict_reason": "The prefetch did not deliver the speed-up it was built for; correctness held (same answer)."
+ },
+ "schema": 1
+}

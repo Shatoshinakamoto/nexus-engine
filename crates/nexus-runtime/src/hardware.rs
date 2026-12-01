@@ -413,6 +413,7 @@ impl TierPlanner {
                 LayerKind::AttentionMoe => "attention_moe",
                 LayerKind::MambaSsm => "mamba_ssm",
                 LayerKind::Mamba2 => "mamba2",
+                LayerKind::GatedDeltaNet => "gated_deltanet",
             }
             .to_string();
 

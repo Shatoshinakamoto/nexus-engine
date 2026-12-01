@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c104570cf68807ef2493592d836b22762fe80b3b8fb3e96b3663a89a3482eab7",
+   "size": 1673
+  },
+  "command.txt": {
+   "sha256": "e86170ec806525fb0b21a3278a09aa494570c97d593c6f074de687c54c7b7bda",
+   "size": 288
+  },
+  "environment.md": {
+   "sha256": "94b319f7fd44064755160f82f6f1685e20bf15b55a8ee0f44f3d9e4ceef0bb37",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "b4e15ab310048b2133356a12075b751e429a60d4538a067b8f27df437ab96d02",
+   "size": 3492
+  },
+  "results/summary.txt": {
+   "sha256": "c552bbc0b3acf112613d2c5de3d1c9143529516403cb44143e06e8de65b17ec2",
+   "size": 227
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0818189164a65de7bd55f656e0ced32a00bd58ba4bdb5c8dbf69c6522b869036",
+  "run_id": "2026-12-01_112130Z_runtime_ad9b3cb"
+ },
+ "run": {
+  "area": "network-training",
+  "branch_or_pr": "claude/project-thread-ys5ujq",
+  "collected_utc": "",
+  "commit": "78574561",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T14:52:02Z",
+  "dirty": false,
+  "duration_s": 314.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_145202Z_network-training_7857456",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 29,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NT-08 tests after the publish change and merging main",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

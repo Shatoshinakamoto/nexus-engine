@@ -1,0 +1,6 @@
+model qwen2.5-0.5b-instruct-q8_0.gguf (675710816 bytes); ports proxy 53285, runtime 53286, gateway 53287, ollama 53288
+1 ok, 16541 ms: proxy:running, runtime:running, gateway:stopped, ollama:stopped
+2 ok, 8972 ms: before = first assistant part (cut at the injection, no visible text yet; badges "18 -> 293 tokens (+275 engine prefix)", "live"); after = "BANANA"
+3 ok, 30741 ms: 17 views opened without page errors
+mpi-02-after.png turn order: You (count request) > Assistant (first part, empty) > You ("Stop counting now and reply with only the single word BANANA.") > Assistant ("BANANA"). Composer empty, no toasts or errors.
+Binaries: the ae05175 builds from run 4 (proxy 15:14Z, runtime 15:15Z, desktop 15:16Z), not rebuilt. Waited for another thread's desktop run to finish (PC idle on two checks 15:22:33Z and 15:24:33Z).

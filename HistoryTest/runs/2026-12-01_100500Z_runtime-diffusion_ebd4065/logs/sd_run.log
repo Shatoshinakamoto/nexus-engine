@@ -1,0 +1,14 @@
+
+running 1 test
+loaded in 14.0 s, unet sha256 28ec9cf3b239c0751c201b1f6fb46b551df5862731b30a37aa1360101cb3fbab
+test sd21_base_multistep_real has been running for over 60 seconds
+ddim25: 25 steps, guidance 7.5, 591.7 s (23.67 s/step); mean 110.5, sd 62.0, neighbour diff 6.8
+unipc20: 20 steps, guidance 7.5, 464.6 s (23.23 s/step); mean 109.2, sd 60.3, neighbour diff 6.7
+unipc20-g1: 20 steps, guidance 1, 283.0 s (14.15 s/step); mean 106.3, sd 38.3, neighbour diff 4.3
+unipc20-cat: 20 steps, guidance 7.5, 438.4 s (21.92 s/step); mean 103.7, sd 60.2, neighbour diff 5.6
+PNGs written to <scratch>/sd2_out
+.
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1944.08s
+
+
+[exited with code 0]

@@ -972,6 +972,10 @@ await check("Add to answer: a message added while the reply streams is read by t
      }, 50));`,
     [added],
   );
+  // Toasts close after a few seconds, so read them right after the click too (PC run 3: a refusal toast was gone
+  // by the end of the 9-minute reply).
+  await sleep(1500);
+  const toastsAfterClick = await wd.exec(`return [...document.querySelectorAll('[role="status"], [role="alert"], .toast')].map((t) => t.innerText).join(" | ").slice(0, 300);`).catch(() => "");
   const turns = await waitFor(async () => {
     const t = await wd.exec(`return [...document.querySelectorAll('article')].map((a) => ({ who: a.getAttribute('aria-label'), text: a.innerText, writing: !!a.querySelector('[aria-label="Writing"]') }));`);
     return t.length && !t.some((x) => x.writing) && t[t.length - 1].who === "Assistant" ? t : null;
@@ -983,7 +987,7 @@ await check("Add to answer: a message added while the reply streams is read by t
   const why = async () => {
     const toastText = await wd.exec(`return [...document.querySelectorAll('[role="status"], [role="alert"], .toast')].map((t) => t.innerText).join(" | ").slice(0, 300);`).catch(() => "");
     const order = turns.map((x) => `${x.who}(${x.text.length})`).join(" > ");
-    return `at the click: ${JSON.stringify(clicked)}; toasts: ${toastText || "none"}; turns: ${order}`;
+    return `at the click: ${JSON.stringify(clicked)}; toasts after the click: ${toastsAfterClick || "none"}; toasts at the end: ${toastText || "none"}; turns: ${order}`;
   };
   expect(clicked.button && clicked.enabled && clicked.writing, `the reply was no longer writing when Add to answer was clicked (${await why()})`);
   expect(userIdx > 0 && turns[userIdx - 1].who === "Assistant", `the added message is not its own turn after the first part of the reply (${await why()})`);

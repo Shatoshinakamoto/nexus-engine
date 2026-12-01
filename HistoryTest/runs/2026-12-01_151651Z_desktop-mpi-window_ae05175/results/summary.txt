@@ -1,0 +1,11 @@
+id: 2026-12-01_151651Z_desktop-mpi-window_ae05175
+verdict: invalid
+verdict_reason: The app under test never started because another desktop instance held the single-instance lock; no product result.
+passed: 0
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: ae05175980e2548046e8b39697e2402195bd7969
+machine: pc

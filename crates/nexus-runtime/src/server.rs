@@ -239,6 +239,8 @@ pub struct RuntimeAppState {
     /// The resident SD-Turbo pipeline (loaded on first use; the mutex also
     /// allows one generation at a time, CWE-400).
     pub image_engine: std::sync::Mutex<Option<crate::image_diffusion_candle::SdTurbo>>,
+    /// NRT-7: the multi-step SD 2 pipeline, loaded on first use (one generation at a time, CWE-400).
+    pub image_sd2_engine: std::sync::Mutex<Option<crate::image_diffusion_sd::SdPipeline>>,
     /// The MusicGen engine; loaded on first audio request, one run at a time.
     pub audio_engine: std::sync::Mutex<Option<crate::audio_musicgen_candle::MusicGen>>,
     /// OGEC-6: the native text-to-speech engine (Parler-TTS tiny), loaded on
@@ -444,6 +446,7 @@ impl RuntimeAppState {
             content_gate: RwLock::new(crate::media_safety_models::build_gate(&models_dir_pb)),
             asr_engines: RwLock::new(HashMap::new()),
             image_engine: std::sync::Mutex::new(None),
+            image_sd2_engine: std::sync::Mutex::new(None),
             audio_engine: std::sync::Mutex::new(None),
             speech_engine: std::sync::Mutex::new(None),
             tool_reviews: RwLock::new(crate::tool_review::ToolReviewRegistry::default()),
@@ -877,6 +880,8 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/adapters",
     // RCR-5 part 2: the adapter library listing reveals which updates are installed.
     "/v1/nexus/adapters/library",
+    // NT-08: network training status shows subscriptions, inbox counters and published update ids.
+    "/v1/nexus/network/training",
     // NT-05: the generations listing shows which updates each model keeps and which one is enabled.
     "/v1/nexus/adapters/generations",
     // SECURITY: the listing scans the Ollama and LM Studio folders of this machine (CWE-200).
@@ -905,6 +910,8 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/growth/limits",
     // SECURITY: turning passive training on or off for a model is a policy change (CWE-306).
     "/v1/nexus/training/passive",
+    // SECURITY: joining a model to network training changes what this machine receives and shares (CWE-306, NT-08).
+    "/v1/nexus/network/",
     // SECURITY: swarm settings and the kill switch change what this machine exposes to the internet (CWE-306,
     // peer swarm plan SWM-5).
     "/v1/nexus/swarm/",
@@ -1261,6 +1268,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
         .route(
             "/v1/nexus/sessions/:id/inject",
             post(crate::inject_routes::handle_session_inject),
+        )
+        // RCR-6: take back the last injection of a running streamed chat (same capability id).
+        .route(
+            "/v1/nexus/sessions/:id/undo",
+            post(crate::inject_routes::handle_session_undo),
         )
         // MPI-8 / MPI-9: edit a running music or speech stream (capability id from the stream's start line).
         .route(
@@ -1926,6 +1938,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             get(handle_v1_nexus_training_passive_get).post(handle_v1_nexus_training_passive_post),
         )
         .route("/v1/nexus/training/runs", get(handle_v1_nexus_training_runs))
+        // Network training (NT-08): GET (management read) status, POST (management) joins or leaves a model.
+        .route(
+            "/v1/nexus/network/training",
+            get(crate::network_training::handle_status).post(crate::network_training::handle_toggle),
+        )
         // Peer swarm settings (SWM-5): GETs read, POSTs (management) change switches or kill.
         .route("/v1/nexus/swarm/status", get(crate::swarm_api::handle_status))
         .route(
@@ -2132,6 +2149,9 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
     // SWM-9: the peer swarm (does nothing until the user turns it on with consent; NEXUS_SWARM_NETWORK=0 keeps it
     // off whatever the settings say).
     tokio::spawn(crate::swarm_node::run_loop(config.models_dir.clone()));
+    // NT-08: network training (does nothing until a model is enabled in network-training.json and the swarm's
+    // share_nxu switch is on; NEXUS_NETWORK_TRAINING_LOOP=0 turns it off).
+    tokio::spawn(crate::network_training::run_loop(Arc::clone(&state)));
     let router = build_router_with_limit(state, config.max_body_bytes);
 
     let addr: SocketAddr = format!("{}:{}", config.host, config.port)
@@ -2515,6 +2535,7 @@ pub(crate) async fn handle_v1_chat_completions(
                         "choices": [{ "index": 0, "delta": { "role": "assistant", "content": "" }, "finish_reason": serde_json::Value::Null }],
                         "nexus_session": sid,
                         "nexus_inject_url": format!("/v1/nexus/sessions/{sid}/inject"),
+                        "nexus_undo_url": format!("/v1/nexus/sessions/{sid}/undo"),
                     });
                     let _ = tx.blocking_send(Ok(Event::default().data(first.to_string())));
                 }
@@ -2525,10 +2546,19 @@ pub(crate) async fn handle_v1_chat_completions(
                     None => engine.generate_chat_images(&messages, &pictures, &params, |_, _| true),
                 };
                 // Emitted-token counts at which injections entered, added to the last chunk of the turn.
-                let applied = inject.as_ref().map(|(_, injector, _)| serde_json::json!(injector.applied_at()));
+                let applied = inject.as_ref().map(|(_, injector, _)| {
+                    (
+                        serde_json::json!(injector.applied_at()),
+                        serde_json::json!(injector.undone_at()),
+                        serde_json::json!(injector.undo_refused()),
+                    )
+                });
                 let send_last = |mut chunk: serde_json::Value| {
-                    if let Some(a) = &applied {
+                    if let Some((a, u, r)) = &applied {
                         chunk["nexus_injections_applied"] = a.clone();
+                        // RCR-6: the buffered tool turn is sent whole after any undo, so no rollback notice is needed.
+                        chunk["nexus_injections_undone"] = u.clone();
+                        chunk["nexus_undo_refused"] = r.clone();
                     }
                     let _ = tx.blocking_send(Ok(Event::default().data(chunk.to_string())));
                 };
@@ -2633,11 +2663,23 @@ pub(crate) async fn handle_v1_chat_completions(
                     "choices": [{ "index": 0, "delta": { "role": "assistant", "content": "" }, "finish_reason": serde_json::Value::Null }],
                     "nexus_session": sid,
                     "nexus_inject_url": format!("/v1/nexus/sessions/{sid}/inject"),
+                    "nexus_undo_url": format!("/v1/nexus/sessions/{sid}/undo"),
                 });
                 let _ = tx.blocking_send(Ok(Event::default().data(first.to_string())));
             }
             let mut blocked: Option<String> = None;
+            // RCR-6: rollbacks (undo of an injection) are announced in the stream before the regenerated text.
+            let mut rb = crate::inject_routes::RollbackTracker::new();
+            let notice_of = |n: serde_json::Value| { let mut c = chat_chunk(""); c["nexus_rollback"] = n; Event::default().data(c.to_string()) };
             let on_piece = |_tok_id: u32, piece: &str| {
+                if let Some((_, injector, _)) = &inject {
+                    for n in rb.sync(injector, &mut sg) {
+                        if tx.blocking_send(Ok(notice_of(n))).is_err() {
+                            return false;
+                        }
+                    }
+                    rb.record(piece);
+                }
                 let out = match sg.push(piece) {
                     crate::media_stream_gate::Step::Release(t) => t,
                     crate::media_stream_gate::Step::Block(r) => {
@@ -2657,6 +2699,11 @@ pub(crate) async fn handle_v1_chat_completions(
                 ),
                 None => engine.generate_chat_images(&messages, &pictures, &params, on_piece),
             };
+            if let Some((_, injector, _)) = &inject {
+                for n in rb.sync(injector, &mut sg) {
+                    let _ = tx.blocking_send(Ok(notice_of(n)));
+                }
+            }
             if blocked.is_none() {
                 match sg.finish() {
                     crate::media_stream_gate::Step::Release(t) if !t.is_empty() => {
@@ -2697,6 +2744,8 @@ pub(crate) async fn handle_v1_chat_completions(
                 // Emitted-token counts at which injections entered; an injection that arrived after the end is
                 // not listed (RCR-4 part 3).
                 final_chunk["nexus_injections_applied"] = serde_json::json!(injector.applied_at());
+                final_chunk["nexus_injections_undone"] = serde_json::json!(injector.undone_at());
+                final_chunk["nexus_undo_refused"] = serde_json::json!(injector.undo_refused());
             }
             let _ = tx.blocking_send(Ok(Event::default().data(final_chunk.to_string())));
             let _ = tx.blocking_send(Ok(Event::default().data("[DONE]")));
@@ -3379,6 +3428,7 @@ fn inject_first_line(model: &str, sid: &str, chat: bool) -> String {
         "done": false,
         "nexus_session": sid,
         "nexus_inject_url": format!("/v1/nexus/sessions/{sid}/inject"),
+        "nexus_undo_url": format!("/v1/nexus/sessions/{sid}/undo"),
     });
     if chat {
         v["message"] = serde_json::json!({ "role": "assistant", "content": "" });
@@ -3481,7 +3531,18 @@ async fn handle_api_chat(
                 let _ = tx.blocking_send(Ok(inject_first_line(&model_clone, sid, true)));
             }
             let mut blocked: Option<String> = None;
+            // RCR-6: rollbacks (undo of an injection) are announced in the stream before the regenerated text.
+            let mut rb = crate::inject_routes::RollbackTracker::new();
+            let notice_of = |n: serde_json::Value| { let mut l = serde_json::json!({ "model": model_clone, "message": { "role": "assistant", "content": "" }, "done": false, "nexus_rollback": n }).to_string(); l.push('\n'); l };
             let on_piece = |_tok_id: u32, piece: &str| {
+                if let Some((_, injector, _)) = &inject {
+                    for n in rb.sync(injector, &mut sg) {
+                        if tx.blocking_send(Ok(notice_of(n))).is_err() {
+                            return false;
+                        }
+                    }
+                    rb.record(piece);
+                }
                 let out = match sg.push(piece) {
                     crate::media_stream_gate::Step::Release(t) => t,
                     crate::media_stream_gate::Step::Block(r) => {
@@ -3500,6 +3561,11 @@ async fn handle_api_chat(
                 ),
                 None => engine.generate_chat_images(&messages, &pictures, &params, on_piece),
             };
+            if let Some((_, injector, _)) = &inject {
+                for n in rb.sync(injector, &mut sg) {
+                    let _ = tx.blocking_send(Ok(notice_of(n)));
+                }
+            }
             if blocked.is_none() {
                 match sg.finish() {
                     crate::media_stream_gate::Step::Release(t) if !t.is_empty() => {
@@ -3536,6 +3602,8 @@ async fn handle_api_chat(
             if let Some((_, injector, _)) = &inject {
                 // Emitted-token counts at which injections entered (RCR-4 part 3 contract).
                 final_json["nexus_injections_applied"] = serde_json::json!(injector.applied_at());
+                final_json["nexus_injections_undone"] = serde_json::json!(injector.undone_at());
+                final_json["nexus_undo_refused"] = serde_json::json!(injector.undo_refused());
             }
             let mut line = final_json.to_string();
             line.push('\n');
@@ -3649,7 +3717,18 @@ async fn handle_api_generate(
                 let _ = tx.blocking_send(Ok(inject_first_line(&model_clone, sid, false)));
             }
             let mut blocked: Option<String> = None;
+            // RCR-6: rollbacks (undo of an injection) are announced in the stream before the regenerated text.
+            let mut rb = crate::inject_routes::RollbackTracker::new();
+            let notice_of = |n: serde_json::Value| { let mut l = serde_json::json!({ "model": model_clone, "response": "", "done": false, "nexus_rollback": n }).to_string(); l.push('\n'); l };
             let on_piece = |_tok_id: u32, piece: &str| {
+                if let Some((_, injector, _)) = &inject {
+                    for n in rb.sync(injector, &mut sg) {
+                        if tx.blocking_send(Ok(notice_of(n))).is_err() {
+                            return false;
+                        }
+                    }
+                    rb.record(piece);
+                }
                 let out = match sg.push(piece) {
                     crate::media_stream_gate::Step::Release(t) => t,
                     crate::media_stream_gate::Step::Block(r) => {
@@ -3668,6 +3747,11 @@ async fn handle_api_generate(
                 }
                 None => engine.generate(&prompt, &params, on_piece),
             };
+            if let Some((_, injector, _)) = &inject {
+                for n in rb.sync(injector, &mut sg) {
+                    let _ = tx.blocking_send(Ok(notice_of(n)));
+                }
+            }
             if blocked.is_none() {
                 match sg.finish() {
                     crate::media_stream_gate::Step::Release(t) if !t.is_empty() => {
@@ -3704,6 +3788,8 @@ async fn handle_api_generate(
             if let Some((_, injector, _)) = &inject {
                 // Emitted-token counts at which injections entered (RCR-4 part 3 contract).
                 final_json["nexus_injections_applied"] = serde_json::json!(injector.applied_at());
+                final_json["nexus_injections_undone"] = serde_json::json!(injector.undone_at());
+                final_json["nexus_undo_refused"] = serde_json::json!(injector.undo_refused());
             }
             let mut line = final_json.to_string();
             line.push('\n');
@@ -6574,9 +6660,13 @@ async fn handle_image_generate_post(
             prompt: req.prompt.clone().unwrap_or_default(),
             width: req.width.unwrap_or(512),
             height: req.height.unwrap_or(512),
-            steps: req.steps.unwrap_or(1),
+            steps: req.steps,
             seed: req.seed,
             consent_id: req.consent_id.clone(),
+            // NRT-7: these choose and steer the multi-step backend (validated above by the image contract).
+            negative: req.negative_prompt.clone(),
+            guidance: req.cfg_scale,
+            sampler: req.sampler_name.clone(),
         };
         if let Some(done) = crate::image_produce::produce_image(&state, ireq).await {
             return match done {
@@ -6676,11 +6766,14 @@ async fn handle_openai_image_generations(
         prompt: req.prompt.clone(),
         width: w,
         height: h,
-        steps: req.steps.unwrap_or(1),
+        steps: req.steps,
         seed: req.seed,
         consent_id: req.consent_id.clone(),
         init: None,
         strength: 1.0,
+        negative: None,
+        guidance: None,
+        sampler: None,
     };
     match crate::image_produce::produce_image(&state, ireq).await {
         Some(Ok(o)) => {

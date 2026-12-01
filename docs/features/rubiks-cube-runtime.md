@@ -145,6 +145,31 @@ let mut branch = session.fork();        // a second session from this point; the
   it (`SessionCheckpoint::generated` gives the count at the checkpoint).
 - Evidence: real models [`2026-12-01_105000Z_runtime-cube_95c6738`](../../HistoryTest/runs/2026-12-01_105000Z_runtime-cube_95c6738/RUN.md); full suite [`2026-12-01_105504Z_runtime-cube_95c6738`](../../HistoryTest/runs/2026-12-01_105504Z_runtime-cube_95c6738/RUN.md) (1043 passed, 0 failed).
 
+### Undo an injection while it runs (RCR-6 follow-up)
+
+A running request can take back its last injection. The session goes back to a checkpoint taken just before the
+injection and continues exactly as if it had never been sent.
+
+- Engine: `Injector::request_undo()` returns `Dequeued` (the injection had not entered yet and was removed from
+  the queue) or `Scheduled` (it is undone at the next step boundary). `Injector::undone_at()` lists the token
+  counts the generation was rolled back to; a client drops what it received after that many tokens.
+  `Injector::undo_refused()` counts undos that had nothing to take back.
+- Serial path and batching scheduler both keep up to `MAX_UNDO_POINTS` (8) checkpoints per request, oldest
+  dropped first. In the scheduler the undone KV rows go back to the shared pool. A request that was preempted
+  (recomputed) since its injection has no checkpoint for it, so that undo is refused, not guessed.
+- HTTP: `POST /v1/nexus/sessions/{id}/undo` with the stream's capability id answers `202 {"undo": "dequeued" |
+  "scheduled"}`. The first stream frame now also carries `nexus_undo_url`. On a rollback the stream sends a frame
+  with `"nexus_rollback": {"tokens": n, "keep_bytes": b, "keep_chars": c}` before the regenerated text: keep the
+  first `c` characters (`b` bytes) of the content received so far and append from there. The last frame lists
+  `nexus_injections_undone` and `nexus_undo_refused`. Works on `/v1/chat/completions`, `/api/chat` and
+  `/api/generate`; a tool-call turn is buffered, so it only reports the counts.
+- Not yet: the desktop app and the middleware proxy do not offer undo (proxy relays `inject` only).
+
+```bash
+curl -s -X POST http://127.0.0.1:11434/v1/nexus/sessions/$SID/undo
+# {"undo":"scheduled"}
+```
+
 ### Cube folding: early-exit drafts (RCR-8)
 
 The model drafts its own next tokens with only its first layers and the shared LM head, then the full model checks
@@ -345,6 +370,7 @@ unchanged by this feature.
 
 ## 8. Test evidence
 
+- Undo (`tests/cube_undo.rs`: serial on dense, Mamba and hybrid; batched with siblings; dequeue, refusal, bound; HTTP 404s and undo URL; real Qwen 2.5 0.5B over HTTP): [`2026-12-01_150652Z_runtime-cube_0c08649`](../../HistoryTest/runs/2026-12-01_150652Z_runtime-cube_0c08649/RUN.md); full suite [`2026-12-01_150652Z_runtime-cube_0c08649-2`](../../HistoryTest/runs/2026-12-01_150652Z_runtime-cube_0c08649-2/RUN.md) (1062 passed, 0 failed); after merging main [`2026-12-01_151246Z_runtime-cube_e7aacc0`](../../HistoryTest/runs/2026-12-01_151246Z_runtime-cube_e7aacc0/RUN.md) (1067 passed, 0 failed).
 - Cube folding (`tests/cube_folding.rs`: greedy output kept, SSM fallback, bad depth refused; real models): [`2026-12-01_111818Z_runtime-cube_93bb610`](../../HistoryTest/runs/2026-12-01_111818Z_runtime-cube_93bb610/RUN.md); full suite [`2026-12-01_111824Z_runtime-cube_93bb610`](../../HistoryTest/runs/2026-12-01_111824Z_runtime-cube_93bb610/RUN.md) (1051 passed, 0 failed); after rebase [`2026-12-01_144820Z_runtime-cube_82b4e9f`](../../HistoryTest/runs/2026-12-01_144820Z_runtime-cube_82b4e9f/RUN.md) (1056 passed, 0 failed).
 - `crates/nexus-runtime/tests/cube_slices.rs` (4 tests): staggered sessions at every slice count bit-identical to
   `forward_token` for dense, MoE, Mamba and hybrid fixtures; multi-session tiles identical to `forward_batch`;

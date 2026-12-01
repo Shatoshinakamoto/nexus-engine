@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c125d4560136aa7f1ead58887fa3113a3cf4edbede3d95fa1e1c3bfbddd7d6c9",
+   "size": 1811
+  },
+  "command.txt": {
+   "sha256": "7a98434eb2b87e492cd973ce41af6e5470d5d6dad0fc76af739cdcf89e8dc692",
+   "size": 291
+  },
+  "environment.md": {
+   "sha256": "e2c9be9ed4cb1e4928ab136d5eb3865292fa1f5d5cd134d871f7b3686f3f28dc",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "6ec4dcd3ec6431825b36b03e0242dcf55473d1bab4eeefd6a8126b3504b37351",
+   "size": 81196
+  },
+  "results/summary.txt": {
+   "sha256": "477b7b52dfd7cf8cb004589358a78a4e4441d9adc6d2ebf2bb0e5a540760c03b",
+   "size": 218
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4db98fcb6d5f3086be2ea1dd0626821dea6ef4544771aaf13450b17f08d15920",
+  "run_id": "2026-12-01_111907Z_network-training_ad9b3cb"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "claude/project-thread-ys5ujq",
+  "collected_utc": "",
+  "commit": "ad9b3cb7",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T11:21:30Z",
+  "dirty": false,
+  "duration_s": 99.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_112130Z_runtime_ad9b3cb",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 986,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "secret": 33
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Full nexus-runtime lib/bin tests and adapter, desktop-route, swarm, network training integration tests with NT-08",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

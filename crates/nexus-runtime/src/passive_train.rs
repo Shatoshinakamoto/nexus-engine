@@ -299,7 +299,7 @@ pub fn default_state_dir(policy_path: &Path) -> PathBuf {
         .unwrap_or_else(|| PathBuf::from("passive-training"))
 }
 
-fn read_small(path: &Path, what: &str) -> Result<Option<String>, String> {
+pub(crate) fn read_small(path: &Path, what: &str) -> Result<Option<String>, String> {
     let meta = match std::fs::symlink_metadata(path) {
         Ok(m) => m,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
@@ -317,7 +317,7 @@ fn read_small(path: &Path, what: &str) -> Result<Option<String>, String> {
         .map_err(|_| format!("the {what} file could not be read"))
 }
 
-fn write_atomic(path: &Path, body: &str, what: &str) -> Result<(), String> {
+pub(crate) fn write_atomic(path: &Path, body: &str, what: &str) -> Result<(), String> {
     use std::io::Write;
     if let Ok(m) = std::fs::symlink_metadata(path) {
         if !m.file_type().is_file() {
