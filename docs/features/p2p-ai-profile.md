@@ -35,6 +35,20 @@ rule and the handshake. Each service lists the routes it serves in the profile.
 | C7 Conformance test | `crates/nexus-proxy/tests/p2p_profile.rs`, `crates/nexus-proxy/tests/p2p_sandbox_stage_and_tools.rs`, `crates/nexus-runtime/tests/p2p_profile.rs` | yes | yes |
 | C8 Limits | Body cap (413), `max_tokens` / `max_completion_tokens` / `options.num_predict` cap (400), concurrent-request cap (503). | yes | yes |
 
+### Gateway adverts (`node_core.rs`, updated 2026-12-01)
+
+`verify_p2p_advert` checks a P2P-AI gateway's signed discovery advert (`P2PAD-V1`) the same way the P2P-AI nodes do.
+P2P-AI ADR-037 (2026-12-01) added two optional signed fields, and the verifier now accepts them in exactly their
+documented shapes and refuses any other shape with `bad_shape`:
+
+| Field | Shape | Meaning | Exposed as |
+|---|---|---|---|
+| `offers` | exactly `{"sandbox": <bool>}` | the operator says the gateway runs its own sandbox and toolkits (a hint, never a right) | `VerifiedP2pAdvert::offers_sandbox` |
+| `tls_pin_sha256` | exactly 64 lowercase hex | SHA-256 of the gateway's DER leaf certificate | `VerifiedP2pAdvert::tls_pin_sha256` |
+
+Before this change every advert carrying either field was refused. `tests/advert_fields_vectors.rs` replays P2P-AI's
+shared vectors (`tests/vectors/p2p-ai-advert-fields.json`, copied unchanged and credited in `CREDITS.md`).
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
@@ -102,6 +116,8 @@ No new third-party crate. `nexus-p2p-profile` uses the workspace's pinned `axum`
 | HTTP 413 / 400 / 503 | body, `max_tokens` or concurrency limit; raise the flag if the node needs more |
 
 ## 8. Test evidence
+
+- 2026-12-01 advert fields `offers` / `tls_pin_sha256`: [`HISTORY_RUN`](../../HistoryTest/runs/HISTORY_RUN/RUN.md)
 
 | Check | Runs |
 |---|---|

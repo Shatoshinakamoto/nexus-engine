@@ -876,6 +876,12 @@ pub struct VerifiedP2pAdvert {
     pub probe: String,
     pub client: Option<P2pClientAccess>,
     pub public_key: [u8; 32],
+    /// Signed `offers.sandbox` (P2P-AI ADR-037 P3c): the operator states the gateway runs its own sandbox and
+    /// toolkits. A hint for choosing a gateway, never a right; `false` when the field is absent.
+    pub offers_sandbox: bool,
+    /// Signed `tls_pin_sha256` (P2P-AI ADR-037 P4): SHA-256 (64 lowercase hex) of the DER leaf certificate the
+    /// gateway serves; `None` when absent. A client that connects to the gateway may pin exactly this leaf.
+    pub tls_pin_sha256: Option<String>,
 }
 
 /// Verifies a signed P2P-AI gateway advertisement in strict protocol order (`CWE-347`).
@@ -884,7 +890,9 @@ pub fn verify_p2p_advert(
     now_unix: i64,
     allow_private: bool,
 ) -> Result<VerifiedP2pAdvert, &'static str> {
-    const FIELDS: [&str; 19] = [
+    // P2P-AI ADR-037 (2026-12-01) added the optional signed fields `offers` and `tls_pin_sha256`; without them in
+    // this allow-list every advert from a gateway that runs tools or pins its certificate was refused (bad_shape).
+    const FIELDS: [&str; 21] = [
         "v",
         "gateway_id",
         "public_key",
@@ -903,6 +911,8 @@ pub fn verify_p2p_advert(
         "reach",
         "contact",
         "client_access",
+        "offers",
+        "tls_pin_sha256",
         "sig",
     ];
     if raw_text.len() > MAX_ADVERT_BYTES {
@@ -931,6 +941,29 @@ pub fn verify_p2p_advert(
     let client = match m.get("client_access") {
         Some(c) => Some(parse_client_access(c, allow_private).ok_or("bad_shape")?),
         None => None,
+    };
+    // SECURITY: `offers` must be exactly {"sandbox": <bool>} (P2P-AI decentralized/protocol advert.ts checkOffers,
+    // vectors advert_offers / advert_offers_refused); any other shape refuses the record (CWE-20).
+    let offers_sandbox = match m.get("offers") {
+        None => false,
+        Some(Value::Object(o)) if o.len() == 1 => o
+            .get("sandbox")
+            .and_then(Value::as_bool)
+            .ok_or("bad_shape")?,
+        Some(_) => return Err("bad_shape"),
+    };
+    // SECURITY: `tls_pin_sha256` must be exactly 64 lowercase hex; a pin is only as good as its exact form
+    // (CWE-20, CWE-295; vectors advert_tls_pin / advert_tls_pin_refused).
+    let tls_pin_sha256 = match m.get("tls_pin_sha256") {
+        None => None,
+        Some(Value::String(p))
+            if p.len() == 64
+                && p.bytes()
+                    .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c)) =>
+        {
+            Some(p.clone())
+        }
+        Some(_) => return Err("bad_shape"),
     };
     let claimed_id = m
         .get("gateway_id")
@@ -1072,6 +1105,8 @@ pub fn verify_p2p_advert(
         probe,
         client,
         public_key: pk,
+        offers_sandbox,
+        tls_pin_sha256,
     })
 }
 
