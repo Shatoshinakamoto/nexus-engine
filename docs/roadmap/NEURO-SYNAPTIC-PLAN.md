@@ -344,6 +344,11 @@ skipping silent windows changes the text, so it is opt-in. Feature page:
   forward only), `NNS-11` (input-side delta reuse) and the `.nxn` parser. Generator weights stay ordinary `.nxm`
   components or diffusers folders (spec `.nxn` v1.1 sections 7 and 8 are not adopted, per `NNS-D1`); `.nxn` may carry
   a small numbers-only efferent profile record (thresholds such as `tau_vis`), validated like `GateProfile`.
+- Mid-prompt injection plan (`MPI-*`, `MID-PROMPT-INJECTION-PLAN.md`), agreed 2026-12-01: `.nxn` holds no runtime state
+  (`NNS-D1`), so injection needs no reset of it. `NNS-4` caches hold only whole-input encoder outputs (never KV or
+  context), so injected content cannot hit a stale entry. Rule for `NNS-5` (ThalamusMux): it only routes and wakes,
+  never changes an output, and any per-session state lives in the `RCR` session context so it snapshots with the
+  session. The gate covers the token-by-token path only until `NNS-2` gates batched prefill.
 - Native runtime plan (`NRT-*`): architecture coverage; NNSR tasks that need a family wait for its `NRT` stage.
 - Formats plan: direct loading of other formats; `.nxn` profiles key on canonical tensor names so they work for every
   loader.
