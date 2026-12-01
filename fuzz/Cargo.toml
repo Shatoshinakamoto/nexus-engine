@@ -143,6 +143,13 @@ path = "fuzz_targets/fuzz_swarm_advert.rs"
 test = false
 doc = false
 
+# Swarm slice manifests and have-maps from peers (peer swarm plan SWM-4).
+[[bin]]
+name = "fuzz_swarm_manifest"
+path = "fuzz_targets/fuzz_swarm_manifest.rs"
+test = false
+doc = false
+
 # Keep the fuzz crate's own dependency tree quiet about unused warnings.
 [lints.rust]
 unexpected_cfgs = { level = "allow" }

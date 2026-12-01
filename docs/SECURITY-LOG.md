@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Content-addressed swarm slices and a strict manifest decoder (SWM-4)
+- **Type:** hardening (new untrusted-input parser designed fail-closed)
+- **CVE / CWE / advisory:** none; CWE-345, CWE-494, CWE-20, CWE-190, CWE-400, CWE-789
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-swarm/src/manifest.rs` (new), `crates/nexus-runtime/src/swarm_manifest.rs` (new), `fuzz/fuzz_targets/fuzz_swarm_manifest.rs`
+- **What changed:** every model slice is addressed by SHA-256 computed from the user's own files; the swarm id binds the model identity and the manifest digest with a NEXUS-only domain prefix; a peer's manifest is decoded with count caps checked against the bytes left before allocating, checked arithmetic, bounds checks and an exact-tiling rule (no gap, no overlap, one encoding).
+- **Why it is secure now:** peers are never trusted for content (CWE-345, CWE-494; NIST SI-7); bounded parsing (CWE-400, CWE-789, CWE-190; NIST SC-5).
+- **Verification:** [`2026-12-01_072635Z_swarm_d009259`](../HistoryTest/runs/2026-12-01_072635Z_swarm_d009259/RUN.md) 39 of 39; [`2026-12-01_073523Z_swarm_d009259`](../HistoryTest/runs/2026-12-01_073523Z_swarm_d009259/RUN.md) 19.1 million fuzz inputs clean.
+
 ## 2026-12-01 — Strict P2P-AI `role`, `open_slots` and `offers.sandbox_os` advert fields (P2P-AI ADR-039 M0)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-345, CWE-400

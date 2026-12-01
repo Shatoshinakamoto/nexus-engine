@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Swarm slice manifests and swarm ids (SWM-4)
+
+### Added
+- `nexus_swarm::manifest`: slice manifests (byte ranges + SHA-256 per slice; `meta` slices cover headers and padding so slices tile every byte), canonical binary encoding with a strict decoder, swarm id = SHA-256(`NEXUS-SWARM-V1\nswarm\n` + model id + manifest digest), `HaveMap` bitmaps, `rarest_first`.
+- `nexus_runtime::swarm_manifest::gguf_manifest`: manifest of a GGUF model from the `big_model` slice plan.
+- Fuzz target `fuzz_swarm_manifest` (7 seeds from `examples/manifest_seeds.rs`).
+
+### Evidence
+- [`2026-12-01_072635Z_swarm_d009259`](../HistoryTest/runs/2026-12-01_072635Z_swarm_d009259/RUN.md): 39 of 39 tests (copied model = same swarm id, one flipped byte = different id).
+- [`2026-12-01_073523Z_swarm_d009259`](../HistoryTest/runs/2026-12-01_073523Z_swarm_d009259/RUN.md): 19.1 million fuzz inputs, clean.
+
 ## 2026-12-01 - P2P-AI advert fields `role`, `open_slots`, `offers.sandbox_os` (P2P-AI ADR-039 M0)
 
 ### Changed
