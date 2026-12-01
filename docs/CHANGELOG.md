@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## 2026-12-01 - Stable picture-refusal injection test (MPI-3)
+
+### Fixed
+- `crates/nexus-runtime/tests/mpi_inject_http.rs`: `inject_route_refuses_pictures_it_cannot_use` failed once under heavy load with `session_not_found` (its 64-token stream ended before the refusals were checked; reported from the OGEC thread's full run `2026-12-01_144533Z_runtime_6b29dc6`). It now opens a 4096-token stream and drops it at the end ([run](../HistoryTest/runs/2026-12-01_150537Z_runtime-mpi-http_cf02f87/RUN.md), 4 passed).
+
 ## 2026-12-01 - Long desktop replies no longer cut at 30 s (MPI-12)
 
 ### Fixed

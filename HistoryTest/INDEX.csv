@@ -919,3 +919,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_144820Z_runtime-cube_82b4e9f,2026-12-01T14:48:20Z,runtime-cube,82b4e9f,claude/project-thread-60hfpv,cloud container,pass,1056,0,6,nexus-runtime full suite with RCR-8 after rebase on main
 2026-12-01_145533Z_proxy-mpi-stream_353a60d,2026-12-01T14:55:33Z,proxy-mpi-stream,353a60d,,cloud container,pass,60,0,0,nexus-proxy library tests after the injectable-stream timeout fix
 2026-12-01_145726Z_proxy-mpi-stream-real_353a60d,2026-12-01T14:57:26Z,proxy-mpi-stream-real,353a60d,,cloud container,pass,1,0,0,Real proxy + native runtime: an injected reply runs past the 30 s upstream timeout
+2026-12-01_150537Z_runtime-mpi-http_cf02f87,2026-12-01T15:05:37Z,runtime-mpi-http,cf02f87,,cloud container,pass,4,0,0,mpi_inject_http after the stable picture-refusal test

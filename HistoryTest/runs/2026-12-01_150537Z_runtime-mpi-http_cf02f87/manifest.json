@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2245da1a103dfb1907471a370cb5c0d9519bd5540d8550b2d8b7049c7fac36f4",
+   "size": 1687
+  },
+  "command.txt": {
+   "sha256": "a7aa12001c505237cfac70ea40f902276be775c752ea539ca67c15362a42f8ae",
+   "size": 124
+  },
+  "environment.md": {
+   "sha256": "8a726d6eb259ca9d96d9d328ac18236c0b9b442c29f9c3a05ad46f1fa628af71",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "7cb1747044e1f784323488154eb56ecf9dde9958f46dbd90918d7c53877d9711",
+   "size": 581
+  },
+  "results/summary.txt": {
+   "sha256": "12ec50f0be2f5690a90ae5d4425f5430ddc7b72d4a834eb061dd37a65cbd1d92",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9282339a66e76a79d7cb5944e0df5c5f4e5894a177aaadf94bf2bcdc7d9daf74",
+  "run_id": "2026-12-01_145726Z_proxy-mpi-stream-real_353a60d"
+ },
+ "run": {
+  "area": "runtime-mpi-http",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "cf02f87dd348ac1c3bd81188b999b1c0b6f73af7",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T15:05:37Z",
+  "dirty": true,
+  "duration_s": 150.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_150537Z_runtime-mpi-http_cf02f87",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "hostname": 1
+   }
+  },
+  "requested_by": "mid-prompt injection thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "mpi_inject_http after the stable picture-refusal test",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
