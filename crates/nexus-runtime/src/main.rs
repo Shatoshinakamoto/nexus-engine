@@ -417,6 +417,18 @@ enum Commands {
         action: NxnAction,
     },
 
+    /// Stored adapter generations of `.nexus` models (roadmap NT-05): add a
+    /// verified `.nxu`, enable one (`serve` applies it whenever the model
+    /// loads), disable, delete, trace the provenance chain. The model file is
+    /// never written. See docs/commands/generations.md.
+    Generations {
+        /// Models folder (the same one `serve --models-dir` uses).
+        #[arg(long, default_value = "./models", global = true)]
+        models_dir: PathBuf,
+        #[command(subcommand)]
+        action: GenerationsAction,
+    },
+
     /// Passive (background) training: per-model, off by default, under the
     /// growth limits; kept adapters become signed `.nxu` generations
     /// (roadmap NT-03). See docs/commands/passive.md.
@@ -965,6 +977,34 @@ fn run_nxn(action: NxnAction) -> Result<bool, String> {
 
 /// `nexus-runtime update ...` actions (see docs/commands/update.md).
 #[derive(Debug, Subcommand)]
+enum GenerationsAction {
+    /// Every model's generations, the enabled one and the provenance links (JSON).
+    List,
+    /// Verify a `.nxu` against the model and store it as a generation.
+    Add {
+        /// Model name in the models folder (a `.nexus` file).
+        model: String,
+        /// The `.nxu` update file.
+        file: PathBuf,
+        /// Also make it the enabled generation.
+        #[arg(long)]
+        enable: bool,
+    },
+    /// Make one generation the one applied when the model loads.
+    Enable {
+        model: String,
+        /// Update id (full, or a unique prefix of at least 8 hex characters).
+        update_id: String,
+    },
+    /// Apply no generation at load (all stay stored).
+    Disable { model: String },
+    /// Delete a generation and its file (not the enabled one, not a parent of another stored one).
+    Delete { model: String, update_id: String },
+    /// The provenance chain from a generation back through its stored parents.
+    Chain { model: String, update_id: String },
+}
+
+#[derive(Subcommand, Debug)]
 enum UpdateAction {
     /// Sign a LoRA adapter (.safetensors, PEFT names accepted) for a base model
     /// into a new `.nxu` file. Never overwrites an existing file.
@@ -1362,6 +1402,78 @@ fn run_update(action: UpdateAction) -> Result<(), String> {
 /// # Security
 /// The update is size-capped before reading and passes the full fail-closed `.nxu` verifier against this exact base
 /// file (its SHA-256) before any value is used; refusals print only the reason code (CWE-345, CWE-347, CWE-209).
+/// `nexus-runtime generations`: the stored adapter generations of `.nexus` models (NT-05).
+///
+/// Security: model names go through the server's name check and its folder containment (CWE-22); an update is
+/// fully verified against the exact model file before it is stored (CWE-345); the growth limits apply (CWE-400).
+/// Output is JSON with fixed-format fields only.
+fn run_generations(models_dir: &std::path::Path, action: GenerationsAction) -> Result<(), String> {
+    use nexus_runtime::adapter_generations::{Source, Store};
+    let store = Store::for_models_dir(models_dir);
+    let print = |v: serde_json::Value| {
+        println!("{}", serde_json::to_string_pretty(&v).unwrap_or_default());
+        Ok(())
+    };
+    match action {
+        GenerationsAction::List => print(serde_json::json!({ "models": store.models() })),
+        GenerationsAction::Add {
+            model,
+            file,
+            enable,
+        } => {
+            use nexus_runtime::lora_overlay::{file_sha256, NexusBase};
+            use nexus_runtime::nxu;
+            let clean =
+                nexus_runtime::server::validate_model_name(&model).map_err(|e| e.to_string())?;
+            let path = nexus_runtime::server::resolve_model_path(models_dir, &clean)
+                .map_err(|e| e.to_string())?;
+            if path
+                .extension()
+                .and_then(|e| e.to_str())
+                .map(|e| e.eq_ignore_ascii_case("nexus"))
+                != Some(true)
+            {
+                return Err("generations need a .nexus model".into());
+            }
+            let (limits, _) = nexus_runtime::growth_limits::resolve(None, &Default::default())?;
+            let bytes = nxu::read_update_file(&file, nxu::DEFAULT_MAX_UPDATE_BYTES)
+                .map_err(|r| r.code().to_string())?;
+            let engine = NexusEngine::load(&path, None).map_err(|e| e.to_string())?;
+            let base = NexusBase::new(
+                engine.file(),
+                file_sha256(&path).map_err(|e| e.to_string())?,
+            );
+            let g = store.add(
+                &clean,
+                &base,
+                &bytes,
+                Source::File,
+                enable,
+                &limits,
+                nxu::unix_now(),
+            )?;
+            print(serde_json::json!({ "added": g, "enabled": enable }))
+        }
+        GenerationsAction::Enable { model, update_id } => {
+            let id = store.set_active(&model, Some(&update_id))?;
+            print(
+                serde_json::json!({ "model": model, "enabled": id, "note": "applied the next time serve loads the model; a running server: POST /v1/nexus/adapters/generations" }),
+            )
+        }
+        GenerationsAction::Disable { model } => {
+            store.set_active(&model, None)?;
+            print(serde_json::json!({ "model": model, "enabled": null }))
+        }
+        GenerationsAction::Delete { model, update_id } => {
+            let id = store.delete(&model, &update_id)?;
+            print(serde_json::json!({ "model": model, "deleted": id }))
+        }
+        GenerationsAction::Chain { model, update_id } => {
+            print(serde_json::json!({ "model": model, "chain": store.chain(&model, &update_id)? }))
+        }
+    }
+}
+
 fn install_adapter(
     engine: &NexusEngine,
     model_path: &std::path::Path,
@@ -2165,6 +2277,9 @@ async fn dispatch(cli: Cli) -> nexus_runtime::Result<()> {
             run_swarm(settings, action).map_err(nexus_runtime::RuntimeError::Format)
         }
         Commands::Update { action } => run_update(action).map_err(nexus_runtime::RuntimeError::Format),
+        Commands::Generations { models_dir, action } => {
+            run_generations(&models_dir, action).map_err(nexus_runtime::RuntimeError::Format)
+        }
         Commands::Nxn { action } => match run_nxn(action) {
             Ok(true) => Ok(()),
             Ok(false) => Err(nexus_runtime::RuntimeError::Security("the .nxn profile was refused".into())),

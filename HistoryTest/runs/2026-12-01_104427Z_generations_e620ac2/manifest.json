@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e1eff7771db0b6ba81642efc4e33843daa6c55fbe82fa410baf51881b4beda3c",
+   "size": 1722
+  },
+  "command.txt": {
+   "sha256": "3d54aa585b2b083aab9ff931ca5864cde8fc97d78652f5fde19318e168184d2d",
+   "size": 208
+  },
+  "environment.md": {
+   "sha256": "2de97c03b24def2fd04094c8146503d43802630afb96ec841278c9cecc616e10",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "29be38822c1548dff85673abfa0e7b24b783f7d27a85b1763a6836f50cb048ee",
+   "size": 1109
+  },
+  "results/summary.txt": {
+   "sha256": "39e1083857aaf36881a4bb0c41fd6f22856c22beba40436d6e81603a673a7c6c",
+   "size": 221
+  }
+ },
+ "previous": {
+  "manifest_sha256": "06142b0c46813e1561c65d176f8760b4c62c1f4b95e5e228cd8a2bdca33620d8",
+  "run_id": "2026-12-01_101920Z_runtime_ab7940a"
+ },
+ "run": {
+  "area": "generations",
+  "branch_or_pr": "claude/project-thread-ys5ujq",
+  "collected_utc": "",
+  "commit": "e620ac26",
+  "count_unit": "tests",
+  "date_utc": "2026-12-01T10:44:27Z",
+  "dirty": false,
+  "duration_s": 153.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_104427Z_generations_e620ac2",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NT-05 adapter generations: store, auto-apply at load, routes, CLI",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

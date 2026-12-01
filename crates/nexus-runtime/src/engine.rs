@@ -535,6 +535,10 @@ pub struct NexusEngine {
     /// Dequantised `kv_b_proj` matrices of multi-head latent attention layers (NRT-3), with any adapter correction
     /// merged in, kept while their total stays under [`MLA_KV_B_CACHE_BYTES`]; larger models re-read them per token.
     mla_kv_b: std::sync::Mutex<(usize, HashMap<String, std::sync::Arc<Vec<f32>>>)>,
+    /// RCR-5 part 3: merged `kv_b_proj` matrices for per-session adapters, keyed by `(update digest, tensor)`, under
+    /// their own [`MLA_KV_B_CACHE_BYTES`] budget. Only adapters with a verified `.nxu` digest are cached (the digest
+    /// fixes the content); entries of an adapter leave with it ([`Self::forget_session_adapter`]).
+    mla_kv_b_session: std::sync::Mutex<(usize, HashMap<(String, String), std::sync::Arc<Vec<f32>>>)>,
     /// Neuro-Synaptic activation gate for dense FFN down projections (`NNS-1`); off unless `NEXUS_NNS_GATE` or
     /// [`NexusEngine::set_activation_gate`] turns it on.
     nns_gate: std::sync::RwLock<crate::neuro_gate::ActivationGate>,
@@ -928,6 +932,7 @@ impl NexusEngine {
             vision: std::sync::OnceLock::new(),
             adapter: std::sync::RwLock::new(None),
             mla_kv_b: std::sync::Mutex::new((0, HashMap::new())),
+            mla_kv_b_session: std::sync::Mutex::new((0, HashMap::new())),
             nns_gate: std::sync::RwLock::new(crate::neuro_gate::ActivationGate::from_env()),
             nns_input_major: std::sync::Mutex::new(HashMap::new()),
             nns_input_major_bytes: std::sync::atomic::AtomicUsize::new(0),
@@ -2854,9 +2859,16 @@ impl NexusEngine {
         name: &str,
         session: Option<&std::sync::Arc<crate::lora_overlay::LoraOverlay>>,
     ) -> Result<std::sync::Arc<Vec<f32>>> {
-        // RCR-5: a session adapter that touches this matrix gets its own merged copy (not cached: the cache holds
-        // the engine-wide merge). A session adapter that does not touch it falls back to the base matrix.
+        // RCR-5: a session adapter that touches this matrix gets its own merged copy, cached per adapter digest
+        // (part 3) so a session does not re-read and re-merge it every token. A session adapter that does not touch
+        // it gets the base matrix.
         if let Some(ov) = session {
+            let key = ov.update_id.clone().map(|id| (id, name.to_string()));
+            if let Some(k) = &key {
+                if let Some(w) = self.mla_kv_b_session.lock().ok().and_then(|c| c.1.get(k).cloned()) {
+                    return Ok(w);
+                }
+            }
             let mut w = self.file.read_tensor_f32(name)?;
             if let Some(d) = ov.delta_matrix(name)? {
                 // SECURITY: length checked before the add (CWE-787).
@@ -2865,7 +2877,16 @@ impl NexusEngine {
                 }
                 w.iter_mut().zip(&d).for_each(|(a, b)| *a += b);
             }
-            return Ok(std::sync::Arc::new(w));
+            let w = std::sync::Arc::new(w);
+            if let (Some(k), Ok(mut c)) = (key, self.mla_kv_b_session.lock()) {
+                // SECURITY: bounded cache (CWE-400); over budget the merge is simply not kept.
+                let bytes = w.len() * std::mem::size_of::<f32>();
+                if c.0 + bytes <= MLA_KV_B_CACHE_BYTES && !c.1.contains_key(&k) {
+                    c.0 += bytes;
+                    c.1.insert(k, w.clone());
+                }
+            }
+            return Ok(w);
         }
         if let Some(w) = self.mla_kv_b.lock().ok().and_then(|c| c.1.get(name).cloned()) {
             return Ok(w);
@@ -2894,6 +2915,26 @@ impl NexusEngine {
             }
         }
         Ok(w)
+    }
+
+    /// Drops the cached MLA merges of the session adapter with update digest `id` (RCR-5 part 3), returning their
+    /// bytes to the cache budget. Called when the adapter leaves the library.
+    pub(crate) fn forget_session_adapter(&self, id: &str) {
+        if let Ok(mut c) = self.mla_kv_b_session.lock() {
+            let gone: usize = c
+                .1
+                .iter()
+                .filter(|((d, _), _)| d == id)
+                .map(|(_, w)| w.len() * std::mem::size_of::<f32>())
+                .sum();
+            c.1.retain(|(d, _), _| d != id);
+            c.0 = c.0.saturating_sub(gone);
+        }
+    }
+
+    /// Bytes held by the per-adapter MLA merge cache (RCR-5 part 3; diagnostics and tests).
+    pub fn session_adapter_cache_bytes(&self) -> usize {
+        self.mla_kv_b_session.lock().map(|c| c.0).unwrap_or(0)
     }
 
     /// Multi-head latent attention for ONE token (NRT-3; DeepSeek-V2 paper section 2.1, llama.cpp

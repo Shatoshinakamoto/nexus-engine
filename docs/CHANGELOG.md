@@ -18,6 +18,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Evidence
 - [`2026-12-01_094709Z_runtime-ogec_eae11a7`](../HistoryTest/runs/2026-12-01_094709Z_runtime-ogec_eae11a7/RUN.md), [`2026-12-01_100038Z_runtime-ogec_e0162b9`](../HistoryTest/runs/2026-12-01_100038Z_runtime-ogec_e0162b9/RUN.md) (failed all-Q8 attempt), [`2026-12-01_103738Z_runtime-ogec_6496fdb`](../HistoryTest/runs/2026-12-01_103738Z_runtime-ogec_6496fdb/RUN.md), [`2026-12-01_104409Z_runtime-ogec_aa4ae27`](../HistoryTest/runs/2026-12-01_104409Z_runtime-ogec_aa4ae27/RUN.md) (19 of 19 live), [`2026-12-01_104408Z_runtime-ogec_aa4ae27`](../HistoryTest/runs/2026-12-01_104408Z_runtime-ogec_aa4ae27/RUN.md).
+## 2026-12-01 - Adapter generations applied at model load (NT-05)
+
+### Added
+- `crates/nexus-runtime/src/adapter_generations.rs`: verified `.nxu` updates kept per `.nexus` model in `<models_dir>/.nexus-generations/`, linked by their signed `parent` into a provenance chain; enable one, disable, delete (not the enabled one, not a stored parent), chain. Growth storage cap, free-space floor and 64 per model.
+- `serve` applies a model's enabled generation whenever it loads the model, after checking the model file hash, the stored copy's hash and the full verifier again; on any refusal the plain model answers and the reason is shown.
+- `GET/POST /v1/nexus/adapters/generations` (management token) and CLI `nexus-runtime generations list|add|enable|disable|delete|chain`.
+- Docs: [`features/adapter-generations.md`](features/adapter-generations.md), [`commands/generations.md`](commands/generations.md), [`files/adapter-generations-store.md`](files/adapter-generations-store.md) ([run](../HistoryTest/runs/2026-12-01_104427Z_generations_e620ac2/RUN.md)).
+
 ## 2026-12-01 - Predicted-neuron FFN modes (NNS-5)
 
 ### Added
@@ -31,6 +39,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   no better than `sffn`; `lpred` much worse (negative). Plan section 7.11;
   [`2026-12-01_101412Z_runtime-nns-pred-real_c494395-2`](../HistoryTest/runs/2026-12-01_101412Z_runtime-nns-pred-real_c494395-2/RUN.md).
 
+## 2026-12-01 - Rubik's Cube runtime: adapter per request on Ollama routes, MLA merge cache (RCR-5 part 3)
+
+### Added
+- `nexus_adapter` on `/api/chat` and `/api/generate` (streamed and not), the same verified library adapters as `/v1/chat/completions`; unknown ids get 400.
+- DeepSeek MLA sessions with a per-request adapter cache one merged `kv_b_proj` per adapter digest (own 1 GiB budget) instead of re-merging it every token; the merges leave with the adapter. `NexusEngine::session_adapter_cache_bytes`.
+- Evidence: [`2026-12-01_104002Z_runtime-cube_480e787`](../HistoryTest/runs/2026-12-01_104002Z_runtime-cube_480e787/RUN.md) (1035 passed, 0 failed).
 
 ## 2026-12-01 - Desktop click-through of mid-prompt injection (MPI-12)
 

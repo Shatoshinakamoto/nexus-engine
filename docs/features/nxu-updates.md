@@ -82,7 +82,9 @@ workspace. CVE status: no new dependency, so nothing new to check; see `docs/SEC
 
 ## 6. Limitations and known risks
 
-- Bases must be single-file `.safetensors` for now. GGUF and `.nxm` bases come with NT-05 / NT-07.
+- `update sign/verify` on the command line take single-file `.safetensors` bases. `.nexus` models (including those
+  converted from GGUF) are verified through `lora_overlay::NexusBase` by the server routes, `run --adapter` and
+  [adapter generations](adapter-generations.md) (NT-05).
 - `update sign` hashes the whole base file; for very large bases pass a known hash through the library API.
 - The relative-norm cap bounds the size of a change, not its direction: a small, targeted backdoor can pass. Robust
   aggregation, canaries and reversible generations (design section 7) are the next layers.

@@ -139,7 +139,8 @@ state.set_adapter(Some(other));                                            // ra
 
 - A session adapter replaces the engine-wide adapter (`set_adapter`) for that session only.
 - `linear`, the batched kernel (`linear_batch`), the gated down projection and the LM head add each item's own
-  correction; DeepSeek MLA merges the session adapter into `kv_b_proj` for that session (not cached).
+  correction; DeepSeek MLA merges the session adapter into `kv_b_proj` once per adapter digest and caches the
+  merge (RCR-5 part 3, own 1 GiB budget; adapters without a `.nxu` digest are merged per token, uncached).
 - Sessions with an adapter neither read from nor write to the prompt prefix cache.
 - The batching scheduler re-attaches the adapter when a preempted request is recomputed.
 
@@ -157,6 +158,8 @@ curl http://127.0.0.1:11434/v1/chat/completions -d '{"model": "qwen2.5-0.5b", "n
 - `GET /v1/nexus/adapters/library` lists each loaded model's adapters with their sizes; `POST
   /v1/nexus/adapters/library/remove` `{model, update_id}` removes one (running requests finish with it). These three
   are management routes (token, same-origin).
+- The Ollama-shaped `/api/chat` and `/api/generate` take the same `nexus_adapter` field, streamed or not
+  (RCR-5 part 3): `{"model": "qwen2.5-0.5b", "nexus_adapter": "<64 hex>", "messages": [...]}`. Run: [`2026-12-01_104002Z_runtime-cube_480e787`](../../HistoryTest/runs/2026-12-01_104002Z_runtime-cube_480e787/RUN.md) (1035 passed, 0 failed).
 - An unknown `nexus_adapter` is refused with 400, never ignored. Other requests on the model are unaffected; the
   engine-wide adapter (`POST /v1/nexus/adapters`) still works as before.
 - Inside the runtime the choice travels as a scoped request adapter (`adapter_library::RequestAdapterGuard`) that
@@ -267,9 +270,8 @@ unchanged by this feature.
 ## 6. Limitations and known risks
 
 - No speed gain by itself (see the plan's honest notes); the scheduler and slice-swept serving bring the gains.
-- A DeepSeek MLA session with its own adapter re-reads and merges `kv_b_proj` on every token (no cache yet), so
-  it is slower than the engine-wide adapter on those models (RCR-5 part 2 adds a per-adapter cache).
-- `nexus_adapter` is on `/v1/chat/completions`; the Ollama-shaped `/api/chat` does not take it yet.
+- The MLA merge cache holds at most 1 GiB; past it, a DeepSeek MLA session with its own adapter re-merges
+  `kv_b_proj` per token (slower, same result). Merges of an adapter leave the cache when it leaves the library.
 - The library lives in memory and is emptied when the model unloads or the runtime restarts.
 - The session id is a bearer capability: anyone who reads the stream can inject. The server's normal access rules
   (loopback by default, the P2P profile's allow-list, which does not include this route) still apply.

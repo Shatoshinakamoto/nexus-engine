@@ -44,6 +44,7 @@ pub mod cube;
 pub mod aggregate;
 /// Shared verify-combine-sign path of `update aggregate` and the aggregate job (NT-04, desktop 2026-11-30).
 pub mod aggregate_job;
+pub mod adapter_generations;
 pub mod auto_tune;
 pub mod dp;
 pub mod connector_training;
