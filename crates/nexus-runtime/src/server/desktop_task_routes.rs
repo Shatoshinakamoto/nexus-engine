@@ -847,6 +847,8 @@ pub(super) async fn handle_task_music(
         model: None,
         init_image_handle: None,
         consent_id: req.consent_id.clone(),
+        // Mid-music injection (MPI) needs a live HTTP stream; desktop tasks collect the stream, so it stays off.
+        nexus_inject: false,
     };
     // SECURITY: the same request validation as the public route (ranges, task, prompt length).
     if let Err(ApiError(e)) = media_generation_refusal_response(media) {
@@ -862,6 +864,7 @@ pub(super) async fn handle_task_music(
         temperature: req.temperature.unwrap_or(1.0) as f32,
         top_k: req.top_k.unwrap_or(250) as usize,
         consent_id: req.consent_id,
+        nexus_inject: false,
     };
     // Limits, consent and the prompt gate run here, before any task exists (same as the public route).
     match crate::audio_produce::produce_audio_stream(&state, areq).await {
