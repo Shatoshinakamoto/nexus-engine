@@ -46,6 +46,7 @@ pub mod aggregate;
 pub mod aggregate_job;
 pub mod adapter_generations;
 pub mod auto_tune;
+pub mod network_training;
 pub mod dp;
 pub mod connector_training;
 pub mod conversion_lineage;

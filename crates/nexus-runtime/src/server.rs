@@ -870,6 +870,8 @@ const MANAGEMENT_READ_EXACT: &[&str] = &[
     "/v1/nexus/adapters",
     // RCR-5 part 2: the adapter library listing reveals which updates are installed.
     "/v1/nexus/adapters/library",
+    // NT-08: network training status shows subscriptions, inbox counters and published update ids.
+    "/v1/nexus/network/training",
     // NT-05: the generations listing shows which updates each model keeps and which one is enabled.
     "/v1/nexus/adapters/generations",
     // SECURITY: the listing scans the Ollama and LM Studio folders of this machine (CWE-200).
@@ -897,6 +899,8 @@ const MANAGEMENT_PREFIXES: &[&str] = &[
     "/v1/nexus/growth/limits",
     // SECURITY: turning passive training on or off for a model is a policy change (CWE-306).
     "/v1/nexus/training/passive",
+    // SECURITY: joining a model to network training changes what this machine receives and shares (CWE-306, NT-08).
+    "/v1/nexus/network/",
     // SECURITY: swarm settings and the kill switch change what this machine exposes to the internet (CWE-306,
     // peer swarm plan SWM-5).
     "/v1/nexus/swarm/",
@@ -1897,6 +1901,11 @@ pub fn build_router_with_limit(state: Arc<RuntimeAppState>, max_body_bytes: usiz
             get(handle_v1_nexus_training_passive_get).post(handle_v1_nexus_training_passive_post),
         )
         .route("/v1/nexus/training/runs", get(handle_v1_nexus_training_runs))
+        // Network training (NT-08): GET (management read) status, POST (management) joins or leaves a model.
+        .route(
+            "/v1/nexus/network/training",
+            get(crate::network_training::handle_status).post(crate::network_training::handle_toggle),
+        )
         // Peer swarm settings (SWM-5): GETs read, POSTs (management) change switches or kill.
         .route("/v1/nexus/swarm/status", get(crate::swarm_api::handle_status))
         .route(
@@ -2103,6 +2112,9 @@ pub async fn serve_runtime(config: ServerConfig) -> Result<()> {
     // SWM-9: the peer swarm (does nothing until the user turns it on with consent; NEXUS_SWARM_NETWORK=0 keeps it
     // off whatever the settings say).
     tokio::spawn(crate::swarm_node::run_loop(config.models_dir.clone()));
+    // NT-08: network training (does nothing until a model is enabled in network-training.json and the swarm's
+    // share_nxu switch is on; NEXUS_NETWORK_TRAINING_LOOP=0 turns it off).
+    tokio::spawn(crate::network_training::run_loop(Arc::clone(&state)));
     let router = build_router_with_limit(state, config.max_body_bytes);
 
     let addr: SocketAddr = format!("{}:{}", config.host, config.port)
