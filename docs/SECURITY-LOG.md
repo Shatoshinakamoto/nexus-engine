@@ -2,6 +2,16 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — Network training inbox: quarantine, verdicts, robust rounds (NT-08)
+- **Type:** hardening (new network input path, off by default)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-345, CWE-347, CWE-409, CWE-400, CWE-770, CWE-294, CWE-502, CWE-359, CWE-22, CWE-59, CWE-306, CWE-117, CWE-532
+- **Severity:** not applicable (new feature)
+- **Affected:** `crates/nexus-runtime/src/network_training.rs` (new), `aggregate_job.rs`, `swarm_node.rs`, `server.rs`, `main.rs`, `passive_train.rs` (helpers made crate-visible)
+- **What changed:** updates received from the swarm are size-capped, decoded with exact-size caps, fully verified against the local base (signature, base, targets, values, 5 % norm cap, DP claim, optional trusted signers) and bounded (one per signer, four per sender, `max_pending`, replay list) before they are kept. Only provable faults strike the sender (three strikes and the swarm refuses it). Rounds combine robustly, are re-verified and are stored as disabled generations. Publishing is opt-in per model and checked against the same rules, so non-DP updates are not shared while `require_dp` is on. Off by default in the policy and in the swarm; the toggle needs the management token and is audited.
+- **Why it is secure now:** integrity before use (CWE-345, CWE-347, NIST SI-7); bomb and flood bounds (CWE-409, CWE-400, CWE-770, CWE-294, NIST SC-5); data-only updates (CWE-502); privacy rule for sharing (CWE-359, NT-06); deny by default and authenticated changes (NIST AC-3, CM-7, CWE-306); fixed codes in status and logs (CWE-117, CWE-532).
+- **Accepted risk:** DP claims are the signer's word; Sybil resistance (reputation, new-key caps) is NT-10.
+- **Verification:** [`2026-12-01_111907Z_network-training_ad9b3cb`](../HistoryTest/runs/2026-12-01_111907Z_network-training_ad9b3cb/RUN.md) (24 passed, including the two-node swarm lab and the poisoning test); [`2026-12-01_112130Z_runtime_ad9b3cb`](../HistoryTest/runs/2026-12-01_112130Z_runtime_ad9b3cb/RUN.md) (986 passed, 6 ignored, including all `nexus-swarm` tests).
+
 ## 2026-12-01 — Adapter generations: verified, hash-pinned, applied at load (NT-05)
 - **Type:** hardening (new persistent input path with fail-closed checks)
 - **CVE / CWE / advisory:** none (no new dependencies). CWE-345, CWE-347, CWE-353, CWE-494, CWE-22, CWE-59, CWE-20, CWE-400, CWE-306, CWE-532, CWE-636

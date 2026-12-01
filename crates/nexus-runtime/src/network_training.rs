@@ -1018,12 +1018,22 @@ async fn model_tick(
     }
     for nxu_bytes in to_publish {
         let id = nxu::sha256_hex(&nxu_bytes);
-        let wire = pack_for_wire(&nxu_bytes).map_err(|_| "pack_failed")?;
-        match crate::swarm_node::with_manager(|m| m.publish_blob(sha, wire)) {
-            Some(Ok(_)) => {
+        // Packing and the manager's own hashing of the blob run off the async threads; the node slot is taken only
+        // for the publish call itself (peering thread's request: the status route waits on the same lock).
+        let sent = tokio::task::spawn_blocking(move || {
+            let wire = pack_for_wire(&nxu_bytes).map_err(|_| "pack_failed")?;
+            match crate::swarm_node::with_manager(|m| m.publish_blob(sha, wire)) {
+                Some(Ok(_)) => Ok(()),
+                _ => Err("publish_failed"),
+            }
+        })
+        .await
+        .map_err(|_| "publish_failed")?;
+        match sent {
+            Ok(()) => {
                 let _ = inbox.mark_published(&id);
             }
-            _ => return Err("publish_failed"),
+            Err(code) => return Err(code),
         }
     }
     Ok(())
