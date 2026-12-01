@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8b9072ddfe0296bb7fcf2f1566d43ea7c4947ec4164543a699ef60fc4f116b41",
+   "size": 1851
+  },
+  "command.txt": {
+   "sha256": "0df76cc9e27facb1f620cd0c5d485468a5a07e1b9dd399b52c4ec5804ae7ad28",
+   "size": 421
+  },
+  "environment.md": {
+   "sha256": "aaf1275c205c63ed86ff9cd99447ed9a25ce611d81a487b2da3014910db234f3",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "3a148c3f10a799f903a622d5bf594b5508efa5c246396a91ee604bb467edd08c",
+   "size": 7283
+  },
+  "logs/stdout.jsonl": {
+   "sha256": "106425d996b2dda941f526549829b4e1bf7b2c0f50355133bc2d406684c1c049",
+   "size": 7258
+  },
+  "results/stdout.jsonl": {
+   "sha256": "106425d996b2dda941f526549829b4e1bf7b2c0f50355133bc2d406684c1c049",
+   "size": 7258
+  },
+  "results/summary.txt": {
+   "sha256": "827e592127522867f3147987d141db994240a5893b6f0f9c0dc3e3395a21bdef",
+   "size": 295
+  }
+ },
+ "previous": {
+  "manifest_sha256": "29afd6454553cc6c70ac5841443b1fa77401a08c4f00119557f08e1b76010033",
+  "run_id": "2026-12-01_101500Z_runtime-nns-moe-pc_babcc61"
+ },
+ "run": {
+  "area": "runtime-ogec",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "e0162b918c9609e8027847cea30c09df4e3882ce",
+  "count_unit": "",
+  "date_utc": "2026-12-01T10:00:38Z",
+  "dirty": false,
+  "duration_s": 2026.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_100038Z_runtime-ogec_e0162b9",
+  "kind": "eval",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "OGEC-6b native TTS with Q8_0 decoder weights: speed, SNR vs whole clip, Whisper-tiny WER",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

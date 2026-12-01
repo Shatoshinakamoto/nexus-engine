@@ -255,7 +255,8 @@ impl FastDecoder {
             .collect::<candle_core::Result<Vec<_>>>()?;
         let final_ln = layer_norm(h, 1e-5, vd.pp("layer_norm"))?;
         let heads_out = (0..cfg.num_codebooks)
-            .map(|i| Lin::load(h, cfg.vocab_size, vb.pp("lm_heads").pp(i), p))
+            // The output heads stay f32: quantising them broke the end-token decision (run 2026-12-01_100038Z).
+            .map(|i| Lin::load(h, cfg.vocab_size, vb.pp("lm_heads").pp(i), Precision::F32))
             .collect::<candle_core::Result<Vec<_>>>()?;
         Ok(Self {
             embed,
