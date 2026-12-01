@@ -1,0 +1,22 @@
+{"model":"qwen2.5-0.5b-q8.nexus","mode":"plain","layers":24,"tokens":64,"seconds":5.030,"tok_s":12.72}
+{"model":"qwen2.5-0.5b-q8.nexus","mode":"early-exit","exit":12,"draft":2,"tokens":64,"seconds":14.196,"tok_s":4.51,"accept":0.000,"identical":true}
+{"model":"qwen2.5-0.5b-q8.nexus","mode":"early-exit","exit":12,"draft":4,"tokens":64,"seconds":21.609,"tok_s":2.96,"accept":0.000,"identical":true}
+{"model":"qwen2.5-0.5b-q8.nexus","mode":"early-exit","exit":18,"draft":2,"tokens":64,"seconds":9.273,"tok_s":6.90,"accept":0.329,"identical":true}
+{"model":"qwen2.5-0.5b-q8.nexus","mode":"early-exit","exit":18,"draft":4,"tokens":64,"seconds":15.173,"tok_s":4.22,"accept":0.184,"identical":true}
+{"model":"qwen2.5-0.5b-q8.nexus","mode":"early-exit","exit":22,"draft":2,"tokens":64,"seconds":6.062,"tok_s":10.56,"accept":0.870,"identical":true}
+{"model":"qwen2.5-0.5b-q8.nexus","mode":"early-exit","exit":22,"draft":4,"tokens":64,"seconds":6.691,"tok_s":9.57,"accept":0.817,"identical":true}
+{"model":"model.gguf","mode":"plain","layers":26,"tokens":64,"seconds":17.993,"tok_s":3.56}
+{"model":"model.gguf","mode":"early-exit","exit":13,"draft":2,"tokens":64,"seconds":53.127,"tok_s":1.20,"accept":0.000,"identical":true}
+{"model":"model.gguf","mode":"early-exit","exit":13,"draft":4,"tokens":64,"seconds":92.040,"tok_s":0.70,"accept":0.000,"identical":true}
+{"model":"model.gguf","mode":"early-exit","exit":19,"draft":2,"tokens":64,"seconds":55.718,"tok_s":1.15,"accept":0.043,"identical":true}
+{"model":"model.gguf","mode":"early-exit","exit":19,"draft":4,"tokens":64,"seconds":89.462,"tok_s":0.72,"accept":0.022,"identical":true}
+{"model":"model.gguf","mode":"early-exit","exit":24,"draft":2,"tokens":64,"seconds":33.225,"tok_s":1.93,"accept":0.567,"identical":true}
+{"model":"model.gguf","mode":"early-exit","exit":24,"draft":4,"tokens":64,"seconds":40.108,"tok_s":1.60,"accept":0.456,"identical":true}
+{"model":"model.gguf","mode":"plain","layers":24,"tokens":64,"seconds":9.036,"tok_s":7.08}
+{"model":"model.gguf","mode":"early-exit","exit":12,"draft":2,"tokens":64,"seconds":23.083,"tok_s":2.77,"accept":0.025,"identical":true}
+{"model":"model.gguf","mode":"early-exit","exit":12,"draft":4,"tokens":64,"seconds":37.234,"tok_s":1.72,"accept":0.013,"identical":true}
+{"model":"model.gguf","mode":"early-exit","exit":18,"draft":2,"tokens":64,"seconds":22.916,"tok_s":2.79,"accept":0.158,"identical":true}
+{"model":"model.gguf","mode":"early-exit","exit":18,"draft":4,"tokens":64,"seconds":36.714,"tok_s":1.74,"accept":0.087,"identical":true}
+{"model":"model.gguf","mode":"early-exit","exit":22,"draft":2,"tokens":64,"seconds":19.455,"tok_s":3.29,"accept":0.420,"identical":true}
+{"model":"model.gguf","mode":"early-exit","exit":22,"draft":4,"tokens":64,"seconds":31.118,"tok_s":2.06,"accept":0.215,"identical":true}
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 660.80s

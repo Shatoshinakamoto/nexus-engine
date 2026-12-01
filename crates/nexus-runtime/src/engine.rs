@@ -2122,6 +2122,75 @@ impl NexusEngine {
         Ok(logits)
     }
 
+    /// RCR-8 cube folding: proposes up to `n` greedy draft tokens after `first` (at position `pos`) by running only
+    /// layers `0..exit` and reading the LM head off the partial residual (an early exit). The drafts' KV rows in
+    /// those layers are discarded before returning, so `state` is exactly as it was and the caller verifies
+    /// `first` and the drafts with the full model in one chain.
+    ///
+    /// # Preconditions
+    /// Attention-only model (the session checks this: an SSM state could not be rolled back) and `1 <= exit < L`.
+    ///
+    /// # Security
+    /// Positions are checked against `max_seq_len` and the RoPE limit before each pass (`CWE-20`, `CWE-125`); the
+    /// draft count is bounded by the caller ([`MAX_EARLY_EXIT_DRAFT`], `CWE-400`).
+    pub(crate) fn early_exit_drafts(
+        &self,
+        first: u32,
+        pos: usize,
+        state: &mut InferenceState,
+        exit: usize,
+        n: usize,
+    ) -> Result<Vec<u32>> {
+        let arch = &self.file.manifest().architecture;
+        let mut drafts = Vec::with_capacity(n);
+        let mut t = first;
+        let mut result = Ok(());
+        for i in 0..n {
+            let p = pos + i;
+            // The last draft must still fit the context together with `first`.
+            if p + 1 >= arch.max_seq_len || self.check_rope_limit(p + 1).is_err() {
+                break;
+            }
+            let mut h = match self.token_embedding(t) {
+                Ok(h) => h,
+                Err(e) => {
+                    result = Err(e);
+                    break;
+                }
+            };
+            if let Err(e) = self.forward_token_layers(p, state, &mut h, 0..exit) {
+                result = Err(e);
+                break;
+            }
+            let logits = match self.logits_from_hidden(&h, state) {
+                Ok(l) => l,
+                Err(e) => {
+                    result = Err(e);
+                    break;
+                }
+            };
+            // Greedy draft over finite logits (padded rows are -inf and never chosen).
+            let Some((best, _)) = logits
+                .iter()
+                .enumerate()
+                .filter(|(_, v)| v.is_finite())
+                .fold(None, |acc: Option<(usize, f32)>, (i, &v)| match acc {
+                    Some((_, bv)) if bv >= v => acc,
+                    _ => Some((i, v)),
+                })
+            else {
+                break;
+            };
+            t = best as u32;
+            drafts.push(t);
+        }
+        // Discard the drafts' rows in the exit layers whatever happened, so the state is unchanged (CWE-664).
+        for kv in state.kv_caches.iter_mut().take(exit).flatten() {
+            kv.truncate(pos);
+        }
+        result.map(|()| drafts)
+    }
+
     /// Final RMSNorm, LM head, logit scale and soft-cap for one hidden state (the tail of `forward_token`).
     pub(crate) fn logits_from_hidden(&self, hidden: &[f32], state: &mut InferenceState) -> Result<Vec<f32>> {
         let arch = &self.file.manifest().architecture;
@@ -3827,7 +3896,23 @@ impl NexusEngine {
             && params.temperature <= 0.0
             && (params.repetition_penalty - 1.0).abs() <= 1e-6
             && state.ssm_states.iter().all(Option::is_none);
-        let drafter = if spec_enabled {
+        // RCR-8: an early-exit draft needs at least one layer after the exit to differ from the full model.
+        let layers_n = self.file.manifest().layers.len();
+        let early_exit = match (spec_enabled, spec.early_exit) {
+            (true, Some(n)) => {
+                let exit = if n == 0 { (layers_n * 3 / 4).max(1) } else { n };
+                // SECURITY: exit depth and draft length range-checked before use (CWE-20, CWE-400).
+                if exit == 0 || exit >= layers_n {
+                    return Err(RuntimeError::InvalidInput(format!(
+                        "early-exit layers must be 1..{layers_n} for this model"
+                    )));
+                }
+                spec.lookup.validate().map_err(RuntimeError::InvalidInput)?;
+                Some((exit, spec.lookup.draft_m.min(MAX_EARLY_EXIT_DRAFT)))
+            }
+            _ => None,
+        };
+        let drafter = if spec_enabled && early_exit.is_none() {
             Some(PromptLookupDrafter::new(spec.lookup).map_err(RuntimeError::InvalidInput)?)
         } else {
             None
@@ -3854,6 +3939,7 @@ impl NexusEngine {
             max_gen,
             done: false,
             drafter,
+            early_exit,
             spec_report: SpecReport::default(),
             prefix_offered: false,
             image_spans: Vec::new(),
@@ -4098,13 +4184,17 @@ fn pad_unproducible_logits(logits: &mut Vec<f32>, vocab_size: usize) {
     }
 }
 
-/// Speculative-decoding options (prompt-lookup drafting, greedy verification).
+/// Speculative-decoding options (prompt-lookup or early-exit drafting, greedy verification).
 #[derive(Debug, Clone)]
 pub struct SpecOptions {
-    /// Master switch. Off by default; `NEXUS_SPECULATIVE=prompt-lookup` turns it on for serial `generate*`.
+    /// Master switch. Off by default; `NEXUS_SPECULATIVE=prompt-lookup` or `early-exit` turns it on.
     pub enabled: bool,
-    /// Drafter configuration (n-gram key length and draft length).
+    /// Drafter configuration (n-gram key length and draft length; the draft length also bounds early-exit drafts).
     pub lookup: PromptLookupConfig,
+    /// RCR-8 cube folding: draft with the model's own first `n` layers (an early exit through the final norm and
+    /// LM head) instead of n-gram lookup, then verify with the full depth. `Some(0)` picks three quarters of the
+    /// depth; a value outside `1..layers` is refused when the session starts. `None` keeps prompt lookup.
+    pub early_exit: Option<usize>,
 }
 
 impl SpecOptions {
@@ -4113,15 +4203,27 @@ impl SpecOptions {
         Self {
             enabled: false,
             lookup: PromptLookupConfig::default(),
+            early_exit: None,
+        }
+    }
+
+    /// RCR-8: self-speculative drafting from the first `exit_layers` layers (`0` = three quarters of the depth),
+    /// `draft` tokens per round (at most [`MAX_EARLY_EXIT_DRAFT`]), greedy verification by the full model.
+    pub fn early_exit(exit_layers: usize, draft: usize) -> Self {
+        let mut lookup = PromptLookupConfig::default();
+        lookup.draft_m = draft;
+        Self {
+            enabled: true,
+            lookup,
+            early_exit: Some(exit_layers),
         }
     }
 
     /// Reads `NEXUS_SPECULATIVE` (`prompt-lookup` enables; anything else is off) and the optional
     /// `NEXUS_SPEC_NGRAM` / `NEXUS_SPEC_DRAFT` bounds (invalid values keep the defaults, `CWE-20`).
     pub fn from_env() -> Self {
-        let enabled = std::env::var("NEXUS_SPECULATIVE")
-            .map(|v| v == "prompt-lookup")
-            .unwrap_or(false);
+        let mode = std::env::var("NEXUS_SPECULATIVE").unwrap_or_default();
+        let enabled = mode == "prompt-lookup" || mode == "early-exit";
         let mut lookup = PromptLookupConfig::default();
         let get = |k: &str| {
             std::env::var(k)
@@ -4131,13 +4233,22 @@ impl SpecOptions {
         if let Some(n) = get("NEXUS_SPEC_NGRAM") {
             lookup.ngram_n = n;
         }
+        // RCR-8: early-exit drafts are costlier than lookups, so their default round is shorter (4).
+        let early_exit = (mode == "early-exit").then(|| get("NEXUS_SPEC_EXIT_LAYERS").unwrap_or(0));
+        if early_exit.is_some() {
+            lookup.draft_m = 4;
+        }
         if let Some(m) = get("NEXUS_SPEC_DRAFT") {
             lookup.draft_m = m;
         }
         if lookup.validate().is_err() {
             lookup = PromptLookupConfig::default();
         }
-        Self { enabled, lookup }
+        Self {
+            enabled,
+            lookup,
+            early_exit,
+        }
     }
 }
 
@@ -4186,6 +4297,8 @@ pub struct GenSession<'e> {
     max_gen: usize,
     done: bool,
     drafter: Option<PromptLookupDrafter>,
+    /// RCR-8: `(exit layers, draft length)` when drafts come from the model's own early exit instead of `drafter`.
+    early_exit: Option<(usize, usize)>,
     spec_report: SpecReport,
     /// Image soft-token runs of the prompt, fed as embeddings during prefill (NRT-1).
     image_spans: Vec<ImageSpan>,
@@ -4216,6 +4329,9 @@ impl SessionCheckpoint<'_> {
         self.saved.generated()
     }
 }
+
+/// Most draft tokens one early-exit round may propose (`CWE-400`, RCR-8).
+pub const MAX_EARLY_EXIT_DRAFT: usize = 16;
 
 /// Most tokens one session may have waiting in its injection mailbox (`CWE-400`, RCR-4).
 pub const MAX_INJECT_TOKENS: usize = 4096;
@@ -4453,6 +4569,13 @@ impl<'e> GenSession<'e> {
         if let Some(d) = &self.drafter {
             let mut v = d.draft(&self.history);
             v.truncate(remaining);
+            tokens.extend_from_slice(&v);
+        } else if let Some((exit, n)) = self.early_exit {
+            // RCR-8 cube folding: the first `exit` layers draft the next tokens; the full model verifies them in
+            // the same forward chain as `tok`, so the output equals plain greedy decoding.
+            let v = self
+                .engine
+                .early_exit_drafts(tok, pos, &mut self.state, exit, n.min(remaining))?;
             tokens.extend_from_slice(&v);
         }
         Ok(Some(StepPlan { tokens, pos }))

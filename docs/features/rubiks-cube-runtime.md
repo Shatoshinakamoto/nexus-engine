@@ -145,6 +145,30 @@ let mut branch = session.fork();        // a second session from this point; the
   it (`SessionCheckpoint::generated` gives the count at the checkpoint).
 - Evidence: real models [`2026-12-01_105000Z_runtime-cube_95c6738`](../../HistoryTest/runs/2026-12-01_105000Z_runtime-cube_95c6738/RUN.md); full suite [`2026-12-01_105504Z_runtime-cube_95c6738`](../../HistoryTest/runs/2026-12-01_105504Z_runtime-cube_95c6738/RUN.md) (1043 passed, 0 failed).
 
+### Cube folding: early-exit drafts (RCR-8)
+
+The model drafts its own next tokens with only its first layers and the shared LM head, then the full model checks
+them. Accepted drafts are kept, the first wrong one is replaced by the full model's token, so the output is the
+same as plain greedy decoding.
+
+```bash
+NEXUS_SPECULATIVE=early-exit NEXUS_SPEC_EXIT_LAYERS=22 NEXUS_SPEC_DRAFT=2 nexus-runtime serve ...
+```
+
+```rust
+let spec = SpecOptions::early_exit(22, 2);   // exit layer (0 = 3/4 depth), tokens drafted per step (max 16)
+```
+
+- Used only for greedy decoding with repetition penalty 1 on models without SSM layers; other requests decode
+  normally. An exit layer outside `1..layers` is refused.
+- The draft's KV entries for layers below the exit are removed before verification, so the cache holds only
+  full-model results.
+- Measured (64 greedy tokens, 4 vCPU): output identical in all 18 runs. Acceptance at the deepest exit: Qwen 2.5
+  0.5B 0.87 (exit 22/24), Gemma 2 2B 0.57 (24/26), Granite 3 MoE 0.42 (22/24); half-depth exits accept almost
+  nothing. **No speed gain yet**: best case Qwen 10.56 vs 12.72 tok/s plain, because checking a draft here costs
+  as much as plain steps. It stays off by default; cheaper verification is a listed follow-up.
+- Evidence: [`2026-12-01_111818Z_runtime-cube_93bb610`](../../HistoryTest/runs/2026-12-01_111818Z_runtime-cube_93bb610/RUN.md).
+
 ### Per-session adapters (RCR-5)
 
 Each session can run with its own LoRA adapter over the one loaded base model. Sessions with different adapters,
@@ -321,6 +345,7 @@ unchanged by this feature.
 
 ## 8. Test evidence
 
+- Cube folding (`tests/cube_folding.rs`: greedy output kept, SSM fallback, bad depth refused; real models): [`2026-12-01_111818Z_runtime-cube_93bb610`](../../HistoryTest/runs/2026-12-01_111818Z_runtime-cube_93bb610/RUN.md); full suite [`2026-12-01_111824Z_runtime-cube_93bb610`](../../HistoryTest/runs/2026-12-01_111824Z_runtime-cube_93bb610/RUN.md) (1051 passed, 0 failed).
 - `crates/nexus-runtime/tests/cube_slices.rs` (4 tests): staggered sessions at every slice count bit-identical to
   `forward_token` for dense, MoE, Mamba and hybrid fixtures; multi-session tiles identical to `forward_batch`;
   misuse refused; plans cover all layers and bytes.

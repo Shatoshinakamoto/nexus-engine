@@ -11,6 +11,15 @@ This log records every security control, hardening change, vulnerability check, 
 - **Why it is secure now:** input validation and bounded resources at a new trust boundary (CWE-20, CWE-400, CWE-409, ASVS V5.1, V12.1); no forged turn markers (CWE-74, OWASP LLM01); a session with a picture is never offered to the prefix cache (CWE-200).
 - **Verification:** [`2026-12-01_110749Z_runtime-mpi-image-http_062489a`](../HistoryTest/runs/2026-12-01_110749Z_runtime-mpi-image-http_062489a/RUN.md), [`2026-12-01_110525Z_proxy-mpi-image_062489a`](../HistoryTest/runs/2026-12-01_110525Z_proxy-mpi-image_062489a/RUN.md), [`2026-12-01_110515Z_runtime-mpi-real-deepseek_062489a`](../HistoryTest/runs/2026-12-01_110515Z_runtime-mpi-real-deepseek_062489a/RUN.md), [`2026-12-01_111133Z_runtime-mpi-regress_062489a`](../HistoryTest/runs/2026-12-01_111133Z_runtime-mpi-regress_062489a/RUN.md), [`2026-12-01_111113Z_runtime-lib_062489a`](../HistoryTest/runs/2026-12-01_111113Z_runtime-lib_062489a/RUN.md).
 
+## 2026-12-01 — Early-exit drafts bounded and kept out of the cache (RCR-8)
+- **Type:** hardening (new decoding option)
+- **CVE / CWE / advisory:** none (no new dependencies). CWE-20, CWE-400
+- **Severity:** not applicable
+- **Affected:** `crates/nexus-runtime/src/engine.rs` (`NexusEngine::early_exit_drafts`, `SpecOptions::early_exit`, `GenSession` speculation path)
+- **What changed:** the exit layer from the environment or caller is checked to lie in `1..layers` and refused otherwise; drafts per step are capped at 16 (`MAX_EARLY_EXIT_DRAFT`); the draft's lower-layer KV entries are truncated before the full model verifies, so unverified state never stays in the cache.
+- **Why it is secure now:** input validated at the boundary (CWE-20), per-step work bounded (CWE-400), and the output is only ever the full model's verified tokens.
+- **Verification:** `tests/cube_folding.rs`; real models [`2026-12-01_111818Z_runtime-cube_93bb610`](../HistoryTest/runs/2026-12-01_111818Z_runtime-cube_93bb610/RUN.md); full suite [`2026-12-01_111824Z_runtime-cube_93bb610`](../HistoryTest/runs/2026-12-01_111824Z_runtime-cube_93bb610/RUN.md) (1051 passed, 0 failed).
+
 ## 2026-12-01 — Adapter generations: verified, hash-pinned, applied at load (NT-05)
 - **Type:** hardening (new persistent input path with fail-closed checks)
 - **CVE / CWE / advisory:** none (no new dependencies). CWE-345, CWE-347, CWE-353, CWE-494, CWE-22, CWE-59, CWE-20, CWE-400, CWE-306, CWE-532, CWE-636
