@@ -828,3 +828,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-12-01_034050Z_runtime_b37e691,2026-12-01T03:40:50Z,runtime,b37e691,,cloud container,pass,976,0,6,nexus-runtime full test suite on the OGEC-3 branch
 2026-12-01_035954Z_runtime-ogec_b7a33ae,2026-12-01T03:59:54Z,runtime-ogec,b7a33ae,,cloud container,pass,,,,"OGEC-6 native streaming TTS (Parler-TTS tiny): first audio, RTF, SNR vs whole clip, Whisper-tiny WER, cancel"
 2026-12-01_041128Z_runtime-ogec_90cd6b9,2026-12-01T04:11:28Z,runtime-ogec,90cd6b9,,cloud container,pass,,,,"OGEC-6 native speech over HTTP: stream contract, gate on text and description, /v1/audio/speech in process, disconnect"
+2026-12-01_041421Z_runtime_3ef6fe3,2026-12-01T04:14:21Z,runtime,3ef6fe3,,cloud container,pass,982,0,6,"nexus-runtime full suite with OGEC-6 (native TTS), live Parler engine test enabled"
