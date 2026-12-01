@@ -1,0 +1,86 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "956f1aa1c86edc0d0f157c4cd4be0b41045b1f8ac42ff1f2cf9164417b9ebd09",
+   "size": 1900
+  },
+  "artifacts/nxnrun/inspect.json": {
+   "sha256": "3d01bba0a6a2358b3c00e444de9a7e23f25f82ff9f2959ef316886d7588e5558",
+   "size": 3541
+  },
+  "artifacts/nxnrun/nxn_real.sh": {
+   "sha256": "e9517c4a27fe6ac175c7285c9e9d8bf5dc03d9777135a68a57673cc3646d823d",
+   "size": 1292
+  },
+  "artifacts/nxnrun/profile.json": {
+   "sha256": "a07eacc88fbb746b5887c55833ac7931de598b1c6edcf97e4998d7e6da119a0d",
+   "size": 4581
+  },
+  "artifacts/nxnrun/qwen05.nxn": {
+   "sha256": "12227367f6c7c91d5913b71b7f1a2be4de3c5fc9d2940880018d8bbe8a14e72b",
+   "size": 736
+  },
+  "artifacts/nxnrun/r.json": {
+   "sha256": "c2a08e2814c2592af4d2e5bd10425cf131becc5430f7968f5266baa25ff769be",
+   "size": 65
+  },
+  "artifacts/nxnrun/tampered.nxn": {
+   "sha256": "3396fe43f80009caaeb3509755dc59b24a0bd0b6f1fdc27ac27d3c2c6423848e",
+   "size": 736
+  },
+  "command.txt": {
+   "sha256": "52aaec9daab6bf9d9f342dc8780843d75449d55e38c26e4094326688ea53ef09",
+   "size": 320
+  },
+  "environment.md": {
+   "sha256": "303ecad3aaec406929e3abd7e31c0ec260e7321adac06f8f545b98876b5b8e8a",
+   "size": 453
+  },
+  "logs/output.log": {
+   "sha256": "69a42591914226c0df27d0c1280660a5013962d4848baed5a39c295a57a85893",
+   "size": 8529
+  },
+  "results/summary.txt": {
+   "sha256": "268627366aac13fc7f4a769ee68cdbc57934eb37031871fd3dad9654faf7ffe4",
+   "size": 288
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e3dc277de96a017594ded7660b75b2efdbc17832a3ed7bf140734a31ce016985",
+  "run_id": "2026-12-01_022427Z_runtime_12d05b9"
+ },
+ "run": {
+  "area": "runtime",
+  "branch_or_pr": "claude/project-thread-d4u7oq",
+  "collected_utc": "",
+  "commit": "12d05b9fd710e3f05f7892c322c8eb0312f9356f",
+  "count_unit": "",
+  "date_utc": "2026-12-01T02:28:32Z",
+  "dirty": false,
+  "duration_s": 81.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-12-01_022832Z_runtime_12d05b9",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "artifacts/nxnrun/nxn_real.sh": {
+    "secret": 2
+   }
+  },
+  "requested_by": "",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "NNS-6 .nxn profile on Qwen2.5 0.5B (real model, CLI)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -159,9 +159,13 @@ runs.
 |---|---|---|---|---|
 | 2026-12-01 02:33:42 | runtime-mpi-real-gate | `505e0da` | pass | [Real models: injected user turn equals a longer prompt (gate: sffn=0.6)](runs/2026-12-01_023342Z_runtime-mpi-real-gate_505e0da/RUN.md) |
 | 2026-12-01 02:33:21 | runtime-mpi-real-gate | `505e0da` | pass | [Real models: injected user turn equals a longer prompt (gate: off)](runs/2026-12-01_023321Z_runtime-mpi-real-gate_505e0da/RUN.md) |
+| 2026-12-01 02:31:44 | runtime | `e7f3d1c` | pass | [NNS-6 tests after merging main](runs/2026-12-01_023144Z_runtime_e7f3d1c/RUN.md) |
+| 2026-12-01 02:31:28 | docs | `c32b3cd` | fail | [Docs checks after NNS-6 docs](runs/2026-12-01_023128Z_docs_c32b3cd/RUN.md) |
 | 2026-12-01 02:30:30 | runtime-mpi-families | `e8cca59` | pass | [Mid-prompt injection equals a longer prompt for every native family, with the Neuro-Synaptic gate off and on](runs/2026-12-01_023030Z_runtime-mpi-families_e8cca59/RUN.md) |
+| 2026-12-01 02:28:32 | runtime | `12d05b9` | pass | [NNS-6 .nxn profile on Qwen2.5 0.5B (real model, CLI)](runs/2026-12-01_022832Z_runtime_12d05b9/RUN.md) |
 | 2026-12-01 02:25:23 | runtime-mpi | `8ac6673` | pass | [Real models follow an injected user turn (MPI-1/MPI-2)](runs/2026-12-01_022523Z_runtime-mpi_8ac6673/RUN.md) |
 | 2026-12-01 02:25:16 | proxy | `8ac6673` | pass | [nexus-proxy full suite with mid-prompt injection (MPI-11)](runs/2026-12-01_022516Z_proxy_8ac6673/RUN.md) |
+| 2026-12-01 02:24:27 | runtime | `12d05b9` | pass | [NNS-6 .nxn unit and synthetic tests](runs/2026-12-01_022427Z_runtime_12d05b9/RUN.md) |
 | 2026-12-01 02:23:44 | runtime | `8ac6673` | pass | [nexus-runtime full suite, every target (no-fail-fast), MPI branch on merged main](runs/2026-12-01_022344Z_runtime_8ac6673/RUN.md) |
 | 2026-12-01 02:23:34 | runtime | `8ac6673` | pass | [Re-run of the one failing sandboxed converter test](runs/2026-12-01_022334Z_runtime_8ac6673/RUN.md) |
 | 2026-12-01 02:20:10 | claude-ui | `8ac6673` | pass | [claude-ui tests and typecheck with Add to answer (MPI-12)](runs/2026-12-01_022010Z_claude-ui_8ac6673/RUN.md) |

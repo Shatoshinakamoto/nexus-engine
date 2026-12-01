@@ -2,6 +2,15 @@
 
 This log records every security control, hardening change, vulnerability check, and CWE mitigation applied across the **NEXUS Engine (`nexus-engine`)** monorepo per [`CLAUDE.md`](../CLAUDE.md) §5.
 
+## 2026-12-01 — `.nxn` profile parser and signer (NNS-6)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-345, CWE-347, CWE-400, CWE-125, CWE-190, CWE-20, CWE-502, CWE-367, CWE-209
+- **Severity:** not scored; KEV no
+- **Affected:** `crates/nexus-runtime/src/nxn.rs` (new), `engine.rs` (`load_nxn`), `main.rs` (`nxn` command), `neuro_gate.rs` (`GateProfile::validate`)
+- **What changed:** new untrusted-input format. 4 MiB and 16-section caps before parsing; checked offsets; aligned, ordered, exact-cover sections; reserved bytes and unknown flags/kinds refused; SHA-256 per section bound into an Ed25519 signature over a domain-separated message; trusted key ids only (deny by default); base digest must equal the model's recorded payload digest; all numbers range-checked in reader and writer; output never overwrites; loading never turns the gate on.
+- **Why it is secure now:** NIST SI-7 integrity and origin, SI-10 input validation, AC-3 deny by default, SC-5 bounded resources (NNS-SR-3).
+- **Verification:** every single-byte flip of a sample file refused, hostile tables, truncation, 4,000-input fuzz pass: [`2026-12-01_022427Z_runtime_12d05b9`](../HistoryTest/runs/2026-12-01_022427Z_runtime_12d05b9/RUN.md); real CLI run with tamper, wrong-model and untrusted-key refusals: [`2026-12-01_022832Z_runtime_12d05b9`](../HistoryTest/runs/2026-12-01_022832Z_runtime_12d05b9/RUN.md). Note: a throwaway test key was captured by a first, uncommitted recording of the real run; that recording was deleted before commit and the script now keeps the key outside the archived folder.
+
 ## 2026-12-01 — Mid-prompt injection through the proxy and the desktop (MPI-11, MPI-12)
 - **Type:** hardening (new capability designed fail-closed)
 - **CVE / CWE / advisory:** none; CWE-74, CWE-330, CWE-639, CWE-204, CWE-613, CWE-400, CWE-918, CWE-20

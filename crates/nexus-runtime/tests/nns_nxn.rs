@@ -1,0 +1,94 @@
+// =============================================================================
+// File: crates/nexus-runtime/tests/nns_nxn.rs
+// Scope: Neuro-Synaptic plan task NNS-6 (`.nxn` profile container, docs/roadmap/NEURO-SYNAPTIC-PLAN.md).
+// Purpose: Checks the engine half of `.nxn` on a deterministic synthetic model (always run):
+//            - a profile calibrated on the model, signed and loaded back, installs the per-layer keeps but leaves
+//              the gate OFF (NNS-D3), so logits are unchanged until the caller turns the gate on;
+//            - the same file is refused by a different model (base digest binding) and by an untrusted key;
+//            - `profile_model` restores the gate to off and returns a suggestion inside the allowed range.
+//          The byte-level parser tests (every byte flip, hostile tables, fuzz pass) are unit tests in `src/nxn.rs`.
+// Trust boundaries: model files and keys are created here in a per-test temporary folder.
+// Security controls exercised: CWE-345 (signature, trusted keys), base binding, NNS-D3 (no silent gate change).
+// Dependencies: nexus_runtime, nexus_ollama (synthetic fixture).
+// =============================================================================
+
+use std::collections::BTreeSet;
+use std::path::PathBuf;
+
+use nexus_ollama::{build_synthetic_transformer_gguf, compile_gguf, CompileOptions, QuantPolicy};
+use nexus_runtime::media_signing::SigningKey;
+use nexus_runtime::neuro_gate::{ActivationGate, GateMode};
+use nexus_runtime::nxn::{self, Suggestion};
+use nexus_runtime::NexusEngine;
+
+fn synthetic(label: &str, policy: QuantPolicy) -> (NexusEngine, PathBuf) {
+    let dir = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("nxn_{label}_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let (src, out) = (dir.join("s.gguf"), dir.join("m.nexus"));
+    build_synthetic_transformer_gguf(&src).unwrap();
+    compile_gguf(&src, &out, &CompileOptions { policy, group_size: 32, verify_digest: false }).unwrap();
+    (NexusEngine::load(&out, None).unwrap(), dir)
+}
+
+fn logits(engine: &NexusEngine, ids: &[u32]) -> Vec<f32> {
+    let mut st = engine.new_state().unwrap();
+    let mut last = Vec::new();
+    for (p, &t) in ids.iter().enumerate() {
+        last = engine.forward_token(t, p, &mut st).unwrap();
+    }
+    last
+}
+
+const SEQ: [u32; 12] = [1, 17, 42, 5, 99, 3, 64, 8, 23, 77, 12, 50];
+
+#[test]
+fn signed_profile_round_trips_binds_to_its_model_and_leaves_the_gate_off() {
+    let (engine, dir) = synthetic("rt", QuantPolicy::Q8_0);
+    let base = engine.base_payload_sha256().expect("compiler records a payload digest");
+    let key = SigningKey::load_or_create_at(&dir.join("key/ed25519.pk8")).unwrap();
+    let trusted = BTreeSet::from([key.key_id()]);
+    let before = logits(&engine, &SEQ);
+
+    let profile = engine.calibrate_gate(&SEQ, 0.05, 0.9).unwrap();
+    let bytes = nxn::build(base, &profile, Suggestion::Sffn { keep: 0.75 }, Some(10.0), Some(10.2), &key).unwrap();
+    let loaded = engine.load_nxn(&bytes, &trusted).unwrap();
+    assert_eq!(loaded.gate, profile);
+    assert_eq!(loaded.suggestion.gate_setting(), "sffn=0.75");
+    // NNS-D3: loading a profile never turns the gate on; the output is bit-identical.
+    assert_eq!(engine.activation_gate(), ActivationGate::default());
+    assert_eq!(logits(&engine, &SEQ), before);
+    // Turning on the profile mode uses the loaded keeps (output may change), and off restores it exactly.
+    engine.set_activation_gate(ActivationGate { mode: GateMode::Profile, profile: false });
+    let _ = logits(&engine, &SEQ);
+    engine.set_activation_gate(ActivationGate::default());
+    assert_eq!(logits(&engine, &SEQ), before);
+
+    // An untrusted key and another model are refused by name.
+    let err = engine.load_nxn(&bytes, &BTreeSet::new()).unwrap_err().to_string();
+    assert!(err.contains("nxn-key-not-trusted"), "{err}");
+    let (other, dir2) = synthetic("other", QuantPolicy::F16);
+    let err = other.load_nxn(&bytes, &trusted).unwrap_err().to_string();
+    assert!(err.contains("nxn-base-mismatch"), "{err}");
+    let _ = std::fs::remove_dir_all(dir);
+    let _ = std::fs::remove_dir_all(dir2);
+}
+
+#[test]
+fn profile_model_restores_the_gate_and_suggests_a_valid_level() {
+    let (engine, dir) = synthetic("pm", QuantPolicy::Q8_0);
+    let r = nxn::profile_model(&engine, &SEQ, &SEQ, 0.05, 0.9, 0.03).unwrap();
+    assert_eq!(engine.activation_gate(), ActivationGate::default());
+    assert!(r.ppl_off.is_finite() && r.ppl_off > 0.0);
+    assert_eq!(r.measured.len(), 8, "off, six sffn levels and the profile");
+    match r.suggestion {
+        Suggestion::Sffn { keep } => assert!((0.5..=0.9).contains(&keep)),
+        Suggestion::None | Suggestion::Profile => {}
+        Suggestion::Sdown { .. } => panic!("profile_model never suggests sdown"),
+    }
+    // Whatever was chosen must be writable and readable.
+    let key = SigningKey::load_or_create_at(&dir.join("key/ed25519.pk8")).unwrap();
+    let base = engine.base_payload_sha256().unwrap();
+    let bytes = nxn::build(base, &r.gate, r.suggestion, Some(r.ppl_off as f32), r.ppl_suggested.map(|p| p as f32), &key).unwrap();
+    assert!(engine.load_nxn(&bytes, &BTreeSet::from([key.key_id()])).is_ok());
+    let _ = std::fs::remove_dir_all(dir);
+}

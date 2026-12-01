@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash /tmp/claude-0/-home-user/e43670bc-39d4-5fd0-b6b2-f6ec5b83b849/scratchpad/nxnrun/nxn_real.sh /tmp/claude-0/-home-user/e43670bc-39d4-5fd0-b6b2-f6ec5b83b849/scratchpad/nxnrun /home/user/nnsmodels/qwen05-q8.nexus /home/user/nnsmodels/qwen3-embedding.nexus
