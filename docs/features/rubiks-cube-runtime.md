@@ -120,6 +120,24 @@ curl http://127.0.0.1:11434/v1/nexus/sessions/<id>/inject -H 'Content-Type: appl
 - Works with batching on or off (`NexusEngine::generate_chat_injectable`); both paths give the same output for the
   same injection points.
 
+### Per-session adapters (RCR-5)
+
+Each session can run with its own LoRA adapter over the one loaded base model. Sessions with different adapters,
+or none, still share each batched pass over the base weights; only the small low-rank correction differs per item.
+
+```rust
+let ad = std::sync::Arc::new(LoraOverlay::from_nxu(&bytes, &base, &policy)?); // verified update
+let s = engine.begin_session_with_adapter(prompt_ids, &params, SpecOptions::off(), ad.clone())?;
+let req = engine.submit_batched_with_adapter(prompt_ids2, &params, ad)?;   // through the batching scheduler
+state.set_adapter(Some(other));                                            // raw states (cube tiles, forward_batch)
+```
+
+- A session adapter replaces the engine-wide adapter (`set_adapter`) for that session only.
+- `linear`, the batched kernel (`linear_batch`), the gated down projection and the LM head add each item's own
+  correction; DeepSeek MLA merges the session adapter into `kv_b_proj` for that session (not cached).
+- Sessions with an adapter neither read from nor write to the prompt prefix cache.
+- The batching scheduler re-attaches the adapter when a preempted request is recomputed.
+
 ### Measured on a real model (2026-11-30)
 
 `examples/cube_bench.rs` decodes N sessions in three forms (each alone, one batched pass, sliced pipeline with one
@@ -154,6 +172,8 @@ default 4). `NEXUS_MATVEC_THREADS` sets row-sharding threads per matvec.
 | Injection into another client's request | Only the `RunningRequest` returned to the submitter carries the `Injector`; request ids are generated, never taken from input | CWE-639 |
 | Guessing or probing an HTTP session id | 128-bit id from the OS CSPRNG, sent only in that client's stream; format allow-listed; unknown, malformed and ended ids all answer the same 404; the entry is removed when the stream ends | CWE-330, CWE-639, CWE-204, CWE-613 |
 | Flooding the inject route | At most 256 injectable streams, 32 KiB per injection, 16 queued per request, 4096 tokens per injection | CWE-400 |
+| One session's adapter changes another session's output | The adapter lives on that session's `InferenceState` (shared read-only `Arc`); batched passes apply corrections per item; adapter sessions skip the shared prefix cache | Isolation, CWE-668 |
+| Malformed adapter corrupts memory | Overlays are built only through `from_nxu` / `from_tensors` (shape-checked against the base, size-capped); lengths are checked again before the MLA merge; one adapter slot per batch item is checked | CWE-787, CWE-129, CWE-400 |
 | Harmful injected text | The same content gate as prompts (W5-F6) runs before tokenizing | OWASP LLM01 |
 | Tampered weights | Unchanged: the payload SHA-256 is verified at load before any slice runs | CWE-345, NIST SI-7 |
 
@@ -185,6 +205,9 @@ unchanged by this feature.
 ## 6. Limitations and known risks
 
 - No speed gain by itself (see the plan's honest notes); the scheduler and slice-swept serving bring the gains.
+- A DeepSeek MLA session with its own adapter re-reads and merges `kv_b_proj` on every token (no cache yet), so
+  it is slower than the engine-wide adapter on those models (RCR-5 part 2 adds a per-adapter cache).
+- Adapters are not yet chosen per HTTP request; the API is Rust-only for now.
 - The session id is a bearer capability: anyone who reads the stream can inject. The server's normal access rules
   (loopback by default, the P2P profile's allow-list, which does not include this route) still apply.
 - Batched injection lands at the request's next step boundary as seen by the scheduler, which runs ahead of the
@@ -212,6 +235,8 @@ unchanged by this feature.
   `embeddings_native`, `vision_native` suites pass with the refactored `forward_token` / `forward_batch`.
 - `cube_sched.rs` unit tests (8) and `cube_scheduler_drives_sessions_to_the_same_greedy_output_as_serial_runs`: [`2026-11-30_224037Z_runtime-cube_e76d6c6`](../../HistoryTest/runs/2026-11-30_224037Z_runtime-cube_e76d6c6/RUN.md) (14 passed, 0 failed).
 - Benchmark: [`2026-11-30_225412Z_runtime-cube_f12f56c`](../../HistoryTest/runs/2026-11-30_225412Z_runtime-cube_f12f56c/RUN.md) (real model, identical outputs in every mode).
+- Per-session adapters (`tests/cube_adapters.rs`: session vs engine-wide on dense and DeepSeek MLA, mixed batched pass,
+  batching scheduler), full runtime suite: [`2026-11-30_235636Z_runtime-cube_d816b3c`](../../HistoryTest/runs/2026-11-30_235636Z_runtime-cube_d816b3c/RUN.md) (914 passed, 0 failed).
 - HTTP route and injectable chat path (`tests/cube_inject_http.rs`, `chat_injectable_matches_across_paths_and_a_longer_prompt`), full runtime suite:
   [`2026-11-30_234000Z_runtime-cube_898c007`](../../HistoryTest/runs/2026-11-30_234000Z_runtime-cube_898c007/RUN.md) (905 passed, 0 failed, 6 ignored).
 - Batched injection (equals serial, replay after preemption exercised, misuse refused) plus serving regression:
