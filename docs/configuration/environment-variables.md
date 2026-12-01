@@ -109,5 +109,5 @@ variables in this version.
 |---|---|---|---|---|
 | `NEXUS_NNS_GATE` | nexus-runtime, when a model loads | `off` | `off`, `keep=<f>`, `tau=<f>`, `ekeep=<f>`, `sdown=<f>`, `sffn=<f>` ([gate page](../features/neuro-synaptic-gate.md)) | Lowers answer quality for speed; invalid values leave it off with one warning (fail safe). |
 | `NEXUS_NNS_PROFILE` | same | unset | `1` | Records activation-energy counts only (no prompts or values). |
-| `NEXUS_NNS_REUSE` | same | on | `on`, `off`, `1`, `0` ([reuse page](../features/neuro-synaptic-reuse-cache.md)) | Exact caches of image and text embeddings, capped at 160 MiB. Set `off` on a server shared between users: a cache hit is faster, which can reveal that the same input was sent recently (CWE-208). |
+| `NEXUS_NNS_REUSE` | same | off | `on`, `off`, `1`, `0` ([reuse page](../features/neuro-synaptic-reuse-cache.md)) | Exact caches of image and text embeddings, capped at 160 MiB. Keep it off on a server shared between users: a cache hit is faster, which can reveal that the same input was sent recently (CWE-208). Unknown values leave it off. |
 | `NEXUS_ASR_SKIP_SILENT` | nexus-runtime, when a Whisper model loads | unset | `1` | Skips 30-second windows with no speech; can drop very quiet speech, so opt-in. |

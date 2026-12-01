@@ -16,12 +16,14 @@
 //     different inputs cannot share an entry in practice (no truncated or weak hash).
 //   - CWE-362: one mutex guards the map and the counters; the computation itself runs outside the lock.
 //   - CWE-200 / CWE-532: counters hold only counts and nanoseconds, never inputs or values; nothing is logged.
-//   - CWE-208 (accepted risk, SECURITY-LOG 2026-12-01): a hit is faster than a miss, so a caller on a shared
-//     server can tell whether the same input was seen recently. `NEXUS_NNS_REUSE=off` turns the caches off.
+//   - NNS-SR-1 / NNS-SR-2: off unless `NEXUS_NNS_REUSE=on`; an unknown value leaves them off with one warning.
+//   - CWE-208 (accepted risk when turned on, SECURITY-LOG 2026-12-01): a hit is faster than a miss, so a caller on
+//     a shared server could tell whether the same input was seen recently. Keep it off on shared servers.
 // Dependencies: `sha2` (already a workspace dependency) for SHA-256.
 // =============================================================================
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::Instant;
 
@@ -53,19 +55,25 @@ pub fn key(domain: &str, parts: &[&[u8]]) -> Key {
     h.finalize().into()
 }
 
-/// Whether reuse caches are enabled for this process: on unless `NEXUS_NNS_REUSE` is `off` or `0`.
-/// Unknown values keep the default (on) and print one warning; caching never changes an output.
+/// Whether reuse caches are enabled for this process: off unless `NEXUS_NNS_REUSE` is `on` or `1`.
+///
+/// # Security
+/// NNS-SR-1: every NNSR cache is off by default. NNS-SR-2: an unknown value leaves the caches off and prints one
+/// warning, so a typo never turns on a feature with a timing side channel (CWE-208).
 pub fn enabled_from_env() -> bool {
-    match std::env::var("NEXUS_NNS_REUSE") {
-        Err(_) => true,
-        Ok(v) => match v.trim() {
-            "off" | "0" => false,
-            "on" | "1" | "" => true,
-            _ => {
-                eprintln!("NEXUS_NNS_REUSE: expected on or off; caches stay on");
-                true
-            }
-        },
+    parse_enabled(std::env::var("NEXUS_NNS_REUSE").ok().as_deref())
+}
+
+/// The rule behind [`enabled_from_env`]: `Some("on" | "1")` is on; unset, `off`, `0` or empty is off; anything
+/// else is off with a warning.
+pub fn parse_enabled(v: Option<&str>) -> bool {
+    match v.map(str::trim) {
+        None | Some("off" | "0" | "") => false,
+        Some("on" | "1") => true,
+        Some(_) => {
+            eprintln!("NEXUS_NNS_REUSE: expected on or off; caches stay off");
+            false
+        }
     }
 }
 
@@ -98,7 +106,7 @@ pub struct ExactCache<V> {
     inner: Mutex<Inner<V>>,
     max_bytes: usize,
     max_entries: usize,
-    enabled: bool,
+    enabled: AtomicBool,
 }
 
 impl<V: Clone> ExactCache<V> {
@@ -114,7 +122,7 @@ impl<V: Clone> ExactCache<V> {
             }),
             max_bytes,
             max_entries: max_entries.clamp(1, MAX_ENTRIES),
-            enabled,
+            enabled: AtomicBool::new(enabled),
         }
     }
 
@@ -129,7 +137,7 @@ impl<V: Clone> ExactCache<V> {
         size: impl Fn(&V) -> usize,
         compute: impl FnOnce() -> std::result::Result<V, E>,
     ) -> std::result::Result<V, E> {
-        if !self.enabled {
+        if !self.enabled.load(Ordering::Relaxed) {
             return compute();
         }
         {
@@ -196,6 +204,20 @@ impl<V: Clone> ExactCache<V> {
         g.stats.bytes = 0;
     }
 
+    /// Turns the cache on or off at run time. Turning it off also drops every entry, so nothing derived from
+    /// earlier inputs stays in RAM.
+    pub fn set_enabled(&self, on: bool) {
+        self.enabled.store(on, Ordering::Relaxed);
+        if !on {
+            self.clear();
+        }
+    }
+
+    /// Whether the cache is on.
+    pub fn is_enabled(&self) -> bool {
+        self.enabled.load(Ordering::Relaxed)
+    }
+
     /// A snapshot of the counters.
     pub fn stats(&self) -> CacheStats {
         self.inner.lock().unwrap_or_else(|e| e.into_inner()).stats
@@ -205,6 +227,16 @@ impl<V: Clone> ExactCache<V> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn caches_are_off_unless_explicitly_on() {
+        assert!(!parse_enabled(None));
+        assert!(!parse_enabled(Some("off")));
+        assert!(!parse_enabled(Some("")));
+        assert!(!parse_enabled(Some("yes please")));
+        assert!(parse_enabled(Some("on")));
+        assert!(parse_enabled(Some(" 1 ")));
+    }
 
     #[test]
     fn keys_are_length_prefixed_and_domain_separated() {

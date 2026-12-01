@@ -1662,6 +1662,13 @@ impl NexusEngine {
         Ok((*tokens).clone())
     }
 
+    /// Turns the exact reuse caches (NNS-4) on or off; off drops every cached entry. They start off unless
+    /// `NEXUS_NNS_REUSE=on` (NNS-SR-1).
+    pub fn set_reuse_caches(&self, on: bool) {
+        self.reuse_images.set_enabled(on);
+        self.reuse_texts.set_enabled(on);
+    }
+
     /// Counters of the exact reuse caches (NNS-4): `(images, texts)`. Counts and times only, no content.
     pub fn reuse_cache_stats(&self) -> (crate::reuse_cache::CacheStats, crate::reuse_cache::CacheStats) {
         (self.reuse_images.stats(), self.reuse_texts.stats())
